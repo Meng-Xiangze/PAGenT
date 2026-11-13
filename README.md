@@ -189,6 +189,50 @@ python outputs/search_pbat.py --case AT --goals BDO --beam 14 --depth 6 --budget
 
 保存的本轮丁二醇中性搜索是在新增 CO 专用氧转移规则之前启动的，虽然受中性态约束，它并未覆盖这一后续新增的反应族。当前命令使用最新规则重新搜索，与保存结果的覆盖范围可能不同；已选路径另按最终规则回放。
 
+## PMMA 生成 MMA：光照与氧气分别控制
+
+PMMA 示例从饱和的头尾连接链段出发，以完整、独立、中性 MMA 为目标，不预置自由基或必经中间体，也不依赖原始端基引发。链内断裂产生的新自由基断端可以继续反应；这与假设初始材料已有活性端基不同。
+
+```bash
+python outputs/search_pmma_mma.py --oxygen-molecules 0 --max-photons 0 --beam 6 --depth 6 --budget 35 --out pmma_dark_o0.json
+python outputs/search_pmma_mma.py --oxygen-molecules 2 --max-photons 0 --beam 8 --depth 8 --budget 90 --out pmma_dark_o2.json
+python outputs/search_pmma_mma.py --oxygen-molecules 0 --max-photons 1 --beam 8 --depth 10 --budget 140 --out pmma_light_o0.json
+python outputs/search_pmma_mma.py --oxygen-molecules 2 --max-photons 1 --beam 10 --depth 10 --budget 280 --out pmma_light_o2.json
+python outputs/report_pmma_mma.py
+python outputs/draw_pmma_mobile.py
+```
+
+[PMMA 四工况报告](outputs/pmma_mma_comparison.md)按实际吸光与 O₂ 事件分组；允许光照或氧气不要求每条路径必须用到它们。报告从原始物料重新回放事件子序列，删除能省去的吸光／电子退激回环和分离分子旁支，但不声称证明了全反应网络的最少光子数或机理必要性。
+
+`search_pmma_mma_balanced.py`复用同一反应生成器，另按首个真实化学事件的族、键变化类型和电子态来源轮流分配前沿名额。它不规定必须经过哪种物种或反应族，并记录每层候选与保留数量。可用它检查单纯扩大存储配额仍无法解决的束排序遗漏：
+
+```bash
+python outputs/search_pmma_mma_balanced.py --oxygen-molecules 0 --max-photons 1 --beam 12 --depth 10 --budget 200 --class-cap 128 --out pmma_light_o0_balanced.json
+python outputs/search_pmma_mma_balanced.py --oxygen-molecules 2 --max-photons 1 --beam 12 --depth 10 --budget 280 --class-cap 128 --out pmma_light_o2_balanced.json
+```
+
+补充结果必须先完成，报告再通过重复的 `--extra 文件名` 参数合并；每次搜索的源码哈希和预算分别核验，合计命中包含重复候选，不能作为独立机制数。
+
+事件族数超过固定束宽时仍可能整族遗漏。`search_pmma_mma_adaptive.py`将束宽作为软下限，按实际出现的族和电子态／片段分离分支增加名额；总展开预算和每层硬上限仍然有效，超限会在 trace 中明确记录。它没有指定必须发生光裂解或任何其他事件。
+
+```bash
+python outputs/search_pmma_mma_adaptive.py --oxygen-molecules 0 --max-photons 1 --beam 12 --family-cap 64 --depth 10 --budget 600 --class-cap 128 --out pmma_light_o0_adaptive.json
+python outputs/report_pmma_mma.py --extra pmma_light_o0_wide.json --extra pmma_light_o2_wide.json --extra pmma_light_o0_balanced.json --extra pmma_light_o2_balanced.json --extra pmma_light_o0_adaptive.json --boundary-replay outputs/pmma_boundary_extension_audit.json
+python outputs/draw_pmma_mobile.py
+```
+
+[聚合物边界规范](outputs/polymer_boundary_method.md)区分已经存在于图中的 A/F 跨界键与尚未展开的原始续链口。含开放续链口的组分不能仅凭补价 SMILES 识别为游离小分子。`polymer_boundary.py`提供通用端口归属与完整性判断；其 PMMA 适配器遇到端口候选时接入真实重复结构后重判。它目前是线性链适配器，不能直接用于多口相连的交联网络。
+
+最终代表路径另经双侧各增加一个完整 PMMA 重复单元后的逐事件重新枚举，检查同一映射 MMA、全部物料、电子态、光子数及形式键能差。该检查是有引导的有限扩窗回放，不冒充扩大窗口后的自由搜索。涉及保护边界的其他候选单独记录，尚未自动动态扩域覆盖整个无限网络。
+
+本轮选出六条代表、23 个事件并全部通过扩窗回放。包括主链均裂后释放 MMA、酯侧基均裂引发、³O₂ 抽氢引发，以及从初始酯羰基吸光开始的候选。吸光酯酰基–O 断裂路线的形式总键能差为 +522 kJ/mol；激发态实际能量和旁生甲氧基片段电子态仍待定，这个数不是光子能量。MMA 来自邻近完整重复结构，受损侧酯单元另留在残链中。本轮未保留下光和 O₂ 都实际参与的独立典型序列；这不排除其他更长或未覆盖的路径。
+
+```bash
+python outputs/check_pmma_search.py
+python outputs/check_pmma_rule_coverage.py
+python outputs/check_pmma_reporting.py
+```
+
 ## 使用边界
 
 光谱与通道量子产率需要另行提供，缺失值不能作为零。当前直接光激发模板覆盖羰基和过氧键，尚未覆盖苯环自身直接吸收；芳香体系的共振与稳定能修正未由当前平均键能表充分描述，相关形式估值需单独标记。程序可以记录条件性的自旋态转换和片段相关性，但不计算跃迁概率、笼效应、扩散、固相形貌或路径通量。
