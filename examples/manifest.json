@@ -1,0 +1,58 @@
+[
+  {
+    "name": "pe_bond_final.json",
+    "archive": "pe_bond_final.json.gz",
+    "sha256": "cd9992900898e5f9f510b5b15c1798413e2971d6874441cd0f8952be7470e846",
+    "archive_sha256": "3ade93ad8bf6628829db7526c2e4a62931038a6515c4fdbe8fe50f2517990ee7",
+    "bytes": 4056037
+  },
+  {
+    "name": "pp_bond_final.json",
+    "archive": "pp_bond_final.json.gz",
+    "sha256": "211771537b54060ffe4f6f8786aa9fbe434b6b714989653c212257bbafe4551d",
+    "archive_sha256": "ec5a1ceda678e81094b4959ecf205260c9081589880f7fc0749108f8861074c2",
+    "bytes": 6319280
+  },
+  {
+    "name": "pp_ch2_bond_final.json",
+    "archive": "pp_ch2_bond_final.json.gz",
+    "sha256": "b1d036e340c1b543d34ffc0246e0977ac3494c8a64791acdfcc608f4c4d94596",
+    "archive_sha256": "cb7931a23343a7d4922ce7cbfe35faf54f20af6a2b1c1bc4ce55bc735c635483",
+    "bytes": 4420305
+  },
+  {
+    "name": "pe_pp_bond_typical_paths.json",
+    "archive": "pe_pp_bond_typical_paths.json.gz",
+    "sha256": "7cc6f0a16bd19f75ea193d49ee20af73b58cabf27135d14b4c9b6b223c8b995d",
+    "archive_sha256": "c842a9af11cf62228a82f6118001100532a75f667ea8ea8545caa0a82cab55b3",
+    "bytes": 270840
+  },
+  {
+    "name": "pe_pp_region_paths.json",
+    "archive": "pe_pp_region_paths.json.gz",
+    "sha256": "94120c55aefea817fff2d1501a4713273bca3abd9f1981b2e097e65af0cbe8cd",
+    "archive_sha256": "b33d3c8ca4fe65ff48d3f140db7b4d8bbcfb50685e97a333c45536815d41f365",
+    "bytes": 5005277
+  },
+  {
+    "name": "ethyl_acetate_co2.json",
+    "archive": "ethyl_acetate_co2.json.gz",
+    "sha256": "5cd3e69f4b82b958d8dfb93ef5268f6aaaab23dde1a20a99740f09dc82d0dd30",
+    "archive_sha256": "d46945ec0e127ad02896a37607f09ed4151e7f499c4869dce9623c09d3f42470",
+    "bytes": 2100315
+  },
+  {
+    "name": "ethyl_acetate_paths.json",
+    "archive": "ethyl_acetate_paths.json.gz",
+    "sha256": "5a4838d539367ebea86a874e9942cc65d4a013b2002f310af847e69e7bee4fb7",
+    "archive_sha256": "6b07e217a274edf8c786e35eba678fa18a29004a9792ac9f61349de77a982f30",
+    "bytes": 11368
+  },
+  {
+    "name": "ethyl_acetate_photo_paths.json",
+    "archive": "ethyl_acetate_photo_paths.json.gz",
+    "sha256": "6269923751703f8873fa143b99b1cc843a28ded36f748bfc209d3f31612cd015",
+    "archive_sha256": "c8fca679c4c6ddcd79f0e54343c896de8ca02435e25f7b62f9fd91ac86c0f162",
+    "bytes": 78445
+  }
+]

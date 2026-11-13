@@ -1,0 +1,116 @@
+"""PBAT finite A/B/T neighborhoods, explicit photo states, no pathway seeds."""
+import argparse,json,itertools,time
+from pathlib import Path
+from collections import Counter,defaultdict
+from functools import lru_cache
+from rdkit import Chem
+from pbat_models import build_model
+from explicit_bond_network import ExplicitBondNetwork
+from ester_rules import mapped_species
+from polymer_photo_search import inventory
+from reaction_rules_v3 import molecule
+from bond_energy_model import TABLE,DESCRIPTION
+
+B=Path(__file__).resolve().parent
+GROUPS={'carbonyl':['inner_A_carbonyl','inner_T_carbonyl'],'BDO':['BDO_alpha_O','BDO_inner_CH2'],
+        'adipate':['adipate_alpha_CH2','adipate_inner_CH2'],'aryl':['aryl_ipso','aryl_CH']}
+def main():
+    ap=argparse.ArgumentParser();ap.add_argument('--case',default='AT');ap.add_argument('--goals',default='carbonyl,BDO,adipate,aryl')
+    ap.add_argument('--beam',type=int,default=4);ap.add_argument('--depth',type=int,default=11);ap.add_argument('--budget',type=int,default=90)
+    ap.add_argument('--local',type=int,default=32);ap.add_argument('--out',default=None)
+    ap.add_argument('--root-balanced',action='store_true',help='Reserve first-reaction-family diversity before filling each photon stratum');a=ap.parse_args()
+    model=build_model(a.case);net=ExplicitBondNetwork(a.local,atom_limit=80,guard_maps=model['guard_maps'])
+    start=tuple(sorted(net.ordinary(s) for s in [model['smiles'],mapped_species('O=O'),mapped_species('O=O')]))
+    expected=inventory(tuple(net.graph(t) for t in start));roles={int(k):v for k,v in model['roles'].items()}
+    @lru_cache(None)
+    def prop(token):
+        m=molecule(net.graph(token));features={}
+        for x in m.GetAtoms():
+            if x.GetSymbol()!='C':continue
+            ns=x.GetNeighbors();features[x.GetAtomMapNum()]=(sum(n.GetSymbol()=='C' for n in ns),sum(n.GetSymbol()=='O' for n in ns),
+                sum(m.GetBondBetweenAtoms(x.GetIdx(),n.GetIdx()).GetBondTypeAsDouble() for n in ns if n.GetSymbol()=='O'),x.GetNumRadicalElectrons())
+        co2=None
+        if token.startswith('G|') and m.GetNumAtoms()==3 and sum(x.GetSymbol()=='C' for x in m.GetAtoms())==1 and sum(x.GetSymbol()=='O' for x in m.GetAtoms())==2:
+            c=next(x for x in m.GetAtoms() if x.GetSymbol()=='C')
+            if all(b.GetBondTypeAsDouble()==2 for b in c.GetBonds()) and c.GetDegree()==2 and not any(x.GetNumRadicalElectrons() for x in m.GetAtoms()):co2=c.GetAtomMapNum()
+        return features,m.GetNumAtoms()==1,sum(x.GetNumRadicalElectrons() for x in m.GetAtoms()),co2,sum(x.GetNumRadicalElectrons()>=2 for x in m.GetAtoms())
+    def root_sig(edge):
+        sites={edge['source_atom_maps'][i] for e in edge['edits'] for i in e['atoms'] if edge['source_atom_maps'][i] in roles}
+        return edge['family'],tuple(sorted(sites))
+    def cost(path):
+        return sum(max(0,e['energy']['dH_bond_kJ_mol']) for e in path if not e['energy'].get('aromatic_or_conjugated_edit') and not e['photons'])
+    results=[];total_started=time.time()
+    for goal in a.goals.split(','):
+        targets={i for k in GROUPS[goal] for i in model['target_maps'][k]}
+        if not targets:continue
+        def feature(state):
+            items=[(1.5*c+max(0,2-o)+.3*max(0,4-pi),i,(c,o,pi,r)) for t in state for i,(c,o,pi,r) in prop(t)[0].items() if i in targets]
+            return min(items)
+        def rank(state):return feature(state)[0]+.15*sum(prop(t)[2] for t in state)+4*sum(prop(t)[1] for t in state)+3*sum(prop(t)[4] for t in state)
+        front=[(start,[],0,('start',()))];visited=set();found=[];history=[];expanded=0
+        for depth in range(a.depth):
+            nxt={};stopped=False
+            for state,path,ph,root in front:
+                if expanded>=a.budget:stopped=True;break
+                expanded+=1;visited.add((state,ph,root));unique=sorted(set(state))
+                combos=[(t,) for t in unique]+list(itertools.combinations_with_replacement(unique,2))
+                for rs in combos:
+                    if any(state.count(t)<rs.count(t) for t in rs):continue
+                    for e in net.candidates(rs)+(net.excitation(rs[0]) if len(rs)==1 and ph<2 else []):
+                        nph=ph+e['photons'];ns=list(state)
+                        for t in rs:ns.remove(t)
+                        ns=tuple(sorted(ns+list(e['product_tokens'])));nr=root if path else root_sig(e)
+                        if (ns,nph,nr) in visited:continue
+                        assert inventory(tuple(net.graph(t) for t in ns))==expected
+                        p=path+[e];co2=[prop(t)[3] for t in ns if prop(t)[3] is not None]
+                        if any(i in targets for i in co2):
+                            found.append({'steps':p,'photons':nph,'CO2_maps':co2,'CO2_roles':[roles.get(i,'other') for i in co2],
+                                'final_tokens':ns,'net_dH_bond_kJ_mol':sum(f['energy']['dH_bond_kJ_mol'] for f in p),
+                                'O2_net_consumed':2-sum(net.graph(t)=='O=O' for t in ns)})
+                            continue
+                        key=(ns,nph,nr)
+                        if key not in nxt or cost(p)<cost(nxt[key][1]):nxt[key]=(ns,p,nph,nr)
+            groups=defaultdict(list)
+            for v in nxt.values():
+                st,p,ph,root=v;best=feature(st)
+                groups[(ph,root,roles.get(best[1]),best[2],any(t.startswith('E|') for t in st),p[-1]['family'])].append(v)
+            for g in groups.values():g.sort(key=lambda v:(rank(v[0]),cost(v[1]),v[0]))
+            front=[]
+            for ph in (0,1,2):
+                keys=sorted((k for k in groups if k[0]==ph),key=lambda k:(rank(groups[k][0][0]),cost(groups[k][0][1]),str(k)))
+                selected=[];level=0
+                if a.root_balanced:
+                    # Reserve across initiation families, not named intermediates.
+                    families=defaultdict(list)
+                    for k in keys:families[k[1][0]].append(k)
+                    balanced=[]
+                    for j in range(max((len(v) for v in families.values()),default=0)):
+                        for family in sorted(families):
+                            if j<len(families[family]):balanced.append(families[family][j])
+                    keys=balanced
+                while len(selected)<a.beam:
+                    added=False
+                    for k in keys:
+                        if level<len(groups[k]):selected.append(groups[k][level]);added=True
+                        if len(selected)>=a.beam:break
+                    if not added:break
+                    level+=1
+                front+=selected
+            row={'depth':depth+1,'expanded':expanded,'candidate_states':len(nxt),'kept':len(front),'CO2_paths':len(found),'elapsed_s':round(time.time()-total_started,1)}
+            history.append(row);print(a.case,goal,row,flush=True)
+            # Carbonyl goal is exploratory: after observing dark and photo
+            # branches, finish this stratum without spending the other budgets.
+            if stopped or not front:break
+            if goal=='carbonyl' and depth>=4 and {0,1}<={p['photons'] for p in found}:break
+        results.append({'goal_class':goal,'target_maps':sorted(targets),'expanded':expanded,'history':history,'paths':found})
+        out={'substrate':'PBAT','model':model,'start':start,'mandatory_intermediates':[],'seed_intermediates':[],
+             'no_DFT':True,'new_literature_lookup':False,'copolymer_ratio':None,'settings':vars(a),
+             'energy_table':TABLE,'energy_model':DESCRIPTION,'strata':results,'electronic_states':net.descriptors,
+             'deferred':net.deferred,'limitations':['Finite protected methyl-ester caps; guarded atoms are frozen and cannot supply H or react',
+                'No aromatic-ring direct excitation template; absence of ring-carbon CO2 is not exclusion',
+                'Aromatic/conjugation energy correction pending; formal bond values not validated excitation energies',
+                'Bounded search and 2 O2 inventory, not flux/yield prediction','No composition or sequence probabilities assigned']}
+        (B/(a.out or ('pbat_'+a.case+'_paths.json'))).write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
+        print('STRATUM DONE',a.case,goal,len(found),'paths',flush=True)
+    print('DONE',a.case,flush=True)
+if __name__=='__main__':main()
