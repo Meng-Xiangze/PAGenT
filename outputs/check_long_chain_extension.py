@@ -104,6 +104,10 @@ def check_step(edge, grafts, thermo):
         raise ValueError("Extended reactants have unsupported electronic graph")
 
     expected_family = edge.get("original_family", edge["family"])
+    # Historical CO+HO2 steps used the former unrestricted template name.
+    # They now pass only if the dedicated CO/peroxy rule gives the same graph.
+    if expected_family == "atom transfer / pi rearrangement":
+        expected_family = "CO peroxide oxygen transfer"
     if edge["photons"]:
         source_state = edge.get("explicit_electronic_state", {})
         matches = [(state, event) for state, event in rule.light_absorptions(rule.initial, info)

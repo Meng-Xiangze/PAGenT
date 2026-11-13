@@ -96,5 +96,26 @@
     "sha256": "628b229e359b6a8ffa94ca0cba99efcf720d6eaadc4323ebd1b81df28e3b3f34",
     "archive_sha256": "a335989e2c2d9230f5ab284b98cd7c6956effc649ea40978843d6a5c67fc1ba9",
     "bytes": 174167
+  },
+  {
+    "name": "pbat_neutral_typical_paths.json",
+    "archive": "pbat_neutral_typical_paths.json.gz",
+    "sha256": "31c9daab9df92d13b132333348e0bab6621871df8a66505b462bd15568211be2",
+    "archive_sha256": "cd9606e66b8508654c4cd3606ee2e0a49987eda02234bece5833d1935f323821",
+    "bytes": 2871922
+  },
+  {
+    "name": "pbat_neutral_region_paths.json",
+    "archive": "pbat_neutral_region_paths.json.gz",
+    "sha256": "02f84ccfd068ce649fc6b87853ceb9f2ad8538b202e6ef9ce58fb9855b218fe7",
+    "archive_sha256": "6588a8f109a7b19c12026541f747431619ed93f5be0c5ed332f3bf613d2bbdbb",
+    "bytes": 2525879
+  },
+  {
+    "name": "pbat_AT_BDO_neutral_paths.json",
+    "archive": "pbat_AT_BDO_neutral_paths.json.gz",
+    "sha256": "0d4c34ef937303dd9e11c32637be3ab5a22cfa728475dddd3a340cfde607074d",
+    "archive_sha256": "624b222217a9176893b7300e2c4b2dc1627d9ef674a1e3f50027d55a7d315e4b",
+    "bytes": 142483
   }
 ]

@@ -112,7 +112,8 @@ def preferences(paths):
     """Post-hoc display choice; it does not constrain how search proceeds."""
     groups=[('AA','carbonyl',0,False),('AA','carbonyl',1,False),
             ('AA','carbonyl',0,True),('AA','carbonyl',1,True),
-            ('TT','carbonyl',1,False),('AT','BDO',0,True),('AA','BDO',2,False)]
+            ('TT','carbonyl',1,False),('AT','BDO',0,True),
+            ('AT','BDO',1,True),('AT','BDO',2,True),('AA','BDO',2,False)]
     def quality(p):
         risks=p.get('risks',[])
         bad=sum(('small/bridged-ring' in s or 'one-center' in s or 'charge-separated' in s) for s in risks)
@@ -285,7 +286,7 @@ def normalize_candidate(p):
             'guard_atom_ids':sorted(guard),'initial':initial,'steps':normalized}
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--input',default='pbat_typical_paths.json');ap.add_argument('--out',default='pbat_region_paths.json');args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--input',default='pbat_neutral_typical_paths.json');ap.add_argument('--out',default='pbat_neutral_region_paths.json');args=ap.parse_args()
     data=json.loads((B/args.input).read_text(encoding='utf-8'));pool=data.get('selected',data.get('representatives',data.get('all_paths',[])))
     if 'selected' in data:
         pool=[{**p,'source_file':p['file'],'photons':p['ph'],'O2_net_consumed':p['O2_net'],

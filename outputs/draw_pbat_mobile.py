@@ -66,7 +66,8 @@ FAMILIES={'sigma homolysis':'单键均裂','beta scission':'β 裂解',
  'radical recombination':'自由基复合','closed-shell six-center elimination':'闭壳层六中心消除',
  'disproportionation / open-shell pi H acceptor':'自由基受体夺氢 / 歧化',
  'open-shell pi H abstraction':'开壳层夺氢','lone-pair-assisted alpha fragment elimination':'孤对电子参与的 α 裂解',
- 'atom transfer / pi rearrangement':'原子转移与 π 键重排','H atom abstraction':'氢原子转移'}
+ 'atom transfer / pi rearrangement':'原子转移与 π 键重排','peroxide oxygen transfer':'过氧键氧转移',
+ 'H atom abstraction':'氢原子转移'}
 RISK={'thermal homolysis initiation':'初始单键均裂吸热较大，是否能发生需进一步验证。',
  'aromatic/conjugation correction absent':'芳香共轭修正未计入平均键能。',
  'legacy net edits contain resonance; physical center not recorded':'旧搜索记录仅有净编辑，不能单独确认物理反应中心。',
@@ -78,8 +79,8 @@ ORIGIN={'inner_A_carbonyl':'己二酸单元内侧羰基碳','inner_T_carbonyl':'
         'aryl_ipso':'芳环取代碳','aryl_CH':'芳环 CH 碳'}
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--input',default='pbat_region_paths.json')
-    ap.add_argument('--out',default='pbat_paths_mobile.png');args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--input',default='pbat_neutral_region_paths.json')
+    ap.add_argument('--out',default='pbat_neutral_mobile.png');args=ap.parse_args()
     data=json.loads((B/args.input).read_text(encoding='utf-8'))
     text('PBAT 光氧老化',64,8);text('CO₂ 生成：模型路径',53,22)
     text('局部序列：AA / AT / TT',38,14)
@@ -88,10 +89,13 @@ def main():
     formula(r'F_i^{(p_j)}{-}A{-}F_k^{(p_l)}')
     text('这里 A 是活动区。反应需要更大的局部结构时，先扩大 A；边界不凭空生成氢或自由基。',32,15)
     text('源模型是保留封端的有限图，封端只在 F 中；远处聚合链的连接需要另行展开。',32,15)
+    text('当前不涉及电荷分离；旧的丁二醇碳五步路径已撤回。',32,15)
     text('O₂ 按三重态基态处理；O=O 是键图简写，具体反应自旋跨越尚未验证。',32,15)
     text('逐步标记吸光。次数是当前记录经因果裁剪后的次数，不是证明全局最少吸光次数。',32,15)
     text('ΔH 为平均键能差，单位 kJ/mol；保留 0。它不是反应势垒、实测吸收能或速率。',32,15)
     text('以下均为程序候选，无预设必经中间体；未进行 DFT。',32,20)
+    if not any(r['goal']=='BDO' for r in data['routes']):
+        text('当前有限预算未得到可展示的丁二醇碳 CO₂ 路径；不代表该类别不可能。',32,20)
     sections=[]
     for i,r in enumerate(data['routes'],1):
         gap(20);blocks.append(('rule',None,None));gap(22)
@@ -135,8 +139,9 @@ def main():
         else:draw.line((MARGIN,y,WIDTH-MARGIN,y),fill='black',width=2);y+=2
     assert y<height
     out.save(B/args.out,optimize=True)
-    out.crop((0,0,WIDTH,min(height,2600))).save(B/'pbat_paths_preview.png')
-    (B/'pbat_figure_layout.json').write_text(json.dumps({'size':out.size,'source_sha256':hashlib.sha256((B/args.input).read_bytes()).hexdigest(),
+    prefix=Path(args.out).stem
+    out.crop((0,0,WIDTH,min(height,2600))).save(B/(prefix+'_preview.png'))
+    (B/(prefix+'_layout.json')).write_text(json.dumps({'size':out.size,'source_sha256':hashlib.sha256((B/args.input).read_bytes()).hexdigest(),
       'routes_drawn':len(data['routes']),'steps_drawn':sum(len(r['steps']) for r in data['routes'])}),encoding='utf-8')
     print('Saved',out.size,args.out)
 if __name__=='__main__':main()

@@ -6,7 +6,7 @@ from rdkit import Chem
 from ester_rules import EsterRules
 from photo_rules import PhotoRules
 from bond_energy_model import BondEnergy
-from reaction_rules_v3 import molecule
+from reaction_rules_v3 import molecule,charge_state_allowed
 from ethylene_repair_v5 import metadata
 
 def reaction_subtype(r,edits):
@@ -46,7 +46,10 @@ class ExplicitBondNetwork:
     def __init__(self,limit=64,atom_limit=28,guard_maps=()):
         self.energy=BondEnergy();self.limit=limit;self.atom_limit=atom_limit;self.guard_maps=set(guard_maps)
         self.descriptors={};self.cache={};self.photo_cache={};self.generated=0;self.deferred=[];self._deferred_keys=set()
-    def ordinary(self,s):return 'G|'+s
+    def ordinary(self,s):
+        if ('+' in s or '-' in s) and not charge_state_allowed(s):
+            raise ValueError('Ionic/charge-separated species outside current model')
+        return 'G|'+s
     def descriptor(self,token):
         if token.startswith('G|'):return {'graph':token[2:],'kind':'ordinary_graph','spin':'unresolved_for_radicals'}
         return self.descriptors[token]

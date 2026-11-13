@@ -1,6 +1,6 @@
 """Typed CHO reaction-family prototype; no species-specific reaction list.
-Lewis charge states, triplet O2, restricted radical states; no kinetics/DFT.
-Charge-separated octets are normalized locally. Full spin surfaces unresolved.
+Neutral CHO states, triplet O2, restricted radicals; no kinetics/DFT.
+CO keeps its necessary octet Lewis encoding. Full spin surfaces unresolved.
 """
 import itertools, json
 from collections import deque, Counter
@@ -10,10 +10,34 @@ from rdkit import Chem
 
 VAL={'C':4,'H':1,'O':2}
 VE={'C':4,'H':1,'O':6}
+STATE_POLICY={'version':'neutral_CHO_no_charge_separation_v1',
+              'charge_separated_intermediates':False,
+              'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
+              'CO_oxygen_transfer':'Dedicated CO + isolated peroxy-radical O transfer; leaves OH/RO, never uses formal-charge reactivity.',
+              'charge_driven_atom_transfer':False}
+
+def charge_state_allowed(value):
+    """Exclude ionic/charge-separated states; retain the CO Lewis encoding.
+
+    Check complete connected components, including explicit H, not just heavy
+    atom counts. This predicate is shared by input, generation and reports.
+    """
+    m=Chem.MolFromSmiles(value) if isinstance(value,str) else value
+    if m is None or not m.GetNumAtoms():return False
+    for component in Chem.GetMolFrags(m,asMols=False):
+        atoms=[m.GetAtomWithIdx(i) for i in component]
+        if not any(a.GetFormalCharge() for a in atoms):continue
+        if len(atoms)!=2 or {a.GetSymbol() for a in atoms}!={'C','O'}:return False
+        bond=m.GetBondBetweenAtoms(*component)
+        if bond is None or bond.GetBondTypeAsDouble()!=3:return False
+        if any(a.GetNumRadicalElectrons() or a.GetFormalCharge()!=VE[a.GetSymbol()]-5 for a in atoms):return False
+    return True
 
 def molecule(s):
     p=Chem.SmilesParserParams(); p.removeHs=False
-    m=Chem.AddHs(Chem.MolFromSmiles(s,p))
+    m=Chem.MolFromSmiles(s,p)
+    if m is None:raise ValueError('Invalid molecular graph: '+s)
+    m=Chem.AddHs(m)
     # Graph edits use integer bond orders. Never truncate an aromatic 1.5 bond
     # to 1 while reconstructing a frontier state from its SMILES.
     Chem.Kekulize(m,clearAromaticFlags=True)
@@ -23,6 +47,8 @@ def canonical(s): return Chem.MolToSmiles(molecule(s))
 class Rules:
     def __init__(self,smiles):
         m=molecule(smiles)
+        if not charge_state_allowed(m):
+            raise ValueError('Outside neutral-only model: ionic or charge-separated input (isolated CO encoding excepted)')
         self.elements=[a.GetSymbol() for a in m.GetAtoms()]
         if any(e not in VAL for e in self.elements): raise ValueError('CHO only')
         self.n=len(self.elements)
@@ -36,9 +62,8 @@ class Rules:
             sums[i]+=b; sums[j]+=b
             if b: neighbors[i].append(j); neighbors[j].append(i)
         q=[0]*self.n
-        # Generic local octet charge pairing: three-coordinate O+ adjacent to
-        # valence-3 C- via a multiple bond. Includes the CO octet representation.
-        # No chemical formula or named species is matched here.
+        # Construct octet bookkeeping first; the common state policy below
+        # rejects charge-separated intermediates, retaining only isolated CO.
         for i,e in enumerate(self.elements):
             if e=='O' and sums[i]==3:
                 candidates=[j for j in neighbors[i] if self.elements[j]=='C' and sums[j]==3 and s[self.ix(i,j)]>=2 and q[j]==0]
@@ -60,6 +85,7 @@ class Rules:
         for (i,j),b in zip(self.pairs,s):
             if b: rw.AddBond(i,j,{1:Chem.BondType.SINGLE,2:Chem.BondType.DOUBLE,3:Chem.BondType.TRIPLE}[b])
         m=rw.GetMol()
+        if not charge_state_allowed(m):return None
         fragments=Chem.GetMolFrags(m,asMols=False)
         if any(sum(q[i] for i in f) for f in fragments): return None  # No ionic bath.
         pi=[(i,j) for (i,j),b in zip(self.pairs,s) if b==2 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==2]
@@ -113,6 +139,23 @@ class Rules:
                         and len(nb[shared]) in (1,2)
                         and not any(accept in f and shared in f for f in info['components'])):
                         add('peroxide oxygen transfer',[(k,-1),(p,1)])
+        # Explicit neutral-CO chemistry, independent of the Lewis charges used
+        # to serialize its triple bond. Only terminal peroxy O is transferred;
+        # the other O retains a C/H neighbor and leaves as RO/OH radical.
+        for component in info['components']:
+            if len(component)!=2:continue
+            if {self.elements[x] for x in component}!={'C','O'}:continue
+            c=next(x for x in component if self.elements[x]=='C')
+            o=next(x for x in component if self.elements[x]=='O')
+            if s[self.ix(c,o)]!=3 or any(r[x] for x in component):continue
+            for y in range(self.n):
+                if y in component or self.elements[y]!='O' or r[y]!=1 or len(nb[y])!=1:continue
+                x=nb[y][0]
+                if x in component or self.elements[x]!='O' or s[self.ix(x,y)]!=1:continue
+                other=[z for z in nb[x] if z!=y]
+                if not other or any(self.elements[z] not in ('C','H') for z in other):continue
+                if q[x] or q[y] or s[self.ix(c,y)]:continue
+                add('CO peroxide oxygen transfer',[(self.ix(x,y),-1),(self.ix(c,y),2),(self.ix(c,o),-1)])
         for a,b in info['open_pi']:
             for h in range(self.n):
                 if self.elements[h]!='H' or len(nb[h])!=1: continue
@@ -141,17 +184,8 @@ class Rules:
                     if set((x,y,h)) & set((a,b)): continue
                     for accept in (a,b):
                         add(kind+' / open-shell pi H acceptor',base+[(self.ix(a,b),-1),(self.ix(accept,h),1)])
-        # Atom transfer to a charge-separated multiple bond. Neutralization
-        # and pi rearrangement are simultaneous, not free radical release.
-        for a,b in self.pairs:
-            if s[self.ix(a,b)]<2: continue
-            for nucleophile,partner in ((a,b),(b,a)):
-                if not(q[nucleophile]<0 and q[partner]>0): continue
-                for y in range(self.n):
-                    if y in (a,b) or not r[y] or len(nb[y])!=1: continue
-                    x=nb[y][0]
-                    if x in (a,b): continue
-                    add('atom transfer / pi rearrangement',[(self.ix(x,y),-1),(self.ix(nucleophile,y),2),(self.ix(a,b),-1)])
+        # Charge-driven atom transfer is outside the current model. In
+        # particular, CO's formal-charge encoding is never used to enable it.
         emitted=set()
         for family,changes,priority in pending:
             t=list(s)

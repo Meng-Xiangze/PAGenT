@@ -4,10 +4,13 @@ from photo_rules import PhotoRules
 from electronic_states import state_from_graph,electronic_energy
 from ester_rules import mapped_species
 
-for s in ('[H]','[OH]','[CH3]','C[O]','[CH2][O]','O=O','C=O.O=O','[O-][O+]'):
+for s in ('[H]','[OH]','[CH3]','C[O]','[CH2][O]','O=O','C=O.O=O'):
     r=PhotoRules(s);i=r.info(r.initial)
     if i is None:continue
     assert not list(r.light_absorptions(r.initial,i))
+try:PhotoRules('[O-][O+]')
+except ValueError:pass
+else:raise AssertionError('Charge-separated input must be rejected, not reinterpreted')
 for s in ('C=O','CC=O','CC(C)=O','CCOC(C)=O','C=CC=O','OO'):
     r=PhotoRules(s);i=r.info(r.initial);states=list(r.light_absorptions(r.initial,i));assert states
     for st,e in states:

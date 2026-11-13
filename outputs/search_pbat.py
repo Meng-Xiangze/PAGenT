@@ -8,7 +8,7 @@ from pbat_models import build_model
 from explicit_bond_network import ExplicitBondNetwork
 from ester_rules import mapped_species
 from polymer_photo_search import inventory
-from reaction_rules_v3 import molecule
+from reaction_rules_v3 import molecule,STATE_POLICY
 from bond_energy_model import TABLE,DESCRIPTION
 
 B=Path(__file__).resolve().parent
@@ -116,6 +116,7 @@ def main():
             if stopped or not front:break
         results.append({'goal_class':goal,'target_maps':sorted(targets),'expanded':expanded,'history':history,'paths':found})
         out={'substrate':'PBAT','model':model,'start':start,'mandatory_intermediates':[],'seed_intermediates':[],
+             'state_policy':STATE_POLICY,
              'no_DFT':True,'new_literature_lookup':False,'copolymer_ratio':None,'settings':vars(a),
              'energy_table':TABLE,'energy_model':DESCRIPTION,'strata':results,'electronic_states':net.descriptors,
              'deferred':net.deferred,'limitations':['Finite protected methyl-ester caps; guarded atoms are frozen and cannot supply H or react',

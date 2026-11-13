@@ -14,7 +14,7 @@ from bond_energy_model import BondEnergy
 from ester_rules import EsterRules,mapped_species
 from photo_rules import PhotoRules
 from polymer_photo_search import inventory
-from reaction_rules_v3 import molecule
+from reaction_rules_v3 import molecule,charge_state_allowed,STATE_POLICY
 
 B=Path(__file__).resolve().parent
 RDLogger.DisableLog('rdApp.warning')
@@ -36,6 +36,38 @@ def graph(token,states):
     if token.startswith('G|'):return token[2:]
     if token.startswith('E|'):return states[token]['graph']
     raise ValueError(('Unknown token',token))
+
+@lru_cache(None)
+def allowed_graph(s):
+    """Apply the same component-level state policy as the reaction rules."""
+    return charge_state_allowed(s)
+
+@lru_cache(None)
+def single_atom_fragment(s):
+    return molecule(s).GetNumAtoms()==1
+
+def allowed_record(start,record,states):
+    """Validate the entire observed record, including excited-state drawings.
+
+    Historical paths are retained on disk, but a path that visited a forbidden
+    charge-separated structure is not carried into a current-policy report.
+    """
+    tokens=set(start);drawings=[]
+    for edge in record['steps']:
+        tokens.update(edge['reactant_tokens']);tokens.update(edge['product_tokens'])
+        drawings.extend(edge['reactants']);drawings.extend(edge['products'])
+        if edge.get('reactant_resonance_graph'):
+            drawings.append(edge['reactant_resonance_graph'])
+        desc=edge.get('explicit_electronic_state') or {}
+        if desc.get('initial_representation'):drawings.append(desc['initial_representation'])
+        drawings.extend(x['graph'] for x in desc.get('resonance_forms',()))
+    for token in tokens:
+        drawings.append(graph(token,states))
+        if token.startswith('E|'):
+            desc=states[token]
+            if desc.get('initial_representation'):drawings.append(desc['initial_representation'])
+            drawings.extend(x['graph'] for x in desc.get('resonance_forms',()))
+    return all(allowed_graph(s) for s in drawings)
 
 def compact(s,target_maps):
     m=Chem.MolFromSmiles(s)
@@ -72,11 +104,14 @@ def causal_subset(start,steps,target):
     return [steps[i] for i in chosen],chosen,state
 
 def collect(runs):
-    paths=[]
+    paths=[];rejected=Counter()
     for f,d in runs:
         roles={int(k):v for k,v in d['model']['roles'].items()}
         for group in d['strata']:
             for index,record in enumerate(group['paths']):
+                if not allowed_record(d['start'],record,d['electronic_states']):
+                    rejected[(f.name,group['goal_class'])]+=1
+                    continue
                 observed=record['steps']
                 steps,removed=prune_cycles(d['start'],observed)
                 state=list(d['start'])
@@ -123,15 +158,16 @@ def collect(runs):
                                   'net_bond_energy':sum(e['energy']['dH_bond_kJ_mol'] for e in causal),
                                   'model':d['model'],'start':d['start'],'states':d['electronic_states'],
                                   'settings':d['settings']})
-    return paths
+    return paths,rejected
 
 def select(paths):
     def quality(p):
         # Selection is post-search presentation only; no candidates are added.
-        return (sum('boundary' in f for f in p['flags']),len(p['steps']),
+        singleton_fragments=sum(single_atom_fragment(s) for e in p['steps'] for s in e['products'])
+        return (sum('boundary' in f for f in p['flags']),
                 sum('small/bridged' in f for f in p['flags']),
-                sum('one-center' in f or 'explicit H' in f for f in p['flags']),
-                len(p['flags']),len(p['removed']),p['file'],p['index'])
+                singleton_fragments+sum('one-center' in f for f in p['flags']),
+                len(p['steps']),len(p['flags']),len(p['removed']),p['file'],p['index'])
     def pick(pred):
         xs=[p for p in paths if len(p['origins'])==1 and pred(p)]
         return min(xs,key=quality) if xs else None
@@ -201,16 +237,6 @@ def reaction_line(e,marks):
     return (' + '.join(compact(s,marks) for s in e['reactants'])+' → '+
             ' + '.join(compact(s,marks) for s in e['products']))
 
-def charge_separated_carbonyl(e):
-    for s in e['products']:
-        m=molecule(s)
-        for b in m.GetBonds():
-            a,z=b.GetBeginAtom(),b.GetEndAtom()
-            if b.GetBondTypeAsDouble()==2 and any(
-                c.GetSymbol()=='C' and c.GetFormalCharge()<0 and o.GetSymbol()=='O' and o.GetFormalCharge()>0
-                for c,o in ((a,z),(z,a))):return True
-    return False
-
 def excitation_sites(p):
     sites=[];roles=p['model']['roles']
     for n,e in enumerate(p['steps'],1):
@@ -269,10 +295,14 @@ def generic(path):
                 r'4. ${}^{\bullet}C(=O)OH+O_2\rightarrow CO_2+HO_2^{\bullet}$']
     return []
 
-def write_report(runs,selected,out):
+def write_report(runs,selected,out,rejected):
     lines=['# PBAT候选路径：搜索结果与逐步核对', '',
       'A为己二酸结构，T为对苯二甲酸结构，B为丁二醇连接段。AA、AT、TT为不同局部序列，不赋组成比例。',
       '数据为带保护外侧甲酯封端的有限模型；没有设定必经中间体，没有跑DFT。氧气起始库存两分子。',
+      '当前状态规则不生成链内电荷分离结构。中性CO的独立二原子三键Lewis编码属于图表示，化学物种保持中性。',
+      '旧规则的丁二醇碳五步路径（pbat_AT_BDO_dark_balanced.json记录0）含O⁺=C⁻，按当前约束撤回；历史原始文件保留。',
+      '下列旧搜索记录先按当前状态规则筛选其完整原始序列，再对展示的路径逐步回放；旧搜索的数量不代表使用当前规则重新搜索的数量。',
+      '展示时优先避免边界待展开、小环及单原子碎片，再比较步骤数；这是展示排序，不是动力学结论。',
       '逐条先删除完整化学状态精确回环，再从目标CO₂按分子 token 反向追踪并正向回放，剔除无助于目标的旁支。保留同一连通分子上的变化，故这是保守的分子级依赖，不证明原子级因果或全网络最优。',
       '下述吸光次数是**所列因果子路径的次数**，不是全网络最少次数；每条另列原始及去回环后的次数。',
       '“O₂参与次数”统计消耗事件，净消耗同时考虑生成O₂；净消耗0不必然等于完全未参与。',
@@ -283,8 +313,13 @@ def write_report(runs,selected,out):
       '羰基激发的初始局域C/O双自由基和其后出现的共振表达属于同一状态，不另外计一步或一次吸光。','',
       '## 搜索来源','']
     for f,d in runs:
-        groups=', '.join(f"{g['goal_class']}：{len(g['paths'])}条/{g['expanded']}状态" for g in d['strata'])
-        st=d['settings'];lines.append(f"- `{f.name}`：{groups}；束宽{st['beam']}、深度{st['depth']}、预算{st['budget']}、局部候选上限{st['local']}。")
+        groups=', '.join(f"{g['goal_class']}：原记录{len(g['paths'])}条、排除{rejected[(f.name,g['goal_class'])]}条/{g['expanded']}状态" for g in d['strata'])
+        st=d['settings'];policy=d.get('state_policy');policy=policy.get('version') if isinstance(policy,dict) else policy
+        origin='当前状态规则' if policy==STATE_POLICY['version'] else '旧规则历史搜索'
+        lines.append(f"- `{f.name}`（{origin}）：{groups}；束宽{st['beam']}、深度{st['depth']}、预算{st['budget']}、局部候选上限{st['local']}。")
+        cfg=d.get('rule_configuration') or {}
+        if cfg.get('CO_oxygen_transfer',cfg.get('co_oxygen_transfer')) is False:
+            lines.append('  该搜索进程启动时尚未载入之后新增的CO氧转移规则；逐步回放使用当前源码，不能把此搜索视为已覆盖该新增反应族。')
     for j,(title,p) in enumerate(selected,1):
         lines+=['',f'## {j}. {title}','']
         if p is None:
@@ -327,8 +362,6 @@ def write_report(runs,selected,out):
                 lines.append('   吸光后初始局域双自由基画法：`'+compact(s,marks)+'`；后续可用共振等价画法。')
             if e['energy'].get('aromatic_or_conjugated_edit'):
                 lines.append('   芳香／共轭能修正待定；此数值不能用于证明该步优先。')
-            if charge_separated_carbonyl(e):
-                lines.append('   **含 [CH⁻]=[O⁺] 型电荷分离的羰基／碳烯式表达；键能模型未计离子修正，此候选置信度低。**')
     lines+=['','完整规则回放、原子及映射守恒、净键能求和和吸光资格已对以上展示路径核查。',
             '两分子O₂、局部截断和束宽都是搜索预算；无结果不等于物理禁止。']
     out.write_text('\n'.join(lines)+'\n',encoding='utf-8')
@@ -342,15 +375,19 @@ def export_json(selected,out):
         item.update({'title':title,'states':{t:p['states'][t] for t in sorted(used)},
                      'excitation_sites':excitation_sites(p)})
         records.append(item)
-    out.write_text(json.dumps({'substrate':'PBAT','no_DFT':True,
+    out.write_text(json.dumps({'substrate':'PBAT','no_DFT':True,'state_policy':STATE_POLICY,
                                'selection_note':'Observed, exact-cycle-free, and backward molecular dependency subsets; not global minima',
                                'selected':records},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--out',type=Path,default=B/'pbat_routes.md');args=parser.parse_args()
-    runs=load_runs();paths=collect(runs);selected=select(paths)
-    print('Collected',len(paths),'paths from',len(runs),'runs; auditing',sum(p is not None for _,p in selected),'representatives',flush=True)
-    write_report(runs,selected,args.out)
-    export_json(selected,B/'pbat_typical_paths.json')
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--out',type=Path,default=B/'pbat_neutral_routes.md')
+    parser.add_argument('--json-out',type=Path,default=B/'pbat_neutral_typical_paths.json')
+    args=parser.parse_args()
+    runs=load_runs();paths,rejected=collect(runs);selected=select(paths)
+    print('Collected',len(paths),'paths from',len(runs),'runs; excluded',sum(rejected.values()),
+          'charge-policy records; auditing',sum(p is not None for _,p in selected),'representatives',flush=True)
+    write_report(runs,selected,args.out,rejected)
+    export_json(selected,args.json_out)
     print('PASS report:',args.out,'representative paths audited',flush=True)
 if __name__=='__main__':main()
