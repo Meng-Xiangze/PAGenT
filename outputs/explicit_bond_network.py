@@ -80,7 +80,7 @@ class ExplicitBondNetwork:
         molecule_for_context=Chem.MolFromSmiles('.'.join(rr))
         aromatic_maps={a.GetAtomMapNum() for a in molecule_for_context.GetAtoms() if a.GetIsAromatic() and a.GetAtomMapNum()}
         changed={a for ed in edge['edits'] for a in ed['atoms']}
-        nearby=changed|{b for a in changed for b in r.info(r.initial)['neighbors'][a]}
+        nearby=changed|{b for a in changed for b in range(r.n) if a!=b and r.initial[r.ix(a,b)]}
         if any(r.atom_maps[a] in aromatic_maps for a in nearby):
             e['energy']['aromatic_or_conjugated_edit']=True
             e['energy']['missing_correction']='Aromatic/conjugation stabilization and excited surfaces not parameterized; keep as formal bond-table value, not validated ranking.'

@@ -117,5 +117,75 @@
     "sha256": "0d4c34ef937303dd9e11c32637be3ab5a22cfa728475dddd3a340cfde607074d",
     "archive_sha256": "624b222217a9176893b7300e2c4b2dc1627d9ef674a1e3f50027d55a7d315e4b",
     "bytes": 142483
+  },
+  {
+    "name": "pbat_AA_elementary_paths.json",
+    "archive": "pbat_AA_elementary_paths.json.gz",
+    "sha256": "f54c8a6efc819bfbd5f1faf8b5acd4bcc1598d5eb044a25998f39d9375ea0c4e",
+    "archive_sha256": "bb8588f9f256d631436734a72860d47cc54055710141e0aa4db9af7db241800e",
+    "bytes": 12301191
+  },
+  {
+    "name": "pbat_AT_adipate_elementary_paths.json",
+    "archive": "pbat_AT_adipate_elementary_paths.json.gz",
+    "sha256": "5c75379d66ea78cc240dcbdb8e3d253ecde90106eab5ab2a6531fcf821eeab9c",
+    "archive_sha256": "3cb2aeda27ac598197a0f8305452dc318574b7bf13dc5139bc8983d9a274b9b6",
+    "bytes": 13068
+  },
+  {
+    "name": "pbat_AT_aryl_elementary_paths.json",
+    "archive": "pbat_AT_aryl_elementary_paths.json.gz",
+    "sha256": "fb08cde73bbea0ade39d9288bfdf11b17ee02257da1f1201d737ed09f817e857",
+    "archive_sha256": "954ab15fea014a00c8e985041bd07db90562dd8f991f39472f878103e2d34d8e",
+    "bytes": 12706
+  },
+  {
+    "name": "pbat_AT_BDO_elementary_paths.json",
+    "archive": "pbat_AT_BDO_elementary_paths.json.gz",
+    "sha256": "e367b6b2005142388a0e109a66a635fb965c23514e580b32cffd885dbb543ea4",
+    "archive_sha256": "855e08cb2264a07d2bcc16b8a8be893d759c813de3f6ae5849124f42fbfadfa5",
+    "bytes": 808885
+  },
+  {
+    "name": "pbat_AT_elementary_paths.json",
+    "archive": "pbat_AT_elementary_paths.json.gz",
+    "sha256": "a50191d88003b1c4df9f183d6b2d74090fdc03aa6bb60142be4163a2eca69edb",
+    "archive_sha256": "90fa065872f6093a164aed5d620f2ec2fac635d2a251111e9cee6857d45aa3f0",
+    "bytes": 9799123
+  },
+  {
+    "name": "pbat_TT_elementary_paths.json",
+    "archive": "pbat_TT_elementary_paths.json.gz",
+    "sha256": "4a47875ec41f2f2bd20d94bb83d7a75f30610dff2fa95de31fc92c2b0063ca68",
+    "archive_sha256": "a5b61be8c5a354bbe21090681bbc7d30852d2793edf3dc3a207461b77b55db82",
+    "bytes": 7639715
+  },
+  {
+    "name": "pbat_elementary_typical_paths.json",
+    "archive": "pbat_elementary_typical_paths.json.gz",
+    "sha256": "0f485ba262fb6e4b848d93c49cd39fa100fc8200de524d7c1757b58273da241b",
+    "archive_sha256": "d8f518ecbc47d775a89168b57f196e0da300a24db7aba959b475e4ae9351de0c",
+    "bytes": 3706274
+  },
+  {
+    "name": "pbat_elementary_region_paths.json",
+    "archive": "pbat_elementary_region_paths.json.gz",
+    "sha256": "bee878219db81be6b9782bb923874874b895464ba483874fdfa6c9028ed12dff",
+    "archive_sha256": "4712c052f387e0b4c0ebe4cb9a9e35dae3024694eb14b27a0766adeef5ab6b1d",
+    "bytes": 3251901
+  },
+  {
+    "name": "generic_ethane_ethylene_via_ethyl.json",
+    "archive": "generic_ethane_ethylene_via_ethyl.json.gz",
+    "sha256": "9a8360fae65c844c29d911fb15ffed81891bff54476d9b893549e03486af9a9d",
+    "archive_sha256": "d9e7ba4ba510ed1a86b9146dcc4956191f8359a97ecd0b8a63b6c2580346d7a9",
+    "bytes": 17205
+  },
+  {
+    "name": "generic_ethane_ordered_example.json",
+    "archive": "generic_ethane_ordered_example.json.gz",
+    "sha256": "7489a2dd3847c43938242bd3e8733016839d5bc52310b06899b501ac928d7be7",
+    "archive_sha256": "acff5bd753523f3c04664ed509e308a1f16ceaf24891d5d8173b749a3b728e25",
+    "bytes": 22579
   }
 ]

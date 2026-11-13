@@ -10,11 +10,14 @@ from rdkit import Chem
 
 VAL={'C':4,'H':1,'O':2}
 VE={'C':4,'H':1,'O':6}
-STATE_POLICY={'version':'neutral_CHO_no_charge_separation_v1',
+STATE_POLICY={'version':'neutral_CHO_no_charge_separation_diradical_limit_v2',
               'charge_separated_intermediates':False,
               'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
               'CO_oxygen_transfer':'Dedicated CO + isolated peroxy-radical O transfer; leaves OH/RO, never uses formal-charge reactivity.',
-              'charge_driven_atom_transfer':False}
+              'charge_driven_atom_transfer':False,
+              'max_formal_unpaired_electrons_per_connected_species':2,
+              'radical_count_scope':'Each connected species independently; no total-system radical cap. Counts are graph bookkeeping, not measured electronic populations.',
+              'spin_is_separate':'Spin multiplicity and O2 electronic terms are tracked separately from formal graph unpaired-electron counts.'}
 
 def charge_state_allowed(value):
     """Exclude ionic/charge-separated states; retain the CO Lewis encoding.
@@ -76,7 +79,6 @@ class Rules:
             remaining=VE[e]-q[i]-sums[i]-unpaired
             if remaining<0 or remaining%2: return None
             r.append(unpaired); lone.append(remaining//2)
-        if sum(r)>4: return None  # Search budget, not a physical selection rule.
         # Reject alternate isolated O-O single-bond encoding of triplet O2.
         if any(b==1 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==1 for (i,j),b in zip(self.pairs,s)): return None
         rw=Chem.RWMol()
@@ -87,6 +89,12 @@ class Rules:
         m=rw.GetMol()
         if not charge_state_allowed(m):return None
         fragments=Chem.GetMolFrags(m,asMols=False)
+        # Exclude any *single connected species* with three or more formal
+        # unpaired electrons. Independent radical fragments are not one
+        # triradical; do not impose a system-wide sum or conflate this formal
+        # graph count with the independent O2 electronic term / multiplicity.
+        if any(sum(r[i] for i in f)>STATE_POLICY['max_formal_unpaired_electrons_per_connected_species']
+               for f in fragments):return None
         if any(sum(q[i] for i in f) for f in fragments): return None  # No ionic bath.
         pi=[(i,j) for (i,j),b in zip(self.pairs,s) if b==2 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==2]
         return {'key':Chem.MolToSmiles(m),'r':r,'q':q,'lone':lone,'neighbors':neighbors,
@@ -235,7 +243,8 @@ def run():
     result={'start':initial['key'],'target':goal,'nodes':len(graph),'edges':graph.number_of_edges(),
             'rules':'typed CHO radical families + local charge/lone-pair octet representation',
             'limitations':['CHO only; neutral components only','Spin coupling and excited states not resolved',
-                           'No barriers, rates, pressure dependence or DFT','Max radical count 4; depth 12',
+                           'No barriers, rates, pressure dependence or DFT',
+                           'At most 2 formal unpaired electrons per connected species; depth 12',
                            'Finite family set, not complete chemistry'],
             'network':{'nodes':list(graph),'edges':list(graph.edges(data=True))}}
     Path(__file__).with_name('network_v3.json').write_text(json.dumps(result,indent=2),encoding='utf-8')

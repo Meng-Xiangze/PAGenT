@@ -6,7 +6,7 @@ from rdkit import Chem
 from ester_rules import EsterRules
 from ethyl_acetate_co2 import unmap
 from aromatic_rules import canonical_species
-from electronic_states import state_from_graph
+from electronic_states import state_from_graph,sigma_excited_state
 
 class PhotoRules(EsterRules):
     def can_absorb(self,s,info,electronic_state=None):
@@ -15,7 +15,7 @@ class PhotoRules(EsterRules):
                 and not any(info['q']) and not info['open_pi'])
 
     def light_absorptions(self,s,info,electronic_state=None):
-        """Authoritative explicit-state entry point. No radical excitation."""
+        """Legacy absorption/macro representation for historical replay."""
         if not self.can_absorb(s,info,electronic_state):return
         for k,(i,j) in enumerate(self.pairs):
             co=s[k]==2 and {self.elements[i],self.elements[j]}=={'C','O'}
@@ -28,6 +28,35 @@ class PhotoRules(EsterRules):
             yield state,{'family':'carbonyl diradical excitation' if co else 'peroxide photodissociation',
                          'photons':1,'edits':[{'atoms':[i,j],'before':s[k],'after':t[k]}],
                          'sigma_connection_retained':co,'spin_validated':False}
+
+    def elementary_absorptions(self,s,info,electronic_state=None):
+        """Absorption only; a peroxide's O-O scission is a later event.
+
+        The carbonyl's C/O diradical graph is a formal excited-state model,
+        not a measured bond breaking or a proved excited-state minimum.
+        """
+        if not self.can_absorb(s,info,electronic_state):return
+        for k,(i,j) in enumerate(self.pairs):
+            co=s[k]==2 and {self.elements[i],self.elements[j]}=={'C','O'}
+            oo=s[k]==1 and self.elements[i]==self.elements[j]=='O'
+            if not(co or oo):continue
+            if co:
+                t=list(s);t[k]-=1;t=tuple(t)
+                state=state_from_graph(self,t,kind='carbonyl_excited_diradical',parent=info['key'],
+                    spin='singlet',manifold='Sn_unresolved',photon_event={'absorber':info['key'],'photons':1})
+                edits=[{'atoms':[i,j],'before':s[k],'after':t[k]}]
+                family='carbonyl diradical excitation'
+            else:
+                state=sigma_excited_state(self,s,parent=info['key'],excited_bond=(i,j))
+                edits=[];family='peroxide electronic excitation'
+            state.update({'spin_selection':'spin-allowed singlet absorption model; exact state and energetic ordering pending',
+                          'electronic_assignment_status':'candidate; spectrum, exact state and geometry unvalidated'})
+            yield state,{'family':family,'event_kind':'photon_absorption','photons':1,'edits':edits,
+                         'electronic_representation_edits':edits,
+                         'excitation_bond_atoms':[i,j],
+                         'excitation_bond_maps':[self.atom_maps[i],self.atom_maps[j]],
+                         'sigma_connection_retained':True,'spin_validated':False,
+                         'elementary_status':'photophysical event; spectrum and excited surface pending'}
 
     def excited_channels(self,state):
         """Ordinary graph rules act on ALL permitted diradical resonance forms.
