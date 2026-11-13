@@ -55,6 +55,8 @@ python outputs/check_halogen_rules.py
 python outputs/check_thermal_pi_rules.py
 python outputs/check_aromatic_product_energy.py
 python outputs/check_pvc_search.py
+python outputs/check_pvc_hcl_budget.py
+python outputs/check_pvc_sixpi_audit.py
 python outputs/check_long_chain_extension.py
 python outputs/check_normalized_region_paths.py
 ```
@@ -137,6 +139,35 @@ python outputs/search_pvc_benzene.py --repeats 4 --beam 8 --depth 10 --budget 50
 python outputs/report_pvc_benzene.py --input pvc4_benzene_search.json --out pvc4_benzene_routes.md --region-json pvc4_benzene_region.json
 python outputs/draw_pvc_benzene.py --input pvc4_benzene_region.json --out pvc4_benzene_mobile.png
 ```
+
+### 6π 路径与三分子 HCl
+
+[6π 路径完整对照](outputs/pvc_sixpi_comparison.md)对比了三条逐步回放的记录，共 20 步；反应式保留真实残链、氯去向和苯碳映射：
+
+- 旧自由搜索：六单元窗口中一条 6π 候选经 7 步产生苯和 4 个 HCl，全部终态的形式键能差为 +568 kJ/mol。
+- [同起点删步核查](outputs/pvc_sixpi_counterfactual.md)：省去该候选第 1 步，从相同饱和链起点按余下已知反应中心重新枚举，6 步得到苯和 3 个 HCl，形式键能差 +513 kJ/mol。这是**有引导的反事实规则回放**，不冒充自由搜索；旧路径作为原搜索记录仍然有效。
+- 新自由搜索：四单元饱和链起步、不预设中间体，找到一条 7 步经 6π 产生苯的候选，累计与净 HCl 都为 3，形式键能差 +513 kJ/mol。不同窗口的初末态不同，不能把四单元和六单元的总能量直接比较，即使数值恰好相同。
+
+新搜索将 HCl 的映射氯用于计数：净存在数和累计新生成数均要求为 3，不能把先生成 4 个再消耗 1 个记成三次。实际发生过的成环族和 6π 历史参与束宽分层；6π 不作为必经条件。四单元扩展 283 个状态，得到 35 条候选，其中 12 条记录到 6π 族；六单元扩展 289 个状态，得到 24 条候选，其中 4 条记录到 6π 族，但这些候选都包含游离 H，故未作为典型路线展示。候选条数不是独立机理数或反应产率。
+
+三条展示记录的成环碳均已追踪至最终游离苯。形式能量包括所有保留残链和 HCl，不代表苯的单独生成焓；删去一步后图规则仍可回放，也不能推断两条路线的活化势垒、构象或动力学等价。
+
+恢复示例数据后，可重跑有引导核查及生成对照图：
+
+```bash
+python outputs/audit_pvc_sixpi.py
+python outputs/report_pvc_sixpi_comparison.py
+python outputs/draw_pvc_benzene.py --comparison --input pvc_sixpi_comparison.json --out pvc_sixpi_comparison_mobile.png
+```
+
+也可以从饱和 PVC 独立重搜，在净与累计 HCl 都为 3 的条件下保留机制多样性：
+
+```bash
+python outputs/search_pvc_hcl_budget.py --repeats 4 --hcl-budget 3 --beam 32 --depth 10 --budget 320 --local 64 --out pvc4_hcl3_budget.json
+python outputs/search_pvc_hcl_budget.py --repeats 6 --hcl-budget 3 --beam 32 --depth 10 --budget 320 --local 64 --out pvc6_hcl3_budget.json
+```
+
+两者都是有限深度和束宽内的候选搜索；每个族的结果存储设有限额。搜索起始只有饱和 PVC，不加入或指定 6π 中间体，也不使用外加氧气、光或 DFT。
 
 链两端受保护，人工封端原子及其氢不参与反应；局部结构接近边界时须扩展真实链段再重搜。搜索按结构和反应族保留有限多样性，并不指定必须先脱 HCl 或先形成某个特定中间体。平均键能数值是形式筛选差，不是活化势垒；苯环芳香稳定化、链共轭、构象、固相效应与实验温度均未由该键能表定量描述。
 

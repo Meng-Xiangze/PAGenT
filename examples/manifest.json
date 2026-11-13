@@ -215,5 +215,33 @@
     "sha256": "bcca93d95b529214521ba91905e2d4979386e75a5903bc6f315ccf7fcc703eba",
     "archive_sha256": "c1496b754d3b227801dbcee8c484d0c6cbbf4c00b26eb88a42508680b5148185",
     "bytes": 858621
+  },
+  {
+    "name": "pvc4_hcl3_budget.json",
+    "archive": "pvc4_hcl3_budget.json.gz",
+    "sha256": "46de860fcfd54bbd3fc22b2414768abbe80bdce192e173adb651fb95715dceb9",
+    "archive_sha256": "19f5c9e889829524fbf92ead689df9010546235077adbd0af1c8bef29fb09639",
+    "bytes": 1844301
+  },
+  {
+    "name": "pvc6_hcl3_budget.json",
+    "archive": "pvc6_hcl3_budget.json.gz",
+    "sha256": "83692f806b6ea4e0071ed2c12c6f80eabf965ac6caa0ff473a244ed61b50d1c7",
+    "archive_sha256": "8c7b760419a3492220459d8256e1baf99e7cfd6e733e6b52c8bebda2d12bc4c8",
+    "bytes": 1287309
+  },
+  {
+    "name": "pvc_sixpi_counterfactual.json",
+    "archive": "pvc_sixpi_counterfactual.json.gz",
+    "sha256": "3cec3ee5c9b5780f336f8baec837535627974d0727df7ac11057501097fdf07e",
+    "archive_sha256": "08ad2b69f9caa57361f459914b77f8078ccca5251c8b4f45028557858042f5fb",
+    "bytes": 355989
+  },
+  {
+    "name": "pvc_sixpi_comparison.json",
+    "archive": "pvc_sixpi_comparison.json.gz",
+    "sha256": "1de3cfc0f031bf8d80d66a2c29c7541451847aab62b997477e3ac7ab9090be15",
+    "archive_sha256": "0a2282bf8faf3cd79fad7dd39c75d268e611d92c2251e459f376022c401f897d",
+    "bytes": 983422
   }
 ]
