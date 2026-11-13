@@ -9,6 +9,39 @@ from bond_energy_model import BondEnergy
 from reaction_rules_v3 import molecule
 from ethylene_repair_v5 import metadata
 
+def reaction_subtype(r,edits):
+    """Element/bond-order changes, independent of any species name."""
+    return tuple(sorted(f"{'-'.join(sorted((r.elements[e['atoms'][0]],r.elements[e['atoms'][1]])))}:"
+                        f"{e['before']}>{e['after']}" for e in edits))
+
+def interleave(groups,rank):
+    """Stable round-robin over ordered nonempty candidate groups."""
+    keys=sorted(groups,key=lambda k:(rank(groups[k][0]),str(k)))
+    out=[];level=0
+    while True:
+        added=False
+        for k in keys:
+            if level<len(groups[k]):out.append(groups[k][level]);added=True
+        if not added:return out
+        level+=1
+
+def subtype_site_stream(subtypes,rank):
+    """Keep two sites across adjacent subtype pairs before later rounds.
+
+    With a finite local limit, selecting one site from every subtype first can
+    still erase all other reactive sites of the same bond-change class. This
+    bounded allocation is uniform for every family and does not name species.
+    """
+    streams={sub:interleave(sites,rank) for sub,sites in subtypes.items()}
+    keys=sorted(streams,key=lambda k:(rank(streams[k][0]),str(k)))
+    out=[]
+    for start in range(0,len(keys),2):
+        pair=keys[start:start+2]
+        for level in range(2):
+            out.extend(streams[k][level] for k in pair if level<len(streams[k]))
+    remaining={k:v[2:] for k,v in streams.items() if len(v)>2}
+    return out+interleave(remaining,rank)
+
 class ExplicitBondNetwork:
     def __init__(self,limit=64,atom_limit=28,guard_maps=()):
         self.energy=BondEnergy();self.limit=limit;self.atom_limit=atom_limit;self.guard_maps=set(guard_maps)
@@ -79,30 +112,41 @@ class ExplicitBondNetwork:
             i={**i,'resonance_forms':tuple(permitted)}
         candidates={}
         for t,n,edge in r.generate(r.initial,i):
-            affected={a for e in edge['edits'] for a in e['atoms']}
+            physical=edge.get('physical_edits',edge['edits'])
+            affected={a for e in physical for a in e['atoms']}
             if any(r.atom_maps[a] in self.guard_maps for a in affected):continue
             if {owners[a] for a in affected}!=set(range(len(reactants))):continue
             products=tuple(sorted(self.ordinary(s) for s in n['key'].split('.')))
             if products==reactants:continue
+            resonance_affected={a for edit in edge.get('resonance_edits',()) for a in edit['atoms']}
+            if any(r.atom_maps[a] in self.guard_maps for a in resonance_affected):
+                # A frozen boundary must be expanded before applying the
+                # representation change; do not mistake it for chemistry.
+                edge={**edge,'resonance_requires_boundary_expansion':True}
             edge=metadata(r,r.initial,i,t,n,edge)
+            subtype=reaction_subtype(r,physical)
+            # Hydrogen positions are not independently mapped in the legacy
+            # model; retain distinct heavy centers, not equivalent H copies.
+            sites=tuple(sorted((r.elements[x],r.atom_maps[x] if r.atom_maps[x] else -x-1)
+                               for x in affected if r.elements[x]!='H'))
+            key=(products,edge['family'],subtype,sites)
+            if key in candidates:continue
             e=self.record(reactants,products,edge,r)
+            e['reaction_subtype']=subtype;e['physical_center_sites']=sites
             h=e['energy']['dH_bond_kJ_mol'];atoms=sum(molecule(self.graph(s)).GetNumAtoms()==1 for s in products)
             risk=sum(5 if (x['transition_cycle_size'] or 99)<=4 else 1 for x in edge['H_transfers'] if x['intramolecular'])
             e['screen_score']=.004*max(0,h)+4*atoms+risk
             # High uphill estimates are retained; this is ordering, not a ban.
-            key=(products,e['family'])
-            if key not in candidates:candidates[key]=e
+            candidates[key]=e
         ranked=sorted(candidates.values(),key=lambda e:(e['screen_score'],e['family'],e['products']))
-        groups={}
+        families={}
         for e in ranked:
-            sites=tuple(sorted({r.atom_maps[a] for ed in e['edits'] for a in ed['atoms'] if r.elements[a]=='C'}))
-            groups.setdefault((e['family'],sites),[]).append(e)
-        keep=[];level=0
-        while len(keep)<self.limit:
-            added=False
-            for g in groups.values():
-                if level<len(g):keep.append(g[level]);added=True
-                if len(keep)>=self.limit:break
-            if not added:break
-            level+=1
+            families.setdefault(e['family'],{}).setdefault(e['reaction_subtype'],{}).setdefault(e['physical_center_sites'],[]).append(e)
+        rank=lambda e:(e['screen_score'],e['family'],e['products'])
+        # First give each reaction family opportunities, then within each
+        # family distribute across physical bond-change subtypes and sites.
+        family_streams={}
+        for fam,subtypes in families.items():
+            family_streams[fam]=subtype_site_stream(subtypes,rank)
+        keep=interleave(family_streams,rank)[:self.limit]
         self.generated+=len(ranked);self.cache[reactants]=keep;return keep

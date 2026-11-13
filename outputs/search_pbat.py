@@ -14,11 +14,23 @@ from bond_energy_model import TABLE,DESCRIPTION
 B=Path(__file__).resolve().parent
 GROUPS={'carbonyl':['inner_A_carbonyl','inner_T_carbonyl'],'BDO':['BDO_alpha_O','BDO_inner_CH2'],
         'adipate':['adipate_alpha_CH2','adipate_inner_CH2'],'aryl':['aryl_ipso','aryl_CH']}
+
+def interleave(sequences):
+    return [item for row in itertools.zip_longest(*sequences) for item in row if item is not None]
+
+def physical_subtype(edge):
+    if 'reaction_subtype' in edge:return tuple(edge['reaction_subtype'])
+    atoms=list(molecule('.'.join(edge['reactants'])).GetAtoms())
+    return tuple(sorted(f"{'-'.join(sorted(atoms[i].GetSymbol() for i in ed['atoms']))}:"
+                        f"{ed['before']}>{ed['after']}" for ed in edge.get('physical_edits',edge['edits'])))
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--case',default='AT');ap.add_argument('--goals',default='carbonyl,BDO,adipate,aryl')
     ap.add_argument('--beam',type=int,default=4);ap.add_argument('--depth',type=int,default=11);ap.add_argument('--budget',type=int,default=90)
     ap.add_argument('--local',type=int,default=32);ap.add_argument('--out',default=None)
-    ap.add_argument('--root-balanced',action='store_true',help='Reserve first-reaction-family diversity before filling each photon stratum');a=ap.parse_args()
+    ap.add_argument('--max-photons',type=int,default=2,help='Maximum absorption events per path')
+    ap.add_argument('--root-balanced',action='store_true',help='Balance first and latest reaction families and physical subtypes within each photon stratum');a=ap.parse_args()
+    if a.max_photons<0:ap.error('--max-photons must be nonnegative')
     model=build_model(a.case);net=ExplicitBondNetwork(a.local,atom_limit=80,guard_maps=model['guard_maps'])
     start=tuple(sorted(net.ordinary(s) for s in [model['smiles'],mapped_species('O=O'),mapped_species('O=O')]))
     expected=inventory(tuple(net.graph(t) for t in start));roles={int(k):v for k,v in model['roles'].items()}
@@ -35,16 +47,18 @@ def main():
             if all(b.GetBondTypeAsDouble()==2 for b in c.GetBonds()) and c.GetDegree()==2 and not any(x.GetNumRadicalElectrons() for x in m.GetAtoms()):co2=c.GetAtomMapNum()
         return features,m.GetNumAtoms()==1,sum(x.GetNumRadicalElectrons() for x in m.GetAtoms()),co2,sum(x.GetNumRadicalElectrons()>=2 for x in m.GetAtoms())
     def root_sig(edge):
-        sites={edge['source_atom_maps'][i] for e in edge['edits'] for i in e['atoms'] if edge['source_atom_maps'][i] in roles}
+        sites={edge['source_atom_maps'][i] for e in edge.get('physical_edits',edge['edits']) for i in e['atoms'] if edge['source_atom_maps'][i] in roles}
         return edge['family'],tuple(sorted(sites))
     def cost(path):
-        return sum(max(0,e['energy']['dH_bond_kJ_mol']) for e in path if not e['energy'].get('aromatic_or_conjugated_edit') and not e['photons'])
+        uncertain=sum(bool(e['energy'].get('aromatic_or_conjugated_edit')) for e in path if not e['photons'])
+        known=sum(max(0,e['energy']['dH_bond_kJ_mol']) for e in path if not e['energy'].get('aromatic_or_conjugated_edit') and not e['photons'])
+        return uncertain,known  # Missing aromatic correction is a separate rank category, never zero physical energy.
     results=[];total_started=time.time()
     for goal in a.goals.split(','):
         targets={i for k in GROUPS[goal] for i in model['target_maps'][k]}
         if not targets:continue
         def feature(state):
-            items=[(1.5*c+max(0,2-o)+.3*max(0,4-pi),i,(c,o,pi,r)) for t in state for i,(c,o,pi,r) in prop(t)[0].items() if i in targets]
+            items=[(1.5*c+max(0,2-o)+.3*max(0,4-pi)-.35*min(r,1),i,(c,o,pi,r)) for t in state for i,(c,o,pi,r) in prop(t)[0].items() if i in targets]
             return min(items)
         def rank(state):return feature(state)[0]+.15*sum(prop(t)[2] for t in state)+4*sum(prop(t)[1] for t in state)+3*sum(prop(t)[4] for t in state)
         front=[(start,[],0,('start',()))];visited=set();found=[];history=[];expanded=0
@@ -56,8 +70,10 @@ def main():
                 combos=[(t,) for t in unique]+list(itertools.combinations_with_replacement(unique,2))
                 for rs in combos:
                     if any(state.count(t)<rs.count(t) for t in rs):continue
-                    for e in net.candidates(rs)+(net.excitation(rs[0]) if len(rs)==1 and ph<2 else []):
-                        nph=ph+e['photons'];ns=list(state)
+                    for e in net.candidates(rs)+(net.excitation(rs[0]) if len(rs)==1 and ph<a.max_photons else []):
+                        nph=ph+e['photons']
+                        if nph>a.max_photons:continue
+                        ns=list(state)
                         for t in rs:ns.remove(t)
                         ns=tuple(sorted(ns+list(e['product_tokens'])));nr=root if path else root_sig(e)
                         if (ns,nph,nr) in visited:continue
@@ -73,21 +89,20 @@ def main():
             groups=defaultdict(list)
             for v in nxt.values():
                 st,p,ph,root=v;best=feature(st)
-                groups[(ph,root,roles.get(best[1]),best[2],any(t.startswith('E|') for t in st),p[-1]['family'])].append(v)
+                groups[(ph,root,roles.get(best[1]),best[2],any(t.startswith('E|') for t in st),p[-1]['family'],physical_subtype(p[-1]),bool(cost(p)[0]))].append(v)
             for g in groups.values():g.sort(key=lambda v:(rank(v[0]),cost(v[1]),v[0]))
             front=[]
-            for ph in (0,1,2):
+            for ph in range(a.max_photons+1):
                 keys=sorted((k for k in groups if k[0]==ph),key=lambda k:(rank(groups[k][0][0]),cost(groups[k][0][1]),str(k)))
                 selected=[];level=0
                 if a.root_balanced:
-                    # Reserve across initiation families, not named intermediates.
-                    families=defaultdict(list)
-                    for k in keys:families[k[1][0]].append(k)
-                    balanced=[]
-                    for j in range(max((len(v) for v in families.values()),default=0)):
-                        for family in sorted(families):
-                            if j<len(families[family]):balanced.append(families[family][j])
-                    keys=balanced
+                    # Reserve across initial families, then latest families and
+                    # physical bond-edit subtypes, independently of species.
+                    families=defaultdict(lambda:defaultdict(lambda:defaultdict(list)))
+                    for k in keys:families[k[1][0]][k[5]][k[6]].append(k)
+                    streams=[interleave([interleave(subtypes.values()) for subtypes in last.values()])
+                             for last in families.values()]
+                    keys=interleave(streams)
                 while len(selected)<a.beam:
                     added=False
                     for k in keys:
@@ -98,10 +113,7 @@ def main():
                 front+=selected
             row={'depth':depth+1,'expanded':expanded,'candidate_states':len(nxt),'kept':len(front),'CO2_paths':len(found),'elapsed_s':round(time.time()-total_started,1)}
             history.append(row);print(a.case,goal,row,flush=True)
-            # Carbonyl goal is exploratory: after observing dark and photo
-            # branches, finish this stratum without spending the other budgets.
             if stopped or not front:break
-            if goal=='carbonyl' and depth>=4 and {0,1}<={p['photons'] for p in found}:break
         results.append({'goal_class':goal,'target_maps':sorted(targets),'expanded':expanded,'history':history,'paths':found})
         out={'substrate':'PBAT','model':model,'start':start,'mandatory_intermediates':[],'seed_intermediates':[],
              'no_DFT':True,'new_literature_lookup':False,'copolymer_ratio':None,'settings':vars(a),

@@ -41,12 +41,21 @@ class EsterRules(AromaticRules):
                                                 (self.ix(cb,h),-1),(self.ix(accept,h),1)):
                                         t[k]+=d
                                     t=tuple(t);new=self.info(t)
-                                    if new is None or new['key']==info['key'] or new['key'] in emitted:continue
+                                    if new is None or new['key']==info['key']:continue
                                     if any(new['r']):continue  # This family connects closed-shell states.
-                                    emitted.add(new['key'])
+                                    physical=[{'atoms':list(self.pairs[k]),'before':v[k],'after':t[k]}
+                                              for k in range(len(s)) if v[k]!=t[k]]
+                                    sig=(new['key'],tuple((tuple(x['atoms']),x['before'],x['after']) for x in physical))
+                                    if sig in emitted:continue
+                                    emitted.add(sig)
                                     yield t,new,{'family':'closed-shell six-center elimination',
                                                  'channel':'dissociation','spin_validated':False,
                                                  'concerted_geometry_unverified':True,
+                                                 'physical_edits':physical,
+                                                 'resonance_edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':v[k]}
+                                                                    for k in range(len(s)) if s[k]!=v[k]],
+                                                 'reactant_resonance_graph':self.raw(v)['key'],
+                                                 'reactant_resonance_expanded':v!=s,
                                                  'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]}
                                                           for k in range(len(s)) if s[k]!=t[k]]}
 

@@ -83,13 +83,19 @@ class Rules(BaseRules):
                                 candidates.append((t,new,{'family':'open-shell pi / closed-shell pi addition',
                                                          'channel':'association','spin_validated':False}))
             for t,new,edge in candidates:
-                sig=(new['key'],edge['family'])
+                physical=[{'atoms':list(self.pairs[k]),'before':v[k],'after':t[k]} for k in range(len(s)) if v[k]!=t[k]]
+                resonance=[{'atoms':list(self.pairs[k]),'before':s[k],'after':v[k]} for k in range(len(s)) if s[k]!=v[k]]
+                # Distinct physical centers can lead to the same canonical
+                # products/family from different resonance forms. Preserve
+                # them until boundary and site-diversity filtering.
+                sig=(new['key'],edge['family'],tuple((tuple(x['atoms']),x['before'],x['after']) for x in physical))
                 if new['key']==info['key'] or sig in emitted: continue
                 emitted.add(sig)
                 edit=[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k in range(len(s)) if s[k]!=t[k]]
                 affected={i for k in range(len(s)) if s[k]!=t[k] for i in self.pairs[k]}
                 if sum(bool(set(f)&affected) for f in info['components'])>2: continue
-                edge={**edge,'edits':edit,'reactant_resonance_expanded':v!=s,
+                edge={**edge,'edits':edit,'physical_edits':physical,'resonance_edits':resonance,
+                      'reactant_resonance_graph':self.raw(v)['key'],'reactant_resonance_expanded':v!=s,
                       'intramolecular_spin_coupling_unresolved':edge['family']=='radical recombination' and len(new['components'])==len(info['components'])}
                 yield t,new,edge
 
