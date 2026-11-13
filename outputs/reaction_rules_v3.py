@@ -1,5 +1,5 @@
-"""Typed CHO reaction-family prototype; no species-specific reaction list.
-Neutral CHO states, triplet O2, restricted radicals; no kinetics/DFT.
+"""Typed CHOCl reaction-family prototype; no species-specific reaction list.
+Neutral CHOCl states, triplet O2, restricted radicals; no kinetics/DFT.
 CO keeps its necessary octet Lewis encoding. Full spin surfaces unresolved.
 """
 import itertools, json
@@ -7,10 +7,11 @@ from collections import deque, Counter
 from pathlib import Path
 import networkx as nx
 from rdkit import Chem
+from halogen_rules import generate as halogen_candidates
 
-VAL={'C':4,'H':1,'O':2}
-VE={'C':4,'H':1,'O':6}
-STATE_POLICY={'version':'neutral_CHO_no_charge_separation_diradical_limit_v2',
+VAL={'C':4,'H':1,'O':2,'Cl':1}
+VE={'C':4,'H':1,'O':6,'Cl':7}
+STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_diradical_limit_v3',
               'charge_separated_intermediates':False,
               'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
               'CO_oxygen_transfer':'Dedicated CO + isolated peroxy-radical O transfer; leaves OH/RO, never uses formal-charge reactivity.',
@@ -53,7 +54,7 @@ class Rules:
         if not charge_state_allowed(m):
             raise ValueError('Outside neutral-only model: ionic or charge-separated input (isolated CO encoding excepted)')
         self.elements=[a.GetSymbol() for a in m.GetAtoms()]
-        if any(e not in VAL for e in self.elements): raise ValueError('CHO only')
+        if any(e not in VAL for e in self.elements): raise ValueError('CHOCl only')
         self.n=len(self.elements)
         self.pairs=list(itertools.combinations(range(self.n),2))
         self.indices={p:k for k,p in enumerate(self.pairs)}
@@ -75,7 +76,7 @@ class Rules:
         r=[]; lone=[]
         for i,e in enumerate(self.elements):
             unpaired=0 if q[i] else VAL[e]-sums[i]
-            if unpaired<0 or unpaired>({'C':2,'O':2,'H':1}[e]): return None
+            if unpaired<0 or unpaired>({'C':2,'O':2,'H':1,'Cl':1}[e]): return None
             remaining=VE[e]-q[i]-sums[i]-unpaired
             if remaining<0 or remaining%2: return None
             r.append(unpaired); lone.append(remaining//2)
@@ -210,6 +211,7 @@ class Rules:
             emitted.add(signature)
             yield t,new,{'family':family,'channel':priority,'spin_validated':False,
                          'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k,d in changes]}
+        yield from halogen_candidates(self,s,info)
 
 def run():
     rules=Rules('C.O=O.O=O'); initial=rules.info(rules.initial)

@@ -4,6 +4,7 @@ No ethyl-acetate intermediate or reaction list is used by the generator.
 from aromatic_rules import AromaticRules
 from reaction_rules_v3 import molecule
 from quantum_elementary_rules import generate as quantum_elementary_candidates
+from thermal_pi_rules import generate as thermal_pi_candidates
 
 class EsterRules(AromaticRules):
     def __init__(self,s):
@@ -60,6 +61,7 @@ class EsterRules(AromaticRules):
                                                  'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]}
                                                           for k in range(len(s)) if s[k]!=t[k]]}
         yield from quantum_elementary_candidates(self,s,info)
+        yield from thermal_pi_candidates(self,s,info)
 
 def mapped_species(s):
     r=EsterRules(s);inf=r.info(r.initial)

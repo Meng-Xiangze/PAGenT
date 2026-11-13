@@ -11,13 +11,15 @@ from reaction_rules_v3 import molecule
 TABLE={'C-H':413.,'C-C':348.,'C=C':614.,'C#C':839.,'C-O':358.,
        'C=O':745.,'CO2_C=O':799.,'CO_cohesion':1072.,'O-O':146.,
        'O-H':463.,'OO-H':366.,'H-H':436.,'O2_cohesion':498.,
-       'H-OO_effective':206.,'peroxy_O-O_effective':243.}
-DESCRIPTION={'version':'nominal_CHO_bond_table_v1',
+       'H-OO_effective':206.,'peroxy_O-O_effective':243.,
+       'C-Cl':339.,'H-Cl':431.,'Cl-Cl':243.,'O-Cl':203.}
+DESCRIPTION={'version':'nominal_CHOCl_bond_table_v2',
  'units':'kJ/mol','provenance':'Explicit engineering assumptions / rounded average bond-energy model; no new literature lookup',
  'special_fragments':'O2 and HO2 use cohesive fragment potentials; a graph O=O to O-O edit is not separately charged on top of H-OO formation.',
  'HO2_potential':'-(O2_cohesion + H-OO_effective)',
  'peroxy_context':'Effective peroxy O-O term = O-O + O-H - OO-H = 243; this keeps both ROOH O-O scission (146) and ROOH O-H dissociation (366) consistent within one potential.',
  'oxygen_electronic_terms':'NIST T_e for isolated O2; graph bond potential is the X3Sigma_g- baseline. State-unknown/untyped O2 and unparameterized excited states have no resolved state-aware energy.',
+ 'chlorine_parameters':'Editable coarse C-Cl, H-Cl, Cl-Cl and O-Cl engineering assumptions; not individually calibrated to a molecule, temperature or local polymer environment.',
  'uncertainty':'Screening ranges below are heuristic tolerances, not statistical confidence intervals',
  'not_provided':['activation barriers','spin splitting outside the explicit O2 term references','vibronic excitation energies','wavelengths','quantum yields']}
 
@@ -61,6 +63,10 @@ class BondEnergy:
                 o=a if a.GetSymbol()=='O' else c
                 key='O-H'
             elif els==['H','H']:key='H-H'
+            elif els==['C','Cl']:key='C-Cl'
+            elif els==['Cl','H']:key='H-Cl'
+            elif els==['Cl','Cl']:key='Cl-Cl'
+            elif els==['Cl','O']:key='O-Cl'
             else:raise ValueError(('Missing bond parameter',s,els,order))
             terms[key]+=1
         return -sum(TABLE[k]*n for k,n in terms.items()),dict(terms)

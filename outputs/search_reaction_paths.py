@@ -1,4 +1,4 @@
-"""Bounded CHO reaction-path search with optional species-history constraints.
+"""Bounded CHOCl reaction-path search with optional species-history constraints.
 
 Targets are ordinary G graph products or O2 O| products; selecting a particular
 O2 electronic term is not yet supported. Via/ordered mean the named *species* were
@@ -313,7 +313,7 @@ def search(reactants, *, target_smiles=None, target_smarts=None, via_smiles=(),
         'source_sha256':{name:hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in SOURCE_FILES},
         'deferred':network.deferred,
         'limitations':[
-            'Finite CHO rule families and beam/depth/budget/local limits; absence is not exclusion.',
+            'Finite CHOCl rule families and beam/depth/budget/local limits; absence is not exclusion.',
             'Via and ordered constraints record actual species production, not atom mapping or target-atom lineage.',
             'Target must be a G species or O2 O| species newly produced after all intermediate constraints; an unconstrained starting target gives a zero-step result.',
             'Initial intermediates do not count. At most one ordered requirement advances per event.',

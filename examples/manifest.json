@@ -187,5 +187,33 @@
     "sha256": "7489a2dd3847c43938242bd3e8733016839d5bc52310b06899b501ac928d7be7",
     "archive_sha256": "acff5bd753523f3c04664ed509e308a1f16ceaf24891d5d8173b749a3b728e25",
     "bytes": 22579
+  },
+  {
+    "name": "pvc6_benzene_search_v3.json",
+    "archive": "pvc6_benzene_search_v3.json.gz",
+    "sha256": "e4e2380f9b381ea33700b4ba315c4f558d2e205c71e2cc6e1b27f6e591a64a26",
+    "archive_sha256": "3e8acffcfa4281462c438c0ebe226180fe1ce84365320bf04edb7632531f87f0",
+    "bytes": 1974250
+  },
+  {
+    "name": "pvc4_benzene_search_v3.json",
+    "archive": "pvc4_benzene_search_v3.json.gz",
+    "sha256": "66d64521dd6d4ca509a642f111b4e5ac4bf28a85e9cc5bd36c01a8baa25903aa",
+    "archive_sha256": "871fd46a9da8b96df39646508cf532a40c4ff8cfe8592ff9ef18dd5b23b83976",
+    "bytes": 1724411
+  },
+  {
+    "name": "pvc6_benzene_region_v3.json",
+    "archive": "pvc6_benzene_region_v3.json.gz",
+    "sha256": "d785777f911952e8130e2cce754c99fbfcac2aa25e8ea2cc960195c0894aceef",
+    "archive_sha256": "75e35a86a0af0bd853594d3fa242feb5bc0632849ed528ef1bf0259d512a8340",
+    "bytes": 1041744
+  },
+  {
+    "name": "pvc4_benzene_region_v3.json",
+    "archive": "pvc4_benzene_region_v3.json.gz",
+    "sha256": "bcca93d95b529214521ba91905e2d4979386e75a5903bc6f315ccf7fcc703eba",
+    "archive_sha256": "c1496b754d3b227801dbcee8c484d0c6cbbf4c00b26eb88a42508680b5148185",
+    "bytes": 858621
   }
 ]

@@ -78,10 +78,12 @@ class ExplicitBondNetwork:
                [self.potential_model(t) for t in reactants],[self.potential_model(t) for t in products])}
         if electronic_state:e['explicit_electronic_state']=electronic_state
         molecule_for_context=Chem.MolFromSmiles('.'.join(rr))
-        aromatic_maps={a.GetAtomMapNum() for a in molecule_for_context.GetAtoms() if a.GetIsAromatic() and a.GetAtomMapNum()}
+        product_context=Chem.MolFromSmiles('.'.join(pp))
+        aromatic_atoms=[a for m in (molecule_for_context,product_context) for a in m.GetAtoms() if a.GetIsAromatic()]
+        aromatic_maps={a.GetAtomMapNum() for a in aromatic_atoms if a.GetAtomMapNum()}
         changed={a for ed in edge['edits'] for a in ed['atoms']}
         nearby=changed|{b for a in changed for b in range(r.n) if a!=b and r.initial[r.ix(a,b)]}
-        if any(r.atom_maps[a] in aromatic_maps for a in nearby):
+        if any(r.atom_maps[a] in aromatic_maps for a in nearby) or (changed and any(not a.GetAtomMapNum() for a in aromatic_atoms)):
             e['energy']['aromatic_or_conjugated_edit']=True
             e['energy']['missing_correction']='Aromatic/conjugation stabilization and excited surfaces not parameterized; keep as formal bond-table value, not validated ranking.'
         if any(t.startswith('E|') for t in reactants):
