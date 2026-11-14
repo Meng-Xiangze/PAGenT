@@ -1,5 +1,13 @@
 # 面向高分子的规则驱动反应路径生成工具
 
+## 当前机理生成内核
+
+新入口见 [mechanism/README.md](mechanism/README.md)：默认内存搜索，支持目标路径、无目标网络、可选中间体和真实续链上下文。本轮 22 项典型体系均通过；PBAT 按 AA/AT/TT 分链段，合计 24 个模型、87 个事件逐步回放。能量与电子态证据不足处保留待定，未运行 DFT。
+
+[覆盖与限制](mechanism/reports/coverage.json) · [逐步路径与能量](mechanism/reports/典型路径与能量.txt)
+
+下文与原 `outputs/` 保留为旧版实验记录；当前内核能力和复现命令以 `mechanism/` 为准。
+
 项目仓库：[polymer-pathway-toolkit](https://github.com/Meng-Xiangze/polymer-pathway-toolkit)（私有）。
 
 这是一套以高分子为重点、探索当前已支持的碳、氢、氧、氯体系的反应路径原型。程序按完整分子图、通用键变化及部分官能团规则生成候选步骤，跟踪原子、电子态、光子和模型能量。对长链和复杂连接结构，A 表示活动区、F 表示冻结的其余连通片段、p 表示真实跨界键；区域工具可在给定完整结构中按反应需要扩展活动范围，不凭截断边界虚构链端或氢。

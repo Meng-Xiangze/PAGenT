@@ -1,0 +1,277 @@
+"""Typed CHOCl reaction-family prototype; no species-specific reaction list.
+Neutral CHOCl states, triplet O2, restricted radicals; no kinetics/DFT.
+CO keeps its necessary octet Lewis encoding. Full spin surfaces unresolved.
+"""
+import itertools, json
+from collections import deque, Counter
+from pathlib import Path
+import networkx as nx
+from rdkit import Chem
+from .halogen_rules import generate as halogen_candidates
+
+VAL={'C':4,'H':1,'O':2,'Cl':1}
+VE={'C':4,'H':1,'O':6,'Cl':7}
+STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_diradical_limit_v3',
+              'charge_separated_intermediates':False,
+              'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
+              'CO_oxygen_transfer':'Dedicated CO + isolated peroxy-radical O transfer; leaves OH/RO, never uses formal-charge reactivity.',
+              'charge_driven_atom_transfer':False,
+              'max_formal_unpaired_electrons_per_connected_species':2,
+              'radical_count_scope':'Each connected species independently; no total-system radical cap. Counts are graph bookkeeping, not measured electronic populations.',
+              'spin_is_separate':'Spin multiplicity and O2 electronic terms are tracked separately from formal graph unpaired-electron counts.'}
+
+def charge_state_allowed(value):
+    """Exclude ionic/charge-separated states; retain the CO Lewis encoding.
+
+    Check complete connected components, including explicit H, not just heavy
+    atom counts. This predicate is shared by input, generation and reports.
+    """
+    m=Chem.MolFromSmiles(value) if isinstance(value,str) else value
+    if m is None or not m.GetNumAtoms():return False
+    for component in Chem.GetMolFrags(m,asMols=False):
+        atoms=[m.GetAtomWithIdx(i) for i in component]
+        if not any(a.GetFormalCharge() for a in atoms):continue
+        if len(atoms)!=2 or {a.GetSymbol() for a in atoms}!={'C','O'}:return False
+        bond=m.GetBondBetweenAtoms(*component)
+        if bond is None or bond.GetBondTypeAsDouble()!=3:return False
+        if any(a.GetNumRadicalElectrons() or a.GetFormalCharge()!=VE[a.GetSymbol()]-5 for a in atoms):return False
+    return True
+
+def molecule(s):
+    p=Chem.SmilesParserParams(); p.removeHs=False
+    m=Chem.MolFromSmiles(s,p)
+    if m is None:raise ValueError('Invalid molecular graph: '+s)
+    m=Chem.AddHs(m)
+    # Graph edits use integer bond orders. Never truncate an aromatic 1.5 bond
+    # to 1 while reconstructing a frontier state from its SMILES.
+    Chem.Kekulize(m,clearAromaticFlags=True)
+    return m
+def canonical(s): return Chem.MolToSmiles(molecule(s))
+
+class Rules:
+    def __init__(self,smiles):
+        m=molecule(smiles)
+        if not charge_state_allowed(m):
+            raise ValueError('Outside neutral-only model: ionic or charge-separated input (isolated CO encoding excepted)')
+        self.elements=[a.GetSymbol() for a in m.GetAtoms()]
+        if any(e not in VAL for e in self.elements): raise ValueError('CHOCl only')
+        self.n=len(self.elements)
+        self.pairs=list(itertools.combinations(range(self.n),2))
+        self.indices={p:k for k,p in enumerate(self.pairs)}
+        self.initial=tuple(int(m.GetBondBetweenAtoms(i,j).GetBondTypeAsDouble()) if m.GetBondBetweenAtoms(i,j) else 0 for i,j in self.pairs)
+    def ix(self,i,j): return self.indices[tuple(sorted((i,j)))]
+    def info(self,s):
+        sums=[0]*self.n; neighbors=[[] for _ in sums]
+        for (i,j),b in zip(self.pairs,s):
+            sums[i]+=b; sums[j]+=b
+            if b: neighbors[i].append(j); neighbors[j].append(i)
+        q=[0]*self.n
+        # Construct octet bookkeeping first; the common state policy below
+        # rejects charge-separated intermediates, retaining only isolated CO.
+        for i,e in enumerate(self.elements):
+            if e=='O' and sums[i]==3:
+                candidates=[j for j in neighbors[i] if self.elements[j]=='C' and sums[j]==3 and s[self.ix(i,j)]>=2 and q[j]==0]
+                if len(candidates)!=1: return None
+                q[i]=1; q[candidates[0]]=-1
+        r=[]; lone=[]
+        for i,e in enumerate(self.elements):
+            unpaired=0 if q[i] else VAL[e]-sums[i]
+            if unpaired<0 or unpaired>({'C':2,'O':2,'H':1,'Cl':1}[e]): return None
+            remaining=VE[e]-q[i]-sums[i]-unpaired
+            if remaining<0 or remaining%2: return None
+            r.append(unpaired); lone.append(remaining//2)
+        # Reject alternate isolated O-O single-bond encoding of triplet O2.
+        if any(b==1 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==1 for (i,j),b in zip(self.pairs,s)): return None
+        rw=Chem.RWMol()
+        for i,e in enumerate(self.elements):
+            a=Chem.Atom(e); a.SetNoImplicit(True); a.SetFormalCharge(q[i]); a.SetNumRadicalElectrons(r[i]); rw.AddAtom(a)
+        for (i,j),b in zip(self.pairs,s):
+            if b: rw.AddBond(i,j,{1:Chem.BondType.SINGLE,2:Chem.BondType.DOUBLE,3:Chem.BondType.TRIPLE}[b])
+        m=rw.GetMol()
+        if not charge_state_allowed(m):return None
+        fragments=Chem.GetMolFrags(m,asMols=False)
+        # Exclude any *single connected species* with three or more formal
+        # unpaired electrons. Independent radical fragments are not one
+        # triradical; do not impose a system-wide sum or conflate this formal
+        # graph count with the independent O2 electronic term / multiplicity.
+        if any(sum(r[i] for i in f)>STATE_POLICY['max_formal_unpaired_electrons_per_connected_species']
+               for f in fragments):return None
+        if any(sum(q[i] for i in f) for f in fragments): return None  # No ionic bath.
+        pi=[(i,j) for (i,j),b in zip(self.pairs,s) if b==2 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==2]
+        return {'key':Chem.MolToSmiles(m),'r':r,'q':q,'lone':lone,'neighbors':neighbors,
+                'open_pi':pi,'components':fragments,'spin_unresolved':any(v>=2 for v in r),
+                'triplet_O2':len(pi)}
+
+    def generate(self,s,info):
+        r,q,lone,nb=info['r'],info['q'],info['lone'],info['neighbors']
+        pending=[]
+        def add(family,changes,priority='normal'):
+            pending.append((family,changes,priority))
+        for k,(i,j) in enumerate(self.pairs):
+            if s[k]==1:
+                add('sigma homolysis',[(k,-1)],'dissociation')
+            elif s[k]>1:
+                add('complete multiple-bond dissociation',[(k,-s[k])],'dissociation')
+            if s[k]<3 and r[i] and r[j] and not q[i] and not q[j]:
+                add('radical recombination',[(k,1)],'association')
+            if not s[k]: continue
+            for donor,shared in ((i,j),(j,i)):
+                for accept in range(self.n):
+                    if accept in (donor,shared) or not r[accept]: continue
+                    p=self.ix(shared,accept)
+                    if self.elements[shared]=='H' and s[k]==1 and not s[p]:
+                        add('H atom abstraction',[(k,-1),(p,1)])
+                    if s[k]>=2 and not s[p] and self.elements[shared]!='H':
+                        add('radical addition to pi bond',[(k,-1),(p,1)],'association')
+                    if s[k]==1 and s[p] in (1,2) and self.elements[shared]!='H':
+                        add('beta scission',[(k,-1),(p,1)],'dissociation')
+                    # Cleave an isolated peroxide O-O bond while transferring
+                    # one of its O atoms to an external single-center radical.
+                    # Accept either a carbon p-radical (as before) or an OH/RO
+                    # radical whose one existing bond is to H/C. Do not turn
+                    # bare atomic O, ROO radicals, or O-O-O bonds into generic
+                    # oxygen-transfer partners. The departing O retains its
+                    # existing H/C bond; no atomic-O co-product is silently
+                    # manufactured by this family. Ether/ester C-O substitution
+                    # remains a separate family and is not implied here.
+                    carbon_acceptor=(self.elements[accept]=='C' and r[accept]==1
+                        and all(s[self.ix(accept,x)]==1 for x in nb[accept]))
+                    oxygen_acceptor=(self.elements[accept]=='O' and r[accept]==1
+                        and len(nb[accept])==1 and self.elements[nb[accept][0]] in ('C','H')
+                        and s[self.ix(accept,nb[accept][0])]==1)
+                    isolated_peroxide=(any(self.elements[x] in ('C','H') for x in nb[donor] if x!=shared)
+                        and all(self.elements[x]!='O' for x in nb[donor] if x!=shared)
+                        and all(self.elements[x]!='O' for x in nb[shared] if x!=donor))
+                    if (s[k]==1 and not s[p] and self.elements[donor]==self.elements[shared]=='O'
+                        and (carbon_acceptor or oxygen_acceptor) and isolated_peroxide
+                        and not any(q[x] for x in (donor,shared,accept))
+                        and len(nb[shared]) in (1,2)
+                        and not any(accept in f and shared in f for f in info['components'])):
+                        add('peroxide oxygen transfer',[(k,-1),(p,1)])
+        # Explicit neutral-CO chemistry, independent of the Lewis charges used
+        # to serialize its triple bond. Only terminal peroxy O is transferred;
+        # the other O retains a C/H neighbor and leaves as RO/OH radical.
+        for component in info['components']:
+            if len(component)!=2:continue
+            if {self.elements[x] for x in component}!={'C','O'}:continue
+            c=next(x for x in component if self.elements[x]=='C')
+            o=next(x for x in component if self.elements[x]=='O')
+            if s[self.ix(c,o)]!=3 or any(r[x] for x in component):continue
+            for y in range(self.n):
+                if y in component or self.elements[y]!='O' or r[y]!=1 or len(nb[y])!=1:continue
+                x=nb[y][0]
+                if x in component or self.elements[x]!='O' or s[self.ix(x,y)]!=1:continue
+                other=[z for z in nb[x] if z!=y]
+                if not other or any(self.elements[z] not in ('C','H') for z in other):continue
+                if q[x] or q[y] or s[self.ix(c,y)]:continue
+                add('CO peroxide oxygen transfer',[(self.ix(x,y),-1),(self.ix(c,y),2),(self.ix(c,o),-1)])
+        for a,b in info['open_pi']:
+            for h in range(self.n):
+                if self.elements[h]!='H' or len(nb[h])!=1: continue
+                x=nb[h][0]
+                if x in (a,b): continue
+                for accept in (a,b):
+                    add('open-shell pi H abstraction',[(self.ix(x,h),-1),(self.ix(a,b),-1),(self.ix(accept,h),1)])
+        # Pi formation coupled to H transfer. Two distinct electronic patterns:
+        # beta radical disproportionation; alpha-radical/lone-pair donation.
+        for h in range(self.n):
+            if self.elements[h]!='H' or len(nb[h])!=1: continue
+            y=nb[h][0]
+            for x in nb[y]:
+                if x==h or self.elements[x]=='H' or s[self.ix(x,y)]>=3: continue
+                beta=bool(r[x])
+                alpha=bool(r[y] and lone[x] and self.elements[x]!='H')
+                if not (beta or alpha): continue
+                base=[(self.ix(y,h),-1),(self.ix(x,y),1)]
+                kind='disproportionation' if beta else 'lone-pair-assisted dehydrogenation'
+                # Keep real dissociation channels, explicitly classified.
+                add(kind+' / H loss',base,'dissociation')
+                for accept in range(self.n):
+                    if accept in (x,y,h) or not r[accept] or s[self.ix(accept,h)]: continue
+                    add(kind+' / radical H acceptor',base+[(self.ix(accept,h),1)])
+                for a,b in info['open_pi']:
+                    if set((x,y,h)) & set((a,b)): continue
+                    for accept in (a,b):
+                        add(kind+' / open-shell pi H acceptor',base+[(self.ix(a,b),-1),(self.ix(accept,h),1)])
+        # Charge-driven atom transfer is outside the current model. In
+        # particular, CO's formal-charge encoding is never used to enable it.
+        emitted=set()
+        for family,changes,priority in pending:
+            t=list(s)
+            for k,d in changes: t[k]+=d
+            if min(t)<0 or max(t)>3: continue
+            t=tuple(t); new=self.info(t)
+            if new is None or new['key']==info['key']: continue
+            # Recombination, group transfer and addition have at most two
+            # reacting components; third bodies are stabilization metadata.
+            affected={i for k,d in changes for i in self.pairs[k]}
+            if sum(bool(set(f)&affected) for f in info['components'])>2: continue
+            signature=(new['key'],family)
+            if signature in emitted: continue
+            emitted.add(signature)
+            yield t,new,{'family':family,'channel':priority,'spin_validated':False,
+                         'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k,d in changes]}
+        yield from halogen_candidates(self,s,info)
+
+def run():
+    rules=Rules('C.O=O.O=O'); initial=rules.info(rules.initial)
+    goal=canonical('O=C=O.O.O')
+    graph=nx.DiGraph(); graph.add_node(initial['key'])
+    states={initial['key']:rules.initial}; queue=deque([(rules.initial,initial,0)])
+    while queue:
+        s,inf,depth=queue.popleft()
+        if depth>=12: continue
+        for t,other,edge in rules.generate(s,inf):
+            key=other['key']
+            if key not in states:
+                states[key]=t; queue.append((t,other,depth+1))
+            if not graph.has_edge(inf['key'],key):
+                graph.add_edge(inf['key'],key,**edge)
+            else:
+                alternatives=graph.edges[inf['key'],key].setdefault('alternative_families',[])
+                if edge['family']!=graph.edges[inf['key'],key]['family'] and edge['family'] not in alternatives:
+                    alternatives.append(edge['family'])
+    # Exact atom-level replay of ALL stored edges, not just selected paths.
+    for a,b,e in graph.edges(data=True):
+        t=list(states[a])
+        for edit in e['edits']:
+            k=rules.ix(*edit['atoms']); assert t[k]==edit['before']; t[k]=edit['after']
+        assert rules.info(tuple(t))['key']==b
+    expected=Counter(rules.elements)
+    for key in graph:
+        m=molecule(key)
+        assert Counter(a.GetSymbol() for a in m.GetAtoms())==expected
+        assert sum(a.GetFormalCharge() for a in m.GetAtoms())==0
+    result={'start':initial['key'],'target':goal,'nodes':len(graph),'edges':graph.number_of_edges(),
+            'rules':'typed CHO radical families + local charge/lone-pair octet representation',
+            'limitations':['CHO only; neutral components only','Spin coupling and excited states not resolved',
+                           'No barriers, rates, pressure dependence or DFT',
+                           'At most 2 formal unpaired electrons per connected species; depth 12',
+                           'Finite family set, not complete chemistry'],
+            'network':{'nodes':list(graph),'edges':list(graph.edges(data=True))}}
+    Path(__file__).with_name('network_v3.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    print('nodes',len(graph),'edges',graph.number_of_edges(),'target',nx.has_path(graph,initial['key'],goal))
+    print('PASS all edge replays, atom inventory and net charge')
+
+def regression_checks():
+    cases=[
+        ('[CH]=O.O=O','[C-]#[O+].O[O]','formyl oxidation'),
+        ('[C-]#[O+].[OH]','O[C]=O','radical addition to polarized multiple bond'),
+        ('[C-]#[O+].O[O]','O=C=O.[OH]','atom transfer'),
+        ('C[O].O=O','C=O.O[O]','methoxy dehydrogenation'),
+        ('CC[O].O=O','CC=O.O[O]','ethoxy dehydrogenation'),
+        ('CC.[OH]','C[CH2].O','ethane H abstraction'),
+        ('[CH2]CC','C=C.[CH3]','C-C beta scission'),
+        ('C=O.[OH]','[CH]=O.O','carbonyl H abstraction')]
+    cases.append(('O=O','[O].[O]','multiple-bond dissociation backup'))
+    for start,target,label in cases:
+        rules=Rules(start); inf=rules.info(rules.initial)
+        products={new['key'] for _,new,_ in rules.generate(rules.initial,inf)}
+        assert canonical(target) in products,(label,products,canonical(target))
+        print('PASS',label)
+    rules=Rules('[CH3].O[O]'); inf=rules.info(rules.initial)
+    products={new['key'] for _,new,_ in rules.generate(rules.initial,inf)}
+    assert canonical('CO[O].[H]') not in products
+    print('PASS: group-transfer family cannot substitute at O-H and eject H')
+
+if __name__=='__main__': regression_checks(); run()

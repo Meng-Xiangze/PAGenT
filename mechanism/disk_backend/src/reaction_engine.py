@@ -1,0 +1,628 @@
+"""Unified state-aware event network for polymer pathway generation.
+
+The proven CHOCl neutral event backend is retained as one registered domain.
+Explicit ionic and wider-element radical events use the same mapped state,
+conservation, electronic-state and unknown-energy services. No quantum job,
+solvation, kinetics, lifetime or property calculation is performed here.
+"""
+from collections import Counter, defaultdict
+from copy import deepcopy
+from functools import lru_cache
+from itertools import combinations_with_replacement
+import json
+
+from rdkit import Chem
+
+from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
+    connected_metadata, electron_inventory, parse_molecule, validate_molecule)
+from .elementary_event_network import ElementaryBondNetwork, is_oxygen
+from .generic_radical_rules import generate as radical_events
+from .ionic_event_rules import generate as ionic_events
+from .screening_energy import ScreeningEnergy
+from .event_policy import atomic_radical_policy, validate_event as replay_event
+from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
+                                       apply_spec, photo_state)
+from .singlet_oxygen_rules import singlet_oxygen_specs
+from .concerted_event_rules import generate_context_specs as concerted_specs
+from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
+try:
+    from .hetero_event_rules import generate as hetero_events
+except ImportError:
+    hetero_events = None
+
+
+ENGINE_POLICY = {
+    'version': 'unified_main_group_events_v1',
+    'elements': sorted(SUPPORTED_ELEMENTS),
+    'ionic_generation': 'explicit local rules and supplied reactants; no arbitrary heterolysis',
+    'direct_excitation': 'neutral closed-shell parents only; no existing radical or O2 excitation',
+    'max_formal_unpaired_per_component': 2,
+    'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
+    'missing_energy': 'unknown with reason, not zero and not automatic rejection',
+    'no_DFT': True,
+}
+
+
+@lru_cache(maxsize=128)
+def _ordinary_metadata(graph, policy):
+    info = validate_molecule(graph, policy=policy)
+    identity = canonical_key(graph)
+    return {'graph': graph, 'kind': 'ordinary_graph',
+            'spin': 'unresolved_for_radicals', 'components': connected_metadata(graph),
+            'chemical_key': identity['key'], 'mapped_graph_key': identity['mapped_key'],
+            'resonance_truncated': identity['resonance_truncated'],
+            'total_charge': sum(a.GetFormalCharge() for a in parse_molecule(graph).GetAtoms()),
+            'validation': info}
+
+
+def _legacy_eligible(graphs):
+    for graph in graphs:
+        mol = parse_molecule(graph)
+        if any(a.GetSymbol() not in {'C', 'H', 'O', 'Cl'} for a in mol.GetAtoms()):
+            return False
+        try:
+            validate_molecule(mol, policy='neutral_only')
+        except ValueError:
+            return False
+    return True
+
+
+def _event_site(edge):
+    maps = edge['source_atom_maps']
+    return tuple(sorted({maps[i] for edit in edge.get('physical_edits', edge.get('edits', ()))
+                         for i in edit['atoms']}))
+
+
+class UnifiedReactionNetwork:
+    def __init__(self, limit=64, atom_limit=128, *, policy='restricted_ions',
+                 guard_maps=(), allow_thermal=True, enable_ionic=True,
+                 allow_atomic_radical_dissociation=False):
+        if policy not in ('neutral_only', 'restricted_ions'):
+            raise ValueError('Unknown chemical-state policy')
+        self.limit, self.atom_limit = int(limit), int(atom_limit)
+        self.policy, self.allow_thermal = policy, bool(allow_thermal)
+        self.enable_ionic = bool(enable_ionic) and policy == 'restricted_ions'
+        self.allow_atomic_radical_dissociation = bool(allow_atomic_radical_dissociation)
+        self.guard_maps = set(guard_maps)
+        self.legacy = ElementaryBondNetwork(max(self.limit, 64), atom_limit=atom_limit,
+                                            guard_maps=guard_maps)
+        self.descriptors = self.legacy.descriptors
+        self.energy = ScreeningEnergy()
+        self.deferred = []
+        self.cache = {}
+        self.generation_trace = []
+        self.initial_maps = set()
+        self.reaction_orders = (1, 2, 3)
+
+    def initial(self, graph, oxygen_term='X3Sigma_g-'):
+        mapped = assign_global_maps([graph], reserved_maps=self.initial_maps)[0]
+        self.initial_maps.update(a.GetAtomMapNum() for a in parse_molecule(mapped).GetAtoms())
+        return self.ordinary(mapped, oxygen_term=oxygen_term)
+
+    def ordinary(self, graph, oxygen_term='unknown'):
+        validate_molecule(graph, policy=self.policy)
+        mol = parse_molecule(graph)
+        if len(Chem.GetMolFrags(mol)) != 1:
+            raise ValueError('Each ordinary state token must be one connected species')
+        graph = Chem.MolToSmiles(mol)
+        if is_oxygen(graph) and sum(a.GetFormalCharge() for a in mol.GetAtoms()) == 0:
+            if any(a.GetFormalCharge() for a in mol.GetAtoms()):
+                raise ValueError('This neutral O2 Lewis drawing is not supported by the oxygen-state service; '
+                                 'use O=O with an explicit oxygen term')
+            return self.legacy.ordinary(graph, oxygen_term)
+        return 'G|' + graph
+
+    def descriptor(self, token):
+        if token.startswith('G|'):
+            # Keep a network-local copy: checkpoint/resume can reuse immutable
+            # ordinary-molecule metadata without exposing the shared LRU's
+            # mutable nested structures to callers or other network instances.
+            if token not in self.descriptors:
+                self.descriptors[token] = deepcopy(_ordinary_metadata(token[2:], self.policy))
+            return self.descriptors[token]
+        return self.legacy.descriptor(token)
+
+    def graph(self, token):
+        return token[2:] if token.startswith('G|') else self.descriptor(token)['graph']
+
+    def potential_model(self, token):
+        return (self.energy.species(self.graph(token)) if token.startswith('G|') else
+                self.energy.electronic_species(self.descriptor(token)))
+
+    def state_fingerprint(self, token):
+        d = self.descriptor(token)
+        if token.startswith('G|'):
+            mapped_key, truncated = d['mapped_graph_key'], d['resonance_truncated']
+        else:
+            identity = canonical_key(d['graph'])
+            mapped_key, truncated = identity['mapped_key'], identity['resonance_truncated']
+        # A truncated resonance traversal cannot prove two distinct drawings
+        # inequivalent or safely merge them. Keep the exact mapped drawing.
+        key = mapped_key if not truncated else d['graph']
+        sites = tuple(sorted(d.get('site_maps') or d.get('excitation_site', {}).get('atom_maps', ())))
+        return (key, d['kind'], d.get('spin'), d.get('term'), d.get('manifold'), sites,
+                bool(truncated))
+
+    def candidate_combinations(self, state):
+        """Sparse combinations actually supported by the registered rules.
+
+        Three-body generation currently belongs to the explicit silicon
+        relay templates. Unsupported higher arities are not silently invented.
+        """
+        unique = sorted(set(state))
+        for arity in self.reaction_orders:
+            for tokens in combinations_with_replacement(unique, arity):
+                if any(state.count(t) < tokens.count(t) for t in tokens):
+                    continue
+                if arity == 3:
+                    if not all(t.startswith('G|') for t in tokens):
+                        continue
+                    if not any(a.GetSymbol() == 'Si'
+                               for t in tokens for a in parse_molecule(self.graph(t)).GetAtoms()):
+                        continue
+                yield tokens
+
+    def _validate_edge(self, edge):
+        rr, pp = edge['reactants'], edge['products']
+        for graph in pp:
+            validate_molecule(graph, policy=self.policy)
+        if atom_inventory(rr) != atom_inventory(pp):
+            raise AssertionError(('Atom/isotope/map inventory changed', edge['family']))
+        if electron_inventory(rr) != electron_inventory(pp):
+            raise AssertionError(('Charge/electron inventory changed', edge['family']))
+        edge['validation'] = replay_event(edge, policy=self.policy)
+        return edge
+
+    def validate_event(self, edge):
+        checked = replay_event(edge, policy=self.policy)
+        reactants = tuple(edge.get('reactant_tokens', ()))
+        if not reactants:
+            raise ValueError('Registered event validation requires explicit reactant state tokens')
+        allowed = self.candidates(reactants) + self.state_channels(reactants)
+        if len(reactants) == 1:
+            allowed = allowed + self.excitation(reactants[0])
+        def signature(value):
+            return json.dumps({k: v for k, v in value.items()
+                if k not in ('validation', 'external_assessment_ids')},
+                sort_keys=True, separators=(',', ':'))
+        if signature(edge) not in {signature(candidate) for candidate in allowed}:
+            raise ValueError('Event is not registered for the supplied states, rules and condition switches')
+        return checked
+
+    def _wrap_local(self, reactants, edge):
+        products = tuple(sorted(self.ordinary(g) for g in edge['products']))
+        rr = tuple(self.graph(t) for t in reactants)
+        pp = tuple(self.graph(t) for t in products)
+        source = Chem.Mol(parse_molecule(rr[0]))
+        for graph in rr[1:]:
+            source = Chem.CombineMols(source, parse_molecule(graph))
+        edits = [edit for field in ('resonance_edits', 'electronic_representation_edits',
+                                    'physical_edits') for edit in edge.get(field, ())]
+        value = {**edge, **stereo_edits_for(source, edits), 'reactants': rr, 'products': pp,
+                 'reactant_tokens': tuple(reactants), 'product_tokens': products,
+                 'reactant_states': [self.descriptor(t) for t in reactants],
+                 'product_states': [self.descriptor(t) for t in products],
+                 'energy': self.energy.reaction(rr, pp, edge.get('photons', 0),
+                     [self.potential_model(t) for t in reactants],
+                     [self.potential_model(t) for t in products])}
+        return self._validate_edge(value)
+
+    def _register_local(self, state):
+        return self.legacy.register(state)
+
+    def register_pending_fragment(self, graph, *, origin=None, spin='unknown'):
+        """Register a separated fragment whose electronic assignment is pending."""
+        state = photo_state(graph, kind='localized_pending_fragment', site_maps=[],
+                            parent=None, spin=spin, manifold='product_surface_pending', origin=origin)
+        state['source_excitation_consumed'] = True
+        return self._register_local(state)
+
+    def register_correlated(self, graphs, *, origin=None, spin='unknown'):
+        state = photo_state('.'.join(sorted(graphs)), kind='localized_correlated_ensemble',
+                            site_maps=[], parent=None, spin=spin,
+                            manifold='product_surface_pending', origin=origin)
+        state['source_excitation_consumed'] = True
+        state['stable_cage_minimum_asserted'] = False
+        return self._register_local(state)
+
+    def _record_state_event(self, reactants, products, edge):
+        rr = tuple(self.graph(t) for t in reactants)
+        pp = tuple(self.graph(t) for t in products)
+        event = {**edge, 'reactants': rr, 'products': pp,
+                 'reactant_tokens': tuple(reactants), 'product_tokens': tuple(products),
+                 'reactant_states': [self.descriptor(t) for t in reactants],
+                 'product_states': [self.descriptor(t) for t in products],
+                 'energy': self.energy.reaction(rr, pp, edge.get('photons', 0),
+                     [self.potential_model(t) for t in reactants],
+                     [self.potential_model(t) for t in products])}
+        event.setdefault('physical_edits', [])
+        event.setdefault('electronic_representation_edits', [])
+        event.setdefault('resonance_edits', [])
+        event['edits'] = self._net_edits(event)
+        return self._validate_edge(event)
+
+    @staticmethod
+    def _net_edits(edge):
+        values = {}
+        for field in ('initial_representation_edits', 'resonance_edits',
+                      'electronic_representation_edits', 'physical_edits'):
+            for edit in edge.get(field, []):
+                key = tuple(sorted(edit['atoms']))
+                if key not in values:
+                    values[key] = [edit['before'], edit['after']]
+                else:
+                    values[key][1] = edit['after']
+        return [{'atoms': list(k), 'before': v[0], 'after': v[1]}
+                for k, v in sorted(values.items()) if v[0] != v[1]]
+
+    def _local_chemical_event(self, reactants, spec):
+        mols = [parse_molecule(self.graph(t)) for t in reactants]
+        source = Chem.Mol(mols[0])
+        for mol in mols[1:]:
+            source = Chem.CombineMols(source, mol)
+        edits = [edit for field in ('resonance_edits', 'electronic_representation_edits',
+                                    'physical_edits') for edit in spec.get(field, ())]
+        spec = {**spec, **stereo_edits_for(source, edits)}
+        try:
+            result = apply_spec(source, spec)
+            Chem.SanitizeMol(result)
+            validate_molecule(result, policy=self.policy)
+        except (ValueError, RuntimeError):
+            return None
+        graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
+        if any(t.startswith('E|') for t in reactants):
+            if len(graphs) > 1:
+                products = (self.register_correlated(graphs, origin=spec['family']),)
+            else:
+                products = (self.register_pending_fragment(graphs[0], origin=spec['family']),)
+        else:
+            products = tuple(sorted(self.ordinary(g) for g in graphs))
+        return self._record_state_event(reactants, products, spec)
+
+    def _notation_transition(self, reactants, products, family, kind, **extra):
+        """Calculate graph-display edits between electronic states by mapped atoms."""
+        before_mols = [parse_molecule(self.graph(t)) for t in reactants]
+        after_mols = [parse_molecule(self.graph(t)) for t in products]
+        before = Chem.Mol(before_mols[0])
+        for mol in before_mols[1:]:
+            before = Chem.CombineMols(before, mol)
+        after = Chem.Mol(after_mols[0])
+        for mol in after_mols[1:]:
+            after = Chem.CombineMols(after, mol)
+        maps = [a.GetAtomMapNum() for a in before.GetAtoms()]
+        if not all(maps) or len(set(maps)) != len(maps):
+            raise ValueError('Electronic state transitions require unique atom maps')
+        target = {a.GetAtomMapNum(): a for a in after.GetAtoms()}
+        edits = []
+        for bond in before.GetBonds():
+            i, j = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+            a, b = target[maps[i]], target[maps[j]]
+            other = after.GetBondBetweenAtoms(a.GetIdx(), b.GetIdx())
+            if other is None:
+                raise ValueError('Electronic state transition changed sigma connectivity')
+            if bond.GetBondTypeAsDouble() != other.GetBondTypeAsDouble():
+                edits.append({'atoms': [i, j], 'before': bond.GetBondTypeAsDouble(),
+                              'after': other.GetBondTypeAsDouble()})
+        radicals = [{'atom': i, 'map': maps[i], 'before': a.GetNumRadicalElectrons(),
+                     'after': target[maps[i]].GetNumRadicalElectrons()}
+                    for i, a in enumerate(before.GetAtoms())
+                    if a.GetNumRadicalElectrons() != target[maps[i]].GetNumRadicalElectrons()]
+        charges = [{'atom': i, 'map': maps[i], 'before': a.GetFormalCharge(),
+                    'after': target[maps[i]].GetFormalCharge()}
+                   for i, a in enumerate(before.GetAtoms())
+                   if a.GetFormalCharge() != target[maps[i]].GetFormalCharge()]
+        edge = {'rule_id': 'photo.' + family.replace(' ', '_'), 'rule_version': 1,
+                'family': family, 'event_kind': kind, 'source_atom_maps': maps,
+                'physical_edits': [], 'resonance_edits': [],
+                'electronic_representation_edits': edits, 'radical_edits': radicals,
+                'resonance_charge_edits': charges, 'charge_edits': [],
+                'photons': 0, 'event_operations': [kind],
+                'elementary_status': 'conditional electronic/fragment bookkeeping; surface pending',
+                'evidence': {'grade': 'pending', 'scope': 'Electronic-state assignment, lifetime and energy pending.'},
+                **extra}
+        return self._record_state_event(reactants, products, edge)
+
+    def _annotate_legacy(self, edge):
+        value = dict(edge)
+        value.setdefault('rule_id', 'legacy.' + edge['family'].replace(' ', '_'))
+        value.setdefault('rule_version', 1)
+        value.setdefault('evidence', {'grade': 'legacy_structural_template',
+                                    'scope': 'See recorded rule and its specific evidence limits.'})
+        value['backend'] = 'legacy_CHOCl_neutral'
+        # Legacy graph rules operate on a Kekule drawing. Make the source
+        # aromatic-to-Kekule alignment explicit before any recorded edits.
+        graphs = [parse_molecule(g) for g in value['reactants']]
+        combined = Chem.Mol(graphs[0])
+        for mol in graphs[1:]:
+            combined = Chem.CombineMols(combined, mol)
+        if (value['family'] == 'excited carbonyl alpha cleavage' and
+            any(combined.GetAtomWithIdx(i).GetSymbol() == 'H'
+                for edit in value.get('physical_edits', ()) if edit.get('after') == 0
+                for i in edit['atoms'])):
+            value['evidence'] = {**value['evidence'],
+                'url': ['https://pubmed.ncbi.nlm.nih.gov/21526775/'],
+                'scope': 'Formaldehyde H+HCO model channel; other carbonyl substrates and direct excited-surface accessibility remain pending.'}
+        if any(b.GetIsAromatic() for b in combined.GetBonds()):
+            kekule = Chem.Mol(combined)
+            Chem.Kekulize(kekule, clearAromaticFlags=True)
+            alignment = []
+            for bond in combined.GetBonds():
+                a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+                actual = kekule.GetBondBetweenAtoms(a, b).GetBondTypeAsDouble()
+                if bond.GetBondTypeAsDouble() != actual:
+                    alignment.append({'atoms': [a, b], 'before': bond.GetBondTypeAsDouble(),
+                                      'after': actual})
+            value['initial_representation_edits'] = alignment
+            value['edits'] = self._net_edits(value)
+        graph_edits = [edit for field in ('resonance_edits', 'electronic_representation_edits',
+                                          'physical_edits') for edit in value.get(field, ())]
+        value.update(stereo_edits_for(combined, graph_edits))
+        # The legacy search canonicalizes its *product* through its own
+        # resonance enumerator. That choice is not a physical bond edit and
+        # can even move two separated radicals onto one atom. Keep the raw
+        # result of the recorded bond operations as the actual product. This
+        # avoids silently appending an unrecorded representation change.
+        if value.get('physical_edits') and value.get('event_kind') in ('bond_reaction', 'hydrogen_transfer'):
+            reactants = tuple(value['reactant_tokens'])
+            rule = self.legacy._rule(reactants)
+            if list(rule.atom_maps) != list(value['source_atom_maps']):
+                raise ValueError('Legacy source atom order changed during event adaptation')
+            target = list(rule.initial)
+            # Legacy initial state is already Kekule, unlike the input graph.
+            # The original net edits are indexed against that state.
+            for edit in edge.get('edits', ()):
+                index = rule.ix(*edit['atoms'])
+                if target[index] != edit['before']:
+                    raise ValueError('Legacy net edit does not match its source representation')
+                target[index] = edit['after']
+            raw = rule.raw(tuple(target))
+            if raw is None:
+                raise ValueError('Legacy physical product has an invalid graph')
+            raw_graphs = tuple(sorted(raw['key'].split('.')))
+            old_graphs = tuple(value['products'])
+            if raw_graphs != tuple(sorted(old_graphs)):
+                if any(t.startswith('E|') for t in reactants):
+                    products = ((self.register_correlated(raw_graphs, origin=value['family']),)
+                                if len(raw_graphs) > 1 else
+                                (self.register_pending_fragment(raw_graphs[0], origin=value['family']),))
+                else:
+                    products = tuple(sorted(self.ordinary(g) for g in raw_graphs))
+                rr = tuple(self.graph(t) for t in reactants)
+                pp = tuple(self.graph(t) for t in products)
+                value.update({'products': pp, 'product_tokens': products,
+                    'product_states': [self.descriptor(t) for t in products],
+                    'legacy_normalized_product_graphs': old_graphs,
+                    'product_representation_selection': 'direct result of recorded edits',
+                    'energy': self.energy.reaction(rr, pp, value.get('photons', 0),
+                        [self.potential_model(t) for t in reactants],
+                        [self.potential_model(t) for t in products])})
+        return self._validate_edge(value)
+
+    def candidates(self, reactants):
+        reactants = tuple(sorted(reactants))
+        if reactants in self.cache:
+            return self.cache[reactants]
+        graphs = tuple(self.graph(t) for t in reactants)
+        size = sum(parse_molecule(g).GetNumAtoms() for g in graphs)
+        if size > self.atom_limit:
+            self.deferred.append({'reactants': reactants, 'status': 'window_insufficient',
+                                  'reason': 'local atom budget', 'atoms': size})
+            self.cache[reactants] = []
+            return []
+        ordinary = all(t.startswith('G|') for t in reactants)
+        local_excited = [t for t in reactants if t.startswith('E|') and
+                         self.descriptor(t).get('kind', '').startswith('localized_')]
+        legacy = _legacy_eligible(graphs)
+        out = []
+        if local_excited:
+            if (len(local_excited) == 1 and len(reactants) <= 2 and
+                    all(t.startswith(('G|', 'E|')) for t in reactants)):
+                state = self.descriptor(local_excited[0])
+                if state.get('kind') not in ('localized_correlated_ensemble', 'localized_pending_fragment'):
+                    mols = [parse_molecule(g) for g in graphs]
+                    source = Chem.Mol(mols[0])
+                    for mol in mols[1:]:
+                        source = Chem.CombineMols(source, mol)
+                    for spec in photo_chemical_specs(source, state, reactant_mols=mols):
+                        event = self._local_chemical_event(reactants, spec)
+                        if event is not None:
+                            out.append(event)
+        elif legacy:
+            for edge in self.legacy.candidates(reactants):
+                if self.allow_thermal or any(t.startswith('E|') for t in reactants):
+                    out.append(self._annotate_legacy(edge))
+        elif self.allow_thermal and all(t.startswith(('G|', 'O|')) for t in reactants):
+            terms = [self.descriptor(t).get('term') for t in reactants]
+            if not any(t.startswith('O|') and self.descriptor(t).get('term') != 'X3Sigma_g-'
+                       for t in reactants):
+                for edge in radical_events(graphs, policy=self.policy, oxygen_terms=terms,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                    out.append(self._wrap_local(reactants, edge))
+        if legacy and ordinary and self.allow_thermal:
+            for edge in radical_events(graphs, policy=self.policy,
+                    allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
+                    families=('acyl radical decarbonylation',)):
+                out.append(self._wrap_local(reactants, edge))
+        if not legacy and ordinary and len(reactants) <= 2 and self.allow_thermal:
+            for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy):
+                if (spec.get('charge_edits') and not self.enable_ionic and
+                        spec.get('requires_ionic') is not False):
+                    continue
+                event = self._local_chemical_event(reactants, spec)
+                if event is not None:
+                    out.append(event)
+        if ordinary and self.enable_ionic:
+            for edge in ionic_events(graphs, policy=self.policy,
+                                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                out.append(self._wrap_local(reactants, edge))
+        if ordinary and self.allow_thermal and hetero_events is not None and any(
+                a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
+            for edge in hetero_events(graphs, policy=self.policy,
+                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                if self.enable_ionic or not edge.get('charge_edits'):
+                    out.append(self._wrap_local(reactants, edge))
+        if len(reactants) == 2 and all(t.startswith(('G|', 'O|')) for t in reactants):
+            oxygen = [t for t in reactants if t.startswith('O|')]
+            if len(oxygen) == 1 and self.descriptor(oxygen[0]).get('term') == 'a1Delta_g':
+                for spec in singlet_oxygen_specs([parse_molecule(g) for g in graphs],
+                                                oxygen_term='a1Delta_g'):
+                    event = self._local_chemical_event(reactants, spec)
+                    if event is not None:
+                        out.append(event)
+        valid = {}
+        for edge in out:
+            dedicated_photo = (edge.get('documented_photo_atomic_channel', False) or
+                (edge['family'] == 'excited carbonyl alpha cleavage' and
+                 any(t.startswith('E|') for t in reactants)))
+            decision = atomic_radical_policy(edge['reactants'], edge['products'],
+                allow_atomic=self.allow_atomic_radical_dissociation,
+                documented_photo=dedicated_photo)
+            if not decision['allowed']:
+                self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge['family'],
+                    'status': decision['status'], 'reason': decision['reason'],
+                    'created': decision['created']})
+                continue
+            edge['atomic_radical_policy'] = decision
+            maps = edge['source_atom_maps']
+            affected = {maps[i] for e in edge.get('physical_edits', edge.get('edits', ()))
+                        for i in e['atoms']}
+            affected.update(e.get('map') for e in edge.get('charge_edits', ()))
+            if affected & self.guard_maps:
+                continue
+            if tuple(sorted(edge['product_tokens'])) == reactants:
+                continue
+            signature = (edge['family'], tuple(sorted(edge['product_tokens'])), _event_site(edge))
+            valid.setdefault(signature, edge)
+        groups = defaultdict(list)
+        for edge in valid.values():
+            # Unknown energies are a distinct population, not zero or an
+            # automatic reason to lose every local slot within a family.
+            stratum = 'unknown' if edge['energy'].get('dH_bond_kJ_mol') is None else 'estimated'
+            groups[(edge['family'], stratum)].append(edge)
+        def rank(e):
+            h = e['energy'].get('dH_bond_kJ_mol')
+            atomic = sum(parse_molecule(g).GetNumAtoms() == 1 for g in e['products'])
+            return (atomic, h is None, max(0, h) if h is not None else 0, _event_site(e))
+        for group in groups.values():
+            group.sort(key=rank)
+        kept = []
+        level = 0
+        while len(kept) < self.limit:
+            row = [groups[k][level] for k in sorted(groups) if level < len(groups[k])]
+            if not row:
+                break
+            kept.extend(row[:self.limit - len(kept)])
+            level += 1
+        self.generation_trace.append({'reactants': reactants,
+            'generated': len(valid), 'kept': len(kept),
+            'families': dict(Counter(e['family'] for e in valid.values())),
+            'kept_families': dict(Counter(e['family'] for e in kept)),
+            'energy_strata': dict(Counter('unknown' if e['energy'].get('dH_bond_kJ_mol') is None
+                                          else 'estimated' for e in valid.values())),
+            'kept_energy_strata': dict(Counter('unknown' if e['energy'].get('dH_bond_kJ_mol') is None
+                                               else 'estimated' for e in kept)),
+            'discarded_families': sorted(set(e['family'] for e in valid.values()) -
+                                         set(e['family'] for e in kept)),
+            'limit': self.limit})
+        self.cache[reactants] = kept
+        return kept
+
+    def state_channels(self, reactants):
+        reactants = tuple(sorted(reactants))
+        local = [t for t in reactants if t.startswith('E|') and
+                 self.descriptor(t).get('kind', '').startswith('localized_')]
+        if local:
+            out = []
+            if len(reactants) == 1:
+                token = local[0]; state = self.descriptor(token); kind = state['kind']
+                if kind == 'localized_correlated_ensemble':
+                    graphs = self.graph(token).split('.')
+                    products = tuple(sorted(self.register_pending_fragment(g, origin=state.get('origin_event_family'))
+                                            for g in graphs))
+                    out.append(self._notation_transition((token,), products,
+                        'fragment correlation release', 'fragment_separation',
+                        stable_cage_minimum_asserted=False, spin_correlation='pending'))
+                elif kind == 'localized_pending_fragment':
+                    products = (self.ordinary(self.graph(token)),)
+                    out.append(self._notation_transition((token,), products,
+                        'product electronic relaxation', 'electronic_transition'))
+                else:
+                    phase = state.get('manifold')
+                    if phase == 'Sn_unresolved':
+                        clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
+                            parent=state.get('parent_ground_species'), spin=state.get('spin', 'singlet'),
+                            manifold='S1_model')
+                        out.append(self._notation_transition((token,), (self._register_local(clone),),
+                            'conditional internal conversion', 'electronic_transition'))
+                    elif phase == 'S1_model' and state.get('spin') == 'singlet':
+                        clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
+                            parent=state.get('parent_ground_species'), spin='triplet', manifold='T1_model')
+                        out.append(self._notation_transition((token,), (self._register_local(clone),),
+                            'conditional intersystem crossing', 'electronic_transition'))
+                    if state.get('parent_ground_species'):
+                        out.append(self._notation_transition((token,),
+                            (self.ordinary(state['parent_ground_species']),),
+                            'conditional electronic deactivation', 'electronic_transition'))
+            elif len(reactants) == 2:
+                donors = [t for t in local if self.descriptor(t).get('spin') == 'triplet'
+                          and self.descriptor(t).get('manifold') == 'T1_model'
+                          and self.descriptor(t).get('parent_ground_species')]
+                oxygen = [t for t in reactants if t.startswith('O|') and
+                          self.descriptor(t).get('term') == 'X3Sigma_g-']
+                for donor in donors:
+                    for token in oxygen:
+                        parent = self.ordinary(self.descriptor(donor)['parent_ground_species'])
+                        excited_o2 = self.ordinary(self.graph(token), oxygen_term='a1Delta_g')
+                        out.append(self._notation_transition(reactants, (parent, excited_o2),
+                            'conditional triplet energy transfer', 'energy_transfer',
+                            energetic_feasibility='pending donor triplet energy',
+                            oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True}))
+            return out
+        if not _legacy_eligible(tuple(self.graph(t) for t in reactants)):
+            return []
+        return [self._annotate_legacy(e) for e in self.legacy.state_channels(reactants)]
+
+    def excitation(self, token):
+        if not token.startswith('G|'):
+            return []
+        graph = self.graph(token); legacy = _legacy_eligible((graph,))
+        out = [self._annotate_legacy(e) for e in self.legacy.excitation(token)] if legacy else []
+        mol = parse_molecule(graph)
+        for spec in photo_absorption_specs(mol):
+            if legacy and spec['kind'] in ('localized_carbonyl_excited', 'localized_peroxide_excited'):
+                continue
+            if set(spec['site_maps']) & self.guard_maps:
+                continue
+            try:
+                excited = apply_spec(mol, spec)
+                Chem.SanitizeMol(excited)
+                validate_molecule(excited, policy=self.policy)
+            except (ValueError, RuntimeError):
+                continue
+            # A formal pi excitation can remove the graph basis for E/Z.
+            # Deactivation then returns an explicitly unassigned ground graph,
+            # not an invented restoration of the input geometry.
+            parent = graph
+            if spec.get('stereo_edits') or spec.get('stereo_bond_edits'):
+                restored = Chem.RWMol(mol)
+                apply_bond_stereo_edits(restored, spec)
+                for edit in spec.get('stereo_edits', ()):
+                    restored.GetAtomWithIdx(edit['atom']).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+                parent = Chem.MolToSmiles(restored.GetMol())
+            state = photo_state(Chem.MolToSmiles(excited), kind=spec['kind'],
+                site_maps=spec['site_maps'], parent=parent, manifold='Sn_unresolved')
+            if parent != graph:
+                state['input_parent_ground_species'] = graph
+                state['parent_stereo_assignment'] = 'unassigned after formal excitation'
+            product = self._register_local(state)
+            out.append(self._record_state_event((token,), (product,), spec))
+        return out
+
+    def capability_report(self):
+        return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
+                'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
+                'photo_scope': 'local carbonyl, peroxide, alkene, aromatic and selected other pi sites; surface/energy pending',
+                'oxygen_scope': 'X3 radical/H abstraction and a1-specific ene/diene candidates; b1 chemistry pending',
+                'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
+                'generation_trace': self.generation_trace,
+                'deferred': self.deferred + self.legacy.deferred}

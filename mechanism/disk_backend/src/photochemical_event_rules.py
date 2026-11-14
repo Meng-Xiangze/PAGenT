@@ -1,0 +1,461 @@
+"""Local chromophore photon/state event specifications.
+
+Each photon creates one formal localized excitation; this graph notation is
+not an excited-state eigenfunction, measured excitation energy, or proof of
+a stable intermediate. The typed-Mol interface also accepts validated
+polymer-context ``*`` stubs without ever using them as reactive centers.
+"""
+import json
+
+from rdkit import Chem
+from .chemical_state import canonical_key, parse_molecule, validate_molecule
+from .generic_radical_rules import generate_context_specs
+from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
+
+
+SOURCES = {
+    'carbonyl': {'url': ['https://pubmed.ncbi.nlm.nih.gov/18154378/',
+                         'https://pubmed.ncbi.nlm.nih.gov/27539710/'],
+                 'scope': 'Formamide and ester model photophysics; polymer site and alpha-cleavage surface remain pending.'},
+    'alkene': {'url': ['https://pubmed.ncbi.nlm.nih.gov/15634126/'],
+               'scope': 'Ethylene multireference excited surfaces; a localized diradical is formal bookkeeping, not an eigenstate.'},
+    'aromatic': {'url': ['https://pubmed.ncbi.nlm.nih.gov/34163820/'],
+                 'scope': 'Benzene excited-state path study; substituted polymer chromophores and localized depiction require validation.'},
+    'peroxide': {'doi': ['10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
+                 'scope': 'Selected hydroperoxide model excited surfaces; polymer wavelength and spin surface remain pending.'},
+    'other_pi': {'url': [], 'scope': 'Formal local pi excitation; substrate-specific spectrum and excited surfaces are pending.'},
+}
+
+
+def _real(atom):
+    return atom.GetSymbol() != '*'
+
+
+def _mapped(mol):
+    maps = [a.GetAtomMapNum() for a in mol.GetAtoms() if _real(a)]
+    if not all(maps) or len(maps) != len(set(maps)):
+        raise ValueError('Excitation requires unique positive real atom maps')
+    if any(not _real(a) and (a.GetAtomMapNum() or not a.HasProp('_PolymerBoundaryPort'))
+           for a in mol.GetAtoms()):
+        raise ValueError('Only typed continuation stubs are permitted')
+    return [a.GetAtomMapNum() for a in mol.GetAtoms()]
+
+
+def _copy_kekule(mol):
+    result = Chem.Mol(mol)
+    Chem.Kekulize(result, clearAromaticFlags=True)
+    representation = []
+    for old in mol.GetBonds():
+        a, b = old.GetBeginAtomIdx(), old.GetEndAtomIdx()
+        new = result.GetBondBetweenAtoms(a, b)
+        if old.GetBondTypeAsDouble() != new.GetBondTypeAsDouble():
+            representation.append({'atoms': [a, b], 'before': old.GetBondTypeAsDouble(),
+                                   'after': new.GetBondTypeAsDouble()})
+    return result, representation
+
+
+def _photo_absorption_form_specs(mol):
+    """Return photon events on one neutral closed-shell Lewis drawing.
+
+    Only an individual neutral closed-shell connected component is eligible.
+    ``resonance_edits`` align aromatic Kekule notation; ``physical_edits`` are
+    empty, and the local pi drawing changes are electronic representation.
+    """
+    if not isinstance(mol, Chem.Mol):
+        raise TypeError('Typed Mol required')
+    maps = _mapped(mol)
+    kekule, resonance = _copy_kekule(mol)
+    component_of = {}
+    allowed = {}
+    for number, indices in enumerate(Chem.GetMolFrags(mol, asMols=False)):
+        real = [mol.GetAtomWithIdx(i) for i in indices if _real(mol.GetAtomWithIdx(i))]
+        allowed[number] = (bool(real) and sum(a.GetFormalCharge() for a in real) == 0
+                           and not any(a.GetNumRadicalElectrons() for a in real)
+                           and not (len(real) == 2 and all(a.GetSymbol() == 'O' for a in real)))
+        for i in indices:
+            component_of[i] = number
+    result = []
+    for bond in kekule.GetBonds():
+        a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        left, right = kekule.GetAtomWithIdx(a), kekule.GetAtomWithIdx(b)
+        if not (_real(left) and _real(right)) or not allowed[component_of[a]]:
+            continue
+        # Remote compensating charges do not invalidate a neutral molecule,
+        # but the supported local chromophore itself must use its neutral
+        # Lewis drawing. Equivalent C+/S+--O- forms are aligned below.
+        if left.GetFormalCharge() or right.GetFormalCharge():
+            continue
+        pair = {left.GetSymbol(), right.GetSymbol()}
+        old_aromatic = mol.GetBondBetweenAtoms(a, b).GetIsAromatic()
+        value = bond.GetBondTypeAsDouble()
+        if value == 1 and left.GetSymbol() == right.GetSymbol() == 'O':
+            chromophore, kind = 'peroxide', 'localized_peroxide_excited'
+            representation, radicals = [], []
+        elif value == 2:
+            if pair == {'C', 'O'}:
+                chromophore, kind = 'carbonyl', 'localized_carbonyl_excited'
+            elif pair == {'C'} and old_aromatic:
+                chromophore, kind = 'aromatic', 'localized_aromatic_excited'
+            elif pair == {'C'}:
+                chromophore, kind = 'alkene', 'localized_alkene_excited'
+            elif pair in ({'C', 'N'}, {'N'}, {'S', 'O'}):
+                chromophore, kind = 'other_pi', 'localized_other_pi_excited'
+            else:
+                continue
+            representation = [{'atoms': [a, b], 'before': 2, 'after': 1}]
+            radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
+        else:
+            continue
+        # Only include Kekule alignment from the actually excited component.
+        align = [x for x in resonance if component_of[x['atoms'][0]] == component_of[a]]
+        result.append({'rule_id': 'photo.absorption.' + chromophore, 'rule_version': 1,
+            'family': chromophore + ' electronic excitation', 'event_kind': 'photon_absorption',
+            'kind': kind, 'site_maps': [maps[a], maps[b]], 'excitation_bond_maps': [maps[a], maps[b]],
+            'source_atom_maps': maps, 'physical_edits': [], 'resonance_edits': align,
+            'electronic_representation_edits': representation, 'radical_edits': radicals,
+            'charge_edits': [], 'photons': 1, 'physical_event': True,
+            'event_operations': ['photon_absorption', 'electronic_representation_change'],
+            'elementary_status': 'conditional absorption; excitation energy and surface pending',
+            'evidence': {'grade': 'model_photophysics' if chromophore != 'other_pi' else 'pending',
+                         **SOURCES[chromophore]},
+            **stereo_edits_for(mol, align + representation)})
+    return result
+
+
+def photo_absorption_specs(mol):
+    """Generate locally equivalent absorption from neutral Lewis forms.
+
+    A connected molecule may contain compensating formal charges; actual
+    nonzero component charge or any unpaired electron forbids absorption.
+    C+-O- and S+-O- single-bond drawings are also examined in the locally
+    equivalent double-bond notation, with the redrawing explicitly recorded.
+    """
+    if not isinstance(mol, Chem.Mol):
+        raise TypeError('Typed Mol required')
+    result = _photo_absorption_form_specs(mol)
+    maps = _mapped(mol)
+    for bond in mol.GetBonds():
+        left, right = bond.GetBeginAtom(), bond.GetEndAtom()
+        if bond.GetBondTypeAsDouble() != 1 or not (_real(left) and _real(right)):
+            continue
+        if left.GetSymbol() == 'O' and right.GetSymbol() in ('C', 'S'):
+            oxygen, center = left, right
+        elif right.GetSymbol() == 'O' and left.GetSymbol() in ('C', 'S'):
+            oxygen, center = right, left
+        else:
+            continue
+        if (oxygen.GetFormalCharge() != -1 or center.GetFormalCharge() < 1 or
+            oxygen.GetNumRadicalElectrons() or center.GetNumRadicalElectrons() or oxygen.GetDegree() != 1):
+            continue
+        a, b = center.GetIdx(), oxygen.GetIdx()
+        rw = Chem.RWMol(mol)
+        rw.GetBondBetweenAtoms(a, b).SetBondType(Chem.BondType.DOUBLE)
+        rw.GetAtomWithIdx(a).SetFormalCharge(center.GetFormalCharge() - 1)
+        rw.GetAtomWithIdx(b).SetFormalCharge(0)
+        redraw = rw.GetMol()
+        try:
+            Chem.SanitizeMol(redraw)
+        except (ValueError, RuntimeError):
+            continue
+        for spec in _photo_absorption_form_specs(redraw):
+            if set(spec['site_maps']) != {maps[a], maps[b]}:
+                continue
+            spec['resonance_edits'] = [{'atoms': [a, b], 'before': 1, 'after': 2}] + spec['resonance_edits']
+            spec['resonance_charge_edits'] = [
+                {'atom': a, 'map': maps[a], 'before': center.GetFormalCharge(),
+                 'after': center.GetFormalCharge() - 1},
+                {'atom': b, 'map': maps[b], 'before': -1, 'after': 0}]
+            spec['reactant_representation'] = 'equivalent local C/S-O Lewis drawing'
+            result.append(spec)
+    return result
+
+
+def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
+    """Local chemistry for one explicit excitation/resonance drawing."""
+    if not isinstance(mol, Chem.Mol):
+        raise TypeError('Typed Mol required')
+    maps = _mapped(mol)
+    bymap = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if _real(a)}
+    sites = state.get('site_maps') or state.get('excitation_site', {}).get('atom_maps', [])
+    if len(sites) != 2 or any(x not in bymap for x in sites):
+        return []
+    a, b = (bymap[x] for x in sites)
+    result = []
+    kind = state.get('kind')
+    multiple = reactant_mols is not None and len(reactant_mols) > 1
+    if kind == 'localized_carbonyl_excited' and not multiple:
+        if {mol.GetAtomWithIdx(a).GetSymbol(), mol.GetAtomWithIdx(b).GetSymbol()} != {'C', 'O'}:
+            return []
+        c, o = (a, b) if mol.GetAtomWithIdx(a).GetSymbol() == 'C' else (b, a)
+        bond = mol.GetBondBetweenAtoms(c, o)
+        if (bond is not None and bond.GetBondTypeAsDouble() == 1 and
+            mol.GetAtomWithIdx(c).GetNumRadicalElectrons() == 1 and
+            mol.GetAtomWithIdx(o).GetNumRadicalElectrons() == 1):
+            for leaving in mol.GetAtomWithIdx(c).GetNeighbors():
+                x = leaving.GetIdx()
+                if x == o or not _real(leaving) or leaving.GetNumRadicalElectrons():
+                    continue
+                cx = mol.GetBondBetweenAtoms(c, x)
+                if cx.GetBondTypeAsDouble() != 1:
+                    continue
+                result.append({'rule_id': 'photo.carbonyl_alpha_cleavage', 'rule_version': 1,
+                    'family': 'excited carbonyl alpha cleavage', 'event_kind': 'bond_reaction',
+                    'source_atom_maps': maps, 'physical_edits': [{'atoms': [c, x], 'before': 1, 'after': 0}],
+                    'electronic_representation_edits': [{'atoms': [c, o], 'before': 1, 'after': 2}],
+                    'resonance_edits': [], 'charge_edits': [],
+                    'radical_edits': [{'atom': o, 'map': maps[o], 'before': 1, 'after': 0},
+                                      {'atom': x, 'map': maps[x], 'before': 0, 'after': 1}],
+                    'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
+                    'documented_photo_atomic_channel': leaving.GetSymbol() == 'H',
+                    'event_operations': ['bond_cleavage', 'electronic_representation_change'],
+                    'elementary_status': 'local alpha-cleavage hypothesis; excited surface, spin and barrier pending',
+                    'evidence': {'grade': 'model_specific' if leaving.GetSymbol() == 'C' else 'pending',
+                        'url': (['https://pubmed.ncbi.nlm.nih.gov/21526775/',
+                                 'https://www.sciencedirect.com/science/article/abs/pii/S000926140000021X']
+                                if leaving.GetSymbol() == 'H' else
+                                ['https://authors.library.caltech.edu/records/zm8m4-p1d02']),
+                        'scope': ('Formaldehyde/formamide H-loss model channels; direct excited-state scission and polymer-specific surfaces need validation.'
+                                  if leaving.GetSymbol() == 'H' else
+                                  'Ketone C-C model; C-O, amide and polymer-specific surfaces need validation.')}})
+    elif kind == 'localized_peroxide_excited' and not multiple:
+        bond = mol.GetBondBetweenAtoms(a, b)
+        if bond is not None and bond.GetBondTypeAsDouble() == 1:
+            result.append({'rule_id': 'photo.peroxide_cleavage', 'rule_version': 1,
+                'family': 'excited peroxide O-O cleavage', 'event_kind': 'bond_reaction',
+                'source_atom_maps': maps, 'physical_edits': [{'atoms': [a, b], 'before': 1, 'after': 0}],
+                'electronic_representation_edits': [], 'resonance_edits': [], 'charge_edits': [],
+                'radical_edits': [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)],
+                'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
+                'event_operations': ['bond_cleavage'],
+                'elementary_status': 'excited peroxide bond cleavage; site-specific surface pending',
+                'evidence': {'grade': 'model_photophysics', **SOURCES['peroxide']}})
+    # Standard radical topology can be used only when an excited site actually
+    # participates. Restoration of the source pair belongs to deactivation.
+    if kind in ('localized_carbonyl_excited', 'localized_alkene_excited',
+                'localized_aromatic_excited', 'localized_other_pi_excited'):
+        active = set(state.get('active_radical_maps') or sites)
+        for spec in generate_context_specs(reactant_mols if reactant_mols is not None else [mol]):
+            touched = {maps[i] for e in spec['physical_edits'] for i in e['atoms']}
+            if not touched.intersection(active):
+                continue
+            if (spec['family'] == 'radical recombination' and len(spec['physical_edits']) == 1
+                and set(touched) == set(sites)):
+                continue
+            result.append({**spec, 'rule_id': 'photo.local_' + spec['family'].replace(' ', '_'),
+                'rule_version': 1, 'event_kind': 'bond_reaction', 'photons': 0,
+                'electronic_representation_edits': [], 'resonance_edits': [],
+                'source_excitation_consumed': True, 'site_maps': list(sites),
+                'elementary_status': 'formal excited-graph reaction; corresponding excited-state surface pending',
+                'evidence': {'grade': 'pending', 'scope': 'Generic radical graph applied at an excited center; no quantum surface demonstrated.'}})
+    return result
+
+
+def photo_resonance_forms(mol, *, max_forms=32):
+    """Enumerate conservative mapped radical-pi redrawings on typed Mols.
+
+    Each result keeps the source atom order and typed-port properties. No
+    sigma connection, atom, isotope, formal charge or radical count changes;
+    these are graphical alignments, never extra chemical steps or photons.
+    """
+    if not isinstance(mol, Chem.Mol) or max_forms < 1:
+        raise ValueError('A typed Mol and positive form limit are required')
+    maps = _mapped(mol)
+    base, _ = _copy_kekule(mol)
+    def signature(m):
+        return (tuple((min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()),
+                       max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), b.GetBondTypeAsDouble())
+                      for b in sorted(m.GetBonds(), key=lambda x:(min(x.GetBeginAtomIdx(), x.GetEndAtomIdx()),
+                                                                  max(x.GetBeginAtomIdx(), x.GetEndAtomIdx())))),
+                tuple((a.GetFormalCharge(), a.GetNumRadicalElectrons()) for a in m.GetAtoms()))
+    original_sigma = {tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx()))) for b in mol.GetBonds()}
+    seen = {signature(base)}; forms = [base]; queue = [base]; truncated = False
+    while queue and not truncated:
+        current = queue.pop(0)
+        for atom in current.GetAtoms():
+            if not _real(atom) or atom.GetNumRadicalElectrons() != 1 or atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
+                continue
+            a = atom.GetIdx()
+            for first in atom.GetBonds():
+                b_atom = first.GetOtherAtom(atom); b = b_atom.GetIdx()
+                if not _real(b_atom) or first.GetBondTypeAsDouble() != 1 or first.GetBondDir() != Chem.BondDir.NONE:
+                    continue
+                for second in b_atom.GetBonds():
+                    c_atom = second.GetOtherAtom(b_atom); c = c_atom.GetIdx()
+                    if (c == a or not _real(c_atom) or c_atom.GetNumRadicalElectrons() or
+                        second.GetBondTypeAsDouble() != 2 or second.GetStereo() != Chem.BondStereo.STEREONONE or
+                        c_atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED):
+                        continue
+                    rw = Chem.RWMol(current)
+                    rw.GetBondBetweenAtoms(a, b).SetBondType(Chem.BondType.DOUBLE)
+                    rw.GetBondBetweenAtoms(b, c).SetBondType(Chem.BondType.SINGLE)
+                    rw.GetAtomWithIdx(a).SetNumRadicalElectrons(0)
+                    rw.GetAtomWithIdx(c).SetNumRadicalElectrons(1)
+                    candidate = rw.GetMol()
+                    try:
+                        Chem.SanitizeMol(candidate)
+                    except (ValueError, RuntimeError):
+                        continue
+                    if ({tuple(sorted((x.GetBeginAtomIdx(), x.GetEndAtomIdx()))) for x in candidate.GetBonds()} != original_sigma or
+                        any(candidate.GetAtomWithIdx(i).GetAtomMapNum() != maps[i] for i in range(len(maps))) or
+                        sum(x.GetFormalCharge() for x in candidate.GetAtoms()) != sum(x.GetFormalCharge() for x in mol.GetAtoms()) or
+                        sum(x.GetNumRadicalElectrons() for x in candidate.GetAtoms()) != sum(x.GetNumRadicalElectrons() for x in mol.GetAtoms())):
+                        continue
+                    key = signature(candidate)
+                    if key in seen:
+                        continue
+                    if len(forms) >= max_forms:
+                        truncated = True
+                        break
+                    seen.add(key); forms.append(candidate); queue.append(candidate)
+                if truncated:
+                    break
+            if truncated:
+                break
+    result = []
+    for form in forms:
+        edits = []
+        for old in mol.GetBonds():
+            a, b = old.GetBeginAtomIdx(), old.GetEndAtomIdx()
+            new = form.GetBondBetweenAtoms(a, b)
+            if old.GetBondTypeAsDouble() != new.GetBondTypeAsDouble():
+                edits.append({'atoms': [a, b], 'before': old.GetBondTypeAsDouble(),
+                              'after': new.GetBondTypeAsDouble()})
+        radical_edits = [{'atom': i, 'map': maps[i], 'before': a.GetNumRadicalElectrons(),
+                          'after': form.GetAtomWithIdx(i).GetNumRadicalElectrons()}
+                         for i, a in enumerate(mol.GetAtoms())
+                         if a.GetNumRadicalElectrons() != form.GetAtomWithIdx(i).GetNumRadicalElectrons()]
+        result.append({'mol': form, 'resonance_edits': edits,
+                       'resonance_radical_edits': radical_edits,
+                       'resonance_truncated': truncated})
+    return result
+
+
+def photo_chemical_specs(mol, state, *, reactant_mols=None):
+    """Chemistry from one excitation and, optionally, another real reactant.
+
+    For multiple participants ``mol`` is their ordered concatenation and
+    ``reactant_mols`` contains the same typed source graphs in that order.
+    Output indices always refer to this concatenated source. Every participant
+    must occur in the actual chemical edit, and an active radical belonging to
+    the excited source must be involved. No second photon is assumed.
+    """
+    if reactant_mols is not None:
+        if not all(isinstance(m, Chem.Mol) for m in reactant_mols) or not 1 <= len(reactant_mols) <= 2:
+            raise ValueError('One or two typed reactant Mols are required')
+        combined = Chem.Mol(reactant_mols[0])
+        for part in reactant_mols[1:]:
+            combined = Chem.CombineMols(combined, part)
+        if (_mapped(mol) != _mapped(combined) or
+            Chem.MolToSmiles(mol) != Chem.MolToSmiles(combined)):
+            raise ValueError('Source does not match the ordered concatenation of reactant Mols')
+    if state.get('kind') == 'localized_peroxide_excited':
+        specs = _photo_chemical_form_specs(mol, state, reactant_mols=reactant_mols)
+        return [{**spec, **stereo_edits_for(mol, spec.get('physical_edits', ()))} for spec in specs]
+    sizes = [m.GetNumAtoms() for m in reactant_mols] if reactant_mols is not None else [mol.GetNumAtoms()]
+    sites = set(state.get('site_maps') or state.get('excitation_site', {}).get('atom_maps', ()))
+    source_maps = _mapped(mol)
+    offsets = [0]
+    for size in sizes:
+        offsets.append(offsets[-1] + size)
+    owners = [i for i in range(len(sizes)) if sites and sites <= set(source_maps[offsets[i]:offsets[i+1]])]
+    if len(owners) != 1:
+        return []
+    excited_owner = owners[0]
+    result = []
+    for form in photo_resonance_forms(mol):
+        active = [form['mol'].GetAtomWithIdx(i).GetAtomMapNum()
+                  for i in range(offsets[excited_owner], offsets[excited_owner+1])
+                  if _real(form['mol'].GetAtomWithIdx(i)) and
+                     form['mol'].GetAtomWithIdx(i).GetNumRadicalElectrons()]
+        form_state = {**state, 'active_radical_maps': active}
+        if reactant_mols is None:
+            form_reactants = None
+        elif len(sizes) == 1:
+            form_reactants = [form['mol']]
+        else:
+            form_reactants = []
+            for index in range(len(sizes)):
+                rw = Chem.RWMol(form['mol'])
+                for atom_index in reversed(range(form['mol'].GetNumAtoms())):
+                    if not offsets[index] <= atom_index < offsets[index+1]:
+                        rw.RemoveAtom(atom_index)
+                part = rw.GetMol()
+                Chem.SanitizeMol(part)
+                form_reactants.append(part)
+        for spec in _photo_chemical_form_specs(form['mol'], form_state, reactant_mols=form_reactants):
+            all_edits = (form['resonance_edits'] + spec.get('electronic_representation_edits', []) +
+                         spec.get('physical_edits', []))
+            result.append({**spec, 'resonance_edits': form['resonance_edits'],
+                           'resonance_radical_edits': form['resonance_radical_edits'],
+                           'resonance_truncated': form['resonance_truncated'],
+                           **stereo_edits_for(mol, all_edits)})
+    return result
+
+
+def apply_spec(mol, spec):
+    """Apply indexed notation and physical edits to a copy; never add H."""
+    rw = Chem.RWMol(mol)
+    apply_bond_stereo_edits(rw, spec)
+    bond_types = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE,
+                  3: Chem.BondType.TRIPLE, 1.5: Chem.BondType.AROMATIC}
+    def charge_changes(field):
+        for edit in spec.get(field, []):
+            i = edit.get('atom', edit.get('source_index'))
+            atom = rw.GetAtomWithIdx(i)
+            if atom.GetFormalCharge() != edit['before']:
+                raise ValueError('Charge precondition mismatch')
+            atom.SetFormalCharge(edit['after'])
+    def radical_changes(field):
+        for edit in spec.get(field, []):
+            i = edit.get('atom', edit.get('source_index'))
+            atom = rw.GetAtomWithIdx(i)
+            if atom.GetNumRadicalElectrons() != edit['before']:
+                raise ValueError('Radical precondition mismatch')
+            atom.SetNumRadicalElectrons(edit['after'])
+    for field in ('resonance_edits', 'electronic_representation_edits', 'physical_edits'):
+        edits = spec.get(field, [])
+        if field == 'resonance_edits' and any(e['before'] == 1.5 for e in edits):
+            for atom in rw.GetAtoms():
+                atom.SetIsAromatic(False)
+            for bond in rw.GetBonds():
+                bond.SetIsAromatic(False)
+        for edit in edits:
+            a, b = edit['atoms']; bond = rw.GetBondBetweenAtoms(a, b)
+            before = bond.GetBondTypeAsDouble() if bond else 0
+            if before != edit['before']:
+                raise ValueError((field, 'bond precondition mismatch', edit, before))
+            if bond:
+                rw.RemoveBond(a, b)
+            if edit['after']:
+                rw.AddBond(a, b, bond_types[edit['after']])
+        if field == 'resonance_edits':
+            charge_changes('resonance_charge_edits')
+            radical_changes('resonance_radical_edits')
+    charge_changes('charge_edits')
+    radical_changes('radical_edits')
+    for i in spec.get('stereo_center_indices', []):
+        rw.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    for edit in spec.get('stereo_edits', []):
+        i = edit.get('atom', edit.get('source_index'))
+        if edit.get('after') != 'CHI_UNSPECIFIED':
+            raise ValueError('Unsupported stereochemical reassignment')
+        rw.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    return rw.GetMol()
+
+
+def photo_state(graph, *, kind, site_maps, parent=None, spin='singlet',
+                manifold='Sn_unresolved', origin=None):
+    """Build a serialized coarse state from an already validated full graph."""
+    validate_molecule(graph)
+    identity = canonical_key(graph)
+    key = json.dumps(['local-photo-v1', kind, spin, graph, manifold, list(site_maps)],
+                     separators=(',', ':'), ensure_ascii=True)
+    return {'state_key': key, 'kind': kind, 'graph': graph, 'spin': spin,
+            'manifold': manifold, 'site_maps': list(site_maps),
+            'excitation_site': {'atom_maps': list(site_maps)},
+            'parent_ground_species': parent, 'excitation_energy': None,
+            'state_offset_kJ_mol': None, 'origin_event_family': origin,
+            'resonance_forms': [{'graph': g} for g in identity['resonance_forms']],
+            'resonance_truncated': identity['resonance_truncated'],
+            'electronic_assignment_status': 'candidate; surface and energy pending',
+            'meaning': 'Formal graph/electronic-state bookkeeping, not a computed eigenstate.'}
