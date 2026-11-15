@@ -1,0 +1,51 @@
+[
+  {
+    "script": "check_kernel.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 15.209250199841335
+  },
+  {
+    "script": "check_acid_base_reference.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 1.4216003001201898
+  },
+  {
+    "script": "check_acid_base_endpoint_policy.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 3.9079704000614583
+  },
+  {
+    "script": "check_acyl_departure_fix.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 1.2952918000519276
+  },
+  {
+    "script": "check_radical_photo_scission_fix.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 1.3198367999866605
+  },
+  {
+    "script": "check_alpha_direct_products.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 1.8450199000071734
+  },
+  {
+    "script": "check_net_hydrolysis_acceptance.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 5.389184100087732,
+    "fixture_update": "Initial archived-fixture compatibility assertion failed; now checks 10 current same-source representatives. Generator and acceptance unchanged; initial failure log preserved."
+  },
+  {
+    "script": "check_local_rule_revision.py",
+    "status": "passed",
+    "exit_code": 0,
+    "seconds": 0.48399849981069565
+  }
+]

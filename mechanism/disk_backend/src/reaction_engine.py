@@ -270,7 +270,9 @@ class UnifiedReactionNetwork:
         except (ValueError, RuntimeError):
             return None
         graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
-        if any(t.startswith('E|') for t in reactants):
+        if spec.get('product_state_policy') == 'ordinary_products_spin_unresolved':
+            products = tuple(sorted(self.ordinary(g) for g in graphs))
+        elif any(t.startswith('E|') for t in reactants):
             if len(graphs) > 1:
                 products = (self.register_correlated(graphs, origin=spec['family']),)
             else:
@@ -380,8 +382,12 @@ class UnifiedReactionNetwork:
                 raise ValueError('Legacy physical product has an invalid graph')
             raw_graphs = tuple(sorted(raw['key'].split('.')))
             old_graphs = tuple(value['products'])
-            if raw_graphs != tuple(sorted(old_graphs)):
-                if any(t.startswith('E|') for t in reactants):
+            if raw_graphs != tuple(sorted(old_graphs)) or value['family'] == 'excited carbonyl alpha cleavage':
+                if value['family'] == 'excited carbonyl alpha cleavage':
+                    value['product_state_policy'] = 'ordinary_products_spin_unresolved'
+                    value['product_spin_correlation'] = 'unresolved; no separate relaxation or cage minimum asserted'
+                    products = tuple(sorted(self.ordinary(g) for g in raw_graphs))
+                elif any(t.startswith('E|') for t in reactants):
                     products = ((self.register_correlated(raw_graphs, origin=value['family']),)
                                 if len(raw_graphs) > 1 else
                                 (self.register_pending_fragment(raw_graphs[0], origin=value['family']),))

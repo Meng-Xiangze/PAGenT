@@ -1,0 +1,264 @@
+[
+  {
+    "rule_id": "polymer.materialize_real_continuation",
+    "family": "real polymer continuation expansion",
+    "evidence": {
+      "grade": "input_topology",
+      "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."
+    },
+    "elementary_status": null,
+    "models": [
+      "pe_thermal_alkene",
+      "pe_oxygen_hydroperoxide",
+      "pp_thermal_alkene",
+      "pmma_dark_mma",
+      "pmma_light_mma",
+      "ps_thermal_styrene",
+      "pc_base_phenoxide_fragment",
+      "pvc_thermal_hcl",
+      "ptfe_thermal_tfe",
+      "brominated_sidechain_methoxide",
+      "pdms_acid_silanol",
+      "disulfide_thermal_scission",
+      "pps_peroxide_sulfoxide",
+      "holdout_mixed_siloxane_silanol",
+      "holdout_shared_crosslink_cycle"
+    ]
+  },
+  {
+    "rule_id": "radical.sigma_homolysis",
+    "family": "sigma homolysis",
+    "evidence": {
+      "grade": "structural_template",
+      "scope": "No polymer-specific transition state or rate is asserted."
+    },
+    "elementary_status": "Local radical topology; substrate surface and barrier pending.",
+    "models": [
+      "pe_thermal_alkene",
+      "pe_oxygen_hydroperoxide",
+      "pp_thermal_alkene",
+      "pmma_dark_mma",
+      "ps_thermal_styrene",
+      "ptfe_thermal_tfe",
+      "disulfide_thermal_scission",
+      "holdout_shared_crosslink_cycle"
+    ]
+  },
+  {
+    "rule_id": "radical.radical_disproportionation",
+    "family": "radical disproportionation",
+    "evidence": {
+      "grade": "structural_template",
+      "scope": "No polymer-specific transition state or rate is asserted."
+    },
+    "elementary_status": "Local radical topology; substrate surface and barrier pending.",
+    "models": [
+      "pe_thermal_alkene"
+    ]
+  },
+  {
+    "rule_id": "radical.triplet_O2_radical_capture",
+    "family": "triplet O2 radical capture",
+    "evidence": {
+      "grade": "structural_template",
+      "scope": "No polymer-specific transition state or rate is asserted."
+    },
+    "elementary_status": "Local radical topology; substrate surface and barrier pending.",
+    "models": [
+      "pe_oxygen_hydroperoxide"
+    ]
+  },
+  {
+    "rule_id": "radical.H_atom_abstraction",
+    "family": "H atom abstraction",
+    "evidence": {
+      "grade": "structural_template",
+      "scope": "No polymer-specific transition state or rate is asserted."
+    },
+    "elementary_status": "Local radical topology; substrate surface and barrier pending.",
+    "models": [
+      "pe_oxygen_hydroperoxide"
+    ]
+  },
+  {
+    "rule_id": "polymer.activate_materialized_region",
+    "family": "polymer reaction window activation",
+    "evidence": {
+      "grade": "input_topology",
+      "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."
+    },
+    "elementary_status": null,
+    "models": [
+      "pp_thermal_alkene",
+      "disulfide_thermal_scission"
+    ]
+  },
+  {
+    "rule_id": "radical.beta_scission",
+    "family": "beta scission",
+    "evidence": {
+      "grade": "structural_template",
+      "scope": "No polymer-specific transition state or rate is asserted."
+    },
+    "elementary_status": "Local radical topology; substrate surface and barrier pending.",
+    "models": [
+      "pp_thermal_alkene",
+      "pmma_dark_mma",
+      "pmma_light_mma",
+      "ps_thermal_styrene",
+      "ptfe_thermal_tfe"
+    ]
+  },
+  {
+    "rule_id": "photo.absorption.carbonyl",
+    "family": "carbonyl electronic excitation",
+    "evidence": {
+      "grade": "model_photophysics",
+      "url": [
+        "https://pubmed.ncbi.nlm.nih.gov/18154378/",
+        "https://pubmed.ncbi.nlm.nih.gov/27539710/"
+      ],
+      "scope": "Formamide and ester model photophysics; polymer site and alpha-cleavage surface remain pending."
+    },
+    "elementary_status": "conditional absorption; excitation energy and surface pending",
+    "models": [
+      "pmma_light_mma"
+    ]
+  },
+  {
+    "rule_id": "photo.carbonyl_alpha_cleavage",
+    "family": "excited carbonyl alpha cleavage",
+    "evidence": {
+      "grade": "pending",
+      "url": [
+        "https://authors.library.caltech.edu/records/zm8m4-p1d02"
+      ],
+      "scope": "Ketone C-C model; C-O, amide and polymer-specific surfaces need validation."
+    },
+    "elementary_status": "local alpha-cleavage hypothesis; excited surface, spin and barrier pending",
+    "models": [
+      "pmma_light_mma"
+    ]
+  },
+  {
+    "rule_id": "sp3_nucleophilic_substitution",
+    "family": "nucleophilic substitution",
+    "evidence": {
+      "grade": "pending",
+      "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+    },
+    "elementary_status": "local candidate; SN2 candidate; steric access and inversion geometry are unverified",
+    "models": [
+      "pet_base_terephthalate",
+      "pbat_base_chain_carboxylate_AA",
+      "pbat_base_chain_carboxylate_AT",
+      "pbat_base_chain_carboxylate_TT",
+      "pla_acid_lactic_acid",
+      "brominated_sidechain_methoxide",
+      "holdout_pbt_base_terephthalate"
+    ]
+  },
+  {
+    "rule_id": "proton_transfer_hetero",
+    "family": "proton transfer",
+    "evidence": {
+      "grade": "pending",
+      "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+    },
+    "elementary_status": "local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending",
+    "models": [
+      "pla_acid_lactic_acid",
+      "pc_base_phenoxide_fragment",
+      "pa6_acid_aminocaproate",
+      "pu_acid_carbamic_fragment",
+      "pdms_acid_silanol",
+      "holdout_pa66_acid_adipic_acid",
+      "holdout_mixed_siloxane_silanol"
+    ]
+  },
+  {
+    "rule_id": "carbonyl_nucleophilic_addition",
+    "family": "nucleophilic carbonyl addition",
+    "evidence": {
+      "grade": "pending",
+      "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+    },
+    "elementary_status": "local candidate; tetrahedral product and spin surface are provisional",
+    "models": [
+      "pc_base_phenoxide_fragment",
+      "pa6_acid_aminocaproate",
+      "pu_acid_carbamic_fragment",
+      "holdout_pa66_acid_adipic_acid"
+    ]
+  },
+  {
+    "rule_id": "tetrahedral_carbonyl_elimination",
+    "family": "tetrahedral carbonyl elimination",
+    "evidence": {
+      "grade": "pending",
+      "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+    },
+    "elementary_status": "local candidate; leaving-group viability and tetrahedral minimum are provisional",
+    "models": [
+      "pc_base_phenoxide_fragment",
+      "pa6_acid_aminocaproate",
+      "pu_acid_carbamic_fragment",
+      "holdout_pa66_acid_adipic_acid"
+    ]
+  },
+  {
+    "rule_id": "concerted.neutral_beta-HCl_elimination",
+    "family": "neutral beta-HCl elimination",
+    "evidence": {
+      "grade": "pending",
+      "scope": "Graph template only; same formal net change may proceed via other surfaces or a stepwise mechanism."
+    },
+    "elementary_status": "local concerted four-center graph candidate; geometry, surface and barrier pending",
+    "models": [
+      "pvc_thermal_hcl"
+    ]
+  },
+  {
+    "rule_id": "acid_assisted_silicon_substitution",
+    "family": "acid-assisted siloxane substitution",
+    "evidence": {
+      "grade": "model_quantum_chemistry_partial",
+      "url": [
+        "https://pubs.acs.org/doi/10.1021/om011055s"
+      ],
+      "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+    },
+    "elementary_status": "local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending",
+    "models": [
+      "pdms_acid_silanol",
+      "holdout_mixed_siloxane_silanol"
+    ]
+  },
+  {
+    "rule_id": "sulfide_peroxide_oxygen_transfer",
+    "family": "sulfide peroxide oxygen transfer",
+    "evidence": {
+      "grade": "model_quantum_chemistry_partial",
+      "url": [
+        "https://pubs.acs.org/doi/10.1021/ja036762m"
+      ],
+      "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+    },
+    "elementary_status": "local candidate; peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending",
+    "models": [
+      "pps_peroxide_sulfoxide"
+    ]
+  },
+  {
+    "rule_id": "legacy.beta_scission",
+    "family": "beta scission",
+    "evidence": {
+      "grade": "legacy_structural_template",
+      "scope": "See recorded rule and its specific evidence limits."
+    },
+    "elementary_status": "graph-local candidate; stationary point/connection not computed",
+    "models": [
+      "holdout_shared_crosslink_cycle"
+    ]
+  }
+]

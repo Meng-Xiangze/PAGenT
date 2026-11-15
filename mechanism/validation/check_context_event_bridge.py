@@ -209,12 +209,11 @@ class ContextEventBridgeChecks(unittest.TestCase):
         alpha = next(e for e in b.candidates((excited,)) if e['family'] == 'excited carbonyl alpha cleavage')
         self.assertEqual(alpha['photons'], 0)
         self.assertTrue(b.validate_event(json.loads(json.dumps(alpha)))['valid'])
-        released = b.state_channels(alpha['product_tokens'])[0]
-        self.assertEqual(released['family'], 'fragment correlation release')
-        self.assertTrue(b.validate_event(json.loads(json.dumps(released)))['valid'])
-        for item in released['product_tokens']:
-            for assigned in b.state_channels((item,)):
-                self.assertTrue(b.validate_event(json.loads(json.dumps(assigned)))['valid'])
+        self.assertEqual(alpha['product_state_policy'], 'ordinary_products_spin_unresolved')
+        self.assertEqual(b.state_channels(alpha['product_tokens']), [])
+        for item in alpha['product_tokens']:
+            self.assertIn(b.descriptor(item)['kind'], ('ordinary_polymer', 'ordinary_graph'))
+            self.assertEqual(b.excitation(item), [])
 
     def test_context_alkene_photo_records_invalidated_ez_and_rejects_omission(self):
         b = bridge()

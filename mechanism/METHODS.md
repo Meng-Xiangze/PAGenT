@@ -1,0 +1,70 @@
+# Methods and modelling assumptions
+
+## 1. Problem and state representation
+
+Given explicit starting materials, conditions and optional queries, the generator enumerates reachable local graph events under finite rules and a finite search budget. The intended output is a set of inspectable mechanistic hypotheses for polymers, not a fitted degradation-rate law.
+
+An executable search state is a **coexisting mixture**, not a bag of species collected from incompatible branches. Molecular graphs retain explicit mapped atoms, isotopes, bond orders, formal charges and formal unpaired-electron counts. Species descriptors additionally carry electronic-state information. Multi-reactant/multi-product events consume and produce actual mixture inventory.
+
+A polymer context stores the real graph, active region, unreacted region, continuation ports and external instances. The same external instance is not duplicated when reached through multiple ports. Ports encode connectivity and valence support: they are not atoms, reagents, reaction centres or sources of capping H. A rule requiring unavailable support first materializes the real surrounding structure, then is re-enumerated on that structure. Existing chemical edits survive expansion. Chemical events conserve material within the then-materialized window; an expansion has its own provenance ledger and is not a chemical reaction.
+
+A complete molecular target cannot be satisfied by an open-port fragment. A polymer-fragment query has different semantics and does not assert monomer release. PBAT AA/AT/TT are separate local sequence environments around a butanediol connection, not a forced pathway or an assumed composition distribution.
+
+## 2. Local rules and admissible states
+
+Rules are selected by local structure and supplied partners, not by polymer names. Families include selected homolysis, H-atom transfer, radical addition, beta scission, recombination/disproportionation, locally constrained proton transfer, nucleophilic addition/elimination/substitution, halogen elimination, Si-O and S-containing processes. Sparse multi-partner templates are used where an explicit reacting relay is represented.
+
+Every saved event retains mapped edits, rule identity/version, charge/radical changes, photons, electronic/oxygen labels, evidence scope and estimated or pending energy. Replay validates atom/isotope/map inventory, total charge, electron bookkeeping, valence, actual input availability and generated products. Resonance redrawings and electronic depiction changes are recorded separately from physical bond edits. Bookkeeping correctness does not establish a minimum or a transition state.
+
+Restricted ions arise from the supplied acid/base/reagent chemistry; arbitrary charge separation is not a default route. Ion-pair annotations do not create fictitious covalent bonds or binding energies. Isolated neutral CO may use its required `[C-]#[O+]` Lewis encoding without enabling arbitrary charge-driven chemistry.
+
+Ordinary templates do not create unsupported isolated atomic radicals; documented dedicated photochannels, including the formaldehyde H-loss test, are explicit exceptions. Each connected species has at most two formal unpaired electrons. Independent radical fragments are not one connected triradical. Ordinary single-radical templates also cannot add a second unpaired electron onto an already radical atom; a carbene-like channel requires its own rule. These are model-domain restrictions, not statements that excluded species never exist.
+
+Proton transfer within a connected graph is locally constrained; a remote atom-map coincidence does not authorize long-range transfer. Explicit solvent/reagent partners can carry protons and must be present in the mixture. The selected example inputs determine whether a catalyst must be regenerated.
+
+## 3. Photons, oxygen and electronic-state bookkeeping
+
+Only eligible ordinary neutral closed-shell parents absorb in the present model. Existing radicals and O2 do not directly absorb. Permission to illuminate is separate from an actual photon event. Carbonyl pi excitation is drawn as a formal C•-O• pair while retaining sigma connectivity. This is an electron-bookkeeping model, not a calculated excited eigenstate or proof of a stable intermediate.
+
+Generic ground-state beta scission, homolysis and decarbonylation are not automatically applied to an explicitly excited graph. Dedicated carbonyl alpha-cleavage restores the carbonyl depiction and consumes the formal excited pair during cleavage. Its ordinary radical products are emitted directly; unresolved fragment-spin correlation stays on the event as metadata. Neither the existence of two fragments nor an unknown spin assignment automatically inserts a cage-separation, ISC, IC or relaxation event. Other explicit electronic transitions are retained where the model actually distinguishes them. Pending excited-centre transfer/addition templates remain labelled as hypotheses rather than proven surfaces.
+
+O2 term labels distinguish `X3Sigma_g-`, `a1Delta_g`, `b1Sigma_g+` and `unknown`; they are not inferred solely from drawing O=O. Triplet capture/abstraction and implemented singlet-specific ene/diene candidates are separate channels. Conditional donor-to-O2 energy transfer does not by itself prove that singlet oxygen will be generated in a particular substrate/environment.
+
+Recorded photons count events along the actual route. The evaluator checks first formation of a free molecular target and discounts only bounded photon cycles whose removal is proven by exact mixture replay. Neither graph dependency nor a one-photon example establishes a globally minimum photon count or unique physical causality.
+
+## 4. Energy and acid-base estimates
+
+The neutral formal bond estimate uses
+
+`Delta H_bond = sum(D for bonds broken) - sum(D for bonds formed)`
+
+with the existing tabulated average bond terms and recorded bond-order changes. Actual zero values are retained. Expansion is not assigned a reaction energy. Resonance/electronic depiction accounting is separated from physical edits, but the formal excitation drawing may still have a tabular bond contribution; it must not be interpreted as an absorption wavelength.
+
+State-aware estimates additionally require the available electronic-state terms/corrections. Missing charged-state, excited-state or unlisted-bond information remains pending with a reason; it is not assigned zero, summed as known energy, or called a barrier. Known formal-bond totals may be reported alongside an unknown state-aware total. The uncertainty/tolerance fields are engineering estimates, not calibrated confidence intervals.
+
+`conditions.acid_base_reference="aqueous_qualitative"` optionally enables conservative local acidity ranges and settling checks. `"none"` is the default. The ranges are not per-polymer pKa predictions, free energies or a nonbonded solvent model. Unknown or strongly modified sites remain unknown. Raw candidates retain their assessments; the selected reference can screen supported unfavourable directions at ordinary states. Charged final products are not banned: their validity depends on inventory and the declared endpoint. Details and existing source links are in [ACID_BASE_REFERENCE.md](ACID_BASE_REFERENCE.md).
+
+## 5. Search and terminal queries
+
+The default search is in memory with a finite adaptive frontier. Target similarity, local reaction readiness, reaction-family/electronic-state diversity, continuity and rough energy information influence scheduling. These scores are not reaction probabilities. An existing radical that can release the requested target in one beta-topology step receives a completion hint, including when its support needs expansion; the hint neither emits a reaction nor prescribes an intermediate.
+
+The procedure is:
+
+1. Register supplied mapped material and real polymer contexts.
+2. Enumerate locally supported events on coexisting reactants; expand real support before chemistry when needed.
+3. Apply common event policy, update mixture/query history and retain truncation diagnostics.
+4. Rank/admit candidates under the declared budget and diversity limits.
+5. On a new target, check the requested endpoint and acceptance conditions; stop at the requested number of accepted representatives.
+6. Save actual progress for compatible continuation and independently replay exported representatives.
+
+Untargeted network mode does not stop because a particular product appeared. Targets and optional unordered/ordered intermediates are queries, never implicit stock. Intermediate constraints distinguish appearance anywhere from the target-feature dependency chain.
+
+Endpoints have three levels: `local` (new target), `products` (declared product states) and `cycle` (also declared catalyst participation/regeneration). A cycle's final proton-transfer event may lie outside the target-feature slice while still being necessary to complete that endpoint. Such a note is not an automatic detour diagnosis. Removing a step requires an executable counterfactual, not merely omitting it from a dependency slice.
+
+Checkpoints preserve actual frontier/progress, inventory, query history, electronic states, contexts and source/rule hashes. Same-setting continuation is checked against continuous execution. Wider continuation can use saved candidates, but cannot recover proposals not stored at an earlier truncation.
+
+## 6. Evidence and interpretation
+
+The [event evidence index](reports/academic_review/rule_evidence.json) collects the references and scope annotations actually attached to this snapshot's representative events. It preserves small-model support, extrapolation and explicit pending status; these references were not newly reviewed as a literature survey for this release. An evidence grade does not make a different polymer's candidate a verified elementary process.
+
+The validation matrix tests candidate reachability, conditions, endpoints and representation/bookkeeping consistency. It does not estimate experimental accuracy, mechanism prevalence, activation energies or rate constants. In particular, ester excited C-O scission, concerted halogen elimination and some Si/S multi-edit templates remain candidate-level chemistry. Detailed Chinese routes are provided so these assumptions can be examined directly.

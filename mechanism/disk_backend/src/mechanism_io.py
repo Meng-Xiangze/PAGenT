@@ -15,7 +15,7 @@ from rdkit import Chem
 from .chemical_state import atom_inventory, parse_molecule
 from .mechanism_search import (_make_network, _inventory, _json, _digest,
                               _constraints_satisfied, Selector, _source_roles,
-                              _fingerprint, normalize_job, _grow_provenance,
+                              _fingerprint, normalize_job, _grow_provenance, _endpoint_status,
                               RESULT_VERSION, _pair_annotations)
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import analyze_target_dependencies
@@ -187,6 +187,21 @@ def verify_result(result):
                                       result['job']['constraints'], selector, network,
                                       target_token=path['target_token'], target_spec=job['target']):
             raise ValueError('Selected path does not satisfy its saved intermediate constraints')
+        endpoint_check = _endpoint_status(network, path['final_tokens'], job,
+            steps=path['steps'], initial=result['initial_tokens'],
+            dependency_indices=path['target_dependency']['event_indices'])
+        saved_endpoint = dict(path.get('endpoint', {}))
+        if saved_endpoint:
+            # Older results without this opt-in prior retain their original
+            # semantics; new aqueous-reference results must record it.
+            saved_endpoint.setdefault('product_skeletons_complete', endpoint_check['product_skeletons_complete'])
+            if job.get('conditions', {}).get('acid_base_reference', 'none') == 'none':
+                saved_endpoint.setdefault('acid_base_reference', 'none')
+                saved_endpoint.setdefault('acid_base_relaxation_pending', [])
+        if (not endpoint_check['complete'] or
+                ('endpoint' in path and _json(saved_endpoint) != _json(endpoint_check)) or
+                (job.get('endpoint', {}).get('level', 'local') != 'local' and 'endpoint' not in path)):
+            raise ValueError('Selected path endpoint predicates or catalyst cycle do not verify')
         participation = {
             'full': summarize_participation(network, path['steps'], ledger, path['final_tokens']),
             'target_dependency': summarize_participation(network, path['steps'], ledger,

@@ -200,6 +200,8 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
                     continue
                 result.append({'rule_id': 'photo.carbonyl_alpha_cleavage', 'rule_version': 1,
                     'family': 'excited carbonyl alpha cleavage', 'event_kind': 'bond_reaction',
+                    'product_state_policy': 'ordinary_products_spin_unresolved',
+                    'product_spin_correlation': 'unresolved; no separate relaxation or cage minimum asserted',
                     'source_atom_maps': maps, 'physical_edits': [{'atoms': [c, x], 'before': 1, 'after': 0}],
                     'electronic_representation_edits': [{'atoms': [c, o], 'before': 1, 'after': 2}],
                     'resonance_edits': [], 'charge_edits': [],
@@ -229,24 +231,25 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
                 'event_operations': ['bond_cleavage'],
                 'elementary_status': 'excited peroxide bond cleavage; site-specific surface pending',
                 'evidence': {'grade': 'model_photophysics', **SOURCES['peroxide']}})
-    # Standard radical topology can be used only when an excited site actually
-    # participates. Restoration of the source pair belongs to deactivation.
+    # An excited diradical drawing does not authorize ordinary ground-state
+    # scission (beta, sigma or decarbonylation). Keep transfer/addition graph
+    # hypotheses as explicitly pending channels; they are not proven S0 events.
     if kind in ('localized_carbonyl_excited', 'localized_alkene_excited',
                 'localized_aromatic_excited', 'localized_other_pi_excited'):
         active = set(state.get('active_radical_maps') or sites)
         for spec in generate_context_specs(reactant_mols if reactant_mols is not None else [mol]):
+            if spec['family'] not in ('H atom abstraction', 'radical addition to pi bond'):
+                continue
             touched = {maps[i] for e in spec['physical_edits'] for i in e['atoms']}
             if not touched.intersection(active):
                 continue
-            if (spec['family'] == 'radical recombination' and len(spec['physical_edits']) == 1
-                and set(touched) == set(sites)):
-                continue
             result.append({**spec, 'rule_id': 'photo.local_' + spec['family'].replace(' ', '_'),
-                'rule_version': 1, 'event_kind': 'bond_reaction', 'photons': 0,
+                'rule_version': 2, 'event_kind': 'bond_reaction', 'photons': 0,
                 'electronic_representation_edits': [], 'resonance_edits': [],
                 'source_excitation_consumed': True, 'site_maps': list(sites),
-                'elementary_status': 'formal excited-graph reaction; corresponding excited-state surface pending',
-                'evidence': {'grade': 'pending', 'scope': 'Generic radical graph applied at an excited center; no quantum surface demonstrated.'}})
+                'elementary_status': 'excited-center transfer/addition graph hypothesis; excited surface pending',
+                'evidence': {'grade': 'pending',
+                    'scope': 'Excited-center transfer/addition candidate only; no quantum surface demonstrated. Ground-state scission templates are excluded.'}})
     return result
 
 

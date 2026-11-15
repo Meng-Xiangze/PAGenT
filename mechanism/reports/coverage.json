@@ -1,6 +1,6 @@
 {
   "schema_version": "typical-coverage-v1",
-  "status": "passed",
+  "status": "historical_results_superseded_in_part",
   "cases_passed": 22,
   "models": 24,
   "cases": [
@@ -2834,5 +2834,84 @@
       "status": "passed"
     },
     "all_results_use_same_kernel": true
-  }
+  },
+  "current_revision": {
+    "report": "rule_revision/修正规则与代表路径.md",
+    "models_retested": 11,
+    "chemical_steps_replayed": 38,
+    "events_replayed": 45,
+    "full_22_suite_rerun": false,
+    "note": "Previous 22/22 included acceptance false positives; it is not a current-version chemical credibility score."
+  },
+  "endpoint_revision": {
+    "scope": "PLA and PU targeted reruns, not a full-suite rerun",
+    "report": "endpoint_revision/完整路径与质子去向.md",
+    "PLA_products": "passed",
+    "PLA_cycle": "passed",
+    "PU_products": "passed_acid_spectator",
+    "PU_cycle": "not_passed_within_budget",
+    "no_DFT": true
+  },
+  "acyl_departure_revision": {
+    "PU_cycle": "passed",
+    "states_expanded": 5,
+    "seconds_approx": 4.6,
+    "rule_version": "ionic_local_events_v4",
+    "report": "pu_cycle_fix/PU闭环完整路径与诊断.md",
+    "full_suite_rerun": false,
+    "no_DFT": true,
+    "PLA_control": "not_passed_wall_time_budget",
+    "all_typical_cases_passed": false
+  },
+  "closure_eligibility_revision": {
+    "PLA_cycle": "passed",
+    "PU_cycle": "passed",
+    "PLA_steps": 4,
+    "PU_steps": 5,
+    "PLA_expanded": 64,
+    "PU_expanded": 5,
+    "time_budget_seconds": 120,
+    "report": "pla_sort_fix/PLA与PU完整路径及质子去向.md",
+    "full_suite_rerun": false,
+    "no_DFT": true
+  },
+  "latest_finite_sweep": {
+    "groups": 22,
+    "models": 24,
+    "frozen_group_passed": 21,
+    "frozen_model_passed": 21,
+    "endpoint_graph_models": 24,
+    "models_with_extra_review_flags": 10,
+    "report": "current_typical_sweep/22项结果与完整代表路径.md",
+    "budget_seconds_per_model": 120,
+    "no_automatic_retry": true,
+    "no_DFT": true,
+    "PES_validation": false
+  },
+  "net_hydrolysis_acceptance_revision": {
+    "policy": "net_hydrolysis_v1",
+    "PBAT_AA": "passed",
+    "PBAT_AT": "passed",
+    "PBAT_TT": "passed",
+    "new_searches": 3,
+    "generator_changed": false,
+    "search_budget_increased": false,
+    "report": "net_hydrolysis_fix/AA_AT_TT完整SN2路径与验收修正.md",
+    "PES_validation": false,
+    "no_DFT": true
+  },
+  "acid_base_reference_revision": {
+    "PC_products": "passed",
+    "chemical_steps": 4,
+    "representation_expansions": 1,
+    "seconds_approx": 3.6,
+    "mode": "aqueous_qualitative",
+    "target": "released aromatic O end may be OH or O-",
+    "aryl_carbonic_acid_data": "structural_extrapolation_pending",
+    "whole_suite_rerun": false,
+    "no_DFT": true,
+    "report": "pc_acid_base_fix/PC完整路径与质子方向修正.md"
+  },
+  "historical": true,
+  "superseded_by": "academic_review/coverage.json"
 }

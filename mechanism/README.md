@@ -1,50 +1,73 @@
-# Polymer Pathway Toolkit — 机理生成内核
+# Polymer Pathway Toolkit
 
-面向高分子真实续链、共聚和网络上下文的有限规则机理候选生成工具。默认在内存中搜索；可以指定任意目标、无序/有序中间体，也可以不指定目标展开网络。初始物料中不加入参考中间体。
+**Rule-based generation of reaction-mechanism candidates with explicit polymer continuation.**
 
-## 运行
+The toolkit explores local chemistry while retaining a polymer's unreacted surroundings, real continuation ports and external connectivity. It supports specified products, optional unordered/ordered intermediate constraints, untargeted network expansion and checkpointed continuation. Thermal, photochemical, oxygen-dependent and restricted acid/base channels use the same material and event bookkeeping.
 
-本轮使用 Python 3.14；依赖版本见 requirements.txt。从本目录运行：
+This is a finite-rule hypothesis generator. It does not determine a dominant mechanism, rate, quantum-chemical barrier or material lifetime.
+
+## Current review snapshot
+
+- **22 validation groups / 24 models:** all returned an accepted candidate within their unchanged budgets; PBAT AA, AT and TT were run separately.
+- **76 events independently replayed**, including representation operations; 53 are chemical bond/transfer events. Photon absorption is recorded separately.
+- **8 software-check scripts passed**, including 18 context unit tests in the core check and checks for conditions, constraints, restart equivalence and recent chemical-policy corrections.
+- **16 models carry explicit review notes**, including pending evidence and endpoint/catalyst steps outside the target-feature slice. These are not 24 experimentally or quantum-chemically confirmed mechanisms.
+- No DFT was run. The sum of per-model worker times was **82.82 s** in the recorded environment; this is not a hardware-independent speed claim.
+
+[Validation and coverage](VALIDATION.md) · [Methods and assumptions](METHODS.md) · [Chinese stepwise paths](reports/academic_review/典型路径与能量.md) · [Machine-readable results](reports/academic_review/coverage.json) · [Changes](CHANGELOG.md)
+
+## Installation and a minimal example
+
+The recorded environment uses Python 3.14 and the pinned packages in `requirements.txt`.
 
 ```bash
 python -m pip install -r requirements.txt
 python search_reaction_paths.py capabilities
-python search_reaction_paths.py run --config examples/pmma_light_mma.json --db work/pmma.checkpoint.json.gz --out work/pmma.result.json
+python search_reaction_paths.py run --config examples/current_typical_sweep/pmma_light_mma.job.json --db work/pmma.checkpoint.json.gz --out work/pmma.result.json
 python search_reaction_paths.py verify work/pmma.result.json
-python search_reaction_paths.py resume work/pmma.checkpoint.json.gz --budget 8000 --stop-after-paths 3 --out work/pmma.more.json
-python search_reaction_paths.py export work/pmma.result.json --kind qm --out work/qm_requests.json
 ```
 
-最后一条只导出量化计算输入数据，不执行 PySCF 或 DFT。检查点包含实际前沿、库存、电子态和续链上下文；同版本可继续，源码/规则版本变化时拒绝静默恢复。
+Commands in this document run from the `mechanism/` directory in the GitHub repository. The example supplies a closed-shell polymer and no radical or obligatory intermediate seed. Its initial window has real continuation rather than hydrogen-capped ends.
 
-Python API：
+Python API:
 
 ```python
 from mechanism_api import run_task, resume_task, verify_result, query_capabilities
-result = run_task(job)             # 默认 memory
-more = resume_task(result['checkpoint'])
-verified = verify_result(result)
+
+job = {
+    "reactants": ["CC"],
+    "target": {"smiles": "[CH3]", "scope": "molecule"},
+    "conditions": {"enable_ionic": False},
+    "search": {"depth": 1, "budget": 1, "stop_after_paths": 1,
+               "time_budget_seconds": 10},
+}
+result = run_task(job)
+verification = verify_result(result)
 ```
 
-任务 JSON 的 mode 可选 paths/network。target 使用 smiles 或 smarts；scope=molecule 要求完整游离产物，polymer_fragment 要求仍连接续链口的局部结构。constraints.via/ordered 默认为空，scope 可区分 appearance 与 target_dependency。examples 提供实际验证输入。
+Set `mode="network"` and omit `target` to explore without stopping at a product. `constraints.via` and `constraints.ordered` are optional and empty by default. Molecular targets must be released molecules; `scope="polymer_fragment"` describes material still attached to continuation ports. These queries never add missing reagents or intermediate seeds.
 
-## 化学与表示
+`resume_task` continues a saved compatible checkpoint. Changing rules/source requires a fresh run; increasing a search width cannot recover candidates that were never saved. Quantum-chemistry input export exists, but this release does not execute PySCF or DFT.
 
-支持 C/H/O/N/S/F/Cl/Br/Si 的有限局部规则，含自由基、受限离子、显式反应性水/醇/胺、光和不同电子态氧气。吸光、电子态转换、转移、断键分开记录。已有自由基和 O2 不直接吸光；普通闭壳层羰基激发显式表示为双自由基。每连通物种最多两个形式未配对电子，CO 保留专门表示例外。
-
-高分子状态保存实际图、活动区、固定区、续链口和外部实例。扩窗重新引入真实原子并保留化学编辑；占位口不属于物料，也不补氢。PBAT 按 AA/AT/TT 三种局部连接环境分别建模，不以端基封帽替代无限链。
-
-平均键能只作粗估；零值保留，离子/未知激发态/表外键标待定，不能当作势垒。局部反应就绪状态、反应族和表示成本只影响队列排序，不是能量。没有势能面依据的通道仍标候选/待定。
-
-## 验证与结果
+## Reproduce this snapshot
 
 ```bash
-python validation/check_kernel.py
-python validation/run_typical_acceptance.py
+python validation/run_frozen_current_sweep.py
+python validation/export_review_results.py
+python validation/run_review_checks.py
+python search_reaction_paths.py verify reports/academic_review/representatives/pmma_light_mma.result.json.gz
 ```
 
-典型体系固定每次搜索 120 秒，整轮上限一小时，不自动续预算。最终统计、实际条件、逐步能量与光子数见 reports。验证参考只评估结果，不传入生成器作中间体种子。
+The sweep runs the 24 frozen example jobs once, sequentially. Every search retains its original 120-second limit, other input limits and one-representative stopping rule; the sweep has a one-hour envelope. There is no automatic budget escalation. Full runtime networks/checkpoints go to ignored `outputs/academic_review_sweep/`; compact verified representatives and reports go to `reports/academic_review/`.
 
-原始大网络和可继续检查点保存在运行时 outputs 中；发布报告保留可独立核验的代表路径。发现路径不等于证明其占优，未命中也不能排除机制。共享回环拓扑只是网络验证的一类局部代理，不代表任意复杂交联结构都已验证。
+The hydrolysis fixture check uses these current exported representatives. Historical result compatibility is not silently interpreted as current chemical correctness. See VALIDATION for the initial fixture failure and its correction.
 
-SQLite、批处理和旧版代码保留为显式兼容/实验入口，不属于本轮内存主线的验收承诺。无动力学、性能或寿命模块；无非成键溶剂化模型；金属/配位体系后置。后续 DFT 和可视化读取既有事件/结构导出格式。
+## Scope and limitations
+
+Supported graph elements are C/H/O/N/S/F/Cl/Br/Si. Local templates cover selected radical, ionic, photochemical, oxidation and heteroatom reactions; element support is not exhaustive chemistry coverage. Solvents are explicit reacting molecules only. Existing radicals and O2 are not directly photoexcited. O2 electronic terms are tracked separately from its graph notation.
+
+Average bond energies are estimates, not barriers or measured photon energies. Unknown ionic/excited-state contributions stay pending. Polymer-specific surfaces, stereogeometry and many concerted candidates remain unvalidated. Structures historically named holdout cases have already been inspected during development, so their results are transfer checks, not a blind generalization score. The shared-exterior fixture is a limited connectivity proxy, not validation of arbitrary crosslinked networks.
+
+The current mainline is in-memory search. Existing disk, scheduling and legacy modules remain for compatibility/experiments; this review does not expand their commitments. Kinetics, properties, lifetime prediction, nonbonded solvation and metal coordination are outside this release.
+
+For scholarly use, cite the repository **and the exact commit**, and state the selected rules, inputs and budgets. No publication DOI or experimentally measured accuracy is claimed.

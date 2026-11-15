@@ -373,7 +373,8 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
         # Collapse a locally equivalent closed-shell polar C+-O- contributor
         # to one neutral representative. This is an identity operation only;
         # physical event records continue to retain their own notation edits.
-        current = Chem.Mol(value)
+        from .chemical_state import normalize_acid_resonance
+        current = normalize_acid_resonance(value)
         while True:
             changed = False
             for bond in current.GetBonds():
@@ -959,8 +960,9 @@ class ContextEventBridge:
                 charges = [{'atom': i, 'map': maps[i],
                             'before': source.GetAtomWithIdx(i).GetFormalCharge(), 'after': after}
                            for i, after in raw['charge_changes']]
-                yield {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v2',
+                yield {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v5',
                     'family': raw['family'], 'event_kind': 'chemical_reaction',
+                    'proton_transfer_assessment': raw.get('proton_transfer_assessment'),
                     'physical_event': True, 'source_atom_maps': maps,
                     'event_center_atom_indices': sorted(set(raw['center'])),
                     'stereo_center_indices': list(raw.get('stereo_centers', ())),
@@ -1132,6 +1134,10 @@ class ContextEventBridge:
                                     'electronic_representation_edits', 'radical_edits')},
                       'absorption_source_atom_maps': source_maps}
             products = (self.initial(after, electronic=estate),)
+        elif spec.get('product_state_policy') == 'ordinary_products_spin_unresolved':
+            # Alpha cleavage has already consumed the formal excited pair.
+            # Correlation uncertainty is metadata, not an extra relaxation.
+            products = self._split(after, product)
         elif spec.get('source_excitation_consumed'):
             kind = ('correlated_fragment_ensemble' if len(Chem.GetMolFrags(product)) > 1
                     else 'separated_fragment_pending')

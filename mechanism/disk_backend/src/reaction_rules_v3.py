@@ -202,6 +202,9 @@ class Rules:
             if min(t)<0 or max(t)>3: continue
             t=tuple(t); new=self.info(t)
             if new is None or new['key']==info['key']: continue
+            # Match the public radical-template policy: a second unpaired
+            # electron on an already radical atom is a distinct channel.
+            if any(before and after > before for before, after in zip(r, new['r'])): continue
             # Recombination, group transfer and addition have at most two
             # reacting components; third bodies are stabilization metadata.
             affected={i for k,d in changes for i in self.pairs[k]}

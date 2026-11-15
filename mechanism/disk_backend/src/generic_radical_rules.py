@@ -66,6 +66,11 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         if families is not None and family not in families:
             return
         affected = {i for a, b, _ in changes for i in (a, b)} | set(radical_delta)
+        # Ordinary single-radical templates cannot create an on-atom
+        # diradical/carbene by adding another unpaired electron to a radical.
+        # Such states require a separately typed electronic/channel rule.
+        if any(delta > 0 and radicals[i] for i, delta in radical_delta.items()):
+            return
         if any(atoms[i].GetSymbol() == '*' for i in affected):
             return
         if not oxygen and affected & all_oxygen_atoms:

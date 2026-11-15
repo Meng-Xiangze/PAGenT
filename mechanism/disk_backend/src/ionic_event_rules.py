@@ -15,10 +15,11 @@ from collections import Counter
 from itertools import product
 
 from rdkit import Chem
+from .acid_base_reference import proton_transfer_reference
 from .stereo_policy import apply_bond_stereo_edits, stereo_edits_for
 
 
-RULE_VERSION = 'ionic_local_events_v2'
+RULE_VERSION = 'ionic_local_events_v5'
 HETERO = {'N', 'O', 'S'}
 HALOGEN = {'F', 'Cl', 'Br'}
 BASE_ATOMS = HETERO | HALOGEN
@@ -180,7 +181,7 @@ def _inventory(mol):
 
 
 def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
-           center, note, policy, stereo_centers=()):
+           center, note, policy, stereo_centers=(), proton_transfer_assessment=None):
     """Apply a local edit, reject invalid valence, and build a replayable edge."""
     rw = Chem.RWMol(source)
     maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
@@ -251,6 +252,7 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
                            for e in physical))
     return {'rule_id': rule_id, 'rule_version': RULE_VERSION, 'family': family,
             'event_kind': 'chemical_reaction', 'physical_event': True,
+            'proton_transfer_assessment': proton_transfer_assessment,
             'reactants': tuple(reactants), 'products': products,
             'source_atom_maps': maps,
             'source_atom_isotopes': [a.GetIsotope() for a in source.GetAtoms()],
@@ -280,6 +282,11 @@ def _proton_transfers(mol, oxygen):
         d, a = donor.GetIdx(), acceptor.GetIdx()
         if d == a:
             continue
+        path = Chem.GetShortestPath(mol, d, a)
+        # Direct local transfer only. Longer transfers need an explicit relay
+        # or a separately supported geometry-specific rule, not chain proximity.
+        if path and len(path) - 1 > 3:
+            continue
         if donor.GetFormalCharge() == acceptor.GetFormalCharge() == 0:
             neutral_acid = donor.GetSymbol() in HALOGEN or (
                 donor.GetSymbol() == 'O' and any(n.GetSymbol() in ('C', 'S') and any(
@@ -298,6 +305,7 @@ def _proton_transfers(mol, oxygen):
                    'charge_changes': [(d, donor.GetFormalCharge() - 1),
                                       (a, acceptor.GetFormalCharge() + 1)],
                    'center': [d, hi, a],
+                   'proton_transfer_assessment': proton_transfer_reference(donor, acceptor),
                    'note': 'proton transfer, not H-atom abstraction; geometry/energetics pending'}
 
 
@@ -337,6 +345,20 @@ def _carbonyl_additions(mol, oxygen):
                    'stereo_centers': [c]}
 
 
+def _stabilized_hetero_leaving(atom, center):
+    """Local conjugation exception for anionic O/S departure; not a pKa model."""
+    for neighbor in atom.GetNeighbors():
+        if neighbor.GetIdx() == center.GetIdx():
+            continue
+        if neighbor.GetIsAromatic():
+            return True
+        if neighbor.GetSymbol() in ('C', 'S', 'P') and any(
+                b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(neighbor).GetSymbol() == 'O'
+                for b in neighbor.GetBonds()):
+            return True
+    return False
+
+
 def _carbonyl_eliminations(mol):
     for center in mol.GetAtoms():
         if (center.GetSymbol() != 'C' or center.GetIsAromatic() or center.GetFormalCharge() or
@@ -344,13 +366,31 @@ def _carbonyl_eliminations(mol):
                 any(b.GetBondTypeAsDouble() != 1 for b in center.GetBonds())):
             continue
         neighbors = list(center.GetNeighbors())
+        anionic_oxo = [a for a in neighbors if a.GetSymbol() == 'O' and
+                       a.GetFormalCharge() == -1 and not a.GetNumRadicalElectrons()]
         for oxo in neighbors:
+            # Prefer the existing oxyanion collapse. A neutral OH collapse in
+            # its presence merely draws the same acid as C(O-)=OH+.
+            if anionic_oxo and oxo not in anionic_oxo:
+                continue
+
             if (oxo.GetSymbol() != 'O' or oxo.GetIsAromatic() or
                     oxo.GetNumRadicalElectrons() or oxo.GetFormalCharge() not in (-1, 0) or
                     _sum_bonds(oxo) != 2 + oxo.GetFormalCharge()):
                 continue
             for leave in neighbors:
                 if leave.GetIdx() == oxo.GetIdx() or not _tetra_leaving_site(leave, center):
+                    continue
+                # Unassisted departure of a poor O/S leaving group is not
+                # granted merely by formal valence. Keep ordinary anionic
+                # tetrahedral collapse (base hydrolysis), protonated neutral
+                # departure, and locally conjugated leaving-group candidates.
+                # An oxonium elsewhere at this center must first be handled
+                # by explicit proton transfer, not left as an acid/alkoxide pair.
+                if (leave.GetSymbol() in ('O', 'S') and leave.GetFormalCharge() == 0 and
+                        not _stabilized_hetero_leaving(leave, center) and
+                        (oxo.GetFormalCharge() != -1 or
+                         any(a.GetFormalCharge() > 0 for a in neighbors))):
                     continue
                 c, o, x = center.GetIdx(), oxo.GetIdx(), leave.GetIdx()
                 yield {'rule_id': 'tetrahedral_carbonyl_elimination',
@@ -375,7 +415,13 @@ def _substitutions(mol, oxygen):
         if not _saturated_carbon(center):
             continue
         c = center.GetIdx()
-        for leave in center.GetNeighbors():
+        # SN2 is not a general exchange rule for tetrahedral acyl adducts,
+        # acetals/orthoesters, or tertiary carbon centers.
+        neighbors = list(center.GetNeighbors())
+        if (sum(a.GetSymbol() == 'C' for a in neighbors) >= 3 or
+                sum(a.GetSymbol() in HETERO for a in neighbors) >= 3):
+            continue
+        for leave in neighbors:
             if not _organic_leaving_site(leave, center):
                 continue
             x = leave.GetIdx()

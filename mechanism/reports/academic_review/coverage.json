@@ -1,0 +1,4022 @@
+{
+  "schema_version": "academic-review-v1",
+  "counts": {
+    "passed": 24
+  },
+  "groups": 22,
+  "models": 24,
+  "events_verified": 76,
+  "chemical_events": 53,
+  "summed_worker_seconds": 82.82105459924787,
+  "flagged_models": 16,
+  "scope": "fixed-budget graph/endpoint candidate validation; not quantum-chemical validation",
+  "no_DFT": true,
+  "cases": [
+    {
+      "label": "pe_thermal_alkene",
+      "case": "pe_thermal_alkene",
+      "segment": "",
+      "group": "local",
+      "job_file": "pe_thermal_alkene.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 2.104603399988264,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 4,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pe_thermal_alkene.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 4,
+          "transitions_verified": 4,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 4,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/pe_thermal_alkene.result.json.gz"
+    },
+    {
+      "label": "pe_oxygen_hydroperoxide",
+      "case": "pe_oxygen_hydroperoxide",
+      "segment": "",
+      "group": "local",
+      "job_file": "pe_oxygen_hydroperoxide.job.json",
+      "search": {
+        "depth": 10,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 3.271411399822682,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 4,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pe_oxygen_hydroperoxide.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 4,
+          "transitions_verified": 4,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 4,
+      "chemical_events": 3,
+      "photons": 0,
+      "representative": "representatives/pe_oxygen_hydroperoxide.result.json.gz"
+    },
+    {
+      "label": "pp_thermal_alkene",
+      "case": "pp_thermal_alkene",
+      "segment": "",
+      "group": "local",
+      "job_file": "pp_thermal_alkene.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 2.8035971999634057,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "external path predicate rejected candidate": 2
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pp_thermal_alkene.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 5,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/pp_thermal_alkene.result.json.gz"
+    },
+    {
+      "label": "pmma_dark_mma",
+      "case": "pmma_dark_mma",
+      "segment": "",
+      "group": "local",
+      "job_file": "pmma_dark_mma.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 4.369179700035602,
+      "expanded": 2,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 3,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pmma_dark_mma.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 3,
+          "transitions_verified": 3,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 3,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/pmma_dark_mma.result.json.gz"
+    },
+    {
+      "label": "pmma_light_mma",
+      "case": "pmma_light_mma",
+      "segment": "",
+      "group": "local",
+      "job_file": "pmma_light_mma.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 1
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 9.599245399935171,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pmma_light_mma.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "excited carbonyl alpha cleavage",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "url": [
+              "https://authors.library.caltech.edu/records/zm8m4-p1d02"
+            ],
+            "scope": "Ketone C-C model; C-O, amide and polymer-specific surfaces need validation."
+          }
+        }
+      ],
+      "total_events": 5,
+      "chemical_events": 3,
+      "photons": 1,
+      "representative": "representatives/pmma_light_mma.result.json.gz"
+    },
+    {
+      "label": "ps_thermal_styrene",
+      "case": "ps_thermal_styrene",
+      "segment": "",
+      "group": "local",
+      "job_file": "ps_thermal_styrene.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 4.040678299963474,
+      "expanded": 3,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 4,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/ps_thermal_styrene.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 4,
+          "transitions_verified": 4,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 4,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/ps_thermal_styrene.result.json.gz"
+    },
+    {
+      "label": "pet_base_terephthalate",
+      "case": "pet_base_terephthalate",
+      "segment": "",
+      "group": "base_ester",
+      "job_file": "pet_base_terephthalate.job.json",
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[OX1])[O-]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.6662311998661608,
+      "expanded": 0,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 1,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[OX1])[O-]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pet_base_terephthalate.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 1,
+          "transitions_verified": 1,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 1,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pet_base_terephthalate.result.json.gz"
+    },
+    {
+      "label": "pbat_base_chain_carboxylate_AA",
+      "case": "pbat_base_chain_carboxylate",
+      "segment": "AA",
+      "group": "base_ester",
+      "job_file": "pbat_base_chain_carboxylate_AA.job.json",
+      "search": {
+        "local": 16,
+        "beam": 8,
+        "family_cap": 32,
+        "depth": 12,
+        "budget": 100,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[OX1])[O-]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.8551441999152303,
+      "expanded": 0,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 1,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[OX1])[O-]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 1
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pbat_base_chain_carboxylate_AA.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 1,
+          "transitions_verified": 1,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 1,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pbat_base_chain_carboxylate_AA.result.json.gz"
+    },
+    {
+      "label": "pbat_base_chain_carboxylate_AT",
+      "case": "pbat_base_chain_carboxylate",
+      "segment": "AT",
+      "group": "base_ester",
+      "job_file": "pbat_base_chain_carboxylate_AT.job.json",
+      "search": {
+        "local": 16,
+        "beam": 8,
+        "family_cap": 32,
+        "depth": 12,
+        "budget": 100,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[OX1])[O-]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.8544769999571145,
+      "expanded": 0,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 1,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[OX1])[O-]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 1
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pbat_base_chain_carboxylate_AT.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 1,
+          "transitions_verified": 1,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 1,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pbat_base_chain_carboxylate_AT.result.json.gz"
+    },
+    {
+      "label": "pbat_base_chain_carboxylate_TT",
+      "case": "pbat_base_chain_carboxylate",
+      "segment": "TT",
+      "group": "base_ester",
+      "job_file": "pbat_base_chain_carboxylate_TT.job.json",
+      "search": {
+        "local": 16,
+        "beam": 8,
+        "family_cap": 32,
+        "depth": 12,
+        "budget": 100,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[OX1])[O-]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.869272300042212,
+      "expanded": 0,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 1,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[OX1])[O-]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 1
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pbat_base_chain_carboxylate_TT.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 1,
+          "transitions_verified": 1,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 1,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pbat_base_chain_carboxylate_TT.result.json.gz"
+    },
+    {
+      "label": "pla_acid_lactic_acid",
+      "case": "pla_acid_lactic_acid",
+      "segment": "",
+      "group": "acid_alcohol",
+      "job_file": "pla_acid_lactic_acid.job.json",
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "cycle",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 8.48000289988704,
+      "expanded": 9,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 3,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "cycle",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": true,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 1,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 29
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pla_acid_lactic_acid.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 3,
+          "transitions_verified": 3,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 2,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "outside target feature dependency; not proof it is removable"
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 3,
+      "chemical_events": 3,
+      "photons": 0,
+      "representative": "representatives/pla_acid_lactic_acid.result.json.gz"
+    },
+    {
+      "label": "pc_base_phenoxide_fragment",
+      "case": "pc_base_phenoxide_fragment",
+      "segment": "",
+      "group": "base_carbonate",
+      "job_file": "pc_base_phenoxide_fragment.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[O+0H1X2,O-1X1]-[c]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[CX3](=[O;+0])-[$([O;+0;H1]),$([O;-1])]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "aqueous_qualitative",
+      "status": "passed",
+      "seconds": 8.75249239988625,
+      "expanded": 8,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "aqueous_qualitative",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[O+0H1X2,O-1X1]-[c]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[CX3](=[O;+0])-[$([O;+0;H1]),$([O;-1])]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 40,
+        "external path predicate rejected candidate": 4
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pc_base_phenoxide_fragment.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "nucleophilic carbonyl addition",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 4,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 5,
+          "family": "tetrahedral carbonyl elimination",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 5,
+      "chemical_events": 4,
+      "photons": 0,
+      "representative": "representatives/pc_base_phenoxide_fragment.result.json.gz"
+    },
+    {
+      "label": "pa6_acid_aminocaproate",
+      "case": "pa6_acid_aminocaproate",
+      "segment": "",
+      "group": "acid_amide",
+      "job_file": "pa6_acid_aminocaproate.job.json",
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[$([N;+0;X3;H2]),$([N;+1;X4;H3])]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 9.095509000122547,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[$([N;+0;X3;H2]),$([N;+1;X4;H3])]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 0,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "not_regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pa6_acid_aminocaproate.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 2,
+          "family": "nucleophilic carbonyl addition",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 4,
+          "family": "tetrahedral carbonyl elimination",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 5,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 5,
+      "chemical_events": 5,
+      "photons": 0,
+      "representative": "representatives/pa6_acid_aminocaproate.result.json.gz"
+    },
+    {
+      "label": "pu_acid_carbamic_fragment",
+      "case": "pu_acid_carbamic_fragment",
+      "segment": "",
+      "group": "acid_alcohol",
+      "job_file": "pu_acid_carbamic_fragment.job.json",
+      "search": {
+        "depth": 14,
+        "budget": 3500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "cycle",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 4.930185100063682,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "cycle",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": true,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 1,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 18
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pu_acid_carbamic_fragment.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 2,
+          "family": "nucleophilic carbonyl addition",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 4,
+          "family": "tetrahedral carbonyl elimination",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 5,
+          "family": "proton transfer",
+          "reason": "outside target feature dependency; not proof it is removable"
+        },
+        {
+          "step": 5,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 5,
+      "chemical_events": 5,
+      "photons": 0,
+      "representative": "representatives/pu_acid_carbamic_fragment.result.json.gz"
+    },
+    {
+      "label": "pvc_thermal_hcl",
+      "case": "pvc_thermal_hcl",
+      "segment": "",
+      "group": "hydrogen_halide_elimination",
+      "job_file": "pvc_thermal_hcl.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smiles": "Cl",
+            "scope": "molecule"
+          },
+          {
+            "smarts": "[#6]=[#6]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.7198071000166237,
+      "expanded": 1,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 2,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": false,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smiles": "Cl",
+                "scope": "molecule"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[#6]=[#6]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pvc_thermal_hcl.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 2,
+          "transitions_verified": 2,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "neutral beta-HCl elimination",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Graph template only; same formal net change may proceed via other surfaces or a stepwise mechanism."
+          }
+        }
+      ],
+      "total_events": 2,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pvc_thermal_hcl.result.json.gz"
+    },
+    {
+      "label": "ptfe_thermal_tfe",
+      "case": "ptfe_thermal_tfe",
+      "segment": "",
+      "group": "local",
+      "job_file": "ptfe_thermal_tfe.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 3500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 1.915181800024584,
+      "expanded": 3,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 4,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/ptfe_thermal_tfe.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 4,
+          "transitions_verified": 4,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 4,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/ptfe_thermal_tfe.result.json.gz"
+    },
+    {
+      "label": "brominated_sidechain_methoxide",
+      "case": "brominated_sidechain_methoxide",
+      "segment": "",
+      "group": "halide_substitution",
+      "job_file": "brominated_sidechain_methoxide.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[#6]-[OX2]-[#6]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smiles": "[Br-]",
+            "scope": "molecule"
+          }
+        ],
+        "forbidden_product_states": [],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 1.0389125000219792,
+      "expanded": 1,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 2,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": false,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[#6]-[OX2]-[#6]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smiles": "[Br-]",
+                "scope": "molecule"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/brominated_sidechain_methoxide.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 2,
+          "transitions_verified": 2,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 2,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/brominated_sidechain_methoxide.result.json.gz"
+    },
+    {
+      "label": "pdms_acid_silanol",
+      "case": "pdms_acid_silanol",
+      "segment": "",
+      "group": "acid_siloxane",
+      "job_file": "pdms_acid_silanol.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 3000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "cycle",
+        "product_states": [
+          {
+            "smarts": "[Si]-[O;+0;H1]",
+            "scope": "polymer_fragment",
+            "count": 2
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 2.236261500045657,
+      "expanded": 2,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 3,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [
+        {
+          "step": 2,
+          "family": "acid-assisted siloxane substitution",
+          "reason": "Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/om011055s"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending"
+        }
+      ],
+      "endpoints": [
+        {
+          "requested_level": "cycle",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": true,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[Si]-[O;+0;H1]",
+                "scope": "polymer_fragment",
+                "count": 2
+              },
+              "count": 2,
+              "required": 2
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 1,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 25
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pdms_acid_silanol.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 3,
+          "transitions_verified": 3,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "acid-assisted siloxane substitution",
+          "reason": "Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/om011055s"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending"
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "outside target feature dependency; not proof it is removable"
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 3,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/pdms_acid_silanol.result.json.gz"
+    },
+    {
+      "label": "disulfide_thermal_scission",
+      "case": "disulfide_thermal_scission",
+      "segment": "",
+      "group": "local",
+      "job_file": "disulfide_thermal_scission.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 1.1895938999950886,
+      "expanded": 3,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 4,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "external path predicate rejected candidate": 5
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/disulfide_thermal_scission.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 4,
+          "transitions_verified": 4,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 4,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/disulfide_thermal_scission.result.json.gz"
+    },
+    {
+      "label": "pps_peroxide_sulfoxide",
+      "case": "pps_peroxide_sulfoxide",
+      "segment": "",
+      "group": "peroxide_oxidation",
+      "job_file": "pps_peroxide_sulfoxide.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[S;+0](=[O;+0;H0])",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smiles": "O",
+            "scope": "molecule"
+          }
+        ],
+        "forbidden_product_states": [],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.7594093000516295,
+      "expanded": 1,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 2,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [
+        {
+          "step": 2,
+          "family": "sulfide peroxide oxygen transfer",
+          "reason": "过氧化物氧转移的多改键候选；基元性及具体体系势能面待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/ja036762m"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending"
+        }
+      ],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[S;+0](=[O;+0;H0])",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smiles": "O",
+                "scope": "molecule"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/pps_peroxide_sulfoxide.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 2,
+          "transitions_verified": 2,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "sulfide peroxide oxygen transfer",
+          "reason": "过氧化物氧转移的多改键候选；基元性及具体体系势能面待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/ja036762m"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending"
+        }
+      ],
+      "total_events": 2,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/pps_peroxide_sulfoxide.result.json.gz"
+    },
+    {
+      "label": "holdout_pbt_base_terephthalate",
+      "case": "holdout_pbt_base_terephthalate",
+      "segment": "",
+      "group": "base_ester",
+      "job_file": "holdout_pbt_base_terephthalate.job.json",
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[OX1])[O-]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;+0;H1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": []
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 0.7014173998031765,
+      "expanded": 0,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 1,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[OX1])[O-]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[O;+0;H1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 1
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/holdout_pbt_base_terephthalate.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 1,
+          "transitions_verified": 1,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "nucleophilic substitution",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 1,
+      "chemical_events": 1,
+      "photons": 0,
+      "representative": "representatives/holdout_pbt_base_terephthalate.result.json.gz"
+    },
+    {
+      "label": "holdout_pa66_acid_adipic_acid",
+      "case": "holdout_pa66_acid_adipic_acid",
+      "segment": "",
+      "group": "acid_amide",
+      "job_file": "holdout_pa66_acid_adipic_acid.job.json",
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "products",
+        "product_states": [
+          {
+            "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[$([N;+0;X3;H2]),$([N;+1;X4;H3])]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 9.519421400036663,
+      "expanded": 5,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 5,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "products",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            },
+            {
+              "selector": {
+                "smarts": "[$([N;+0;X3;H2]),$([N;+1;X4;H3])]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 1,
+              "required": 1
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            },
+            {
+              "selector": {
+                "smarts": "[O;-1]-[CX4]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 0,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "not_regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/holdout_pa66_acid_adipic_acid.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 5,
+          "transitions_verified": 5,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 1,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 2,
+          "family": "nucleophilic carbonyl addition",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 4,
+          "family": "tetrahedral carbonyl elimination",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        },
+        {
+          "step": 5,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 5,
+      "chemical_events": 5,
+      "photons": 0,
+      "representative": "representatives/holdout_pa66_acid_adipic_acid.result.json.gz"
+    },
+    {
+      "label": "holdout_mixed_siloxane_silanol",
+      "case": "holdout_mixed_siloxane_silanol",
+      "segment": "",
+      "group": "acid_siloxane",
+      "job_file": "holdout_mixed_siloxane_silanol.job.json",
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "cycle",
+        "product_states": [
+          {
+            "smarts": "[Si]-[O;+0;H1]",
+            "scope": "polymer_fragment",
+            "count": 2
+          }
+        ],
+        "forbidden_product_states": [
+          {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          }
+        ],
+        "catalysts": [
+          {
+            "smiles": "[OH3+]",
+            "scope": "molecule"
+          }
+        ]
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 2.734203699976206,
+      "expanded": 2,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 3,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [
+        {
+          "step": 2,
+          "family": "acid-assisted siloxane substitution",
+          "reason": "Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/om011055s"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending"
+        }
+      ],
+      "endpoints": [
+        {
+          "requested_level": "cycle",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": true,
+          "complete": true,
+          "product_states": [
+            {
+              "selector": {
+                "smarts": "[Si]-[O;+0;H1]",
+                "scope": "polymer_fragment",
+                "count": 2
+              },
+              "count": 2,
+              "required": 2
+            }
+          ],
+          "forbidden_product_states": [
+            {
+              "selector": {
+                "smarts": "[O;+1]",
+                "scope": "polymer_fragment"
+              },
+              "count": 0
+            }
+          ],
+          "catalysts": [
+            {
+              "selector": {
+                "smiles": "[OH3+]",
+                "scope": "molecule"
+              },
+              "participated": true,
+              "on_target_dependency": true,
+              "present_count": 1,
+              "required_count": 1,
+              "supplied_count": 1,
+              "status": "regenerated"
+            }
+          ],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {
+        "local hit; endpoint incomplete": 21
+      },
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/holdout_mixed_siloxane_silanol.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 3,
+          "transitions_verified": 3,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [
+        {
+          "step": 2,
+          "family": "acid-assisted siloxane substitution",
+          "reason": "Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定",
+          "evidence": {
+            "grade": "model_quantum_chemistry_partial",
+            "url": [
+              "https://pubs.acs.org/doi/10.1021/om011055s"
+            ],
+            "scope": "Small-model evidence; polymer transition state, geometry and environment pending."
+          },
+          "elementary_status": "local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending"
+        },
+        {
+          "step": 3,
+          "family": "proton transfer",
+          "reason": "explicitly pending rule evidence",
+          "evidence": {
+            "grade": "pending",
+            "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+          }
+        }
+      ],
+      "total_events": 3,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/holdout_mixed_siloxane_silanol.result.json.gz"
+    },
+    {
+      "label": "holdout_shared_crosslink_cycle",
+      "case": "holdout_shared_crosslink_cycle",
+      "segment": "",
+      "group": "local",
+      "job_file": "holdout_shared_crosslink_cycle.job.json",
+      "search": {
+        "depth": 6,
+        "budget": 100,
+        "beam": 8,
+        "family_cap": 32,
+        "local": 16,
+        "atom_limit": 180,
+        "max_paths": 64,
+        "stop_after_paths": 1,
+        "time_budget_seconds": 120,
+        "checkpoint_every": 1000000,
+        "min_photons": 0
+      },
+      "endpoint": {
+        "level": "local"
+      },
+      "acid_base_reference": "none",
+      "status": "passed",
+      "seconds": 1.3148164998274297,
+      "expanded": 2,
+      "stop": "path_limit",
+      "paths": 1,
+      "verification": [
+        {
+          "status": "passed",
+          "events_verified": 3,
+          "scope": "representative path with all coexisting material",
+          "no_DFT": true
+        }
+      ],
+      "suspicious_steps": [],
+      "endpoints": [
+        {
+          "requested_level": "local",
+          "product_states_complete": true,
+          "product_skeletons_complete": true,
+          "acid_base_reference": "none",
+          "acid_base_relaxation_pending": [],
+          "cycle_complete": false,
+          "complete": true,
+          "product_states": [],
+          "forbidden_product_states": [],
+          "catalysts": [],
+          "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+        }
+      ],
+      "path_trace_counts": {},
+      "source_sha256": {
+        "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+        "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+        "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+        "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+        "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+        "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+        "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+        "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+        "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+        "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+        "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+        "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+        "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+        "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+        "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+        "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+        "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+        "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+        "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+        "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+        "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+        "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+        "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+        "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+        "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+        "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+        "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+        "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+        "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+        "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+        "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+        "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+        "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+        "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+        "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+        "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+        "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+        "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+        "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+        "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+        "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+      },
+      "chemical_evidence": "candidate, not DFT/PES validated",
+      "source_input": "examples/current_typical_sweep/holdout_shared_crosslink_cycle.job.json",
+      "representative_verification": [
+        {
+          "schema_version": "mechanism-verification-v1",
+          "status": "passed",
+          "events_verified": 3,
+          "transitions_verified": 3,
+          "paths_replayed": 1,
+          "no_DFT": true,
+          "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+        }
+      ],
+      "review_flags": [],
+      "total_events": 3,
+      "chemical_events": 2,
+      "photons": 0,
+      "representative": "representatives/holdout_shared_crosslink_cycle.result.json.gz"
+    }
+  ],
+  "source_sha256": {
+    "acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+    "aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+    "benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+    "bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+    "carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+    "carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+    "chemical_state.py": "3ba5572ba898609dda948975fb72a07b816b7af0876dac5b4292f0a32ea866a8",
+    "concerted_event_rules.py": "0179955e351d6971255febd2a3c8d7f5f8502456aebf66db931ee2db2b9cd1c5",
+    "context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+    "context_event_bridge.py": "1ead9f4a1f3a8016667983eb272b42ee8606af733c969ea0b3f2f19f14ee088d",
+    "context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+    "electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+    "elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+    "ester_rules.py": "11e438289a81852b3cb8de07d2a242b27b7b00ec56ad4388dd04f1d6d7b82e7e",
+    "ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+    "ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+    "ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+    "event_policy.py": "7f077f9dbc3bd6d7414842881e14e1de6cfaf4bb558ce2f919a04f457e076de5",
+    "explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+    "generic_radical_rules.py": "0751be4eaa7185c0670ee0e6ba09d822616b8854e2026a5b67f23db0265ac3b9",
+    "halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+    "hetero_event_rules.py": "e78fdaf026a0d762267d70917e71310374d95f03c0c8cb4f175a4744119aa4cc",
+    "ionic_event_rules.py": "cecd25f3ee1a83bfc71aa292b385a38bfbe8f981312120bc497bb3688f004ac6",
+    "mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+    "mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+    "mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+    "mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+    "mechanism_search.py": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4",
+    "mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+    "photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+    "photochemical_event_rules.py": "cbe914a911f26be0ca46726b8791a6b7c564de119777afc358fd9b5d43918324",
+    "polymer_context.py": "ac7fbcbdf83edcb1734e078318b2bccc0fe47fed00efada929d484c1c94c1239",
+    "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+    "reaction_engine.py": "50123ff6f6b7e2886d13e009827869fff2f12d9bea0d71caa5143b1450c570ff",
+    "reaction_rules_v3.py": "e733fae71224dd61b42100e7f382d1e8bbf0c66093997075fc84c9cef500e69e",
+    "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+    "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+    "search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+    "singlet_oxygen_rules.py": "1421cbba695ce5fc043bea81815866533e3d77c233f4a158f44010e7b97f7254",
+    "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+    "thermal_pi_rules.py": "41b3845bdd4bc13883e6ac5776295056c6f71b01899f4afd01c776ba0cdf8442"
+  }
+}

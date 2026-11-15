@@ -15,6 +15,7 @@ import io
 import json
 from pathlib import Path
 import platform
+import re
 import time
 
 from rdkit import Chem, rdBase
@@ -27,6 +28,7 @@ from .mechanism_dependency import (analyze_target_dependencies, matched_atom_set
 from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unpack_checkpoint
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
+from .acid_base_reference import pending_acid_base_pairs
 
 HERE = Path(__file__).resolve().parent
 VERSION = 'mechanism-search-v3'
@@ -109,7 +111,7 @@ def normalize_job(job):
         raise ValueError('time_budget_seconds must be positive when supplied')
     conditions = {'policy': 'restricted_ions', 'max_photons': 0,
                   'allow_thermal': True, 'enable_ionic': True,
-                  'allow_atomic_radical_dissociation': False,
+                  'allow_atomic_radical_dissociation': False, 'acid_base_reference': 'none',
                   **result.get('conditions', {})}
     if conditions['policy'] not in ('restricted_ions', 'neutral_only'):
         raise ValueError('Invalid chemical-state policy')
@@ -122,6 +124,8 @@ def normalize_job(job):
         raise ValueError('This module does not execute quantum calculations or nonbonded solvation')
     if isinstance(limits['min_photons'], bool) or not isinstance(limits['min_photons'], int) or not 0 <= limits['min_photons'] <= conditions['max_photons']:
         raise ValueError('min_photons must be an integer within the photon budget')
+    if conditions['acid_base_reference'] not in ('none', 'aqueous_qualitative'):
+        raise ValueError('acid_base_reference must be none or aqueous_qualitative')
     result['conditions'] = conditions
     constraints = {'via': [], 'ordered': [], 'scope': 'target_dependency',
                    **result.get('constraints', {})}
@@ -132,6 +136,21 @@ def normalize_job(job):
     if result['mode'] == 'network' and (constraints['via'] or constraints['ordered']):
         raise ValueError('Intermediate constraints require a target/path query')
     result['constraints'] = constraints
+    endpoint = {'level': 'local', 'product_states': [], 'forbidden_product_states': [],
+                'catalysts': [], **result.get('endpoint', {})}
+    if endpoint['level'] not in ('local', 'products', 'cycle'):
+        raise ValueError('endpoint level must be local, products or cycle')
+    for key in ('product_states', 'forbidden_product_states', 'catalysts'):
+        endpoint[key] = [_target_spec(x) for x in endpoint[key]]
+        for spec in endpoint[key]:
+            count = spec.get('count', 1)
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                raise ValueError('endpoint selector count must be a positive integer')
+    if endpoint['level'] == 'products' and not endpoint['product_states']:
+        raise ValueError('products endpoint needs explicit product_states')
+    if endpoint['level'] == 'cycle' and not endpoint['catalysts']:
+        raise ValueError('cycle endpoint needs explicit catalysts')
+    result['endpoint'] = endpoint
     result.setdefault('reactants', [])
     result.setdefault('contexts', [])
     if result.get('polymer'):
@@ -547,11 +566,19 @@ def _select(session, candidates, network, limits):
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
                 n.get('prephoto_steps', 0) if limits['min_photons'] else 0,
                 -n['progress'][1], -n['progress'][0].bit_count(),
-                n['target_distance'] + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
+                -n.get('endpoint_closure_ready', False),
+                n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
                 -n.get('continuity', 0) if limits.get('strategy') == 'adaptive' else 0, n['uphill'], n['depth'], node_id)
     def fair_rank(node_id):
         hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') == 'adaptive' else ())
-        return (hierarchy[:3], rank(node_id), hierarchy[3:])
+        node = session['nodes'][node_id]
+        distance = node['target_distance']
+        # Do not let root/family fairness evict a nearly completed chemical
+        # state before the goal-serving turn can see it. A spectator-only
+        # exact local hit (distance zero) gets no such priority.
+        completion_distance = distance if 0 < distance <= 0.25 else 1.0
+        return (-node.get('endpoint_closure_ready', False), completion_distance,
+                hierarchy[:3], rank(node_id), hierarchy[3:])
     selected_by_stratum, deferred, trace = [], [], []
     for stratum in sorted(strata):
         groups = strata[stratum]
@@ -620,7 +647,8 @@ def _reselect_saved(session, network, *, resumed=True):
                 max(0, limits['min_photons'] - session['nodes'][x]['photons']),
                 -min(limits['min_photons'], session['nodes'][x].get('photo_reactions', 0)),
                 session['nodes'][x].get('prephoto_steps', 0) if limits['min_photons'] else 0,
-                session['nodes'][x]['target_distance'] + (session['nodes'][x].get('expansions', 0) if session['nodes'][x]['participation']['ionic'] else 0) + 0.25*session['nodes'][x].get('charge_separation', 0) + 0.05*max(0,session['nodes'][x].get('same_family_run',0)-1),
+                -session['nodes'][x].get('endpoint_closure_ready', False),
+                session['nodes'][x]['target_distance'] + 2*session['nodes'][x].get('endpoint_distance', 0) + (session['nodes'][x].get('expansions', 0) if session['nodes'][x]['participation']['ionic'] else 0) + 0.25*session['nodes'][x].get('charge_separation', 0) + 0.05*max(0,session['nodes'][x].get('same_family_run',0)-1),
                 -session['nodes'][x].get('continuity', 0),
                 session['nodes'][x]['depth'], _adaptive_priority(session, x), x))
         deferred = [node_id for node_id in selected if node_id != chosen]+deferred
@@ -706,6 +734,9 @@ def _target_distance(network, state, target):
         for mol, electronic_penalty in molecules:
             for match in mol.GetSubstructMatches(relaxed, uniquify=False, maxMatches=128):
                 score = float(penalty + electronic_penalty)
+                protonation_only = penalty == 0 and electronic_penalty == 0
+                hetero_charge_differences = 0
+                charged_oxo_completion = False
                 for bond in query.GetBonds():
                     x, y = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
                     if x not in positions or y not in positions:
@@ -713,11 +744,25 @@ def _target_distance(network, state, target):
                     actual = mol.GetBondBetweenAtoms(match[positions[x]], match[positions[y]])
                     desired = bond.GetBondTypeAsDouble()
                     if desired:
+                        protonation_only &= actual.GetBondTypeAsDouble() == desired
                         score += 2 * abs(actual.GetBondTypeAsDouble() - desired)
                 for i in kept:
                     atom = query.GetAtomWithIdx(i)
                     actual = mol.GetAtomWithIdx(match[positions[i]])
-                    score += abs(actual.GetFormalCharge() - atom.GetFormalCharge())
+                    charge_difference = abs(actual.GetFormalCharge() - atom.GetFormalCharge())
+                    score += charge_difference
+                    if complete:
+                        score += abs(actual.GetNumRadicalElectrons() - atom.GetNumRadicalElectrons())
+                    if charge_difference:
+                        protonation_only &= actual.GetSymbol() in ('N', 'O', 'S') and charge_difference == 1
+                        hetero_charge_differences += 1
+                        charged_oxo_completion |= (actual.GetSymbol() == 'O' and
+                            actual.GetFormalCharge() == 1 and atom.GetFormalCharge() == 0 and
+                            actual.GetTotalNumHs() > 0 and
+                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(actual).GetSymbol() == 'C' for b in actual.GetBonds()) and
+                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(atom).GetSymbol() == 'C' for b in atom.GetBonds()))
+                    elif not complete and not atom.Match(actual):
+                        protonation_only = False
                     if not complete:
                         score += not atom.Match(actual) and actual.GetFormalCharge() == atom.GetFormalCharge()
                     allowed = atom.GetDegree()
@@ -726,10 +771,47 @@ def _target_distance(network, state, target):
                         if valence is not None:
                             used = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds())
                             allowed += max(0, valence - used - atom.GetNumExplicitHs())
-                    score += max(0, actual.GetDegree() - allowed)
+                    excess_neighbors = max(0, actual.GetDegree() - allowed)
+                    protonation_only &= excess_neighbors == 0
+                    score += excess_neighbors
+                # One-step radical release: use the existing beta topology as
+                # a goal-distance hint, including when its support needs a real
+                # window expansion. This does not emit a reaction or seed any
+                # intermediate. All events still pass normal rule validation.
+                if complete and penalty == 0 and electronic_penalty == 0:
+                    missing_pi = []
+                    compatible = True
+                    for qb in query.GetBonds():
+                        qa, qz = qb.GetBeginAtomIdx(), qb.GetEndAtomIdx()
+                        ab = mol.GetBondBetweenAtoms(match[qa], match[qz])
+                        if ab.GetBondTypeAsDouble() != qb.GetBondTypeAsDouble():
+                            if ab.GetBondTypeAsDouble() == 1 and qb.GetBondTypeAsDouble() == 2:
+                                missing_pi.append((qa, qz))
+                            else:
+                                compatible = False
+                    if compatible and len(missing_pi) == 1:
+                        for r, b in (missing_pi[0], missing_pi[0][::-1]):
+                            external = [a for a in mol.GetAtomWithIdx(match[b]).GetNeighbors()
+                                        if a.GetIdx() not in match]
+                            if (len(external) != 1 or not external[0].GetAtomicNum() or
+                                mol.GetBondBetweenAtoms(match[b], external[0].GetIdx()).GetBondTypeAsDouble() != 1):
+                                continue
+                            if all(
+                                mol.GetAtomWithIdx(match[i]).GetFormalCharge() == qa.GetFormalCharge() and
+                                mol.GetAtomWithIdx(match[i]).GetNumRadicalElectrons() == qa.GetNumRadicalElectrons() + (i == r) and
+                                mol.GetAtomWithIdx(match[i]).GetDegree() == qa.GetDegree() + (i == b) and
+                                mol.GetAtomWithIdx(match[i]).GetTotalNumHs() == qa.GetTotalNumHs()
+                                for i, qa in enumerate(query.GetAtoms())):
+                                score = min(score, 0.25)
+                # Carbonyl heavy topology already correct, with only its oxo
+                # protonation mismatch: finish that state assignment
+                # before generating more activated precursors. Not a pKa.
+                if protonation_only and hetero_charge_differences == 1 and charged_oxo_completion:
+                    score = min(score, 0.125)
                 nearby = set(match)
                 nearby.update(n.GetIdx() for i in match for n in mol.GetAtomWithIdx(i).GetNeighbors())
                 activated = False
+                activated_tetra = False
                 activated_leaving = False
                 for i in nearby:
                     atom = mol.GetAtomWithIdx(i)
@@ -738,11 +820,21 @@ def _target_distance(network, state, target):
                                          for b in atom.GetBonds())
                     if atom.GetSymbol() == 'C' and all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds()):
                         hetero = [n for n in atom.GetNeighbors() if n.GetSymbol() in ('O', 'N', 'S')]
-                        activated |= len(hetero) >= 3 and any(n.GetFormalCharge() == 1 for n in hetero)
-                        activated_leaving |= len(hetero) >= 3 and any(n.GetFormalCharge() == 1 and (n.GetSymbol() == 'N' or n.GetDegree() >= 2) for n in hetero)
+                        activated_tetra |= len(hetero) >= 3 and any(n.GetFormalCharge() == 1 for n in hetero)
+                        activated |= activated_tetra
+                        # A departing heteroatom may be absent from a carbonyl
+                        # product query: its matched acyl center is still relevant.
+                        carbonyl_goal = any(b.GetBondTypeAsDouble() == 2 and
+                            {b.GetBeginAtom().GetSymbol(), b.GetEndAtom().GetSymbol()} == {'C', 'O'}
+                            for b in query.GetBonds())
+                        activated_leaving |= len(hetero) >= 3 and any(
+                            (n.GetIdx() in match or carbonyl_goal and atom.GetIdx() in match) and
+                            n.GetFormalCharge() == 1 and (n.GetSymbol() == 'N' or n.GetDegree() >= 2)
+                            for n in hetero)
                 # Soft local activation preference, not energy or a required intermediate.
-                if score and (activated or activated_leaving):
-                    score = max(0.5, score - (2.0 if activated else 0.0) - (3.0 if activated_leaving else 0.0))
+                if score >= 0.25 and (activated or activated_leaving):
+                    score = max(0.25 if activated_leaving else 0.5,
+                                score - (3.0 if activated_tetra else 2.0 if activated else 0.0) - (3.0 if activated_leaving else 0.0))
                 best = min(best, score)
     return best
 
@@ -761,6 +853,8 @@ def _initial_session(job, network):
             'root': 'start', 'photo_family': 'none', 'last_family': 'start', 'last_kind': 'start',
             'unknown_energy': False, 'uphill': 0.0,
             'target_distance': _target_distance(network, start, job.get('target')),
+            'endpoint_distance': _endpoint_distance(network, start, job),
+            'endpoint_local_hit': _endpoint_local_hit(network, start, job),
             'focus_maps': [], 'continuity': 0, 'electronic_phase': _electronic_phase(network, start)}
     root_id = _node_key(network, root)
     root['chemical_state_id'] = _digest(sorted((_fingerprint(network, t) for t in start), key=str))
@@ -945,6 +1039,175 @@ def _path_count(session, network):
     return count
 
 
+def _protonation_compatible(network, token, spec):
+    """Same heavy structure, with only N/O/S protonation left to assign.
+
+    A bound ether is not an alcohol awaiting deprotonation. Respect explicit
+    SMARTS H counts when checking heavy degree; GetNumExplicitHs alone does
+    not expose SMARTS AtomHCount predicates. This is queue eligibility only.
+    """
+    cache = getattr(network, '_endpoint_protonation_cache', None)
+    if cache is None:
+        cache = network._endpoint_protonation_cache = {}
+    key = (token, _json(spec))
+    if key in cache:
+        return cache[key]
+    selector = getattr(network, '_endpoint_selector', None)
+    if selector is None:
+        selector = network._endpoint_selector = Selector(network)
+    if selector.matches(token, spec):
+        cache[key] = True
+        return True
+    result = False
+    mol = Chem.RemoveHs(_mol(network, token), sanitize=False)
+    descriptor = network.descriptor(token)
+    ports = descriptor.get('context', descriptor.get('snapshot', {})).get('open_ports', [])
+    if (not _ordinary(network, token) or
+            spec['scope'] == 'molecule' and (ports or any(a.GetAtomicNum() == 0 for a in mol.GetAtoms())) or
+            spec['scope'] == 'polymer_fragment' and not (token.startswith('C|') and ports)):
+        cache[key] = False
+        return False
+    query = Chem.MolFromSmarts(spec['smarts']) if 'smarts' in spec else Chem.RemoveHs(parse_molecule(spec['smiles']))
+    relaxed = Chem.RWMol()
+    for atom in query.GetAtoms():
+        relaxed.AddAtom(Chem.AtomFromSmarts('[#%d]' % atom.GetAtomicNum()))
+    for b in query.GetBonds():
+        relaxed.AddBond(b.GetBeginAtomIdx(), b.GetEndAtomIdx(), b.GetBondType())
+    for match in mol.GetSubstructMatches(relaxed.GetMol(), uniquify=False, maxMatches=128):
+        if any(mol.GetAtomWithIdx(i).GetAtomicNum() == 0 for i in match):
+            continue
+        if spec['scope'] == 'molecule' and len(match) != mol.GetNumAtoms():
+            continue
+        valid = True
+        for q, i in zip(query.GetAtoms(), match):
+            a = mol.GetAtomWithIdx(i)
+            if q.GetAtomicNum() not in (7, 8, 16):
+                valid &= q.Match(a)
+                continue
+            if 'AtomOr' in q.DescribeQuery() or '$(' in q.GetSmarts():
+                valid = False
+                break
+            hcounts = re.findall(r'AtomHCount (\d+) = val', q.DescribeQuery())
+            h = int(hcounts[0]) if hcounts else q.GetNumExplicitHs()
+            valence = {7: 3, 8: 2, 16: 2}[q.GetAtomicNum()] + q.GetFormalCharge()
+            used = sum(b.GetBondTypeAsDouble() for b in q.GetBonds())
+            allowed = q.GetDegree() + max(0, valence - used - h)
+            valid &= (a.GetDegree() <= allowed and
+                      a.GetIsAromatic() == q.GetIsAromatic() and
+                      abs(a.GetFormalCharge() - q.GetFormalCharge()) <= 1)
+        if valid:
+            result = True
+            break
+    cache[key] = bool(result)
+    return bool(result)
+
+
+def _endpoint_status(network, state, job, *, steps=(), initial=(), dependency_indices=None):
+    """Explicit endpoint predicates, separate from a local target occurrence.
+
+    Product selectors apply to changed mapped motifs, not spectator products.
+    Catalysts can exchange protons/solvent identity; participation and final
+    species count are reported separately. No neutrality or H3O+ assumption.
+    """
+    ep = job.get('endpoint', {'level': 'local'})
+    selector = getattr(network, '_endpoint_selector', None)
+    if selector is None:
+        selector = network._endpoint_selector = Selector(network)
+    counts = Counter(state)
+    touched = set()
+    for edge in steps:
+        if edge.get('physical_event') is False or edge.get('event_kind') in (
+                'context_expansion', 'photon_absorption', 'electronic_transition',
+                'fragment_separation', 'energy_transfer'):
+            continue
+        maps = edge.get('source_atom_maps', [])
+        touched.update(maps[i] for edit in edge.get('physical_edits', []) for i in edit['atoms'])
+    def amount(spec, *, changed=False):
+        result = 0
+        for token, count in counts.items():
+            if not selector.matches(token, spec):
+                continue
+            if changed and not any(set(m) & touched for m in matched_atom_sets(network, token, spec)):
+                continue
+            result += count
+        return result
+    products = [{'selector': spec, 'count': amount(spec, changed=bool(steps)),
+                 'required': spec.get('count', 1)} for spec in ep.get('product_states', [])]
+    forbidden = [{'selector': spec, 'count': amount(spec, changed=bool(steps))}
+                 for spec in ep.get('forbidden_product_states', [])]
+    catalysts = []
+    for spec in ep.get('catalysts', []):
+        active = False
+        relevant_active = False
+        for index, edge in enumerate(steps):
+            if edge.get('physical_event') is False or edge.get('event_kind') in (
+                    'context_expansion', 'photon_absorption', 'electronic_transition',
+                    'fragment_separation', 'energy_transfer'):
+                continue
+            maps = edge.get('source_atom_maps', [])
+            edits = {maps[i] for edit in edge.get('physical_edits', []) for i in edit['atoms']}
+            for token in edge['reactant_tokens']:
+                if selector.matches(token, spec) and any(set(m) & edits for m in matched_atom_sets(network, token, spec)):
+                    active = True
+                    if dependency_indices is None or index in dependency_indices:
+                        relevant_active = True
+        present = amount(spec)
+        supplied = sum(v for t, v in Counter(initial).items() if selector.matches(t, spec))
+        needed = max(spec.get('count', 1), supplied)
+        status = ('spectator' if not active else 'off_target_dependency' if not relevant_active else
+                  'regenerated' if present >= needed else 'not_regenerated')
+        catalysts.append({'selector': spec, 'participated': active, 'on_target_dependency': relevant_active, 'present_count': present,
+                          'required_count': needed, 'supplied_count': supplied, 'status': status})
+    deficit = sum(max(0, x['required'] - x['count']) for x in products) + sum(x['count'] for x in forbidden)
+    product_complete = deficit == 0
+    product_skeletons_complete = all(
+        sum(count for token, count in counts.items() if _protonation_compatible(network, token, x['selector'])
+            and (not steps or any(set(m) & touched for m in matched_atom_sets(network, token,
+                 {'smarts': '[#7,#8,#16]', 'scope': 'fragment'})))) >= x['required']
+        for x in products)
+    cycle_complete = bool(catalysts) and all(x['status'] == 'regenerated' and x['supplied_count'] for x in catalysts)
+    settling = (pending_acid_base_pairs(_mol(network,t) for t in counts if _ordinary(network,t))
+                if job.get('conditions',{}).get('acid_base_reference') == 'aqueous_qualitative' else [])
+    complete = (ep['level'] == 'local' or
+                product_complete and not settling and (ep['level'] != 'cycle' or cycle_complete))
+    return {'requested_level': ep['level'], 'product_states_complete': product_complete,
+            'product_skeletons_complete': product_skeletons_complete,
+            'acid_base_reference': job.get('conditions',{}).get('acid_base_reference','none'),
+            'acid_base_relaxation_pending': settling,
+            'cycle_complete': cycle_complete, 'complete': bool(complete),
+            'product_states': products, 'forbidden_product_states': forbidden,
+            'catalysts': catalysts, 'scope': 'explicit mapped product predicates and catalyst species balance; not PES validation'}
+
+
+def _endpoint_local_hit(network, state, job):
+    if job.get('endpoint', {}).get('level', 'local') == 'local' or not job.get('target'):
+        return False
+    selector = getattr(network, '_endpoint_selector', None)
+    if selector is None:
+        selector = network._endpoint_selector = Selector(network)
+    return any(selector.matches(t, job['target']) for t in state)
+
+
+def _endpoint_distance(network, state, job):
+    ep = job.get('endpoint', {})
+    if ep.get('level', 'local') == 'local':
+        return 0
+    selector = getattr(network, '_endpoint_selector', None)
+    if selector is None:
+        selector = network._endpoint_selector = Selector(network)
+    counts = Counter(state)
+    # Do not penalize necessary protonated precursors before a local hit.
+    if job.get('target') and not any(selector.matches(t, job['target']) for t in counts):
+        return 0
+    def count(spec):
+        return sum(v for t, v in counts.items() if selector.matches(t, spec))
+    # Endpoint distance guides search only; no inferred pKa, energy or rate.
+    return (sum(max(0, spec.get('count', 1) - count(spec)) for spec in ep.get('product_states', [])) +
+            sum(count(spec) for spec in ep.get('forbidden_product_states', [])) +
+            (sum(max(0, spec.get('count', 1) - count(spec)) for spec in ep.get('catalysts', []))
+             if ep.get('level') == 'cycle' else 0))
+
+
 def _register_path(session, node_id, selector, network):
     job = session['job']
     record = session['nodes'][node_id]
@@ -954,7 +1217,13 @@ def _register_path(session, node_id, selector, network):
     candidates = ((list((Counter(last['product_tokens'])-Counter(last['reactant_tokens'])).elements())
                    if job.get('target', {}).get('term') else _new_products(last)) if last else
                   [])
+    if job.get('endpoint', {}).get('level', 'local') != 'local':
+        candidates = list(dict.fromkeys(record['tokens']))
     targets = [t for t in candidates if selector.matches(t, job['target'])]
+    record['endpoint_closure_ready'] = False
+    endpoint_base_distance = _endpoint_distance(network, record['tokens'], job)
+    if targets and job.get('endpoint', {}).get('level') == 'cycle':
+        record['endpoint_distance'] = endpoint_base_distance + 2*len(job['endpoint']['catalysts'])
     found = False
     for target in targets:
         original = _path(session, node_id)
@@ -989,6 +1258,21 @@ def _register_path(session, node_id, selector, network):
                 continue
             if not _constraints_satisfied(steps, dependency, job['constraints'], selector, network,
                                           target_token=target, target_spec=job['target']):
+                continue
+            endpoint = _endpoint_status(network, final.elements(), job, steps=steps, initial=session['start'], dependency_indices=dependency['event_indices'])
+            if job.get('endpoint', {}).get('level') == 'cycle':
+                missing_activity = sum(not x['on_target_dependency'] for x in endpoint['catalysts'])
+                # A local target made with the requested catalyst is a real
+                # progress milestone. Finish its explicit endpoint deficits
+                # before starting more precursors; spectator-only hits do not
+                # get this service priority. This is a queue rule, not energy.
+                if not missing_activity and endpoint['product_skeletons_complete']:
+                    record['endpoint_closure_ready'] = True
+                record['endpoint_distance'] = min(record['endpoint_distance'],
+                    endpoint_base_distance + 2*missing_activity)
+            if not endpoint['complete']:
+                session['path_storage_trace'].append({'reason': 'local hit; endpoint incomplete',
+                    'node_id': node_id, 'target_token': target, 'endpoint': endpoint})
                 continue
             found = True
             provenance = _node_provenance(session, record)
@@ -1054,7 +1338,7 @@ def _register_path(session, node_id, selector, network):
                 'full': summarize_participation(network, steps, session['ledger'], sorted(final.elements())),
                 'target_dependency': summarize_participation(network, steps, session['ledger'],
                     sorted(final.elements()), event_indices=dependency['event_indices'])}
-            candidate_path = {'node_id': node_id, 'target_token': target,
+            candidate_path = {'node_id': node_id, 'target_token': target, 'endpoint': endpoint,
                 'steps': steps, 'original_event_indices': indices,
                 'photons': photons, 'oxygen_involved': oxygen, 'ionic_events': ionic,
                 'target_dependency': dependency,
@@ -1227,6 +1511,13 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     session['stop_reason'] = 'path_limit' if reached else 'wall_time_budget'
                     _write_checkpoint(session, network, checkpoint_path)
                     return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
+                reference = edge.get('proton_transfer_assessment') or {}
+                if (job['conditions'].get('acid_base_reference') == 'aqueous_qualitative' and
+                        reference.get('direction') == 'disfavored' and
+                        all(_ordinary(network,t) for t in edge['reactant_tokens'])):
+                    _record_truncation(session, 'proton_transfer_reference_screened', node_id,
+                        rule_id=edge.get('rule_id'), reference=reference, proposal_saved=False)
+                    continue
                 edge = _intern_edge(network, edge)
                 expansion = edge.get('event_kind') == 'context_expansion'
                 if expansion and node['expansions'] >= limits['max_context_expansions']:
@@ -1268,6 +1559,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     'unknown_energy': node['unknown_energy'] or unknown,
                     'uphill': node['uphill']+(max(0, h) if h is not None and not expansion else 0),
                     'target_distance': _target_distance(network, after_tokens, job.get('target')),
+                    'endpoint_distance': _endpoint_distance(network, after_tokens, job),
+                    'endpoint_local_hit': _endpoint_local_hit(network, after_tokens, job),
                     'charge_separation': _charge_separation(network, after_tokens)}
                 focus = _focus_maps(edge)
                 previous_focus = set(node.get('focus_maps', ()))

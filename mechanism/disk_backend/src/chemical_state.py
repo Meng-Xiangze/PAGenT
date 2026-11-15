@@ -417,6 +417,31 @@ def _sanitized_candidate(rw, invariants):
         return None
 
 
+def normalize_acid_resonance(mol):
+    """Canonical neutral carboxylic-acid contributor; keep every H on its O.
+
+    C(O-)=O(H)+ and C(=O)-OH differ only in electron placement. This
+    identity helper is not a chemical event, proton transfer, or energy well.
+    """
+    rw = Chem.RWMol(mol)
+    for c in mol.GetAtoms():
+        if c.GetSymbol() != 'C' or c.GetFormalCharge() or c.GetNumRadicalElectrons():
+            continue
+        minus = [a for a in c.GetNeighbors() if a.GetSymbol() == 'O' and
+                 a.GetFormalCharge() == -1 and a.GetDegree() == 1 and
+                 not a.GetNumRadicalElectrons() and
+                 mol.GetBondBetweenAtoms(c.GetIdx(), a.GetIdx()).GetBondTypeAsDouble() == 1]
+        plus = [a for a in c.GetNeighbors() if a.GetSymbol() == 'O' and
+                a.GetFormalCharge() == 1 and not a.GetNumRadicalElectrons() and
+                mol.GetBondBetweenAtoms(c.GetIdx(), a.GetIdx()).GetBondTypeAsDouble() == 2 and
+                any(n.GetSymbol() == 'H' for n in a.GetNeighbors())]
+        if len(minus) == len(plus) == 1:
+            for o, order in ((minus[0], Chem.BondType.DOUBLE), (plus[0], Chem.BondType.SINGLE)):
+                rw.GetAtomWithIdx(o.GetIdx()).SetFormalCharge(0)
+                rw.GetBondBetweenAtoms(c.GetIdx(), o.GetIdx()).SetBondType(order)
+    return rw.GetMol()
+
+
 def _local_resonance(mol, invariants):
     """Yield conservative radical-pi shifts and neutral oxo Lewis drawings.
 
@@ -515,6 +540,7 @@ def canonical_key(value, *, resonance=True, max_forms=128):
     mol = parse_molecule(value)
     validate_molecule(mol, policy='restricted_ions')
     if resonance:
+        mol = normalize_acid_resonance(mol)
         # RDKit's resonance supplier can enumerate a different bounded set for
         # the same mapped graph when atom or bond insertion order differs.
         # Rebuild *ordinary* molecules from their canonical mapped graph to
@@ -532,6 +558,7 @@ def canonical_key(value, *, resonance=True, max_forms=128):
             supplier = Chem.ResonanceMolSupplier(current, 0, max_forms + 1)
             standard = list(supplier)
         for candidate in list(standard) + list(_local_resonance(current, invariants)):
+            candidate = normalize_acid_resonance(candidate)
             if _component_invariants(candidate) != invariants:
                 continue
             mapped = _mapped_smiles(candidate)
