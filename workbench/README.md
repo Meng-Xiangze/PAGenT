@@ -90,3 +90,9 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
 中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+
+## Conversation archive / 对话存档
+
+Task history separates active and archived conversations, with title search and rename. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped and saved before archiving; restore before continuing an archived session. Metadata is stored separately in each task directory as `archive.json`.
+
+在任务历史中切换“当前对话／已归档”，可检索标题、重命名、归档及恢复；任务详情也提供管理入口。归档不删除科研数据。

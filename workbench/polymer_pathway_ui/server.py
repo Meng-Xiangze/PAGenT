@@ -32,7 +32,7 @@ def alive(p):
  except (psutil.Error,KeyError):return False
 
 def state(p):
- meta=read(p/'task.json');s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
+ meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
  if meta['status']=='running' and not meta['live']:meta['status']='interrupted'
  meta['checkpoint_exists']=bool(s.get('search_directory') and (Path(s['search_directory'])/'checkpoint.json.gz').exists())
  meta['has_result']=bool(s.get('result_path') and Path(s['result_path']).exists())
@@ -61,6 +61,7 @@ def confirm_structure(task_id:str,body:dict):
 
 def launch(p,action,request):
  import psutil
+ if read(p/'archive.json',{}).get('archived'):raise HTTPException(409,'Restore the archived conversation first')
  if alive(p):raise HTTPException(409,'Task is already running')
  if (p/'stop.request').exists():(p/'stop.request').unlink()
  write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
@@ -122,6 +123,20 @@ def create(body:dict):
 
 @app.get('/api/tasks/{task_id}')
 def get_task(task_id:str):return state(directory(task_id))
+
+@app.patch('/api/tasks/{task_id}/archive')
+def archive_task(task_id:str,body:dict):
+ p=directory(task_id);meta=read(p/'archive.json',{})
+ if 'title' in body:
+  title=body['title']
+  if not isinstance(title,str) or not 1<=len(title.strip())<=200:raise HTTPException(422,'Title must contain 1–200 characters')
+  meta['title']=title.strip()
+ if 'archived' in body:
+  if type(body['archived']) is not bool:raise HTTPException(422,'archived must be a boolean')
+  if body['archived'] and alive(p):raise HTTPException(409,'Stop and save the running task before archiving')
+  meta.update(archived=body['archived'],archived_at=time.time() if body['archived'] else None)
+ write(p/'archive.json',meta)
+ return state(p)
 
 @app.post('/api/tasks/{task_id}/message')
 def message(task_id:str,body:dict):return launch(directory(task_id),'ask',body)
