@@ -1,5 +1,10 @@
 # Change history
 
+## Bilingual research workbench and explicit material/rule drafts (2026-11-16)
+
+Add the local React/FastAPI workbench, independent workers, observational search hooks, polymer-specific mapped drawings and publication/handoff exports. Add semantic structure-only requests for new repeat units and an AI-assisted declarative rule library with references, model controls and explicit activation. Existing builtin reaction templates remain unchanged. Tests and live receipts are versioned under workbench/validation; historical substrate results are not pooled into current counts.
+
+
 ## Generation-only scope (2026-11-16)
 
 Remove the DFT execution prototype and protocol plan. Retain the mechanism kernel, historical chemistry checks and a generation-only natural-language tool entrypoint. Stop online pilot computations and release cluster nodes. Eight local agent contract tests pass; no paid API or chemistry rerun is included in this cleanup.

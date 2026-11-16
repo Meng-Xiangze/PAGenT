@@ -105,7 +105,7 @@ def _write_atomic_json(output_path, value, *, indent=None):
     return output
 
 
-def run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
+def _run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
              stop_after=None, stop_after_combinations=None):
     """Run a task, using disk storage or the explicit memory compatibility API."""
     _validate_slice(stop_after, stop_after_combinations)
@@ -124,7 +124,7 @@ def run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
                                stop_after_combinations=stop_after_combinations)
 
 
-def resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
+def _resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
                 depth=None, beam=None, family_cap=None, stop_after_paths=None, cache_bytes=None, stop_after=None,
                 stop_after_combinations=None):
     """Resume a stored frontier; width changes only reuse actually saved states."""
@@ -167,6 +167,26 @@ def resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
     if resume_path is not None:
         options['checkpoint_path'] = resume_path
     return module.resume_job(checkpoint, **options)
+
+
+def run_task(job, *, storage='memory', db_path=None, cache_bytes=8*1024**2,
+             stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None):
+    """Run with optional observational progress and cooperative stop hooks."""
+    from search_observer import observe
+    with observe(progress_callback, stop_requested):
+        return _run_task(job, storage=storage, db_path=db_path, cache_bytes=cache_bytes,
+                         stop_after=stop_after, stop_after_combinations=stop_after_combinations)
+
+
+def resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
+                depth=None, beam=None, family_cap=None, stop_after_paths=None, cache_bytes=None,
+                stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None):
+    """Continue the saved search; observation never changes chemical ranking."""
+    from search_observer import observe
+    with observe(progress_callback, stop_requested):
+        return _resume_task(checkpoint, storage=storage, expected_job=expected_job, budget=budget,
+            depth=depth, beam=beam, family_cap=family_cap, stop_after_paths=stop_after_paths,
+            cache_bytes=cache_bytes, stop_after=stop_after, stop_after_combinations=stop_after_combinations)
 
 
 def inspect_checkpoint(checkpoint, *, storage='auto'):

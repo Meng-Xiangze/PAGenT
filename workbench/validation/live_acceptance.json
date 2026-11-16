@@ -1,0 +1,46 @@
+{
+  "zh": {
+    "id": "dd4696033a26",
+    "status": "generation_reviewed",
+    "path_id": "35d72f3f4ebef44629d6fe87aaa33efb715a073bc0c4e09b5de1e458aadc75c0",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 66,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "trace_samples": 14
+  },
+  "en": {
+    "id": "09b982810420",
+    "pause_status": "paused",
+    "status": "generation_reviewed",
+    "path_id": "35d72f3f4ebef44629d6fe87aaa33efb715a073bc0c4e09b5de1e458aadc75c0",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 66,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "trace_samples": 19
+  },
+  "clarification": {
+    "id": "4201ec26201f",
+    "question": {
+      "id": "q_0841a813046c",
+      "question": "请说明PMMA的目标反应产物或转化（例如热解生成MMA、解聚、降解等），以及是否需要限定条件（如无氧、避光）。",
+      "options": [],
+      "reason": "Semantic task fields incomplete or out of scope",
+      "proposed_changes": {}
+    },
+    "search_started": false,
+    "supplemented_status": "task_ready"
+  },
+  "same_path": true
+}

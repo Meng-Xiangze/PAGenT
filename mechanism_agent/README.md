@@ -16,4 +16,4 @@ Configure the model API with `setup` or `ConfigureModel.pyw`. Saved Windows API 
 
 The starter model catalog contains PE, PP, PMMA, PS, PVC and PDMS. The underlying kernel supports additional task configurations. Missing material, target or conditions cause a clarification question. Search settings support minimum path count or fixed depth, and an independent wall-clock limit. Saved checkpoints support approved continuation. Reaction rules and existing benchmark records are unchanged.
 
-The extracted entry point has local contract tests; a new paid model test was not run during this cleanup.
+The bilingual workbench now uses this entry point for live model-selected task generation and review. Material abbreviations are shortcuts: `define_material` accepts a new explicitly described two-port repeat, validates its real polymer context and pauses for structure confirmation. Structure-only requests can precede a reaction target. See the sibling workbench validation records for bilingual PMMA, checkpoint resume and published-material language experiments.

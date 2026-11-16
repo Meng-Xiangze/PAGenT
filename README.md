@@ -47,6 +47,21 @@ For scholarly use, cite this repository and the exact commit, and report the tas
 
 `mechanism/` is the current entrypoint. Older `outputs/`, `scripts/` and historical example records remain for provenance and are not pooled into the current result counts. The [previous repository README](docs/legacy_README.md) and [development notes](mechanism/CHANGELOG.md) are explicitly historical.
 
-## Natural-language generation agent
+## Local bilingual research workbench
 
-The [generation-only agent](mechanism_agent/README.md) provides semantic task parsing, generator tool calls, path review and checkpointed search continuation. Model API settings remain local. DFT execution and remote-compute integration have been removed from the current scope; the generation kernel and its existing validation records are unchanged.
+The [Polymer Pathway Toolkit workbench](workbench/README.md) provides Chinese/English UI and agent dialogue, reviewable search tasks, real progress and stop/resume, uncapped polymer drawings, search figures and publication/handoff exports. Prebuilt frontend assets are included; ordinary users do not need Node.
+
+```sh
+python -m pip install -r mechanism/requirements.txt
+python -m pip install -e mechanism_agent -e workbench
+polymer-pathway-ui
+```
+
+Open http://127.0.0.1:8765. Windows users can also open `workbench/StartWorkbench.pyw` after installation.
+
+Material abbreviations are shortcuts. New repeat structures can be described in natural language, drawn as explicit two-port polymer windows, and confirmed before task setup. The rule-library page separates per-rule sources, module references and citation gaps; AI can draft versioned declarative rules for local validation and explicit activation. No arbitrary generated Python is executed.
+
+[Validation receipts](workbench/validation/README.zh.md) include 16 workbench tests, 8 agent checks, 18 kernel context tests, live bilingual PMMA generation/resume, a disabled AI rule draft, and two published-material language-to-structure experiments plus an ambiguous-network clarification. Historical PBAT AA/AT/TT and shared-exterior results remain labelled with their historical verification status.
+
+SVG, 300/600 dpi PNG, printable HTML/PDF, bilingual reports, CSV and complete reaction/context handoff data are available. No DFT or 3D generation is executed.
+

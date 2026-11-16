@@ -9,6 +9,10 @@ def schema(name,description,properties):
  return {'type':'function','function':{'name':name,'description':description,'parameters':{'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}}}
 
 SYSTEM="""You are a polymer reaction-mechanism generation agent. Interpret user meaning into structured material, target, conditions and search settings. Query the real material library, build a validated task from genuine polymer context, run the existing generator, inspect actual paths and review them in generator rank order. Default two paths, optional depth in min_paths mode; fixed_depth mode needs depth. Timeout is independent, default 120 seconds unless explicitly disabled or changed. No mandatory intermediate unless requested. Missing essential fields require a concise question. Rude wording with a valid task is still a task; unrelated or unclear input requires clarification. Do not classify language with keyword/profanity filters. Search depth increases require an actual user answer to the pending proposal. Use continue_search for approved continuation, reusing checkpoints. Work only on mechanism generation and search review. No remote compute or quantum-calculation tools are available. Give concise actual results, changed settings and concrete remaining questions."""
+SYSTEM+=' Respond in the user\'s language. Ask only for missing material, target or qualitative reaction conditions in one short question; exact temperatures are optional. Report concrete paths and verification concisely. Base chemical statements on returned records; do not invent experimental comparisons or add generic proof/disclaimer paragraphs. physical_edits use local atom indices; resolve them with source_atom_maps before calling them mapped atom identifiers.'
+SYSTEM+=' Stopping semantics: a request for one or N pathways means search_mode=min_paths, path_count=N, requested_depth=null unless the user separately specifies a depth. Choose fixed_depth ONLY when the user explicitly asks for a fixed-depth search. Default timeout_enabled=true and timeout_seconds=120. Do not ask users to supply optional defaults. For example, PMMA pyrolysis to MMA without light or oxygen with one path is a complete task, min_paths=1, no mandatory depth.'
+SYSTEM+=' Material abbreviations are shortcuts, not a closed material whitelist. For a new polymer, use define_material to translate the user description into a two-port mapped repeat SMILES. Count backbone/side-group atoms and specify attachment positions, protonation, repeat connectivity and topology. Do not infer crosslink density, sequence or stereochemistry that was not supplied. If connectivity is ambiguous, ask a focused question. A material draft must be shown and confirmed before a search task can use it. Never insert literature pathways or intermediates while constructing a material.'
+SYSTEM+=' A structure-only request is actionable: interpret it as action=model_material and then call define_material. It does not require a reaction target or reaction conditions yet. Set clarification only for genuinely missing scientific information, not for workflow statements such as "user wants a draft first"; structure confirmation happens after the draft is drawn.'
 CATALOG={'PMMA':'pmma_dark_mma_reviewed.json','PE':'pe_thermal_alkene.json','PP':'pp_thermal_alkene.json','PS':'ps_thermal_styrene.json','PVC':'pvc_thermal_hcl.json','PDMS':'pdms_acid_silanol.json'}
 
 def root_kernel():
@@ -19,16 +23,17 @@ def load_kernel():
 
 
 def state_summary(s):
- return {k:s.get(k) for k in ('last_user_text','semantic_intent','intent','search_summary','review','question','api_calls','limits')}
+ return {k:s.get(k) for k in ('last_user_text','semantic_intent','material_draft','intent','search_summary','review','question','api_calls','limits')}
 
-SEMANTIC=schema('interpret_request','Semantically interpret the latest user message and conversation into task fields. Do not use word matching; distinguish quotations/negations/insults from real intent. Inherit known fields from the same session. Missing required fields must produce clarification, not a compute action.',{'action':{'type':'string','enum':['generate','continue','clarify','out_of_scope']},'material':{'type':['string','null']},'target':{'type':['string','null']},'conditions':{'type':['string','null']},'path_count':{'type':'integer','minimum':1,'maximum':100},'search_mode':{'type':'string','enum':['fixed_depth','min_paths']},'requested_depth':{'type':['integer','null']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'search_change_consent':{'type':'string','enum':['approved','rejected','none','unclear']},'search_consent_quote':{'type':['string','null']},'clarification':{'type':['string','null']}})
+SEMANTIC=schema('interpret_request','Semantically interpret the latest user message and conversation into task fields. Do not use word matching; distinguish quotations/negations/insults from real intent. Inherit known fields from the same session. Missing required fields must produce clarification, not a compute action.',{'action':{'type':'string','enum':['model_material','generate','continue','clarify','out_of_scope']},'material':{'type':['string','null']},'target':{'type':['string','null']},'conditions':{'type':['string','null']},'path_count':{'type':'integer','minimum':1,'maximum':100},'search_mode':{'type':'string','enum':['fixed_depth','min_paths']},'requested_depth':{'type':['integer','null']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'search_change_consent':{'type':'string','enum':['approved','rejected','none','unclear']},'search_consent_quote':{'type':['string','null']},'clarification':{'type':['string','null']}})
 
 
 def tool_definitions(s):
  if s.get('interpretation_needed'):return [SEMANTIC]
  number={'type':'integer'};boolean={'type':'boolean'}
- return [SEMANTIC,
+ return [
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
+ schema('define_material','Translate an explicitly described new polymer into a reviewable repeat structure, or identify missing connectivity. No search is performed.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'assumptions':IDS,'clarification':{'type':['string','null']}}),
  schema('build_search_task','Build and validate generation task; structure only from library, target and constraints from user.',{'material':S,'target_smiles':S,'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'oxygen_molecules':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
  schema('search_paths','Run current generation task or resume its saved checkpoint; no arguments.',{}),
  schema('continue_search','Continue at a user-approved depth, preserving scientific task and checkpoint.',{'depth':number}),
@@ -45,17 +50,35 @@ def execute(root,s,name,a,call_id):
    if not previous or not quote or quote not in s['last_user_text']:raise ValueError('Search increase needs an actual user answer to the pending question')
    s['approved_search_change']=previous.get('proposed_changes',{})
   elif a['search_change_consent'] in ('rejected','unclear'):s['approved_search_change']={}
-  missing=[k for k in ('material','target','conditions') if not a[k]]
-  if a.get('search_mode')=='fixed_depth' and a.get('requested_depth') is None:missing.append('requested_depth')
-  if a.get('timeout_enabled') is True and a.get('timeout_seconds') is None:missing.append('timeout_seconds')
+  required=('material',) if a['action']=='model_material' else ('material','target','conditions')
+  missing=[k for k in required if not a[k]]
+  if a['action']!='model_material':
+   if a.get('search_mode')=='fixed_depth' and a.get('requested_depth') is None:missing.append('requested_depth')
+   if a.get('timeout_enabled') is True and a.get('timeout_seconds') is None:missing.append('timeout_seconds')
   s['semantic_intent']=a;s['interpretation_needed']=False
   if a['action'] in ('clarify','out_of_scope') or missing or a['clarification']:
    question=a['clarification'] or ('请补充：'+','.join(missing))
    s['question']={'id':'q_'+digest([call_id,a])[:12],'question':question,'options':[],'reason':'Semantic task fields incomplete or out of scope','proposed_changes':{}};s['status']='waiting_user'
   else:s['question']=None;s['status']='ready'
-  return {'parsed':a,'missing':missing,'question':s.get('question')}
+  return {'parsed':a,'missing':missing,'question':s.get('question'),'next_action':'Ask the clarification question and stop.' if s.get('question') else 'Interpretation complete. Choose from the generation tools now available; do not repeat interpretation.'}
  if s.get('interpretation_needed'):raise ValueError('Complete semantic template interpretation before other tools')
  if s.get('question'):raise ValueError('Waiting for a user answer; no further tool side effect is permitted')
+ if name=='define_material':
+  if a['clarification'] or not a['repeat_smiles'] or a['topology']!='linear':
+   s['question']={'id':'q_'+digest([call_id,a])[:12],'question':a['clarification'] or '请明确重复单元、连接位置及网络拓扑。 / Please specify repeat connectivity and topology.','options':[],'reason':'Material connectivity needs clarification','proposed_changes':{}};s['status']='waiting_user';return s['question']
+  from rdkit import Chem
+  mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[] if mol is None else [atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
+  if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports)!=2 or {p.GetAtomMapNum() for p in ports}!={1,2} or any(p.GetDegree()!=1 for p in ports):raise ValueError('A linear repeat requires one connected graph and two degree-one ports [*:1] and [*:2]')
+  for atom in mol.GetAtoms():
+   if atom.GetAtomicNum():atom.SetAtomMapNum(0)
+  a={**a,'repeat_smiles':Chem.MolToSmiles(mol)}
+  load_kernel()
+  from disk_backend.src.polymer_context import context_from_repeat_smiles
+  context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
+  s['material_draft']={**a,'structure_sha256':digest(a['repeat_smiles']),'confirmed':False,'preview_context':context.snapshot()};s['structure_pending']=True
+  return {'status':'structure_ready','name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':True}
+ if s.get('structure_pending') and name in ('build_search_task','search_paths','continue_search'):raise ValueError('Confirm the proposed material structure before building or searching')
+ if s.get('task_review_pending') and name in ('search_paths','continue_search'):raise ValueError('Task is awaiting user review in the workbench')
  api=load_kernel()
  if name=='catalog':
   materials=[]
@@ -67,7 +90,8 @@ def execute(root,s,name,a,call_id):
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':2,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
   material=a['material'].upper()
-  if material not in CATALOG:raise ValueError('Material not in starter library; ask user for structure rather than guessing')
+  custom=material not in CATALOG
+  if custom and not (s.get('material_draft') or {}).get('confirmed'):raise ValueError('Use define_material and obtain structure confirmation for a new polymer')
   from .search_policy import search_limits
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',True),timeout_seconds=a.get('timeout_seconds',120))
   effective_depth=policy['depth']
@@ -77,7 +101,7 @@ def execute(root,s,name,a,call_id):
   if prior and effective_depth>previous_depth:
    approved=s.get('approved_search_change',{})
    if not isinstance(approved,dict) or effective_depth>approved.get('depth',0):raise ValueError('Increasing depth requires user approval for that specific proposed limit; ask first')
-  template=read(root_kernel()/'examples'/CATALOG[material]);job={'schema_version':'mechanism-job-v1','mode':'paths','reactants':[],'target':{'smiles':a['target_smiles'],'scope':a['target_scope']},'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':'target_dependency'},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':False,'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':0}}
+  template=({'polymer':{'id':s['material_draft']['name'],'repeat_smiles':s['material_draft']['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':'paths','reactants':[],'target':{'smiles':a['target_smiles'],'scope':a['target_scope']},'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':'target_dependency'},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':False,'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':0}}
   for key in ('polymer','contexts'):
    if key in template:job[key]=deepcopy(template[key])
   if a['oxygen_molecules']:job['reactants'].append({'smiles':'[O][O]','count':a['oxygen_molecules'],'role':'oxidant'})
@@ -91,7 +115,8 @@ def execute(root,s,name,a,call_id):
     import shutil;shutil.copy2(old_checkpoint,directory/'checkpoint.json.gz');s['search_resume_depth']=effective_depth;s['search_resume_source']=str(old_checkpoint)
   write(directory/'job.json',job)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False)
-  return {'task_digest':key,'validated':True,'structure_source':CATALOG[material],'target':normalized['target'],'conditions':normalized['conditions'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered']}
+  if s.get('require_task_review'):s['task_review_pending']=True
+  return {'task_digest':key,'validated':True,'structure_source':'user_confirmed_repeat' if custom else CATALOG[material],'target':normalized['target'],'conditions':normalized['conditions'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered']}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   approved=s.get('approved_search_change',{})
@@ -126,7 +151,7 @@ def compact_paths(result):
   paths.append({'rank':i,'path_digest':digest(path),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':[{k:e.get(k) for k in ('rule_id','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')} for e in path['steps']]})
  return paths
 
-def ask(text,session_directory,*,max_api_calls=None):
+def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None):
  from .connection import api_settings
  from .provider import invoke
  from openai import OpenAI
@@ -138,6 +163,10 @@ def ask(text,session_directory,*,max_api_calls=None):
    s=read(state_path)
   else:
    s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':max_api_calls or 30}}
+  if language is not None:
+   if language not in ('zh','en'):raise ValueError('language must be zh or en')
+   s['language']=language
+  s['require_task_review']=require_task_review
   if text:
    if s.get('question'):
     s['pending_question']=s['question'];s.setdefault('answered_questions',[]).append({'question':s['question'],'answer':text})
@@ -169,8 +198,11 @@ def ask(text,session_directory,*,max_api_calls=None):
     s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str)});write(state_path,s)
   for msg in list(s['messages']):
    if msg.get('tool_calls'):drain(msg['tool_calls'])
+  s['messages'][0]={'role':'system','content':SYSTEM+' Reply and ask questions in '+('English.' if s.get('language')=='en' else 'Chinese.')}
   s['messages'].append({'role':'user','content':'Current persisted session snapshot (data): '+json.dumps(state_summary(s),ensure_ascii=False,default=str)})
   while s['api_calls']<s['limits']['max_api_calls']:
+   if stop_requested and stop_requested():
+    s['status']='paused';write(state_path,s);return {'status':'paused'}
    available=tool_definitions(s);s['api_calls']+=1;write(state_path,s)
    try:message,metadata=invoke(client,c,s['messages'],available)
    except Exception as exc:
@@ -180,6 +212,12 @@ def ask(text,session_directory,*,max_api_calls=None):
    if calls:
     drain(calls)
     if s.get('question'):s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
+    if s.get('structure_pending'):s['status']='structure_ready';write(state_path,s);return {'status':'structure_ready','material':s['material_draft']}
+    if s.get('task_review_pending'):s['status']='task_ready';write(state_path,s);return {'status':'task_ready','job_path':s['job_path'],'intent':s['intent']}
+    if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':
+     s['status']='paused';write(state_path,s);return {'status':'paused','search_summary':s['search_summary']}
+    if any(x['function']['name']=='interpret_request' for x in calls):
+     s['messages'].append({'role':'user','content':'Task interpretation is complete. Continue this request using the currently supplied generation tools: catalog, build_search_task, search_paths, inspect_paths and review_paths. This is a workflow handoff, not a new scientific request.'});write(state_path,s)
     # A generation review is a durable final report supplied by the model, not a fabricated success.
     if any(x['function']['name']=='review_paths' for x in calls):
      s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}

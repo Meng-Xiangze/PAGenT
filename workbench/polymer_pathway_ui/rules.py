@@ -1,0 +1,84 @@
+"""Read-only builtin inventory plus AI-assisted declarative user-rule drafts."""
+import ast,json,re,time
+from pathlib import Path
+from .common import DATA,KERNEL,read,write,digest
+from disk_backend.src.user_rule_specs import validate_rule,generate
+
+def catalog():
+ source=KERNEL/'disk_backend'/'src';found={}
+ evidence_file=KERNEL/'reports'/'academic_review'/'rule_evidence.json'
+ for item in read(evidence_file,[]):
+  if item.get('rule_id'):found[item['rule_id']]={**item,'builtin':True,'catalog_scope':'recorded benchmark event'}
+ for path in source.glob('*rules*.py'):
+  tree=ast.parse(path.read_text(encoding='utf-8-sig'));references=sorted(set(re.findall(r'10\.\d{4,9}/[^\s\x27\x22<>\],)]+|https?://[^\s\x27\x22<>\],)]+',path.read_text(encoding='utf-8-sig'))))
+  literals=[]
+  for node in ast.walk(tree):
+   if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('emit','emit_raw') and node.args and isinstance(node.args[0],ast.Constant) and isinstance(node.args[0].value,str):literals.append(node.args[0].value)
+   if isinstance(node,ast.Dict):
+    for key,value in zip(node.keys,node.values):
+     if isinstance(key,ast.Constant) and key.value=='rule_id' and isinstance(value,ast.Constant) and isinstance(value.value,str):literals.append(value.value)
+  # Dynamic emit families are shown as source templates, not claimed runtime IDs.
+  for name in sorted(set(literals)):
+   key=name if '.' in name and ' ' not in name else path.stem+':'+name
+   item=found.setdefault(key,{'rule_id':key,'family':name,'builtin':True,'evidence':{'grade':'pending','scope':'Source template; individual literature assignment pending.'},'catalog_scope':'source template; dynamic rule IDs may differ'})
+   item.setdefault('source_files',[]).append(str(path.relative_to(KERNEL)))
+   item['module_references']=references
+  key='module:'+path.stem
+  found[key]={'rule_id':key,'family':path.stem,'builtin':True,'catalog_scope':'source module; dynamic templates','source_files':[str(path.relative_to(KERNEL))],'module_references':references,'evidence':{'grade':'module_index','scope':ast.get_docstring(tree) or ''}}
+ for item in found.values():
+  evidence=item.get('evidence') or {};direct=[]
+  for key in ('doi','url'):
+   direct.extend(evidence.get(key,[]) if isinstance(evidence.get(key,[]),list) else [evidence[key]])
+  item['references']=[{'citation':v,'url':v if v.startswith('http') else 'https://doi.org/'+v,'status':'recorded_source'} for v in direct]
+  item['reference_status']='recorded_source' if direct else 'pending'
+ return sorted(found.values(),key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))]
+
+def test_rule(rule):
+ from rdkit import Chem
+ from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+ from disk_backend.src.event_policy import validate_event
+ validate_rule(rule);results=[]
+ for case in rule['tests']:
+  offset=1;mols=[]
+  for smiles in case['reactants']:
+   mol=Chem.AddHs(Chem.MolFromSmiles(smiles))
+   for atom in mol.GetAtoms():atom.SetAtomMapNum(offset);offset+=1
+   mols.append(mol)
+  network=UnifiedReactionNetwork(96,192,policy='restricted_ions',allow_thermal=True,enable_ionic=True)
+  tokens=tuple(network.ordinary(Chem.MolToSmiles(m)) for m in mols);events=[]
+  from disk_backend.src.chemical_state import parse_molecule
+  mols=[parse_molecule(network.graph(token)) for token in tokens]
+  for spec in generate(mols,[rule]):
+   edge=network._local_chemical_event(tokens,spec)
+   if edge:
+    from disk_backend.src.event_policy import atomic_radical_policy
+    if atomic_radical_policy(edge['reactants'],edge['products'])['allowed']:
+     validate_event(edge,policy='restricted_ions');events.append(edge)
+  passed=bool(events)==(case['expected']=='match');results.append({'reactants':case['reactants'],'expected':case['expected'],'events':len(events),'passed':passed,'examples':[{'reactants':e['reactants'],'products':e['products'],'physical_edits':e['physical_edits'],'radical_edits':e.get('radical_edits'),'charge_edits':e.get('charge_edits')} for e in events[:2]]})
+ return {'status':'passed' if all(r['passed'] for r in results) else 'failed','tests':results}
+
+def save_draft(rule):
+ validate_rule(rule);key=rule['id'];old=read(DATA/'rules'/(key+'.json'),{})
+ rule={**rule,'builtin':False,'status':'draft','version':int(old.get('version',0))+1,'created':time.time()}
+ # AI and imported references cannot self-certify their bibliographic accuracy.
+ for ref in rule['references']:ref['status']='user_provided'
+ rule['validation']=test_rule(rule);rule['content_sha256']=digest({k:v for k,v in rule.items() if k!='content_sha256'})
+ if old:write(DATA/'rule_history'/key/(str(old['version'])+'.json'),old)
+ write(DATA/'rules'/(key+'.json'),rule);return rule
+
+def ai_draft(description,citations):
+ from polymer_mechanism_agent.connection import api_settings
+ from polymer_mechanism_agent.provider import invoke
+ from openai import OpenAI
+ config,key=api_settings();client=OpenAI(api_key=key,base_url=config['base_url'],timeout=180,max_retries=0)
+ system='''Prepare ONE declarative ordinary-state elementary local reaction rule for a polymer mechanism generator. Never write executable code. Never invent citations. Use only the supplied references, mark them user_provided. If a requested process cannot be expressed as one thermal or ionic local step, ask for clarification instead of inventing a concerted transformation. All H atoms in tests become explicit. Use one or two connected reactant SMARTS; all query atoms need distinct positive local labels across patterns. No dummy atoms or open ports as reactive sites; no photo or O2-state channels. Bond edits specify before/after orders 0/1/2/3 using labels. Atom edits specify before/after formal charge or radical counts. Products must conserve inventory, total charge and valence, avoid unsupported isolated atomic radicals and ordinary charge separation. Include positive and negative real small-model tests. Return by propose_rule. Schema fields: id user.<snake_case>, name, scope, condition thermal or ionic, reactant_smarts list, bond_edits list {labels:[a,b],before,after}, atom_edits list {label,field:charge|radicals,before,after}, references [{citation,url,status:user_provided}], tests [{reactants:[SMILES],expected:match|no_match}], version integer. If information is missing use clarification and rule=null.'''
+ tools=[{'type':'function','function':{'name':'propose_rule','description':'Return a reviewable rule draft or concise clarification.','parameters':{'type':'object','properties':{'rule':{'type':['object','null']},'clarification':{'type':['string','null']}},'required':['rule','clarification']}}}]
+ try:message,metadata=invoke(client,config,[{'role':'system','content':system},{'role':'user','content':json.dumps({'description':description,'references':citations},ensure_ascii=False)}],tools)
+ except Exception as exc:raise ValueError(str(exc).replace(key,'[redacted]')) from None
+ calls=message.get('tool_calls',[])
+ if not calls:raise ValueError('Model did not return a structured rule draft')
+ args=json.loads(calls[0]['function']['arguments'])
+ if args.get('clarification'):return {'clarification':args['clarification']}
+ rule=save_draft(args['rule']);rule['model_receipt']={k:v for k,v in metadata.items() if k in ('model','response_id','usage')};write(DATA/'rules'/(rule['id']+'.json'),rule);return rule
+
+def activated():return [r for r in (read(p) for p in (DATA/'rules').glob('*.json')) if r.get('status')=='enabled']

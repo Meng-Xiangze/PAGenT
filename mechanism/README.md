@@ -80,3 +80,7 @@ The current mainline is in-memory search. Existing disk, scheduling and legacy m
 
 For scholarly use, cite the repository **and the exact commit**, and state the selected rules, inputs and budgets. No publication DOI or experimentally measured accuracy is claimed.
 
+
+## Bilingual local workbench
+
+See [workbench installation and exports](../workbench/README.md). Optional public execution hooks `progress_callback` and `stop_requested` add observational progress and cooperative checkpoints. Builtin chemistry is unchanged. Explicit `custom_rules` snapshots opt into validated declarative local templates; they are included in task identity, source tracking and replay. Existing checkpoints are not silently migrated across source changes.

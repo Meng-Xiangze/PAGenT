@@ -1,0 +1,33 @@
+test_confirmed_material_enters_real_task_without_abbreviation (test_materials.MaterialDefinition.test_confirmed_material_enters_real_task_without_abbreviation) ... ok
+test_network_not_guessed (test_materials.MaterialDefinition.test_network_not_guessed) ... ok
+test_repeat_ports_and_no_search_before_confirmation (test_materials.MaterialDefinition.test_repeat_ports_and_no_search_before_confirmation) ... ok
+test_structure_only_has_no_required_reaction_target (test_materials.MaterialDefinition.test_structure_only_has_no_required_reaction_target) ... ok
+test_two_distinct_ports_required (test_materials.MaterialDefinition.test_two_distinct_ports_required) ... ok
+test_builtin_catalog_keeps_reference_gaps_explicit (test_user_rules.UserRules.test_builtin_catalog_keeps_reference_gaps_explicit) ... ok
+test_no_reference_and_nonlocal_pattern_rejected (test_user_rules.UserRules.test_no_reference_and_nonlocal_pattern_rejected) ... ok
+test_polymer_still_has_infinite_ports (test_user_rules.UserRules.test_polymer_still_has_infinite_ports) ... ok
+test_positive_negative_and_common_event_validation (test_user_rules.UserRules.test_positive_negative_and_common_event_validation) ... ok
+test_rule_reaches_search_and_replay (test_user_rules.UserRules.test_rule_reaches_search_and_replay) ... [22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+[22:15:13] WARNING: not removing hydrogen atom without neighbors
+ok
+test_examples_replay_and_draw (test_workbench.Workbench.test_examples_replay_and_draw) ... ok
+test_history_does_not_invent_times (test_workbench.Workbench.test_history_does_not_invent_times) ... ok
+test_maps_resolve_local_indices (test_workbench.Workbench.test_maps_resolve_local_indices) ... ok
+test_publication_and_handoff (test_workbench.Workbench.test_publication_and_handoff) ... ok
+test_representation_not_energy_step (test_workbench.Workbench.test_representation_not_energy_step) ... ok
+test_stop_resume_equivalent (test_workbench.Workbench.test_stop_resume_equivalent) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 24.032s
+
+OK

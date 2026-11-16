@@ -1,0 +1,41 @@
+[
+  {
+    "case": "linear_polyester",
+    "source_doi": "10.1038/nchem.2391",
+    "description": "我要研究一种没有现成简称的线性脂肪族聚酯。重复主链依次为一个酯氧、连续三个亚甲基、一个羰基碳，羰基碳接下一个重复单元的酯氧，没有侧基。按无限长线性链建模，不考虑端基；最终想研究无光无氧热解生成γ-丁内酯，但现在只给我结构草案，先不要搜索。",
+    "status": "structure_ready",
+    "expected_repeat": "[*:1]OCCCC(=O)[*:2]",
+    "proposed_repeat": "[*:1]OCCCC(=O)[*:2]",
+    "connectivity_match": true,
+    "question": null,
+    "search_started": false
+  },
+  {
+    "case": "polydisulfide",
+    "source_doi": "10.1016/j.matt.2021.01.014",
+    "description": "我要研究一种新材料，不用简称。只取它的共价骨架作无限线性链近似，排除金属配位和氢键网络。重复主链顺序为硫—亚甲基—亚甲基—次甲基—硫，末端硫与下一单元起始硫以单键连接，形成单元间二硫键；次甲基的侧链是连续四个亚甲基后接一个中性羧酸。暂不指定立体构型。最终研究无光无氧热裂解生成二氧化碳，但现在只建结构，不搜索。",
+    "status": "structure_ready",
+    "expected_repeat": "[*:1]SCCC(CCCCC(=O)O)S[*:2]",
+    "proposed_repeat": "[*:1]SCCC(CCCCC(=O)O)S[*:2]",
+    "connectivity_match": true,
+    "question": null,
+    "search_started": false
+  },
+  {
+    "case": "ambiguous_network",
+    "source_doi": null,
+    "description": "一种新交联高分子，含酯键和二硫键，侧链有羧基；我还没有说明这些基团的连接次序和交联点。想研究无光无氧热解生成二氧化碳，先建模，不搜索。",
+    "status": "waiting_user",
+    "expected_repeat": null,
+    "proposed_repeat": null,
+    "connectivity_match": null,
+    "question": {
+      "id": "q_9f15b67ea2ee",
+      "question": "要把这个交联高分子画成两端口映射重复单元，还缺连接关系的定性信息：酯键和二硫键分别位于主链还是侧链（或作为交联桥），交联点由哪两类原子/基团相连？",
+      "options": [],
+      "reason": "Semantic task fields incomplete or out of scope",
+      "proposed_changes": {}
+    },
+    "search_started": false
+  }
+]

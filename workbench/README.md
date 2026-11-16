@@ -1,0 +1,80 @@
+# Polymer Pathway Toolkit — research workbench
+
+A bilingual, local web UI for the existing polymer mechanism generator and single DeepSeek agent. It covers task interpretation, reviewable search settings, real search progress, stop/resume, polymer-context drawings and publication exports. It does not execute quantum calculations.
+
+## Install and start
+
+From the cloned repository root (Python 3.10+; the recorded chemistry environment uses Python 3.14):
+
+```sh
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r mechanism/requirements.txt
+python -m pip install -e mechanism_agent -e workbench
+polymer-pathway-ui
+```
+
+Open **http://127.0.0.1:8765**. The server is loopback-only. Use `--port 8766` or `--data /path/to/local/tasks` when needed. Browser closure does not stop the server or independent workers. Reopen a task URL or task history to reconnect. Keep the local server process running during work.
+
+This workspace uses `outputs/mechanism_kernel`, `outputs/mechanism_agent` and `outputs/workbench` instead of the repository directory names above. Install those corresponding paths locally.
+
+Windows launch without a terminal window: double-click `StartWorkbench.pyw`. The launcher opens the existing server if already available and otherwise starts one hidden process. Command-line startup works on other platforms.
+
+## Research workflow / 中文
+
+1. Choose 中文 or EN. Open model settings and configure the existing DeepSeek API. Windows keys are encrypted with DPAPI and shown as saved, never returned by the API. On other platforms set `DEEPSEEK_API_KEY` in the environment and save public settings without entering the key in the form.
+2. Ask, for example: **研究PMMA无光无氧热解生成MMA的机理，找一条路径。** / **Find one pathway for PMMA pyrolysis to free MMA, without light or oxygen.**
+3. The agent chooses tools to inspect available structures and build a task. Missing material, target or qualitative conditions cause a question. Review/edit the target, material, reagent count, light/thermal conditions, optional intermediates and stopping limits, then start.
+4. Stop and save at candidate boundaries. Continue from the actual checkpoint; increased limits require explicit confirmation. A single expensive enumeration or in-flight model response must return before a cooperative stop can take effect.
+5. Inspect mapped structures, actual edits, evidence, complete inventory and replay verification. Representation expansion is visually distinct from chemistry. Molecules with open continuation remain attached polymer objects.
+6. Export SVG, 300/600 dpi PNG, a printable vector report, or a research ZIP. Switch report language independently, including both language versions in a ZIP.
+
+The abbreviation shortcuts are PE, PP, PMMA, PS, PVC and PDMS; they do not restrict user-defined materials. For a new material, describe backbone connectivity, side groups and attachment positions, repeat connections, protonation and topology. The agent proposes a two-port repeat structure and the UI draws an uncapped infinite-chain window for confirmation before task setup. Ambiguous branch/crosslink connectivity triggers a question. Valid arbitrary kernel task/context JSON can also be imported. Structure-only requests do not require a reaction target yet. Existing PMMA, PBAT AA/AT/TT and shared-exterior-network results are bundled for display testing; their historical source versions are retained. Historical tasks that differ from current normalization are labelled **Historical · not verified on current source**, not silently rewritten or certified. Imported results do not fabricate checkpoints or time samples.
+
+## Publication and handoff exports
+
+Infinite periodic chains are marked at their actual open continuation ports with dashed extensions and infinity symbols; they are labelled as uncapped local windows. Shared exterior networks use paired connection identifiers instead of falsely asserting an infinite linear chain. Real finite side groups are never replaced by continuation symbols.
+
+- Standalone SVG retains editable text and bonds, an embedded OFL font subset, explicit continuation labels, and selected map overlays. Single/double column widths are 85/180 mm. Figure controls include orientation, size, monochrome and title offset. Shared exterior ports get the same external-connection identifier.
+- PNG export rasterizes the same SVG in the browser at the selected physical width and 300/600 dpi. The backend adds PNG resolution metadata. Printable HTML retains vector figures, gives each step a break-safe section, and can be saved as PDF through the browser.
+- ZIP contains the full standard result, selected paths with original ranks, task and provenance, verification, layout, SVGs, bilingual HTML/Markdown reports and CSV tables. Checkpoints are opt-in. It contains no credentials, agent API context, temporary directories or model reasoning transcripts.
+- `handoff/requests.json` reuses the public QM-request exporter and includes ordered event references, complete step inventories, atom provenance, explicit electron/charge data, real continuation snapshots and source hashes. It performs no calculation and assigns no functional, basis, cap or 3D geometry. Closed molecules additionally have mapped SMILES and explicitly labelled **2D display SDF**. Open polymer contexts remain authoritative JSON.
+- Unknown energies stay empty. Energy figures use average-bond-energy estimates and never draw uncomputed transition-state peaks.
+
+Search diagrams are generated from saved observations. Time plots use actual samples and execution events. Historical runs without time samples can show recorded layer/candidate counts; missing data remain missing. Network nodes are complete coexisting mixtures, with event instances on edges; alternative branches are never merged into fictitious reactant inventories. Display filters do not change the generator result.
+
+## Rule library and AI-assisted additions
+
+The **Rules & references / 规则与文献** page inventories recorded builtin events, source-template families and dynamic rule modules. These are catalog entries, not an asserted count of distinct elementary channels. Direct per-rule sources, module-level references and missing assignments are distinguished. Existing gaps remain visible as pending.
+
+Users can supply a local elementary-process description and references for DeepSeek to draft a **declarative** rule: connected reactant SMARTS, mapped bond/electron edits, applicability, references and positive/negative model tests. The AI never executes Python or silently edits builtin rules. Drafts remain disabled until common conservation/valence/electronic-policy checks and model tests pass and the user confirms activation. Bibliography supplied by the user/model is marked user-provided, not automatically verified.
+
+The first custom-rule adapter supports ordinary-state thermal/ionic local changes with one or two actual reactants. Unsupported photochemical/cross-state proposals require further rule design rather than arbitrary script execution. Activated rule versions are copied into new task configurations and participate in source/input provenance and replay. Existing checkpoints keep their pinned definitions. Disabling or editing a rule affects new tasks, not completed records.
+
+## Development and verification
+
+Prebuilt frontend assets are committed, so Node is unnecessary for ordinary installation.
+
+```sh
+cd workbench/frontend
+npm ci
+npm run build
+```
+
+```sh
+# Repository root
+python -m unittest discover -s workbench/tests -v
+python -m unittest discover -s mechanism_agent/tests -v
+python mechanism/validation/check_kernel.py
+```
+
+The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
+
+Validation records are under `validation/`. They separate live agent tests, deterministic checks and historical display cases. No new polymer chemistry rule was added for this workbench.
+
+## Fonts
+
+The bundled subset is derived from Noto Sans CJK SC Regular, covering the interface and figure labels. Source: https://github.com/notofonts/noto-cjk/tree/main/Sans . License: SIL Open Font License 1.1; see `polymer_pathway_ui/static/fonts/LICENSE.txt`. Other user text can use system font fallback. No proprietary font is bundled.
+
+Published-material language tests: two explicit descriptions derived from 10.1038/nchem.2391 and 10.1016/j.matt.2021.01.014 yielded correct repeat connectivity; an ambiguous crosslinked description prompted clarification. See `validation/new_materials/` for inputs and independent connectivity checks. No structure reference was supplied to the model.

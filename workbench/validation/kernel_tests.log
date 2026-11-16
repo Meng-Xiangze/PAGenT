@@ -1,0 +1,14 @@
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 6.327s
+
+OK
+PASS real chemical changes only, side-selection, no-op and unknown-event guards
+PASS same token vs same heavy/form vs same species; isotope and O2 term distinctions
+PASS acid/base union, explicit reagent fallback and spectator/counterion exclusions
+PASS salt fragments classified from their own tokens; occurrences are not multiplied
+PASS actual absorber, state conversion and triplet-to-O2 energy-transfer provenance
+PASS incorporated feed atoms attributed to the actual absorber and localized site
+PASS mapped explicit methoxide participation in a replayable real substitution
+Target ranking: atom permutations, OH count, charge and free-product attachment passed
+PASS kernel, conditions, queries and checkpoint checks

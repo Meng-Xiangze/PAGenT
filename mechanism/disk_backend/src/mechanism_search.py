@@ -17,6 +17,7 @@ from pathlib import Path
 import platform
 import re
 import time
+from search_observer import notify as _notify_observer
 
 from rdkit import Chem, rdBase
 
@@ -85,6 +86,9 @@ def _target_spec(spec):
 
 def normalize_job(job):
     result = deepcopy(job)
+    if result.get('custom_rules'):
+        from .user_rule_specs import validate_rule
+        for rule in result['custom_rules']:validate_rule(rule)
     result.setdefault('schema_version', 'mechanism-job-v1')
     if result['schema_version'] != 'mechanism-job-v1':
         raise ValueError('Unsupported mechanism job schema')
@@ -194,6 +198,7 @@ def _make_network(job):
     network = UnifiedReactionNetwork(limits['local'], limits['atom_limit'],
         policy=c['policy'], allow_thermal=c['allow_thermal'], enable_ionic=c['enable_ionic'],
         allow_atomic_radical_dissociation=c['allow_atomic_radical_dissociation'])
+    network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):
         from .context_event_bridge import ContextEventBridge
         return ContextEventBridge(network)
@@ -1441,6 +1446,9 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     if len(session['nodes']) == 1:
         _register_path(session, session['root_id'], selector, network)
     while True:
+        if _notify_observer(session):
+            session['stop_reason'] = 'user_stopped'
+            break
         if job['mode'] == 'paths' and _path_count(session, network) >= limits['stop_after_paths']:
             session['stop_reason'] = 'path_limit'
             break
@@ -1493,6 +1501,10 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         combinations = session['work']['combinations']
         start_index = session['work']['cursor']
         for combo_index in range(start_index, len(combinations)):
+            if _notify_observer(session):
+                session['stop_reason'] = 'user_stopped'
+                _write_checkpoint(session, network, checkpoint_path)
+                return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
             reactants = combinations[combo_index]
             with rdBase.BlockLogs():
                 edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
@@ -1505,6 +1517,10 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             if hasattr(session, 'disk_fault'):
                 session.disk_fault('after_descriptors')
             for edge in edges:
+                if _notify_observer(session):
+                    session['stop_reason'] = 'user_stopped'
+                    _write_checkpoint(session, network, checkpoint_path)
+                    return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
                 reached = job['mode'] == 'paths' and _path_count(session, network) >= limits['stop_after_paths']
                 expired = limits.get('time_budget_seconds') is not None and time.monotonic()-begun >= limits['time_budget_seconds']
                 if reached or expired:
@@ -1657,6 +1673,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         if session['expanded'] % limits['checkpoint_every'] == 0:
             _write_checkpoint(session, network, checkpoint_path)
     _write_checkpoint(session, network, checkpoint_path)
+    _notify_observer(session, force=True)
     return _export(session, network, include_checkpoint=include_checkpoint,
                    checkpoint_path=checkpoint_path)
 

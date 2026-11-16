@@ -1,0 +1,13 @@
+test_generation_tools_only (test_scope.Scope.test_generation_tools_only) ... ok
+test_question_blocks_side_effects (test_scope.Scope.test_question_blocks_side_effects) ... ok
+test_semantic_gate (test_scope.Scope.test_semantic_gate) ... ok
+test_count_mode_depth_optional (test_search_policy.SearchStopTests.test_count_mode_depth_optional) ... ok
+test_existing_timeout_default_preserved (test_search_policy.SearchStopTests.test_existing_timeout_default_preserved) ... ok
+test_fixed_depth_does_not_stop_at_requested_count (test_search_policy.SearchStopTests.test_fixed_depth_does_not_stop_at_requested_count) ... ok
+test_missing_required_limits (test_search_policy.SearchStopTests.test_missing_required_limits) ... ok
+test_timeout_disabled_is_none (test_search_policy.SearchStopTests.test_timeout_disabled_is_none) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK

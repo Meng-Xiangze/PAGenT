@@ -5,7 +5,12 @@ from pathlib import Path
 def digest(x):return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 def read(p):return json.loads(Path(p).read_text(encoding='utf-8-sig'))
 def write(p,x):
- p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix(p.suffix+'.tmp');tmp.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8');os.replace(tmp,p)
+ p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix(p.suffix+'.tmp');tmp.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
+ for attempt in range(30):
+  try:os.replace(tmp,p);break
+  except PermissionError:
+   if attempt==29:raise
+   time.sleep(.02)
 def record(root,kind,data):
  with (Path(root)/'decisions.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps({'time':time.time(),'kind':kind,**data},ensure_ascii=False,allow_nan=False)+'\n')
 @contextlib.contextmanager

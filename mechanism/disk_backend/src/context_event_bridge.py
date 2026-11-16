@@ -1251,6 +1251,9 @@ class ContextEventBridge:
         if self.network.allow_thermal and not oxygen:
             specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
                          if self.network.enable_ionic or not raw.get('charge_edits'))
+        if getattr(self.network,'custom_rules',None) and not oxygen and not any(t.startswith('E|') for t in reactants):
+            from .user_rule_specs import generate
+            specs.extend(generate(mols,self.network.custom_rules,allow_thermal=self.network.allow_thermal,enable_ionic=self.network.enable_ionic))
         return specs
 
     def _event_specs(self, reactants, mols, source):

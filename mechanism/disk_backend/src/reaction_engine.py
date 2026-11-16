@@ -500,6 +500,11 @@ class UnifiedReactionNetwork:
                     if event is not None:
                         out.append(event)
         valid = {}
+        if getattr(self,'custom_rules',None) and ordinary and not any(t.startswith(('E|','O|')) for t in reactants):
+            from .user_rule_specs import generate
+            for spec in generate([parse_molecule(g) for g in graphs],self.custom_rules,allow_thermal=self.allow_thermal,enable_ionic=self.enable_ionic):
+                event=self._local_chemical_event(reactants,spec)
+                if event is not None:out.append(event)
         for edge in out:
             dedicated_photo = (edge.get('documented_photo_atomic_channel', False) or
                 (edge['family'] == 'excited carbonyl alpha cleavage' and
