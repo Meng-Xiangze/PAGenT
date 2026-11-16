@@ -46,3 +46,7 @@ For scholarly use, cite this repository and the exact commit, and report the tas
 ## Historical material
 
 `mechanism/` is the current entrypoint. Older `outputs/`, `scripts/` and historical example records remain for provenance and are not pooled into the current result counts. The [previous repository README](docs/legacy_README.md) and [development notes](mechanism/CHANGELOG.md) are explicitly historical.
+
+## Planned quantum-chemical refinement
+
+The [PySCF refinement plan](mechanism/PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. This is an agreed plan, not implemented DFT capability or new validation results.

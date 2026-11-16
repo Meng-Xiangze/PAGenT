@@ -79,3 +79,7 @@ Average bond energies are estimates, not barriers or measured photon energies. U
 The current mainline is in-memory search. Existing disk, scheduling and legacy modules remain for compatibility/experiments; this review does not expand their commitments. Kinetics, properties, lifetime prediction, nonbonded solvation and metal coordination are outside this release.
 
 For scholarly use, cite the repository **and the exact commit**, and state the selected rules, inputs and budgets. No publication DOI or experimentally measured accuracy is claimed.
+
+## Planned quantum-chemical refinement
+
+The [PySCF refinement plan](PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. This is an agreed plan, not implemented DFT capability or new validation results.
