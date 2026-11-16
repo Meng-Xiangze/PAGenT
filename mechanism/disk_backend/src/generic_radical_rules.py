@@ -137,6 +137,13 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         result = rw.GetMol()
         try:
             Chem.SanitizeMol(result)
+            from .photochemical_event_rules import complete_ordinary_spec,apply_spec
+            completed=complete_ordinary_spec(source,{'physical_edits':physical,
+                'charge_edits':charge_edits,'radical_edits':[{'atom':i,'map':maps[i],
+                    'before':radicals[i],'after':radicals[i]+d} for i,d in radical_delta.items()],**stereo})
+            result=apply_spec(source,completed);Chem.SanitizeMol(result)
+            physical=completed['physical_edits'];charge_edits=completed['charge_edits']
+            stereo={k:completed.get(k,[]) for k in ('stereo_edits','stereo_bond_edits','stereo_direction_edits')}
             validate_molecule(result, policy=policy)
         except (ValueError, RuntimeError, ChemicalStateError):
             return
@@ -168,12 +175,13 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                             if radicals[i] != result.GetAtomWithIdx(i).GetNumRadicalElectrons()]
         events[key] = {
             'rule_id': 'radical.' + family.replace(' ', '_').replace('/', '_'),
-            'rule_version': 1, 'family': family, 'event_kind': 'chemical_reaction',
+            'rule_version': 2, 'family': family, 'event_kind': 'chemical_reaction',
             'reactants': tuple(reactants), 'products': products,
             'source_atom_maps': maps, 'physical_edits': physical, 'edits': physical,
             'charge_edits': charge_edits, 'radical_edits': changed_radicals,
+            'ordinary_pairing_adjustments':completed.get('ordinary_pairing_adjustments',[]),
             'co_representation_exception': bool(co_pair),
-            'stereo_edits': stereo_edits,
+            'stereo_edits': completed.get('stereo_edits',stereo_edits),
             'stereo_bond_edits': stereo['stereo_bond_edits'],
             'stereo_direction_edits': stereo['stereo_direction_edits'],
             'resonance_edits': [], 'electronic_representation_edits': [],

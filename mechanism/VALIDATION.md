@@ -1,4 +1,25 @@
-# Validation of the current review snapshot
+# Validation across frozen revisions
+
+The current kernel includes ordinary-state pairing and substitution-readiness corrections. Validation outcomes are version-specific:
+
+- **Latest revision:** PLA/PC/PU 3/3 accepted, 12 events replayed, 4 relevant software scripts passed. PLA now explicitly uses acid activation before alkyl-side substitution; proton/catalyst and O-atom maps are retained. [Results](reports/pla_sn2_readiness_fix/verification_and_comparison.json), [full PLA route](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md).
+- **Prior pairing revision:** 19/19 affected models and controls, 55 events and 153 actual path states checked, 9 software scripts passed. [Results](reports/state_pairing_fix/comparison_and_verification.json).
+- **Historical baseline:** the 24-model table below belongs to the earlier source version. It is not presented as a new full-suite test of the latest kernel.
+
+No search or DFT was rerun for this synchronization. Pending surfaces, steric barriers, acid activation/cleavage alternatives and Si/S/halogen elementary assignments remain pending; graph validity is not a measured mechanism accuracy.
+
+Current commands (from mechanism/):
+
+```bash
+python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
+python validation/run_review_checks.py
+```
+
+`python validation/run_readiness_review.py` explicitly repeats the three latest frozen jobs when desired. The current four-script driver does not silently replay old nine-script fixtures as if their event metadata came from this source.
+
+---
+
+# Historical 24-model academic baseline
 
 ## Frozen experiment and result
 
@@ -70,6 +91,8 @@ python validation/run_frozen_current_sweep.py
 python validation/export_review_results.py
 python validation/run_review_checks.py
 ```
+
+These historical commands describe the baseline workflow; use its matching source commit for the original counts.
 
 - [Frozen inputs](examples/current_typical_sweep/) and [source/job/evaluator hashes](reports/academic_review/frozen_run_manifest.json).
 - [Current coverage](reports/academic_review/coverage.json), [stepwise structures/energies/photons](reports/academic_review/典型路径与能量.md) and [evidence index](reports/academic_review/rule_evidence.json).

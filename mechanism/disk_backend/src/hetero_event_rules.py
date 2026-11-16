@@ -256,7 +256,7 @@ def _sulfur_resonance_variants(mol, *, typed_context=False):
             Chem.SanitizeMol(variant)
             if not typed_context:
                 from .chemical_state import validate_molecule
-                validate_molecule(variant, policy='restricted_ions')
+                validate_molecule(variant, policy='restricted_ions', state_scope='representation')
         except (ValueError, RuntimeError):
             continue
         yield idx, variant, edits, charge_edits

@@ -7,7 +7,8 @@ from disk_backend.src import ionic_event_rules as rules
 def events(smiles):
  m=Chem.AddHs(Chem.MolFromSmiles(smiles))
  for i,a in enumerate(m.GetAtoms(),1):a.SetAtomMapNum(i)
- return rules.generate([Chem.MolToSmiles(p) for p in Chem.GetMolFrags(m,asMols=True)])
+ try:return rules.generate([Chem.MolToSmiles(p) for p in Chem.GetMolFrags(m,asMols=True)])
+ except ValueError:return []  # Unsupported ordinary source, including a forbidden zwitterion.
 def cuts_alkoxy(e):
  # Inspect source edits, not the family label or a sulfur/oxygen product motif.
  m=Chem.MolFromSmiles('.'.join(e['reactants']))
@@ -26,7 +27,7 @@ for smi in ('COC([O-])(O)NC','COC(O)(O)[OH+]C','COC([O-])(O)C'):
  es=events(smi)
  assert any(e['family']=='tetrahedral carbonyl elimination' and cuts_alkoxy(e) for e in es),smi
 # A locally conjugated phenoxy leaving group is not treated as plain alkoxy.
-assert any(e['family']=='tetrahedral carbonyl elimination' for e in events('c1ccccc1OC([O-])([OH2+])C'))
+assert any(e['family']=='tetrahedral carbonyl elimination' for e in events('c1ccccc1OC([O-])(O)C'))
 print('PASS generic acyl leaving-group regressions: oxonium/poor group, base collapse, activated alcohol and aryl exception')
 
 from disk_backend.src.mechanism_search import _target_distance

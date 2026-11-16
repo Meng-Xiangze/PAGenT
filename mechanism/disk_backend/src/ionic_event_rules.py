@@ -19,7 +19,7 @@ from .acid_base_reference import proton_transfer_reference
 from .stereo_policy import apply_bond_stereo_edits, stereo_edits_for
 
 
-RULE_VERSION = 'ionic_local_events_v5'
+RULE_VERSION = 'ionic_local_events_v7'
 HETERO = {'N', 'O', 'S'}
 HALOGEN = {'F', 'Cl', 'Br'}
 BASE_ATOMS = HETERO | HALOGEN
@@ -181,7 +181,7 @@ def _inventory(mol):
 
 
 def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
-           center, note, policy, stereo_centers=(), proton_transfer_assessment=None):
+           center, note, policy, stereo_centers=(), proton_transfer_assessment=None, substitution_readiness=None):
     """Apply a local edit, reject invalid valence, and build a replayable edge."""
     rw = Chem.RWMol(source)
     maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
@@ -236,6 +236,13 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
         for component in Chem.GetMolFrags(mol, asMols=False):
             if sum(mol.GetAtomWithIdx(i).GetNumRadicalElectrons() for i in component) > 2:
                 return None
+        from .photochemical_event_rules import complete_ordinary_spec, apply_spec
+        completed=complete_ordinary_spec(source,{'physical_edits':physical,
+            'charge_edits':charge_edits,'radical_edits':[],**stereo})
+        mol=apply_spec(source,completed);Chem.SanitizeMol(mol)
+        physical=completed['physical_edits'];charge_edits=completed['charge_edits']
+        for edit in physical:edit['atom_maps']=[maps[i] for i in edit['atoms']]
+        stereo={k:completed.get(k,[]) for k in ('stereo_edits','stereo_bond_edits','stereo_direction_edits')}
         # The shared validator enforces the declared element/ionic policy;
         # rejected states are rule inapplicability, not a new species.
         from .chemical_state import validate_molecule, ChemicalStateError
@@ -253,11 +260,13 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
     return {'rule_id': rule_id, 'rule_version': RULE_VERSION, 'family': family,
             'event_kind': 'chemical_reaction', 'physical_event': True,
             'proton_transfer_assessment': proton_transfer_assessment,
+            'substitution_readiness':substitution_readiness,
             'reactants': tuple(reactants), 'products': products,
             'source_atom_maps': maps,
             'source_atom_isotopes': [a.GetIsotope() for a in source.GetAtoms()],
             'physical_edits': physical, 'edits': physical,
-            'charge_edits': charge_edits, 'radical_edits': [],
+            'charge_edits': charge_edits, 'radical_edits': completed['radical_edits'],
+            'ordinary_pairing_adjustments':completed.get('ordinary_pairing_adjustments',[]),
             'electron_edits': [{'kind': 'formal_charge', **entry} for entry in charge_edits],
             'electronic_representation_edits': [], 'resonance_edits': [],
             **stereo, 'event_center_atom_indices': sorted(set(center)),
@@ -409,6 +418,34 @@ def _saturated_carbon(atom):
             _sum_bonds(atom) == 4 and all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds()))
 
 
+def _sn2_readiness(nucleophile, leaving, center):
+    """Local donor/leaving-group compatibility, not a barrier prediction.
+
+    A permitted ion pair is not sufficient reaction evidence. Neutral donors
+    do not generically eject carboxylate from an unactivated ester. Anionic
+    donors, explicit local acid activation, and the existing halide/sulfonate
+    families retain their channels. No polymer identity or target is inspected.
+    """
+    if nucleophile.GetFormalCharge()<0:
+        return {'basis':'anionic_nucleophile','activation':'supplied_or_explicitly_generated_ion'}
+    if leaving.GetFormalCharge()>0:
+        return {'basis':'activated_leaving_site','activation':'explicit_positive_leaving_atom'}
+    if leaving.GetSymbol() in HALOGEN:
+        return {'basis':'halide_leaving_group','activation':'existing_halide_template; substrate barrier pending'}
+    # Protonation at an adjacent acyl oxo also activates the departing group;
+    # the existing acid Lewis service can close its product without moving H.
+    for neighbour in leaving.GetNeighbors():
+        if neighbour.GetIdx()==center.GetIdx():continue
+        oxo=[bond.GetOtherAtom(neighbour) for bond in neighbour.GetBonds()
+             if bond.GetBondTypeAsDouble()==2 and bond.GetOtherAtom(neighbour).GetSymbol()=='O']
+        if neighbour.GetSymbol()=='C' and any(o.GetFormalCharge()>0 and
+                any(h.GetSymbol()=='H' for h in o.GetNeighbors()) for o in oxo):
+            return {'basis':'activated_leaving_group','activation':'explicit_protonated_acyl_oxo'}
+        if neighbour.GetSymbol()=='S' and len(oxo)>=2:
+            return {'basis':'sulfonate_leaving_group','activation':'local_sulfonyl_stabilization; substrate barrier pending'}
+    return None
+
+
 def _substitutions(mol, oxygen):
     nucleophiles = [a for a in mol.GetAtoms() if _base_site(a, oxygen)]
     for center in mol.GetAtoms():
@@ -429,6 +466,8 @@ def _substitutions(mol, oxygen):
                 n = nuc.GetIdx()
                 if n in (c, x) or mol.GetBondBetweenAtoms(c, n):
                     continue
+                readiness=_sn2_readiness(nuc,leave,center)
+                if readiness is None:continue
                 if leave.GetFormalCharge() == 0 and leave.GetSymbol() not in HALOGEN and nuc.GetFormalCharge() == 0:
                     if nuc.GetSymbol() == 'O' and not any(a.GetSymbol() == 'H' for a in nuc.GetNeighbors()):
                         continue
@@ -438,6 +477,7 @@ def _substitutions(mol, oxygen):
                         continue
                 yield {'rule_id': 'sp3_nucleophilic_substitution',
                        'family': 'nucleophilic substitution',
+                       'substitution_readiness':readiness,
                        'bond_changes': [(c, x, 0), (c, n, 1)],
                        'charge_changes': [(x, leave.GetFormalCharge() - 1),
                                           (n, nuc.GetFormalCharge() + 1)],

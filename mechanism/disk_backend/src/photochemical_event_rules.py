@@ -8,7 +8,7 @@ polymer-context ``*`` stubs without ever using them as reactive centers.
 import json
 
 from rdkit import Chem
-from .chemical_state import canonical_key, parse_molecule, validate_molecule
+from .chemical_state import canonical_key, parse_molecule, validate_molecule, normalize_ordinary_pairs
 from .generic_radical_rules import generate_context_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
@@ -415,7 +415,7 @@ def apply_spec(mol, spec):
             if atom.GetNumRadicalElectrons() != edit['before']:
                 raise ValueError('Radical precondition mismatch')
             atom.SetNumRadicalElectrons(edit['after'])
-    for field in ('resonance_edits', 'electronic_representation_edits', 'physical_edits'):
+    for field in ('initial_representation_edits', 'resonance_edits', 'electronic_representation_edits', 'physical_edits'):
         edits = spec.get(field, [])
         if field == 'resonance_edits' and any(e['before'] == 1.5 for e in edits):
             for atom in rw.GetAtoms():
@@ -446,10 +446,43 @@ def apply_spec(mol, spec):
     return rw.GetMol()
 
 
+def complete_ordinary_spec(source, spec):
+    """Close allowed adjacent electron pairs inside this event, never as a step.
+
+    The raw proposed drawing and each pairing adjustment stay in metadata;
+    existing net edit fields replay the actual ordinary product exactly.
+    """
+    raw=apply_spec(source,spec)
+    paired=normalize_ordinary_pairs(raw)
+    if not paired['adjustments']:return spec
+    final=paired['mol']
+    notation={k:spec.get(k,[]) for k in ('initial_representation_edits','resonance_edits',
+        'resonance_charge_edits','resonance_radical_edits','electronic_representation_edits')}
+    baseline=apply_spec(source,notation)
+    physical=[]
+    edges={tuple(sorted((b.GetBeginAtomIdx(),b.GetEndAtomIdx()))) for m in (baseline,final) for b in m.GetBonds()}
+    for a,b in sorted(edges):
+        old=baseline.GetBondBetweenAtoms(a,b);new=final.GetBondBetweenAtoms(a,b)
+        before=old.GetBondTypeAsDouble() if old else 0;after=new.GetBondTypeAsDouble() if new else 0
+        if before!=after:physical.append({'atoms':[a,b],'before':before,'after':after})
+    result={**spec,'physical_edits':physical,'ordinary_pairing_adjustments':paired['adjustments'],
+        'ordinary_state_policy':paired['policy']}
+    for field,method in [('charge_edits','GetFormalCharge'),('radical_edits','GetNumRadicalElectrons')]:
+        result[field]=[{'atom':i,'map':a.GetAtomMapNum(),'before':getattr(a,method)(),
+            'after':getattr(final.GetAtomWithIdx(i),method)()} for i,a in enumerate(baseline.GetAtoms())
+            if getattr(a,method)()!=getattr(final.GetAtomWithIdx(i),method)()]
+    if not (result['physical_edits'] or result['charge_edits'] or result['radical_edits']):
+        from .chemical_state import ChemicalStateError
+        raise ChemicalStateError('Ordinary electronic pairing cancels the proposed chemical event')
+    result.update(stereo_edits_for(source,notation['initial_representation_edits']+
+        notation['resonance_edits']+notation['electronic_representation_edits']+physical))
+    return result
+
+
 def photo_state(graph, *, kind, site_maps, parent=None, spin='singlet',
                 manifold='Sn_unresolved', origin=None):
     """Build a serialized coarse state from an already validated full graph."""
-    validate_molecule(graph)
+    validate_molecule(graph, state_scope='excited')
     identity = canonical_key(graph)
     key = json.dumps(['local-photo-v1', kind, spin, graph, manifold, list(site_maps)],
                      separators=(',', ':'), ensure_ascii=True)

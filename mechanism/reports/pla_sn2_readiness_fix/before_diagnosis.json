@@ -1,0 +1,100 @@
+{
+  "models": [
+    {
+      "id": "methyl_ester_water",
+      "reactants": [
+        "CC(=O)OC",
+        "O"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "ethyl_ester_water",
+      "reactants": [
+        "CC(=O)OCC",
+        "O"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "secondary_ester_water",
+      "reactants": [
+        "CC(=O)OC(C)C",
+        "O"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "carbonate_water",
+      "reactants": [
+        "COC(=O)OCC",
+        "O"
+      ],
+      "SN2_events": 2
+    },
+    {
+      "id": "ethyl_ester_hydroxide",
+      "reactants": [
+        "CC(=O)OCC",
+        "[OH-]"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "carbonyl_protonated_ester_water",
+      "reactants": [
+        "CC(=[OH+])OCC",
+        "O"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "alkoxy_protonated_ester_water",
+      "reactants": [
+        "CC(=O)[OH+]CC",
+        "O"
+      ],
+      "SN2_events": 1
+    },
+    {
+      "id": "amine_methyl_bromide",
+      "reactants": [
+        "CBr",
+        "N"
+      ],
+      "SN2_events": 1
+    }
+  ],
+  "initial_PLA_SN2_candidates": 1,
+  "candidate_rule_ids": [
+    "sp3_nucleophilic_substitution"
+  ],
+  "no_target_parameter_in_enumerator": true,
+  "old_path_nodes": [
+    {
+      "depth": 0,
+      "target_distance": 1.0,
+      "last_family": "start",
+      "charge_separation": null
+    },
+    {
+      "depth": 1,
+      "target_distance": 1.0,
+      "last_family": "nucleophilic substitution",
+      "charge_separation": 2
+    },
+    {
+      "depth": 2,
+      "target_distance": 0.0,
+      "last_family": "proton transfer",
+      "charge_separation": 0
+    },
+    {
+      "depth": 3,
+      "target_distance": 0.0,
+      "last_family": "proton transfer",
+      "charge_separation": 0
+    }
+  ],
+  "unchanged_search_sha256": "738932a92c46fc340c9414036f47f1005adcd5b67b9f83991216a421963eb7f4"
+}

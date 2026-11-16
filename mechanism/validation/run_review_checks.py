@@ -2,10 +2,8 @@
 import json,os,subprocess,sys,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'reports/academic_review/software_checks';OUT.mkdir(parents=True,exist_ok=True)
-CHECKS=['check_kernel.py','check_acid_base_reference.py','check_acid_base_endpoint_policy.py',
- 'check_net_hydrolysis_acceptance.py','check_local_rule_revision.py','check_acyl_departure_fix.py',
- 'check_radical_photo_scission_fix.py','check_alpha_direct_products.py']
+OUT=ROOT/'reports/pla_sn2_readiness_fix/tests';OUT.mkdir(parents=True,exist_ok=True)
+CHECKS=['check_kernel.py','check_substitution_readiness.py','check_ordinary_state_pairing.py','check_acid_base_endpoint_policy.py']
 rows=[]
 for name in CHECKS:
  start=time.monotonic()

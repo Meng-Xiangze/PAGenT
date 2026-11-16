@@ -17,12 +17,12 @@ from rdkit import Chem, rdBase
 
 from .chemical_state import (atom_inventory, canonical_key, context_atom_inventory,
     context_charge_inventory, context_electron_inventory, parse_molecule,
-    validate_context_molecule, _component_invariants)
+    validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError)
 from .generic_radical_rules import generate_context_specs
 from .event_policy import atomic_radical_policy_context
 from .ionic_event_rules import (_proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
-from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec
+from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import singlet_oxygen_specs
 from .hetero_event_rules import generate_context_specs as hetero_context_specs
 from .concerted_event_rules import generate_context_specs as concerted_context_specs
@@ -245,10 +245,20 @@ def _continuation_groups(ctx):
     return result
 
 
-def _validate_continuation_radical_limit(ctx):
+def _validate_continuation_radical_limit(ctx, *, ordinary=False):
     """Count radicals across segments known to reconnect beyond the window."""
     for atoms, status in _continuation_groups(ctx):
         radicals = sum(int(ctx.graph.nodes[m].get('radical_electrons', 0)) for m in atoms)
+        charges=[int(ctx.graph.nodes[m].get('formal_charge',0)) for m in atoms]
+        if any(q>0 for q in charges) and any(q<0 for q in charges):
+            elements={ctx.graph.nodes[m].get('element'):m for m in atoms}
+            co=(len(atoms)==2 and set(elements)=={'C','O'} and
+                ctx.graph.has_edge(elements['C'],elements['O']) and
+                ctx.graph[elements['C']][elements['O']].get('order')==3 and
+                ctx.graph.nodes[elements['C']].get('formal_charge')==-1 and
+                ctx.graph.nodes[elements['O']].get('formal_charge')==1 and
+                not radicals and not any(p['anchor_map'] in atoms for p in ctx.open_ports.values()))
+            if not co:raise PolymerContextError('One real connected polymer species contains opposite formal charges')
         if radicals > 2:
             if status == 'external_connectivity_unresolved':
                 raise WindowInsufficient('External connectivity is unresolved for the two-radical limit')
@@ -342,7 +352,7 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
     """
     if isinstance(max_forms, bool) or not isinstance(max_forms, int) or max_forms < 1:
         raise ValueError('max_forms must be a positive integer')
-    validate_context_molecule(mol, ports, policy=policy)
+    validate_context_molecule(mol, ports, policy=policy, state_scope='representation')
     original = Chem.Mol(mol)
     invariants = _component_invariants(original)
     max_map = max((a.GetAtomMapNum() for a in original.GetAtoms()), default=0)
@@ -364,7 +374,7 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
         try:
             with rdBase.BlockLogs():
                 Chem.SanitizeMol(candidate)
-            validate_context_molecule(candidate, ports, policy=policy)
+            validate_context_molecule(candidate, ports, policy=policy, state_scope='representation')
             return _component_invariants(candidate) == invariants
         except (ValueError, RuntimeError):
             return False
@@ -672,8 +682,24 @@ class ContextEventBridge:
         try:
             self._register_context(value)
             mol = graph_to_mol(value, include_boundary_stubs=True)
-            validate_context_molecule(mol, list(value.open_ports.values()), policy=self.policy)
-            _validate_continuation_radical_limit(value)
+            ordinary=not electronic or electronic.get('kind')=='ordinary_polymer'
+            paired=normalize_ordinary_pairs(mol,pair_radicals=ordinary)
+            if paired['adjustments']:
+                mol=paired['mol']
+                for atom in mol.GetAtoms():
+                    m=atom.GetAtomMapNum()
+                    if atom.GetAtomicNum():
+                        value.graph.nodes[m]['formal_charge']=atom.GetFormalCharge()
+                        value.graph.nodes[m]['radical_electrons']=atom.GetNumRadicalElectrons()
+                        value.graph.nodes[m]['chirality']=str(atom.GetChiralTag())
+                for bond in mol.GetBonds():
+                    a,b=bond.GetBeginAtom(),bond.GetEndAtom()
+                    if a.GetAtomicNum() and b.GetAtomicNum():
+                        value.graph[a.GetAtomMapNum()][b.GetAtomMapNum()]['order']=bond.GetBondTypeAsDouble()
+                value.metadata.setdefault('initial_pairing_normalizations',[]).extend(paired['adjustments'])
+            validate_context_molecule(mol, list(value.open_ports.values()), policy=self.policy,
+                state_scope='ordinary' if ordinary else 'excited')
+            _validate_continuation_radical_limit(value, ordinary=ordinary)
             provider = serialize_provider(value.provider)
             if provider is not None and provider['sha256'] != value.provider_sha256:
                 raise PolymerContextError('Context and external provider content differ')
@@ -751,6 +777,7 @@ class ContextEventBridge:
         nodes = snap.pop('nodes')
         bonds = snap.pop('bonds')
         snap.pop('expansion_ledger', None)
+        snap.get('metadata',{}).pop('initial_pairing_normalizations',None)
         # Physical graph valence/charge drawings are represented by the
         # resonance-normalized key; keep origin and pending-stereo metadata.
         ignored = {'element', 'atom_map', 'isotope', 'formal_charge', 'charge',
@@ -841,6 +868,7 @@ class ContextEventBridge:
             commit_allocator()
             expanded._map_allocator = None
             product = self.initial(expanded, electronic=self.descriptor(token)['electronic'])
+            expanded = self.context(product)
         except Exception:
             self.restore_runtime_state(original_registry)
             raise
@@ -903,7 +931,7 @@ class ContextEventBridge:
                 contexts.append((len(mols), token, ctx))
                 mol = self.graph(token)
                 current_ports = list(ctx.open_ports.values())
-                validate_context_molecule(mol, current_ports, policy=self.policy)
+                validate_context_molecule(mol, current_ports, policy=self.policy, state_scope='representation')
             else:
                 mol = parse_molecule(self.network.graph(token))
                 for atom in mol.GetAtoms():
@@ -932,7 +960,7 @@ class ContextEventBridge:
         maps = [a.GetAtomMapNum() for a in source.GetAtoms() if a.GetAtomicNum()]
         if not all(maps) or len(set(maps)) != len(maps):
             raise ValueError('Reactants require globally unique positive real atom maps')
-        validate_context_molecule(source, ports, policy=self.policy)
+        validate_context_molecule(source, ports, policy=self.policy, state_scope='representation')
         return mols, source, ports
 
     def _ionic_specs(self, source, mols, reactants):
@@ -960,9 +988,10 @@ class ContextEventBridge:
                 charges = [{'atom': i, 'map': maps[i],
                             'before': source.GetAtomWithIdx(i).GetFormalCharge(), 'after': after}
                            for i, after in raw['charge_changes']]
-                yield {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v5',
+                yield {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v7',
                     'family': raw['family'], 'event_kind': 'chemical_reaction',
                     'proton_transfer_assessment': raw.get('proton_transfer_assessment'),
+                    'substitution_readiness':raw.get('substitution_readiness'),
                     'physical_event': True, 'source_atom_maps': maps,
                     'event_center_atom_indices': sorted(set(raw['center'])),
                     'stereo_center_indices': list(raw.get('stereo_centers', ())),
@@ -1092,7 +1121,8 @@ class ContextEventBridge:
         before_inv, before_q, before_e = _inventory(source), _charge(source), _electrons(source)
         product = apply_spec(source, spec)
         try:
-            validate_context_molecule(product, ports, policy=self.policy)
+            ordinary_product=not spec.get('photons') and (not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved')
+            validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
             with rdBase.BlockLogs():
                 Chem.SanitizeMol(product)
         except (ValueError, RuntimeError):
@@ -1112,7 +1142,7 @@ class ContextEventBridge:
                        else self.context(token))
         after = self._result_context(token, source, product, reactants)
         try:
-            _validate_continuation_radical_limit(after)
+            _validate_continuation_radical_limit(after, ordinary=ordinary_product)
         except WindowInsufficient as exc:
             self.deferred.append({'status': 'external_connectivity_unresolved',
                                   'reason': str(exc), 'family': spec['family']})
@@ -1210,7 +1240,7 @@ class ContextEventBridge:
         elif self.network.allow_thermal:
             for raw in generate_context_specs(mols, oxygen_terms=terms):
                 specs.append({**raw, 'rule_id': 'radical.' + raw['family'].replace(' ', '_'),
-                    'rule_version': 1, 'event_kind': 'chemical_reaction', 'photons': 0,
+                    'rule_version': 2, 'event_kind': 'chemical_reaction', 'photons': 0,
                     'physical_event': True,
                     'elementary_status': 'Local radical topology; substrate surface and barrier pending.',
                     'evidence': {'grade': 'structural_template',
@@ -1224,8 +1254,15 @@ class ContextEventBridge:
         return specs
 
     def _event_specs(self, reactants, mols, source):
-        return [_with_stereo_records(source, spec)
-                for spec in self._event_specs_raw(reactants, mols, source)]
+        result=[];rejected=Counter()
+        for spec in self._event_specs_raw(reactants,mols,source):
+            try:
+                if not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved':
+                    spec=complete_ordinary_spec(source,spec)
+                result.append(_with_stereo_records(source,spec))
+            except (ValueError,RuntimeError) as exc:rejected[str(exc)]+=1
+        if rejected:self.deferred.append({'status':'ordinary_state_policy_rejected','reactants':reactants,'counts':dict(rejected)})
+        return result
 
     def candidates(self, reactants):
         reactants = tuple(sorted(reactants))
@@ -1716,7 +1753,7 @@ class ContextEventBridge:
                 'resonance_radical_edits': edge.get('resonance_radical_edits', [])})
         else:
             replayed = apply_spec(source, edge)
-        validate_context_molecule(replayed, source_ports, policy=self.policy)
+        validate_context_molecule(replayed, source_ports, policy=self.policy, state_scope='representation')
         with rdBase.BlockLogs():
             Chem.SanitizeMol(replayed)
         if (_inventory(source) != _inventory(replayed) or _charge(source) != _charge(replayed)
@@ -1729,7 +1766,7 @@ class ContextEventBridge:
                 raise ValueError('A polymer product snapshot has no source context')
             expected = PolymerContext.from_snapshot(after_snapshot, provider=source_context.provider)
             expected_mol = graph_to_mol(expected, include_boundary_stubs=True)
-            validate_context_molecule(expected_mol, list(expected.open_ports.values()), policy=self.policy)
+            validate_context_molecule(expected_mol, list(expected.open_ports.values()), policy=self.policy, state_scope='representation')
             if sorted(_logical_port_aliases(source_context).values()) != sorted(_logical_port_aliases(expected).values()):
                 raise ValueError('Chemical event changed a polymer continuation identity')
             expected_maps = _real_maps(expected_mol)

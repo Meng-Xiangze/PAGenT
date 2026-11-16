@@ -195,7 +195,8 @@ class ContextEventBridgeChecks(unittest.TestCase):
         b = bridge()
         source = b.initial(context_from_repeat_smiles('[*:1]O[C+]([O-])CC[*:2]', minimum_repeats=3,
                                                        atom_budget=180))
-        absorption = next(e for e in b.excitation(source) if e.get('resonance_charge_edits'))
+        self.assertTrue(b.context(source).metadata.get('initial_pairing_normalizations'))
+        absorption = next(e for e in b.excitation(source) if e.get('photons'))
         self.assertEqual(absorption['photons'], 1)
         self.assertIsNone(absorption['energy']['dH_state_aware_kJ_mol'])
         self.assertTrue(b.validate_event(json.loads(json.dumps(absorption)))['valid'])
@@ -203,7 +204,7 @@ class ContextEventBridgeChecks(unittest.TestCase):
         self.assertEqual(b.excitation(excited), [])
         channels = b.state_channels((excited,))
         deactivation = next(e for e in channels if e['family'] == 'conditional electronic deactivation')
-        self.assertTrue(deactivation['resonance_charge_edits'])
+        self.assertFalse(deactivation.get('resonance_charge_edits'))
         self.assertTrue(b.validate_event(json.loads(json.dumps(deactivation)))['valid'])
         self.assertEqual(b.fingerprint(source), b.fingerprint(deactivation['product_tokens'][0]))
         alpha = next(e for e in b.candidates((excited,)) if e['family'] == 'excited carbonyl alpha cleavage')

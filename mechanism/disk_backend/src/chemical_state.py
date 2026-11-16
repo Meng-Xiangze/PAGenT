@@ -95,6 +95,8 @@ def _connected_metadata(mol, *, omit_stubs=False):
                            'atom_maps': [a.GetAtomMapNum() for a in atoms],
                            'net_charge': charge,
                            'has_formal_charges': formal_charge,
+                           'has_positive_charge': any(a.GetFormalCharge()>0 for a in atoms),
+                           'has_negative_charge': any(a.GetFormalCharge()<0 for a in atoms),
                            'classification': category,
                            'formal_unpaired_electrons': sum(a.GetNumRadicalElectrons() for a in atoms),
                            'isolated_CO_encoding': _co_encoding(mol, indices),
@@ -137,22 +139,97 @@ def _check_atomic_electrons(mol, *, omit_stubs=False):
                                      (atom.GetIdx(), element))
 
 
-def _check_component_policy(components, policy):
+def _check_component_policy(components, policy, *, state_scope='ordinary'):
+    if state_scope not in ('ordinary', 'excited', 'representation'):
+        raise ChemicalStateError('Unknown electronic-state validation scope')
     if policy not in POLICIES:
         raise ChemicalStateError('Unknown state policy: ' + str(policy))
     for item in components:
         if item['formal_unpaired_electrons'] > MAX_UNPAIRED_PER_COMPONENT:
             raise ChemicalStateError('More than two formal unpaired electrons in one connected component')
+        if (state_scope != 'representation' and item['has_positive_charge'] and
+                item['has_negative_charge'] and not item['isolated_CO_encoding']):
+            raise ChemicalStateError('Single-component charge separation is outside the state policy')
         if policy == 'neutral_only' and item['has_formal_charges'] and not item['isolated_CO_encoding']:
             raise ChemicalStateError('Formal charges are outside the legacy neutral-only policy')
 
 
-def validate_molecule(value, *, policy='restricted_ions'):
+def normalize_ordinary_pairs(value, *, check_remaining=True, pair_radicals=True):
+    """Pair only already-bonded neighbours; never join separate ion/radical species.
+
+    This is the declared ordinary-state model, not a computed spin minimum.
+    Explicit excitations must bypass it. CO and neutral isolated O2 keep their
+    dedicated Lewis/term services. Every change keeps maps, H and sigma edges.
+    """
+    mol = Chem.Mol(value) if isinstance(value, Chem.Mol) else parse_molecule(value)
+    exceptions = set()
+    for part in Chem.GetMolFrags(mol, asMols=False):
+        if _co_encoding(mol, part):
+            exceptions.update(part)
+        if (len(part)==2 and all(mol.GetAtomWithIdx(i).GetSymbol()=='O' for i in part)
+                and not any(mol.GetAtomWithIdx(i).GetFormalCharge() for i in part)):
+            exceptions.update(part)
+    # Reuse the existing acid Lewis identity service before forbidding a
+    # charge-separated *state*. No proton is moved by this redraw.
+    redrawn=normalize_acid_resonance(mol)
+    acid_bonds=[];acid_atoms=[]
+    for bond in mol.GetBonds():
+        a,b=bond.GetBeginAtomIdx(),bond.GetEndAtomIdx()
+        after=redrawn.GetBondBetweenAtoms(a,b).GetBondTypeAsDouble()
+        if bond.GetBondTypeAsDouble()!=after:acid_bonds.append({'atoms':[a,b],'before':bond.GetBondTypeAsDouble(),'after':after})
+    for i,a in enumerate(mol.GetAtoms()):
+        after=redrawn.GetAtomWithIdx(i).GetFormalCharge()
+        if a.GetFormalCharge()!=after:acid_atoms.append({'atom':i,'map':a.GetAtomMapNum(),'before':a.GetFormalCharge(),'after':after})
+    changes=([{'kind':'carboxylic_Lewis_normalization','bond_edits':acid_bonds,'atomic_edits':acid_atoms}] if acid_bonds else [])
+    mol=redrawn
+    while True:
+        changed=False
+        bonds=sorted(mol.GetBonds(),key=lambda b:tuple(sorted((b.GetBeginAtom().GetAtomMapNum() or b.GetBeginAtomIdx()+1,b.GetEndAtom().GetAtomMapNum() or b.GetEndAtomIdx()+1))))
+        for bond in bonds:
+            a,b=bond.GetBeginAtomIdx(),bond.GetEndAtomIdx()
+            x,y=mol.GetAtomWithIdx(a),mol.GetAtomWithIdx(b)
+            order=bond.GetBondTypeAsDouble()
+            if a in exceptions or b in exceptions or not x.GetAtomicNum() or not y.GetAtomicNum() or order not in (1,2):
+                continue
+            radical=pair_radicals and x.GetNumRadicalElectrons()>0 and y.GetNumRadicalElectrons()>0
+            ionic=x.GetFormalCharge()*y.GetFormalCharge()<0 and not x.GetNumRadicalElectrons() and not y.GetNumRadicalElectrons()
+            if not (radical or ionic):continue
+            rw=Chem.RWMol(mol);rw.GetBondBetweenAtoms(a,b).SetBondType({1:Chem.BondType.DOUBLE,2:Chem.BondType.TRIPLE}[order])
+            atomic=[]
+            for i in (a,b):
+                old=mol.GetAtomWithIdx(i);atom=rw.GetAtomWithIdx(i)
+                before=old.GetNumRadicalElectrons() if radical else old.GetFormalCharge()
+                after=before-1 if radical or before>0 else before+1
+                if radical:atom.SetNumRadicalElectrons(after)
+                else:atom.SetFormalCharge(after)
+                atom.SetNoImplicit(True);atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+                atomic.append({'atom':i,'map':old.GetAtomMapNum(),'before':before,'after':after})
+            rw.GetBondBetweenAtoms(a,b).SetStereo(Chem.BondStereo.STEREONONE)
+            rw.GetBondBetweenAtoms(a,b).SetBondDir(Chem.BondDir.NONE)
+            candidate=rw.GetMol()
+            intended=[(a.GetFormalCharge(),a.GetNumRadicalElectrons()) for a in candidate.GetAtoms()]
+            try:
+                with rdBase.BlockLogs():Chem.SanitizeMol(candidate)
+                _check_atomic_electrons(candidate,omit_stubs=True)
+                if intended!=[(a.GetFormalCharge(),a.GetNumRadicalElectrons()) for a in candidate.GetAtoms()]:continue
+                if any((candidate.GetAtomWithIdx(i).GetNumRadicalElectrons() if radical else candidate.GetAtomWithIdx(i).GetFormalCharge())!=entry['after'] for i,entry in zip((a,b),atomic)):
+                    continue
+            except (ValueError,RuntimeError):continue
+            changes.append({'kind':'adjacent_radical_pairing' if radical else 'adjacent_opposite_charge_pairing',
+                'bond':{'atoms':[a,b],'atom_maps':[x.GetAtomMapNum(),y.GetAtomMapNum()],'before':order,'after':order+1},'atomic_edits':atomic})
+            mol=candidate;changed=True;break
+        if not changed:break
+    if check_remaining:
+        _check_component_policy(_connected_metadata(mol,omit_stubs=True),'restricted_ions')
+    return {'mol':mol,'adjustments':changes,'policy':'ordinary_adjacent_pairing_no_intramolecular_charge_separation_v1'}
+
+
+def validate_molecule(value, *, policy='restricted_ions', state_scope='ordinary'):
     """Validate supported atoms, valence/electron bookkeeping and components.
 
     ``neutral_only`` preserves the legacy no-formal-charge rule, with the
     isolated CO Lewis encoding exception. ``restricted_ions`` permits valid
-    supplied ionic and neutral charged-Lewis graphs. It does not restrict the
+    supplied ions with no intramolecular charge separation (isolated CO excepted). It does not restrict the
     *total* charge of the mixture; individual elementary steps must conserve
     the initial total charge and electron inventory.
 
@@ -166,8 +243,12 @@ def validate_molecule(value, *, policy='restricted_ions'):
         raise ChemicalStateError('Duplicate atom map within supplied graph')
     _check_atomic_electrons(mol)
     components = _connected_metadata(mol)
-    _check_component_policy(components, policy)
-    return {'policy': policy, 'atom_count': mol.GetNumAtoms(),
+    _check_component_policy(components, policy, state_scope=state_scope)
+    if state_scope == 'ordinary':
+        paired = normalize_ordinary_pairs(mol, check_remaining=False)
+        if paired['adjustments']:
+            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
+    return {'policy': policy, 'state_scope':state_scope, 'atom_count': mol.GetNumAtoms(),
             'net_charge': sum(x['net_charge'] for x in components),
             'formal_unpaired_electrons': sum(x['formal_unpaired_electrons'] for x in components),
             'components': components,
@@ -175,7 +256,7 @@ def validate_molecule(value, *, policy='restricted_ions'):
             'spin': 'not_inferred_from_graph'}
 
 
-def validate_context_molecule(value, ports, *, policy='restricted_ions'):
+def validate_context_molecule(value, ports, *, policy='restricted_ions', state_scope='ordinary'):
     """Validate a polymer window with explicit, independently supplied ports.
 
     ``value`` must be a Mol from the trusted polymer context layer, with one
@@ -251,8 +332,12 @@ def validate_context_molecule(value, ports, *, policy='restricted_ions'):
         raise ChemicalStateError('Sanitization changed real atom identity, formal charge or radicals')
     _check_atomic_electrons(mol, omit_stubs=True)
     components = _connected_metadata(mol, omit_stubs=True)
-    _check_component_policy(components, policy)
-    return {'policy': policy, 'atom_count': len(real), 'boundary_stub_count': len(stubs),
+    _check_component_policy(components, policy, state_scope=state_scope)
+    if state_scope == 'ordinary':
+        paired = normalize_ordinary_pairs(mol, check_remaining=False)
+        if paired['adjustments']:
+            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
+    return {'policy': policy, 'state_scope':state_scope, 'atom_count': len(real), 'boundary_stub_count': len(stubs),
             'net_charge': sum(c['net_charge'] for c in components),
             'formal_unpaired_electrons': sum(c['formal_unpaired_electrons'] for c in components),
             'components': components, 'ports': list(port_by_id.values()),
@@ -261,17 +346,17 @@ def validate_context_molecule(value, ports, *, policy='restricted_ions'):
 
 
 def context_atom_inventory(value, ports, *, policy='restricted_ions'):
-    validate_context_molecule(value, ports, policy=policy)
+    validate_context_molecule(value, ports, policy=policy, state_scope='representation')
     return Counter((a.GetSymbol(), a.GetIsotope(), a.GetAtomMapNum())
                    for a in value.GetAtoms() if a.GetAtomicNum() != 0)
 
 
 def context_charge_inventory(value, ports, *, policy='restricted_ions'):
-    return validate_context_molecule(value, ports, policy=policy)['net_charge']
+    return validate_context_molecule(value, ports, policy=policy, state_scope='representation')['net_charge']
 
 
 def context_electron_inventory(value, ports, *, policy='restricted_ions'):
-    validate_context_molecule(value, ports, policy=policy)
+    validate_context_molecule(value, ports, policy=policy, state_scope='representation')
     return sum(a.GetAtomicNum() - a.GetFormalCharge()
                for a in value.GetAtoms() if a.GetAtomicNum() != 0)
 
@@ -347,7 +432,7 @@ def ion_pair_metadata(values, pairs):
     combined = Chem.Mol(mols[0])
     for mol in mols[1:]:
         combined = Chem.CombineMols(combined, mol)
-    info = validate_molecule(combined, policy='restricted_ions')
+    info = validate_molecule(combined, policy='restricted_ions', state_scope='representation')
     atoms = list(combined.GetAtoms())
     maps = [a.GetAtomMapNum() for a in atoms]
     if not all(maps) or len(maps) != len(set(maps)):
@@ -411,7 +496,7 @@ def _sanitized_candidate(rw, invariants):
         if _component_invariants(mol) != invariants:
             return None
         # Do not silently admit an impossible valence/radical Lewis contributor.
-        validate_molecule(mol, policy='restricted_ions')
+        validate_molecule(mol, policy='restricted_ions', state_scope='representation')
         return mol
     except (ChemicalStateError, ValueError, RuntimeError):
         return None
@@ -538,7 +623,7 @@ def canonical_key(value, *, resonance=True, max_forms=128):
     if not isinstance(max_forms, int) or isinstance(max_forms, bool) or max_forms < 1:
         raise ChemicalStateError('max_forms must be a positive integer')
     mol = parse_molecule(value)
-    validate_molecule(mol, policy='restricted_ions')
+    validate_molecule(mol, policy='restricted_ions', state_scope='representation')
     if resonance:
         mol = normalize_acid_resonance(mol)
         # RDKit's resonance supplier can enumerate a different bounded set for

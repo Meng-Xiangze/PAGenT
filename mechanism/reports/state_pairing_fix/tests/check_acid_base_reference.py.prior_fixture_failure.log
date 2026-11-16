@@ -1,0 +1,17 @@
+
+Traceback (most recent call last):
+  File "<workspace>\outputs\mechanism_kernel\validation\check_acid_base_reference.py", line 25, in <module>
+    assert all(x['donor'] is None for x in refs('Oc1ccc([N+](=O)[O-])cc1.CC(=O)[O-]') if x['donor_map']==1)
+                                           ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>\outputs\mechanism_kernel\validation\check_acid_base_reference.py", line 18, in refs
+    def refs(smiles):return [x['proton_transfer_assessment'] for x in rules.generate([Chem.MolToSmiles(p) for p in Chem.GetMolFrags(model(smiles),asMols=True)]) if x['family']=='proton transfer']
+                                                                      ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>\outputs\mechanism_kernel\disk_backend\src\ionic_event_rules.py", line 510, in generate
+    validate_molecule(mol, policy=policy)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>\outputs\mechanism_kernel\disk_backend\src\chemical_state.py", line 246, in validate_molecule
+    _check_component_policy(components, policy, state_scope=state_scope)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>\outputs\mechanism_kernel\disk_backend\src\chemical_state.py", line 152, in _check_component_policy
+    raise ChemicalStateError('Single-component charge separation is outside the state policy')
+disk_backend.src.chemical_state.ChemicalStateError: Single-component charge separation is outside the state policy

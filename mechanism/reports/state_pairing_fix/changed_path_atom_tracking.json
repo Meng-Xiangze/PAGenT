@@ -1,0 +1,345 @@
+{
+  "pc_base_phenoxide_fragment": {
+    "steps": [
+      {
+        "step": 1,
+        "family": "real polymer continuation expansion",
+        "kind": "context_expansion",
+        "reactants": [
+          "*Oc1ccc(C(C)(C)c2ccc(OC(*)=O)cc2)cc1"
+        ],
+        "products": [
+          "*Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1"
+        ],
+        "mapped_reactants": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][C:6](*)=[O:7])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]"
+        ],
+        "mapped_products": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][C:6](=[O:7])[O:39][c:50]3[c:49]([H:65])[c:48]([H:64])[c:67]([C:68]([C:69]([H:53])([H:54])[H:55])([C:70]([H:56])([H:57])[H:58])[c:71]4[c:40]([H:59])[c:41]([H:60])[c:42]([O:43][C:44](*)=[O:45])[c:46]([H:62])[c:47]4[H:63])[c:66]([H:52])[c:61]3[H:51])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": null,
+          "dH_state_aware_kJ_mol": null,
+          "state_energy_status": "pending",
+          "state_energy_pending_reason": "Representation expansion is not a chemical reaction",
+          "interpretation": "Unknown energy is not zero, a barrier, or a photon energy."
+        },
+        "photons": 0,
+        "H_changes": [],
+        "physical_edits_mapped": [],
+        "proton_transfer_assessment": null,
+        "evidence": {
+          "grade": "input_topology",
+          "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."
+        }
+      },
+      {
+        "step": 2,
+        "family": "nucleophilic carbonyl addition",
+        "kind": "chemical_reaction",
+        "reactants": [
+          "*Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1",
+          "[OH-]"
+        ],
+        "products": [
+          "*Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1"
+        ],
+        "mapped_reactants": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][C:6](=[O:7])[O:39][c:50]3[c:49]([H:65])[c:48]([H:64])[c:67]([C:68]([C:69]([H:53])([H:54])[H:55])([C:70]([H:56])([H:57])[H:58])[c:71]4[c:40]([H:59])[c:41]([H:60])[c:42]([O:43][C:44](*)=[O:45])[c:46]([H:62])[c:47]4[H:63])[c:66]([H:52])[c:61]3[H:51])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]",
+          "[H:34][O-:35]"
+        ],
+        "mapped_products": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][C:6]([O-:7])([O:35][H:34])[O:39][c:50]3[c:49]([H:65])[c:48]([H:64])[c:67]([C:68]([C:69]([H:53])([H:54])[H:55])([C:70]([H:56])([H:57])[H:58])[c:71]4[c:40]([H:59])[c:41]([H:60])[c:42]([O:43][C:44](*)=[O:45])[c:46]([H:62])[c:47]4[H:63])[c:66]([H:52])[c:61]3[H:51])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": null,
+          "dH_state_aware_kJ_mol": null,
+          "bond_term_change": {
+            "C-O": -7,
+            "C=C": -12,
+            "C-H": -28,
+            "C-C": -20,
+            "C=O": -2
+          },
+          "engineering_tolerance_kJ_mol": null,
+          "interval_kJ_mol": null,
+          "state_energy_status": "pending",
+          "state_energy_pending": [
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            },
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            }
+          ],
+          "state_offset_known_contribution_kJ_mol": 0.0,
+          "symbolically_cancelled_unknown_terms": [],
+          "state_energy_interpretation": "Consistent formal real-bond potential; unedited external continuation constants cancel.",
+          "interpretation": "Formal bond estimate, not a barrier, photon energy or solvation free energy.",
+          "source": "context_formal_bond_potential_v1",
+          "no_DFT": true
+        },
+        "photons": 0,
+        "H_changes": [],
+        "physical_edits_mapped": [
+          {
+            "maps": [
+              6,
+              7
+            ],
+            "before": 2.0,
+            "after": 1
+          },
+          {
+            "maps": [
+              6,
+              35
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "proton_transfer_assessment": null,
+        "evidence": {
+          "grade": "pending",
+          "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+        }
+      },
+      {
+        "step": 3,
+        "family": "tetrahedral carbonyl elimination",
+        "kind": "chemical_reaction",
+        "reactants": [
+          "*Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1"
+        ],
+        "products": [
+          "*Oc1ccc(C(C)(C)c2ccc([O-])cc2)cc1",
+          "*C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)O)cc2)cc1"
+        ],
+        "mapped_reactants": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][C:6]([O-:7])([O:35][H:34])[O:39][c:50]3[c:49]([H:65])[c:48]([H:64])[c:67]([C:68]([C:69]([H:53])([H:54])[H:55])([C:70]([H:56])([H:57])[H:58])[c:71]4[c:40]([H:59])[c:41]([H:60])[c:42]([O:43][C:44](*)=[O:45])[c:46]([H:62])[c:47]4[H:63])[c:66]([H:52])[c:61]3[H:51])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]"
+        ],
+        "mapped_products": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O-:5])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]",
+          "*[C:44]([O:43][c:42]1[c:41]([H:60])[c:40]([H:59])[c:71]([C:68]([c:67]2[c:48]([H:64])[c:49]([H:65])[c:50]([O:39][C:6](=[O:7])[O:35][H:34])[c:61]([H:51])[c:66]2[H:52])([C:69]([H:53])([H:54])[H:55])[C:70]([H:56])([H:57])[H:58])[c:47]([H:63])[c:46]1[H:62])=[O:45]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": null,
+          "dH_state_aware_kJ_mol": null,
+          "bond_term_change": {
+            "C-O": 5,
+            "O-H": 1,
+            "C=C": 6,
+            "C-H": 14,
+            "C-C": 10,
+            "C=O": 2
+          },
+          "engineering_tolerance_kJ_mol": null,
+          "interval_kJ_mol": null,
+          "state_energy_status": "pending",
+          "state_energy_pending": [
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            },
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            }
+          ],
+          "state_offset_known_contribution_kJ_mol": 0.0,
+          "symbolically_cancelled_unknown_terms": [],
+          "state_energy_interpretation": "Consistent formal real-bond potential; unedited external continuation constants cancel.",
+          "interpretation": "Formal bond estimate, not a barrier, photon energy or solvation free energy.",
+          "source": "context_formal_bond_potential_v1",
+          "no_DFT": true
+        },
+        "photons": 0,
+        "H_changes": [],
+        "physical_edits_mapped": [
+          {
+            "maps": [
+              6,
+              7
+            ],
+            "before": 1.0,
+            "after": 2
+          },
+          {
+            "maps": [
+              6,
+              5
+            ],
+            "before": 1.0,
+            "after": 0
+          }
+        ],
+        "proton_transfer_assessment": null,
+        "evidence": {
+          "grade": "pending",
+          "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+        }
+      },
+      {
+        "step": 4,
+        "family": "proton transfer",
+        "kind": "chemical_reaction",
+        "reactants": [
+          "*Oc1ccc(C(C)(C)c2ccc([O-])cc2)cc1",
+          "*C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)O)cc2)cc1"
+        ],
+        "products": [
+          "*Oc1ccc(C(C)(C)c2ccc(O)cc2)cc1",
+          "*C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)[O-])cc2)cc1"
+        ],
+        "mapped_reactants": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O-:5])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]",
+          "*[C:44]([O:43][c:42]1[c:41]([H:60])[c:40]([H:59])[c:71]([C:68]([c:67]2[c:48]([H:64])[c:49]([H:65])[c:50]([O:39][C:6](=[O:7])[O:35][H:34])[c:61]([H:51])[c:66]2[H:52])([C:69]([H:53])([H:54])[H:55])[C:70]([H:56])([H:57])[H:58])[c:47]([H:63])[c:46]1[H:62])=[O:45]"
+        ],
+        "mapped_products": [
+          "*[O:1][c:12]1[c:11]([H:27])[c:10]([H:26])[c:29]([C:30]([C:31]([H:15])([H:16])[H:17])([C:32]([H:18])([H:19])[H:20])[c:33]2[c:2]([H:21])[c:3]([H:22])[c:4]([O:5][H:34])[c:8]([H:24])[c:9]2[H:25])[c:28]([H:14])[c:23]1[H:13]",
+          "*[C:44]([O:43][c:42]1[c:41]([H:60])[c:40]([H:59])[c:71]([C:68]([c:67]2[c:48]([H:64])[c:49]([H:65])[c:50]([O:39][C:6](=[O:7])[O-:35])[c:61]([H:51])[c:66]2[H:52])([C:69]([H:53])([H:54])[H:55])[C:70]([H:56])([H:57])[H:58])[c:47]([H:63])[c:46]1[H:62])=[O:45]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": null,
+          "dH_state_aware_kJ_mol": null,
+          "bond_term_change": {
+            "C-O": -3,
+            "C=O": -2
+          },
+          "engineering_tolerance_kJ_mol": null,
+          "interval_kJ_mol": null,
+          "state_energy_status": "pending",
+          "state_energy_pending": [
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            },
+            {
+              "reason": "ionic thermochemistry not parameterized"
+            }
+          ],
+          "state_offset_known_contribution_kJ_mol": 0.0,
+          "symbolically_cancelled_unknown_terms": [],
+          "state_energy_interpretation": "Consistent formal real-bond potential; unedited external continuation constants cancel.",
+          "interpretation": "Formal bond estimate, not a barrier, photon energy or solvation free energy.",
+          "source": "context_formal_bond_potential_v1",
+          "no_DFT": true
+        },
+        "photons": 0,
+        "H_changes": [
+          {
+            "H_map": 34,
+            "before": [
+              35
+            ],
+            "after": [
+              5
+            ]
+          }
+        ],
+        "physical_edits_mapped": [
+          {
+            "maps": [
+              35,
+              34
+            ],
+            "before": 1.0,
+            "after": 0
+          },
+          {
+            "maps": [
+              5,
+              34
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "proton_transfer_assessment": {
+          "direction": "favored",
+          "delta_pKa_envelope": [
+            2.0,
+            14.0
+          ],
+          "donor": {
+            "class": "carbonic_monoester_reference",
+            "pKa_envelope": [
+              -2.0,
+              6.0
+            ],
+            "source": "https://pubmed.ncbi.nlm.nih.gov/21413029/",
+            "scope": "Measured monoalkyl acids pKa <4; aryl/polymer extension is a conservative structural extrapolation, not a measured value",
+            "basis": "aqueous_qualitative_prior",
+            "not_a_reaction_energy": true
+          },
+          "acceptor_conjugate_acid": {
+            "class": "simple_phenolic_reference",
+            "pKa_envelope": [
+              8.0,
+              12.0
+            ],
+            "source": "https://pubs.rsc.org/en/content/articlehtml/2024/cp/d4cp02212b",
+            "scope": "Phenol bulk pKa 9.99; conservative envelope for unsubstituted/alkyl-substituted phenolic sites; not an exact polymer pKa",
+            "basis": "aqueous_qualitative_prior",
+            "not_a_reaction_energy": true
+          },
+          "donor_map": 35,
+          "acceptor_map": 5,
+          "interpretation": "Reference direction prior only; no barrier, solvation calculation or molecular free energy"
+        },
+        "evidence": {
+          "grade": "pending",
+          "scope": "Geometry, surface, barrier and nonbonded environment are not established."
+        }
+      }
+    ],
+    "endpoint": {
+      "requested_level": "products",
+      "product_states_complete": true,
+      "product_skeletons_complete": true,
+      "acid_base_reference": "aqueous_qualitative",
+      "acid_base_relaxation_pending": [],
+      "cycle_complete": false,
+      "complete": true,
+      "product_states": [
+        {
+          "selector": {
+            "smarts": "[O+0H1X2,O-1X1]-[c]",
+            "scope": "polymer_fragment"
+          },
+          "count": 1,
+          "required": 1
+        },
+        {
+          "selector": {
+            "smarts": "[CX3](=[O;+0])-[$([O;+0;H1]),$([O;-1])]",
+            "scope": "polymer_fragment"
+          },
+          "count": 1,
+          "required": 1
+        }
+      ],
+      "forbidden_product_states": [
+        {
+          "selector": {
+            "smarts": "[O;+1]",
+            "scope": "polymer_fragment"
+          },
+          "count": 0
+        },
+        {
+          "selector": {
+            "smarts": "[O;-1]-[CX4]",
+            "scope": "polymer_fragment"
+          },
+          "count": 0
+        }
+      ],
+      "catalysts": [],
+      "scope": "explicit mapped product predicates and catalyst species balance; not PES validation"
+    },
+    "final_mixture": [
+      "*Oc1ccc(C(C)(C)c2ccc(O)cc2)cc1",
+      "*C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)[O-])cc2)cc1",
+      "O"
+    ]
+  }
+}

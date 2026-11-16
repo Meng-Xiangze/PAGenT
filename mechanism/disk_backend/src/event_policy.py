@@ -63,7 +63,7 @@ def atomic_radical_policy_context(reactant_mols, product_mols, *, reactant_ports
             if not isinstance(mol, Chem.Mol):
                 raise TypeError('Typed RDKit Mol required for polymer context')
             if open_ports or any(a.GetAtomicNum() == 0 for a in mol.GetAtoms()):
-                validate_context_molecule(mol, open_ports, policy=policy)
+                validate_context_molecule(mol, open_ports, policy=policy, state_scope='representation')
             else:
                 # Parsing a complete component is safe: there are no stubs.
                 mol = parse_molecule(mol)
@@ -98,6 +98,13 @@ def validate_event(edge, *, policy='restricted_ions'):
     to distinguish a resonance redraw from a physical electron transfer.
     """
     reactants, products = edge['reactants'], edge['products']
+    # Structural replay is surface-agnostic; actual ordinary state endpoints
+    # still obey the public admission policy, including per-product mixtures.
+    for side,tokens_key in ((reactants,'reactant_tokens'),(products,'product_tokens')):
+        tokens=edge.get(tokens_key,())
+        for index,graph in enumerate(side):
+            excited=(index<len(tokens) and tokens[index].startswith('E|'))
+            validate_molecule(graph,policy=policy,state_scope='excited' if excited else 'ordinary')
     if atom_inventory(reactants) != atom_inventory(products):
         raise ValueError('Atom/isotope/map inventory changed')
     if electron_inventory(reactants) != electron_inventory(products):
@@ -207,7 +214,7 @@ def validate_event(edge, *, policy='restricted_ions'):
     result = rw.GetMol()
     try:
         Chem.SanitizeMol(result)
-        validate_molecule(result, policy=policy)
+        validate_molecule(result, policy=policy, state_scope='representation')
     except Exception as exc:
         raise ValueError('Replayed event has unsupported valence/electronic attributes') from exc
     # Exact mapped graph equality is already decisive and must not depend on

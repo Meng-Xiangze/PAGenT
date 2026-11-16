@@ -22,7 +22,15 @@ assert pending_acid_base_pairs([model('[O-]c1ccccc1.COC(=O)O')])
 assert not pending_acid_base_pairs([model('Oc1ccccc1.COC(=O)[O-]')])
 assert any(x['direction']=='favored' for x in refs('CC(=O)O.C[O-]'))
 # Do not impose the simple-phenol envelope on electron-withdrawing nitrophenols.
-assert all(x['donor'] is None for x in refs('Oc1ccc([N+](=O)[O-])cc1.CC(=O)[O-]') if x['donor_map']==1)
+# A nitro Lewis graph remains usable for a pure acidity-reference query;
+# it is not silently admitted as a reacting ordinary-state exception.
+from disk_backend.src.chemical_state import validate_molecule,ChemicalStateError
+nitro=model('Oc1ccc([N+](=O)[O-])cc1.CC(=O)[O-]')
+acceptor=next(a for a in nitro.GetAtoms() if a.GetSymbol()=='O' and a.GetFormalCharge()==-1 and any(n.GetSymbol()=='C' for n in a.GetNeighbors()))
+assert proton_transfer_reference(nitro.GetAtomWithIdx(0),acceptor)['donor'] is None
+try:validate_molecule(nitro)
+except ChemicalStateError:pass
+else:raise AssertionError('An undeclared nitro Lewis exception was admitted')
 r=json.loads(gzip.decompress((ROOT/'reports/current_typical_sweep/representatives/pc_base_phenoxide_fragment.result.json.gz').read_bytes()));n=_network(r);p=r['paths'][0];last=p['steps'][-1]
 joined=_mol(n,last['reactant_tokens'][0])
 for t in last['reactant_tokens'][1:]:joined=Chem.CombineMols(joined,_mol(n,t))

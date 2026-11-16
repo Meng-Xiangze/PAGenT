@@ -6,15 +6,17 @@ The toolkit explores local chemistry while retaining a polymer's unreacted surro
 
 This is a finite-rule hypothesis generator. It does not determine a dominant mechanism, rate, quantum-chemical barrier or material lifetime.
 
-## Current review snapshot
+## Current validated scope and historical snapshots
 
-- **22 validation groups / 24 models:** all returned an accepted candidate within their unchanged budgets; PBAT AA, AT and TT were run separately.
-- **76 events independently replayed**, including representation operations; 53 are chemical bond/transfer events. Photon absorption is recorded separately.
-- **8 software-check scripts passed**, including 18 context unit tests in the core check and checks for conditions, constraints, restart equivalence and recent chemical-policy corrections.
-- **16 models carry explicit review notes**, including pending evidence and endpoint/catalyst steps outside the target-feature slice. These are not 24 experimentally or quantum-chemically confirmed mechanisms.
-- No DFT was run. The sum of per-model worker times was **82.82 s** in the recorded environment; this is not a hardware-independent speed claim.
+| Snapshot | Search results | Replayed events | Software checks |
+|---|---|---:|---|
+| **Current SN2-readiness revision** | PLA, PC and PU: 3/3 accepted candidates; only PLA route changed | 12 | 4 scripts, including 18 core context tests and 12 substitution model controls |
+| Prior ordinary-state pairing revision | 19/19 affected models and controls; only PC route changed | 55 | 9 scripts |
+| Historical academic baseline | 22 groups / 24 models, PBAT AA/AT/TT separate: 24/24 accepted candidates | 76 | 8 scripts |
 
-[Validation and coverage](VALIDATION.md) · [Methods and assumptions](METHODS.md) · [Chinese stepwise paths](reports/academic_review/典型路径与能量.md) · [Machine-readable results](reports/academic_review/coverage.json) · [Changes](CHANGELOG.md)
+These are successive frozen-source experiments, **not additive results or a current-version 24/24 claim**. No budget was increased and no DFT was run. Polymer-specific barriers and several elementary assignments remain pending. Further mechanistic confirmation is deferred to subsequent quantum-chemical work rather than another rule-tuning loop in this update.
+
+[Current full PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [Current verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
 
 ## Installation and a minimal example
 
@@ -49,18 +51,24 @@ Set `mode="network"` and omit `target` to explore without stopping at a product.
 
 `resume_task` continues a saved compatible checkpoint. Changing rules/source requires a fresh run; increasing a search width cannot recover candidates that were never saved. Quantum-chemistry input export exists, but this release does not execute PySCF or DFT.
 
-## Reproduce this snapshot
+## Reproduction
+
+The recorded compact result can be verified without a new search:
 
 ```bash
-python validation/run_frozen_current_sweep.py
-python validation/export_review_results.py
+python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
 python validation/run_review_checks.py
-python search_reaction_paths.py verify reports/academic_review/representatives/pmma_light_mma.result.json.gz
 ```
 
-The sweep runs the 24 frozen example jobs once, sequentially. Every search retains its original 120-second limit, other input limits and one-representative stopping rule; the sweep has a one-hour envelope. There is no automatic budget escalation. Full runtime networks/checkpoints go to ignored `outputs/academic_review_sweep/`; compact verified representatives and reports go to `reports/academic_review/`.
+The four-script check entrypoint now matches the current revision. Historical nine/eight-script outcomes remain tied to their recorded source hashes. To explicitly reproduce the current three-case searches later:
 
-The hydrolysis fixture check uses these current exported representatives. Historical result compatibility is not silently interpreted as current chemical correctness. See VALIDATION for the initial fixture failure and its correction.
+```bash
+python validation/run_readiness_review.py
+```
+
+This uses the existing worker/acceptor and original jobs: no obligatory intermediates, no automatic budget escalation, 120 seconds per search and a 160-second process envelope. Runtime networks/checkpoints go to ignored `outputs/pla_sn2_readiness_fix/`. This GitHub synchronization itself does not rerun searches.
+
+The older 24-case sweep entrypoint remains available, but rerunning it on this source is a new experiment and does not reproduce the historical table merely by retaining its name.
 
 ## Scope and limitations
 

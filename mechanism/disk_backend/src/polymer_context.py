@@ -914,5 +914,5 @@ def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
         ctx = result['context']
     from .chemical_state import validate_context_molecule
     validate_context_molecule(graph_to_mol(ctx, include_boundary_stubs=True),
-                              list(ctx.open_ports.values()))
+                              list(ctx.open_ports.values()), state_scope='representation')
     return ctx

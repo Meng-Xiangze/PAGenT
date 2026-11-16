@@ -1,5 +1,9 @@
 # Change history
 
+## Ordinary-state pairing and substitution readiness
+
+Integrate the already-validated local corrections: close admissible adjacent electronic pairs; reject intramolecular opposite charges while preserving explicit CO/O2/excitation and Lewis-identity handling; gate generic neutral-donor substitution by local leaving-group readiness. The latest three-task rerun changes PLA only and keeps search ranking, material and budgets unchanged. Publish detailed PC/PLA paths, provenance and existing tests. No new chemistry was added during this synchronization and no new search or DFT was run. Per-run receipts saying GitHub_updated=false describe their validation-time status before publication.
+
 ## Academic review snapshot
 
 The current README, METHODS and VALIDATION describe one frozen source version and one bounded sweep. Earlier coverage files and case reports remain historical records and must not be added together to infer current-version validation.

@@ -37,15 +37,15 @@ from disk_backend.src.mechanism_search import source_manifest
 families_seen=set()
 labels=['pet_base_terephthalate','pc_base_phenoxide_fragment','pla_acid_lactic_acid','pa6_acid_aminocaproate','pu_acid_carbamic_fragment','holdout_pbt_base_terephthalate','holdout_pa66_acid_adipic_acid']
 for label in labels:
- rr=json.loads(gzip.decompress(Path(ROOT/'reports/academic_review/representatives',label+'.result.json.gz').read_bytes()));nn=_network(rr)
+ rr=json.loads(gzip.decompress(Path(ROOT/'reports/state_pairing_fix/representatives',label+'.result.json.gz').read_bytes()));nn=_network(rr)
  assert rr['source_sha256']==source_manifest(),label
  assert hydrolysis_path(rr['paths'][0],nn,rr['initial_tokens'],rr['job']),label
  families_seen.update(e['family'] for e in rr['paths'][0]['steps'])
 for segment in ('AA','AT','TT'):
- label='pbat_base_chain_carboxylate_'+segment;rr=json.loads(gzip.decompress(Path(ROOT/'reports/academic_review/representatives',label+'.result.json.gz').read_bytes()));nn=_network(rr)
+ label='pbat_base_chain_carboxylate_'+segment;rr=json.loads(gzip.decompress(Path(ROOT/'reports/state_pairing_fix/representatives',label+'.result.json.gz').read_bytes()));nn=_network(rr)
  assert rr['source_sha256']==source_manifest(),label
  assert hydrolysis_path(rr['paths'][0],nn,rr['initial_tokens'],rr['job']),label
  families_seen.update(e['family'] for e in rr['paths'][0]['steps'])
 assert 'nucleophilic carbonyl addition' in families_seen and 'nucleophilic substitution' in families_seen
-(ROOT/'reports/academic_review/software_checks/net_hydrolysis_checks.json').write_text(json.dumps({'status':'passed','molecular_SN2_with_18O':True,'missing_reagent_rejected':True,'wrong_endpoint_rejected':True,'reverse_addition_rejected':True,'side_branch_substitution_rejected':True,'current_general_hydrolysis_models':7,'current_PBAT_segments':3,'same_core_source_verified':True,'acyl_and_alkyl_families_seen':True,'no_DFT':True},indent=2),encoding='utf-8')
+(ROOT/'reports/state_pairing_fix/tests/net_hydrolysis_checks.json').write_text(json.dumps({'status':'passed','molecular_SN2_with_18O':True,'missing_reagent_rejected':True,'wrong_endpoint_rejected':True,'reverse_addition_rejected':True,'side_branch_substitution_rejected':True,'current_general_hydrolysis_models':7,'current_PBAT_segments':3,'same_core_source_verified':True,'acyl_and_alkyl_families_seen':True,'no_DFT':True},indent=2),encoding='utf-8')
 print('PASS net-edit hydrolysis acceptance: both sides, isotope source, inventory, endpoints, reverse and spectator controls')

@@ -4,15 +4,15 @@
 
 The toolkit combines local reaction rules with explicit material/electronic bookkeeping and expandable polymer contexts. It supports specified products, optional intermediate constraints, untargeted network exploration and checkpointed continuation under thermal, photochemical, oxygen-dependent and restricted acid/base conditions.
 
-## Academic review snapshot
+## Current state
 
-- **22 groups / 24 models** returned accepted candidates in one unchanged-budget sweep, with PBAT AA/AT/TT separated.
-- **76 events** were independently replayed, including representation changes; **53** are chemical bond/transfer events.
-- **8 software-check scripts passed**, including 18 context unit tests and further condition/query/restart checks.
-- **16 models retain review notes** for pending evidence or endpoint closure. Candidate reachability and bookkeeping are not confirmation of a quantum-chemical mechanism.
-- No DFT, kinetics or lifetime model was run. This repository remains private.
+The current kernel contains the validated ordinary-state pairing and neutral-substitution-readiness corrections. **PLA, PC and PU were last rerun under unchanged budgets: 3/3 accepted candidates, 12 replayed events and four passing software-check scripts.** Only PLA changed in that last comparison.
 
-[Installation and API](mechanism/README.md) · [Methods](mechanism/METHODS.md) · [Validation matrix](mechanism/VALIDATION.md) · [Chinese full pathways](mechanism/reports/academic_review/典型路径与能量.md) · [Machine-readable coverage](mechanism/reports/academic_review/coverage.json)
+Earlier frozen-source snapshots record 19 affected-model passes and a 24-model academic baseline. They remain available as history and are not added together or advertised as a fresh 24/24 result for this kernel.
+
+[Methods and assumptions](mechanism/METHODS.md) · [Versioned validation](mechanism/VALIDATION.md) · [Latest PLA pathway and proton maps](mechanism/reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [PC/state-policy pathway correction](mechanism/reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md)
+
+This update synchronizes completed work; it does not extend rules, rerun searches, increase budgets or execute DFT. Specific potential-energy surfaces and dominant-mechanism questions remain for subsequent quantum-chemical validation. The repository remains private.
 
 ## Quick start
 
@@ -27,12 +27,11 @@ python search_reaction_paths.py verify work/pmma.result.json
 The recorded environment is Python 3.14 with pinned dependencies. Reproduce the current tests from `mechanism/`:
 
 ```bash
-python validation/run_frozen_current_sweep.py
-python validation/export_review_results.py
+python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
 python validation/run_review_checks.py
 ```
 
-Each model retains its original 120-second search limit and other bounds; the sweep has a one-hour envelope and does not automatically extend budgets. Full runtime networks/checkpoints are generated locally, while the repository stores compact, replayable representatives.
+The optional current search reproduction command is `python validation/run_readiness_review.py`. Each of its three models retains its original 120-second search limit and other bounds; it does not automatically extend budgets. Full runtime networks/checkpoints are generated locally, while the repository stores compact, replayable representatives.
 
 ## Interpretation
 

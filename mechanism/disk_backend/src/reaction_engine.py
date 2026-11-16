@@ -11,17 +11,17 @@ from functools import lru_cache
 from itertools import combinations_with_replacement
 import json
 
-from rdkit import Chem
+from rdkit import Chem,rdBase
 
 from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
-    connected_metadata, electron_inventory, parse_molecule, validate_molecule)
+    connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError)
 from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
 from .screening_energy import ScreeningEnergy
 from .event_policy import atomic_radical_policy, validate_event as replay_event
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
-                                       apply_spec, photo_state)
+                                       apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import singlet_oxygen_specs
 from .concerted_event_rules import generate_context_specs as concerted_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
@@ -32,13 +32,14 @@ except ImportError:
 
 
 ENGINE_POLICY = {
-    'version': 'unified_main_group_events_v1',
+    'version': 'unified_main_group_events_v2',
     'elements': sorted(SUPPORTED_ELEMENTS),
     'ionic_generation': 'explicit local rules and supplied reactants; no arbitrary heterolysis',
     'direct_excitation': 'neutral closed-shell parents only; no existing radical or O2 excitation',
     'max_formal_unpaired_per_component': 2,
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
     'missing_energy': 'unknown with reason, not zero and not automatic rejection',
+    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO and explicit electronic-state exceptions',
     'no_DFT': True,
 }
 
@@ -61,7 +62,7 @@ def _legacy_eligible(graphs):
         if any(a.GetSymbol() not in {'C', 'H', 'O', 'Cl'} for a in mol.GetAtoms()):
             return False
         try:
-            validate_molecule(mol, policy='neutral_only')
+            validate_molecule(mol, policy='neutral_only',state_scope='representation')
         except ValueError:
             return False
     return True
@@ -96,8 +97,13 @@ class UnifiedReactionNetwork:
 
     def initial(self, graph, oxygen_term='X3Sigma_g-'):
         mapped = assign_global_maps([graph], reserved_maps=self.initial_maps)[0]
+        paired=normalize_ordinary_pairs(parse_molecule(mapped))
+        mapped=Chem.MolToSmiles(paired['mol'])
         self.initial_maps.update(a.GetAtomMapNum() for a in parse_molecule(mapped).GetAtoms())
-        return self.ordinary(mapped, oxygen_term=oxygen_term)
+        token=self.ordinary(mapped, oxygen_term=oxygen_term)
+        if paired['adjustments']:
+            self.descriptor(token)['input_pairing_normalizations']=paired['adjustments']
+        return token
 
     def ordinary(self, graph, oxygen_term='unknown'):
         validate_molecule(graph, policy=self.policy)
@@ -164,8 +170,8 @@ class UnifiedReactionNetwork:
 
     def _validate_edge(self, edge):
         rr, pp = edge['reactants'], edge['products']
-        for graph in pp:
-            validate_molecule(graph, policy=self.policy)
+        for t,graph in zip(edge['product_tokens'],pp):
+            validate_molecule(graph, policy=self.policy,state_scope='excited' if t.startswith('E|') else 'ordinary')
         if atom_inventory(rr) != atom_inventory(pp):
             raise AssertionError(('Atom/isotope/map inventory changed', edge['family']))
         if electron_inventory(rr) != electron_inventory(pp):
@@ -264,9 +270,11 @@ class UnifiedReactionNetwork:
                                     'physical_edits') for edit in spec.get(field, ())]
         spec = {**spec, **stereo_edits_for(source, edits)}
         try:
+            ordinary_product=not any(t.startswith('E|') for t in reactants) or spec.get('product_state_policy')=='ordinary_products_spin_unresolved'
+            if ordinary_product:spec=complete_ordinary_spec(source,spec)
             result = apply_spec(source, spec)
             Chem.SanitizeMol(result)
-            validate_molecule(result, policy=self.policy)
+            validate_molecule(result, policy=self.policy,state_scope='ordinary' if ordinary_product else 'excited')
         except (ValueError, RuntimeError):
             return None
         graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
@@ -381,6 +389,21 @@ class UnifiedReactionNetwork:
             if raw is None:
                 raise ValueError('Legacy physical product has an invalid graph')
             raw_graphs = tuple(sorted(raw['key'].split('.')))
+            if not any(t.startswith('E|') for t in reactants) or value['family']=='excited carbonyl alpha cleavage':
+                actual=parse_molecule(raw['key'])
+                by_map={a.GetAtomMapNum():a for a in actual.GetAtoms()}
+                notation={k:value.get(k,[]) for k in ('initial_representation_edits','resonance_edits',
+                    'resonance_charge_edits','resonance_radical_edits','electronic_representation_edits')}
+                baseline=apply_spec(combined,notation)
+                for field,method in [('charge_edits','GetFormalCharge'),('radical_edits','GetNumRadicalElectrons')]:
+                    value[field]=[{'atom':i,'map':a.GetAtomMapNum(),'before':getattr(a,method)(),
+                        'after':getattr(by_map[a.GetAtomMapNum()],method)()} for i,a in enumerate(baseline.GetAtoms())
+                        if getattr(a,method)()!=getattr(by_map[a.GetAtomMapNum()],method)()]
+                value=complete_ordinary_spec(combined,value)
+                finished=apply_spec(combined,value)
+                with rdBase.BlockLogs():Chem.SanitizeMol(finished)
+                raw_graphs=tuple(sorted(Chem.MolToSmiles(part) for part in Chem.GetMolFrags(finished,asMols=True)))
+                value['edits']=self._net_edits(value)
             old_graphs = tuple(value['products'])
             if raw_graphs != tuple(sorted(old_graphs)) or value['family'] == 'excited carbonyl alpha cleavage':
                 if value['family'] == 'excited carbonyl alpha cleavage':
@@ -436,7 +459,8 @@ class UnifiedReactionNetwork:
         elif legacy:
             for edge in self.legacy.candidates(reactants):
                 if self.allow_thermal or any(t.startswith('E|') for t in reactants):
-                    out.append(self._annotate_legacy(edge))
+                    try:out.append(self._annotate_legacy(edge))
+                    except ChemicalStateError as exc:self.deferred.append({'status':'ordinary_state_policy_rejected','family':edge['family'],'reason':str(exc)})
         elif self.allow_thermal and all(t.startswith(('G|', 'O|')) for t in reactants):
             terms = [self.descriptor(t).get('term') for t in reactants]
             if not any(t.startswith('O|') and self.descriptor(t).get('term') != 'X3Sigma_g-'
@@ -602,7 +626,7 @@ class UnifiedReactionNetwork:
             try:
                 excited = apply_spec(mol, spec)
                 Chem.SanitizeMol(excited)
-                validate_molecule(excited, policy=self.policy)
+                validate_molecule(excited, policy=self.policy,state_scope='excited')
             except (ValueError, RuntimeError):
                 continue
             # A formal pi excitation can remove the graph basis for E/Z.

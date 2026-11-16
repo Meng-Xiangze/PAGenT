@@ -1,0 +1,23 @@
+[
+  {
+    "script": "check_kernel.py",
+    "status": "passed",
+    "context_unit_tests": 18,
+    "evidence": "kernel_checks.json"
+  },
+  {
+    "script": "check_substitution_readiness.py",
+    "status": "passed",
+    "seconds": 1.2687568000983447
+  },
+  {
+    "script": "check_ordinary_state_pairing.py",
+    "status": "passed",
+    "seconds": 2.8550324998795986
+  },
+  {
+    "script": "check_acid_base_endpoint_policy.py",
+    "status": "passed",
+    "seconds": 3.649348699953407
+  }
+]
