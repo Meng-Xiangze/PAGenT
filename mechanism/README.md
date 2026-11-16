@@ -82,4 +82,4 @@ For scholarly use, cite the repository **and the exact commit**, and state the s
 
 ## Planned quantum-chemical refinement
 
-The [PySCF refinement plan](PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. This is an agreed plan, not implemented DFT capability or new validation results.
+The [PySCF refinement plan](PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. The [DFT agent prototype](../dft_agent/README.md) now supplies unvalidated integration code. It has only passed static syntax parsing, not model/backend or chemical validation; existing search test counts are unchanged. The current policy is direct TS guesses and no default scans.

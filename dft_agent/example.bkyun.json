@@ -1,0 +1,24 @@
+{
+  "source": "../mechanism/reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz",
+  "kernel_path": "../mechanism",
+  "path_count": 2,
+  "model": "deepseek-v4-pro",
+  "backend": "bkyun",
+  "poll_seconds": 60,
+  "resources": {
+    "cpus": 16,
+    "memory_mb": 8000,
+    "time_limit_seconds": 3600,
+    "concurrency": 2,
+    "allocation_memory_mb": 16000
+  },
+  "skip_ts_rule_ids": [],
+  "bkyun": {
+    "host": "cloudam@47.94.176.149",
+    "port": 22,
+    "directory": "/home/cloudam/polymer_dft_agent_jobs",
+    "python": "/home/cloudam/pe_dft_pilot_20261116/env/bin/python",
+    "partition": "c-16-1",
+    "request_memory": false
+  }
+}

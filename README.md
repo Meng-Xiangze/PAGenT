@@ -47,6 +47,8 @@ For scholarly use, cite this repository and the exact commit, and report the tas
 
 `mechanism/` is the current entrypoint. Older `outputs/`, `scripts/` and historical example records remain for provenance and are not pooled into the current result counts. The [previous repository README](docs/legacy_README.md) and [development notes](mechanism/CHANGELOG.md) are explicitly historical.
 
-## Planned quantum-chemical refinement
+## DFT refinement agent prototype
 
-The [PySCF refinement plan](mechanism/PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. This is an agreed plan, not implemented DFT capability or new validation results.
+The [DeepSeek/PySCF agent prototype](dft_agent/README.md) adds a single-agent framework with notebook and bkyun profiles, ranked-path selection (default two), Opt–Freq–singlepoint tasks, direct TS guesses, and comparable energy-profile exports. **Only static syntax checks have been performed: no API, backend, end-to-end or chemical validation is claimed.** The generation kernel and its recorded test counts are unchanged.
+
+The [quantum protocol](mechanism/PYSCF_PLAN.md) retains diffuse-basis and ZPE provenance. [Complete-path delivery requirements](dft_agent/DELIVERY_STANDARD.zh.md) distinguish missing evidence, explicit TS exemptions and supported steps. Scans are disabled by default. Existing PE pilot work is separate from prototype validation.
