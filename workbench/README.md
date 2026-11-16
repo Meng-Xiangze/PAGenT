@@ -1,4 +1,4 @@
-# Polymer Pathway Toolkit — research workbench
+# PAGen — research workbench
 
 A bilingual, local web UI for the existing polymer mechanism generator and single DeepSeek agent. It covers task interpretation, reviewable search settings, real search progress, stop/resume, polymer-context drawings and publication exports. It does not execute quantum calculations.
 
@@ -78,3 +78,15 @@ Validation records are under `validation/`. They separate live agent tests, dete
 The bundled subset is derived from Noto Sans CJK SC Regular, covering the interface and figure labels. Source: https://github.com/notofonts/noto-cjk/tree/main/Sans . License: SIL Open Font License 1.1; see `polymer_pathway_ui/static/fonts/LICENSE.txt`. Other user text can use system font fallback. No proprietary font is bundled.
 
 Published-material language tests: two explicit descriptions derived from 10.1038/nchem.2391 and 10.1016/j.matt.2021.01.014 yielded correct repeat connectivity; an ambiguous crosslinked description prompted clarification. See `validation/new_materials/` for inputs and independent connectivity checks. No structure reference was supplied to the model.
+
+## PAGen and the polymer aging genome
+
+**PAGen — Polymer Aging Genome** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
+
+### Conceptual reference
+
+Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime control.** *Chinese Science Bulletin* (2025). DOI: [10.1360/CSB-2025-5626](https://doi.org/10.1360/CSB-2025-5626).
+
+This article motivates the research direction; individual chemical rules retain their own evidence and references.
+
+中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。

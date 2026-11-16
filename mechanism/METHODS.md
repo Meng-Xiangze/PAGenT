@@ -72,3 +72,15 @@ The validation matrix tests candidate reachability, conditions, endpoints and re
 ## Substitution-readiness revision
 
 The generic sp3 substitution template additionally checks donor/leaving-group compatibility. Neutral donors no longer generically displace an unactivated neutral carboxylate leaving moiety just because the products can exist as separate ions. Anionic donors, explicit positive leaving sites or locally protonated acyl-oxo activation, and existing halide/sulfonate families retain their pending channels. The actual basis is recorded as substitution_readiness. This is a default applicability approximation, not a calculated barrier; it does not prescribe an obligatory intermediate or edit the search ranking. PLA plus PC/PU controls and proton maps are in reports/pla_sn2_readiness_fix.
+
+## PAGen and the polymer aging genome
+
+**PAGen — Polymer Aging Genome** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
+
+### Conceptual reference
+
+Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime control.** *Chinese Science Bulletin* (2025). DOI: [10.1360/CSB-2025-5626](https://doi.org/10.1360/CSB-2025-5626).
+
+This article motivates the research direction; individual chemical rules retain their own evidence and references.
+
+中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。

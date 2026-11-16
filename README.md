@@ -1,4 +1,4 @@
-# Polymer Pathway Toolkit
+# PAGen
 
 **Rule-based reaction-mechanism candidate generation for polymers with real chain continuation.**
 
@@ -49,7 +49,7 @@ For scholarly use, cite this repository and the exact commit, and report the tas
 
 ## Local bilingual research workbench
 
-The [Polymer Pathway Toolkit workbench](workbench/README.md) provides Chinese/English UI and agent dialogue, reviewable search tasks, real progress and stop/resume, uncapped polymer drawings, search figures and publication/handoff exports. Prebuilt frontend assets are included; ordinary users do not need Node.
+The [PAGen workbench](workbench/README.md) provides Chinese/English UI and agent dialogue, reviewable search tasks, real progress and stop/resume, uncapped polymer drawings, search figures and publication/handoff exports. Prebuilt frontend assets are included; ordinary users do not need Node.
 
 ```sh
 python -m pip install -r mechanism/requirements.txt
@@ -64,4 +64,15 @@ Material abbreviations are shortcuts. New repeat structures can be described in 
 [Validation receipts](workbench/validation/README.zh.md) include 16 workbench tests, 8 agent checks, 18 kernel context tests, live bilingual PMMA generation/resume, a disabled AI rule draft, and two published-material language-to-structure experiments plus an ambiguous-network clarification. Historical PBAT AA/AT/TT and shared-exterior results remain labelled with their historical verification status.
 
 SVG, 300/600 dpi PNG, printable HTML/PDF, bilingual reports, CSV and complete reaction/context handoff data are available. No DFT or 3D generation is executed.
+
+
+## Name and conceptual reference
+
+**PAGen — Polymer Aging Genome** · 高分子老化基因组 · 机理生成工作台.
+
+PAGen develops the mechanism-generation component of the polymer aging genome direction through agent-assisted searches with real polymer continuation and traceable reaction records.
+
+Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime control.** *Chinese Science Bulletin* (2025). DOI: [10.1360/CSB-2025-5626](https://doi.org/10.1360/CSB-2025-5626).
+
+This is the conceptual reference; individual reaction rules retain their own evidence. Existing package names, CLI commands and repository URL remain unchanged for compatibility.
 

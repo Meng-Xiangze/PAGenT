@@ -15,7 +15,7 @@ class SavedSecret:
   self.value.set('********' if present else '');self.dirty=False
 
 def main():
- c=public_settings();root=tk.Tk();root.title('Polymer Mechanism Agent — 模型API');f=ttk.Frame(root,padding=20);f.pack(fill='both',expand=True);values={}
+ c=public_settings();root=tk.Tk();root.title('PAGen — 模型API');f=ttk.Frame(root,padding=20);f.pack(fill='both',expand=True);values={}
  for row,name in enumerate(('base_url','api_format','model','reasoning_effort')):
   ttk.Label(f,text=name).grid(row=row,column=0,sticky='w',pady=8);v=tk.StringVar(value=c[name]);values[name]=v;ttk.Entry(f,textvariable=v,width=48).grid(row=row,column=1,pady=8)
  thinking=tk.BooleanVar(value=c['thinking']);ttk.Checkbutton(f,text='思考模式',variable=thinking).grid(row=4,column=1,sticky='w')
