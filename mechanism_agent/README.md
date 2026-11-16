@@ -1,0 +1,19 @@
+# Polymer mechanism agent
+
+A single DeepSeek agent selects tools to build, run, inspect and review tasks using the existing polymer mechanism kernel. This package handles candidate generation only.
+
+Install the mechanism kernel dependencies, then `pip install -e mechanism_agent`. In this workspace the directory is `outputs/mechanism_agent`.
+
+```sh
+polymer-mechanism-agent setup
+polymer-mechanism-agent ask "研究PMMA无光无氧热解生成MMA的机理，找一条" --session work/demo
+polymer-mechanism-agent resume --session work/demo
+```
+
+Python API: `from polymer_mechanism_agent import ask`; call `ask(text, session_directory)`.
+
+Configure the model API with `setup` or `ConfigureModel.pyw`. Saved Windows API keys remain encrypted and are shown as a mask. Alternatively use `DEEPSEEK_API_KEY`. Private settings and session logs are not repository content.
+
+The starter model catalog contains PE, PP, PMMA, PS, PVC and PDMS. The underlying kernel supports additional task configurations. Missing material, target or conditions cause a clarification question. Search settings support minimum path count or fixed depth, and an independent wall-clock limit. Saved checkpoints support approved continuation. Reaction rules and existing benchmark records are unchanged.
+
+The extracted entry point has local contract tests; a new paid model test was not run during this cleanup.

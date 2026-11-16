@@ -1,13 +1,8 @@
 # Change history
 
-## DeepSeek/PySCF prototype (2026-11-16)
+## Generation-only scope (2026-11-16)
 
-Add the standalone dft_agent/ proto demo, two fixed execution profiles (this notebook and bkyun), structured tools, checked PySCF worker, direct TS preparation, inventory energy export and explicit completeness requirements. Default to the first two ranked generator paths; prohibit default scans. Static Python/JSON/TOML parsing only; no API invocation, backend test or new DFT validation. Preserve existing generator code, history and validation statistics. PE pilot calculations are tracked separately.
-
-
-## Planned PySCF refinement (2026-11-16)
-
-Document the agreed calculation protocol, model/inventory comparability, TS-search policy and energy-profile deliverables in PYSCF_PLAN.md. Cite Table 5 of DOI 10.1021/jp508422u for PBE0/def2-SVPD ZPE scaling (0.9848), explicitly transferred to D3(BJ). Documentation only; no DFT, search, rule or test-result changes.
+Remove the DFT execution prototype and protocol plan. Retain the mechanism kernel, historical chemistry checks and a generation-only natural-language tool entrypoint. Stop online pilot computations and release cluster nodes. Eight local agent contract tests pass; no paid API or chemistry rerun is included in this cleanup.
 
 ## Ordinary-state pairing and substitution readiness
 

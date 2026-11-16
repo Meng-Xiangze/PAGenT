@@ -80,6 +80,3 @@ The current mainline is in-memory search. Existing disk, scheduling and legacy m
 
 For scholarly use, cite the repository **and the exact commit**, and state the selected rules, inputs and budgets. No publication DOI or experimentally measured accuracy is claimed.
 
-## Planned quantum-chemical refinement
-
-The [PySCF refinement plan](PYSCF_PLAN.md) specifies the fixed diffuse-basis protocol, ZPE-factor provenance and transfer approximation, TS exemptions, comparable polymer models, and two energy-profile comparisons. The [DFT agent prototype](../dft_agent/README.md) now supplies unvalidated integration code. It has only passed static syntax parsing, not model/backend or chemical validation; existing search test counts are unchanged. The current policy is direct TS guesses and no default scans.
