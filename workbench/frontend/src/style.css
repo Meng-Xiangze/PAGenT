@@ -107,3 +107,15 @@
  .sketch-editing-area .sketch-atom-fields{flex-direction:row;flex-wrap:wrap}
  .sketch-assistant{margin-top:16px}
 }
+
+/* Draft recovery belongs to the action it resumes, not a separate input banner. */
+.request-label{flex-wrap:wrap}
+.request-label>svg{flex-shrink:0}
+.request-drawing-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-left:auto}
+.request-label .request-drawing-actions button{margin-left:0;white-space:nowrap}
+.request-label .request-drawing-actions .draft-resume{border-color:transparent;background:transparent;color:#60786d}
+.request-label .request-drawing-actions .draft-resume:hover{background:#f0f4ef;color:#245b50}
+.request-footer-info{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;flex:1;min-width:min-content}
+.request-footer .text-draft-resume{border:0;background:transparent;padding:5px 0;white-space:nowrap;font:inherit;font-size:11px;color:#3b695c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:600px){.request-drawing-actions{gap:4px}.request-label .request-drawing-actions button{padding:6px 8px}}
+@media(max-width:420px){.request-footer-info:not(:has(.text-draft-resume)){display:none}}

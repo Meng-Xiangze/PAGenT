@@ -64,9 +64,9 @@ try{
   await page.getByRole('button',{name:'关闭绘图'}).click();
   await page.evaluate(({empty,drawn})=>{localStorage.setItem('pagen-new-draft','Earlier research');localStorage.setItem('pagent-drawing-draft-new',JSON.stringify(drawn))},{empty,drawn});
   await page.reload();assert.equal(await page.getByLabel('研究需求').inputValue(),'');
-  await page.getByRole('button',{name:'恢复文字草稿'}).click();assert.equal(await page.getByLabel('研究需求').inputValue(),'Earlier research');
+  await page.getByRole('button',{name:'恢复文字'}).click();assert.equal(await page.getByLabel('研究需求').inputValue(),'Earlier research');
   await openEditor(page);assert.equal(await atomCount(page),0);await page.getByRole('button',{name:'关闭绘图'}).click();
-  await page.getByRole('button',{name:'继续上次绘图'}).click();await waitAtoms(page,1);assert.equal(await atomCount(page),1);
+  await page.getByRole('button',{name:'继续草稿'}).click();await waitAtoms(page,1);assert.equal(await atomCount(page),1);
   await context.close();console.log('PASS blank drawing and explicit draft restoration');
  }
  reset();
