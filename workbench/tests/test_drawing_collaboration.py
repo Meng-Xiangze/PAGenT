@@ -40,8 +40,91 @@ class DrawingCollaboration(unittest.TestCase):
     def test_schema_exposes_compact_graph_inputs(self):
         spec=drawing_tool_schema()['function'];fields=spec['parameters']['properties']
         self.assertNotIn('document',fields)
-        self.assertEqual(set(fields['kind']['enum']),{'replace','edit'})
+        self.assertEqual(set(fields['kind']['enum']),{'replace','edit','assemble'})
         validate(replace('[*:1]CC[*:2]','periodic',[{'a':'a1','b':'a2','offset':[1,0,0]}]),spec['parameters'])
+        validate({'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+                  'explanation':'Ordered repeats.'},spec['parameters'])
+
+    def test_assemble_catalog_repeats_builds_actual_alternating_graph(self):
+        state={'job_path':'old/job','result_path':'old/result'}
+        original=drawing('[CH3]');stage_assistance(state,original)
+        receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+            'explanation':'One repeat of each.'})
+        expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)*'))
+        self.assertEqual(receipt['canonical_smiles'],expected)
+        self.assertEqual((receipt['formula'],receipt['charge'],receipt['radical'],receipt['ports']),
+                         ('C13H16*2O2',0,0,2))
+        proposal=receipt['proposal'];self.assertFalse(proposal['pending'])
+        self.assertEqual(proposal['document']['mode'],'periodic')
+        self.assertEqual(proposal['document']['connections'],[{'a':'a1','b':'a2','offset':[1,0,0]}])
+        self.assertEqual(state['drawing_working_document'],original)
+        self.assertNotIn('drawing_document',state)
+        self.assertEqual((state['job_path'],state['result_path']),('old/job','old/result'))
+
+    def test_assemble_unknown_units_preserves_order_and_attributes(self):
+        state={};receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'repeat_smiles':'[*:1]CC(F)[*:2]'},
+                     {'repeat_smiles':'[*:1]OC[*:2]'}],
+            'explanation':'Join these repeats.'})
+        expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(F)OC*'))
+        self.assertEqual(receipt['canonical_smiles'],expected)
+        self.assertEqual(receipt['ports'],2);self.assertNotIn('drawing_document',state)
+        state={};receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'repeat_smiles':'[*:1]C([13CH3])([NH3+])C[*:2]'},
+                     {'repeat_smiles':'[*:1]C([CH2])C[*:2]'}],
+            'explanation':'Keep atom states.'})
+        atoms=receipt['proposal']['document']['atoms']
+        self.assertEqual((receipt['charge'],receipt['radical'],receipt['ports']),(1,1,2))
+        self.assertEqual(sum(a['isotope']==13 for a in atoms),1)
+        self.assertEqual(sum(a['charge']==1 for a in atoms),1)
+        self.assertEqual(sum(a['radical']==1 for a in atoms),1)
+        self.assertEqual(sum(a['hydrogens']==2 and a['radical']==1 for a in atoms),1)
+
+    def test_assemble_preserves_outer_port_direction_and_internal_stereo(self):
+        state={};receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'repeat_smiles':'[*:1]NCC[*:2]'},
+                     {'repeat_smiles':'[*:1]OCS[*:2]'}],
+            'explanation':'Keep repeat order.'})
+        doc=receipt['proposal']['document'];atoms={a['id']:a for a in doc['atoms']}
+        def anchor(port):
+            bond=next(b for b in doc['bonds'] if port in (b['a'],b['b']))
+            return atoms[bond['b'] if bond['a']==port else bond['a']]['element']
+        self.assertEqual((anchor('a1'),anchor('a2')),('N','S'))
+        self.assertEqual(receipt['canonical_smiles'],Chem.MolToSmiles(Chem.MolFromSmiles('*NCCOCS*')))
+        state={};receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'repeat_smiles':'[*:1]C[C@H](F)CC[*:2]'},
+                     {'repeat_smiles':'[*:1]OC[*:2]'}],
+            'explanation':'Keep stereochemistry.'})
+        mol=Chem.MolFromMolBlock(receipt['proposal']['document']['molfile'])
+        for atom in mol.GetAtoms():atom.SetAtomMapNum(0)
+        expected=Chem.MolFromSmiles('*C[C@H](F)CCOC*')
+        self.assertEqual(Chem.MolToSmiles(mol,isomericSmiles=True),
+                         Chem.MolToSmiles(expected,isomericSmiles=True))
+
+    def test_assemble_accepts_more_than_two_repeats_in_order(self):
+        state={};receipt=propose_edit_request(state,{'kind':'assemble',
+            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'},{'catalog_name':'PMMA'}],
+            'explanation':'Three ordered units.'})
+        expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)CC(C)(C(=O)OC)*'))
+        self.assertEqual(receipt['canonical_smiles'],expected)
+        self.assertEqual((receipt['ports'],receipt['charge'],receipt['radical']),(2,0,0))
+
+    def test_assemble_rejects_ambiguous_units_without_mutation(self):
+        base={'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+              'explanation':'Join repeats.'}
+        variants=[
+            {**base,'units':[{'catalog_name':'PMMA'}]},
+            {**base,'units':[{'catalog_name':'PMMA','repeat_smiles':'[*:1]CC[*:2]'}, {'catalog_name':'PS'}]},
+            {**base,'units':[{'catalog_name':'unknown'},{'catalog_name':'PS'}]},
+            {**base,'units':[{'repeat_smiles':'*CC*'},{'catalog_name':'PS'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'catalog_name':'PS'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'catalog_name':'PS'}]},
+            {**base,'mode':'finite'}, {**base,'connections':[]}]
+        for args in variants:
+            state={'job_path':'old/job','result_path':'old/result'};before=deepcopy(state)
+            with self.subTest(args=args),self.assertRaises(ValueError):propose_edit_request(state,args)
+            self.assertEqual(state,before)
 
     def test_replace_on_blank_normalizes_inverse_connections(self):
         state={};stage_assistance(state,blank())

@@ -89,5 +89,7 @@
       ]
     }
   },
-  "clean_clone": "pending"
+  "clean_clone": "pending",
+  "source_status": "historical: previous runtime, before software_delivery_receipt.json",
+  "current_source_gui_status": "fresh-clone GUI recovery pending"
 }

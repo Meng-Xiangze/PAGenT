@@ -1,5 +1,7 @@
 # Workbench visual and browser acceptance / 工作台界面验收
 
+> Historical previous-runtime receipt: delivery runtime changed after these observations. Current-source fresh-clone GUI recovery is pending. / 历史旧源码回执：本记录后运行时已更新；当前源码的新鲜副本 GUI 恢复复验待完成。
+
 The tests used a separate local data directory. Existing user sessions were preserved. Synthetic UI fixtures cover state presentation only; the PMMA request below was submitted through the real browser interface.
 
 独立目录验收，保留原用户会话。状态展示使用明确的界面夹具；PMMA 一句话请求通过实际网页提交。

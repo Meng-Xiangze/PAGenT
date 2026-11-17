@@ -63,21 +63,40 @@ def clean_excerpt(value,limit=240):
     return value+('…' if truncated else '')
 
 
+def safe_tool_error(error):
+    if not error:return None
+    text=str(error)
+    if 'timer_enabled' in text and 'Additional properties are not allowed' in text:
+        return 'Rejected unsupported timer_enabled argument.'
+    if 'Inspect the current saved paths before reviewing them' in text:
+        return 'Rejected review before inspecting the saved paths.'
+    if 'Invalid SMILES or unsupported valence: C#O' in text:
+        return 'Rejected invalid carbon monoxide SMILES C#O.'
+    if 'A new search requires the actual user search request and the current task digest' in text:
+        return 'Rejected search authorization because its quotation did not match the actual user request.'
+    return 'Tool error recorded; full details remain in private work.'
+
+
 def public_case(folder:Path,summary:dict,layout):
     session=read_json(folder/'session.json',{})
-    journals=[{'tool':v.get('tool'),'status':v.get('status'),'error':bool((v.get('result') or {}).get('error'))}
+    journals=[{'tool':v.get('tool'),'status':v.get('status'),'error':bool((v.get('result') or {}).get('error')),
+               'error_summary':safe_tool_error((v.get('result') or {}).get('error'))}
               for v in session.get('journal',{}).values()]
     result_files=list((folder/'searches').glob('*/result.json'))
     checkpoints=list((folder/'searches').glob('*/checkpoint.json.gz'))
     result=read_json(result_files[0],{}) if result_files else {}
     paths=result.get('paths',[])
     selected=paths[0] if paths else None
-    verification=summary.get('verification') or {}
+    verification=summary.get('verification') or (session.get('inspection') or {}).get('verification') or {}
     # Use exactly the server's user-visible projection, never review.raw_report.
     sys.path[:0]=[str(layout['workbench']),str(layout['agent']),str(layout['kernel'])]
     from polymer_pathway_ui.server import public_messages
     visible=[m['content'] for m in public_messages(session) if m.get('role')=='assistant']
     out={k:summary.get(k) for k in ('id','status','api_calls','interrupted_api_calls','interrupted_checkpoint','resumed_from_checkpoint','reused','source_unchanged','kernel_source_unchanged','search_started','path_count','error_type') if k in summary}
+    out['status']=summary.get('status') or session.get('status')
+    out['tool_error_count']=sum(item['error'] for item in journals)
+    if not summary.get('passed') and out['status']=='api_limit_reached':
+        out['case_failure']='API call limit reached before a final review was saved.'
     if isinstance(summary.get('interrupted_progress'),dict):out['interrupted_progress']={k:summary['interrupted_progress'][k] for k in ('expanded','events','frontier','elapsed_seconds') if k in summary['interrupted_progress']}
     out['automated_assertions_passed']=bool(summary.get('passed'))
     out.update(elapsed_seconds=round(summary.get('elapsed_seconds',0),3),tool_status= journals,
@@ -115,15 +134,18 @@ def public_case(folder:Path,summary:dict,layout):
 
 
 def public_existing(run_root:Path,layout):
-    cases=[];agent_manifests=[];kernel_manifests=[]
+    cases=[];agent_manifests=[];server_manifests=[];worker_manifests=[];kernel_manifests=[]
     for case in CASES:
         folder=run_root/case;summary=read_json(folder/'summary.json');manifest=read_json(folder/'manifest.json')
         if not summary or not manifest:raise ValueError('Missing recorded case: '+case)
         cases.append(public_case(folder,summary,layout))
-        agent_manifests.append({k.replace('\\','/').split('/')[-1]:v for k,v in manifest['source'].items()})
+        source={k.replace('\\','/').split('/')[-1]:v for k,v in manifest['source'].items()}
+        server_manifests.append(source.pop('server.py',None));worker_manifests.append(source.pop('worker.py',None));agent_manifests.append(source)
         for p in (folder/'searches').glob('*/result.json'):
             kernel_manifests.append(read_json(p,{})['source_sha256'])
     if not all(x==agent_manifests[0] for x in agent_manifests):raise ValueError('Recorded agent source manifests differ across cases')
+    if not all(x==server_manifests[0] for x in server_manifests):raise ValueError('Recorded server source manifests differ across cases')
+    if not all(x==worker_manifests[0] for x in worker_manifests):raise ValueError('Recorded worker source manifests differ across cases')
     if not kernel_manifests or not all(x==kernel_manifests[0] for x in kernel_manifests):raise ValueError('Recorded search source manifests differ')
     kernel=kernel_manifests[0];canonical=json.dumps(kernel,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()
     current_kernel=layout['kernel']/'disk_backend'/'src'
@@ -135,6 +157,10 @@ def public_existing(run_root:Path,layout):
             'recorded_agent_source_sha256':agent_manifests[0],
             'recorded_agent_manifests_identical':True,'agent_matches_current':all(current_agent.get(k)==v for k,v in agent_manifests[0].items()),
             'agent_extra_files_at_export':sorted(set(current_agent)-set(agent_manifests[0])),
+            'recorded_server_source_sha256':server_manifests[0],
+            'server_matches_current':server_manifests[0]==sha(layout['workbench']/'polymer_pathway_ui'/'server.py') if server_manifests[0] else None,
+            'recorded_worker_source_sha256':worker_manifests[0],
+            'worker_matches_current':worker_manifests[0]==sha(layout['workbench']/'polymer_pathway_ui'/'worker.py') if worker_manifests[0] else None,
             'kernel_source_sha256':kernel,'kernel_manifest_canonical_sha256':hashlib.sha256(canonical).hexdigest(),
             'kernel_search_manifests_identical':True,
             'public_projection_source_sha256_at_export':sha(layout['workbench']/'polymer_pathway_ui'/'server.py'),
@@ -154,9 +180,9 @@ def run_live(case:str,folder:Path,layout):
 
     folder.mkdir(parents=True,exist_ok=False)
     events=[];stop=threading.Event();stage={'interrupt':case in ('stop_model','stop_tool','stop_search')}
-    before=agent_hashes(layout);kernel_before=source_manifest();started=time.time()
+    before=agent_hashes(layout);server_before=sha(layout['workbench']/'polymer_pathway_ui'/'server.py');worker_before=sha(layout['workbench']/'polymer_pathway_ui'/'worker.py');kernel_before=source_manifest();started=time.time()
     summary={'id':case,'passed':False,'errors':[]}
-    write_json(folder/'manifest.json',{'source':before,'kernel_source_sha256':kernel_before,'max_api_calls':6,'case':case})
+    write_json(folder/'manifest.json',{'source':{**before,'server.py':server_before,'worker.py':worker_before},'kernel_source_sha256':kernel_before,'max_api_calls':6,'case':case})
 
     def progress(event):
         events.append({'time':time.time(),**event})
@@ -259,11 +285,13 @@ def run_live(case:str,folder:Path,layout):
         summary.update(error_type=type(exc).__name__,api_calls=read(folder/'session.json',{}).get('api_calls',0))
     finally:
         progress_sink.reset(token);write_json(folder/'events.json',events)
-        summary.update(elapsed_seconds=time.time()-started,source_unchanged=before==agent_hashes(layout),kernel_source_unchanged=kernel_before==source_manifest())
+        summary.update(elapsed_seconds=time.time()-started,source_unchanged=before==agent_hashes(layout) and server_before==sha(layout['workbench']/'polymer_pathway_ui'/'server.py') and worker_before==sha(layout['workbench']/'polymer_pathway_ui'/'worker.py'),kernel_source_unchanged=kernel_before==source_manifest())
         if not summary['source_unchanged'] or not summary['kernel_source_unchanged']:summary['passed']=False
         write_json(folder/'summary.json',summary)
     public=public_case(folder,summary,layout)
     public['agent_source_sha256']=before
+    public['server_source_sha256']=server_before
+    public['worker_source_sha256']=worker_before
     canonical=json.dumps(kernel_before,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()
     public['kernel_manifest_canonical_sha256']=hashlib.sha256(canonical).hexdigest()
     return public

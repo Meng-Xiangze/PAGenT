@@ -66,7 +66,10 @@ def run(directory,action):
     if result['job']['search']['stop_after_paths']!=2147483647:s['intent']['path_count']=result['job']['search']['stop_after_paths']
    s['task_digest']=__import__('polymer_mechanism_agent.store',fromlist=['digest']).digest(result['job'])
    s['result_path']=str(target);s['search_summary']={'path_count':len(result['paths']),'stop_reason':result['stop_reason'],'checkpoint_exists':checkpoint.exists(),'result_path':str(target)}
-   write(root/'verification.json',api.verify_result(result));write(root/'session.json',s)
+   if result['stop_reason']=='user_stopped':
+    s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
+   else:session.verified_paths(root,s,api,read(target))
+   write(root/'session.json',s)
    if result['stop_reason']=='user_stopped':response={'status':'paused'}
    elif result['job']['mode']=='network':
     response={'status':'network_explored','report':('网络展开已保存。' if meta.get('language','zh')=='zh' else 'Reaction network saved.')}

@@ -98,7 +98,9 @@ def baseline(s):
 def tools_since(s,before=None):
     before=set((before or {}).get('journal',{}))
     return [{'tool':v.get('tool'),'status':v.get('status'),'error':(v.get('result') or {}).get('error'),
-             'read_only':(v.get('result') or {}).get('read_only')}
+             'read_only':(v.get('result') or {}).get('read_only'),
+             'drawing_kind':(v.get('arguments') or {}).get('kind') if v.get('tool')=='propose_drawing_edit' else None,
+             'unit_references':deepcopy((v.get('arguments') or {}).get('units')) if v.get('tool')=='propose_drawing_edit' and (v.get('arguments') or {}).get('kind')=='assemble' else None}
             for k,v in s.get('journal',{}).items() if k not in before]
 
 

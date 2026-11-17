@@ -12,7 +12,7 @@ import rdkit
 
 QUESTION = '自由基和离子有什么区别？请用两三句话解释。'
 ROOT = base.ROOT
-OUTPUT = ROOT / 'work' / 'agent_release_live_20261117_concept_frozen9'
+OUTPUT = ROOT / 'work' / 'agent_release_live_20261117_concept_frozen12'
 SOURCES = base.SOURCES + [Path(__file__).resolve()]
 
 def hashes():
@@ -65,7 +65,7 @@ def main():
         report['error'] = str(exc)
     report['finished_unix'] = time.time()
     write(folder / 'report.json', report)
-    print(json.dumps({'report': str(folder / 'report.json'), **report}, ensure_ascii=False))
+    print(json.dumps({'report': str(folder / 'report.json'), **report}, ensure_ascii=True))
     return 0 if report['status'] == 'passed' else 1
 
 if __name__ == '__main__':

@@ -8,6 +8,18 @@ from polymer_mechanism_agent.provider import progress_sink,stop_check,interrupti
 from polymer_pathway_ui import server
 
 class Runtime(unittest.TestCase):
+ def test_connection_failure_keeps_the_actual_user_request(self):
+  with tempfile.TemporaryDirectory() as td:
+   with patch('polymer_mechanism_agent.connection.api_settings',side_effect=RuntimeError('Missing saved connection')):
+    with self.assertRaisesRegex(RuntimeError,'Missing saved connection'):session.ask('研究PMMA生成MMA，无光无氧。',td)
+   saved=read(Path(td)/'session.json')
+   self.assertEqual(saved['last_user_text'],'研究PMMA生成MMA，无光无氧。');self.assertEqual(saved['api_calls'],0)
+ def test_old_initialization_failure_recovers_persisted_request(self):
+  with tempfile.TemporaryDirectory() as td:
+   p=Path(td);write(p/'task.json',{'status':'error','stage':'agent'});write(p/'request.json',{'text':'研究PMMA生成MMA，无光无氧。'})
+   with patch.object(server,'directory',return_value=p),patch.object(server,'editable'),patch.object(server,'launch',return_value={}) as launch:
+    server.resume('saved',{'language':'zh'})
+   self.assertEqual(launch.call_args.args[2]['text'],'研究PMMA生成MMA，无光无氧。')
  def args(self,**kw):return {'material':'PMMA','target_smiles':'C=C(C)C(=O)OC','thermal':True,'photons':0,'reactants':[],'path_count':1,**kw}
  def test_real_build_confirm_search_replay_same_digest(self):
   with tempfile.TemporaryDirectory() as td:

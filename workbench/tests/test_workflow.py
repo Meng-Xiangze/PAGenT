@@ -78,7 +78,7 @@ class AgentLoop(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);write(root/'result.json',result)
    write(root/'session.json',{'api_calls':0,'journal':{},'messages':[{'role':'user','content':'Review existing results'}],'limits':{'max_api_calls':1},'semantic_intent':{'action':'generate'},'result_path':str(root/'result.json'),'search_summary':{'path_count':1},'review':None})
-   message={'role':'assistant','content':'','tool_calls':[{'id':'bad_review','type':'function','function':{'name':'review_paths','arguments':json.dumps({'selected_ranks':[1],'excluded':[],'report':'min_paths=1'})}}]}
+   message={'role':'assistant','content':'','tool_calls':[{'id':'bad_review','type':'function','function':{'name':'review_paths','arguments':json.dumps({'selected_ranks':[2],'excluded':[],'report':'Selected a nonexistent second path'})}}]}
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','model':'test','base_url':'https://api.deepseek.com'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(message,{})):
     response=ask('',root)
    self.assertEqual(response['status'],'api_limit_reached')

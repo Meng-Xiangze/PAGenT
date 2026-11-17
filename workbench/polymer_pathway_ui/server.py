@@ -326,10 +326,12 @@ def stop(task_id:str):
 def resume(task_id:str,body:dict):
  p=directory(task_id);editable(p);s=read(p/'session.json',{})
  meta=read(p/'task.json')
+ previous_text=read(p/'request.json',{}).get('text','')
+ resume_text=previous_text if isinstance(previous_text,str) and previous_text!=s.get('last_user_text') else ''
  if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
-  return launch(p,'ask',{'text':'','language':body.get('language','zh')})
+  return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
  if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if read(p/'task.json')['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':'','language':body.get('language','zh')})
+  if read(p/'task.json')['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
   raise HTTPException(409,'No search checkpoint')
  changes=body.get('changes',{})
  if changes and body.get('confirmed') is not True:raise HTTPException(409,'Confirm proposed search limit changes')

@@ -21,20 +21,19 @@ projections passed replay; 44 contain paths and five are expected no-path
 controls or constraints. The same kernel passed **22 maintenance script
 entries** and four driver-integrity tests. Script entries overlap and are not
 an independent unit-test count. Final-source software discovery recorded
-**148/148 tests**: **140/140 workbench** and **8/8 agent**; the 22 runtime
+**162/162 tests**: **154/154 workbench** and **8/8 agent**; the 22 runtime
 Python files match their pre-run manifest. Fresh-checkout validation remains
 pending.
 
 Separately, **20 direct live-model scenarios** (12 drawing, one concept,
-seven research) passed their recorded checks using 37 requests. One drawing
-tool error was recovered and remains counted. A real browser PMMA scenario
-used four requests and produced one replayed, two-step, zero-photon path: **21
-scenarios and 41 requests** in total. Some research cases prepared tasks
-without searching. The cases were selected for the stated behaviors.
+seven research) passed their recorded checks using **37 requests**. The
+drawing and research batches recorded no tool errors. Some research cases prepared tasks without
+searching. Current-source fresh-clone GUI recovery is pending. The [previous
+browser receipt](workbench/reports/agent_release_20261117/ui/README.md) is
+retained as history.
 [Drawing results](mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md) ·
 [Concept case](mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md) ·
-[Research results](mechanism_agent/reports/agent_release_20261117/research_live_report.md) ·
-[Browser receipt and handoff](workbench/reports/agent_release_20261117/ui/README.md).
+[Research results](mechanism_agent/reports/agent_release_20261117/research_live_report.md).
 
 The nonconjugated-diene control stopped at its original search limit. An
 external 160-second wrapper interrupted post-search work; the completed
@@ -109,11 +108,11 @@ Material abbreviations are shortcuts. New repeat structures can be described in 
 [Test design and results](workbench/reports/agent_release_20261117/TEST_DESIGN.md)
 separate deterministic software and UI checks, real-model interactions, and
 chemical cases. The [software receipt](workbench/reports/agent_release_20261117/SOFTWARE_RECEIPT.md)
-records the 140/8 final software results, log hashes and matching pre/post
+records the 154/8 current software results, log hashes and matching pre/post
 runtime source manifest. Test and fixture hashes were sampled afterward.
-Desktop/mobile checks include synthetic UI state fixtures, frozen result
-displays and the separate real PMMA task; their scope is specified in the
-browser receipt. Fresh-checkout validation remains pending. Older
+The previous-source browser receipt records synthetic UI state fixtures,
+frozen result displays and a real PMMA task. Current-source fresh-checkout
+GUI recovery remains pending. Older
 [validation records](workbench/validation/README.zh.md) remain historical.
 Archived examples retain their original source-version status.
 

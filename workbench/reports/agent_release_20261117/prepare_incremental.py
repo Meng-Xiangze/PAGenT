@@ -94,7 +94,11 @@ for name in ('drawing_acceptance.md','drawing_acceptance.json',
              'drawing_live_reproduce.py','drawing_live_summarize.py','drawing_concept_reproduce.py',
              'research_live_report.md','research_live_final3.json','research_live_reproduce.py',
              'research_live_diagnostics.json','research_live_final2_diagnostic.json',
-             'research_live_automatic_diagnostic.json'):
+             'research_live_automatic_diagnostic.json','research_live_final5.json',
+             'research_live_final4_diagnostic.json','research_live_final3_report.md',
+             'research_live_final3_reproduce.py','drawing_concept_diagnostic_history.json',
+             'research_live_final6.json','research_live_final5_report.md',
+             'research_live_final5_reproduce.py'):
     add(agent/'reports/agent_release_20261117'/name,'mechanism_agent/reports/agent_release_20261117/'+name)
 for p in workbench.iterdir():
     if p.is_file() and (p.suffix in ('.pyw','.toml','.md') or p.name=='.gitignore'):add(p,'workbench/'+p.name)

@@ -110,6 +110,20 @@ def confirm_task(s,expected,*,source):
  s.setdefault('action_records',[]).append({'action':'confirm_task','task_digest':actual,'source':source,'time':time.time()})
  return {'confirmed':True,'task_digest':actual}
 
+def verified_paths(root,s,api,data):
+ """Replay once per saved result; reuse only a passed verification for that digest."""
+ key=digest(data);cached=s.get('inspection') or {}
+ if cached.get('result_sha256')==key and cached.get('verification',{}).get('status')=='passed':
+  verification=cached['verification'];s['inspection']={**cached,'verified_at':time.time()}
+ else:
+  verification=api.verify_result(data)
+  s['inspection']={'result_sha256':key,'verification':verification,'verified_at':time.time()}
+  write(root/'verification.json',{**verification,'result_sha256':key})
+  if verification.get('status')!='passed':raise ValueError('The saved search result failed replay; inspect its verification record')
+ if not (root/'verification.json').exists():write(root/'verification.json',{**verification,'result_sha256':key})
+ return verification
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name=='interpret_request':
@@ -291,21 +305,25 @@ def execute(root,s,name,a,call_id):
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
   s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':s['intent'].get('timeout_enabled',True),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
-  return {**s['search_summary'],'candidates':compact_paths(result)}
+  data=read(target)
+  from .provider import stop_check
+  check=stop_check.get()
+  if result.get('stop_reason')=='user_stopped' or (check and check()):
+   s.pop('inspection',None);verification={'status':'pending'};write(root/'verification.json',{**verification,'result_sha256':digest(data)})
+  else:verification=verified_paths(root,s,api,data)
+  return {**s['search_summary'],'candidates':compact_paths(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}}
  if name=='inspect_paths':
   if not s.get('result_path'):raise ValueError('Run search first')
-  data=read(s['result_path']);verification=api.verify_result(data)
-  s['inspection']={'result_sha256':digest(data),'verification':verification,'verified_at':time.time()}
-  if verification.get('status')!='passed':raise ValueError('The saved search result failed replay; inspect its verification record')
-  write(root/'verification.json',{**verification,'result_sha256':s['inspection']['result_sha256']})
+  data=read(s['result_path']);verification=verified_paths(root,s,api,data)
   return {'paths':compact_paths(data),'network_summary':{'mode':data['job']['mode'],'mixtures':len(data['network']['mixtures']),'events':len(data['network']['events']),'rule_families':sorted(set(e.get('family',e['rule_id']) for e in data['network']['events'].values())),'sample_events':[{k:e.get(k) for k in ('rule_id','family','physical_edits','source_atom_maps','reactant_tokens','product_tokens','energy','evidence')} for e in list(data['network']['events'].values())[:12]],'sampled':len(data['network']['events'])>12},'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
   public_report(a['report'])
-  if not s.get('result_path') or s.get('inspection',{}).get('result_sha256')!=digest(read(s['result_path'])):raise ValueError('Inspect the current saved paths before reviewing them')
+  if not s.get('result_path'):raise ValueError('Run search first')
   count=s.get('search_summary',{}).get('path_count',0);ranks=a['selected_ranks']
   if sorted(set(ranks))!=ranks or any(x<1 or x>count for x in ranks):raise ValueError('Select actual paths in original rank order')
+  data=read(s['result_path']);verified_paths(root,s,api,data)
   from .reporting import pathway_report
-  s['review']={**a,'report':pathway_report(read(s['result_path']),ranks,s.get('language','zh')),'raw_report':a['report']};return {'review_saved':True,'selected_ranks':ranks,'report':s['review']['report'],'report_format':2}
+  s['review']={**a,'report':pathway_report(data,ranks,s.get('language','zh')),'raw_report':a['report']};return {'review_saved':True,'selected_ranks':ranks,'report':s['review']['report'],'report_format':2}
  if name=='request_user_decision':
   if len(a['options'])==1:raise ValueError('Use a free-text question or at least two meaningful choices')
   s['question']={'id':'q_'+digest([call_id,a])[:12],**a};s['status']='waiting_user';return s['question']
@@ -348,6 +366,12 @@ def model_state(s):
  research={'name':draft.get('name'),'confirmed':bool(draft.get('confirmed')),'structure_sha256':draft.get('structure_sha256'),'mapped_smiles':draft.get('mapped_smiles') or draft.get('repeat_smiles'),'structure':document(s.get('drawing_document'))}
  from .drawing import visible_document
  current=document(visible_document(s))
+ checked_facts=None
+ if s.get('result_path') and s.get('inspection',{}).get('verification',{}).get('status')=='passed':
+  data=read(s['result_path'])
+  if s['inspection'].get('result_sha256')==digest(data) and data.get('paths'):
+   from .reporting import pathway_report
+   checked_facts=pathway_report(data,list(range(1,min(len(data['paths']),5)+1)),s.get('language','zh'))
  if current and current.get('atoms'):
   from .drawing import inspect_structure
   try:current['verified_description']=inspect_structure(s,{'focus':'atoms','atom_ids':[]})['reply']
@@ -356,6 +380,7 @@ def model_state(s):
          ('当前可见画布' if zh else 'Visible canvas'):current,
          ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
          ('当前研究任务' if zh else 'Current research task'):s.get('intent'),
+         ('已回放的路径事实' if zh else 'Replayed pathway facts'):checked_facts,
          'task_digest':s.get('task_digest'),
          ('已知材料的结构参考（不是输入白名单）' if zh else 'Known material structure references, not an input whitelist'):catalog_structures(),
          ('本轮所回答的问题' if zh else 'Question being answered'):{k:v for k,v in (s.get('pending_question') or {}).items() if k in ('question','options','proposed_changes')},
@@ -446,6 +471,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
 
   calls_at_start=s['api_calls'];failed_batches=0;pending_drawing=False
   limit=min(s['limits']['max_api_calls'],max_api_calls) if max_api_calls is not None else s['limits']['max_api_calls']
+  write(state_path,s)
   c,key=api_settings();client=OpenAI(api_key=key,base_url=c['base_url'],timeout=180,max_retries=0)
   if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
   s['api_format']=c['api_format'];s['status']='running';s.pop('error',None)

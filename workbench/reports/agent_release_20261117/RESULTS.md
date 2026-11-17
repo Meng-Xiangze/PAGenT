@@ -1,30 +1,27 @@
 # PAGenT release results / 验收结果
 
-2026-11-17. Results below use the recorded current sources and separate four kinds of evidence. [Methods](METHODS.en.md) · [Test design](TEST_DESIGN.md) · [Reproduction](REPRODUCE.md). A fresh checkout and installation remain pending.
+2026-11-17. The current software, live-model and frozen chemistry results are separately recorded below. [Methods](METHODS.en.md) · [Test design](TEST_DESIGN.md) · [Reproduction](REPRODUCE.md). Current-source fresh-clone GUI recovery remains pending.
 
 ## Software / 软件
 
-The final discovery runs passed **148/148 tests**: **140/140 workbench** in 116.560 s and **8/8 agent** in 0.224 s. The 22 runtime Python files were individually compared with their pre-run manifest and matched afterward. Tests, examples, the rule library and package metadata were captured after the runs. [Software receipt and log hashes](SOFTWARE_RECEIPT.md).
+The delivery discovery runs passed **162/162 tests**: **154/154 workbench** in 141.249 s and **8/8 agent** in 0.284 s. The 22 runtime Python files match their pre-run manifest. Tests, examples, the rule library and package metadata were captured after the runs. [Software receipt and log hashes](SOFTWARE_RECEIPT.md). The previous 151/8, 140/8 and 136/8 receipts remain historical.
 
-The chemical kernel separately passed **22 maintenance script entries** and **4 driver-integrity tests**. Maintenance entries overlap, so they remain script-entry counts and are not added to the 148 discovered software tests.
+The chemical kernel separately passed **22 maintenance script entries** and **4 driver-integrity tests**. Maintenance entries overlap and are not added to the 162 discovered software tests.
 
 ## Live model / 真实模型
 
-| Execution | Cases passed | Model requests | Scope |
+| Direct execution | Cases passed | Model requests | Scope |
 |---|---:|---:|---|
-| Direct drawing and structure | 12/12 | 16 | One duplicate atom-map tool call failed and was corrected on retry; the error is included. |
-| Direct concept question | 1/1 | 1 | One answer; no tool call or search. |
-| Direct research | 7/7 | 20 | Includes task preparation, three search/replay scenarios, and interruption/resumption; no tool errors. Inventory and constraints were preparation-only. |
-| Real browser PMMA | 1/1 | 4 | Real task construction, search and inspection; one replayed path, two physical steps, zero photon absorptions, about 39 s. |
-| Total | **21/21** | **41** | 20 direct `session.ask` cases and one separate browser end-to-end case. |
+| Drawing and structure | 12/12 | 17 | No tool errors; six cases used ordered unit assembly. |
+| Concept question | 1/1 | 1 | One answer; no tool call or search. |
+| Research | 7/7 | 19 | No tool errors; preparation, search/replay and interruption/resumption are recorded. |
+| Total | **20/20** | **37** | All cases called `session.ask` directly. |
 
-These are individually selected scenarios. Their automated checks and case-by-case reviews, including earlier diagnostic failures, are recorded in [drawing](../../../mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md), [concept](../../../mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md), [research](../../../mechanism_agent/reports/agent_release_20261117/research_live_report.md) and [browser](ui/README.md) receipts.
+Inventory and constraint cases were preparation-only. These individually selected scenarios and prior diagnostic failures are described in [drawing](../../../mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md), [concept](../../../mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md) and [research](../../../mechanism_agent/reports/agent_release_20261117/research_live_report.md).
 
-## Browser and exports / 浏览器与导出
+## Browser / 浏览器
 
-The isolated-data browser checks covered desktop 1280 × 720 and mobile 390 × 844. Draft/proposal, incomplete continuation, error and busy states used synthetic UI fixtures. A frozen PMMA result and a no-allylic-H negative control supplied separate result-display fixtures. The PMMA row above is a newly submitted live-model and real-search browser case.
-
-The 600-dpi export was the current **network** image at 4252 × 4209 pixels; the separate 300-dpi export was a **fixture path** image at 2126 × 3917 pixels. The bilingual real-PMMA handoff contains 34 files. The print page was opened by its recorded URL after the browser did not surface the popup. [UI receipt, screenshots and ZIP](ui/README.md).
+Current-source fresh-clone GUI recovery is **pending**. The [previous-runtime browser receipt](ui/README.md) separately preserves desktop/mobile state fixtures, frozen result displays and one real PMMA search with its screenshots and export; its four requests are not included in the current 37-request count.
 
 ## Frozen chemistry / 冻结化学案例
 
