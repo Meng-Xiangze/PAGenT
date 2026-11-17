@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest
 
-app=FastAPI(title='PAGen',docs_url=None,redoc_url=None)
+app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None)
 STATIC=Path(__file__).parent/'static'
 
 @app.middleware('http')
@@ -298,3 +298,4 @@ def main():
  import uvicorn;uvicorn.run(app,host='127.0.0.1',port=a.port)
 
 if __name__=='__main__':main()
+

@@ -1,4 +1,8 @@
-# PAGen
+# PAGenT
+
+**PAGenT — Polymer Ageing Genome / Generation Toolkits.** The name connects the polymer ageing genome with reaction pathway generation: “Gen” links *Genome* and *Generation*, and “T” stands for *Toolkits*. Spoken aloud, PAGenT echoes **Polymer Agent**, reflecting the agent-assisted workflow from a research question to traceable reaction mechanisms.
+
+**PAGenT｜高分子老化基因组与机理生成工具集**。“Gen”兼指Genome（基因组）与Generation（生成），“T”代表Toolkits（工具集）；名称读起来呼应“Polymer Agent”，对应从研究问题出发、由agent调用工具探索机理的工作方式。
 
 **Rule-based reaction-mechanism candidate generation for polymers with real chain continuation.**
 
@@ -49,7 +53,7 @@ For scholarly use, cite this repository and the exact commit, and report the tas
 
 ## Local bilingual research workbench
 
-The [PAGen workbench](workbench/README.md) provides Chinese/English UI and agent dialogue, reviewable search tasks, real progress and stop/resume, uncapped polymer drawings, search figures and publication/handoff exports. Prebuilt frontend assets are included; ordinary users do not need Node.
+The [PAGenT workbench](workbench/README.md) provides Chinese/English UI and agent dialogue, reviewable search tasks, real progress and stop/resume, uncapped polymer drawings, search figures and publication/handoff exports. Prebuilt frontend assets are included; ordinary users do not need Node.
 
 ```sh
 python -m pip install -r mechanism/requirements.txt
@@ -68,11 +72,12 @@ SVG, 300/600 dpi PNG, printable HTML/PDF, bilingual reports, CSV and complete re
 
 ## Name and conceptual reference
 
-**PAGen — Polymer Aging Genome** · 高分子老化基因组 · 机理生成工作台.
+**PAGenT — Polymer Ageing Genome / Generation Toolkits** · 高分子老化基因组 · 机理生成工作台.
 
-PAGen develops the mechanism-generation component of the polymer aging genome direction through agent-assisted searches with real polymer continuation and traceable reaction records.
+PAGenT develops the mechanism-generation component of the polymer aging genome direction through agent-assisted searches with real polymer continuation and traceable reaction records.
 
 Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime control.** *Chinese Science Bulletin* (2025). DOI: [10.1360/CSB-2025-5626](https://doi.org/10.1360/CSB-2025-5626).
 
-This is the conceptual reference; individual reaction rules retain their own evidence. Existing package names, CLI commands and repository URL remain unchanged for compatibility.
+This is the conceptual reference; individual reaction rules retain their own evidence. Existing Python package names and CLI commands remain available.
+
 

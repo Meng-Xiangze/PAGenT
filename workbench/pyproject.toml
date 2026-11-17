@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "polymer-pathway-ui"
 version = "0.1.0"
-description = "PAGen: Bilingual local workbench for polymer mechanism candidate generation"
+description = "PAGenT: Bilingual local workbench for polymer mechanism candidate generation"
 requires-python = ">=3.10"
 dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "psutil>=7", "pillow>=11"]
 [project.scripts]

@@ -1,4 +1,8 @@
-# PAGen — mechanism agent
+# PAGenT — mechanism agent
+
+**PAGenT — Polymer Ageing Genome / Generation Toolkits.** The name connects the polymer ageing genome with reaction pathway generation: “Gen” links *Genome* and *Generation*, and “T” stands for *Toolkits*. Spoken aloud, PAGenT echoes **Polymer Agent**, reflecting the agent-assisted workflow from a research question to traceable reaction mechanisms.
+
+**PAGenT｜高分子老化基因组与机理生成工具集**。“Gen”兼指Genome（基因组）与Generation（生成），“T”代表Toolkits（工具集）；名称读起来呼应“Polymer Agent”，对应从研究问题出发、由agent调用工具探索机理的工作方式。
 
 A single DeepSeek agent selects tools to build, run, inspect and review tasks using the existing polymer mechanism kernel. This package handles candidate generation only.
 
@@ -18,9 +22,9 @@ The starter model catalog contains PE, PP, PMMA, PS, PVC and PDMS. The underlyin
 
 The bilingual workbench now uses this entry point for live model-selected task generation and review. Material abbreviations are shortcuts: `define_material` accepts a new explicitly described two-port repeat, validates its real polymer context and pauses for structure confirmation. Structure-only requests can precede a reaction target. See the sibling workbench validation records for bilingual PMMA, checkpoint resume and published-material language experiments.
 
-## PAGen and the polymer aging genome
+## PAGenT and the polymer aging genome
 
-**PAGen — Polymer Aging Genome** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
+**PAGenT — Polymer Ageing Genome / Generation Toolkits** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
 
 ### Conceptual reference
 
@@ -28,4 +32,5 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+

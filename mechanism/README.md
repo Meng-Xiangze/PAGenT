@@ -1,4 +1,4 @@
-# PAGen
+# PAGenT
 
 
 
@@ -163,9 +163,9 @@ For scholarly use, cite the repository **and the exact commit**, and state the s
 
 
 
-## PAGen and the polymer aging genome
+## PAGenT and the polymer aging genome
 
-**PAGen — Polymer Aging Genome** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
+**PAGenT — Polymer Ageing Genome / Generation Toolkits** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
 
 ### Conceptual reference
 
@@ -173,4 +173,5 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+

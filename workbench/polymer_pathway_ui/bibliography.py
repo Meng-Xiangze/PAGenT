@@ -2,7 +2,7 @@
 import html,json,re,urllib.parse,urllib.request
 from pathlib import Path
 
-STYLE='PAGen bibliography v1: Authors. Title. Journal, Year, Volume: Pages. DOI.'
+STYLE='PAGenT bibliography v1: Authors. Title. Journal, Year, Volume: Pages. DOI.'
 
 def clean(value):
  return re.sub(r'\s+',' ',re.sub('<[^>]*>','',html.unescape(str(value or '')))).strip()
@@ -18,7 +18,7 @@ def normalize_reference(reference, *, resolve=False):
    ref={**known,**{k:v for k,v in ref.items() if v and k not in ('citation','url')}}
   elif resolve:
    try:
-    request=urllib.request.Request('https://api.crossref.org/works/'+urllib.parse.quote(doi,safe=''),headers={'User-Agent':'PAGen-rule-bibliography/1.0'})
+    request=urllib.request.Request('https://api.crossref.org/works/'+urllib.parse.quote(doi,safe=''),headers={'User-Agent':'PAGenT-rule-bibliography/1.0'})
     with urllib.request.urlopen(request,timeout=8) as response:record=json.load(response)['message']
     ref.update(title=clean(record.get('title',[''])[0]),authors='; '.join(clean(' '.join([a.get('given',''),a.get('family','')])) for a in record.get('author',[])),journal=clean(record.get('container-title',[''])[0]),year=record.get('published',record.get('issued',{})).get('date-parts',[[None]])[0][0],volume=clean(record.get('volume')),pages=clean(record.get('page')),metadata_source='Crossref')
    except (OSError,ValueError,KeyError,IndexError,TypeError):

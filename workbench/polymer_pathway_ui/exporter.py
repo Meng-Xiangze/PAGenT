@@ -174,8 +174,9 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
  writer.flush();put('handoff/molecules.2d.sdf',sdf.getvalue());writer.close();csvfile('handoff/mapped_smiles.csv',smiles)
  if checkpoint and Path(checkpoint).exists():put('checkpoint.json.gz',Path(checkpoint).read_bytes())
  put('README.txt','Structure/reaction handoff only. JSON preserves open continuation and shared external connectivity. SDF coordinates are 2D display coordinates, not quantum geometry. Unknown energies and spins remain pending. No credentials or API contexts are included.\n')
- putjson('manifest.json',{'schema':'polymer-research-package-v1','generator':'PAGen','source_sha256':result['source_sha256'],'renderer_sha256':{name:__import__('hashlib').sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in ('presentation.py','exporter.py')},'path_ids':[p['id'] for p in v['paths']],'files':{name:__import__('hashlib').sha256(data).hexdigest() for name,data in files.items()}})
+ putjson('manifest.json',{'schema':'polymer-research-package-v1','generator':'PAGenT','source_sha256':result['source_sha256'],'renderer_sha256':{name:__import__('hashlib').sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in ('presentation.py','exporter.py')},'path_ids':[p['id'] for p in v['paths']],'files':{name:__import__('hashlib').sha256(data).hexdigest() for name,data in files.items()}})
  stream=io.BytesIO()
  with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as z:
   for name,data in files.items():z.writestr(name,data)
  return stream.getvalue()
+
