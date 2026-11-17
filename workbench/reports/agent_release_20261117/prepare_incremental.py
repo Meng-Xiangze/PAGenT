@@ -111,8 +111,12 @@ for p in frontend.iterdir():
 tree(frontend/'src','workbench/frontend/src',('.ts','.tsx','.css','.json'))
 for folder in ('drawing','ui_feedback','agent_release_20261117'):
     tree(workbench/'reports'/folder,'workbench/reports/'+folder,('.py','.md','.log','.json'))
+add(workbench/'reports/agent_release_20261117/CLEAN_ENVIRONMENT.txt',
+    'workbench/reports/agent_release_20261117/CLEAN_ENVIRONMENT.txt')
 for name in ('real-pmma-workspace.jpg','print-report.jpg','mobile-workspace.jpg',
-             'mobile-drawing.jpg','busy-drawing.jpg','PMMA_UI_HANDOFF.zip'):
+             'mobile-drawing.jpg','busy-drawing.jpg','PMMA_UI_HANDOFF.zip',
+             'clean-install-blank-editor.jpg','clean-install-rules-en.jpg',
+             'clean-install-pmma.jpg','PMMA_CLEAN_INSTALL_HANDOFF.zip'):
     add(workbench/'reports/agent_release_20261117/ui'/name,
         'workbench/reports/agent_release_20261117/ui/'+name)
 for p in (workbench/'validation').rglob('*'):

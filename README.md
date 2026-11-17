@@ -22,15 +22,16 @@ controls or constraints. The same kernel passed **22 maintenance script
 entries** and four driver-integrity tests. Script entries overlap and are not
 an independent unit-test count. Final-source software discovery recorded
 **162/162 tests**: **154/154 workbench** and **8/8 agent**; the 22 runtime
-Python files match their pre-run manifest. Fresh-checkout validation remains
-pending.
+Python files match their pre-run manifest. A [fresh GitHub checkout](workbench/reports/agent_release_20261117/CLEAN_INSTALL.md)
+passed the same 154/8 tests and dependency check in an isolated environment.
 
 Separately, **20 direct live-model scenarios** (12 drawing, one concept,
 seven research) passed their recorded checks using **37 requests**. The
-drawing and research batches recorded no tool errors. Some research cases prepared tasks without
-searching. Current-source fresh-clone GUI recovery is pending. The [previous
-browser receipt](workbench/reports/agent_release_20261117/ui/README.md) is
-retained as history.
+drawing and research batches recorded no tool errors. Some research cases
+prepared tasks without searching. A fresh-clone browser recovery used three
+requests and returned one replayed, two-step, zero-photon PMMA path: **21
+scenarios and 40 requests** in total. The [earlier browser receipt](workbench/reports/agent_release_20261117/ui/README.md)
+is retained as history.
 [Drawing results](mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md) ·
 [Concept case](mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md) ·
 [Research results](mechanism_agent/reports/agent_release_20261117/research_live_report.md).
@@ -110,9 +111,9 @@ separate deterministic software and UI checks, real-model interactions, and
 chemical cases. The [software receipt](workbench/reports/agent_release_20261117/SOFTWARE_RECEIPT.md)
 records the 154/8 current software results, log hashes and matching pre/post
 runtime source manifest. Test and fixture hashes were sampled afterward.
-The previous-source browser receipt records synthetic UI state fixtures,
-frozen result displays and a real PMMA task. Current-source fresh-checkout
-GUI recovery remains pending. Older
+The [fresh-install receipt](workbench/reports/agent_release_20261117/CLEAN_INSTALL.md)
+records current-source GUI recovery; the earlier browser receipt preserves
+synthetic fixtures and its previous PMMA task. Older
 [validation records](workbench/validation/README.zh.md) remain historical.
 Archived examples retain their original source-version status.
 

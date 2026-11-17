@@ -1,27 +1,30 @@
 # PAGenT release results / 验收结果
 
-2026-11-17. The current software, live-model and frozen chemistry results are separately recorded below. [Methods](METHODS.en.md) · [Test design](TEST_DESIGN.md) · [Reproduction](REPRODUCE.md). Current-source fresh-clone GUI recovery remains pending.
+2026-11-17. The current software, live-model and frozen chemistry results are separately recorded below. [Methods](METHODS.en.md) · [Test design](TEST_DESIGN.md) · [Reproduction](REPRODUCE.md). [Fresh GitHub installation and GUI recovery](CLEAN_INSTALL.md) passed on code commit `ce08f0ea3a559328a6b6651a6f8f57ae9ef0cad9`.
 
 ## Software / 软件
 
-The delivery discovery runs passed **162/162 tests**: **154/154 workbench** in 141.249 s and **8/8 agent** in 0.284 s. The 22 runtime Python files match their pre-run manifest. Tests, examples, the rule library and package metadata were captured after the runs. [Software receipt and log hashes](SOFTWARE_RECEIPT.md). The previous 151/8, 140/8 and 136/8 receipts remain historical.
+The delivery discovery runs passed **162/162 tests**: **154/154 workbench** in 141.249 s and **8/8 agent** in 0.284 s. The 22 runtime Python files match their pre-run manifest. Tests, examples, the rule library and package metadata were captured after the runs. [Software receipt and log hashes](SOFTWARE_RECEIPT.md). The same 154/8 tests passed again in a fresh isolated virtual environment (131.237 s and 0.200 s); `pip check` passed and all 22 runtime hashes matched. The previous 151/8, 140/8 and 136/8 receipts remain historical.
 
 The chemical kernel separately passed **22 maintenance script entries** and **4 driver-integrity tests**. Maintenance entries overlap and are not added to the 162 discovered software tests.
 
 ## Live model / 真实模型
 
-| Direct execution | Cases passed | Model requests | Scope |
+| Execution | Cases passed | Model requests | Scope |
 |---|---:|---:|---|
 | Drawing and structure | 12/12 | 17 | No tool errors; six cases used ordered unit assembly. |
 | Concept question | 1/1 | 1 | One answer; no tool call or search. |
 | Research | 7/7 | 19 | No tool errors; preparation, search/replay and interruption/resumption are recorded. |
-| Total | **20/20** | **37** | All cases called `session.ask` directly. |
+| Fresh-clone GUI recovery | 1/1 | 3 | The original request resumed after an initial unconfigured 0-request attempt; one replayed path, two physical steps and zero photons. |
+| Total | **21/21** | **40** | 20 direct `session.ask` cases and one separate browser case. |
 
 Inventory and constraint cases were preparation-only. These individually selected scenarios and prior diagnostic failures are described in [drawing](../../../mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md), [concept](../../../mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md) and [research](../../../mechanism_agent/reports/agent_release_20261117/research_live_report.md).
 
 ## Browser / 浏览器
 
-Current-source fresh-clone GUI recovery is **pending**. The [previous-runtime browser receipt](ui/README.md) separately preserves desktop/mobile state fixtures, frozen result displays and one real PMMA search with its screenshots and export; its four requests are not included in the current 37-request count.
+The fresh GitHub checkout passed [installation, desktop UI and same-conversation recovery](CLEAN_INSTALL.md). Its first attempt had no configured connection and made zero API calls; after using the existing encrypted connection, the same original request resumed without retyping or duplication. The live browser run used three requests, no tool errors and 27.811 s; one path with two physical steps and zero photons replayed, with 66 events and 82 transitions checked. A 34-member bilingual ZIP and SVG were exported.
+
+The [previous-runtime browser receipt](ui/README.md) separately preserves desktop/mobile synthetic state fixtures and a historical PMMA search; its four requests are not included in the current 40-request count.
 
 ## Frozen chemistry / 冻结化学案例
 

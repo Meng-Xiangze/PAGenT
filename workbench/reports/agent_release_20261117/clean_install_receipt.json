@@ -1,0 +1,94 @@
+{
+  "schema": "pagent-clean-install-v1",
+  "verified_code_commit": "ce08f0ea3a559328a6b6651a6f8f57ae9ef0cad9",
+  "clone_source": "https://github.com/Meng-Xiangze/PAGenT.git",
+  "clone_initial_commit": "bd786b813fecf8904f4c316cfa8f57ce65c2546a",
+  "update": "git pull --ff-only origin main",
+  "installation": "New venv without system site packages; pip install -r mechanism/requirements.txt -e mechanism_agent -e workbench",
+  "pip_check": "No broken requirements found",
+  "runtime_file_count": 22,
+  "runtime_files": {
+    "mechanism_agent/polymer_mechanism_agent/__init__.py": "75d992484b8b73fe55a08c80700a85c80231b01b21f9ebe0e69f3610368f257d",
+    "mechanism_agent/polymer_mechanism_agent/__main__.py": "fda4347e5b186672ea48bf2f8e1857016880cce564f64e291fda089b251a8b03",
+    "mechanism_agent/polymer_mechanism_agent/connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+    "mechanism_agent/polymer_mechanism_agent/drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+    "mechanism_agent/polymer_mechanism_agent/drawing_tools.py": "d59f91ce79b75ebeeba00a7d26a4f08a183aa609b39d7ed84263e04808ea0663",
+    "mechanism_agent/polymer_mechanism_agent/prompts.py": "cd7a91f083cb7090b88d05aef8b3b3eb9e64d43f0b7665aed2ea843898f2a05c",
+    "mechanism_agent/polymer_mechanism_agent/provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+    "mechanism_agent/polymer_mechanism_agent/reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+    "mechanism_agent/polymer_mechanism_agent/search_policy.py": "017203d1b1b456914354da74227dfaa5b65a8651f83595b2ddb6c06c762a2caa",
+    "mechanism_agent/polymer_mechanism_agent/session.py": "ff2c431cdc25e3eb87e0f801d6f57704ac22d1f83a198752ae70123a1b4b7e2f",
+    "mechanism_agent/polymer_mechanism_agent/setup_ui.py": "8929a1098e351907b5757f29e9aeb554f0531038aa7293b4ca9048bb843adee5",
+    "mechanism_agent/polymer_mechanism_agent/store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+    "workbench/polymer_pathway_ui/__init__.py": "738b8eb2d932e974b5e92bb14a64d761be4d974f6b6e61c41634bc372a74130d",
+    "workbench/polymer_pathway_ui/bibliography.py": "7dd0cfefc901c55ed7f2d6d7c2e6322a1efd2d3b97be67fd0d51832dce85bad4",
+    "workbench/polymer_pathway_ui/common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3",
+    "workbench/polymer_pathway_ui/exporter.py": "967e5999d912c3e8243a79177e579051ecbf3ecc1158f575c40797300fcb1034",
+    "workbench/polymer_pathway_ui/notation.py": "58af1f80bc839cc72d9e8233570d2a43cc54a27631f9053137417f3af0f2e0c6",
+    "workbench/polymer_pathway_ui/presentation.py": "f702611c53929c9d009fd8742bbd699d18159f2bed32ecdc721250aa9e892253",
+    "workbench/polymer_pathway_ui/rule_documentation.py": "07ca35132d64410057689adf78e90618151a70932f276b6f66445b73ba309eb7",
+    "workbench/polymer_pathway_ui/rules.py": "596d7f796df2126f9f69545ff5be2a2e7f0fba3ff62433fd704bd4bb40550c42",
+    "workbench/polymer_pathway_ui/server.py": "b89f43d4f86b99becb6164a39a8691cd9f5adba90955f842b69249f5422cf81c",
+    "workbench/polymer_pathway_ui/worker.py": "91d580bd11eb3acee223d76305c36a33de1f7bae99299e84cbd4c5988014eae1"
+  },
+  "software": {
+    "workbench": {
+      "tests": 154,
+      "seconds": 131.237,
+      "status": "passed",
+      "log_sha256": "6a19acf507b56def6a2d41382df99cf3ddcb291fa4dbe1eb24fefca6d7331cd3"
+    },
+    "agent": {
+      "tests": 8,
+      "seconds": 0.2,
+      "status": "passed",
+      "log_sha256": "f9f917ec89b85dc30b017ceadfd540110ac80010f89ca21ec063b2db9a05d67e"
+    }
+  },
+  "browser": {
+    "brand": true,
+    "rules_zh_en": true,
+    "builtin_rules": 44,
+    "schemes_and_doi_links": true,
+    "empty_editor_without_default_atom": true,
+    "overview": true,
+    "svg_download_xml_valid": true,
+    "bilingual_handoff_members": 34,
+    "js_errors_observed": 0
+  },
+  "real_gui": {
+    "task_id": "ce5f5f3b4682",
+    "api_requests": 3,
+    "tool_errors": 0,
+    "tools": [
+      "build_search_task",
+      "search_paths"
+    ],
+    "status": "generation_reviewed",
+    "elapsed_seconds": 27.811158418655396,
+    "original_user_message_count": 1,
+    "original_request_preserved": true,
+    "replay": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 66,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
+      "result_sha256": "e20b8d125debee8673e343a25c33e8e913bb85e4d50512b2e1c6143760e46eff"
+    },
+    "paths": 1,
+    "physical_steps": 2,
+    "photons": 0
+  },
+  "setup_failure_and_recovery": {
+    "initial_key_not_configured": true,
+    "initial_api_requests": 0,
+    "same_conversation_resumed": true,
+    "connection_reused": "Existing encrypted local settings through POLYMER_MECHANISM_CONNECTION; credentials were not copied into the repository."
+  },
+  "environment_file": "CLEAN_ENVIRONMENT.txt",
+  "handoff": "ui/PMMA_CLEAN_INSTALL_HANDOFF.zip",
+  "handoff_sha256": "68b4bc8e4d8d11ad1918e948664a46883de1a8419960fe97e653cb136eb983df"
+}

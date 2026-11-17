@@ -8,4 +8,4 @@
 - 13 个前端文件摘要：`ed9f7185d7f8f16c322c90eca0bd5ceca2af44a095f846a13552c72c758bd516`。
 - [151/8 软件回执](software_delivery_receipt.json)、[140/8 回执](software_final_receipt.json)和[136/8 回执](software_receipt.json)按原记录保留为历史。
 
-此前[浏览器检查](ui/README.md)属于旧源码；当前源码的新鲜副本 GUI 恢复复验仍待完成。
+[新鲜 GitHub 副本安装回执](CLEAN_INSTALL.md)记录独立虚拟环境中同一 154/8 复跑、依赖检查和 22 个运行时摘要核对，另记当前 GUI 恢复；此前[浏览器检查](ui/README.md)属于旧源码。
