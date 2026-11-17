@@ -14,7 +14,7 @@ VE={'C':4,'H':1,'O':6,'Cl':7}
 STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_diradical_limit_v3',
               'charge_separated_intermediates':False,
               'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
-              'CO_oxygen_transfer':'Dedicated CO + isolated peroxy-radical O transfer; leaves OH/RO, never uses formal-charge reactivity.',
+              'CO_peroxy_addition':'Dedicated neutral CO + peroxy-radical addition; subsequent O-O beta scission is a separate reaction.',
               'charge_driven_atom_transfer':False,
               'max_formal_unpaired_electrons_per_connected_species':2,
               'radical_count_scope':'Each connected species independently; no total-system radical cap. Counts are graph bookkeeping, not measured electronic populations.',
@@ -149,8 +149,8 @@ class Rules:
                         and not any(accept in f and shared in f for f in info['components'])):
                         add('peroxide oxygen transfer',[(k,-1),(p,1)])
         # Explicit neutral-CO chemistry, independent of the Lewis charges used
-        # to serialize its triple bond. Only terminal peroxy O is transferred;
-        # the other O retains a C/H neighbor and leaves as RO/OH radical.
+        # to serialize its triple bond. Add the terminal peroxy O first;
+        # the common beta-scission rule subsequently breaks the O-O bond.
         for component in info['components']:
             if len(component)!=2:continue
             if {self.elements[x] for x in component}!={'C','O'}:continue
@@ -164,7 +164,7 @@ class Rules:
                 other=[z for z in nb[x] if z!=y]
                 if not other or any(self.elements[z] not in ('C','H') for z in other):continue
                 if q[x] or q[y] or s[self.ix(c,y)]:continue
-                add('CO peroxide oxygen transfer',[(self.ix(x,y),-1),(self.ix(c,y),2),(self.ix(c,o),-1)])
+                add('peroxy radical addition to CO',[(self.ix(c,y),1),(self.ix(c,o),-1)],'association')
         for a,b in info['open_pi']:
             for h in range(self.n):
                 if self.elements[h]!='H' or len(nb[h])!=1: continue

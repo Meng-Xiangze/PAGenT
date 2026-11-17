@@ -12,8 +12,11 @@ def catalog():
  for path in source.glob('*rules*.py'):
   tree=ast.parse(path.read_text(encoding='utf-8-sig'));references=sorted(set(re.findall(r'10\.\d{4,9}/[^\s\x27\x22<>\],)]+|https?://[^\s\x27\x22<>\],)]+',path.read_text(encoding='utf-8-sig'))))
   literals=[]
+  emit_positions={n.name:next((i for i,a in enumerate(n.args.args) if a.arg=='family'),0) for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name in ('emit','emit_raw')}
   for node in ast.walk(tree):
-   if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('emit','emit_raw') and node.args and isinstance(node.args[0],ast.Constant) and isinstance(node.args[0].value,str):literals.append(node.args[0].value)
+   if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('emit','emit_raw'):
+    pos=emit_positions.get(node.func.id,0)
+    if len(node.args)>pos and isinstance(node.args[pos],ast.Constant) and isinstance(node.args[pos].value,str):literals.append(node.args[pos].value)
    if isinstance(node,ast.Dict):
     for key,value in zip(node.keys,node.values):
      if isinstance(key,ast.Constant) and key.value=='rule_id' and isinstance(value,ast.Constant) and isinstance(value.value,str):literals.append(value.value)
@@ -25,13 +28,20 @@ def catalog():
    item['module_references']=references
   key='module:'+path.stem
   found[key]={'rule_id':key,'family':path.stem,'builtin':True,'catalog_scope':'source module; dynamic templates','source_files':[str(path.relative_to(KERNEL))],'module_references':references,'evidence':{'grade':'module_index','scope':ast.get_docstring(tree) or ''}}
+ library=read(Path(__file__).with_name('rule_library.json'),{})
+ for entry in library.get('entries',[]):
+  module=entry.get('source_module')
+  if module and (source/(module+'.py')).exists():
+   family=entry['aliases'][0];key=module+':'+family
+   found.setdefault(key,{'rule_id':key,'family':family,'builtin':True,'catalog_scope':'documented dynamic source template','source_files':['disk_backend/src/'+module+'.py']})
  for item in found.values():
   evidence=item.get('evidence') or {};direct=[]
   for key in ('doi','url'):
    direct.extend(evidence.get(key,[]) if isinstance(evidence.get(key,[]),list) else [evidence[key]])
   item['references']=[{'citation':v,'url':v if v.startswith('http') else 'https://doi.org/'+v,'status':'recorded_source'} for v in direct]
   item['reference_status']='recorded_source' if direct else 'pending'
- return sorted(found.values(),key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))]
+ from .rule_documentation import enrich
+ return enrich(sorted(found.values(),key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
 
 def test_rule(rule):
  from rdkit import Chem
@@ -58,7 +68,10 @@ def test_rule(rule):
  return {'status':'passed' if all(r['passed'] for r in results) else 'failed','tests':results}
 
 def save_draft(rule):
+ from .bibliography import normalize_reference
+ rule={**rule,'references':[{**normalize_reference(ref,resolve=True),'status':'user_provided'} for ref in rule.get('references',[])]}
  validate_rule(rule);key=rule['id'];old=read(DATA/'rules'/(key+'.json'),{})
+ if old and rule.get('version')!=old['version']:raise ValueError('This rule has changed. Reopen the latest saved version before editing.')
  rule={**rule,'builtin':False,'status':'draft','version':int(old.get('version',0))+1,'created':time.time()}
  # AI and imported references cannot self-certify their bibliographic accuracy.
  for ref in rule['references']:ref['status']='user_provided'
@@ -72,6 +85,7 @@ def ai_draft(description,citations):
  from openai import OpenAI
  config,key=api_settings();client=OpenAI(api_key=key,base_url=config['base_url'],timeout=180,max_retries=0)
  system='''Prepare ONE declarative ordinary-state elementary local reaction rule for a polymer mechanism generator. Never write executable code. Never invent citations. Use only the supplied references, mark them user_provided. If a requested process cannot be expressed as one thermal or ionic local step, ask for clarification instead of inventing a concerted transformation. All H atoms in tests become explicit. Use one or two connected reactant SMARTS; all query atoms need distinct positive local labels across patterns. No dummy atoms or open ports as reactive sites; no photo or O2-state channels. Bond edits specify before/after orders 0/1/2/3 using labels. Atom edits specify before/after formal charge or radical counts. Products must conserve inventory, total charge and valence, avoid unsupported isolated atomic radicals and ordinary charge separation. Include positive and negative real small-model tests. Return by propose_rule. Schema fields: id user.<snake_case>, name, scope, condition thermal or ionic, reactant_smarts list, bond_edits list {labels:[a,b],before,after}, atom_edits list {label,field:charge|radicals,before,after}, references [{citation,url,status:user_provided}], tests [{reactants:[SMILES],expected:match|no_match}], version integer. If information is missing use clarification and rule=null.'''
+ system+=' References must include structured authors, title, journal, year, volume, pages, doi, url and original citation where available. Use only supplied information; missing fields may remain empty. The program resolves DOI metadata and applies the shared bibliography style. Include human_description with zh and en objects, each containing name, summary, applicability, limitations in accessible scientific prose. Explain actual bond changes without code or parameter names. In applicability, specify the actual functional groups, connectivity, hydrogen positions, reagents, charge/radical state and light/thermal requirement supported by the proposed template. Avoid generic phrases such as local structure, inventory and electronic-state constraints; do not invent a temperature or claim a reaction is fast. Cite only supplied sources and state their support scope.'
  tools=[{'type':'function','function':{'name':'propose_rule','description':'Return a reviewable rule draft or concise clarification.','parameters':{'type':'object','properties':{'rule':{'type':['object','null']},'clarification':{'type':['string','null']}},'required':['rule','clarification']}}}]
  try:message,metadata=invoke(client,config,[{'role':'system','content':system},{'role':'user','content':json.dumps({'description':description,'references':citations},ensure_ascii=False)}],tools)
  except Exception as exc:raise ValueError(str(exc).replace(key,'[redacted]')) from None
@@ -79,6 +93,7 @@ def ai_draft(description,citations):
  if not calls:raise ValueError('Model did not return a structured rule draft')
  args=json.loads(calls[0]['function']['arguments'])
  if args.get('clarification'):return {'clarification':args['clarification']}
+ if (DATA/'rules'/(args['rule'].get('id','')+'.json')).exists():return {'clarification':'已有相同标识的规则。请从列表打开现有条目修改，或为新规则使用不同标识。 / This rule ID already exists. Open it from the list to edit, or use a new ID.'}
  rule=save_draft(args['rule']);rule['model_receipt']={k:v for k,v in metadata.items() if k in ('model','response_id','usage')};write(DATA/'rules'/(rule['id']+'.json'),rule);return rule
 
 def activated():return [r for r in (read(p) for p in (DATA/'rules').glob('*.json')) if r.get('status')=='enabled']

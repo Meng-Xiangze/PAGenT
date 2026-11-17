@@ -177,7 +177,8 @@ def _other_halogen_eliminations(rule, state, info):
                     'evidence': {'grade': 'pending', 'scope': 'Neutral beta-HF/HBr graph candidate; specific surface and geometry pending.'}}
 
 
-def _co_oxygen_transfer(reactant_mols):
+def _co_peroxy_addition(reactant_mols):
+    """ROO radical addition to neutral CO; O-O cleavage is a later beta scission."""
     if len(reactant_mols) != 2:
         return []
     source = Chem.CombineMols(reactant_mols[0], reactant_mols[1])
@@ -209,28 +210,29 @@ def _co_oxygen_transfer(reactant_mols):
             neighbors = [a for a in inner.GetNeighbors() if a.GetIdx() != y]
             if not neighbors or any(a.GetSymbol() not in ('H', 'C') for a in neighbors):
                 continue
-            specs.append({'family': 'CO peroxide oxygen transfer',
-                'rule_id': 'concerted.neutral_CO_peroxide_oxygen_transfer', 'rule_version': 1,
+            specs.append({'family': 'peroxy radical addition to CO',
+                'rule_id': 'radical.CO_peroxy_addition', 'rule_version': 2,
                 'event_kind': 'chemical_reaction', 'photons': 0,
                 'source_atom_maps': maps, 'physical_edits': [
-                    {'atoms': [x, y], 'before': 1, 'after': 0},
                     {'atoms': [c, o], 'before': 3, 'after': 2},
-                    {'atoms': [c, y], 'before': 0, 'after': 2}],
+                    {'atoms': [c, y], 'before': 0, 'after': 1}],
                 'charge_edits': [{'atom': c, 'source_index': c, 'map': maps[c], 'before': -1, 'after': 0},
                                  {'atom': o, 'source_index': o, 'map': maps[o], 'before': 1, 'after': 0}],
                 'radical_edits': [{'atom': y, 'source_index': y, 'map': maps[y], 'before': 1, 'after': 0},
-                                  {'atom': x, 'source_index': x, 'map': maps[x], 'before': 0, 'after': 1}],
+                                  {'atom': c, 'source_index': c, 'map': maps[c], 'before': 0, 'after': 1}],
                 'resonance_edits': [], 'electronic_representation_edits': [],
                 'requires_ionic': False, 'charge_edit_semantics': 'neutral_CO_Lewis_reencoding',
-                'event_operations': ['oxygen_transfer', 'bond_cleavage', 'bond_order_change'],
-                'evidence': {'grade': 'dedicated_CO_graph_family',
-                    'scope': 'Neutral CO Lewis exception; terminal ROO oxygen transfer, substrate surface and rate pending.'}})
+                'event_operations': ['radical_addition', 'bond_formation', 'bond_order_change'],
+                'elementary_status': 'radical addition; subsequent O-O beta scission is a separate event',
+                'evidence': {'grade': 'model_quantum_chemistry',
+                    'doi': ['10.1134/S0023158408010011', '10.1021/jp067597a'],
+                    'scope': 'Peroxy radical addition to neutral CO forms RO-O-C(radical)=O; later fragmentation is enumerated by the common beta-scission rule.'}})
     return specs
 
 
 def generate_context_specs(reactant_mols, *, policy='restricted_ions'):
     if len(reactant_mols) != 1:
-        return _co_oxygen_transfer(reactant_mols)
+        return _co_peroxy_addition(reactant_mols)
     source = Chem.Mol(reactant_mols[0])
     if any(a.GetFormalCharge() for a in source.GetAtoms() if a.GetAtomicNum()):
         return []

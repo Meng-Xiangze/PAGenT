@@ -15,3 +15,6 @@
 .process-panel .plot>svg{max-height:none}.plot [data-mixture]:hover{stroke:#bb8b40;stroke-width:4}
 
 .archive-tools{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0 14px}.archive-tools input{min-width:220px;flex:1;padding:10px 12px;border:1px solid #d9dfda;border-radius:7px;background:white}.archive-row{border-bottom:1px solid #e4e8e3;padding:10px 0}.archive-open{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:12px 0}.archive-open>div{flex:1;min-width:0}.archive-open strong{display:block;overflow-wrap:anywhere}.archive-open small{display:block;margin-top:8px;color:#748078}.archive-actions{display:flex;justify-content:flex-end;gap:10px}.archive-actions button{padding:7px 12px;border:1px solid #d9dfda;border-radius:6px;background:white}.archive-actions button:disabled{opacity:.45}
+
+
+.rule-description{font-size:15px;line-height:1.8}.rule-reading{display:grid;grid-template-columns:130px 1fr;gap:8px 20px;line-height:1.75}.rule-reading dt{color:#526965}.rule-reading dd{margin:0}.rule-citation{padding:12px 0;border-bottom:1px solid #e8eeeb}.rule-citation p{font-size:12px;line-height:1.65;color:#53615d;margin:5px 0}.rule-citation small{color:#64736e}.rule-references h4{margin:18px 0 4px}@media(max-width:600px){.rule-reading{grid-template-columns:1fr;gap:5px}.rule-reading dd{margin-bottom:10px}}

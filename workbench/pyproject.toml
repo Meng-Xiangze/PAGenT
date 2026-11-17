@@ -12,4 +12,5 @@ polymer-pathway-ui = "polymer_pathway_ui.server:main"
 [tool.setuptools.packages.find]
 include = ["polymer_pathway_ui*"]
 [tool.setuptools.package-data]
-polymer_pathway_ui = ["static/**/*", "static/*"]
+polymer_pathway_ui = ["static/**/*", "static/*", "rule_library.json"]
+

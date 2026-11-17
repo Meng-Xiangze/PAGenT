@@ -1,0 +1,402 @@
+[
+  {
+    "doi": "10.1134/S0023158408010011",
+    "title": "Reactions of alkoxy and peroxy radicals with carbon monoxide",
+    "authors": "E. T. Denisov; A. F. Shestakov",
+    "year": 2008,
+    "journal": "Kinetics and Catalysis",
+    "volume": "49",
+    "pages": "1-10",
+    "url": "https://doi.org/10.1134/S0023158408010011",
+    "status": "bibliography_checked",
+    "review_level": "abstract",
+    "checked_on": "2026-11-17",
+    "metadata_source": "https://api.crossref.org/works/10.1134%2FS0023158408010011"
+  },
+  {
+    "doi": "10.1021/jp067597a",
+    "title": "Reaction Kinetics of CO + HO2 → Products:  Ab Initio Transition State Theory Study with Master Equation Modeling",
+    "authors": "Xiaoqing You; Hai Wang; Elke Goos; Chih-Jen Sung; Stephen J. Klippenstein",
+    "year": 2007,
+    "journal": "The Journal of Physical Chemistry A",
+    "volume": "111",
+    "pages": "4031-4042",
+    "url": "https://doi.org/10.1021/jp067597a",
+    "status": "bibliography_checked",
+    "review_level": "abstract",
+    "checked_on": "2026-11-17",
+    "metadata_source": "https://api.crossref.org/works/10.1021%2Fjp067597a",
+    "abstract_record": [
+      {
+        "id": "17388389",
+        "source": "MED",
+        "pmid": "17388389",
+        "doi": "10.1021/jp067597a",
+        "title": "Reaction kinetics of CO + HO(2) --> products: ab initio transition state theory study with master equation modeling.",
+        "authorString": "You X, Wang H, Goos E, Sung CJ, Klippenstein SJ.",
+        "authorList": {
+          "author": [
+            {
+              "fullName": "You X",
+              "lastName": "You",
+              "firstName": "Xiaoqing",
+              "initials": "X",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0003-4680-4576"
+              },
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "Department of Aerospace and Mechanical Engineering, University of Southern California, Los Angeles, California 90089, USA."
+                  }
+                ]
+              }
+            },
+            {
+              "fullName": "Wang H",
+              "lastName": "Wang",
+              "firstName": "Hai",
+              "initials": "H",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0001-6507-5503"
+              }
+            },
+            {
+              "fullName": "Goos E",
+              "lastName": "Goos",
+              "firstName": "Elke",
+              "initials": "E"
+            },
+            {
+              "fullName": "Sung CJ",
+              "lastName": "Sung",
+              "firstName": "Chih-Jen",
+              "initials": "CJ",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0003-2046-8076"
+              }
+            },
+            {
+              "fullName": "Klippenstein SJ",
+              "lastName": "Klippenstein",
+              "firstName": "Stephen J",
+              "initials": "SJ",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0001-6297-9187"
+              }
+            }
+          ]
+        },
+        "authorIdList": {
+          "authorId": [
+            {
+              "type": "ORCID",
+              "value": "0000-0001-6297-9187"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0001-6507-5503"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0003-2046-8076"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0003-4680-4576"
+            }
+          ]
+        },
+        "journalInfo": {
+          "issue": "19",
+          "volume": "111",
+          "journalIssueId": 1394386,
+          "dateOfPublication": "2007 May",
+          "monthOfPublication": 5,
+          "yearOfPublication": 2007,
+          "journal": {
+            "medlineAbbreviation": "J Phys Chem A",
+            "title": "The journal of physical chemistry. A",
+            "essn": "1520-5215",
+            "issn": "1089-5639",
+            "isoabbreviation": "J Phys Chem A",
+            "nlmid": "9890903"
+          },
+          "printPublicationDate": "2007-05-01"
+        },
+        "pubYear": "2007",
+        "pageInfo": "4031-4042",
+        "abstractText": "The kinetics of the reaction CO + HO2* --> CO2 + *OH was studied using a combination of ab initio electronic structure theory, transition state theory, and master equation modeling. The potential energy surface was examined with the CCSD(T) and CASPT2 methods. The classical energy barriers were found to be about 18 and 19 kcal/mol for CO + HO2* addition following the trans and cis paths, respectively. For the cis path, rate constant calculations were carried out with canonical transition state theory. For the trans path, master equation modeling was also employed to examine the pressure dependence. Special attention was paid to the hindered internal rotations of the HOOC*O adduct and transition states. The theoretical analysis shows that the overall rate coefficient is independent of pressure up to 500 atm for temperature ranging from 300 to 2500 K. On the basis of this analysis, we recommend the following rate expression for reaction R1 k(cm(3)/mol x s) = 1.57 x 10(5) T(2.18)e(-9030/T) for 300 < or = T < or = 2500 K with the uncertainty factor equal to 8, 2, and 1.7 at temperatures of 300, 1000, and 2000 K, respectively.",
+        "affiliation": "Department of Aerospace and Mechanical Engineering, University of Southern California, Los Angeles, California 90089, USA.",
+        "publicationStatus": "ppublish",
+        "language": "eng",
+        "pubModel": "Print-Electronic",
+        "pubTypeList": {
+          "pubType": [
+            "Journal Article"
+          ]
+        },
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Subscription required",
+              "availabilityCode": "S",
+              "documentStyle": "doi",
+              "site": "DOI",
+              "url": "https://doi.org/10.1021/jp067597a"
+            }
+          ]
+        },
+        "isOpenAccess": "N",
+        "inEPMC": "N",
+        "inPMC": "N",
+        "citedByCount": 12,
+        "hasReferences": "Y",
+        "hasTextMinedTerms": "Y",
+        "hasDbCrossReferences": "N",
+        "hasPDF": "N",
+        "hasBook": "N",
+        "hasSuppl": "N",
+        "hasLabsLinks": "N",
+        "hasData": "N",
+        "authMan": "N",
+        "epmcAuthMan": "N",
+        "nihAuthMan": "N",
+        "hasTMAccessionNumbers": "N",
+        "dateOfCompletion": "2007-08-15",
+        "dateOfCreation": "2007-03-29",
+        "dateOfRevision": "2021-02-08",
+        "electronicPublicationDate": "2007-03-22",
+        "firstPublicationDate": "2007-03-22",
+        "firstIndexDate": "2008-01-29",
+        "hasEvaluations": "N"
+      }
+    ]
+  },
+  {
+    "doi": "10.1039/c9cp06642j",
+    "title": "Reaction pathways and kinetics study on a syngas combustion system: CO + HO\n                    2\n                    in an H\n                    2\n                    O environment",
+    "authors": "Wenrui Li; Yanlei Shang; Hongbo Ning; Jun Li; Sheng-Nian Luo",
+    "year": 2020,
+    "journal": "Physical Chemistry Chemical Physics",
+    "volume": "22",
+    "pages": "5797-5806",
+    "url": "https://doi.org/10.1039/c9cp06642j",
+    "status": "bibliography_checked",
+    "review_level": "abstract",
+    "checked_on": "2026-11-17",
+    "metadata_source": "https://api.crossref.org/works/10.1039%2Fc9cp06642j",
+    "abstract_record": [
+      {
+        "id": "32105282",
+        "source": "MED",
+        "pmid": "32105282",
+        "doi": "10.1039/c9cp06642j",
+        "title": "Reaction pathways and kinetics study on a syngas combustion system: CO + HO<sub>2</sub> in an H<sub>2</sub>O environment.",
+        "authorString": "Li W, Shang Y, Ning H, Li J, Luo SN.",
+        "authorList": {
+          "author": [
+            {
+              "fullName": "Li W",
+              "lastName": "Li",
+              "firstName": "Wenrui",
+              "initials": "W",
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "Key Laboratory of Advanced Technologies of Materials, Ministry of Education, and Institute of Material Dynamics, Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China. hbning@swjtu.edu.cn and School of Chemistry and Chemical Engineering & Chongqing Key Laboratory of Theoretical and Computational Chemistry, Chongqing University, Chongqing 401331, China. jli15@cqu.edu.cn."
+                  }
+                ]
+              }
+            },
+            {
+              "fullName": "Shang Y",
+              "lastName": "Shang",
+              "firstName": "Yanlei",
+              "initials": "Y",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0003-0624-4770"
+              },
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "Key Laboratory of Advanced Technologies of Materials, Ministry of Education, and Institute of Material Dynamics, Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China. hbning@swjtu.edu.cn."
+                  }
+                ]
+              }
+            },
+            {
+              "fullName": "Ning H",
+              "lastName": "Ning",
+              "firstName": "Hongbo",
+              "initials": "H",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0001-6338-2999"
+              },
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "Key Laboratory of Advanced Technologies of Materials, Ministry of Education, and Institute of Material Dynamics, Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China. hbning@swjtu.edu.cn."
+                  }
+                ]
+              }
+            },
+            {
+              "fullName": "Li J",
+              "lastName": "Li",
+              "firstName": "Jun",
+              "initials": "J",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0003-2392-8322"
+              },
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "School of Chemistry and Chemical Engineering & Chongqing Key Laboratory of Theoretical and Computational Chemistry, Chongqing University, Chongqing 401331, China. jli15@cqu.edu.cn."
+                  }
+                ]
+              }
+            },
+            {
+              "fullName": "Luo SN",
+              "lastName": "Luo",
+              "firstName": "Sheng-Nian",
+              "initials": "SN",
+              "authorId": {
+                "type": "ORCID",
+                "value": "0000-0002-7538-0541"
+              },
+              "authorAffiliationDetailsList": {
+                "authorAffiliation": [
+                  {
+                    "affiliation": "Key Laboratory of Advanced Technologies of Materials, Ministry of Education, and Institute of Material Dynamics, Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China. hbning@swjtu.edu.cn and The Peac Institute of Multiscale Sciences, Chengdu, Sichuan 610031, P. R. China."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "authorIdList": {
+          "authorId": [
+            {
+              "type": "ORCID",
+              "value": "0000-0001-6338-2999"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0002-7538-0541"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0003-0624-4770"
+            },
+            {
+              "type": "ORCID",
+              "value": "0000-0003-2392-8322"
+            }
+          ]
+        },
+        "dataLinksTagsList": {
+          "dataLinkstag": [
+            "altmetrics"
+          ]
+        },
+        "journalInfo": {
+          "issue": "10",
+          "volume": "22",
+          "journalIssueId": 2923043,
+          "dateOfPublication": "2020 Mar",
+          "monthOfPublication": 3,
+          "yearOfPublication": 2020,
+          "journal": {
+            "medlineAbbreviation": "Phys Chem Chem Phys",
+            "title": "Physical chemistry chemical physics : PCCP",
+            "essn": "1463-9084",
+            "issn": "1463-9076",
+            "nlmid": "100888160",
+            "isoabbreviation": "Phys Chem Chem Phys"
+          },
+          "printPublicationDate": "2020-03-01"
+        },
+        "pubYear": "2020",
+        "pageInfo": "5797-5806",
+        "abstractText": "The reaction between CO and HO2 plays a significant role in syngas combustion. In this work, the catalytic effect of single-molecule water on this reaction is theoretically investigated at the CCSD(T)/aug-cc-pV(D,T,Q)Z and CCSD(T)-F12a/jun-cc-pVTZ levels in combination with the M062X/aug-cc-pVTZ level. Firstly, the potential energy surface (PES) of CO + HO2 (water-free) is revisited. The major products CO2 + OH are formed via a cis- or a trans-transition state (TS) channel and the formation of HCO + O2 is minor. In the presence of water, the title reaction has three different pre-reactive complexes (i.e., RC2: COHO2 + H2O, RC3: COH2O + HO2, and RC4: HO2H2O + CO), depending on the initial hydrogen bond formation. Compared to the water-free process, the reaction barriers of the water-assisted process are reduced considerably, due to more stable cyclic TSs and complexes. The rate constants for the bimolecular reaction pathways CO + HO2, RC2, RC3, and RC4 are further calculated using conventional transition state theory (TST) with Eckart asymmetric tunneling correction. For reaction CO + HO2, our calculations are in good agreement with the literature. In addition, the effective rate constants for the water-assisted process decrease by 1-2 orders of magnitude compared to the water-free one at a temperature below 600 K. In particular, the effective rate constants for the water-assisted and water-free processes are 1.55 × 10-28 and 3.86 × 10-26 cm3 molecule-1 s-1 at 300 K, respectively. This implies that the contribution of a single molecule water-assisted process is small and cannot accelerate the title reaction.",
+        "affiliation": "Key Laboratory of Advanced Technologies of Materials, Ministry of Education, and Institute of Material Dynamics, Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China. hbning@swjtu.edu.cn and School of Chemistry and Chemical Engineering & Chongqing Key Laboratory of Theoretical and Computational Chemistry, Chongqing University, Chongqing 401331, China. jli15@cqu.edu.cn.",
+        "publicationStatus": "ppublish",
+        "language": "eng",
+        "pubModel": "Print",
+        "pubTypeList": {
+          "pubType": [
+            "Journal Article"
+          ]
+        },
+        "grantsList": {
+          "grant": [
+            {
+              "agency": "Fundamental Research Funds for the Central Universities",
+              "grantId": "2682019CX09",
+              "orderIn": 0
+            },
+            {
+              "agency": "National Natural Science Foundation of China",
+              "grantId": "21573027",
+              "orderIn": 0
+            },
+            {
+              "agency": "National Natural Science Foundation of China",
+              "grantId": "21973009",
+              "orderIn": 0
+            }
+          ]
+        },
+        "subsetList": {
+          "subset": [
+            {
+              "code": "IM",
+              "name": "Index Medicus"
+            }
+          ]
+        },
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Subscription required",
+              "availabilityCode": "S",
+              "documentStyle": "doi",
+              "site": "DOI",
+              "url": "https://doi.org/10.1039/c9cp06642j"
+            }
+          ]
+        },
+        "isOpenAccess": "N",
+        "inEPMC": "N",
+        "inPMC": "N",
+        "citedByCount": 4,
+        "hasReferences": "Y",
+        "hasTextMinedTerms": "Y",
+        "hasDbCrossReferences": "N",
+        "hasPDF": "N",
+        "hasBook": "N",
+        "hasSuppl": "N",
+        "hasLabsLinks": "Y",
+        "hasData": "N",
+        "authMan": "N",
+        "epmcAuthMan": "N",
+        "nihAuthMan": "N",
+        "hasTMAccessionNumbers": "N",
+        "dateOfCreation": "2020-02-28",
+        "dateOfRevision": "2020-03-11",
+        "firstPublicationDate": "2020-03-01",
+        "firstIndexDate": "2020-02-28",
+        "hasEvaluations": "N"
+      }
+    ]
+  }
+]

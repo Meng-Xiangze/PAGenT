@@ -336,6 +336,12 @@ class UnifiedReactionNetwork:
         value = dict(edge)
         value.setdefault('rule_id', 'legacy.' + edge['family'].replace(' ', '_'))
         value.setdefault('rule_version', 1)
+        if value['family']=='peroxy radical addition to CO':
+            value.update(rule_id='radical.CO_peroxy_addition',rule_version=2,
+                charge_edit_semantics='neutral_CO_Lewis_reencoding',
+                elementary_status='radical addition; subsequent O-O beta scission is a separate event',
+                evidence={'grade':'model_quantum_chemistry','doi':['10.1134/S0023158408010011','10.1021/jp067597a'],
+                          'scope':'ROO radical addition to CO; O-O bond retained in RO-O-C(radical)=O.'})
         value.setdefault('evidence', {'grade': 'legacy_structural_template',
                                     'scope': 'See recorded rule and its specific evidence limits.'})
         value['backend'] = 'legacy_CHOCl_neutral'

@@ -96,3 +96,15 @@ This article motivates the research direction; individual chemical rules retain 
 Task history separates active and archived conversations, with title search and rename. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped and saved before archiving; restore before continuing an archived session. Metadata is stored separately in each task directory as `archive.json`.
 
 在任务历史中切换“当前对话／已归档”，可检索标题、重命名、归档及恢复；任务详情也提供管理入口。归档不删除科研数据。
+
+
+
+## Reaction rule library / 反应规则与文献
+
+Rule cards provide Chinese and English mechanism descriptions, specific functional groups and connectivity, participating reagents, hydrogen positions, and thermal/light or electronic-state requirements. Base-promoted E2 and neutral thermal HCl elimination have separate descriptions. Runtime IDs, source-file indices and regression records stay in machine data and developer reports.
+
+All built-in, imported and AI-assisted references use **Authors. Title. Journal, Year, Volume: Pages. DOI.** DOI metadata are filled from the bundled bibliography or Crossref when saving a draft; unresolved sources retain their original citation. AI drafts include bilingual descriptions and concrete applicability.
+
+The CO/peroxy route is recorded as two chemical events: **ROO· + CO → RO–O–C·=O → RO· + CO₂**. CO addition retains the O–O bond; its later cleavage uses the common beta-scission rule. This replaces the combined CO oxygen-transfer shortcut in the current neutral and typed-context generators. Each step retains its own energy and atom/electron bookkeeping.
+
+规则页逐条说明反应所需结构和条件；参考文献使用统一格式。CO与过氧自由基的反应拆为加成及后续β裂解两步。文献、逐步结果和复现命令见 [本次更新记录](validation/rule_library/README.md)。
