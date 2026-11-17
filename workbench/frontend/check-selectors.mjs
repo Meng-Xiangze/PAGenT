@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import ts from 'typescript';
+const require=createRequire(import.meta.url);
+const source=fs.readFileSync(new URL('./src/SelectorEditor.tsx',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText;
+const scope={exports:{},require};vm.runInNewContext(js,scope);
+const {changeSelector,selectorObject}=scope.exports;
+const original={smarts:'[CX3](=O)O',scope:'polymer_fragment',source_note:'retain me'};
+const edited=changeSelector(original,'pattern','[CX3](=O)[O-]');
+assert.equal(edited.scope,'polymer_fragment');assert.equal(edited.source_note,'retain me');assert.equal(original.smarts,'[CX3](=O)O');
+const switched=changeSelector(original,'kind','smiles');assert.equal(switched.smiles,original.smarts);assert.equal(switched.scope,'polymer_fragment');assert.equal('smarts' in switched,false);
+const scoped=changeSelector(original,'scope','molecule');assert.equal(scoped.smarts,original.smarts);assert.equal(original.scope,'polymer_fragment');
+assert.equal(selectorObject('CO').scope,'molecule');
+console.log('Selector editing: pattern/type/scope changes preserve unrelated scientific fields and input records.');

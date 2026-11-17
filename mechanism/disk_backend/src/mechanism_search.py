@@ -30,6 +30,7 @@ from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unp
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
 from .acid_base_reference import pending_acid_base_pairs
+from .activation_reference import annotate_activation, node_activation_rank
 
 HERE = Path(__file__).resolve().parent
 VERSION = 'mechanism-search-v3'
@@ -490,6 +491,7 @@ def _content_pool(network):
 
 
 def _intern_edge(network, edge):
+    edge=annotate_activation(edge)
     if hasattr(network, '_disk_store'):
         # SQL content references are immutable FrozenDict/FrozenList objects;
         # they are verified and content-addressed when rows are written.
@@ -562,7 +564,7 @@ def _select(session, candidates, network, limits):
     strata = defaultdict(lambda: defaultdict(list))
     for node_id in candidates:
         n = session['nodes'][node_id]
-        key = (n['photons'], n['participation']['oxygen'], n['participation']['ionic'], n['unknown_energy'])
+        key = (n['photons'], n['participation']['oxygen'], n['participation']['ionic'], n['unknown_energy'], n.get('activation_pending',True))
         family = _reaction_family_scope(n)
         strata[key][family].append(node_id)
     def rank(node_id):
@@ -573,7 +575,8 @@ def _select(session, candidates, network, limits):
                 -n['progress'][1], -n['progress'][0].bit_count(),
                 -n.get('endpoint_closure_ready', False),
                 n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
-                -n.get('continuity', 0) if limits.get('strategy') == 'adaptive' else 0, n['uphill'], n['depth'], node_id)
+                -n.get('continuity', 0) if limits.get('strategy') == 'adaptive' else 0,
+                node_activation_rank(n), n['uphill'], n['depth'], node_id)
     def fair_rank(node_id):
         hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') == 'adaptive' else ())
         node = session['nodes'][node_id]
@@ -655,7 +658,7 @@ def _reselect_saved(session, network, *, resumed=True):
                 -session['nodes'][x].get('endpoint_closure_ready', False),
                 session['nodes'][x]['target_distance'] + 2*session['nodes'][x].get('endpoint_distance', 0) + (session['nodes'][x].get('expansions', 0) if session['nodes'][x]['participation']['ionic'] else 0) + 0.25*session['nodes'][x].get('charge_separation', 0) + 0.05*max(0,session['nodes'][x].get('same_family_run',0)-1),
                 -session['nodes'][x].get('continuity', 0),
-                session['nodes'][x]['depth'], _adaptive_priority(session, x), x))
+                node_activation_rank(session['nodes'][x]), session['nodes'][x]['depth'], _adaptive_priority(session, x), x))
         deferred = [node_id for node_id in selected if node_id != chosen]+deferred
         selected = [chosen]
         session['adaptive_next_channel'] = channel
@@ -1578,6 +1581,16 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     'endpoint_distance': _endpoint_distance(network, after_tokens, job),
                     'endpoint_local_hit': _endpoint_local_hit(network, after_tokens, job),
                     'charge_separation': _charge_separation(network, after_tokens)}
+                if physical and not expansion:
+                    activation=edge['activation']
+                    record.update(activation_pending=activation.get('value_kJ_mol') is None,
+                        activation_quantity=activation.get('quantity'),
+                        activation_reference_state=activation.get('reference_state'),
+                        activation_value_kJ_mol=activation.get('value_kJ_mol'))
+                else:
+                    for key,default in [('activation_pending',True),('activation_quantity',None),
+                        ('activation_reference_state',None),('activation_value_kJ_mol',None)]:
+                        record[key]=node.get(key,default)
                 focus = _focus_maps(edge)
                 previous_focus = set(node.get('focus_maps', ()))
                 record['focus_maps'] = focus or sorted(previous_focus)

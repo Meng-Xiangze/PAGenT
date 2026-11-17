@@ -1,0 +1,37 @@
+{
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "counts": {
+    "baseline": {
+      "passed": 24
+    },
+    "deep": {
+      "passed": 19
+    },
+    "intermediate_constraints": {
+      "passed": 6
+    }
+  },
+  "total_cases": 49,
+  "all_projection_replays_passed": true,
+  "baseline_full_network_events": 1468,
+  "baseline_full_network_transitions": 1583,
+  "path_cases": 44,
+  "zero_path_cases": [
+    "ene_no_allylic_H",
+    "diene_nonconjugated_control",
+    "constraints_reverse_order",
+    "constraints_missing_intermediate",
+    "constraints_sidebranch_dependency"
+  ],
+  "path_svg_checked": 88,
+  "visible_energy_labels": 0,
+  "qm_zip_cases": 49,
+  "maintenance_scripts": {
+    "passed": 22
+  },
+  "runner_integrity_tests": 4,
+  "elapsed_since_suite_start_seconds": 2422.932,
+  "original_timeout_preserved": "diene_original_timeout.json",
+  "checkpoint_recovery": "diene_checkpoint_recovery.json",
+  "source_fixtures": "../../validation/fixtures/current/MANIFEST.json"
+}

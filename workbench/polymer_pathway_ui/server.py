@@ -1,4 +1,6 @@
 """Loopback-only API and prebuilt research workbench."""
+import threading
+from functools import wraps
 import argparse,base64,io,os,re,subprocess,sys,time,uuid
 from pathlib import Path
 from fastapi import FastAPI,HTTPException,Request
@@ -8,6 +10,16 @@ from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest
 
 app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None)
 STATIC=Path(__file__).parent/'static'
+_operation_lock=threading.RLock()
+def serialized(fn):
+ @wraps(fn)
+ def wrapped(*args,**kwargs):
+  with _operation_lock:return fn(*args,**kwargs)
+ return wrapped
+
+def editable(p):
+ if alive(p):raise HTTPException(409,'Task is running; stop and save before editing')
+ if read(p/'archive.json',{}).get('archived'):raise HTTPException(409,'Restore the archived conversation first')
 
 @app.middleware('http')
 async def local_only(request:Request,call_next):
@@ -31,40 +43,87 @@ def alive(p):
   return proc.is_running() and abs(proc.create_time()-worker['created'])<.05
  except (psutil.Error,KeyError):return False
 
+def public_messages(s):
+ messages=[];seen={}
+ for m in s.get('messages',[]):
+  if m.get('internal') or m.get('ui_action') or m.get('tool_calls'):continue
+  content=m.get('public_content',m.get('content')) or '';role=m.get('role');legacy=m.get('public_format')!=2
+  if role=='tool':
+   entry=s.get('journal',{}).get(m.get('tool_call_id'),{});result=entry.get('result') or {}
+   if result.get('error'):continue
+   if entry.get('tool')=='review_paths':content=result.get('report','');legacy=result.get('report_format')!=2
+   elif entry.get('tool')=='inspect_structure':content=result.get('reply','');legacy=False
+   elif entry.get('tool')=='propose_drawing_edit':content=(result.get('proposal') or {}).get('explanation','');legacy=False
+   elif isinstance(result.get('question'),dict):content=result['question'].get('question','');legacy=False
+   elif entry.get('tool')=='request_user_decision':content=result.get('question','');legacy=False
+   else:continue
+   role='assistant'
+  if role not in ('user','assistant') or not isinstance(content,str) or not content:continue
+  if role=='user' and content.startswith(('Current persisted session snapshot (data): ','Task interpretation is complete.')):continue
+  if role=='assistant' and content==(s.get('review') or {}).get('raw_report'):content=s['review']['report']
+  key=digest([role,content]);occurrence=seen.get(key,0);seen[key]=occurrence+1
+  messages.append({'role':role,'content':content,'id':key[:12]+'-'+str(occurrence),'legacy':legacy and role=='assistant','created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)})
+ return messages
+
 def state(p):
  meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
  if meta['status']=='running' and not meta['live']:meta['status']='interrupted'
  meta['checkpoint_exists']=bool(s.get('search_directory') and (Path(s['search_directory'])/'checkpoint.json.gz').exists())
  meta['has_result']=bool(s.get('result_path') and Path(s['result_path']).exists())
- meta['messages']=[{'role':m['role'],'content':m.get('content','')} for m in s.get('messages',[]) if m['role'] in ('user','assistant') and m.get('content') and not m.get('content','').startswith(('Current persisted','Task interpretation is complete.'))]
+ retry=meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached')
+ meta['recovery_action']='search' if retry and meta.get('stage')=='search' and meta['checkpoint_exists'] else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
+ meta['messages']=public_messages(s)
+ phase_data=read(p/'phase.json',{})
+ meta['phase']=phase_data.get('phase') if meta['live'] else meta['status']
+ meta['phase_since']=phase_data.get('since',meta.get('started'));meta['active_tool']=phase_data.get('tool');meta['turn_started']=s.get('turn_started',meta.get('started'))
+ meta['stop_requested']=meta['live'] and (p/'stop.request').exists()
+ meta['task_review_pending']=bool(s.get('task_review_pending'))
+ meta['structure_pending']=bool(s.get('structure_pending'))
+ meta['search_summary']=s.get('search_summary');meta['research_report']=(s.get('review') or {}).get('report')
+ meta['task_digest']=digest(meta['job']) if meta['job'] else None
+ if not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('drawing_proposal'):meta['status']='drawing_working' if s['drawing_proposal'].get('pending') else 'drawing_proposed'
+ elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
+ elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending'):meta['status']='task_ready'
+ meta['model_events']=rows(p/'model_events.jsonl')
+ meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
- if s.get('material_draft'):
+ meta['drawing_working_document']=s.get('drawing_working_document');meta['drawing_document']=s.get('drawing_document');meta['drawing_pending']=bool(s.get('drawing_pending'));meta['drawing_proposal']=s.get('drawing_proposal')
+ if s.get('material_draft') and not s.get('drawing_pending'):
   from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
-  from .presentation import draw
+  from .presentation import draw,RENDERER_SHA256
   d=s['material_draft'];cached=read(p/'material_preview.json',{})
-  if cached.get('structure_sha256')==d['structure_sha256']:meta['material_preview']=cached['drawings']
+  if cached.get('structure_sha256')==d['structure_sha256'] and cached.get('renderer_sha256')==RENDERER_SHA256:meta['material_preview']=cached['drawings']
   else:
-   job=normalize_job({'mode':'network','polymer':{'id':d['name'],'repeat_smiles':d['repeat_smiles'],'minimum_repeats':3},'reactants':[]});network=_make_network(job);tokens,_=_source_roles(job,network)
-   meta['material_preview']=[draw(network,t,{},compact=False) for t in tokens];write(p/'material_preview.json',{'structure_sha256':d['structure_sha256'],'drawings':meta['material_preview']})
+   job=normalize_job({'mode':'network','reactants':[],**(d['model_inputs'] if d.get('source')=='hand_drawing' else {'polymer':{'id':d['name'],'repeat_smiles':d['repeat_smiles'],'minimum_repeats':3}})});network=_make_network(job);tokens,_=_source_roles(job,network)
+   meta['material_preview']=[draw(network,t,{},compact=False) for t in tokens];write(p/'material_preview.json',{'structure_sha256':d['structure_sha256'],'renderer_sha256':RENDERER_SHA256,'drawings':meta['material_preview']})
  return meta
 
-@app.post('/api/tasks/{task_id}/structure/confirm')
-def confirm_structure(task_id:str,body:dict):
- p=directory(task_id);s=read(p/'session.json',{});d=s.get('material_draft')
- if not d or body.get('confirmed') is not True:raise HTTPException(422,'Confirm the displayed material structure')
- if alive(p):raise HTTPException(409,'Task is already running')
- d['confirmed']=True;s['structure_pending']=False;write(p/'session.json',s)
- intent=s.get('semantic_intent') or {}
- if not intent.get('target') or not intent.get('conditions'):
-  language=body.get('language','zh');s['question']={'id':'q_'+uuid.uuid4().hex[:12],'question':'结构已确认。接下来希望研究什么目标产物、在什么反应条件下？' if language=='zh' else 'Structure confirmed. Which target product and reaction conditions should be studied?','options':[],'reason':'Missing research target or conditions','proposed_changes':{}};s['status']='waiting_user';write(p/'session.json',s);meta=read(p/'task.json');meta['status']='waiting_user';write(p/'task.json',meta);return {'status':'waiting_user'}
- return launch(p,'ask',{'text':'','language':body.get('language','zh')})
+def finish_structure_action(p,status,receipt):
+ # Button receipts are local state changes, never a new model turn.
+ meta=read(p/'task.json');meta.update(status=status,error=None,finished=time.time());write(p/'task.json',meta)
+ write(p/'response.json',{'status':status,'receipt':receipt})
+ return {'status':status,'receipt':receipt}
 
+@app.post('/api/tasks/{task_id}/structure/confirm')
+@serialized
+def confirm_structure(task_id:str,body:dict):
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ from polymer_mechanism_agent.session import confirm_material
+ try:receipt=confirm_material(s,body.get('structure_sha256'),source='button')
+ except ValueError as exc:raise HTTPException(409,str(exc))
+ s['question']=None;s['pending_question']=None;s['interpretation_needed']=False
+ s['semantic_intent']={**(s.get('semantic_intent') or {}),'action':'confirm_material'}
+ write(p/'session.json',s)
+ return finish_structure_action(p,'structure_confirmed',receipt)
+
+@serialized
 def launch(p,action,request):
  import psutil
  if read(p/'archive.json',{}).get('archived'):raise HTTPException(409,'Restore the archived conversation first')
  if alive(p):raise HTTPException(409,'Task is already running')
  if (p/'stop.request').exists():(p/'stop.request').unlink()
- write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
+ write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',started=time.time(),finished=None,error=None,action=action,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
+ write(p/'phase.json',{'phase':'model_waiting' if action in ('ask','prepare') else 'search','since':meta['started'],'stage':'agent' if action in ('ask','prepare') else 'search'})
  env=os.environ.copy();env['PYTHONPATH']=str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
  flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {'start_new_session':True}
  with (p/'worker.log').open('ab') as out:
@@ -73,7 +132,14 @@ def launch(p,action,request):
  return {'id':meta['id'],'status':'running'}
 
 @app.get('/api/tasks')
-def tasks():
+def tasks(brief:bool=False):
+ if brief:
+  result=[]
+  for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True):
+   meta=read(p);meta.update(read(p.parent/'archive.json',{}));meta['live']=alive(p.parent)
+   if meta['status']=='running' and not meta['live']:meta['status']='interrupted'
+   result.append(meta)
+  return result
  return [state(p.parent) for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True)]
 
 @app.get('/api/materials')
@@ -106,6 +172,7 @@ def activate_rule(rule_id:str,body:dict):
  if not re.fullmatch(r'user\.[a-zA-Z0-9_]+',rule_id) or body.get('confirmed') is not True:raise HTTPException(422,'Confirm a saved user rule')
  path=DATA/'rules'/(rule_id+'.json');rule=read(path)
  if not rule:raise HTTPException(404)
+ if body.get('version')!=rule['version']:raise HTTPException(409,'Rule changed; review the latest version before changing activation')
  if body.get('enabled',True):
   result=test_rule(rule)
   if result['status']!='passed':raise HTTPException(422,result)
@@ -113,18 +180,98 @@ def activate_rule(rule_id:str,body:dict):
  else:rule['status']='draft'
  write(path,rule);return rule
 
+@app.post('/api/structures/assist')
+@serialized
+def assist_structure(body:dict):
+ from polymer_mechanism_agent.drawing import stage_assistance
+ text=body.get('text','')
+ if not isinstance(text,str) or not text.strip() or len(text)>12000:raise HTTPException(422,'Describe how PAGenT should help with the drawing')
+ if body.get('task_id'):
+  p=directory(body['task_id']);editable(p);s=read(p/'session.json',{})
+ else:
+  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
+  s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':30}}
+  if isinstance(body.get('research_text'),str) and body['research_text'].strip():s['messages'].append({'role':'user','content':body['research_text'][:12000]})
+  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+ try:stage_assistance(s,body['document'])
+ except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
+ write(p/'session.json',s)
+ return launch(p,'ask',{'text':text,'language':body.get('language','zh'),'origin':'drawing'})
+
+@app.post('/api/tasks/{task_id}/drawing/adopt')
+@serialized
+def adopt_drawing(task_id:str,body:dict):
+ from polymer_mechanism_agent.drawing import adopt_proposal
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ try:receipt=adopt_proposal(s,body.get('proposal_sha256'),body.get('document'))
+ except ValueError as exc:raise HTTPException(409,str(exc))
+ s['question']=None;write(p/'session.json',s)
+ meta=read(p/'task.json');meta.update(status=receipt['status'],finished=time.time());write(p/'task.json',meta)
+ return {'receipt':receipt,'document':receipt['document']}
+
+@app.post('/api/tasks/{task_id}/drawing/reject')
+@serialized
+def reject_drawing(task_id:str,body:dict):
+ from polymer_mechanism_agent.drawing import reject_proposal
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ try:receipt=reject_proposal(s,body.get('proposal_sha256'))
+ except ValueError as exc:raise HTTPException(409,str(exc))
+ write(p/'session.json',s)
+ finish_structure_action(p,'structure_confirmed' if (s.get('material_draft') or {}).get('confirmed') else 'drawing_working',receipt)
+ return receipt
+
+@app.post('/api/structures/preview')
+def preview_structure(body:dict):
+ from polymer_mechanism_agent.drawing import prepare_document
+ try:return prepare_document(body)
+ except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
+
+@app.put('/api/tasks/{task_id}/drawing')
+@serialized
+def save_structure_drawing(task_id:str,body:dict):
+ from polymer_mechanism_agent.drawing import save_drawing,prepare_document,stage_assistance
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ try:
+  prepared=prepare_document(body['document'])
+  if prepared['pending']:
+   stage_assistance(s,body['document']);write(p/'session.json',s)
+   return finish_structure_action(p,'needs_connectivity',{'saved_draft':True,'pending':prepared['pending'],'requires_completion':True})
+  receipt=save_drawing(s,body['document'])
+ except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
+ s['question']=None;s['pending_question']=None
+ if not s.get('drawing_pending'):
+  from polymer_mechanism_agent.session import confirm_material
+  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='drawing_use_button')
+ write(p/'session.json',s)
+ return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
+
+
 @app.post('/api/tasks')
 def create(body:dict):
- text=body.get('text','').strip()
- if not text or len(text)>12000:raise HTTPException(422,'Provide a research request')
+ raw_text=body.get('text','')
+ if not isinstance(raw_text,str):raise HTTPException(422,'Provide a research request')
+ text=raw_text.strip()
+ if (not text and not body.get('drawing_document')) or len(text)>12000:raise HTTPException(422,'Provide a research request or a drawn structure')
+ drawing_state=None
+ if body.get('drawing_document'):
+  from polymer_mechanism_agent.drawing import save_drawing
+  from polymer_mechanism_agent.session import confirm_material
+  drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':30}}
+  try:
+   save_drawing(drawing_state,body['drawing_document'])
+   if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
+  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
- write(p/'task.json',{'id':task_id,'title':text[:90],'language':body.get('language','zh'),'status':'new','created':time.time()})
+ if drawing_state:write(p/'session.json',drawing_state)
+ write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+ if not text:return {'id':task_id,**finish_structure_action(p,'needs_connectivity' if drawing_state.get('drawing_pending') else 'structure_confirmed',{'saved':True})}
  return launch(p,'prepare',body)
 
 @app.get('/api/tasks/{task_id}')
 def get_task(task_id:str):return state(directory(task_id))
 
 @app.patch('/api/tasks/{task_id}/archive')
+@serialized
 def archive_task(task_id:str,body:dict):
  p=directory(task_id);meta=read(p/'archive.json',{})
  if 'title' in body:
@@ -139,34 +286,50 @@ def archive_task(task_id:str,body:dict):
  return state(p)
 
 @app.post('/api/tasks/{task_id}/message')
-def message(task_id:str,body:dict):return launch(directory(task_id),'ask',body)
+def message(task_id:str,body:dict):
+ text=body.get('text')
+ if not isinstance(text,str) or not text.strip() or len(text)>12000:raise HTTPException(422,'Provide a message of 1–12000 characters')
+ return launch(directory(task_id),'ask',body)
 
 @app.put('/api/tasks/{task_id}/job')
+@serialized
 def edit_job(task_id:str,body:dict):
  from disk_backend.src.mechanism_search import normalize_job
- p=directory(task_id);s=read(p/'session.json',{})
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
  if alive(p) or s.get('result_path'):raise HTTPException(409,'Edit only before search; continue with explicit limits later')
  try:job=normalize_job(body)
  except Exception as exc:raise HTTPException(422,str(exc))
  path=p/'searches'/digest(job)[:16];path.mkdir(parents=True,exist_ok=True);write(path/'job.json',job)
- s.update(job_path=str(path/'job.json'),search_directory=str(path),task_review_pending=True);write(p/'session.json',s)
+ s.update(job_path=str(path/'job.json'),search_directory=str(path),task_review_pending=True,task_digest=digest(job));write(p/'session.json',s)
  return job
 
 @app.post('/api/tasks/{task_id}/search')
-def search(task_id:str):
+@serialized
+def search(task_id:str,body:dict):
  p=directory(task_id)
- if not read(p/'session.json',{}).get('job_path'):raise HTTPException(409,'No validated task')
+ editable(p);s=read(p/'session.json',{})
+ from polymer_mechanism_agent.session import confirm_task
+ try:confirm_task(s,body.get('task_digest'),source='button')
+ except ValueError as exc:raise HTTPException(409,str(exc))
+ write(p/'session.json',s)
  return launch(p,'search',{})
 
 @app.post('/api/tasks/{task_id}/stop')
+@serialized
 def stop(task_id:str):
- p=directory(task_id);(p/'stop.request').touch();return {'status':'stop_requested'}
+ p=directory(task_id)
+ if not alive(p):return {'status':'already_stopped'}
+ (p/'stop.request').touch();return {'status':'stop_requested'}
 
 @app.post('/api/tasks/{task_id}/resume')
+@serialized
 def resume(task_id:str,body:dict):
- p=directory(task_id);s=read(p/'session.json',{})
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ meta=read(p/'task.json')
+ if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
+  return launch(p,'ask',{'text':'','language':body.get('language','zh')})
  if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if read(p/'task.json')['status'] in ('paused','error','interrupted'):return launch(p,'ask',{'text':'','language':body.get('language','zh')})
+  if read(p/'task.json')['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':'','language':body.get('language','zh')})
   raise HTTPException(409,'No search checkpoint')
  changes=body.get('changes',{})
  if changes and body.get('confirmed') is not True:raise HTTPException(409,'Confirm proposed search limit changes')
@@ -179,14 +342,15 @@ def current_result(p):
 
 @app.get('/api/tasks/{task_id}/result')
 def result_view(task_id:str,maps:bool=False,mono:bool=False,compact:bool=True):
- from .presentation import view
+ from .presentation import view,RENDERER_SHA256
  p=directory(task_id);r=current_result(p);cache=p/f'view-{int(maps)}-{int(mono)}-{int(compact)}.json'
- fingerprint=digest({'presentation_version':4,'source':r['source_sha256'],'expanded':r['expanded'],'paths':r['paths']})
+ fingerprint=digest({'presentation_version':RENDERER_SHA256,'source':r['source_sha256'],'expanded':r['expanded'],'paths':r['paths']})
  cached=read(cache)
  if cached and cached.get('fingerprint')==fingerprint:v=cached['view']
  else:
   v=view(r,settings={'maps':maps,'mono':mono,'compact':compact});write(cache,{'fingerprint':fingerprint,'view':v})
  v['trace']=rows(p/'trace.jsonl');v['verification']=read(p/'verification.json',{'status':'pending'})
+ if v['verification'].get('result_sha256') and v['verification']['result_sha256']!=digest(r):v['verification']={'status':'pending'}
  return v
 
 @app.put('/api/tasks/{task_id}/layout')
@@ -223,7 +387,8 @@ def historical_verification(r):
  try:return api.verify_result(r)
  except ValueError as exc:
   # Retain frozen historical inputs; never silently normalize or certify them.
-  if str(exc)!='Saved result job is not normalized':raise
+  from disk_backend.src.mechanism_search import source_manifest
+  if r.get('source_sha256')==source_manifest() or str(exc) not in ('Saved result job is not normalized','Saved ordinary-molecule metadata differs from its mapped token'):raise
   return {'status':'historical_version','reason':str(exc),'source_sha256':r.get('source_sha256'),'paths_replayed':None}
 
 @app.post('/api/examples/{example_id}')
@@ -285,7 +450,7 @@ def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_
  v=result_view(task_id,maps,mono)
  if not 1<=rank<=len(v['paths']):raise HTTPException(404)
  v['paths']=[v['paths'][rank-1]]
- return Response(report(v,v['verification'],language,{'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset})[1],media_type='text/html')
+ return Response(report(v,v['verification'],language,{'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset,'mono':mono})[1],media_type='text/html')
 
 @app.get('/')
 def home():return FileResponse(STATIC/'index.html')
@@ -298,4 +463,3 @@ def main():
  import uvicorn;uvicorn.run(app,host='127.0.0.1',port=a.port)
 
 if __name__=='__main__':main()
-

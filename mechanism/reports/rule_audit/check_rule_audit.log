@@ -1,0 +1,13 @@
+test_chemical_charge_change_is_pending (__main__.AuditChecks.test_chemical_charge_change_is_pending) ... ok
+test_ester_local_constraint (__main__.AuditChecks.test_ester_local_constraint) ... ok
+test_explicit_trans_diene_excluded_both_backends (__main__.AuditChecks.test_explicit_trans_diene_excluded_both_backends) ... ok
+test_explicit_trans_triene_excluded_both_backends (__main__.AuditChecks.test_explicit_trans_triene_excluded_both_backends) ... ok
+test_library_references_resolve (__main__.AuditChecks.test_library_references_resolve) ... ok
+test_sulfur_events_public_replay (__main__.AuditChecks.test_sulfur_events_public_replay) ... ok
+test_sulfur_evidence_scope (__main__.AuditChecks.test_sulfur_evidence_scope) ... ok
+test_unspecified_geometry_kept (__main__.AuditChecks.test_unspecified_geometry_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.240s
+
+OK

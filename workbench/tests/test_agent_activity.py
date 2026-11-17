@@ -1,0 +1,141 @@
+import sys,unittest
+from pathlib import Path
+from types import SimpleNamespace as NS
+from unittest.mock import Mock,patch
+import tempfile,json
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'mechanism_agent'))
+from polymer_mechanism_agent.provider import invoke,progress_sink
+from polymer_mechanism_agent.session import activity_result
+class Stream:
+ def __init__(self,chunks):self.chunks=chunks;self.closed=False
+ def __iter__(self):return iter(self.chunks)
+ def close(self):self.closed=True
+
+def chunk(text=None,reasoning=None,name=None,finish=None):
+ delta=NS(content=text,reasoning_content=reasoning,tool_calls=[NS(index=0,id='tool1',function=NS(name=name,arguments='{}'))] if name else [])
+ return NS(id='response1',model='configured-test-model',usage=None,choices=[NS(delta=delta,finish_reason=finish)])
+
+class ActivityTests(unittest.TestCase):
+ def run_stream(self,chunks):
+  stream=Stream(chunks);client=NS(chat=NS(completions=NS(create=Mock(return_value=stream))))
+  config={'api_format':'chat','model':'configured-test-model','thinking':True,'reasoning_effort':'high'}
+  records=[];token=progress_sink.set(records.append)
+  try:message,metadata=invoke(client,config,[{'role':'user','content':'test','created_at':123}],[])
+  finally:progress_sink.reset(token)
+  return message,records,stream,client
+ def test_reasoning_text_and_tool_events_are_real_and_ordered(self):
+  message,events,stream,client=self.run_stream([chunk(reasoning='检查结构。'),chunk(reasoning='核对条件。'),chunk(name='catalog'),chunk(finish='tool_calls')])
+  self.assertEqual(message['reasoning_content'],'检查结构。核对条件。')
+  self.assertEqual(''.join(e['text'] for e in events if e['kind']=='model_reasoning'),message['reasoning_content'])
+  kinds=[e['kind'] for e in events]
+  self.assertLess(kinds.index('model_connected'),kinds.index('model_reasoning'))
+  self.assertLess(kinds.index('model_reasoning'),kinds.index('model_tool_preparing'))
+  self.assertEqual(kinds[-1],'model_end');self.assertTrue(stream.closed)
+  self.assertNotIn('created_at',client.chat.completions.create.call_args.kwargs['messages'][0])
+ def test_reasoning_is_flushed_before_response_text(self):
+  message,events,_,_=self.run_stream([chunk(reasoning='正在分析'),chunk(text='结果'),chunk(text='已保存',finish='stop')])
+  self.assertEqual(message['content'],'结果已保存')
+  self.assertEqual(''.join(e['text'] for e in events if e['kind']=='model_text'),'结果已保存')
+  self.assertLess([e['kind'] for e in events].index('model_reasoning'),[e['kind'] for e in events].index('model_text'))
+ def test_tool_call_preamble_is_not_streamed_or_public(self):
+  from polymer_pathway_ui.server import public_messages
+  message,events,stream,_=self.run_stream([chunk(text='Internal retry guess.'),chunk(name='catalog'),chunk(finish='tool_calls')])
+  self.assertEqual(message['content'],'Internal retry guess.')
+  self.assertTrue(message.get('tool_calls'))
+  self.assertIn('model_reply_preparing',[e['kind'] for e in events])
+  self.assertNotIn('model_text',[e['kind'] for e in events])
+  self.assertEqual(public_messages({'messages':[message]}),[])
+  self.assertTrue(stream.closed)
+ def test_incomplete_stream_is_not_reported_as_completed(self):
+  stream=Stream([chunk(reasoning='partial')]);client=NS(chat=NS(completions=NS(create=Mock(return_value=stream))))
+  records=[];token=progress_sink.set(records.append)
+  try:
+   with self.assertRaises(RuntimeError):invoke(client,{'api_format':'chat','model':'test','thinking':False,'reasoning_effort':'low'},[],[])
+  finally:progress_sink.reset(token)
+  self.assertEqual(records[-1]['kind'],'model_error');self.assertTrue(stream.closed)
+  self.assertNotIn('model_end',[x['kind'] for x in records])
+ def test_public_tool_result_omits_internal_payload(self):
+  result=activity_result('search_paths',{'path_count':2,'stop_reason':'depth_limit','result_path':'secret/path','api_key':'secret','candidates':[{'raw':'data'}]})
+  self.assertEqual(result,{'path_count':2,'stop_reason':'depth_limit'})
+ def test_new_run_resets_phase_timer_and_previous_tool(self):
+  from polymer_pathway_ui import server
+  from polymer_pathway_ui.common import write,read
+  with tempfile.TemporaryDirectory() as temp:
+   p=Path(temp);write(p/'task.json',{'id':'ac1700000001','status':'ready'});write(p/'phase.json',{'phase':'tool','since':1,'tool':'old_tool'})
+   with patch.object(server,'alive',return_value=False),patch.object(server.subprocess,'Popen',return_value=NS(pid=1234)),patch('psutil.Process',return_value=NS(create_time=lambda:1)):
+    server.launch(p,'ask',{'text':'test','language':'zh'})
+   phase=read(p/'phase.json');self.assertEqual(phase['phase'],'model_waiting');self.assertEqual(phase['since'],read(p/'task.json')['started']);self.assertNotIn('tool',phase)
+ def test_public_message_timestamps_are_preserved(self):
+  from polymer_pathway_ui.server import public_messages
+  messages=public_messages({'messages':[{'role':'user','content':'hello','created_at':12},{'role':'assistant','content':'answer','created_at':14,'public_format':2}]})
+  self.assertEqual([m['created_at'] for m in messages],[12,14])
+
+class InteractionTests(unittest.TestCase):
+ def test_native_structure_inspection_returns_one_model_reply_without_mutation(self):
+  from polymer_mechanism_agent import session
+  from polymer_mechanism_agent.drawing import stage_assistance
+  from polymer_mechanism_agent.store import write,read
+  from polymer_pathway_ui.server import public_messages
+  doc={'version':'pagent-drawing-v1','name':'ethane','mode':'finite','notes':'',
+       'atoms':[{'id':'a1','element':'C','x':100,'y':100,'charge':0,'radical':0,'isotope':0,'hydrogens':0,'hydrogen_mode':'auto'},
+                {'id':'a2','element':'C','x':140,'y':100,'charge':0,'radical':0,'isotope':0,'hydrogens':0,'hydrogen_mode':'auto'}],
+       'bonds':[{'a':'a1','b':'a2','order':1}],'connections':[]}
+  state={'api_calls':0,'journal':{},'messages':[],'limits':{'max_api_calls':1},'language':'zh'}
+  stage_assistance(state,doc)
+  call={'role':'assistant','content':'hidden preamble','tool_calls':[{'id':'read','type':'function',
+        'function':{'name':'inspect_structure','arguments':json.dumps({'focus':'atoms','atom_ids':['a1','a2']})}}]}
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp)/'session.json';write(path,state)
+   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})) as invoke:
+    result=session.ask('每个碳有几个氢？',tmp,max_api_calls=1,language='zh')
+   saved=read(path);invoke.assert_called_once()
+   self.assertEqual(result['status'],'reported');self.assertTrue(result['read_only'])
+   self.assertIn('连接氢 3',result['report']);self.assertEqual(saved['drawing_working_document'],doc)
+   self.assertNotIn('drawing_document',saved);self.assertNotIn('material_draft',saved)
+   self.assertTrue(saved['journal']['read']['result']['read_only'])
+   messages=public_messages(saved)
+   self.assertIn(result['report'],[m['content'] for m in messages])
+   self.assertNotIn('hidden preamble',[m['content'] for m in messages])
+ def test_running_session_rejects_followup_without_queue(self):
+  from polymer_pathway_ui import server
+  from fastapi import HTTPException
+  with patch.object(server,'alive',return_value=True):
+   with self.assertRaises(HTTPException) as error:server.editable(Path('unused'))
+  self.assertEqual(error.exception.status_code,409)
+ def test_localization_preserves_tool_contracts(self):
+  from polymer_mechanism_agent.session import tool_definitions
+  from polymer_mechanism_agent.prompts import system_prompt,instruction
+  cn=tool_definitions({'language':'zh'});en=tool_definitions({'language':'en'})
+  self.assertEqual(len(cn),len(en))
+  for a,b in zip(cn,en):
+   self.assertEqual(a['function']['name'],b['function']['name'])
+   self.assertEqual(a['function']['parameters'],b['function']['parameters'])
+   self.assertNotEqual(a['function']['description'],b['function']['description'])
+  self.assertIn('中文',system_prompt('zh'));self.assertIn('English',system_prompt('en'))
+  self.assertIn('中文',instruction('tool_result','zh'))
+
+class ToolRegistryTests(unittest.TestCase):
+ def test_current_tools_never_expose_retired_classifier(self):
+  from polymer_mechanism_agent.session import tool_definitions
+  for state in ({},{'interpretation_needed':True},{'semantic_intent':{'action':'discuss'}}):
+   names=[x['function']['name'] for x in tool_definitions(state)]
+   self.assertNotIn('interpret_request',names);self.assertIn('propose_drawing_edit',names)
+
+class PersistedStatusTests(unittest.TestCase):
+ def test_drawing_reply_survives_proposal_adoption(self):
+  from polymer_pathway_ui.server import public_messages
+  saved={'messages':[{'role':'tool','tool_call_id':'draw','content':'{}'}],
+         'journal':{'draw':{'tool':'propose_drawing_edit','result':{'proposal':{'explanation':'结构草稿已显示在画布中，原结构保持保留。'}}}}}
+  self.assertEqual(public_messages(saved)[0]['content'],'结构草稿已显示在画布中，原结构保持保留。')
+ def test_old_draft_does_not_hide_interruption_or_error(self):
+  from polymer_pathway_ui import server
+  from polymer_pathway_ui.common import write
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp)
+   write(p/'session.json',{'structure_pending':True,'drawing_document':{'atoms':[]},'messages':[]})
+   for status in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user'):
+    write(p/'task.json',{'id':'test','status':status})
+    with patch.object(server,'alive',return_value=False):result=server.state(p)
+    self.assertEqual(result['status'],status)
+
+if __name__=='__main__':unittest.main(verbosity=2)

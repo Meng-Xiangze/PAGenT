@@ -41,7 +41,7 @@ def continuation_info(descriptor,port):
   member=next((m for m in content.get('members',[]) if m['namespace']==ns),None)
   if not sep or member is None:break
   namespace=ns;external=inner;content=(member.get('provider') or {}).get('content') or {}
- infinite=content.get('kind')=='repeating_chain'
+ infinite=content.get('kind') in ('repeating_chain','periodic_network')
  if not content:infinite=str(snapshot.get('provider_id','')).startswith('repeat-chain-v1') or metadata.get('model')=='repeat_smiles'
  return {'infinite':infinite,'label':'J'+digest([namespace,external])[:3].upper()}
 

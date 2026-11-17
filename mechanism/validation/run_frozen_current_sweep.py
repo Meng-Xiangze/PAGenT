@@ -22,6 +22,8 @@ def endpoint(group,target):
     return ep
 
 def prepare():
+    if (OUT/'summary.json').exists() or any(OUT.glob('*.assessment.json')):
+        raise RuntimeError('Sweep output must be empty; refusing to reuse prior assessments')
     setup()
     from disk_backend.src.mechanism_search import source_manifest
     manifest=json.loads((ROOT/'reports/current_typical_sweep/frozen_run_manifest.json').read_text(encoding='utf-8'))
@@ -88,17 +90,18 @@ def all_cases():
         try:
             remaining=deadline-time.monotonic()
             if remaining<=0:raise TimeoutError('one-hour sweep budget exhausted')
-            p=subprocess.run([sys.executable,__file__,'worker',label],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',timeout=min(160,remaining))
+            p=subprocess.run([sys.executable,__file__,'worker',label],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',timeout=remaining)
             (OUT/(label+'.process.log')).write_text(p.stdout+'\n'+p.stderr,encoding='utf-8')
             path=OUT/(label+'.assessment.json')
-            row=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {**item,'status':'error','reason':p.stderr[-2500:]}
-        except subprocess.TimeoutExpired:row={**item,'status':'process_timeout','reason':'160-second process envelope includes 120-second search plus export; no retry'}
+            row=json.loads(path.read_text(encoding='utf-8')) if p.returncode==0 and path.exists() else {**item,'status':'error','reason':p.stderr[-2500:]}
+        except subprocess.TimeoutExpired:row={**item,'status':'process_timeout','reason':'one-hour suite deadline; no retry'}
         except TimeoutError as e:row={**item,'status':'not_run','reason':str(e)}
         except Exception as e:row={**item,'status':'error','reason':repr(e)}
         rows.append(row);(OUT/'summary.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps({k:row.get(k) for k in ('label','status','seconds','expanded','stop','suspicious_steps','reason')},ensure_ascii=False),flush=True)
     print('DONE '+json.dumps(dict(collections.Counter(x['status'] for x in rows))),flush=True)
+    return 0 if len(rows)==len(manifest['entries']) and all(x['status']=='passed' for x in rows) else 1
 
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='worker':worker(sys.argv[2])
-    else:all_cases()
+    else:raise SystemExit(all_cases())

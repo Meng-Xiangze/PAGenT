@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from run_typical_acceptance import setup, inverse_roundtrip
-OUT = ROOT / 'reports/ros_academic/deep'
+OUT = ROOT / os.environ.get('MECHANISM_ROS_OUT','reports/ros_academic/deep')
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST = ROOT / 'examples/ros_academic/frozen_manifest.json'
 
@@ -50,6 +50,7 @@ def worker(name):
             (expected=='no_superoxide_rule' and e.get('reactive_oxygen_identity')=='superoxide')):
             forbidden.append(e.get('rule_id',family))
     passed = bool(result['paths']) if expected=='hit' else not result['paths'] if expected=='not_hit' else not forbidden
+    passed = passed and verification['status']=='passed'
     row = {**entry,'status':'passed' if passed else 'not_hit' if expected=='hit' else 'failed',
         'target_hit':bool(result['paths']),'seconds':round(time.monotonic()-start,3),
         'expanded':result['expanded'],'stop_reason':result['stop_reason'],
@@ -71,6 +72,8 @@ def worker(name):
 
 
 def run_all():
+    if (OUT/'summary.json').exists() or any(OUT.glob('*.assessment.json')):
+        raise RuntimeError('ROS output must be empty; refusing to reuse prior assessments')
     setup()
     from disk_backend.src.mechanism_search import source_manifest
     frozen=json.loads(MANIFEST.read_text(encoding='utf-8'))
@@ -87,21 +90,22 @@ def run_all():
             if left<=0:
                 raise TimeoutError('one-hour suite limit')
             p=subprocess.run([sys.executable,__file__,'worker',name],capture_output=True,
-                encoding='utf-8',timeout=min(160,left))
+                encoding='utf-8',timeout=left)
             (OUT/(name+'.log')).write_text(p.stdout+'\n'+p.stderr,encoding='utf-8')
             resultfile=OUT/(name+'.assessment.json')
             row=json.loads(resultfile.read_text(encoding='utf-8')) if p.returncode==0 and resultfile.exists() else {**entry,'status':'error','reason':p.stderr[-3000:]}
         except subprocess.TimeoutExpired:
-            row={**entry,'status':'process_timeout','reason':'160s process envelope; no retry'}
+            row={**entry,'status':'process_timeout','reason':'one-hour suite deadline; no retry'}
         except TimeoutError as exc:
             row={**entry,'status':'not_run','reason':str(exc)}
         rows.append(row)
         (OUT/'summary.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps({k:row.get(k) for k in ('id','status','seconds','stop_reason','reason')},ensure_ascii=False),flush=True)
+    return 0 if len(rows)==19 and all(row['status']=='passed' for row in rows) else 1
 
 
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='worker':
         worker(sys.argv[2])
     else:
-        run_all()
+        raise SystemExit(run_all())

@@ -14,19 +14,44 @@ The ROS extension is connected to molecular and real-continuation search:
 explicit ¹O₂ ene net chemistry, diene diradical addition/closure, sulfide
 persulfoxides and solvent addition, and O₂·⁻ protonation/O-alkyl substitution.
 
-The current source was rerun under unchanged budgets: **24/24 baseline models**,
-**18/19 deep tasks and controls** (including **3/3 ROS holdouts**), and **6/6
-intermediate-constraint/resume checks**. All 49 exported result projections
-passed replay. Software checks include 13 ROS tests and six rule-documentation
-tests. The failed nonconjugated full-search control, unconsumed solvent in the
-selected sulfide paths and incomplete downstream ROS channels remain listed.
+On the frozen current kernel and unchanged search budgets, **24/24 baseline
+models**, **19/19 deep tasks and controls**, and **6/6 explicit intermediate
+and resume checks** met their recorded criteria. All 49 compact result
+projections passed replay; 44 contain paths and five are expected no-path
+controls or constraints. The same kernel passed **22 maintenance script
+entries** and four driver-integrity tests. Script entries overlap and are not
+an independent unit-test count. Final-source software discovery recorded
+**148/148 tests**: **140/140 workbench** and **8/8 agent**; the 22 runtime
+Python files match their pre-run manifest. Fresh-checkout validation remains
+pending.
 
-[Results and reproduction](mechanism/reports/ros_academic/README.md) ·
-[Complete coverage table](mechanism/reports/ros_academic/COVERAGE.zh.md) ·
-[Chinese stepwise paths](mechanism/reports/ros_academic/PATHS.zh.md) ·
-[English paths](mechanism/reports/ros_academic/PATHS.en.md) ·
+Separately, **20 direct live-model scenarios** (12 drawing, one concept,
+seven research) passed their recorded checks using 37 requests. One drawing
+tool error was recovered and remains counted. A real browser PMMA scenario
+used four requests and produced one replayed, two-step, zero-photon path: **21
+scenarios and 41 requests** in total. Some research cases prepared tasks
+without searching. The cases were selected for the stated behaviors.
+[Drawing results](mechanism_agent/reports/agent_release_20261117/drawing_acceptance.md) ·
+[Concept case](mechanism_agent/reports/agent_release_20261117/drawing_concept_acceptance.md) ·
+[Research results](mechanism_agent/reports/agent_release_20261117/research_live_report.md) ·
+[Browser receipt and handoff](workbench/reports/agent_release_20261117/ui/README.md).
+
+The nonconjugated-diene control stopped at its original search limit. An
+external 160-second wrapper interrupted post-search work; the completed
+checkpoint was exported and replayed without resuming search. No forbidden
+diene event was found in that bounded saved network; this is not an exhaustive
+negative result. The [preceding frozen suite](mechanism/reports/ros_academic/README.md)
+retains its original 18/19 result and failed full-search control. Supplied
+water or methanol remains unused in the two selected sulfide paths, and
+incomplete downstream ROS channels remain explicit.
+
+[Results overview](workbench/reports/agent_release_20261117/RESULTS.md) ·
+[Current chemistry and reproduction](mechanism/reports/agent_release_20261117/README.zh.md) ·
+[Complete coverage table](mechanism/reports/agent_release_20261117/COVERAGE.zh.md) ·
+[Chinese stepwise paths](mechanism/reports/agent_release_20261117/PATHS.zh.md) ·
+[English paths](mechanism/reports/agent_release_20261117/PATHS.en.md) ·
 [Rule evidence](mechanism/examples/ros_academic/EVIDENCE.json) ·
-[Methods](mechanism/METHODS.md)
+[Methods](workbench/reports/agent_release_20261117/METHODS.en.md)
 
 No DFT was run. Historical snapshots remain separate. The repository is private.
 
@@ -40,14 +65,18 @@ python search_reaction_paths.py run --config examples/current_typical_sweep/pmma
 python search_reaction_paths.py verify work/pmma.result.json
 ```
 
-The recorded environment is Python 3.14 with pinned dependencies. Reproduce the current tests from `mechanism/`:
+The frozen chemistry run used Python 3.14.6 and RDKit 2026.09.2; kernel
+dependencies are pinned in `mechanism/requirements.txt`. To replay the
+current compact PMMA representative from `mechanism/`:
 
 ```bash
-python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
-python validation/run_review_checks.py
+python search_reaction_paths.py verify reports/agent_release_20261117/publication/pmma_dark_mma.result.json.gz
 ```
 
-The optional current search reproduction command is `python validation/run_readiness_review.py`. Each of its three models retains its original 120-second search limit and other bounds; it does not automatically extend budgets. Full runtime networks/checkpoints are generated locally, while the repository stores compact, replayable representatives.
+The [reproduction guide](workbench/reports/agent_release_20261117/REPRODUCE.md)
+describes a fresh, separately named 49-case run. Recorded searches, source
+hashes, individual outcomes and the bounded control's recovery remain in the
+current report; historical snapshots are not pooled into these counts.
 
 ## Interpretation
 
@@ -77,7 +106,16 @@ Open http://127.0.0.1:8765. Windows users can also open `workbench/StartWorkbenc
 
 Material abbreviations are shortcuts. New repeat structures can be described in natural language, drawn as explicit two-port polymer windows, and confirmed before task setup. The rule-library page separates per-rule sources, module references and citation gaps; AI can draft versioned declarative rules for local validation and explicit activation. No arbitrary generated Python is executed.
 
-[Validation receipts](workbench/validation/README.zh.md) include 16 workbench tests, 8 agent checks, 18 kernel context tests, live bilingual PMMA generation/resume, a disabled AI rule draft, and two published-material language-to-structure experiments plus an ambiguous-network clarification. Historical PBAT AA/AT/TT and shared-exterior results remain labelled with their historical verification status.
+[Test design and results](workbench/reports/agent_release_20261117/TEST_DESIGN.md)
+separate deterministic software and UI checks, real-model interactions, and
+chemical cases. The [software receipt](workbench/reports/agent_release_20261117/SOFTWARE_RECEIPT.md)
+records the 140/8 final software results, log hashes and matching pre/post
+runtime source manifest. Test and fixture hashes were sampled afterward.
+Desktop/mobile checks include synthetic UI state fixtures, frozen result
+displays and the separate real PMMA task; their scope is specified in the
+browser receipt. Fresh-checkout validation remains pending. Older
+[validation records](workbench/validation/README.zh.md) remain historical.
+Archived examples retain their original source-version status.
 
 SVG, 300/600 dpi PNG, printable HTML/PDF, bilingual reports, CSV and complete reaction/context handoff data are available. No DFT or 3D generation is executed.
 

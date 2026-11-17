@@ -1,0 +1,12 @@
+{
+  "created_utc": "2026-11-17T09:25:00.097651+00:00",
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "scripts": 22,
+  "statuses": {
+    "failed": 7,
+    "passed": 15
+  },
+  "rule_library_sha256": "c11f36d71aa7a3fa983550a64153b6b6b0008dcdf0786d539a2ec243c79fd091",
+  "isolated_sandbox": "maintenance_runtime",
+  "note": "Script counts are not unit-test counts; check_intermediate_constraints.py was run separately as six cases. Some historical fixtures can legitimately expose source-version incompatibilities."
+}

@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({build:{outDir:'../polymer_pathway_ui/static',emptyOutDir:false},server:{proxy:{'/api':'http://127.0.0.1:8765'}}});
+export default defineConfig({define:{global:'globalThis'},resolve:{alias:{events:'events/'}},build:{commonjsOptions:{transformMixedEsModules:true},outDir:'../polymer_pathway_ui/static',emptyOutDir:false},server:{proxy:{'/api':'http://127.0.0.1:8765'}}});

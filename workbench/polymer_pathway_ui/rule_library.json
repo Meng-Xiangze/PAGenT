@@ -529,6 +529,90 @@
       "status": "bibliography_checked",
       "checked_on": "2026-11-17",
       "review_level": "abstract"
+    },
+    "10.1039/b605100f": {
+      "doi": "10.1039/b605100f",
+      "title": "The unusual electronic mechanism of the [1,5] hydrogen shift in (Z)-1,3-pentadiene predicted by modern valence bond theory",
+      "authors": "Peter B. Karadakov; J. Grant Hill; David L. Cooper",
+      "year": 2007,
+      "journal": "Faraday Discuss.",
+      "volume": "135",
+      "pages": "285-297",
+      "url": "https://doi.org/10.1039/b605100f",
+      "metadata_source": "https://api.crossref.org/works/10.1039/b605100f",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1139/v02-206": {
+      "doi": "10.1139/v02-206",
+      "title": "Alkoxy radicals in the gaseous phase: β-scission reactions and formation by radical addition to carbonyl compounds",
+      "authors": "Arvi Rauk; Russell J Boyd; Susan L Boyd; David J Henry; Leo Radom",
+      "year": 2003,
+      "journal": "Canadian Journal of Chemistry",
+      "volume": "81",
+      "pages": "431-442",
+      "url": "https://doi.org/10.1139/v02-206",
+      "metadata_source": "https://api.crossref.org/works/10.1139/v02-206",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1016/j.cherd.2020.03.001": {
+      "doi": "10.1016/j.cherd.2020.03.001",
+      "title": "Experimental and theoretical study of the thermal decomposition of ethyl acetate during fast pyrolysis",
+      "authors": "Diana C. Vargas; Sebastián Salazar; José R. Mora; Kevin M. Van Geem; Daniela Almeida Streitwieser",
+      "year": 2020,
+      "journal": "Chemical Engineering Research and Design",
+      "volume": "157",
+      "pages": "153-161",
+      "url": "https://doi.org/10.1016/j.cherd.2020.03.001",
+      "metadata_source": "https://api.crossref.org/works/10.1016/j.cherd.2020.03.001",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1021/jp112152n": {
+      "doi": "10.1021/jp112152n",
+      "title": "Systematic Computational Study on the Unimolecular Reactions of Alkylperoxy (RO<sub>2</sub>), Hydroperoxyalkyl (QOOH), and Hydroperoxyalkylperoxy (O<sub>2</sub>QOOH) Radicals",
+      "authors": "Akira Miyoshi",
+      "year": 2011,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "115",
+      "pages": "3301-3325",
+      "url": "https://doi.org/10.1021/jp112152n",
+      "metadata_source": "https://api.crossref.org/works/10.1021/jp112152n",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1039/d0cp02560g": {
+      "doi": "10.1039/d0cp02560g",
+      "title": "Benchmark\n                    <i>ab initio</i>\n                    characterization of the abstraction and substitution pathways of the OH + CH\n                    <sub>4</sub>\n                    /C\n                    <sub>2</sub>\n                    H\n                    <sub>6</sub>\n                    reactions",
+      "authors": "Balázs Gruber; Gábor Czakó",
+      "year": 2020,
+      "journal": "Physical Chemistry Chemical Physics",
+      "volume": "22",
+      "pages": "14560-14569",
+      "url": "https://doi.org/10.1039/d0cp02560g",
+      "metadata_source": "https://api.crossref.org/works/10.1039/d0cp02560g",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1021/jp067585p": {
+      "doi": "10.1021/jp067585p",
+      "title": "Kinetics of the Reaction of Methyl Radical with Hydroxyl Radical and Methanol Decomposition",
+      "authors": "Ahren W. Jasper; Stephen J. Klippenstein; Lawrence B. Harding; Branko Ruscic",
+      "year": 2007,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "111",
+      "pages": "3932-3950",
+      "url": "https://doi.org/10.1021/jp067585p",
+      "metadata_source": "https://api.crossref.org/works/10.1021/jp067585p",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract_and_metadata"
     }
   },
   "entries": [
@@ -589,7 +673,8 @@
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch14"
+        "10.1002/9780470084960.ch14",
+        "10.1039/d0cp02560g"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -606,6 +691,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "CH4/C2H6 + OH, gas, composite coupled-cluster calculations",
+        "extension": "Other abstractors, intramolecular H transfer, polymer C-H environments",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：OH与甲烷、乙烷的气相夺氢；文中绝热势垒与反应焓分别报告。",
+        "en": "Study scope: CH4/C2H6 + OH, gas, composite coupled-cluster calculations."
       }
     },
     {
@@ -628,7 +722,8 @@
       },
       "sources": [
         "10.1002/9780470084960.ch14",
-        "10.1134/S0023158408010011"
+        "10.1134/S0023158408010011",
+        "10.1139/v02-206"
       ],
       "source_review_notes": {
         "zh": "例如RO–O–C·=O可断开O—O键，形成CO₂和RO·；这是CO加成后的独立碎裂步骤。",
@@ -645,6 +740,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Gas-phase alkoxy radicals, B3LYP and CBS-RAD",
+        "extension": "Other radical types and polymer environments",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：气相烷氧自由基的β裂解及其逆向羰基自由基加成。",
+        "en": "Study scope: Gas-phase alkoxy radicals, B3LYP and CBS-RAD."
       }
     },
     {
@@ -667,7 +771,8 @@
       },
       "sources": [
         "10.1002/9780470084960.ch15",
-        "10.1002/9780470084960.ch16"
+        "10.1002/9780470084960.ch16",
+        "10.1139/v02-206"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -684,6 +789,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Radical addition to model carbonyl compounds / reverse alkoxy scission",
+        "extension": "Other pi bonds and substituents",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：自由基加成羰基形成烷氧自由基；研究采用B3LYP与CBS-RAD。",
+        "en": "Study scope: Radical addition to model carbonyl compounds / reverse alkoxy scission."
       }
     },
     {
@@ -705,7 +819,8 @@
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch14"
+        "10.1002/9780470084960.ch14",
+        "10.1021/jp067585p"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -722,6 +837,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "CH3 + OH association, variational capture calculations",
+        "extension": "Other radical combinations and spin surfaces",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：甲基与羟基自由基缔合，采用可变反应坐标过渡态理论。",
+        "en": "Study scope: CH3 + OH association, variational capture calculations."
       }
     },
     {
@@ -819,7 +943,8 @@
         }
       },
       "sources": [
-        "10.1016/j.pecs.2010.06.006"
+        "10.1016/j.pecs.2010.06.006",
+        "10.1021/jp112152n"
       ],
       "source_review_notes": {
         "zh": "综述支持反应族；并不意味着所有底物均快速发生。",
@@ -1034,7 +1159,8 @@
     },
     {
       "aliases": [
-        "beta_elimination_e2"
+        "beta_elimination_e2",
+        "E2 elimination"
       ],
       "human": {
         "zh": {
@@ -1072,7 +1198,8 @@
     },
     {
       "aliases": [
-        "silicon_nucleophilic_substitution"
+        "silicon_nucleophilic_substitution",
+        "siloxane substitution"
       ],
       "human": {
         "zh": {
@@ -1106,6 +1233,11 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Acid-catalysed siloxane/silanol models",
+        "extension": "Uncatalysed or anionic Si substitution",
+        "barrier_transfer": "not automatic"
       }
     },
     {
@@ -1145,11 +1277,17 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Protonated siloxane/silanol and explicit water",
+        "extension": "Other Si substituents / local polymer geometry",
+        "barrier_transfer": "not automatic"
       }
     },
     {
       "aliases": [
-        "base_assisted_silicon_substitution"
+        "base_assisted_silicon_substitution",
+        "base-assisted siloxane substitution"
       ],
       "human": {
         "zh": {
@@ -1183,6 +1321,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
+        "extension": "Other bases and siloxane networks",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：氟离子催化甲基三烷氧基硅烷水解，介质为甲醇。",
+        "en": "Study scope: F- catalysis of methyltrialkoxysilane hydrolysis in methanol."
       }
     },
     {
@@ -1222,6 +1369,15 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Dimethyl sulfide + H2O2 in aqueous solution",
+        "extension": "ROOH donors, disulfides and polymer sites",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：水溶液中的二甲硫醚与H₂O₂氧化。",
+        "en": "Study scope: Dimethyl sulfide + H2O2 in aqueous solution."
       }
     },
     {
@@ -1545,13 +1701,13 @@
         "zh": {
           "name": "热6π电环化闭环",
           "summary": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
-          "applicability": "热反应；底物含连续、非芳香性的C=C—C=C—C=C六碳共轭三烯，反应碳均为中性闭壳层，两端尚未成键。两端成键生成六元环；闭环需合适构象。",
+          "applicability": "中性闭壳层共轭三烯，六个碳形成无额外弦键的开放路径；路径中央双键明确为反式时排除。按热反应对旋方式成环，具体构象另行准备。",
           "notes": ""
         },
         "en": {
           "name": "Thermal 6π electrocyclic closure",
           "summary": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene.",
-          "applicability": "Thermal channel for a continuous, nonaromatic six-carbon C=C–C=C–C=C conjugated triene with neutral closed-shell reacting carbons and unbonded termini. Terminal bond formation creates a six-membered ring and requires an appropriate conformation.",
+          "applicability": "A neutral closed-shell conjugated triene along an unchorded six-carbon path. An explicitly trans central path is excluded. Thermal closure is disrotatory; reactive conformation is prepared separately.",
           "notes": ""
         }
       },
@@ -1621,18 +1777,19 @@
         "zh": {
           "name": "热[1,5]-氢σ迁移",
           "summary": "氢沿连续共轭骨架从一端迁移到另一端，并伴随双键重排，属于σ迁移而非远程质子转移。",
-          "applicability": "热反应；需连续C=C—C=C—C—H五碳连接。供氢端碳为仅带单键的sp³碳，氢迁移到共轭链另一端，双键随之平移；芳香位置和烯基供氢端不纳入此步骤。",
+          "applicability": "闭壳层共轭二烯与相邻含氢的饱和碳，氢沿五原子骨架作同面迁移；迁移路径上的内侧双键若明确为反式，不生成该通道。未指定构型时保留构象准备项。",
           "notes": "氢迁移与共轭体系中的π键重排协同进行。"
         },
         "en": {
           "name": "Thermal [1,5] hydrogen shift",
           "summary": "Hydrogen shifts between the ends of a continuous conjugated framework as double bonds rearrange; this is not arbitrary remote proton transfer.",
-          "applicability": "Thermal channel requiring a continuous five-carbon C=C–C=C–C–H sequence. The H donor is an sp³ carbon bearing only single bonds; H moves to the opposite end as the double bonds shift. Aromatic sites and vinylic H donors are outside this template.",
+          "applicability": "A closed-shell conjugated diene adjacent to a saturated H donor; suprafacial transfer over five atoms. An explicitly trans internal path is excluded; unspecified stereochemistry retains a geometry preparation requirement.",
           "notes": "Hydrogen migration occurs together with rearrangement of pi bonds in the conjugated framework."
         }
       },
       "sources": [
-        "10.1021/jo025917q"
+        "10.1021/jo025917q",
+        "10.1039/b605100f"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -1649,6 +1806,10 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "reference_support": {
+        "zh": "计算体系：顺式1,3-戊二烯气相[1,5]氢迁移，采用价键分析与MP2内禀反应坐标。",
+        "en": "Study scope: (Z)-1,3-pentadiene gas-phase [1,5] H transfer, SC(6)/6-31G* and MP2 IRC."
       }
     },
     {
@@ -1657,16 +1818,16 @@
       ],
       "human": {
         "zh": {
-          "name": "热1,4-脱氢（H₂消除）",
-          "summary": "H—C—C=C—C—H片段脱去一分子H₂，重排为C=C—C=C；合适环结构可伴随芳香化。",
-          "applicability": "热反应；需H—C—C=C—C—H四碳片段，两端供氢碳均仅带单键且各有一个明确氢。两个氢结合为H₂，中央双键移向两侧；适用于相应环二烯或链状片段，其他环二烯不在此列。",
-          "notes": "该消除中两个氢均来自底物C—H键，H₂的释放伴随双键重排。"
+          "name": "六元环二烯芳构化脱H₂",
+          "summary": "1,4-环己二烯型六元碳环消除H₂并芳构化。",
+          "applicability": "热反应；真实六元碳环须具有C—C=C—C—C=C连接，两处饱和供氢碳各带显式C—H键，消除后形成三个交替双键。普通开链片段、环己烯和1,3-环己二烯不进入这一模板。",
+          "notes": "母体气相Arrhenius活化能参考为183.26±1.67 kJ/mol，原拟合区间603.15—663.15 K；取代环只借作反应族初估，聚合物修正及其不确定度另列。反应焓与活化能分别记录。"
         },
         "en": {
-          "name": "Thermal 1,4 H₂ elimination",
-          "summary": "An H–C–C=C–C–H fragment eliminates H₂ and rearranges to C=C–C=C; eligible ring structures may aromatise.",
-          "applicability": "Thermal channel requiring an H–C–C=C–C–H four-carbon fragment. Both terminal H-donor carbons bear only single bonds and an explicit hydrogen. The two H atoms form H₂ while the central double bond shifts into two flanking double bonds. Eligible cyclic and acyclic fragments are included, not arbitrary cyclic dienes.",
-          "notes": "Both hydrogens come from substrate C–H bonds, and H₂ release accompanies the double-bond rearrangement."
+          "name": "Six-membered diene aromatizing H₂ loss",
+          "summary": "A 1,4-cyclohexadiene-type six-membered carbon ring loses H₂ and aromatizes.",
+          "applicability": "Thermal channel requiring an actual six-carbon ring with C–C=C–C–C=C connectivity and explicit C–H on both saturated donor carbons. Three alternating pi bonds result. Acyclic fragments, cyclohexene and 1,3-cyclohexadiene are excluded.",
+          "notes": "Parent gas-phase Arrhenius Ea: 183.26 ± 1.67 kJ/mol over 603.15–663.15 K. Substituted rings use a zeroth-order family estimate with polymer/substituent correction and uncertainty pending. Reaction enthalpy and activation data are separate."
         }
       },
       "sources": [
@@ -1677,11 +1838,11 @@
         "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
       },
       "scheme": {
-        "reactants": "R—CH₂—CH=CH—CH₂—R′",
-        "products": "R—CH=CH—CH=CH—R′ + H₂",
+        "reactants": "c-[CH₂—CH=CH—CH₂—CH=CH]",
+        "products": "C₆H₆ + H₂",
         "condition": {
-          "zh": "",
-          "en": ""
+          "zh": "热；六元环芳构化",
+          "en": "Thermal; six-membered-ring aromatization"
         },
         "caption": {
           "zh": "反应示意",
@@ -1708,7 +1869,8 @@
         }
       },
       "sources": [
-        "10.1021/acs.jpca.3c03918"
+        "10.1021/acs.jpca.3c03918",
+        "10.1021/jp112152n"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -1875,6 +2037,11 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "No step-specific computational source assigned",
+        "extension": "Sulfoxide + hydroperoxide net oxygenation; elementary surface unresolved",
+        "barrier_transfer": "not automatic"
       }
     },
     {
@@ -2054,6 +2221,11 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "evidence_scope": {
+        "direct_model": "Methanol addition to a persulfoxide model",
+        "extension": "Water and other protic donors",
+        "barrier_transfer": "not automatic"
       }
     },
     {
@@ -2159,6 +2331,50 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      }
+    },
+    {
+      "source_module": "ester_rules",
+      "aliases": [
+        "closed-shell six-center elimination"
+      ],
+      "sources": [
+        "10.1016/j.cherd.2020.03.001"
+      ],
+      "human": {
+        "zh": {
+          "name": "酯的六中心热消除",
+          "summary": "酯的烷氧基侧转移β位氢，断开烷基—氧键，生成羧酸与烯烃。",
+          "applicability": "中性闭壳层 O=C—O—C—C—H 六中心片段，烷氧基β位碳必须实际带氢，并能够形成环状反应构象。",
+          "notes": "乙酸乙酯模型研究采用六元环状过渡态；需具备相应反应构象。"
+        },
+        "en": {
+          "name": "Six-centre ester pyrolysis",
+          "summary": "Alkoxy-side beta-H transfer and alkyl–oxygen cleavage produce a carboxylic acid and alkene.",
+          "applicability": "A neutral closed-shell O=C–O–C–C–H fragment with an explicit beta hydrogen.",
+          "notes": "Ethyl acetate calculations locate a six-membered transition structure; the reactive conformation is required."
+        }
+      },
+      "scheme": {
+        "reactants": "RCOO—CH₂—CH₂R′",
+        "products": "RCOOH + CH₂=CHR′",
+        "condition": {
+          "zh": "热",
+          "en": "thermal"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "evidence_scope": {
+        "direct_model": "Ethyl acetate, fast pyrolysis experiment and wB97XD/6-311++G(d,p) calculations",
+        "extension": "Substituted ester/polymer geometry",
+        "barrier_transfer": "Experimental global Ea and theoretical temperature-dependent Ea remain separate"
+      },
+      "reference_support": {
+        "zh": "研究体系：乙酸乙酯快速热解实验及六中心过渡态计算；实验拟合活化能与理论值分别列示。",
+        "en": "Study scope: Ethyl acetate, fast pyrolysis experiment and wB97XD/6-311++G(d,p) calculations."
       }
     }
   ]

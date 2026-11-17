@@ -9,7 +9,9 @@ class MaterialDefinition(unittest.TestCase):
   self.assertEqual(result['status'],'structure_ready');self.assertFalse(s['material_draft']['confirmed']);self.assertTrue(s['material_draft']['preview_context']['open_ports'])
   with self.assertRaisesRegex(ValueError,'Confirm'):execute('.',s,'build_search_task',{},'blocked')
  def test_network_not_guessed(self):
-  s={};execute('.',s,'define_material',{'name':'network','repeat_smiles':None,'topology':'network','description':'unspecified crosslinks','assumptions':[],'clarification':'Where are the crosslinks?'},'test')
+  s={}
+  with self.assertRaisesRegex(ValueError,'request_user_decision'):execute('.',s,'define_material',{'name':'network','repeat_smiles':None,'topology':'network','description':'unspecified crosslinks','assumptions':[],'clarification':'Where are the crosslinks?'},'test')
+  execute('.',s,'request_user_decision',{'question':'Where are the crosslinks?','options':[],'reason':'Missing topology','proposed_changes':{}},'ask')
   self.assertEqual(s['status'],'waiting_user');self.assertNotIn('material_draft',s)
  def test_confirmed_material_enters_real_task_without_abbreviation(self):
   s={};execute('.',s,'define_material',{'name':'my new ester','repeat_smiles':'[*:1]OCCCC(=O)[*:2]','topology':'linear','description':'new material','assumptions':[],'clarification':None},'define')

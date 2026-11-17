@@ -1,0 +1,15 @@
+
+test_changed_stereocenter_is_flagged_for_reassignment (__main__.PolymerContextChecks.test_changed_stereocenter_is_flagged_for_reassignment) ... ok
+test_edits_are_atomic_and_charge_identity_is_conserved (__main__.PolymerContextChecks.test_edits_are_atomic_and_charge_identity_is_conserved) ... ok
+test_explicit_tetrahedral_and_double_bond_stereo_survive_roundtrip (__main__.PolymerContextChecks.test_explicit_tetrahedral_and_double_bond_stereo_survive_roundtrip) ... ok
+test_insufficient_budget_and_unknown_provider_leave_no_partial_state (__main__.PolymerContextChecks.test_insufficient_budget_and_unknown_provider_leave_no_partial_state) ... ok
+test_one_ring_bond_break_keeps_molecule_connected (__main__.PolymerContextChecks.test_one_ring_bond_break_keeps_molecule_connected) ... ok
+test_periodic_sequence_grows_real_chemistry_and_preserves_mappings (__main__.PolymerContextChecks.test_periodic_sequence_grows_real_chemistry_and_preserves_mappings) ... ok
+test_previous_real_bond_cleavage_survives_later_expansion (__main__.PolymerContextChecks.test_previous_real_bond_cleavage_survives_later_expansion) ... ok
+test_provider_content_hash_survives_roundtrip_and_rejects_changes (__main__.PolymerContextChecks.test_provider_content_hash_survives_roundtrip_and_rejects_changes) ... ok
+test_two_ports_materialize_one_shared_ring_fragment (__main__.PolymerContextChecks.test_two_ports_materialize_one_shared_ring_fragment) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.032s
+
+OK

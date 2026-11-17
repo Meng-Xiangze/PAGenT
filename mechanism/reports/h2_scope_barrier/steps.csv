@@ -1,0 +1,5 @@
+﻿case,step,rule,reaction_enthalpy_estimate_kJ_mol,activation_value_kJ_mol,activation_quantity,activation_status,photons
+pb_singlet_ene,1,singlet_oxygen.singlet_O2_ene_hydroperoxide_candidate,-56.0,,,pending,0
+pb_triplet_control,1,radical.sigma_homolysis,348.0,,,pending,0
+pb_triplet_control,2,radical.triplet_O2_radical_capture,-103.0,,,pending,0
+pb_triplet_control,3,radical.H_atom_abstraction,47.0,,,pending,0

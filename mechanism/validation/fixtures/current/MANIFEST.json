@@ -1,0 +1,22 @@
+{
+  "schema": "current-validated-fixtures-v1",
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "source": "reports/agent_release_20261117/publication",
+  "files": {
+    "pet_base_terephthalate.result.json.gz": "42ded2643f9a28fe7fe4011f41184c10ab7b6f2de8774dad151277f61856c36b",
+    "pc_base_phenoxide_fragment.result.json.gz": "0e52738611ecab30dae0ff74747e39663d5120d930249ac7ba54de96888b825f",
+    "pla_acid_lactic_acid.result.json.gz": "73d0a1c308544c915cd5a872df96dd17aa6deab9cb817cf5e99c3f0a71818702",
+    "pa6_acid_aminocaproate.result.json.gz": "d6c56763f45cde005411215a268ed116c2e012afd0bbbc09e1a5cde1598e16cc",
+    "pu_acid_carbamic_fragment.result.json.gz": "a62f70df2bd790d9f2302f3417fd7cf2b55426894d270196fff004040998e4b0",
+    "holdout_pbt_base_terephthalate.result.json.gz": "f4c3fcd537619d73a7e30f6f811288615c83f25193a82239dd91554b35f947be",
+    "holdout_pa66_acid_adipic_acid.result.json.gz": "2e634313e294459da8d02b6bb108d46d70d885c7ab54b192343cd6cf818987a5",
+    "pbat_base_chain_carboxylate_AA.result.json.gz": "cf0ab0fcb606ae8af87832b8ed8a62a160ab207d50cc0f37ab23b8835ef890d8",
+    "pbat_base_chain_carboxylate_AT.result.json.gz": "7d312b8d49b7988fda818db4cfc0f08bd0caf58e5755345774cc8540111c2bbd",
+    "pbat_base_chain_carboxylate_TT.result.json.gz": "6818572fbd38be426d7219ef7cd6946bb472b960115cfba4c08c560a9411c0c2"
+  },
+  "historic_sources_preserved": [
+    "reports/state_pairing_fix/representatives",
+    "reports/pla_sort_fix/representatives"
+  ],
+  "replay": "full search result and compact projection verified during release export"
+}

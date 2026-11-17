@@ -1,10 +1,10 @@
 """Reuse the workbench's polymer/LaTeX report renderer on saved layouts."""
-import sys,json,gzip,re,shutil
+import sys,os,json,gzip,re,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT.parent/'workbench'));sys.path.insert(0,str(ROOT))
 from polymer_pathway_ui.exporter import report
-OUT=ROOT/'reports/ros_academic';folder=OUT/'publication'
+OUT=ROOT/os.environ.get('MECHANISM_ROS_RELEASE_OUT','reports/ros_academic');folder=OUT/'publication'
 fonts=ROOT.parent/'workbench/polymer_pathway_ui/static/fonts'
 if (fonts/'NotoSansSC-subset.woff2').exists():
     shutil.copy2(fonts/'NotoSansSC-subset.woff2',folder/'NotoSansSC-subset.woff2')

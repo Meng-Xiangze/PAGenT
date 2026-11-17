@@ -142,8 +142,9 @@ def _ester_eliminations(rule, state, info):
                             yield target, new, {'family': 'closed-shell six-center elimination',
                                 'physical_edits': edits, 'event_kind': 'chemical_reaction',
                                 'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_order_change'],
-                                'evidence': {'grade': 'structural_family',
-                                    'scope': 'Local six-center candidate; reactive geometry and polymer TS pending.'}}
+                                'evidence': {'grade': 'model_quantum_chemistry_partial',
+                                    'doi':['10.1016/j.cherd.2020.03.001'],
+                                    'scope': 'Ethyl acetate six-centre pyrolysis model; substituted ester geometry and barrier remain separate.'}}
 
 
 def _other_halogen_eliminations(rule, state, info):

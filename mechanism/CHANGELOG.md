@@ -1,10 +1,5 @@
 # Change history
 
-## Bilingual research workbench and explicit material/rule drafts (2026-11-16)
-
-Add the local React/FastAPI workbench, independent workers, observational search hooks, polymer-specific mapped drawings and publication/handoff exports. Add semantic structure-only requests for new repeat units and an AI-assisted declarative rule library with references, model controls and explicit activation. Existing builtin reaction templates remain unchanged. Tests and live receipts are versioned under workbench/validation; historical substrate results are not pooled into current counts.
-
-
 ## Generation-only scope (2026-11-16)
 
 Remove the DFT execution prototype and protocol plan. Retain the mechanism kernel, historical chemistry checks and a generation-only natural-language tool entrypoint. Stop online pilot computations and release cluster nodes. Eight local agent contract tests pass; no paid API or chemistry rerun is included in this cleanup.
@@ -36,4 +31,3 @@ This packaging update adds no reaction rules. It supplies the existing evaluator
 > 闭环排序回归修复：PLA 在原 120 秒预算内约 93.5 秒、64 个展开状态找到四步候选闭环；PU 约 4.8 秒、5 个展开状态保持五步闭环。未跑 DFT；仅两项定向复测，不宣称全套 22 项重新通过。见 reports/pla_sort_fix。
 
 > 本次通用规则修正：已重跑 11 个受影响/对照模型，38 个化学步骤、45 个含表示变化事件均回放通过。旧 22/22 为历史记录，含已纠正的验收假阳性，不代表本版本全套机理合理性。见 reports/rule_revision/修正规则与代表路径.md。旧检查点不能混用新源码；本轮新检查点在 ../rule_revision。
-

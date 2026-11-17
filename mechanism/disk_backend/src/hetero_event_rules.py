@@ -18,7 +18,7 @@ from .ionic_event_rules import (_base_site, _event, _is_neutral_dioxygen,
                                _parse_reactants, _sum_bonds)
 
 
-RULE_VERSION = 'hetero_local_events_v1'
+RULE_VERSION = 'hetero_local_events_v2'
 RULE_REACTANT_ARITIES = {
     'silicon_nucleophilic_substitution': (1, 2),
     'acid_assisted_silicon_substitution': (3,),
@@ -29,7 +29,25 @@ RULE_REACTANT_ARITIES = {
 SILICON_ACID_REFERENCE = 'https://pubs.acs.org/doi/10.1021/om011055s'
 SILICON_BASE_REFERENCE = 'https://pubs.rsc.org/en/content/articlehtml/2019/nj/c9nj03719e'
 SULFIDE_OXIDATION_REFERENCE = 'https://pubs.acs.org/doi/10.1021/ja036762m'
-SULFOXIDE_OXIDATION_REFERENCE = 'https://www.sciencedirect.com/science/article/pii/S0950423023002024'
+SULFOXIDE_OXIDATION_REFERENCE = None  # No step-specific computational source assigned.
+
+
+def _scoped_evidence(spec, mol):
+    rule=spec['rule_id']
+    grade=spec.get('evidence_grade','model_quantum_chemistry_partial')
+    scope='Acid-catalysed siloxane/silanol model; other local Si environments are structural extensions.'
+    if rule=='base_assisted_silicon_substitution':
+        scope='Reference: fluoride-catalysed methyltrialkoxysilane hydrolysis in methanol. Other bases and siloxane networks are structural extensions; no barrier is transferred.'
+    elif rule=='sulfoxide_peroxide_oxygen_transfer':
+        scope='Sulfoxide + hydroperoxide net oxygenation candidate; no step-specific computational surface assigned.'
+    elif rule=='sulfide_peroxide_oxygen_transfer':
+        sulfur=mol.GetAtomWithIdx(spec['center'][0])
+        disulfide=any(a.GetSymbol()=='S' for a in sulfur.GetNeighbors())
+        scope='Reference: dimethyl sulfide + H2O2 in aqueous solution. ROOH donors and polymer sites are structural extensions.'
+        if disulfide:
+            grade='structural_extension_surface_unresolved'
+            scope+=' This S-S-containing acceptor is outside the directly studied sulfide model.'
+    return {'grade':grade,'url':[spec['reference']] if spec.get('reference') else [],'scope':scope}
 
 
 def _closed(atom):
@@ -215,7 +233,7 @@ def _sulfide_oxygen_transfer(mol):
                 'note': 'peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending',
                 'reference': (SULFOXIDE_OXIDATION_REFERENCE if sulfoxide else
                               SULFIDE_OXIDATION_REFERENCE),
-                'evidence_grade': ('product_experiment_elementary_surface_pending' if sulfoxide else
+                'evidence_grade': ('net_transformation_surface_unresolved' if sulfoxide else
                                    'model_quantum_chemistry_partial')}
 
 
@@ -347,8 +365,7 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions'):
                 'stereo_centers':[maps[i] for i in spec.get('stereo_centers',())],
                 'stereo_center_indices':list(spec.get('stereo_centers',())),
                 'elementary_status':'local candidate; '+spec['note'],
-                'evidence':{'grade':spec.get('evidence_grade','model_quantum_chemistry_partial'),'url':[spec['reference']],
-                    'scope':'Small-model evidence; polymer transition state, geometry and environment pending.'}})
+                'evidence':_scoped_evidence(spec,source)})
     return events
 
 
@@ -362,8 +379,9 @@ def generate(reactant_smiles, *, policy='restricted_ions',
     for source, generator, redraw in _templates(mol, oxygen, owners, policy):
         for spec in generator:
             spec = dict(spec)
-            reference = spec.pop('reference')
-            evidence_grade = spec.pop('evidence_grade', 'model_quantum_chemistry_partial')
+            evidence = _scoped_evidence(spec,source)
+            spec.pop('reference')
+            spec.pop('evidence_grade', None)
             if redraw is not None and spec['center'][0] != redraw[0]:
                 continue
             if {owners[i] for i in spec['center']} != set(range(len(reactants))):
@@ -382,9 +400,7 @@ def generate(reactant_smiles, *, policy='restricted_ions',
             if not decision['allowed']:
                 continue
             event.update(rule_version=RULE_VERSION, atomic_radical_policy=decision,
-                evidence={'grade': evidence_grade, 'url': [reference],
-                    'scope': 'Small-model evidence for a chemical family; no polymer-specific '
-                             'transition state, geometry, solvent correction, barrier or rate is established.'})
+                evidence=evidence)
             event['energy']['state_energy_pending_reason'] = (
                 'No compatible Si/S, ionic, excited-state or solvent thermochemistry supplied')
             signature = (event['rule_id'], event['products'],

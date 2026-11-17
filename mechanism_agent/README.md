@@ -33,4 +33,3 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
 中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
-

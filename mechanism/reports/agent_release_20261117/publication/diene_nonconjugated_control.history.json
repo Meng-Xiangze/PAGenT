@@ -1,0 +1,2841 @@
+[
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 2,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 6,
+        "mapped_candidate_states": 14,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 14,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 3,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 15,
+        "mapped_candidate_states": 29,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 1,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 4,
+        "mapped_candidate_states": 8,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 37,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 3,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 26,
+        "mapped_candidate_states": 46,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 1,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 12,
+        "mapped_candidate_states": 17,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 63,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 3,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 40,
+        "mapped_candidate_states": 63,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 1,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 22,
+        "mapped_candidate_states": 27,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 90,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 65,
+        "mapped_candidate_states": 102,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 2,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 24,
+        "mapped_candidate_states": 31,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 133,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 93,
+        "mapped_candidate_states": 148,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 2,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 28,
+        "mapped_candidate_states": 39,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 187,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 201,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 2,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 36,
+        "mapped_candidate_states": 55,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 256,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 2,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 36,
+        "mapped_candidate_states": 63,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 310,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 5,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 46,
+        "mapped_candidate_states": 78,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 325,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 6,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 57,
+        "mapped_candidate_states": 93,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 340,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 6,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 68,
+        "mapped_candidate_states": 104,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 351,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 6,
+        "soft_beam": 8,
+        "actual_width": 8,
+        "hard_cap": 32,
+        "scheduling_groups": 80,
+        "mapped_candidate_states": 119,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 366,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 114,
+        "mapped_candidate_states": 164,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 411,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 128,
+        "mapped_candidate_states": 247,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 122,
+        "mapped_candidate_states": 172,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 419,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 159,
+        "mapped_candidate_states": 296,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 130,
+        "mapped_candidate_states": 188,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 484,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 159,
+        "mapped_candidate_states": 296,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 130,
+        "mapped_candidate_states": 203,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 499,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 159,
+        "mapped_candidate_states": 296,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 158,
+        "mapped_candidate_states": 230,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 526,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 159,
+        "mapped_candidate_states": 296,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 158,
+        "mapped_candidate_states": 241,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 537,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 184,
+        "mapped_candidate_states": 321,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 168,
+        "mapped_candidate_states": 257,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 578,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 211,
+        "mapped_candidate_states": 371,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 15,
+        "soft_beam": 8,
+        "actual_width": 15,
+        "hard_cap": 32,
+        "scheduling_groups": 172,
+        "mapped_candidate_states": 265,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 636,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 211,
+        "mapped_candidate_states": 371,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 193,
+        "mapped_candidate_states": 286,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 657,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 211,
+        "mapped_candidate_states": 371,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 193,
+        "mapped_candidate_states": 301,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 672,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 239,
+        "mapped_candidate_states": 419,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 201,
+        "mapped_candidate_states": 317,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 736,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 239,
+        "mapped_candidate_states": 419,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 200,
+        "mapped_candidate_states": 325,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 744,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 239,
+        "mapped_candidate_states": 419,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 228,
+        "mapped_candidate_states": 353,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 772,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 249,
+        "mapped_candidate_states": 472,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 228,
+        "mapped_candidate_states": 369,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 841,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 249,
+        "mapped_candidate_states": 472,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 228,
+        "mapped_candidate_states": 384,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 856,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 249,
+        "mapped_candidate_states": 472,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 237,
+        "mapped_candidate_states": 393,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 865,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 249,
+        "mapped_candidate_states": 472,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 263,
+        "mapped_candidate_states": 419,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 891,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 249,
+        "mapped_candidate_states": 520,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 263,
+        "mapped_candidate_states": 435,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 955,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 271,
+        "mapped_candidate_states": 542,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 275,
+        "mapped_candidate_states": 449,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 991,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 271,
+        "mapped_candidate_states": 542,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 274,
+        "mapped_candidate_states": 464,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1006,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 271,
+        "mapped_candidate_states": 542,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 282,
+        "mapped_candidate_states": 475,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1017,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 271,
+        "mapped_candidate_states": 542,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 282,
+        "mapped_candidate_states": 484,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1026,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 271,
+        "mapped_candidate_states": 590,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 282,
+        "mapped_candidate_states": 500,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1090,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 300,
+        "mapped_candidate_states": 638,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 288,
+        "mapped_candidate_states": 512,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1150,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 300,
+        "mapped_candidate_states": 638,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 296,
+        "mapped_candidate_states": 521,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1159,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 300,
+        "mapped_candidate_states": 638,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 306,
+        "mapped_candidate_states": 531,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1169,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 300,
+        "mapped_candidate_states": 686,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 306,
+        "mapped_candidate_states": 547,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1233,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 330,
+        "mapped_candidate_states": 737,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 314,
+        "mapped_candidate_states": 563,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1300,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 330,
+        "mapped_candidate_states": 737,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 323,
+        "mapped_candidate_states": 573,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1310,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 330,
+        "mapped_candidate_states": 737,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 323,
+        "mapped_candidate_states": 582,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1319,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 330,
+        "mapped_candidate_states": 785,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 323,
+        "mapped_candidate_states": 598,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1383,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 357,
+        "mapped_candidate_states": 811,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 19,
+        "soft_beam": 8,
+        "actual_width": 19,
+        "hard_cap": 32,
+        "scheduling_groups": 335,
+        "mapped_candidate_states": 622,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1433,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 357,
+        "mapped_candidate_states": 811,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 18,
+        "soft_beam": 8,
+        "actual_width": 18,
+        "hard_cap": 32,
+        "scheduling_groups": 334,
+        "mapped_candidate_states": 621,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1432,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 357,
+        "mapped_candidate_states": 811,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 18,
+        "soft_beam": 8,
+        "actual_width": 18,
+        "hard_cap": 32,
+        "scheduling_groups": 334,
+        "mapped_candidate_states": 630,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1441,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 357,
+        "mapped_candidate_states": 859,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 18,
+        "soft_beam": 8,
+        "actual_width": 18,
+        "hard_cap": 32,
+        "scheduling_groups": 334,
+        "mapped_candidate_states": 646,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1505,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 367,
+        "mapped_candidate_states": 885,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 18,
+        "soft_beam": 8,
+        "actual_width": 18,
+        "hard_cap": 32,
+        "scheduling_groups": 334,
+        "mapped_candidate_states": 670,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1555,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 367,
+        "mapped_candidate_states": 885,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 380,
+        "mapped_candidate_states": 717,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1602,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 367,
+        "mapped_candidate_states": 885,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 380,
+        "mapped_candidate_states": 727,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1612,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 395,
+        "mapped_candidate_states": 913,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 392,
+        "mapped_candidate_states": 742,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1655,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 395,
+        "mapped_candidate_states": 935,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 392,
+        "mapped_candidate_states": 756,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1691,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 395,
+        "mapped_candidate_states": 935,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 412,
+        "mapped_candidate_states": 777,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1712,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 395,
+        "mapped_candidate_states": 935,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 412,
+        "mapped_candidate_states": 787,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1722,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 963,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 424,
+        "mapped_candidate_states": 803,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1766,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 989,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 424,
+        "mapped_candidate_states": 827,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1816,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 989,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 834,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1823,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 989,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 423,
+        "mapped_candidate_states": 844,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1833,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 445,
+        "mapped_candidate_states": 1037,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 425,
+        "mapped_candidate_states": 848,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1885,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 431,
+        "mapped_candidate_states": 860,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1948,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 20,
+        "soft_beam": 8,
+        "actual_width": 20,
+        "hard_cap": 32,
+        "scheduling_groups": 454,
+        "mapped_candidate_states": 887,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1975,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 465,
+        "mapped_candidate_states": 902,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 1990,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 465,
+        "mapped_candidate_states": 912,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2000,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 465,
+        "mapped_candidate_states": 922,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2010,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 465,
+        "mapped_candidate_states": 921,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2009,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 464,
+        "mapped_candidate_states": 929,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2017,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 473,
+        "mapped_candidate_states": 937,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2025,
+    "kept": 1
+  },
+  {
+    "resume_reselection": false,
+    "adaptive_reselection": true,
+    "strata": [
+      {
+        "stratum": [
+          0,
+          false,
+          false,
+          false,
+          true
+        ],
+        "families": 9,
+        "soft_beam": 8,
+        "actual_width": 9,
+        "hard_cap": 32,
+        "scheduling_groups": 471,
+        "mapped_candidate_states": 1088,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      },
+      {
+        "stratum": [
+          0,
+          true,
+          false,
+          false,
+          true
+        ],
+        "families": 21,
+        "soft_beam": 8,
+        "actual_width": 21,
+        "hard_cap": 32,
+        "scheduling_groups": 473,
+        "mapped_candidate_states": 945,
+        "queue_policy": "round-robin strata and families; scheduling representatives before ordinary-H variants",
+        "unrepresented_families": []
+      }
+    ],
+    "saved_eligible_states": 2033,
+    "kept": 1
+  }
+]

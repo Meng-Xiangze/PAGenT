@@ -1,0 +1,8 @@
+test_builtin_and_ai_share_format (test_bibliography.BibliographyTests.test_builtin_and_ai_share_format) ... ok
+test_crossref_failure_preserves_original (test_bibliography.BibliographyTests.test_crossref_failure_preserves_original) ... ok
+test_unresolved_source_preserved (test_bibliography.BibliographyTests.test_unresolved_source_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

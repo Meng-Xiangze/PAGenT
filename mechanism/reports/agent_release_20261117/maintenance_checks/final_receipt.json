@@ -1,0 +1,9 @@
+{
+  "scripts": 22,
+  "statuses": {
+    "passed": 22
+  },
+  "scope": "Latest context test checks a single local radical, CO addition, real continuation, beta scission, replay and oxygen provenance.",
+  "earlier_attempts": "summary.json, retry_summary.json, retry2_summary.json and logs",
+  "note": "Script counts overlap and are not additive unit-test counts."
+}

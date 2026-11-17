@@ -1,0 +1,7 @@
+{
+  "original_driver_sha256": "8a36d680d97e68ccc2af2c0db2b18a328870d119519b2560d3b974200381b21a",
+  "revised_driver_sha256": "61e8710ab834d6131c2578f550d356f471ddedadd300b870063827407ef4b7dd",
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "reason": "Remove the 160-second process cap that killed post-search export/replay; retain 120-second search and 3600-second suite limits.",
+  "original_driver_retained": "frozen/validation/run_agent_release.py"
+}

@@ -1,5 +1,5 @@
 """Natural-language polymer mechanism generation, with semantic task fields."""
-import json,sys,time
+import json,sys,time,re
 from pathlib import Path
 from copy import deepcopy
 from .store import read,write,digest,record,lock
@@ -8,11 +8,8 @@ S={'type':'string'};IDS={'type':'array','items':S}
 def schema(name,description,properties):
  return {'type':'function','function':{'name':name,'description':description,'parameters':{'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}}}
 
-SYSTEM="""You are a polymer reaction-mechanism generation agent. Interpret user meaning into structured material, target, conditions and search settings. Query the real material library, build a validated task from genuine polymer context, run the existing generator, inspect actual paths and review them in generator rank order. Default two paths, optional depth in min_paths mode; fixed_depth mode needs depth. Timeout is independent, default 120 seconds unless explicitly disabled or changed. No mandatory intermediate unless requested. Missing essential fields require a concise question. Rude wording with a valid task is still a task; unrelated or unclear input requires clarification. Do not classify language with keyword/profanity filters. Search depth increases require an actual user answer to the pending proposal. Use continue_search for approved continuation, reusing checkpoints. Work only on mechanism generation and search review. No remote compute or quantum-calculation tools are available. Give concise actual results, changed settings and concrete remaining questions."""
-SYSTEM+=' Respond in the user\'s language. Ask only for missing material, target or qualitative reaction conditions in one short question; exact temperatures are optional. Report concrete paths and verification concisely. Base chemical statements on returned records; do not invent experimental comparisons or add generic proof/disclaimer paragraphs. physical_edits use local atom indices; resolve them with source_atom_maps before calling them mapped atom identifiers.'
-SYSTEM+=' Stopping semantics: a request for one or N pathways means search_mode=min_paths, path_count=N, requested_depth=null unless the user separately specifies a depth. Choose fixed_depth ONLY when the user explicitly asks for a fixed-depth search. Default timeout_enabled=true and timeout_seconds=120. Do not ask users to supply optional defaults. For example, PMMA pyrolysis to MMA without light or oxygen with one path is a complete task, min_paths=1, no mandatory depth.'
-SYSTEM+=' Material abbreviations are shortcuts, not a closed material whitelist. For a new polymer, use define_material to translate the user description into a two-port mapped repeat SMILES. Count backbone/side-group atoms and specify attachment positions, protonation, repeat connectivity and topology. Do not infer crosslink density, sequence or stereochemistry that was not supplied. If connectivity is ambiguous, ask a focused question. A material draft must be shown and confirmed before a search task can use it. Never insert literature pathways or intermediates while constructing a material.'
-SYSTEM+=' A structure-only request is actionable: interpret it as action=model_material and then call define_material. It does not require a reaction target or reaction conditions yet. Set clarification only for genuinely missing scientific information, not for workflow statements such as "user wants a draft first"; structure confirmation happens after the draft is drawn.'
+from .prompts import SYSTEM_EN as SYSTEM,system_prompt,instruction,localized_tools
+
 CATALOG={'PMMA':'pmma_dark_mma_reviewed.json','PE':'pe_thermal_alkene.json','PP':'pp_thermal_alkene.json','PS':'ps_thermal_styrene.json','PVC':'pvc_thermal_hcl.json','PDMS':'pdms_acid_silanol.json'}
 
 def root_kernel():
@@ -21,25 +18,97 @@ def root_kernel():
 def load_kernel():
  sys.path.insert(0,str(root_kernel()));import mechanism_api;return mechanism_api
 
+def catalog_structures():
+ """Reuse named material graphs as structural references, without task answers."""
+ result={}
+ for name,filename in CATALOG.items():
+  path=root_kernel()/'examples'/filename
+  if path.exists():
+   polymer=read(path).get('polymer',{})
+   result[name]={'repeat_smiles':polymer.get('repeat_smiles'),'context_kind':'repeat_unit' if polymer else 'real_context'}
+ return result
+
 
 def state_summary(s):
- return {k:s.get(k) for k in ('last_user_text','semantic_intent','material_draft','intent','search_summary','review','question','api_calls','limits')}
+ result={k:s.get(k) for k in ('last_user_text','intent','search_summary','review','question','api_calls','limits','task_digest','task_review_pending','structure_pending','drawing_pending','drawing_document','drawing_working_document','drawing_assistance_document','drawing_proposal')}
+ draft=s.get('material_draft')
+ if draft:result['material_draft']={k:v for k,v in draft.items() if k not in ('preview_context','model_inputs','drawing_document')}
+ result['action_records']=s.get('action_records',[])[-10:]
+ result['available_tools']=[t['function']['name'] for t in tool_definitions(s)]
+ return result
 
-SEMANTIC=schema('interpret_request','Semantically interpret the latest user message and conversation into task fields. Do not use word matching; distinguish quotations/negations/insults from real intent. Inherit known fields from the same session. Missing required fields must produce clarification, not a compute action.',{'action':{'type':'string','enum':['model_material','generate','continue','clarify','out_of_scope']},'material':{'type':['string','null']},'target':{'type':['string','null']},'conditions':{'type':['string','null']},'path_count':{'type':'integer','minimum':1,'maximum':100},'search_mode':{'type':'string','enum':['fixed_depth','min_paths']},'requested_depth':{'type':['integer','null']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'search_change_consent':{'type':'string','enum':['approved','rejected','none','unclear']},'search_consent_quote':{'type':['string','null']},'clarification':{'type':['string','null']}})
+SEMANTIC=schema('interpret_request','Semantically interpret the latest user message and conversation into task fields. Do not use word matching; distinguish quotations/negations/insults from real intent. Inherit known fields from the same session. Missing required fields must produce clarification, not a compute action.',{'action':{'type':'string','enum':['model_material','generate','continue','clarify','out_of_scope','confirm_material','revise_material','discuss','start_search','explore']},'material':{'type':['string','null']},'target':{'type':['string','null']},'conditions':{'type':['string','null']},'path_count':{'type':'integer','minimum':1,'maximum':100},'search_mode':{'type':'string','enum':['fixed_depth','min_paths']},'requested_depth':{'type':['integer','null']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'search_change_consent':{'type':'string','enum':['approved','rejected','none','unclear']},'search_consent_quote':{'type':['string','null']},'clarification':{'type':['string','null']}})
 
 
 def tool_definitions(s):
- if s.get('interpretation_needed'):return [SEMANTIC]
  number={'type':'integer'};boolean={'type':'boolean'}
- return [
+ tools=[
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
- schema('define_material','Translate an explicitly described new polymer into a reviewable repeat structure, or identify missing connectivity. No search is performed.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'assumptions':IDS,'clarification':{'type':['string','null']}}),
- schema('build_search_task','Build and validate generation task; structure only from library, target and constraints from user.',{'material':S,'target_smiles':S,'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'oxygen_molecules':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
- schema('search_paths','Run current generation task or resume its saved checkpoint; no arguments.',{}),
- schema('continue_search','Continue at a user-approved depth, preserving scientific task and checkpoint.',{'depth':number}),
+ schema('define_material','Translate an explicitly described new polymer into a reviewable repeat structure, or identify missing connectivity. No search is performed.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S},'assumptions':IDS,'clarification':{'type':['string','null']}}),
+ __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
+ schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
+ schema('use_drawn_structure','Use the visible drawing as the confirmed research structure only after explicit user acceptance. Quote that user request; false continue_research finishes without another model turn.',{'reference':S,'authorization_quote':S,'continue_research':{'type':'boolean'}}),
+ schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
+ schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
+ schema('build_search_task','Build and validate generation task; structure only from library, target and constraints from user.',{'mode':{'type':'string','enum':['paths','network']},'material':S,'target_smiles':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
+ schema('search_paths','Execute the prepared task or resume its checkpoint. For an explicitly requested new search, supply its task_digest and quote the actual user request; this records authorization without an extra confirmation turn.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
+ schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
+ schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Replay/check actual generated candidate paths.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
  schema('request_user_decision','Pause for clarification or search-limit approval.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
+ build=next(t['function'] for t in tools if t['function']['name']=='build_search_task')
+ build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
+ build['parameters']['required']=['material','target_smiles','thermal','photons','reactants']
+ next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
+ return localized_tools(tools,s.get('language','zh'))
+
+
+def activity_result(name,result):
+ """Small public result facets, excluding arguments, paths and API context."""
+ out={k:result[k] for k in ('status','path_count','stop_reason','requires_confirmation','validated','confirmed','review_saved') if k in result}
+ if name=='catalog':out['model_count']=len(result.get('materials',[]))
+ if name=='inspect_paths':out['verification_status']=result.get('verification',{}).get('status')
+ if isinstance(result.get('name'),str):out['material']=result['name'][:100]
+ if result.get('question'):out['question']=True
+ return out
+
+
+def public_report(text):
+ # Presentation style is prompted, never a reason to call the model again.
+ return text
+
+
+def present_report(text,language='zh'):
+ def photons(match):
+  key,n=match.group(1),int(match.group(2))
+  if language=='en':return ('No photon absorption allowed' if n==0 else f'At most {n} photon absorption(s) allowed') if key=='max_photons' else ('No photon absorbed' if n==0 else f'{n} photon absorption(s)')
+  return ('不允许吸光' if n==0 else f'最多允许吸光{n}次') if key=='max_photons' else ('未吸光' if n==0 else f'吸光{n}次')
+ return re.sub(r'`?\b(max_photons|photons)\s*=\s*(\d+)\b`?',photons,text)
+
+
+def confirm_material(s,expected,*,source,user_text=None):
+ draft=s.get('material_draft')
+ if not draft:raise ValueError('No material draft to confirm')
+ if draft.get('pending') or s.get('drawing_pending'):raise ValueError('Resolve the drawn continuation connections first')
+ if expected!=draft['structure_sha256']:raise ValueError('Material version changed; review the current draft')
+ if draft.get('confirmed') and not s.get('structure_pending'):return {'confirmed':True,'already_confirmed':True,'structure_sha256':expected}
+ draft['confirmed']=True;s['structure_pending']=False
+ if s.get('drawing_summary',{}).get('structure_sha256')==expected:s['drawing_summary']['confirmed']=True
+ receipt={'structure_sha256':expected,'version':draft.get('version',1),'source':source,'time':time.time()}
+ if user_text:receipt['user_text']=user_text
+ draft['confirmation']=receipt
+ s.setdefault('action_records',[]).append({'action':'confirm_material',**receipt})
+ return {'confirmed':True,'structure_sha256':expected,'next_action':instruction('material_confirmed',s.get('language','zh'))}
+
+def confirm_task(s,expected,*,source):
+ if not s.get('job_path'):raise ValueError('No prepared task')
+ actual=digest(read(s['job_path']))
+ if expected!=actual:raise ValueError('Task changed; review the current settings')
+ if s.get('structure_pending') or s.get('drawing_pending') or s.get('drawing_proposal'):raise ValueError('Resolve and confirm the current structure first')
+ s['task_review_pending']=False;s['confirmed_task_digest']=actual
+ s.setdefault('action_records',[]).append({'action':'confirm_task','task_digest':actual,'source':source,'time':time.time()})
+ return {'confirmed':True,'task_digest':actual}
 
 def execute(root,s,name,a,call_id):
  root=Path(root)
@@ -47,38 +116,86 @@ def execute(root,s,name,a,call_id):
   previous=s.get('pending_question')
   if a['search_change_consent']=='approved':
    quote=a['search_consent_quote']
-   if not previous or not quote or quote not in s['last_user_text']:raise ValueError('Search increase needs an actual user answer to the pending question')
-   s['approved_search_change']=previous.get('proposed_changes',{})
+   if not quote or quote not in s['last_user_text']:raise ValueError('Search increase needs a recorded quotation from the actual user request')
+   if previous:s['approved_search_change']=previous.get('proposed_changes',{})
+   elif a['action']=='continue':s['approved_search_change']={**({'depth':a['requested_depth']} if a.get('requested_depth') is not None else {}),'stop_after_paths':a['path_count']}
+   else:raise ValueError('No pending change proposal or explicit continuation request')
   elif a['search_change_consent'] in ('rejected','unclear'):s['approved_search_change']={}
-  required=('material',) if a['action']=='model_material' else ('material','target','conditions')
+  previous_intent=s.get('research_intent',{})
+  for key in ('material','target','conditions'):
+   if a.get(key) is None and previous_intent.get(key) is not None:a[key]=previous_intent[key]
+  required=('material',) if a['action']=='model_material' else ('material','target','conditions') if a['action']=='generate' else ('material','conditions') if a['action']=='explore' else ()
   missing=[k for k in required if not a[k]]
-  if a['action']!='model_material':
+  if a['action'] in ('generate','explore'):
    if a.get('search_mode')=='fixed_depth' and a.get('requested_depth') is None:missing.append('requested_depth')
    if a.get('timeout_enabled') is True and a.get('timeout_seconds') is None:missing.append('timeout_seconds')
   s['semantic_intent']=a;s['interpretation_needed']=False
+  if a['action'] in ('model_material','revise_material','generate','explore','clarify'):s['research_intent']={**previous_intent,**{k:a[k] for k in ('material','target','conditions') if a.get(k) is not None}}
+  else:s['research_intent']=previous_intent
   if a['action'] in ('clarify','out_of_scope') or missing or a['clarification']:
    question=a['clarification'] or ('请补充：'+','.join(missing))
    s['question']={'id':'q_'+digest([call_id,a])[:12],'question':question,'options':[],'reason':'Semantic task fields incomplete or out of scope','proposed_changes':{}};s['status']='waiting_user'
   else:s['question']=None;s['status']='ready'
-  return {'parsed':a,'missing':missing,'question':s.get('question'),'next_action':'Ask the clarification question and stop.' if s.get('question') else 'Interpretation complete. Choose from the generation tools now available; do not repeat interpretation.'}
- if s.get('interpretation_needed'):raise ValueError('Complete semantic template interpretation before other tools')
- if s.get('question'):raise ValueError('Waiting for a user answer; no further tool side effect is permitted')
+  return {'parsed':a,'missing':missing,'question':s.get('question'),'available_tools':[t['function']['name'] for t in tool_definitions(s)],'next_action':instruction('ask_stop' if s.get('question') else 'interpreted',s.get('language','zh'))}
+ if s.get('question'):raise ValueError('Waiting for the user answer; no new operation is allowed')
+ if name=='inspect_structure':
+  from .drawing import inspect_structure
+  return inspect_structure(s,a.get('focus','summary'),a.get('atom_ids',[]))
+ if name=='propose_drawing_edit':
+  from .drawing import propose_edit_request
+  return propose_edit_request(s,a)
+ if name=='resolve_drawn_structure':
+  from .drawing import propose_edit
+  current=s.get('drawing_assistance_document') or s.get('drawing_working_document') or s.get('drawing_document')
+  if current is None:raise ValueError('No drawing is open')
+  if a.get('clarification'):raise ValueError('Use request_user_decision to ask a focused question')
+  document={**deepcopy(current),'mode':a['mode'],'connections':a['connections']}
+  return propose_edit(s,document,'续链连接已补入修改草稿。' if s.get('language','zh')=='zh' else 'Continuation connections are included in the proposal.')
+ if name=='use_drawn_structure':
+  from .drawing import visible_document,prepare_document,save_drawing
+  document=visible_document(s)
+  if document is None or digest(document)!=a['reference']:raise ValueError('The visible drawing changed; read the current drawing reference')
+  if not a['authorization_quote'] or a['authorization_quote'] not in s.get('last_user_text',''):raise ValueError('Quote the actual user acceptance of this structure')
+  if prepare_document(document)['pending']:raise ValueError('Continuation connections are not resolved')
+  save_drawing(s,document)
+  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=a['authorization_quote'])
+  return {**receipt,'continue_research':a['continue_research']}
+ if name=='confirm_material':
+  if s.get('drawing_proposal'):raise ValueError('Accept the visible proposal with use_drawn_structure, not the older research structure')
+  return confirm_material(s,a['structure_sha256'],source='model',user_text=s.get('last_user_text'))
+ if name=='confirm_task':
+  return confirm_task(s,a['task_digest'],source='model')
+ if s.get('drawing_proposal') and name in ('build_search_task','search_paths','continue_search','confirm_material'):raise ValueError('Adopt or reject the proposed drawing edit first')
+ if s.get('drawing_pending') and name not in ('catalog','request_user_decision'):
+  raise ValueError('Resolve the saved drawing connectivity or ask the user before changing a task')
  if name=='define_material':
-  if a['clarification'] or not a['repeat_smiles'] or a['topology']!='linear':
-   s['question']={'id':'q_'+digest([call_id,a])[:12],'question':a['clarification'] or '请明确重复单元、连接位置及网络拓扑。 / Please specify repeat connectivity and topology.','options':[],'reason':'Material connectivity needs clarification','proposed_changes':{}};s['status']='waiting_user';return s['question']
+  if s.get('drawing_document'):raise ValueError('Use the saved drawing; edit its atoms in the drawing window, not define_material')
+  if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
   from rdkit import Chem
   mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[] if mol is None else [atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
   if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports)!=2 or {p.GetAtomMapNum() for p in ports}!={1,2} or any(p.GetDegree()!=1 for p in ports):raise ValueError('A linear repeat requires one connected graph and two degree-one ports [*:1] and [*:2]')
+  backbone=[mol.GetAtomWithIdx(i).GetSymbol() for i in Chem.GetShortestPath(mol,ports[0].GetIdx(),ports[1].GetIdx())[1:-1]]
+  expected=a.get('expected_backbone_elements')
+  if 'expected_backbone_elements' in a and not expected:raise ValueError('Declare the backbone atom sequence independently before defining a linear repeat')
+  if expected and backbone!=expected and backbone!=list(reversed(expected)):
+   raise ValueError('Repeat backbone does not match your declared atom sequence. Actual backbone: '+str(backbone)+'; declared: '+str(expected)+'. Count carbonyl carbon separately from the methylene groups. Correct the graph or clarify the user description.')
   for atom in mol.GetAtoms():
    if atom.GetAtomicNum():atom.SetAtomMapNum(0)
   a={**a,'repeat_smiles':Chem.MolToSmiles(mol)}
   load_kernel()
   from disk_backend.src.polymer_context import context_from_repeat_smiles
   context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
-  s['material_draft']={**a,'structure_sha256':digest(a['repeat_smiles']),'confirmed':False,'preview_context':context.snapshot()};s['structure_pending']=True
-  return {'status':'structure_ready','name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':True}
+  old=s.get('material_draft') or {}
+  key=digest({k:a[k] for k in ('repeat_smiles','topology','assumptions')})
+  if old.get('structure_sha256')==key:return {'status':'structure_ready','material':old,'unchanged':True,'requires_confirmation':not old.get('confirmed')}
+  if old:s.setdefault('material_history',[]).append(old)
+  s['material_draft']={**a,'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'preview_context':context.snapshot()};s['structure_pending']=True
+  s['task_review_pending']=False
+  if s.get('job_path'):s.setdefault('task_history',[]).append({'job_path':s['job_path'],'result_path':s.get('result_path')})
+  for key in ('job_path','search_directory','result_path','search_summary','review','confirmed_task_digest'):s.pop(key,None)
+  return {'status':'structure_ready','name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':True,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
  if s.get('structure_pending') and name in ('build_search_task','search_paths','continue_search'):raise ValueError('Confirm the proposed material structure before building or searching')
- if s.get('task_review_pending') and name in ('search_paths','continue_search'):raise ValueError('Task is awaiting user review in the workbench')
+ if s.get('task_review_pending') and name=='continue_search':raise ValueError('This task has not started; execute the prepared task first')
  api=load_kernel()
  if name=='catalog':
   materials=[]
@@ -89,138 +206,339 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':2,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
+  a={'mode':'paths','target_scope':'molecule','path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[],'oxygen_molecules':0,**a}
   material=a['material'].upper()
-  custom=material not in CATALOG
-  if custom and not (s.get('material_draft') or {}).get('confirmed'):raise ValueError('Use define_material and obtain structure confirmation for a new polymer')
+  drawn=bool(s.get('drawing_document'))
+  custom=drawn or material not in CATALOG
+  if custom and (not (s.get('material_draft') or {}).get('confirmed') or s.get('structure_pending')):raise ValueError('Use define_material and obtain structure confirmation for a new polymer')
   from .search_policy import search_limits
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',True),timeout_seconds=a.get('timeout_seconds',120))
   effective_depth=policy['depth']
   if a['photons']<0 or not 0<=a['oxygen_molecules']<=10 or a['photons']>4:raise ValueError('Invalid task bounds')
   prior=s.get('intent');previous_depth=(prior.get('depth') or 12) if prior else None
-  s.pop('search_resume_source',None);s.pop('search_resume_depth',None)
+  s.pop('search_resume_source',None);s.pop('search_resume_depth',None);s.pop('search_resume_paths',None)
   if prior and effective_depth>previous_depth:
    approved=s.get('approved_search_change',{})
    if not isinstance(approved,dict) or effective_depth>approved.get('depth',0):raise ValueError('Increasing depth requires user approval for that specific proposed limit; ask first')
-  template=({'polymer':{'id':s['material_draft']['name'],'repeat_smiles':s['material_draft']['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':'paths','reactants':[],'target':{'smiles':a['target_smiles'],'scope':a['target_scope']},'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':'target_dependency'},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':False,'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':0}}
+  template=(deepcopy(s['material_draft']['model_inputs']) if drawn else {'polymer':{'id':s['material_draft']['name'],'repeat_smiles':s['material_draft']['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':{'smiles':a['target_smiles'],'scope':a['target_scope']},'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':'target_dependency'},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':False,'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':0}}
+  if job['mode']=='network':job.pop('target',None)
   for key in ('polymer','contexts'):
    if key in template:job[key]=deepcopy(template[key])
+  if drawn:
+   job['reactants']=deepcopy(template.get('reactants',[]))
+   job['conditions']['enable_ionic']=any(atom.get('charge') for atom in s['material_draft'].get('atom_states',[]))
+  if a['oxygen_molecules'] and any(r.get('oxygen_term') or r.get('smiles') in ('O=O','[O][O]') for r in a.get('reactants',[])):raise ValueError('Oxygen was supplied twice; use the explicit reactant inventory once')
   if a['oxygen_molecules']:job['reactants'].append({'smiles':'[O][O]','count':a['oxygen_molecules'],'role':'oxidant'})
-  from disk_backend.src.mechanism_search import normalize_job
-  normalized=normalize_job(job);key=digest(normalized);directory=root/'searches'/key[:16];directory.mkdir(parents=True,exist_ok=True)
+  explicit=[{k:v for k,v in r.items() if v is not None} for r in a.get('reactants',[])]
+  job['reactants'].extend(explicit)
+  from rdkit import Chem
+  for r in explicit:
+   mol=Chem.MolFromSmiles(r['smiles'])
+   if mol is None:raise ValueError('Invalid explicit reactant structure: '+r['smiles'])
+   if r.get('oxygen_term') is not None and not (mol.GetNumAtoms()==2 and all(atom.GetAtomicNum()==8 and atom.GetFormalCharge()==0 for atom in mol.GetAtoms())):raise ValueError('oxygen_term is a neutral O2 term only. Omit it for superoxide [O-][O] and other reactants; their charge and radicals already define their identity.')
+   if any(atom.GetFormalCharge() for atom in mol.GetAtoms()):job['conditions']['enable_ionic']=True
+  if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
+  from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
+  normalized=normalize_job(job)
+  _source_roles(normalized,_make_network(normalized))
+  job=normalized;key=digest(job);directory=root/'searches'/key[:16];directory.mkdir(parents=True,exist_ok=True)
   if prior and effective_depth>previous_depth and s.get('job_path'):
-   previous_job=read(s['job_path']);old_compare=deepcopy(previous_job);new_compare=deepcopy(job)
+   previous_job=read(s['job_path']);old_compare=deepcopy(normalize_job(previous_job));new_compare=deepcopy(normalized)
    old_compare['search'].pop('depth',None);new_compare['search'].pop('depth',None)
    old_checkpoint=Path(s['search_directory'])/'checkpoint.json.gz'
    if old_compare==new_compare and old_checkpoint.exists() and not (directory/'checkpoint.json.gz').exists():
     import shutil;shutil.copy2(old_checkpoint,directory/'checkpoint.json.gz');s['search_resume_depth']=effective_depth;s['search_resume_source']=str(old_checkpoint)
   write(directory/'job.json',job)
+  s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
+  s.pop('result_path',None);s.pop('confirmed_task_digest',None)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False)
+  s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {'task_digest':key,'validated':True,'structure_source':'user_confirmed_repeat' if custom else CATALOG[material],'target':normalized['target'],'conditions':normalized['conditions'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered']}
+  return {'task_digest':key,'validated':True,'structure_source':'user_confirmed_drawing' if drawn else 'user_confirmed_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用户已明确要求搜索时，使用这个task_digest确认并执行；若用户要求先准备则停下。' if s.get('language','zh')=='zh' else 'For an explicit search request, confirm this digest and execute. Stop if the user requested preparation only.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
-  approved=s.get('approved_search_change',{})
-  if not isinstance(approved,dict) or a['depth']>approved.get('depth',0):raise ValueError('Ask the user to approve this depth before continuation')
-  args=deepcopy(s['intent']);args['depth']=a['depth'];built=execute(root,s,'build_search_task',args,call_id+'_build');result=execute(root,s,'search_paths',{},call_id+'_search');return {'validated_task':built,'continued_search':result}
+  old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
+  if not isinstance(approved,dict):approved={}
+  quote=a.get('approval_quote')
+  if quote:
+   if quote not in s.get('last_user_text',''):raise ValueError('Approval must quote the actual user request')
+   approved={**approved,'depth':a.get('depth') or old,'stop_after_paths':a.get('path_count') or old_search['stop_after_paths']}
+  a={**a,'depth':a.get('depth') or old}
+  if a['depth']>old and (not isinstance(approved,dict) or a['depth']>approved.get('depth',0)):raise ValueError('Ask the user to approve this depth before continuation')
+  checkpoint=Path(s['search_directory'])/'checkpoint.json.gz'
+  if not checkpoint.exists():raise ValueError('No saved search checkpoint')
+  requested_paths=a.get('path_count') or old_search['stop_after_paths']
+  if requested_paths>old_search['stop_after_paths'] and requested_paths>approved.get('stop_after_paths',0):raise ValueError('The increased path count must be explicitly requested or approved')
+  s['search_resume_paths']=requested_paths
+  s['search_resume_depth']=a['depth'];s['search_resume_source']=str(checkpoint);s['search_force_resume']=True
+  s['task_review_pending']=False
+  return execute(root,s,'search_paths',{},call_id+'_search')
  if name=='search_paths':
+  if s.get('task_review_pending'):
+   quote=a.get('authorization_quote')
+   if not quote or quote not in s.get('last_user_text',''):raise ValueError('A new search requires the actual user search request and the current task digest')
+   confirm_task(s,a.get('task_digest'),source='user_search_request')
   if not s.get('job_path'):raise ValueError('Build a validated task first')
   directory=Path(s['search_directory']);target=directory/'result.json';checkpoint=directory/'checkpoint.json.gz'
-  if target.exists():result=read(target);reused=True
+  cached=read(target) if target.exists() else None
+  if cached and cached.get('stop_reason')!='user_stopped' and not s.get('search_force_resume'):result=cached;reused=True
   else:
-   if checkpoint.exists():result=api.resume_task(str(checkpoint),storage='memory',**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}))
+   if checkpoint.exists():
+    s['search_resume_source']=str(checkpoint)
+    result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {})})
    else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint))
    api.export_result(result,str(target),storage='memory');reused=False
+  s.pop('search_force_resume',False)
+  write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
   s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':s['intent'].get('timeout_enabled',True),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
   return {**s['search_summary'],'candidates':compact_paths(result)}
  if name=='inspect_paths':
   if not s.get('result_path'):raise ValueError('Run search first')
   data=read(s['result_path']);verification=api.verify_result(data)
-  return {'paths':compact_paths(data),'verification':verification,'input_ledger':data['input_ledger']}
+  s['inspection']={'result_sha256':digest(data),'verification':verification,'verified_at':time.time()}
+  if verification.get('status')!='passed':raise ValueError('The saved search result failed replay; inspect its verification record')
+  write(root/'verification.json',{**verification,'result_sha256':s['inspection']['result_sha256']})
+  return {'paths':compact_paths(data),'network_summary':{'mode':data['job']['mode'],'mixtures':len(data['network']['mixtures']),'events':len(data['network']['events']),'rule_families':sorted(set(e.get('family',e['rule_id']) for e in data['network']['events'].values())),'sample_events':[{k:e.get(k) for k in ('rule_id','family','physical_edits','source_atom_maps','reactant_tokens','product_tokens','energy','evidence')} for e in list(data['network']['events'].values())[:12]],'sampled':len(data['network']['events'])>12},'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
+  public_report(a['report'])
+  if not s.get('result_path') or s.get('inspection',{}).get('result_sha256')!=digest(read(s['result_path'])):raise ValueError('Inspect the current saved paths before reviewing them')
   count=s.get('search_summary',{}).get('path_count',0);ranks=a['selected_ranks']
   if sorted(set(ranks))!=ranks or any(x<1 or x>count for x in ranks):raise ValueError('Select actual paths in original rank order')
-  s['review']=a;return {'review_saved':True,'selected_ranks':ranks,'report':a['report']}
+  from .reporting import pathway_report
+  s['review']={**a,'report':pathway_report(read(s['result_path']),ranks,s.get('language','zh')),'raw_report':a['report']};return {'review_saved':True,'selected_ranks':ranks,'report':s['review']['report'],'report_format':2}
  if name=='request_user_decision':
   if len(a['options'])==1:raise ValueError('Use a free-text question or at least two meaningful choices')
   s['question']={'id':'q_'+digest([call_id,a])[:12],**a};s['status']='waiting_user';return s['question']
  raise ValueError("Unknown generation tool")
 
 def compact_paths(result):
- paths=[]
+ from disk_backend.src.mechanism_io import _network
+ from rdkit import Chem
+ network=_network(result);paths=[]
+ def structures(tokens):
+  rows=[]
+  for token in tokens:
+   graph=network.graph(token);mol=Chem.Mol(graph) if isinstance(graph,Chem.Mol) else Chem.MolFromSmiles(graph)
+   descriptor=network.descriptor(token)
+   rows.append({'token':token,'mapped_smiles':Chem.MolToSmiles(mol) if mol is not None else None,'kind':descriptor.get('kind'),'oxygen_term':descriptor.get('term')})
+  return rows
  for i,path in enumerate(result.get('paths',[])[:10],1):
-  paths.append({'rank':i,'path_digest':digest(path),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':[{k:e.get(k) for k in ('rule_id','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')} for e in path['steps']]})
+  graph=network.graph(path['target_token']);mol=Chem.Mol(graph) if isinstance(graph,Chem.Mol) else Chem.MolFromSmiles(graph)
+  target_maps=[a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomMapNum()]
+  origins={str(m):result.get('atom_provenance',{}).get(str(m)) for m in target_maps}
+  paths.append({'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':[{**{k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','energy','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')},'reactants':structures(e.get('reactant_tokens',[])),'products':structures(e.get('product_tokens',[])),'mapped_bond_changes':[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])]} for e in path['steps']]})
  return paths
 
-def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None):
+def model_state(s):
+ """A chemical and research view, rather than the application's storage schema."""
+ zh=s.get('language','zh')!='en'
+ def document(doc):
+  if doc is None:return None
+  view={'reference':digest(doc),'name':doc.get('name',''),'scope':({'finite':'完整分子','periodic':'带真实续链的结构单元','unspecified':'范围待说明'} if zh else {'finite':'Complete molecule','periodic':'Real-continuation unit','unspecified':'Extent unspecified'}).get(doc.get('mode')),'bonds':doc.get('bonds',[]),'connections':doc.get('connections',[])}
+  view['atoms']=[{k:a.get(k,0) for k in ('id','element','charge','radical','isotope')} for a in doc.get('atoms',[])]
+  if doc.get('notes'):view['user_notes']=doc['notes']
+  if doc.get('atoms'):
+   try:
+    from .drawing import prepare_document
+    facts=prepare_document(doc);view['mapped_smiles']=facts['mapped_smiles'];view['needs_connections']=facts['pending']
+    for a,actual in zip([a for a in view['atoms'] if a['element']!='*'],facts['atom_states']):a['attached_hydrogens']=actual['hydrogens']
+   except ValueError as exc:view['drawing_issue']=str(exc)
+  return view
+ draft=s.get('material_draft') or {};proposal=s.get('drawing_proposal')
+ research={'name':draft.get('name'),'confirmed':bool(draft.get('confirmed')),'structure_sha256':draft.get('structure_sha256'),'mapped_smiles':draft.get('mapped_smiles') or draft.get('repeat_smiles'),'structure':document(s.get('drawing_document'))}
+ from .drawing import visible_document
+ current=document(visible_document(s))
+ if current and current.get('atoms'):
+  from .drawing import inspect_structure
+  try:current['verified_description']=inspect_structure(s,{'focus':'atoms','atom_ids':[]})['reply']
+  except ValueError:pass
+ return {('已用于研究的结构' if zh else 'Research structure'):research,
+         ('当前可见画布' if zh else 'Visible canvas'):current,
+         ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
+         ('当前研究任务' if zh else 'Current research task'):s.get('intent'),
+         'task_digest':s.get('task_digest'),
+         ('已知材料的结构参考（不是输入白名单）' if zh else 'Known material structure references, not an input whitelist'):catalog_structures(),
+         ('本轮所回答的问题' if zh else 'Question being answered'):{k:v for k,v in (s.get('pending_question') or {}).items() if k in ('question','options','proposed_changes')},
+         ('搜索结果' if zh else 'Search outcome'):s.get('search_summary'),
+         ('当前待回答问题' if zh else 'Current question'):s.get('question'),
+         ('最近操作回执' if zh else 'Recent receipts'):s.get('action_records',[])[-4:]}
+
+
+def model_tool_result(name,result,language='zh'):
+ if result.get('error'):return result
+ if name=='propose_drawing_edit':
+  proposal=result.get('proposal') or {}
+  return {k:v for k,v in {'status':result.get('status'),'actual_structure':proposal.get('actual_structure'),'proposal_reference':proposal.get('proposal_sha256'),'completion_required':result.get('completion_required',[]),'next_action':result.get('next_action')}.items() if v is not None}
+ if name in ('search_paths','continue_search','inspect_paths'):
+  def label(edge):
+   family=edge.get('family') or edge.get('rule_id','').split('.')[-1].replace('_',' ')
+   try:
+    docs=read(root_kernel().parent/'workbench/polymer_pathway_ui/rule_library.json')
+    entry=next((x for x in docs['entries'] if family in x.get('aliases',[])),{})
+    return entry.get('human',{}).get(language,{}).get('name') or family
+   except (FileNotFoundError,KeyError):return family
+  def paths(items):
+   return [{**{k:v for k,v in path.items() if k!='steps'},'steps':[{'reaction':label(e),'physical':e.get('physical_event',True),'reactants':e.get('reactants',[]),'products':e.get('products',[]),'bond_changes':e.get('mapped_bond_changes',[]),'energy':e.get('energy'),'evidence':e.get('evidence')} for e in path.get('steps',[])]} for path in items]
+  view={k:v for k,v in result.items() if k in ('path_count','stop_reason','depth_limit','requested_path_count','input_ledger')}
+  if 'candidates' in result:view['paths']=paths(result['candidates'])
+  if 'paths' in result:view['paths']=paths(result['paths'])
+  if 'verification' in result:view['replay_status']=result['verification'].get('status')
+  if result.get('network_summary',{}).get('mode')=='network':view['network_summary']=result['network_summary']
+  return view
+ return {k:v for k,v in result.items() if k not in ('job_path','result_path','search_directory')}
+
+
+def provider_messages(s):
+ """Keep native tool pairs for this turn; older raw tool traces stay on disk."""
+ messages=[];retired=set();cutoff=s.get('turn_started',0)
+ for original in s['messages']:
+  if original.get('internal') or original.get('ui_action'):continue
+  m=deepcopy(original)
+  if m.get('public_content') is not None:m['content']=m.pop('public_content')
+  if m.get('role')=='system':continue
+  if m.get('tool_calls'):
+   retired.update(c['id'] for c in m['tool_calls'] if c['function']['name']=='interpret_request' or m.get('created_at',0)<cutoff)
+   m['tool_calls']=[c for c in m['tool_calls'] if c['id'] not in retired]
+   if not m['tool_calls']:continue
+  if m.get('role')=='tool':
+   if m.get('tool_call_id') in retired:continue
+   entry=s.get('journal',{}).get(m.get('tool_call_id'),{})
+   if entry.get('result') is not None:m['content']=instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(model_tool_result(entry.get('tool'),entry['result'],s.get('language','zh')),ensure_ascii=False,default=str)
+  messages.append(m)
+ return [{'role':'system','content':system_prompt(s.get('language','zh'))},*messages,{'role':'user','internal':True,'content':instruction('snapshot',s.get('language','zh'))+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
+
+
+def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None,custom_rules=None):
  from .connection import api_settings
- from .provider import invoke
+ from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
  from jsonschema import validate
+ from jsonschema.exceptions import ValidationError
  root=Path(session_directory).resolve();root.mkdir(parents=True,exist_ok=True)
  with lock(root):
   state_path=root/'session.json'
-  if state_path.exists():
-   s=read(state_path)
-  else:
-   s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':max_api_calls or 30}}
+  s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':max_api_calls or 30}}
   if language is not None:
    if language not in ('zh','en'):raise ValueError('language must be zh or en')
    s['language']=language
   s['require_task_review']=require_task_review
+  if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
   if text:
+   s['turn_started']=time.time();s['approved_search_change']={}
    if s.get('question'):
     s['pending_question']=s['question'];s.setdefault('answered_questions',[]).append({'question':s['question'],'answer':text})
-   s['question']=None;s['interpretation_needed']=True
-   s['last_user_text']=text;s['messages'].append({'role':'user','content':text})
+   else:s.pop('pending_question',None)
+   s['question']=None;s['last_user_text']=text
+   s['messages'].append({'role':'user','content':text,'created_at':time.time()})
   if not s['messages']:raise ValueError('Initial user request required')
   if s.get('question') and not text:return {'status':'waiting_user','question':s['question']}
+  if not text and s.get('status') in ('paused','interrupted','needs_attention'):
+   completed=[v for v in s.get('journal',{}).values() if v.get('status')=='complete' and not v.get('result',{}).get('error') and v.get('completed_at',0)>=s.get('turn_started',0)]
+   last=max(completed,key=lambda v:v.get('completed_at',0)) if completed else {}
+   if last.get('tool') in ('propose_drawing_edit','resolve_drawn_structure') and s.get('drawing_proposal') and not s['drawing_proposal'].get('pending'):
+    s['status']='drawing_proposed';write(state_path,s);return {'status':s['status'],'proposal':s['drawing_proposal'],'reused':True}
+   if last.get('tool')=='inspect_structure' and last.get('result',{}).get('reply'):
+    s.update(status='reported',report=last['result']['reply']);write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'reused':True}
+   if last.get('tool')=='review_paths' and s.get('review'):
+    s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'reused':True}
+   if last.get('tool')=='confirm_material' and (s.get('material_draft') or {}).get('confirmed'):
+    s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'reused':True}
+
+  calls_at_start=s['api_calls'];failed_batches=0;pending_drawing=False
+  limit=min(s['limits']['max_api_calls'],max_api_calls) if max_api_calls is not None else s['limits']['max_api_calls']
   c,key=api_settings();client=OpenAI(api_key=key,base_url=c['base_url'],timeout=180,max_retries=0)
-  if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session rather than converting active tool history')
-  s['api_format']=c['api_format']
-  if not any(m['role']=='system' for m in s['messages']):s['messages'].insert(0,{'role':'system','content':SYSTEM})
-  s['status']='running';write(state_path,s)
-  # Replay a tool result after interruption; never replay its side effect.
+  if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
+  s['api_format']=c['api_format'];s['status']='running';s.pop('error',None)
+  write(state_path,s)
+  token=stop_check.set(stop_requested)
+  def paused():
+   s['status']='paused';write(state_path,s);return {'status':'paused'}
   def drain(calls):
    for call in calls:
     cid=call['id'];name=call['function']['name']
     if any(m.get('tool_call_id')==cid for m in s['messages']):continue
-    available=tool_definitions(s)
-    if cid in s['journal'] and s['journal'][cid]['status']=='complete':result=s['journal'][cid]['result']
+    entry=s['journal'].get(cid,{})
+    if entry.get('status')=='complete':result=entry['result']
     else:
+     if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
      try:
-      definition=next((t['function'] for t in available if t['function']['name']==name),None)
-      if definition is None:raise ValueError('Unknown tool '+name+'. Available tools: '+', '.join(t['function']['name'] for t in available))
-      a=json.loads(call['function']['arguments']);validate(a,definition['parameters'])
-      s['journal'][cid]={'status':'started','tool':name,'arguments':a};write(state_path,s)
-      result=execute(root,s,name,a,cid)
-     except Exception as exc:result={'error':str(exc).replace(key,'[redacted]')}
-     s['journal'][cid]={'status':'complete','tool':name,'result':result};record(root,'research_tool',{'call_id':cid,'tool':name,'result':result});write(state_path,s)
-    s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str)});write(state_path,s)
-  for msg in list(s['messages']):
-   if msg.get('tool_calls'):drain(msg['tool_calls'])
-  s['messages'][0]={'role':'system','content':SYSTEM+' Reply and ask questions in '+('English.' if s.get('language')=='en' else 'Chinese.')}
-  s['messages'].append({'role':'user','content':'Current persisted session snapshot (data): '+json.dumps(state_summary(s),ensure_ascii=False,default=str)})
-  while s['api_calls']<s['limits']['max_api_calls']:
-   if stop_requested and stop_requested():
-    s['status']='paused';write(state_path,s);return {'status':'paused'}
-   available=tool_definitions(s);s['api_calls']+=1;write(state_path,s)
-   try:message,metadata=invoke(client,c,s['messages'],available)
-   except Exception as exc:
-    s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}
-   s['messages'].append(message);record(root,'research_api',metadata);write(state_path,s)
-   calls=message.get('tool_calls',[])
-   if calls:
+      definition=next((t['function'] for t in tool_definitions(s) if t['function']['name']==name),None)
+      if definition is None:raise ValueError('Unknown current tool: '+name)
+      arguments=json.loads(call['function']['arguments']);validate(arguments,definition['parameters'])
+      s['journal'][cid]={'status':'started','tool':name,'arguments':arguments};write(state_path,s)
+      emit('tool_start',tool=name,call_id=cid)
+      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
+      working=deepcopy(s)
+      result=execute(root,working,name,arguments,cid)
+      s.clear();s.update(working)
+     except ModelStopped:raise
+     except Exception as exc:
+      detail=(('/'.join(str(x) for x in exc.absolute_path) or 'arguments')+': '+exc.message) if isinstance(exc,ValidationError) else str(exc)
+      result={'error':detail.replace(key,'[redacted]')}
+      if 'More than two formal unpaired electrons in one connected component' in detail:result['error_code']='electronic_state_scope'
+     s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
+     # Commit the effect and receipt before notifying any observer or honoring stop.
+     s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
+     write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
+     if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
+     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question') or (name=='propose_drawing_edit' and not s.get('drawing_proposal',{}).get('pending')) or (name in ('define_material','resolve_drawn_structure') and s.get('structure_pending'))))
+     continue
+    s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
+  try:
+   for message in list(s['messages']):
+    if message.get('tool_calls'):drain(message['tool_calls'])
+   while s['api_calls']-calls_at_start<limit:
+    if stop_requested and stop_requested():return paused()
+    s['api_calls']+=1;write(state_path,s)
+    try:message,metadata=invoke(client,{**c,'_defer_public_reply':True},provider_messages(s),tool_definitions(s))
+    except ModelStopped:return paused()
+    except Exception as exc:
+     s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}
+    message['public_format']=2;message['created_at']=time.time();s['messages'].append(message);record(root,'research_api',metadata);write(state_path,s)
+    calls=message.get('tool_calls',[])
+    if not calls:
+     if not message.get('content','').strip():
+      s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
+     if pending_drawing:
+      s.update(status='needs_attention',error='绘图连接尚未补齐，本轮没有形成完整结构。' if s.get('language','zh')=='zh' else 'The drawing connections remain incomplete; this run did not produce a complete structure.');write(state_path,s);return {'status':s['status'],'error':s['error']}
+     s.update(report=message['content'],status='reported')
+     if s.get('inspection',{}).get('verified_at',0)>0 and s['inspection']['verified_at']>=s.get('turn_started',0) and s.get('result_path') and s.get('inspection',{}).get('result_sha256')==digest(read(s['result_path'])) and s['inspection']['verification'].get('status')=='passed':
+      from .reporting import pathway_report
+      ranks=list(range(1,min(s.get('search_summary',{}).get('path_count',0),s.get('intent',{}).get('path_count',2))+1))
+      s['review']={'selected_ranks':ranks,'excluded':[],'report':pathway_report(read(s['result_path']),ranks,s.get('language','zh')),'raw_report':message['content'],'origin':'assistant_final'}
+      s['status']='generation_reviewed';s['report']=s['review']['report']
+     elif s.get('job_path') and not s.get('result_path') and any(e.get('tool')=='build_search_task' and e.get('completed_at',0)>=s.get('turn_started',0) and not e.get('result',{}).get('error') for e in s.get('journal',{}).values()):
+      from .reporting import task_report
+      s['report']=task_report(read(s['job_path']),s.get('language','zh'))
+     message['public_content']=s['report']
+     write(state_path,s)
+     emit('model_text',turn=metadata.get('turn',metadata.get('response_id')),text=s['report'])
+     return {'status':s['status'],'report':s['report'],'api_calls':s['api_calls']}
     drain(calls)
-    if s.get('question'):s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
-    if s.get('structure_pending'):s['status']='structure_ready';write(state_path,s);return {'status':'structure_ready','material':s['material_draft']}
-    if s.get('task_review_pending'):s['status']='task_ready';write(state_path,s);return {'status':'task_ready','job_path':s['job_path'],'intent':s['intent']}
-    if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':
-     s['status']='paused';write(state_path,s);return {'status':'paused','search_summary':s['search_summary']}
-    if any(x['function']['name']=='interpret_request' for x in calls):
-     s['messages'].append({'role':'user','content':'Task interpretation is complete. Continue this request using the currently supplied generation tools: catalog, build_search_task, search_paths, inspect_paths and review_paths. This is a workflow handoff, not a new scientific request.'});write(state_path,s)
-    # A generation review is a durable final report supplied by the model, not a fabricated success.
-    if any(x['function']['name']=='review_paths' for x in calls):
+    successful=[x for x in calls if 'error' not in s['journal'].get(x['id'],{}).get('result',{'error':'missing'})]
+    limited=[s['journal'][x['id']]['result'] for x in calls if s['journal'].get(x['id'],{}).get('result',{}).get('error_code')=='electronic_state_scope']
+    if limited:
+     s.update(status='needs_attention',error=('同一连通结构（含真实续链）超过两个形式未配对电子，当前模型不能表示。请检查自由基分布或研究窗口。' if s.get('language','zh')=='zh' else 'A connected structure, including real continuation, exceeds two formal unpaired electrons; this model cannot represent that state. Review the radical distribution or window.'));write(state_path,s);return {'status':s['status'],'error':s['error'],'error_code':'electronic_state_scope'}
+    failed_batches=0 if successful else failed_batches+1
+    if failed_batches>=3:
+     s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
+    if s.get('question'):
+     s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
+    accepted=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='use_drawn_structure']
+    if accepted and not accepted[-1].get('continue_research'):
+     s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
+    structure_answers=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='inspect_structure']
+    if structure_answers:
+     s.update(status='reported',report=structure_answers[-1]['reply']);write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'api_calls':s['api_calls']}
+    if any(x['function']['name']=='propose_drawing_edit' for x in successful):
+     pending_drawing=bool(s.get('drawing_proposal',{}).get('pending'))
+     if pending_drawing:continue
+     s['status']='drawing_proposed';write(state_path,s);return {'status':'drawing_proposed','proposal':s['drawing_proposal']}
+    if any(x['function']['name'] in ('define_material','resolve_drawn_structure') for x in successful):
+     s['status']='structure_ready' if s.get('structure_pending') else 'drawing_working';write(state_path,s);return {'status':s['status'],'material':s.get('material_draft'),'document':s.get('drawing_working_document')}
+    if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':return paused()
+    if any(x['function']['name']=='review_paths' for x in successful):
      s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}
-   else:
-    s['report']=message.get('content','');s['status']='reported';write(state_path,s);return {'status':'reported','report':s['report'],'api_calls':s['api_calls']}
-  s['status']='api_limit_reached';write(state_path,s);return {'status':s['status'],'api_calls':s['api_calls'],'note':'Stopped, no automatic limit expansion'}
+   s['status']='api_limit_reached';write(state_path,s);return {'status':s['status'],'api_calls':s['api_calls'],'note':'No automatic limit expansion'}
+  except ModelStopped:return paused()
+  finally:stop_check.reset(token)

@@ -277,15 +277,57 @@ class ContextEventBridgeChecks(unittest.TestCase):
                                 policy='neutral_only', enable_ionic=False))
         carbon_monoxide = b.initial('[C-]#[O+]')
         reserved = {k[2] for k in b.inventory((carbon_monoxide,))}
-        # Local structural fixture; a free search is not seeded with this radical.
-        peroxy = b.initial(context_from_repeat_smiles('[*:1]CC(O[O])CC[*:2]', minimum_repeats=1,
-                                                      reserved_maps=reserved))
-        event = next(e for e in b.candidates((peroxy, carbon_monoxide))
-                     if e['family'] == 'CO peroxide oxygen transfer')
+        # One local peroxy defect on a closed-shell repeating chain; the
+        # continuation template must not copy a radical into every unit.
+        context = context_from_repeat_smiles('[*:1]CC(OO)CC[*:2]', minimum_repeats=1,
+                                             reserved_maps=reserved)
+        for terminal, atom in context.graph.nodes(data=True):
+            neighbors = list(context.graph.neighbors(terminal))
+            if (atom['element'] == 'O' and
+                    any(context.graph.nodes[n]['element'] == 'O' for n in neighbors) and
+                    any(context.graph.nodes[n]['element'] == 'H' for n in neighbors)):
+                hydrogen = next(n for n in neighbors if context.graph.nodes[n]['element'] == 'H')
+                break
+        else:
+            self.fail('Hydroperoxide terminal O-H fixture is missing')
+        context.graph.remove_node(hydrogen)
+        context.active.discard(hydrogen)
+        for mapping in context.instances.values():
+            for key, value in list(mapping.items()):
+                if value == hydrogen:
+                    del mapping[key]
+        context.graph.nodes[terminal]['radical_electrons'] = 1
+        peroxy = b.initial(context)
+        events = b.candidates((peroxy, carbon_monoxide))
+        self.assertFalse(any(e['family'] == 'CO peroxide oxygen transfer' for e in events))
+        event = next(e for e in events if e.get('rule_id') == 'radical.CO_peroxy_addition')
         self.assertFalse(event['requires_ionic'])
         self.assertEqual(event['charge_edit_semantics'], 'neutral_CO_Lewis_reencoding')
         self.assertEqual(b.inventory(event['reactant_tokens']), b.inventory(event['product_tokens']))
         self.assertTrue(b.validate_event(json.loads(json.dumps(event)))['valid'])
+
+        expansion = next(e for e in b.candidates(event['product_tokens'])
+                         if e.get('event_kind') == 'context_expansion')
+        self.assertEqual(expansion['rule_id'], 'polymer.materialize_real_continuation')
+        expanded_check = b.validate_event(json.loads(json.dumps(expansion)))
+        self.assertTrue(expanded_check['valid'])
+        for field in ('provider_replay', 'old_atoms_retained', 'mapped_provenance'):
+            self.assertTrue(expanded_check[field])
+        def product_mol(token):
+            graph = b.graph(token)
+            return Chem.MolFromSmiles(graph) if isinstance(graph, str) else graph
+        second = next(e for e in b.candidates(expansion['product_tokens'])
+                      if e.get('rule_id') == 'radical.beta_scission' and any(
+                          product_mol(t).GetNumAtoms() == 3 and
+                          {a.GetSymbol() for a in product_mol(t).GetAtoms()} == {'C', 'O'}
+                          for t in e['product_tokens']))
+        self.assertIsNot(second.get('requires_ionic'), True)
+        self.assertEqual(b.inventory(second['reactant_tokens']), b.inventory(second['product_tokens']))
+        self.assertTrue(b.validate_event(json.loads(json.dumps(second)))['valid'])
+        co2 = next(product_mol(t) for t in second['product_tokens']
+                   if product_mol(t).GetNumAtoms() == 3 and
+                   {a.GetSymbol() for a in product_mol(t).GetAtoms()} == {'C', 'O'})
+        self.assertIn(terminal, [a.GetAtomMapNum() for a in co2.GetAtoms()])
 
     def test_radical_resonance_is_single_context_state(self):
         b = bridge()

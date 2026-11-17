@@ -1,0 +1,375 @@
+{
+  "schema": "research-live-diagnostics-v1",
+  "generated_utc": "2026-11-17T11:09:34.922472+00:00",
+  "scope": "Historical attempts; automatic assertions and independent semantic review are distinct. Not a final release conclusion.",
+  "series": [
+    {
+      "private_work_directory": "agent_release_research_20261117",
+      "classification": "historical_diagnostic_not_final",
+      "case_count": 2,
+      "automated_pass_count": 1,
+      "cases": [
+        {
+          "id": "inventory",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "drawing.py",
+            "drawing_tools.py",
+            "prompts.py",
+            "provider.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false
+        },
+        {
+          "id": "pmma",
+          "automated_assertions_passed": false,
+          "status": "reported",
+          "api_calls": 6,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "drawing.py",
+            "drawing_tools.py",
+            "prompts.py",
+            "provider.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": false,
+          "structured_question_present": false,
+          "failure_category": "result_replayed_but_no_saved_review"
+        }
+      ]
+    },
+    {
+      "private_work_directory": "agent_release_research_20261117_final",
+      "classification": "historical_diagnostic_not_final",
+      "case_count": 2,
+      "automated_pass_count": 2,
+      "cases": [
+        {
+          "id": "inventory",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "drawing.py",
+            "drawing_tools.py",
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false
+        },
+        {
+          "id": "pmma",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 6,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "drawing.py",
+            "drawing_tools.py",
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false
+        }
+      ]
+    },
+    {
+      "private_work_directory": "agent_release_research_20261117_validated",
+      "classification": "historical_diagnostic_not_final",
+      "case_count": 4,
+      "automated_pass_count": 3,
+      "cases": [
+        {
+          "id": "constraints",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false
+        },
+        {
+          "id": "inventory",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false
+        },
+        {
+          "id": "missing",
+          "automated_assertions_passed": false,
+          "status": "reported",
+          "api_calls": 1,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "failure_category": "free_text_instead_of_structured_question"
+        },
+        {
+          "id": "pmma",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 6,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false
+        }
+      ]
+    },
+    {
+      "private_work_directory": "agent_release_research_20261117_release",
+      "classification": "historical_diagnostic_not_final",
+      "case_count": 7,
+      "automated_pass_count": 7,
+      "cases": [
+        {
+          "id": "constraints",
+          "automated_assertions_passed": true,
+          "status": "waiting_user",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": true,
+          "independent_semantic_review": "failed_unnecessary_question"
+        },
+        {
+          "id": "inventory",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "failed_task_summary_narration"
+        },
+        {
+          "id": "missing",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 5,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": true,
+          "independent_semantic_review": "failed_atomic_narration"
+        },
+        {
+          "id": "pmma",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 4,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false,
+          "independent_semantic_review": "failed_atomic_narration"
+        },
+        {
+          "id": "stop_model",
+          "automated_assertions_passed": true,
+          "status": "drawing_proposed",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "not_recorded"
+        },
+        {
+          "id": "stop_search",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 4,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false,
+          "independent_semantic_review": "not_recorded",
+          "independent_scope_note": "Interrupted at expanded=0; nonzero-progress recovery not established."
+        },
+        {
+          "id": "stop_tool",
+          "automated_assertions_passed": true,
+          "status": "drawing_proposed",
+          "api_calls": 1,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "not_recorded"
+        }
+      ]
+    },
+    {
+      "private_work_directory": "agent_release_research_20261117_final2",
+      "classification": "historical_diagnostic_not_final",
+      "case_count": 7,
+      "automated_pass_count": 7,
+      "cases": [
+        {
+          "id": "constraints",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "passed_prepare_only_targeted_check"
+        },
+        {
+          "id": "inventory",
+          "automated_assertions_passed": true,
+          "status": "reported",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "failed_superoxide_narration"
+        },
+        {
+          "id": "missing",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 5,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": true,
+          "independent_semantic_review": "passed_targeted_atom_edit_check"
+        },
+        {
+          "id": "pmma",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 4,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false,
+          "independent_semantic_review": "passed_targeted_atom_edit_check"
+        },
+        {
+          "id": "stop_model",
+          "automated_assertions_passed": true,
+          "status": "drawing_proposed",
+          "api_calls": 2,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "not_recorded"
+        },
+        {
+          "id": "stop_search",
+          "automated_assertions_passed": true,
+          "status": "generation_reviewed",
+          "api_calls": 5,
+          "source_unchanged_during_run": false,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": true,
+          "review_saved": true,
+          "structured_question_present": false,
+          "independent_semantic_review": "invalid_source_changed_during_run"
+        },
+        {
+          "id": "stop_tool",
+          "automated_assertions_passed": true,
+          "status": "drawing_proposed",
+          "api_calls": 1,
+          "source_unchanged_during_run": true,
+          "agent_files_changed_vs_reference": [
+            "prompts.py",
+            "provider.py",
+            "reporting.py",
+            "session.py"
+          ],
+          "result_saved": false,
+          "review_saved": false,
+          "structured_question_present": false,
+          "independent_semantic_review": "not_recorded"
+        }
+      ]
+    }
+  ]
+}

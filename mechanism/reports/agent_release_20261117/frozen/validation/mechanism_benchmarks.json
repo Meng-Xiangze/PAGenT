@@ -1,0 +1,1545 @@
+{
+  "version": "polymer_mechanism_benchmark_freeze_v1",
+  "frozen_date": "2026-11-13",
+  "purpose": "Frozen before introducing the new Si/S templates; not a list of reaction seeds.",
+  "limitations": [
+    "Benchmarks are finite neighborhoods of polymers, not rate or yield predictions.",
+    "Experimental products, analog quantum models and structural extrapolations have distinct evidence types.",
+    "Explicit molecular solvent reactions are included; nonbonded solvation is excluded.",
+    "Current configuration is frozen even if a case fails: report failures, then repair generic coverage."
+  ],
+  "cases": [
+    {
+      "id": "pe_thermal_alkene",
+      "partition": "development",
+      "polymer": "PE",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[#6]=[#6]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "beta scission"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://inis.iaea.org/records/31r5b-4bx22",
+          "kind": "experimental_mechanism",
+          "scope": "PE/PP thermal degradation; exact local polymer transition states are not established"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pe_oxygen_hydroperoxide",
+      "partition": "development",
+      "polymer": "PE",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 2,
+        "oxygen_feed_term": "X3Sigma_g-",
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[#6]-[O]-[O;H1]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "triplet O2 radical capture",
+          "H atom abstraction"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 10,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://onlinelibrary.wiley.com/doi/10.1002/pol.1960.1204213916",
+          "kind": "experimental_product",
+          "scope": "PE oxidation produces hydroperoxide groups; individual elementary pathways are not measured"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pp_thermal_alkene",
+      "partition": "development",
+      "polymer": "PP",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(C)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[#6]=[#6]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "beta scission"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://inis.iaea.org/records/31r5b-4bx22",
+          "kind": "experimental_mechanism",
+          "scope": "PE/PP thermal degradation; exact local polymer transition states are not established"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pmma_dark_mma",
+      "partition": "development",
+      "polymer": "PMMA",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(C)(C(=O)OC)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "C=C(C)C(=O)OC",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "beta scission"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://www.nist.gov/publications/behavior-primary-radicals-during-thermal-degradation-polymethyl-methacrylate",
+          "kind": "experimental_and_theory",
+          "scope": "PMMA thermal radical pathways and competing reactions"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pmma_light_mma",
+      "partition": "development",
+      "polymer": "PMMA",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(C)(C(=O)OC)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 1,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "C=C(C)C(=O)OC",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "excited carbonyl alpha cleavage",
+          "beta scission"
+        ],
+        "minimum_actual_photons": 1,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubs.rsc.org/en/content/articlelanding/1971/tf/tf9716702383",
+          "kind": "experimental_product",
+          "scope": "MMA production and main-chain photolysis above 433 K; wavelength and spin not inferred"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ps_thermal_styrene",
+      "partition": "development",
+      "polymer": "PS",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(c1ccccc1)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "C=Cc1ccccc1",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "beta scission"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubs.acs.org/doi/10.1021/ma020490a",
+          "kind": "experiment_and_model",
+          "scope": "PS thermal monomer/dimer/trimer yields; no polymer-specific TS assigned"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pet_base_terephthalate",
+      "partition": "development",
+      "polymer": "PET",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]OCCOC(=O)c1ccc(C(=O)[*:2])cc1",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH-]",
+          "count": 2,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 2,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "[O-]C(=O)c1ccc(C(=O)[O-])cc1",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32545718/",
+          "kind": "experimental_product",
+          "scope": "Alkaline PET depolymerization with methanol and NaOH; reported acid yield is after workup"
+        }
+      ],
+      "notes": "Anion is target before acid workup; Na+ is outside the element scope and is not silently invented."
+    },
+    {
+      "id": "pbat_base_chain_carboxylate",
+      "partition": "development",
+      "polymer": "PBAT",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": [
+          "[*:1]OCCCCOC(=O)CCCCC(=O)[*:2]",
+          "[*:1]OCCCCOC(=O)c1ccc(C(=O)[*:2])cc1"
+        ],
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH-]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 1,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[CX3](=[OX1])[O-]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://doi.org/10.1016/j.polymdegradstab.2010.07.018",
+          "kind": "experimental_structure",
+          "scope": "PBAT hydrolysis susceptibility; local carboxylate target is a structural interpretation, not a measured isolated product"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pla_acid_lactic_acid",
+      "partition": "development",
+      "polymer": "PLA",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 3,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "CC(O)C(=O)O",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "proton transfer",
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/12741806/",
+          "kind": "experimental_product",
+          "scope": "PLA water hydrolysis yields lactic acids; details depend on temperature and protonation"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pc_base_phenoxide_fragment",
+      "partition": "development",
+      "polymer": "PC",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]Oc1ccc(C(C)(C)c2ccc(OC(=O)[*:2])cc2)cc1",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH-]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 1,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[O-][c]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/33756200/",
+          "kind": "experimental_structure",
+          "scope": "Carbonate C-O cleavage in PC water exposure; phenoxide target is a model hypothesis, not an observed BPA claim"
+        }
+      ],
+      "notes": "A local model hypothesis. Do not assert bulk BPA production or extrapolate its yield."
+    },
+    {
+      "id": "pa6_acid_aminocaproate",
+      "partition": "development",
+      "polymer": "PA6",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]NCCCCCC(=O)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 3,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "[NH3+]CCCCCC(=O)O",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "proton transfer",
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/34267926/",
+          "kind": "experimental_product",
+          "scope": "Acid hydrolysis produces PA6/PA66 monomer products; protonation follows the explicit acid inventory"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pu_acid_carbamic_fragment",
+      "partition": "development",
+      "polymer": "PU",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]OCCCCOC(=O)NCCNC(=O)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 2,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[NX3][CX3](=[OX1])[OX2H]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 14,
+        "budget": 3500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36643003/",
+          "kind": "experimental_product",
+          "scope": "Acid/base cleavage of polyurethane carbamate C-O bonds; exact carbamic-acid intermediate is not directly established"
+        }
+      ],
+      "notes": "Carbamic structure is a candidate model state; the experiment does not establish a stable intermediate."
+    },
+    {
+      "id": "pvc_thermal_hcl",
+      "partition": "development",
+      "polymer": "PVC",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(Cl)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "Cl",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "neutral beta-HCl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/29576511/",
+          "kind": "model_quantum_chemistry",
+          "scope": "PVC small-model thermal channels; polymer geometry and surface remain unverified"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ptfe_thermal_tfe",
+      "partition": "development",
+      "polymer": "PTFE",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]C(F)(F)C(F)(F)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "C(=C(F)F)(F)F",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "beta scission"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 3500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6640565/",
+          "kind": "experimental_product",
+          "scope": "Tetrafluoroethylene in PTFE thermal degradation; initiation sites depend on sample history"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "brominated_sidechain_methoxide",
+      "partition": "development",
+      "polymer": "brominated polyolefin model",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CC(CBr)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "C[O-]",
+          "count": 1,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[#6]-[OX2]-[#6]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic substitution"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://onlinelibrary.wiley.com/doi/abs/10.1002/prac.19983400111",
+          "kind": "experimental_model",
+          "scope": "Methyl/ethyl bromide substitution with methoxide in aqueous methanol; polymer side-chain case is an extrapolation and nonbonded solvent effects are omitted"
+        }
+      ],
+      "notes": "SN2 evidence is for a small molecule; the polymer environment is an extrapolation."
+    },
+    {
+      "id": "pdms_acid_silanol",
+      "partition": "development",
+      "polymer": "PDMS",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1][Si](C)(C)O[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 2,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[Si]-[O;H1]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "siloxane substitution",
+          "acid-assisted siloxane substitution"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 3000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/23985511/",
+          "kind": "experimental_structure",
+          "scope": "PDMS hydrolysis in aqueous acid/base conditions; the present model omits nonbonded solvation"
+        },
+        {
+          "url": "https://pubs.acs.org/doi/10.1021/om011055s",
+          "kind": "model_quantum_chemistry",
+          "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; a pentacoordinate TS is not asserted stable"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "disulfide_thermal_scission",
+      "partition": "development",
+      "polymer": "disulfide-linked polymer",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]CSSC[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[S;D1;H0]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "sigma homolysis"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://doi.org/10.1021/jp103357z",
+          "kind": "model_quantum_chemistry",
+          "scope": "Thermal decomposition of dimethyl disulfide; polymer disulfide scission is a local-model extrapolation"
+        }
+      ],
+      "notes": "Structural radical target; no implication of a measured polymer rate."
+    },
+    {
+      "id": "pps_peroxide_sulfoxide",
+      "partition": "development",
+      "polymer": "polyphenylene sulfide",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]c1ccc(S[*:2])cc1",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "OO",
+          "count": 1,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[S](=[O])",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "sulfide peroxide oxygen transfer"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubs.acs.org/doi/10.1021/ja036762m",
+          "kind": "model_quantum_chemistry",
+          "scope": "Dimethyl sulfide + H2O2 oxidation; asynchronous transition pathway in aqueous models, no polymer TS inferred"
+        }
+      ],
+      "notes": "The peroxy-oxygen-transfer reference is a DMS small-model calculation, not a PPS TS."
+    },
+    {
+      "id": "holdout_pbt_base_terephthalate",
+      "partition": "holdout",
+      "polymer": "PBT",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]OCCCCOC(=O)c1ccc(C(=O)[*:2])cc1",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH-]",
+          "count": 2,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 2,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "[O-]C(=O)c1ccc(C(=O)[O-])cc1",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "nucleophilic carbonyl addition",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://onlinelibrary.wiley.com/doi/10.1002/ceat.200401946",
+          "kind": "experimental_product",
+          "scope": "PBT alkaline depolymerization yields disodium terephthalate before acid workup"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "holdout_pa66_acid_adipic_acid",
+      "partition": "holdout",
+      "polymer": "PA66",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": "[*:1]NCCCCCCNC(=O)CCCCC(=O)[*:2]",
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 3,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smiles": "OC(=O)CCCCC(=O)O",
+        "scope": "molecule"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "proton transfer",
+          "tetrahedral carbonyl elimination"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 16,
+        "budget": 4000,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/34267926/",
+          "kind": "experimental_product",
+          "scope": "Acid hydrolysis produces PA6/PA66 monomer products; protonation follows the explicit acid inventory"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "holdout_mixed_siloxane_silanol",
+      "partition": "holdout",
+      "polymer": "methyl phenyl siloxane copolymer",
+      "substrate": {
+        "kind": "periodic_repeat",
+        "topology": "linear",
+        "repeat_smiles": [
+          "[*:1][Si](C)(C)O[*:2]",
+          "[*:1][Si](C)(c1ccccc1)O[*:2]"
+        ],
+        "port_atom_maps": [
+          1,
+          2
+        ],
+        "minimum_materialized_repeats": 4,
+        "star_semantics": "nonreactive open continuation metadata, not chemical atoms"
+      },
+      "feed": [
+        {
+          "smiles": "[OH3+]",
+          "count": 1,
+          "role": "explicit_reagent"
+        },
+        {
+          "smiles": "O",
+          "count": 2,
+          "role": "explicit_reagent"
+        }
+      ],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "oxygen_feed_term": null,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "smarts": "[Si]-[O;H1]",
+        "scope": "polymer_fragment"
+      },
+      "acceptance": {
+        "target_required": true,
+        "expected_event_families_any": [
+          "siloxane substitution",
+          "acid-assisted siloxane substitution"
+        ],
+        "minimum_actual_photons": 0,
+        "families_are_evaluation_only": true,
+        "intermediates_seeded": false,
+        "original_chain_ends_preseeded": false
+      },
+      "search": {
+        "depth": 12,
+        "budget": 2500,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/23985511/",
+          "kind": "experimental_structure",
+          "scope": "PDMS hydrolysis in aqueous acid/base conditions; the present model omits nonbonded solvation"
+        },
+        {
+          "url": "https://pubs.acs.org/doi/10.1021/om011055s",
+          "kind": "model_quantum_chemistry",
+          "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; a pentacoordinate TS is not asserted stable"
+        }
+      ],
+      "notes": "Holdout extrapolation from PDMS and small siloxane models; no measured yield claimed."
+    },
+    {
+      "id": "holdout_shared_crosslink_cycle",
+      "partition": "holdout",
+      "polymer": "shared multiport crosslinked graph",
+      "substrate": {
+        "kind": "network_fixture",
+        "topology": "cycle_with_shared_external_block",
+        "nodes": [
+          {
+            "id": 1,
+            "element": "C"
+          },
+          {
+            "id": 2,
+            "element": "C"
+          },
+          {
+            "id": 3,
+            "element": "C"
+          },
+          {
+            "id": 4,
+            "element": "C"
+          },
+          {
+            "id": 7,
+            "element": "H"
+          },
+          {
+            "id": 8,
+            "element": "H"
+          },
+          {
+            "id": 9,
+            "element": "H"
+          },
+          {
+            "id": 10,
+            "element": "H"
+          },
+          {
+            "id": 11,
+            "element": "H"
+          },
+          {
+            "id": 12,
+            "element": "H"
+          },
+          {
+            "id": 13,
+            "element": "H"
+          },
+          {
+            "id": 14,
+            "element": "H"
+          }
+        ],
+        "bonds": [
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            1,
+            7,
+            1
+          ],
+          [
+            1,
+            8,
+            1
+          ],
+          [
+            2,
+            9,
+            1
+          ],
+          [
+            2,
+            10,
+            1
+          ],
+          [
+            3,
+            11,
+            1
+          ],
+          [
+            3,
+            12,
+            1
+          ],
+          [
+            4,
+            13,
+            1
+          ],
+          [
+            4,
+            14,
+            1
+          ]
+        ],
+        "open_ports": [
+          {
+            "id": "cycle_left",
+            "anchor_map": 1,
+            "external_id": "ring_exterior",
+            "bond_order": 1
+          },
+          {
+            "id": "cycle_right",
+            "anchor_map": 4,
+            "external_id": "ring_exterior",
+            "bond_order": 1
+          }
+        ],
+        "external_blocks": {
+          "ring_exterior": {
+            "nodes": [
+              {
+                "id": 5,
+                "element": "C"
+              },
+              {
+                "id": 6,
+                "element": "C"
+              },
+              {
+                "id": 15,
+                "element": "H"
+              },
+              {
+                "id": 16,
+                "element": "H"
+              },
+              {
+                "id": 17,
+                "element": "H"
+              },
+              {
+                "id": 18,
+                "element": "H"
+              }
+            ],
+            "bonds": [
+              [
+                5,
+                6,
+                1
+              ],
+              [
+                5,
+                15,
+                1
+              ],
+              [
+                5,
+                16,
+                1
+              ],
+              [
+                6,
+                17,
+                1
+              ],
+              [
+                6,
+                18,
+                1
+              ]
+            ],
+            "connections": {
+              "cycle_left": 6,
+              "cycle_right": 5
+            }
+          }
+        },
+        "note": "Graph connectivity/expansion invariant, not a distinct chemical reaction."
+      },
+      "feed": [],
+      "conditions": {
+        "allow_thermal": true,
+        "max_photons": 0,
+        "oxygen_molecules": 0,
+        "include_nonbonded_solvation": false
+      },
+      "target": {
+        "kind": "topology_invariant",
+        "one_ring_bond_broken_components": 1,
+        "shared_external_block_instances": 1
+      },
+      "acceptance": {
+        "target_required": true,
+        "intermediates_seeded": false,
+        "families_are_evaluation_only": true
+      },
+      "search": {
+        "depth": 2,
+        "budget": 100,
+        "beam": 24,
+        "family_cap": 128,
+        "local": 96,
+        "atom_limit": 180,
+        "max_paths": 64
+      },
+      "evidence": [
+        {
+          "kind": "graph_invariant",
+          "scope": "Connected components of the supplied graph, independent of kinetic chemistry."
+        }
+      ],
+      "notes": "External instance is one shared block across both ports; guard against duplicate cloning."
+    }
+  ]
+}

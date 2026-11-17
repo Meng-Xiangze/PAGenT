@@ -179,6 +179,9 @@ def deserialize_provider(record):
             templates[name] = body
         return RepeatingChainProvider(templates, tuple(data['sequence']),
                                       chain_id=data['chain_id'], identifier=data['identifier'])
+    if data.get('kind') == 'periodic_network':
+        return PeriodicNetworkProvider(_provider_graph_from_data(data['graph']), data['ports'],
+            data['connections'], identifier=data['identifier'])
     if data.get('kind') == 'composite':
         from .context_merge import CompositeProvider
         return CompositeProvider.from_provider_content(data)
@@ -916,3 +919,61 @@ def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
     validate_context_molecule(graph_to_mol(ctx, include_boundary_stubs=True),
                               list(ctx.open_ports.values()), state_scope='representation')
     return ctx
+
+
+class PeriodicNetworkProvider:
+    """Explicit multi-port unit cells; equal cell offsets share one instance.
+
+    Port labels specify real missing bonds, never cap atoms. Every undirected
+    connection has a reciprocal port and a nonzero integer cell translation.
+    A one-axis cell describes a chain/ladder; more axes can describe a network.
+    """
+    def __init__(self, graph, ports, connections, identifier='drawn-periodic-network-v1'):
+        self.graph=_copy_graph(graph);self.ports=deepcopy(ports)
+        self.connections=deepcopy(connections);self.identifier=str(identifier)
+        self.links={}
+        for c in self.connections:
+            a,b=c['a'],c['b'];offset=c['offset']
+            if (a==b or a not in self.ports or b not in self.ports or a in self.links or b in self.links
+                or len(offset)!=3 or any(isinstance(x,bool) or not isinstance(x,int) for x in offset)
+                or not any(offset)):raise PolymerContextError('Invalid periodic port connection')
+            if self.ports[a]['order']!=self.ports[b]['order']:raise PolymerContextError('Paired bond orders differ')
+            self.links[a]=(b,tuple(offset));self.links[b]=(a,tuple(-x for x in offset))
+        if set(self.links)!=set(self.ports):raise PolymerContextError('Every continuation needs an explicit reciprocal connection')
+        if any(p['anchor'] not in self.graph for p in self.ports.values()):raise PolymerContextError('Missing continuation anchor')
+
+    def to_provider_content(self):
+        return {'kind':'periodic_network','identifier':self.identifier,
+                'graph':_provider_graph_data(self.graph),'ports':deepcopy(self.ports),
+                'connections':deepcopy(self.connections)}
+
+    @staticmethod
+    def instance_id(cell):return 'cell:'+','.join(str(x) for x in cell)
+
+    def resolve(self, external_id):
+        try:
+            if not external_id.startswith('cell:'):return None
+            cell=tuple(int(x) for x in external_id[5:].split(','))
+            if len(cell)!=3 or external_id!=self.instance_id(cell):return None
+        except (ValueError,AttributeError):return None
+        connections={};new_ports=[]
+        for label,p in self.ports.items():
+            other,delta=self.links[label];neighbour=tuple(x+y for x,y in zip(cell,delta))
+            port_id=external_id+':'+label;reciprocal=self.instance_id(neighbour)+':'+other
+            connections[reciprocal]=p['anchor']
+            new_ports.append({'id':port_id,'anchor':p['anchor'],'external_id':self.instance_id(neighbour),
+                              'bond_order':p['order'],'reciprocal_id':reciprocal})
+        return {'graph':_copy_graph(self.graph),'connections':connections,'new_ports':new_ports}
+
+    def seed(self, *, atom_budget=180, reserved_maps=(), metadata=None):
+        external=self.instance_id((0,0,0));spec=self.resolve(external)
+        reserved=_validate_reserved(reserved_maps);local_ids=sorted(self.graph,key=_id_order)
+        mapping=dict(zip(local_ids,_allocate_maps(len(local_ids),reserved)))
+        graph=nx.relabel_nodes(self.graph,mapping,copy=True);_remap_stereo_graph(graph,mapping)
+        for local,actual in mapping.items():
+            graph.nodes[actual]['atom_map']=actual
+            graph.nodes[actual]['polymer_origin']={'external_id':external,'local_id':local}
+        ports=[{**{k:v for k,v in p.items() if k not in ('anchor','reciprocal_id')},
+                'anchor_map':mapping[p['anchor']]} for p in spec['new_ports']]
+        return PolymerContext(graph,set(graph),open_ports=ports,provider=self,
+            atom_budget=atom_budget,reserved_maps=reserved,metadata=metadata,instances={external:mapping})

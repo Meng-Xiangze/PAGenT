@@ -1,0 +1,289 @@
+{
+  "model_settings": {
+    "base_url": "https://api.deepseek.com",
+    "api_format": "chat",
+    "model": "deepseek-flash",
+    "thinking": true,
+    "reasoning_effort": "max"
+  },
+  "usage": {
+    "cases": 12,
+    "api_calls": 16,
+    "recorded_responses": 16,
+    "missing_usage_records": 0,
+    "prompt_tokens": 86215,
+    "completion_tokens": 9109,
+    "reasoning_tokens": 6256,
+    "total_tokens": 95324,
+    "wall_span_seconds": 130.345916
+  },
+  "per_case_measurements": [
+    {
+      "case": "blank_en_1",
+      "started_unix": 1794914315.8375823,
+      "finished_unix": 1794914324.0909636,
+      "elapsed_seconds": 8.253381,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 4573,
+      "completion_tokens": 597,
+      "reasoning_tokens": 418,
+      "total_tokens": 5170
+    },
+    {
+      "case": "blank_zh_1",
+      "started_unix": 1794914406.9003193,
+      "finished_unix": 1794914415.687384,
+      "elapsed_seconds": 8.787065,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 4939,
+      "completion_tokens": 596,
+      "reasoning_tokens": 380,
+      "total_tokens": 5535
+    },
+    {
+      "case": "blank_zh_2",
+      "started_unix": 1794914422.4567091,
+      "finished_unix": 1794914438.8110108,
+      "elapsed_seconds": 16.354302,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 4934,
+      "completion_tokens": 2134,
+      "reasoning_tokens": 1943,
+      "total_tokens": 7068
+    },
+    {
+      "case": "follow_en_1",
+      "started_unix": 1794914439.0556812,
+      "finished_unix": 1794914446.1343336,
+      "elapsed_seconds": 7.078652,
+      "api_calls": 2,
+      "recorded_responses": 2,
+      "missing_usage_records": 0,
+      "prompt_tokens": 10727,
+      "completion_tokens": 660,
+      "reasoning_tokens": 316,
+      "total_tokens": 11387
+    },
+    {
+      "case": "follow_zh_1",
+      "started_unix": 1794914315.8037744,
+      "finished_unix": 1794914325.8898056,
+      "elapsed_seconds": 10.086031,
+      "api_calls": 2,
+      "recorded_responses": 2,
+      "missing_usage_records": 0,
+      "prompt_tokens": 11471,
+      "completion_tokens": 736,
+      "reasoning_tokens": 368,
+      "total_tokens": 12207
+    },
+    {
+      "case": "follow_zh_2",
+      "started_unix": 1794914406.8950481,
+      "finished_unix": 1794914414.8070936,
+      "elapsed_seconds": 7.912045,
+      "api_calls": 2,
+      "recorded_responses": 2,
+      "missing_usage_records": 0,
+      "prompt_tokens": 11474,
+      "completion_tokens": 632,
+      "reasoning_tokens": 280,
+      "total_tokens": 12106
+    },
+    {
+      "case": "methyl_en_1",
+      "started_unix": 1794914422.4437404,
+      "finished_unix": 1794914429.726129,
+      "elapsed_seconds": 7.282389,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 4952,
+      "completion_tokens": 620,
+      "reasoning_tokens": 424,
+      "total_tokens": 5572
+    },
+    {
+      "case": "methyl_zh_1",
+      "started_unix": 1794914315.7884178,
+      "finished_unix": 1794914332.4159927,
+      "elapsed_seconds": 16.627575,
+      "api_calls": 2,
+      "recorded_responses": 2,
+      "missing_usage_records": 0,
+      "prompt_tokens": 11669,
+      "completion_tokens": 1958,
+      "reasoning_tokens": 1365,
+      "total_tokens": 13627
+    },
+    {
+      "case": "methyl_zh_2",
+      "started_unix": 1794914406.8612983,
+      "finished_unix": 1794914416.4955163,
+      "elapsed_seconds": 9.634218,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 5319,
+      "completion_tokens": 825,
+      "reasoning_tokens": 597,
+      "total_tokens": 6144
+    },
+    {
+      "case": "ordinary_en_1",
+      "started_unix": 1794914379.2904882,
+      "finished_unix": 1794914383.6405244,
+      "elapsed_seconds": 4.350036,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 5138,
+      "completion_tokens": 101,
+      "reasoning_tokens": 37,
+      "total_tokens": 5239
+    },
+    {
+      "case": "ordinary_zh_1",
+      "started_unix": 1794914315.8244748,
+      "finished_unix": 1794914321.122145,
+      "elapsed_seconds": 5.29767,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 5510,
+      "completion_tokens": 95,
+      "reasoning_tokens": 31,
+      "total_tokens": 5605
+    },
+    {
+      "case": "ordinary_zh_2",
+      "started_unix": 1794914406.853394,
+      "finished_unix": 1794914412.1790035,
+      "elapsed_seconds": 5.325609,
+      "api_calls": 1,
+      "recorded_responses": 1,
+      "missing_usage_records": 0,
+      "prompt_tokens": 5509,
+      "completion_tokens": 155,
+      "reasoning_tokens": 97,
+      "total_tokens": 5664
+    }
+  ],
+  "samples": [
+    {
+      "case": "blank_en_1",
+      "synthetic_input": "On the empty canvas, draw an infinitely extended linear copolymer with strictly alternating methyl methacrylate (MMA) and styrene. Show a period containing one unit of each and its continuation connections.",
+      "synthetic_followup": null,
+      "visible_reply": "The structure draft is displayed on the canvas; the original structure is retained.",
+      "actual_graph": {
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "formula": "C13H16*2O2",
+        "charge": 0,
+        "radical": 0,
+        "ports": 2,
+        "structure_sha256": "05235800b51d5194db85c8333b0e2b8f9d4151e490e7fbafdbc8768b3ca5487c"
+      },
+      "measurements": {
+        "case": "blank_en_1",
+        "started_unix": 1794914315.8375823,
+        "finished_unix": 1794914324.0909636,
+        "elapsed_seconds": 8.253381,
+        "api_calls": 1,
+        "recorded_responses": 1,
+        "missing_usage_records": 0,
+        "prompt_tokens": 4573,
+        "completion_tokens": 597,
+        "reasoning_tokens": 418,
+        "total_tokens": 5170
+      }
+    },
+    {
+      "case": "follow_en_1",
+      "synthetic_input": "Add a hydroxyl group at the end of this ethane drawing to form ethanol.",
+      "synthetic_followup": "What does the proposed structure represent? Explain its connectivity without changing it.",
+      "visible_reply": "The visible unadopted proposal is a complete molecule; its SMILES is `CCO` and molecular formula is `C2H6O`.\n\nAtom counts: C 2、O 1、H 6; total charge 0, unpaired electrons 0.\n\nDrawn bonds: `a1`–`a2` (single), `a2`–`a3` (single).",
+      "actual_graph": {
+        "canonical_smiles": "CCO",
+        "formula": "C2H6O",
+        "charge": 0,
+        "radical": 0,
+        "ports": 0,
+        "structure_sha256": "fbad9a373e163466a07e369fd19cbe33406ada166e25b94e8ec081cd6caf6f0a"
+      },
+      "measurements": {
+        "case": "follow_en_1",
+        "started_unix": 1794914439.0556812,
+        "finished_unix": 1794914446.1343336,
+        "elapsed_seconds": 7.078652,
+        "api_calls": 2,
+        "recorded_responses": 2,
+        "missing_usage_records": 0,
+        "prompt_tokens": 10727,
+        "completion_tokens": 660,
+        "reasoning_tokens": 316,
+        "total_tokens": 11387
+      }
+    },
+    {
+      "case": "methyl_zh_1",
+      "synthetic_input": "请在当前画布上重新画一段甲基丙烯酸甲酯（MMA）和苯乙烯严格交替的线性无限共聚物链，展示各含一个单体单元的周期结构，并明确续链连接。",
+      "synthetic_followup": null,
+      "visible_reply": "结构草稿已显示在画布中，原结构保持保留。",
+      "actual_graph": {
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "formula": "C13H16*2O2",
+        "charge": 0,
+        "radical": 0,
+        "ports": 2,
+        "structure_sha256": "e9baf33eea5ce6be6d0622357f19fc31580c4a3e95052dd3aaf61817118252b5"
+      },
+      "measurements": {
+        "case": "methyl_zh_1",
+        "started_unix": 1794914315.7884178,
+        "finished_unix": 1794914332.4159927,
+        "elapsed_seconds": 16.627575,
+        "api_calls": 2,
+        "recorded_responses": 2,
+        "missing_usage_records": 0,
+        "prompt_tokens": 11669,
+        "completion_tokens": 1958,
+        "reasoning_tokens": 1365,
+        "total_tokens": 13627
+      }
+    },
+    {
+      "case": "ordinary_zh_1",
+      "synthetic_input": "这个现有结构有几个碳原子？简单解释它们如何连接。",
+      "synthetic_followup": null,
+      "visible_reply": "当前可见的是完整分子；SMILES 为 `CC`，分子式为 `C2H6`。\n\n原子计数：碳 2、氢 6；总电荷 0，未成对电子 0。\n\n画出的连接：`a1`–`a2`（单键）。",
+      "actual_graph": {
+        "canonical_smiles": "CC",
+        "formula": "C2H6",
+        "charge": 0,
+        "radical": 0,
+        "ports": 0,
+        "structure_sha256": "aee818f9325824ba44ec1138f18da0aaae5d5d2e16c4c5d008cc4698b1344f61"
+      },
+      "measurements": {
+        "case": "ordinary_zh_1",
+        "started_unix": 1794914315.8244748,
+        "finished_unix": 1794914321.122145,
+        "elapsed_seconds": 5.29767,
+        "api_calls": 1,
+        "recorded_responses": 1,
+        "missing_usage_records": 0,
+        "prompt_tokens": 5510,
+        "completion_tokens": 95,
+        "reasoning_tokens": 31,
+        "total_tokens": 5605
+      }
+    }
+  ],
+  "measurement_note": "Elapsed time spans each full synthetic scenario including local setup and checks; batch wall span runs from first recorded start to last recorded finish. Reasoning tokens are part of completion tokens."
+}

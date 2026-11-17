@@ -1,0 +1,24 @@
+
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+[17:24:26] WARNING: not removing hydrogen atom without neighbors
+Traceback (most recent call last):
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\reports\agent_release_20261117\maintenance_runtime\validation\check_endpoint_resume.py", line 18, in <module>
+    verify_result(r)
+    ~~~~~~~~~~~~~^^^
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\reports\agent_release_20261117\maintenance_runtime\disk_backend\src\mechanism_io.py", line 51, in verify_result
+    raise ValueError('Saved result job is not normalized')
+ValueError: Saved result job is not normalized

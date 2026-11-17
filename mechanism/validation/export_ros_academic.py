@@ -1,5 +1,5 @@
 """Compact replayable paths, bilingual reports, SVGs and unexecuted QM data."""
-import sys,json,gzip,csv,hashlib,html,copy
+import sys,os,json,gzip,csv,hashlib,html,copy
 from pathlib import Path
 from collections import Counter
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,7 +13,7 @@ from polymer_pathway_ui.presentation import view,search_graph
 from polymer_pathway_ui.exporter import path_svg,history_svg,network_svg
 from rdkit import Chem,RDLogger
 RDLogger.DisableLog('rdApp.warning')
-OUT=ROOT/'reports/ros_academic'
+OUT=ROOT/os.environ.get('MECHANISM_ROS_RELEASE_OUT','reports/ros_academic')
 PACK=OUT/'publication';PACK.mkdir(exist_ok=True)
 manifest=json.loads((ROOT/'examples/ros_academic/frozen_manifest.json').read_text(encoding='utf-8'))
 baseline=json.loads((OUT/'baseline/summary.json').read_text(encoding='utf-8'))
@@ -66,7 +66,8 @@ for suite,rows in [('baseline',baseline),('deep',deep),('intermediate_constraint
              'seconds':row.get('seconds',row.get('elapsed_seconds')),
              'stop_reason':row.get('stop',row.get('stop_reason'))}
         for lang in reports:
-            reports[lang]+=['## '+name,'',f"{rec['status']} · {rec['seconds']:.3f} s · {rec['stop_reason']}",'']
+            elapsed = f"{rec['seconds']:.3f} s" if rec['seconds'] is not None else 'not available'
+            reports[lang]+=['## '+name,'',f"{rec['status']} · {elapsed} · {rec['stop_reason']}",'']
         if not infile.exists():
             rec['export_status']='no_result';records.append(rec);continue
         with gzip.open(infile,'rt',encoding='utf-8') as f:full=json.load(f)
@@ -153,7 +154,9 @@ for lang,lines in reports.items():
             body.append('<p>'+html.escape(line)+'</p>')
     (OUT/('PATHS.'+lang+'.html')).write_text('<!doctype html><meta charset="utf-8"><title>PAGenT ROS</title><style>body{max-width:1100px;margin:40px auto;padding:20px;font:16px/1.6 sans-serif;color:#243634}h2{margin-top:60px;border-top:1px solid #ddd;padding-top:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8f5;padding:16px}</style>'+''.join(body),encoding='utf-8')
 with (OUT/'steps.csv').open('w',encoding='utf-8-sig',newline='') as f:
-    w=csv.DictWriter(f,fieldnames=list(step_rows[0]));w.writeheader();w.writerows(step_rows)
+    w=csv.DictWriter(f,fieldnames=list(step_rows[0]) if step_rows else ['case','path','step']);w.writeheader();w.writerows(step_rows)
 (OUT/'exports.json').write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf-8')
 (OUT/'source_manifest.json').write_text(json.dumps(source,indent=2),encoding='utf-8')
 print('EXPORT COMPLETE',len(records),Counter(r.get('figure') for r in records))
+if any(r.get('figure')=='error' or r.get('verification',{}).get('status') not in (None,'passed') or r.get('full_network_verification',{}).get('status') not in (None,'passed') for r in records):
+    raise SystemExit(1)

@@ -19,22 +19,19 @@ This is a finite-rule hypothesis generator. It does not determine a dominant mec
 
 
 | Snapshot | Search results | Replayed events | Software checks |
-
 |---|---|---:|---|
-
-| **Current SN2-readiness revision** | PLA, PC and PU: 3/3 accepted candidates; only PLA route changed | 12 | 4 scripts, including 18 core context tests and 12 substitution model controls |
-
+| **Current frozen release** | 24/24 baseline, 19/19 deep tasks/controls and 6/6 intermediate/resume checks | 1468 baseline network events; all 49 projections replayed | 22 maintenance script entries; 4 driver-integrity tests |
+| SN2-readiness revision | PLA, PC and PU: 3/3 accepted candidates; only PLA route changed | 12 | 4 scripts, including 18 core context tests and 12 substitution model controls |
 | Prior ordinary-state pairing revision | 19/19 affected models and controls; only PC route changed | 55 | 9 scripts |
-
 | Historical academic baseline | 22 groups / 24 models, PBAT AA/AT/TT separate: 24/24 accepted candidates | 76 | 8 scripts |
 
 
 
-These are successive frozen-source experiments, **not additive results or a current-version 24/24 claim**. No budget was increased and no DFT was run. Polymer-specific barriers and several elementary assignments remain pending. Further mechanistic confirmation is deferred to subsequent quantum-chemical work rather than another rule-tuning loop in this update.
+These are successive frozen-source experiments and are not additive. The current release used the original per-case budgets and no DFT. Its maintenance script entries overlap and are not an independent unit-test count. Polymer-specific barriers and several elementary assignments remain pending.
 
 
 
-[Current full PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [Current verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
+[Current frozen results and reproduction](reports/agent_release_20261117/README.zh.md) · [Earlier PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [Earlier verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
 
 
 
@@ -174,11 +171,22 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
 中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
-# Current ROS case suite
+# Frozen ROS case suite (before H2 scope revision)
 
 The 2026-11-17 source was used for a fresh bounded run: **24/24 baseline
 models**, **18/19 deep tasks and controls**, and **6/6 explicit-intermediate
 constraint checks**. The failed nonconjugated full-search control and the
 incomplete solvent-involved sulfurane product cycle are reported separately.
 See [results, evidence and reproduction](reports/ros_academic/README.md).
+
+The subsequent H2-scope revision restricted the thermal H2-loss template to
+six-membered diene aromatization. Activation references are separate from
+reaction-enthalpy estimates; missing values remain pending. Three affected
+cases were searched with their original budgets. See the
+[scope, references and before/after pathways](reports/h2_scope_barrier/REPORT.zh.md).
+
+The later [current frozen run](reports/agent_release_20261117/README.zh.md)
+uses one source hash for all 49 cases and reports 24/24, 19/19 and 6/6 under
+their respective criteria. The bounded nonconjugated control, its earlier
+failed result, and the post-search timeout/recovery are recorded separately.
 

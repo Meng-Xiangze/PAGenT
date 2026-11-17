@@ -5,12 +5,30 @@ from .common import read,write,append
 
 def run(directory,action):
  from polymer_mechanism_agent import session
+ from polymer_mechanism_agent.provider import progress_sink
  import mechanism_api as api
  root=Path(directory);meta=read(root/'task.json');request=read(root/'request.json',{})
+ def phase(value,stage=None,**extra):
+  current=read(root/'phase.json',{})
+  if current.get('phase')!=value:current['since']=time.time()
+  current.update(phase=value,**extra)
+  if stage:current['stage']=stage
+  write(root/'phase.json',current)
+ def model_event(event):
+  append(root/'model_events.jsonl',{'time':time.time(),**event})
+  if event['kind']=='model_start':phase('model_waiting',stage='review' if read(root/'session.json',{}).get('result_path') else 'agent')
+  elif event['kind']=='model_connected':phase('model_thinking' if event.get('thinking') else 'model_reply')
+  elif event['kind']=='model_reasoning':phase('model_thinking')
+  elif event['kind']=='model_tool_preparing':phase('model_tool_preparing',tool=event.get('tool'))
+  elif event['kind'] in ('model_text','model_reply_preparing'):phase('model_reply')
+  elif event['kind']=='tool_start':phase('tool',tool=event.get('tool'))
+  elif event['kind'] in ('tool_end','tool_error'):phase('tool_returned',tool=event.get('tool'))
+ sink_token=progress_sink.set(model_event)
  started=time.time();previous=read(root/'progress.json',{});offset=previous.get('total_elapsed_seconds',0)
  append(root/'trace.jsonl',{'kind':action,'time':started,'expanded':previous.get('expanded'),'elapsed_seconds':offset})
  meta.update(status='running',started=started,error=None);write(root/'task.json',meta)
  def progress(p):
+  phase('search',stage='search')
   p={**p,'time':time.time(),'total_elapsed_seconds':offset+p['elapsed_seconds']}
   write(root/'progress.json',p);append(root/'trace.jsonl',{'kind':'progress',**p})
  def stopped():return (root/'stop.request').exists()
@@ -20,40 +38,56 @@ def run(directory,action):
  api.run_task,api.resume_task=observed_run,observed_resume
  try:
   if action in ('ask','prepare'):
-   response=session.ask(request.get('text',''),root,language=request.get('language','zh'),require_task_review=True,stop_requested=stopped)
+   from .rules import activated
+   state=read(root/'session.json',{})
+   if state:state['custom_rules']=activated();write(root/'session.json',state)
+   phase('model_waiting',stage='agent')
+   response=session.ask(request.get('text',''),root,language=request.get('language','zh'),require_task_review=True,stop_requested=stopped,custom_rules=activated())
   elif action in ('search','resume'):
-   s=read(root/'session.json');s['task_review_pending']=False
+   s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
+   phase('search',stage='search')
+   search_started=time.time()
    checkpoint=Path(s['search_directory'])/'checkpoint.json.gz';target=Path(s['search_directory'])/'result.json'
    changes=request.get('changes',{})
-   if action=='resume' and checkpoint.exists():
+   if action=='search' and target.exists() and read(target).get('stop_reason')!='user_stopped':
+    from .common import load_result
+    result=load_result(target)
+   elif action=='resume' and checkpoint.exists():
     allowed={'depth','budget','beam','family_cap','stop_after_paths'}
     if set(changes)-allowed:raise ValueError('Unsupported continuation change')
     result=api.resume_task(str(checkpoint),storage='memory',**changes)
    else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint))
    api.export_result(result,str(target),storage='memory')
    final_progress=read(root/'progress.json',{})
-   progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']})
+   progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']})
+   s['job_path']=str(Path(s['search_directory'])/'job.json');write(s['job_path'],result['job'])
+   if s.get('intent'):
+    s['intent']['depth']=result['job']['search']['depth']
+    if result['job']['search']['stop_after_paths']!=2147483647:s['intent']['path_count']=result['job']['search']['stop_after_paths']
+   s['task_digest']=__import__('polymer_mechanism_agent.store',fromlist=['digest']).digest(result['job'])
    s['result_path']=str(target);s['search_summary']={'path_count':len(result['paths']),'stop_reason':result['stop_reason'],'checkpoint_exists':checkpoint.exists(),'result_path':str(target)}
    write(root/'verification.json',api.verify_result(result));write(root/'session.json',s)
    if result['stop_reason']=='user_stopped':response={'status':'paused'}
+   elif result['job']['mode']=='network':
+    response={'status':'network_explored','report':('网络展开已保存。' if meta.get('language','zh')=='zh' else 'Reaction network saved.')}
    elif not result['paths']:
     response={'status':'no_hit','stop_reason':result['stop_reason']}
    else:
     # The model reviews the genuine result through the existing read/replay tools.
+    phase('review',stage='review')
     response=session.ask('',root,language=meta.get('language','zh'),stop_requested=stopped)
   else:raise ValueError('Unknown worker action')
   state=read(root/'session.json',{})
-  if response['status']=='task_ready' and state.get('job_path'):
-   from .rules import activated
-   job=read(state['job_path']);custom=activated()
-   if custom:job['custom_rules']=custom
-   write(state['job_path'],job)
+  if response.get('error'):meta['error']=response['error']
   meta.update(status=response['status'],finished=time.time(),result_path=state.get('result_path'),question=state.get('question'))
   write(root/'response.json',response)
  except Exception as exc:
   meta.update(status='error',error=str(exc),finished=time.time())
   (root/'worker_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
  finally:
+  api.run_task,api.resume_task=original_run,original_resume
+  progress_sink.reset(sink_token)
+  meta['stage']=read(root/'phase.json',{}).get('stage')
   meta['elapsed_seconds']=time.time()-started
   write(root/'task.json',meta)
   append(root/'trace.jsonl',{'kind':meta['status'],'time':time.time(),'elapsed_seconds':offset+time.time()-started})

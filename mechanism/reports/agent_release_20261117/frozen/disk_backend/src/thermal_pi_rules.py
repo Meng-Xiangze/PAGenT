@@ -1,0 +1,188 @@
+"""Local neutral pericyclic graph candidates, not a PVC-specific pathway.
+
+Each yielded edge is one possible concerted elementary event. The source
+literature covers model structures, not a demonstration that an arbitrary
+polymer conformation has the same accessible transition state. Bond changes
+are separated from any resonance redrawing, and no photon is added.
+"""
+
+SOURCES={
+    'six_pi':{
+        'doi':['10.1021/jp984710r','10.1021/acs.joc.3c02103'],
+        'method':'CASSCF potential surfaces and stationary structures for hexatriene/cyclohexadiene electrocyclization.',
+        'reference_scope':'Neutral hexatriene models; reactive geometry, E/Z configuration, polymer constraints, transition state and kinetics pending.',
+    },
+    'h_shift':{
+        'doi':['10.1021/jo025917q','10.1039/b605100f'],
+        'method':'Computed cyclic-diene transition structures and MP2 IRC / spin-coupled analysis of (Z)-1,3-pentadiene.',
+        'reference_scope':'Cyclic model dienes and (Z)-1,3-pentadiene; substituted polymer geometry and barriers require separate assessment.',
+    },
+    'dehydrogenation':{
+        'doi':['10.1039/TF9676300985','10.1039/A907979C'],
+        'method':'1967 thermal 1,4-cyclohexadiene unimolecular H2-loss kinetics; 2000 photoexperiment and computed ground-state pathways.',
+        'reference_scope':'Six-membered 1,4-cyclohexadiene aromatization only; acyclic H2 loss is not authorized by this template.',
+    },
+}
+
+
+def _explicit_trans_path(rule, left, a, b, right):
+    """Reject a specified trans path, respecting the stereo reference atoms."""
+    from rdkit import Chem
+    source = getattr(rule, 'source', None)
+    if source is None:source = getattr(rule, 'source_mol', None)
+    if source is None:return False
+    bond = source.GetBondBetweenAtoms(a,b)
+    if bond is None or bond.GetStereo() not in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
+                                               Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS):return False
+    refs=list(bond.GetStereoAtoms())
+    if len(refs)!=2:return False
+    if bond.GetBeginAtomIdx()!=a:refs.reverse()
+    trans=bond.GetStereo() in (Chem.BondStereo.STEREOE,Chem.BondStereo.STEREOTRANS)
+    return trans ^ (left!=refs[0]) ^ (right!=refs[1])
+
+
+def _paths(rule,form,info,length,orders):
+    """Enumerate distinct atom-index carbon paths with specified bond orders."""
+    nb=info['neighbors']
+    def descend(path):
+        if len(path)==length:
+            yield tuple(path);return
+        for nxt in nb[path[-1]]:
+            if (nxt in path or rule.elements[nxt]!='C' or info['r'][nxt] or info['q'][nxt]
+                or form[rule.ix(path[-1],nxt)]!=orders[len(path)-1]):continue
+            yield from descend(path+[nxt])
+    for atom,element in enumerate(rule.elements):
+        if element=='C' and not info['r'][atom] and not info['q'][atom]:
+            yield from descend([atom])
+
+
+def _induced_six(rule,form,atoms,ring=False):
+    """The listed six-atom path must not hide a smaller-ring chord."""
+    for i in range(6):
+        for j in range(i+2,6):
+            if i==0 and j==5:
+                if bool(form[rule.ix(atoms[i],atoms[j])])!=ring:return False
+            elif form[rule.ix(atoms[i],atoms[j])]:return False
+    return True
+
+
+def _event(rule,initial,form,info,changes,family,source,**details):
+    product=list(form)
+    for a,b,delta in changes:product[rule.ix(a,b)]+=delta
+    if any(order<0 or order>3 for order in product):return None
+    product=tuple(product);new=rule.info(product)
+    if new is None or new['key']==info['key']:return None
+    physical=[{'atoms':list(pair),'before':form[k],'after':product[k]}
+              for k,pair in enumerate(rule.pairs) if form[k]!=product[k]]
+    resonance=[{'atoms':list(pair),'before':initial[k],'after':form[k]}
+               for k,pair in enumerate(rule.pairs) if initial[k]!=form[k]]
+    net=[{'atoms':list(pair),'before':initial[k],'after':product[k]}
+         for k,pair in enumerate(rule.pairs) if initial[k]!=product[k]]
+    operations=[]
+    if any(e['before'] and not e['after'] for e in physical):operations.append('bond_cleavage')
+    if any(not e['before'] and e['after'] for e in physical):operations.append('bond_formation')
+    if any(e['before'] and e['after'] for e in physical):operations.append('bond_order_change')
+    removed_h={a for e in physical if e['before'] and not e['after'] for a in e['atoms'] if rule.elements[a]=='H'}
+    added_h={a for e in physical if not e['before'] and e['after'] for a in e['atoms'] if rule.elements[a]=='H'}
+    if removed_h & added_h:operations.append('hydrogen_transfer')
+    edge={'family':family,'channel':'elementary_candidate','event_kind':'chemical',
+          'event_operations':operations,'photons':0,'spin_validated':False,
+          'geometry_unverified':True,'substrate_validation':'pending',
+          'elementary_status':'model-compound support; local polymer transition state pending',
+          'evidence':SOURCES[source], 'physical_edits':physical,'resonance_edits':resonance,
+          'reactant_resonance_graph':rule.raw(form)['key'],
+          'reactant_resonance_expanded':form!=initial,'edits':net,**details}
+    return product,new,edge
+
+
+def generate(rule,state,info):
+    """Enumerate thermal 6蟺, [1,5]-H, and 1,4 H2-elimination candidates."""
+    seen=set()
+    for form in info['resonance_forms']:
+        current=rule.raw(form)
+        if current is None:continue
+        nb=current['neighbors']
+        # Aromatic Kekule redrawing is never an unaromatized triene event.
+        molecule=rule.graph_mol(form,current)
+        aromatic={a.GetIdx() for a in molecule.GetAtoms() if a.GetIsAromatic()}
+
+        def emit(changes,family,source,**details):
+            result=_event(rule,state,form,info,changes,family,source,**details)
+            if result is None:return None
+            _,product,edge=result
+            signature=(family,product['key'],tuple((tuple(e['atoms']),e['before'],e['after'])
+                                                   for e in edge['physical_edits']))
+            if signature in seen:return None
+            seen.add(signature);return result
+
+        # Three contiguous double bonds undergo a single bond-forming thermal
+        # 6蟺 electrocyclic event; no free ring fragment is invented.
+        for atoms in _paths(rule,form,current,6,(2,1,2,1,2)):
+            a,b,c,d,e,f=atoms
+            if _explicit_trans_path(rule,b,c,d,e):continue
+            if any(i in aromatic for i in atoms) or not _induced_six(rule,form,atoms):continue
+            changes=[(a,b,-1),(b,c,1),(c,d,-1),(d,e,1),(e,f,-1),(a,f,1)]
+            item=emit(changes,'thermal 6pi electrocyclic closure','six_pi',
+                      reactive_atom_indices=list(atoms),thermal_stereochemistry='disrotatory model; geometry and E/Z eligibility pending',
+                      new_ring_size=6)
+            if item:yield item
+
+        # Microscopic reverse: the closing sigma bond must actually exist.
+        for atoms in _paths(rule,form,current,6,(1,2,1,2,1)):
+            a,b,c,d,e,f=atoms
+            if any(i in aromatic for i in atoms) or form[rule.ix(a,f)]!=1 or not _induced_six(rule,form,atoms,True):continue
+            changes=[(a,b,1),(b,c,-1),(c,d,1),(d,e,-1),(e,f,1),(a,f,-1)]
+            item=emit(changes,'thermal 6pi electrocyclic ring opening','six_pi',
+                      reactive_atom_indices=list(atoms),thermal_stereochemistry='disrotatory model; geometry pending',
+                      source_ring_size=6)
+            if item:yield item
+
+        # Closed-shell 1,5-H sigmatropic shift over a diene, keeping all
+        # actual chain/frozen attachments and one transfer event.
+        for atoms in _paths(rule,form,current,5,(2,1,2,1)):
+            a,b,c,d,e=atoms
+            if _explicit_trans_path(rule,b,c,d,e):continue
+            if any(i in aromatic for i in atoms):continue
+            # Tested family uses an sp3 hydrogen donor. Exocyclic cumulene
+            # formation from a vinylic donor is outside this evidence scope.
+            if any(form[rule.ix(e,x)]!=1 for x in nb[e]):continue
+            for h in nb[e]:
+                if rule.elements[h]!='H' or form[rule.ix(e,h)]!=1 or form[rule.ix(a,h)]:continue
+                changes=[(a,b,-1),(b,c,1),(c,d,-1),(d,e,1),(e,h,-1),(a,h,1)]
+                item=emit(changes,'thermal 1,5 hydrogen sigmatropic shift','h_shift',
+                          reactive_atom_indices=list(atoms),transferred_hydrogen=h,
+                          thermal_stereochemistry='suprafacial model; geometry pending')
+                if item:yield item
+
+        # 1,4-H2 elimination: H-a-b=c-d-H -> H2 + a=b-c=d.
+        # A 1,3-cyclohexadiene does NOT meet this positional template.
+        for atoms in _paths(rule,form,current,4,(1,2,1)):
+            a,b,c,d=atoms
+            if any(i in aromatic for i in atoms):continue
+            if any(form[rule.ix(x,y)]!=1 for x in (a,d) for y in nb[x]):continue
+            # Require the other side of the actual six-membered diene ring.
+            # H-a-b=c-d-H alone does not establish an accessible H2-loss TS.
+            rings=[]
+            for e in nb[d]:
+                if rule.elements[e]!='C' or e in atoms or form[rule.ix(d,e)]!=1:continue
+                for f in nb[e]:
+                    ring=(a,b,c,d,e,f)
+                    if (rule.elements[f]!='C' or len(set(ring))!=6 or
+                        form[rule.ix(e,f)]!=2 or form[rule.ix(f,a)]!=1):continue
+                    if any(current['r'][x] or current['q'][x] for x in ring):continue
+                    if _induced_six(rule,form,ring,True):rings.append(ring)
+            if not rings:continue
+            ring=rings[0]
+            parent=all(rule.elements[y]=='H' or y in ring for x in ring for y in nb[x])
+            for h in nb[a]:
+                if rule.elements[h]!='H' or form[rule.ix(a,h)]!=1:continue
+                for j in nb[d]:
+                    if j==h or rule.elements[j]!='H' or form[rule.ix(d,j)]!=1 or form[rule.ix(h,j)]:continue
+                    changes=[(a,h,-1),(d,j,-1),(h,j,1),(a,b,1),(b,c,-1),(c,d,1)]
+                    item=emit(changes,'thermal 1,4 molecular H2 elimination','dehydrogenation',
+                              reactive_atom_indices=list(atoms),hydrogen_atom_indices=[h,j],
+                              activation_family='six_membered_diene_aromatizing_H2_loss',
+                              activation_reference_match='parent' if parent else 'substituted',
+                              source_ring_size=6,
+                              geometry='concerted model; conformation and substituent effects pending')
+                    if item:yield item

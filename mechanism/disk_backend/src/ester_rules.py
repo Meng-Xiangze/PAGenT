@@ -8,7 +8,8 @@ from .thermal_pi_rules import generate as thermal_pi_candidates
 
 class EsterRules(AromaticRules):
     def __init__(self,s):
-        self.atom_maps=[a.GetAtomMapNum() for a in molecule(s).GetAtoms()]
+        self.source_mol=molecule(s)
+        self.atom_maps=[a.GetAtomMapNum() for a in self.source_mol.GetAtoms()]
         super().__init__(s)
     def graph_mol(self,s,inf):
         m=super().graph_mol(s,inf)
@@ -25,13 +26,13 @@ class EsterRules(AromaticRules):
             for (a,b),order in zip(self.pairs,v):
                 if order!=2:continue
                 for accept,center in ((a,b),(b,a)):
-                    if not inf['lone'][accept]:continue
+                    if self.elements[accept]!='O' or self.elements[center]!='C' or not inf['lone'][accept]:continue
                     for x in nb[center]:
-                        if x==accept or v[self.ix(center,x)]!=1 or not inf['lone'][x]:continue
+                        if x==accept or self.elements[x]!='O' or v[self.ix(center,x)]!=1 or not inf['lone'][x]:continue
                         for ca in nb[x]:
-                            if ca in (accept,center) or self.elements[ca]=='H' or v[self.ix(x,ca)]!=1:continue
+                            if ca in (accept,center) or self.elements[ca]!='C' or v[self.ix(x,ca)]!=1:continue
                             for cb in nb[ca]:
-                                if cb in (accept,center,x) or self.elements[cb]=='H' or v[self.ix(ca,cb)]!=1:continue
+                                if cb in (accept,center,x) or self.elements[cb]!='C' or v[self.ix(ca,cb)]!=1:continue
                                 for h in nb[cb]:
                                     if self.elements[h]!='H' or h in (accept,center,x,ca,cb):continue
                                     sites=(accept,center,x,ca,cb,h)
@@ -52,6 +53,9 @@ class EsterRules(AromaticRules):
                                     emitted.add(sig)
                                     yield t,new,{'family':'closed-shell six-center elimination',
                                                  'channel':'dissociation','spin_validated':False,
+                                                 'evidence':{'grade':'model_quantum_chemistry_partial',
+                                                     'doi':['10.1016/j.cherd.2020.03.001'],
+                                                     'scope':'Ethyl acetate six-centre pyrolysis model; substituted ester geometry and barrier remain separate.'},
                                                  'concerted_geometry_unverified':True,
                                                  'physical_edits':physical,
                                                  'resonance_edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':v[k]}

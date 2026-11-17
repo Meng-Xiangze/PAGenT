@@ -1,0 +1,48 @@
+{
+  "created_utc": "2026-11-17T10:16:30.260718+00:00",
+  "approved_by": "root task direction",
+  "pre_copy_source_and_destination_hashes_checked": true,
+  "files": [
+    {
+      "path": "mechanism_agent/polymer_mechanism_agent/prompts.py",
+      "before_sha256": "bb89b7253dff0eb509a361f1ad02fd8737f653329c9f6a975fd53d7e5568a31b",
+      "after_sha256": "76dfe6ec96c5f9da74160c983eb9cd52d23cf18d71d6628bf261972a463ef3b3"
+    },
+    {
+      "path": "mechanism_agent/polymer_mechanism_agent/provider.py",
+      "before_sha256": "dedc8e5045044deb2efc8abfd09a10c9a3f9454b3f4840e0cb1213bd43aa6fbb",
+      "after_sha256": "40f70b762d852cc4f2a1f7171d4adca3cb490901436591696129eda45cb3b71b"
+    },
+    {
+      "path": "mechanism_agent/polymer_mechanism_agent/session.py",
+      "before_sha256": "1d6029d8648191d2f2bd28b6b312a06378f0807499e05d58992f7eeff15f26ef",
+      "after_sha256": "8e5db0b3be96749bd9838f742ed8e7cb234f12be39c0b308acd05974141767cf"
+    },
+    {
+      "path": "workbench/frontend/src/ModelActivity.tsx",
+      "before_sha256": "c3ad9c6a970290d2385d640e307c709db5d78a9e44af8f5aa938a6691f9e62a4",
+      "after_sha256": "eceb4361f434d8a60d131464189ecbd8d68ca3fa89e749757344419a3e176392"
+    },
+    {
+      "path": "workbench/frontend/src/activity.ts",
+      "before_sha256": "259bcfedbe2895c98b6d1779b6df9c6a22a75d89f24330fef78036022353babb",
+      "after_sha256": "eaba43855c63a400774747e53904d28ec5a1152b0457d92b2c9808387ddc58c2"
+    },
+    {
+      "path": "workbench/frontend/test-activity-ui.mjs",
+      "before_sha256": "b8e036963621149a469bb21aec6dc2e830ac89ba43e8ba69126be35ed9712a02",
+      "after_sha256": "e05ace8e871b638769cb45f752f4a5e8aa66341c29ce3a1eca450d2c40466398"
+    },
+    {
+      "path": "workbench/polymer_pathway_ui/server.py",
+      "before_sha256": "8c19d9c524eaeec34a1bbc818b194c6b07a96a062f66006d890949649c072c38",
+      "after_sha256": "b4f5759b0eb9c670fc85d3e6a31a0c61f5e7cdb3a755d19053f4cb23a4a1d997"
+    },
+    {
+      "path": "workbench/polymer_pathway_ui/worker.py",
+      "before_sha256": "0f55dd062da6de5fb5c4556538b415d45adceaba1f5b0357dbef10a2309b7c17",
+      "after_sha256": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79"
+    }
+  ],
+  "static_assets": "unchanged; waiting for final Vite manifest"
+}

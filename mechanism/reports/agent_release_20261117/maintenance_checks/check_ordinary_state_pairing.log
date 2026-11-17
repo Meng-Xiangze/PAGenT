@@ -1,0 +1,18 @@
+{"status": "passed", "checks": [{"paired_input": "C[CH][CH]C", "adjustments": 1}, {"paired_input": "[13CH2][CH2]", "adjustments": 1}, {"paired_input": "C[C+]([O-])C", "adjustments": 1}, {"paired_input": "C[S+](C)[O-]", "adjustments": 1}, {"paired_input": "CC([O-])=[OH+]", "adjustments": 1}, {"neutral_and_net_charged_internal_separation_rejected": true}, {"CO_O2_and_separate_ions_preserved": true}, {"merged_closure_events": 4, "unified_legacy_closure_events": 8}, {"neutral_water_zwitterionic_addition_rejected_but_ionic_alternatives_retained": true}, {"typed_polymer_pairing_and_explicit_excitation_exception": true}, {"CO_exception_in_polymer_decarbonylation": true}], "no_DFT": true}
+
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors
+[17:24:42] WARNING: not removing hydrogen atom without neighbors

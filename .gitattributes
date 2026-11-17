@@ -1,0 +1,6 @@
+# Preserve tested runtime, prebuilt assets and reproduction-script byte hashes.
+/mechanism_agent/polymer_mechanism_agent/** -text
+/mechanism_agent/reports/agent_release_20261117/*.py -text
+/workbench/polymer_pathway_ui/** -text
+/workbench/frontend/** -text
+/workbench/reports/agent_release_20261117/*.py -text

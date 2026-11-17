@@ -26,6 +26,7 @@ from .photochemical_event_rules import photo_absorption_specs, photo_chemical_sp
 from .singlet_oxygen_rules import singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
 from .ros_state import annotate_superoxide
+from .activation_reference import annotate_activation
 from .hetero_event_rules import generate_context_specs as hetero_context_specs
 from .concerted_event_rules import generate_context_specs as concerted_context_specs
 from .stereo_policy import stereo_edits_for
@@ -49,6 +50,7 @@ def _registered_event_signature(event):
     Any other added, removed or changed field must agree with the registered
     event generated from these reactants and conditions.
     """
+    event = annotate_activation(event)
     return _stable({key: value for key, value in event.items()
                     if key not in ('validation', 'external_assessment_ids')})
 
@@ -1202,7 +1204,7 @@ class ContextEventBridge:
                                          product_ports=list(after.open_ports.values()))
         if self.inventory(reactants) != self.inventory(products):
             raise AssertionError('Split polymer event changed complete mapped material inventory')
-        return value
+        return annotate_activation(value)
 
     def _event_specs_raw(self, reactants, mols, source):
         contexts = [self.descriptor(t) for t in reactants if t.startswith('C|')]
@@ -1345,6 +1347,7 @@ class ContextEventBridge:
             pending = source_pending or bool(spec.get('charge_edits') or spec.get('resonance_charge_edits'))
             category = ('needs_activation' if needs_activation else 'active') + ':' + (
                 'pending' if pending else 'estimate_eligible')
+            category += ':barrier_pending' if annotate_activation(spec)['activation']['value_kJ_mol'] is None else ':barrier_reference'
             groups[spec['family']][category][site].append((spec, needs_activation))
 
         # Round-robin both potential class and site inside each reaction family.

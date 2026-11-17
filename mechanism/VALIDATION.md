@@ -2,20 +2,21 @@
 
 The current kernel includes ordinary-state pairing and substitution-readiness corrections. Validation outcomes are version-specific:
 
-- **Latest revision:** PLA/PC/PU 3/3 accepted, 12 events replayed, 4 relevant software scripts passed. PLA now explicitly uses acid activation before alkyl-side substitution; proton/catalyst and O-atom maps are retained. [Results](reports/pla_sn2_readiness_fix/verification_and_comparison.json), [full PLA route](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md).
+- **Current frozen release:** 24/24 baseline, 19/19 deep tasks and controls, and 6/6 intermediate/resume checks met their frozen criteria; 49 compact projections replayed. Twenty-two maintenance script entries and four driver-integrity tests passed; entries overlap and are not an additive unit-test count. [Results and limits](reports/agent_release_20261117/README.zh.md).
+- **Earlier SN2-readiness revision:** PLA/PC/PU 3/3 accepted, 12 events replayed, 4 relevant software scripts passed. PLA explicitly uses acid activation before alkyl-side substitution; proton/catalyst and O-atom maps are retained. [Results](reports/pla_sn2_readiness_fix/verification_and_comparison.json), [full PLA route](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md).
 - **Prior pairing revision:** 19/19 affected models and controls, 55 events and 153 actual path states checked, 9 software scripts passed. [Results](reports/state_pairing_fix/comparison_and_verification.json).
 - **Historical baseline:** the 24-model table below belongs to the earlier source version. It is not presented as a new full-suite test of the latest kernel.
 
-No search or DFT was rerun for this synchronization. Pending surfaces, steric barriers, acid activation/cleavage alternatives and Si/S/halogen elementary assignments remain pending; graph validity is not a measured mechanism accuracy.
+The current 49 cases were searched on the frozen current kernel; no DFT was run. Pending surfaces, steric barriers, acid activation/cleavage alternatives and Si/S/halogen elementary assignments remain pending; graph validity is not a measured mechanism accuracy.
 
 Current commands (from mechanism/):
 
 ```bash
-python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
-python validation/run_review_checks.py
+python search_reaction_paths.py verify reports/agent_release_20261117/publication/pmma_dark_mma.result.json.gz
+python validation/check_kernel.py
 ```
 
-`python validation/run_readiness_review.py` explicitly repeats the three latest frozen jobs when desired. The current four-script driver does not silently replay old nine-script fixtures as if their event metadata came from this source.
+The [current release report](reports/agent_release_20261117/README.zh.md) gives the fresh-run commands and source/input hashes. `python validation/run_readiness_review.py` repeats the earlier three-job experiment and is not the 49-case release.
 
 ---
 
@@ -103,9 +104,9 @@ The packaged archive was additionally extracted to an isolated directory: the RE
 ## Remaining limits
 
 The polymer-specific excited surfaces, barriers, geometric feasibility and many ionic/Si/S/halogen candidate elementary assignments remain pending. BDE values are rough estimates and do not supply missing ionic or excited-state energetics. No kinetic dominance or experimental agreement was measured. Labels historically called holdout cases were inspected during development; no blind generalization result is claimed. The network case is a finite shared-connectivity proxy. Old per-case reports and old all-pass statements remain historical and are not pooled into this snapshot.
-## ROS and academic cases — 2026-11-17
+## Prior frozen ROS and academic cases — 2026-11-17
 
-A fresh current-source run produced 24/24 baseline model hits and 18/19 deep
+The preceding pre-H2 run produced 24/24 baseline model hits and 18/19 deep
 task/control passes, including 3/3 ROS structural holdouts. Six explicit
 intermediate-constraint and checkpoint-continuation checks passed. Thirteen ROS
 local/state tests and six bilingual rule-documentation tests passed. Full
@@ -119,3 +120,18 @@ the executable solvent-addition branch does not yet supply a complete
 solvent-involved downstream elementary cycle. State-resolved superoxide
 disproportionation is not implemented. These outcomes are retained in the
 [full case report](reports/ros_academic/README.md).
+## H2 scope and activation references
+
+Only three tasks from the frozen ROS suite had saved events from the old
+generic H2-loss template. All three were searched with unchanged settings and
+120-second limits. Acyclic H2 events fell from 38/4/4 to zero. The nonconjugated
+diene no longer hit the endoperoxide target within that limit; singlet-O2 ene
+and triplet-O2 radical-path representatives were retained. Full replay passed
+for 2120 events and 2853 mixture transitions. Eight activation/scope/resume
+checks and thirteen existing ROS checks passed.
+
+Search and post-search validation source summaries are stored separately:
+completed searches were exported from their checkpoints after a metadata-only
+validation correction, without further search. The earlier 24-model results
+remain the preceding frozen version. See
+[the actual report](reports/h2_scope_barrier/REPORT.zh.md).

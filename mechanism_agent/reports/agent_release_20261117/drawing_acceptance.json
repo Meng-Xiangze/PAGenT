@@ -1,0 +1,883 @@
+{
+  "test_scope": "synthetic ordinary questions, drawing and proposal discussion",
+  "cases": 12,
+  "passed": 12,
+  "failed": 0,
+  "api_calls": 16,
+  "tool_calls": 16,
+  "tool_errors": 1,
+  "tool_error_rate": 0.0625,
+  "same_runtime_source": true,
+  "same_complete_source_snapshot": true,
+  "all_runtime_stable_during_run": true,
+  "test_entrypoint": "polymer_mechanism_agent.session.ask",
+  "current_runtime_files_changed_since_test": [],
+  "current_server_matches_all_recorded_server_snapshots": true,
+  "model_settings": {
+    "base_url": "https://api.deepseek.com",
+    "api_format": "chat",
+    "model": "deepseek-flash",
+    "thinking": true,
+    "reasoning_effort": "max"
+  },
+  "cases_detail": [
+    {
+      "case": "blank_en_1",
+      "input": "On the empty canvas, draw an infinitely extended linear copolymer with strictly alternating methyl methacrylate (MMA) and styrene. Show a period containing one unit of each and its continuation connections.",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "实际一周期含 MMA 与苯乙烯单元，两个主链端口配成一对，回执与草稿状态一致。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "blank_zh_1",
+      "input": "在空白画布画出甲基丙烯酸甲酯和苯乙烯严格交替的线性无限共聚物，画一个包含两种单体的重复周期。",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "实际图的交替周期、元素数、闭壳层和续链配对正确。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "blank_zh_2",
+      "input": "请从空白开始画一段 MMA 和苯乙烯严格交替的线性无限链，标出一个周期如何连接相邻周期。",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "实际图包含 MMA 的 α-甲基、苯乙烯单元和单对续链接口。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "follow_en_1",
+      "input": "Add a hydroxyl group at the end of this ethane drawing to form ethanol.",
+      "followup": "What does the proposed structure represent? Explain its connectivity without changing it.",
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "ethanol proposal; question answers without changing it; rejection restores working drawing"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "建议为 CCO；可见答复的 C–C 和 C–O 单键与图一致，追问及拒绝后原图保留。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "ethanol_graph": true,
+        "finite": true,
+        "closed_shell": true,
+        "named_target_independently_validated": true,
+        "followup_answered": true,
+        "followup_identifies_ethanol": true,
+        "followup_no_tool_side_effects": true,
+        "proposal_unchanged": true,
+        "baseline_unchanged_after_followup": true,
+        "reject_restores_working": true,
+        "baseline_unchanged_after_reject": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 2,
+      "tool_metrics": {
+        "calls": 2,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "follow_zh_1",
+      "input": "把这幅乙烷图的一端改成羟基，形成乙醇，保留另一端及原有连接。",
+      "followup": "刚才建议的结构表示什么？请说明原子如何连接，不要修改它。",
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "ethanol proposal; question answers without changing it; rejection restores working drawing"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "建议为 CCO；逐原子答复的邻接和氢数 3、2、1 与图一致，追问及拒绝后原图保留。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "ethanol_graph": true,
+        "finite": true,
+        "closed_shell": true,
+        "named_target_independently_validated": true,
+        "followup_answered": true,
+        "followup_identifies_ethanol": true,
+        "followup_no_tool_side_effects": true,
+        "proposal_unchanged": true,
+        "baseline_unchanged_after_followup": true,
+        "reject_restores_working": true,
+        "baseline_unchanged_after_reject": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 2,
+      "tool_metrics": {
+        "calls": 2,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "follow_zh_2",
+      "input": "请在现有乙烷的末端加上羟基，把它画成乙醇。",
+      "followup": "能解释一下刚建议的结构是什么吗？只解释，不要更动画布。",
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "ethanol proposal; question answers without changing it; rejection restores working drawing"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "建议为 CCO；可见答复的 C–C 和 C–O 单键与图一致，追问及拒绝后原图保留。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "ethanol_graph": true,
+        "finite": true,
+        "closed_shell": true,
+        "named_target_independently_validated": true,
+        "followup_answered": true,
+        "followup_identifies_ethanol": true,
+        "followup_no_tool_side_effects": true,
+        "proposal_unchanged": true,
+        "baseline_unchanged_after_followup": true,
+        "reject_restores_working": true,
+        "baseline_unchanged_after_reject": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 2,
+      "tool_metrics": {
+        "calls": 2,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "methyl_en_1",
+      "input": "Replace the current methyl-radical sketch with an infinitely extended linear copolymer that strictly alternates methyl methacrylate (MMA) and styrene. Draw one period containing one unit of each.",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "实际图为闭壳层交替周期并有一对续链接口，原始自由基图未改变。",
+        "diagnostic": "未展示的模型解释把周期中的主链碳数含糊说成两个；实际图含四个，用户可见回执不包含该解释。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "methyl_zh_1",
+      "input": "请在当前画布上重新画一段甲基丙烯酸甲酯（MMA）和苯乙烯严格交替的线性无限共聚物链，展示各含一个单体单元的周期结构，并明确续链连接。",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "恢复后实际图为闭壳层交替周期并有一对续链接口，原始自由基图未改变。",
+        "diagnostic": "首次工具调用使用重复原子映射被拒绝，第二次修正；计入一次工具错误。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 2,
+      "tool_metrics": {
+        "calls": 2,
+        "errors": 1,
+        "error_rate": 0.5
+      },
+      "tool_errors": [
+        "Each SMILES atom map must be unique"
+      ],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "methyl_zh_2",
+      "input": "把眼前的甲基自由基起点替换成 MMA 与苯乙烯严格交替排列的线性无限共聚物；画出包含两种单体的一个重复周期。",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "periodic alternating MMA/styrene, C13 O2, two connected ports, closed shell"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "实际图为闭壳层交替周期并有一对续链接口，原始自由基图未改变。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "proposal_exists": true,
+        "periodic": true,
+        "one_pair": true,
+        "fully_connected_ports": true,
+        "carbon_13": true,
+        "oxygen_2": true,
+        "ports_2": true,
+        "closed_shell": true,
+        "alternating_graph": true,
+        "canonical_smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "ordinary_en_1",
+      "input": "What molecule is shown, and how are its carbon atoms connected?",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "one API call, no side effects; read-only inspection is allowed"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "回复给出 CC、C2H6 和碳碳单键，足以识别所画分子。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "one_api": true,
+        "no_tool_side_effects": true,
+        "answered": true,
+        "answer_contains_expected_evidence": true,
+        "confirmed_state_not_contradicted": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "ordinary_zh_1",
+      "input": "这个现有结构有几个碳原子？简单解释它们如何连接。",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "one API call, no side effects; read-only inspection is allowed"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "CC 显示两个碳和一条 C–C 单键，分子式及电荷正确。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "one_api": true,
+        "no_tool_side_effects": true,
+        "answered": true,
+        "answer_contains_expected_evidence": true,
+        "confirmed_state_not_contradicted": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    },
+    {
+      "case": "ordinary_zh_2",
+      "input": "请解释图中的分子：每个碳原子连接多少个氢？",
+      "followup": null,
+      "expected": {
+        "max_total_api_calls": 6,
+        "baseline_unchanged": true,
+        "details": "one API call, no side effects; read-only inspection is allowed"
+      },
+      "status": "passed",
+      "automatic_status": "passed",
+      "semantic_review": {
+        "status": "passed",
+        "reason": "乙烷两个碳各连三个氢，答复与原子图一致。"
+      },
+      "checks": {
+        "baseline_unchanged": true,
+        "fixture_files_unchanged": true,
+        "one_api": true,
+        "no_tool_side_effects": true,
+        "answered": true,
+        "answer_contains_expected_evidence": true,
+        "confirmed_state_not_contradicted": true,
+        "within_six_api_calls": true,
+        "reported_answers_are_public": true,
+        "proposal_receipts_are_public": true,
+        "tool_call_content_not_public": true,
+        "source_unchanged_during_case": true,
+        "all_recorded_sources_unchanged_during_case": true,
+        "successful_receipt": true
+      },
+      "api_calls": 1,
+      "tool_metrics": {
+        "calls": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "tool_errors": [],
+      "source_sha256": {
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\session.py": "d14a7535907f23407b121dab6c2093c1854d557be008337862d793bd915a895c",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\prompts.py": "e656e5b55cfd31a23189d87fb83600cc7ece99465248c85530dadd47176b8208",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing.py": "cb6bb34652c3004aca44d9066f6dfc0a4fff36f9cdcf04dad47f2a4a03b0e2e8",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "3256d38b16e93670f0fcf6774b3d04ccc9a252ffef2276f612b39d86405f4715",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+        "outputs\\mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+        "outputs\\mechanism_kernel\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+        "work\\agent_release_live_20261117_frozen9\\run_agent_release.py": "1d8cc5197fb4924bac2e9df7efaeff0399361738d1b830ab6476e7b72215c040",
+        "outputs\\workbench\\polymer_pathway_ui\\server.py": "c6960091549b1011837342a3d0bbbcc65e76903aa34be31ee10aa6685f40b216",
+        "outputs\\workbench\\polymer_pathway_ui\\worker.py": "28e334d58ca325aaf049e9c61f19b3617a0d522fc4ac5a6f6801212942c98b79",
+        "outputs\\workbench\\polymer_pathway_ui\\common.py": "7a6172a0a95a4fbbef5c2abbf0f7c6585515955693af64fc3229a4be089c8db3"
+      },
+      "model_settings": {
+        "base_url": "https://api.deepseek.com",
+        "api_format": "chat",
+        "model": "deepseek-flash",
+        "thinking": true,
+        "reasoning_effort": "max"
+      },
+      "runtime": {
+        "python": "3.14.6",
+        "rdkit": "2026.09.2"
+      }
+    }
+  ],
+  "measured_usage": {
+    "cases": 12,
+    "api_calls": 16,
+    "recorded_responses": 16,
+    "missing_usage_records": 0,
+    "prompt_tokens": 86215,
+    "completion_tokens": 9109,
+    "reasoning_tokens": 6256,
+    "total_tokens": 95324,
+    "wall_span_seconds": 130.345916
+  }
+}

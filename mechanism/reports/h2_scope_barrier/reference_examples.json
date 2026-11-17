@@ -1,0 +1,986 @@
+[
+  {
+    "case": "parent",
+    "input": "C1=CCC=CC1",
+    "events": [
+      {
+        "family": "thermal 1,4 molecular H2 elimination",
+        "channel": "elementary_candidate",
+        "event_kind": "bond_reaction",
+        "event_operations": [
+          "bond_cleavage",
+          "bond_formation",
+          "bond_order_change",
+          "hydrogen_transfer"
+        ],
+        "photons": 0,
+        "spin_validated": false,
+        "geometry_unverified": true,
+        "substrate_validation": "pending",
+        "elementary_status": "model-compound support; local polymer transition state pending",
+        "evidence": {
+          "doi": [
+            "10.1039/TF9676300985",
+            "10.1039/A907979C"
+          ],
+          "method": "1967 thermal 1,4-cyclohexadiene unimolecular H2-loss kinetics; 2000 photoexperiment and computed ground-state pathways.",
+          "reference_scope": "Six-membered 1,4-cyclohexadiene aromatization only; acyclic H2 loss is not authorized by this template."
+        },
+        "physical_edits": [
+          {
+            "atoms": [
+              0,
+              2
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atoms": [
+              0,
+              11
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              2,
+              4
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              4,
+              5
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atoms": [
+              5,
+              12
+            ],
+            "before": 0,
+            "after": 1
+          },
+          {
+            "atoms": [
+              11,
+              12
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "resonance_edits": [],
+        "reactant_resonance_graph": "[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:9])([H:10])[C:4]([H:11])=[C:5]([H:12])[C:6]1([H:13])[H:14]",
+        "reactant_resonance_expanded": false,
+        "edits": [
+          {
+            "atoms": [
+              0,
+              2
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atoms": [
+              0,
+              11
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              2,
+              4
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              4,
+              5
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atoms": [
+              5,
+              12
+            ],
+            "before": 0,
+            "after": 1
+          },
+          {
+            "atoms": [
+              11,
+              12
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "reactive_atom_indices": [
+          4,
+          2,
+          0,
+          11
+        ],
+        "hydrogen_atom_indices": [
+          5,
+          12
+        ],
+        "activation_family": "six_membered_diene_aromatizing_H2_loss",
+        "activation_reference_match": "parent",
+        "source_ring_size": 6,
+        "geometry": "concerted model; conformation and substituent effects pending",
+        "original_family": "thermal 1,4 molecular H2 elimination",
+        "H_transfers": [
+          {
+            "H_atom": 5,
+            "donor_atom": 4,
+            "acceptor_atom": 12,
+            "intramolecular": true,
+            "transition_cycle_size": null
+          },
+          {
+            "H_atom": 12,
+            "donor_atom": 11,
+            "acceptor_atom": 5,
+            "intramolecular": true,
+            "transition_cycle_size": null
+          }
+        ],
+        "new_atomic_fragments": 0,
+        "atomic_fragments_present": 0,
+        "source_smiles_atom_order": "[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:9])([H:10])[C:4]([H:11])=[C:5]([H:12])[C:6]1([H:13])[H:14]",
+        "spin_pairing_unresolved": false,
+        "source_atom_maps": [
+          1,
+          7,
+          2,
+          8,
+          3,
+          9,
+          10,
+          4,
+          11,
+          5,
+          12,
+          6,
+          13,
+          14
+        ],
+        "electronic_transition": false,
+        "reaction_subtype": [
+          "C-C:1>2",
+          "C-C:1>2",
+          "C-C:2>1",
+          "C-H:1>0",
+          "C-H:1>0",
+          "H-H:0>1"
+        ],
+        "physical_center_sites": [
+          [
+            "C",
+            1
+          ],
+          [
+            "C",
+            2
+          ],
+          [
+            "C",
+            3
+          ],
+          [
+            "C",
+            6
+          ]
+        ],
+        "screen_score": 2.496,
+        "reactant_tokens": [
+          "G|[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:9])([H:10])[C:4]([H:11])=[C:5]([H:12])[C:6]1([H:13])[H:14]"
+        ],
+        "product_tokens": [
+          "G|[H:9][H:13]",
+          "G|[c:1]1([H:7])[c:2]([H:8])[c:3]([H:10])[c:4]([H:11])[c:5]([H:12])[c:6]1[H:14]"
+        ],
+        "reactants": [
+          "[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:9])([H:10])[C:4]([H:11])=[C:5]([H:12])[C:6]1([H:13])[H:14]"
+        ],
+        "products": [
+          "[H:9][H:13]",
+          "[c:1]1([H:7])[c:2]([H:8])[c:3]([H:10])[c:4]([H:11])[c:5]([H:12])[c:6]1[H:14]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": 124.0,
+          "bond_term_change": {
+            "H-H": 1,
+            "C-H": -2,
+            "C-C": -1,
+            "C=C": 1
+          },
+          "engineering_tolerance_kJ_mol": 165.0,
+          "interval_kJ_mol": [
+            -41.0,
+            289.0
+          ],
+          "dH_state_aware_kJ_mol": 124.0,
+          "state_aware_interval_kJ_mol": [
+            -41.0,
+            289.0
+          ],
+          "state_offset_known_contribution_kJ_mol": 0.0,
+          "state_energy_status": "estimated",
+          "state_energy_pending": [],
+          "state_energy_interpretation": "Formal bond potential plus available electronic-term corrections; not a barrier or photon energy",
+          "interpretation": "bond-model reaction enthalpy, not activation barrier",
+          "spin_energy_correction": null,
+          "source": "nominal_CHOCl_bond_table_v2"
+        },
+        "reactant_states": [
+          {
+            "token": "G|[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:9])([H:10])[C:4]([H:11])=[C:5]([H:12])[C:6]1([H:13])[H:14]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "term": null,
+            "manifold": null
+          }
+        ],
+        "product_states": [
+          {
+            "graph": "[H:9][H:13]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "components": [
+              {
+                "atom_indices": [
+                  0,
+                  1
+                ],
+                "atom_maps": [
+                  9,
+                  13
+                ],
+                "net_charge": 0,
+                "has_formal_charges": false,
+                "has_positive_charge": false,
+                "has_negative_charge": false,
+                "classification": "neutral",
+                "formal_unpaired_electrons": 0,
+                "isolated_CO_encoding": false,
+                "documented_charge_separation": null,
+                "open_port_ids": []
+              }
+            ],
+            "reactive_oxygen": [],
+            "chemical_key": "[H][H]",
+            "mapped_graph_key": "[H:9][H:13]",
+            "resonance_truncated": false,
+            "total_charge": 0,
+            "validation": {
+              "policy": "restricted_ions",
+              "state_scope": "ordinary",
+              "atom_count": 2,
+              "net_charge": 0,
+              "formal_unpaired_electrons": 0,
+              "components": [
+                {
+                  "atom_indices": [
+                    0,
+                    1
+                  ],
+                  "atom_maps": [
+                    9,
+                    13
+                  ],
+                  "net_charge": 0,
+                  "has_formal_charges": false,
+                  "has_positive_charge": false,
+                  "has_negative_charge": false,
+                  "classification": "neutral",
+                  "formal_unpaired_electrons": 0,
+                  "isolated_CO_encoding": false,
+                  "documented_charge_separation": null,
+                  "open_port_ids": []
+                }
+              ],
+              "formula": "H2",
+              "spin": "not_inferred_from_graph"
+            }
+          },
+          {
+            "graph": "[c:1]1([H:7])[c:2]([H:8])[c:3]([H:10])[c:4]([H:11])[c:5]([H:12])[c:6]1[H:14]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "components": [
+              {
+                "atom_indices": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "atom_maps": [
+                  1,
+                  7,
+                  2,
+                  8,
+                  3,
+                  10,
+                  4,
+                  11,
+                  5,
+                  12,
+                  6,
+                  14
+                ],
+                "net_charge": 0,
+                "has_formal_charges": false,
+                "has_positive_charge": false,
+                "has_negative_charge": false,
+                "classification": "neutral",
+                "formal_unpaired_electrons": 0,
+                "isolated_CO_encoding": false,
+                "documented_charge_separation": null,
+                "open_port_ids": []
+              }
+            ],
+            "reactive_oxygen": [],
+            "chemical_key": "[H]c1c([H])c([H])c([H])c([H])c1[H]",
+            "mapped_graph_key": "[c:1]1([H:7])[c:2]([H:8])[c:3]([H:10])[c:4]([H:11])[c:5]([H:12])[c:6]1[H:14]",
+            "resonance_truncated": false,
+            "total_charge": 0,
+            "validation": {
+              "policy": "restricted_ions",
+              "state_scope": "ordinary",
+              "atom_count": 12,
+              "net_charge": 0,
+              "formal_unpaired_electrons": 0,
+              "components": [
+                {
+                  "atom_indices": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ],
+                  "atom_maps": [
+                    1,
+                    7,
+                    2,
+                    8,
+                    3,
+                    10,
+                    4,
+                    11,
+                    5,
+                    12,
+                    6,
+                    14
+                  ],
+                  "net_charge": 0,
+                  "has_formal_charges": false,
+                  "has_positive_charge": false,
+                  "has_negative_charge": false,
+                  "classification": "neutral",
+                  "formal_unpaired_electrons": 0,
+                  "isolated_CO_encoding": false,
+                  "documented_charge_separation": null,
+                  "open_port_ids": []
+                }
+              ],
+              "formula": "C6H6",
+              "spin": "not_inferred_from_graph"
+            }
+          }
+        ],
+        "rule_id": "legacy.thermal_1,4_molecular_H2_elimination",
+        "rule_version": 1,
+        "backend": "legacy_CHOCl_neutral",
+        "stereo_edits": [],
+        "stereo_bond_edits": [],
+        "stereo_direction_edits": [],
+        "charge_edits": [],
+        "radical_edits": [],
+        "legacy_normalized_product_graphs": [
+          "[C:1]1([H:7])=[C:2]([H:8])[C:3]([H:10])=[C:4]([H:11])[C:5]([H:12])=[C:6]1[H:14]",
+          "[H:9][H:13]"
+        ],
+        "product_representation_selection": "direct result of recorded edits",
+        "validation": {
+          "valid": true,
+          "atom_inventory": true,
+          "charge_electrons": true,
+          "mapped_replay": true,
+          "policy": "restricted_ions"
+        },
+        "activation": {
+          "status": "reference",
+          "quantity": "Arrhenius_Ea",
+          "value_kJ_mol": 183.2592,
+          "uncertainty_kJ_mol": 1.6736000000000002,
+          "reference_state": "unimolecular parent",
+          "phase": "gas",
+          "family": "six_membered_diene_aromatizing_H2_loss",
+          "reference": {
+            "doi": "10.1039/TF9676300985",
+            "quantity": "Arrhenius_Ea",
+            "value_kJ_mol": 183.2592,
+            "reported_uncertainty_kJ_mol": 1.6736000000000002,
+            "temperature_range_K": [
+              603.15,
+              663.15
+            ],
+            "phase": "gas",
+            "reference_state": "unimolecular parent",
+            "reference_substrate": "1,4-cyclohexadiene",
+            "reference_product": "benzene + H2",
+            "method": "experimental unimolecular Arrhenius fit"
+          },
+          "estimate_method": "direct parent reference",
+          "pending": [
+            "actual temperature/medium applicability"
+          ],
+          "is_reaction_enthalpy": false,
+          "use": "family-local screening reference, not an electronic or free-energy barrier"
+        },
+        "atomic_radical_policy": {
+          "allowed": true,
+          "status": "allowed",
+          "created": [],
+          "basis": "no_new_atomic_radical"
+        }
+      }
+    ]
+  },
+  {
+    "case": "substituted",
+    "input": "CC1C=CCC=C1",
+    "events": [
+      {
+        "family": "thermal 1,4 molecular H2 elimination",
+        "channel": "elementary_candidate",
+        "event_kind": "bond_reaction",
+        "event_operations": [
+          "bond_cleavage",
+          "bond_formation",
+          "bond_order_change",
+          "hydrogen_transfer"
+        ],
+        "photons": 0,
+        "spin_validated": false,
+        "geometry_unverified": true,
+        "substrate_validation": "pending",
+        "elementary_status": "model-compound support; local polymer transition state pending",
+        "evidence": {
+          "doi": [
+            "10.1039/TF9676300985",
+            "10.1039/A907979C"
+          ],
+          "method": "1967 thermal 1,4-cyclohexadiene unimolecular H2-loss kinetics; 2000 photoexperiment and computed ground-state pathways.",
+          "reference_scope": "Six-membered 1,4-cyclohexadiene aromatization only; acyclic H2 loss is not authorized by this template."
+        },
+        "physical_edits": [
+          {
+            "atoms": [
+              1,
+              2
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atoms": [
+              1,
+              3
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              2,
+              8
+            ],
+            "before": 0,
+            "after": 1
+          },
+          {
+            "atoms": [
+              3,
+              5
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atoms": [
+              5,
+              7
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              7,
+              8
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "resonance_edits": [],
+        "reactant_resonance_graph": "[C:1]([C:2]1([H:11])[C:3]([H:12])=[C:4]([H:13])[C:5]([H:14])([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]",
+        "reactant_resonance_expanded": false,
+        "edits": [
+          {
+            "atoms": [
+              1,
+              2
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atoms": [
+              1,
+              3
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              2,
+              8
+            ],
+            "before": 0,
+            "after": 1
+          },
+          {
+            "atoms": [
+              3,
+              5
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atoms": [
+              5,
+              7
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atoms": [
+              7,
+              8
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "reactive_atom_indices": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "hydrogen_atom_indices": [
+          2,
+          8
+        ],
+        "activation_family": "six_membered_diene_aromatizing_H2_loss",
+        "activation_reference_match": "substituted",
+        "source_ring_size": 6,
+        "geometry": "concerted model; conformation and substituent effects pending",
+        "original_family": "thermal 1,4 molecular H2 elimination",
+        "H_transfers": [
+          {
+            "H_atom": 2,
+            "donor_atom": 1,
+            "acceptor_atom": 8,
+            "intramolecular": true,
+            "transition_cycle_size": null
+          },
+          {
+            "H_atom": 8,
+            "donor_atom": 7,
+            "acceptor_atom": 2,
+            "intramolecular": true,
+            "transition_cycle_size": null
+          }
+        ],
+        "new_atomic_fragments": 0,
+        "atomic_fragments_present": 0,
+        "source_smiles_atom_order": "[C:1]([C:2]1([H:11])[C:3]([H:12])=[C:4]([H:13])[C:5]([H:14])([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]",
+        "spin_pairing_unresolved": false,
+        "source_atom_maps": [
+          1,
+          2,
+          11,
+          3,
+          12,
+          4,
+          13,
+          5,
+          14,
+          15,
+          6,
+          16,
+          7,
+          17,
+          8,
+          9,
+          10
+        ],
+        "electronic_transition": false,
+        "reaction_subtype": [
+          "C-C:1>2",
+          "C-C:1>2",
+          "C-C:2>1",
+          "C-H:1>0",
+          "C-H:1>0",
+          "H-H:0>1"
+        ],
+        "physical_center_sites": [
+          [
+            "C",
+            2
+          ],
+          [
+            "C",
+            3
+          ],
+          [
+            "C",
+            4
+          ],
+          [
+            "C",
+            5
+          ]
+        ],
+        "screen_score": 2.496,
+        "reactant_tokens": [
+          "G|[C:1]([C:2]1([H:11])[C:3]([H:12])=[C:4]([H:13])[C:5]([H:14])([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]"
+        ],
+        "product_tokens": [
+          "G|[C:1]([c:2]1[c:3]([H:12])[c:4]([H:13])[c:5]([H:15])[c:6]([H:16])[c:7]1[H:17])([H:8])([H:9])[H:10]",
+          "G|[H:11][H:14]"
+        ],
+        "reactants": [
+          "[C:1]([C:2]1([H:11])[C:3]([H:12])=[C:4]([H:13])[C:5]([H:14])([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]"
+        ],
+        "products": [
+          "[C:1]([c:2]1[c:3]([H:12])[c:4]([H:13])[c:5]([H:15])[c:6]([H:16])[c:7]1[H:17])([H:8])([H:9])[H:10]",
+          "[H:11][H:14]"
+        ],
+        "energy": {
+          "dH_bond_kJ_mol": 124.0,
+          "bond_term_change": {
+            "C-H": -2,
+            "C=C": 1,
+            "C-C": -1,
+            "H-H": 1
+          },
+          "engineering_tolerance_kJ_mol": 165.0,
+          "interval_kJ_mol": [
+            -41.0,
+            289.0
+          ],
+          "dH_state_aware_kJ_mol": 124.0,
+          "state_aware_interval_kJ_mol": [
+            -41.0,
+            289.0
+          ],
+          "state_offset_known_contribution_kJ_mol": 0.0,
+          "state_energy_status": "estimated",
+          "state_energy_pending": [],
+          "state_energy_interpretation": "Formal bond potential plus available electronic-term corrections; not a barrier or photon energy",
+          "interpretation": "bond-model reaction enthalpy, not activation barrier",
+          "spin_energy_correction": null,
+          "source": "nominal_CHOCl_bond_table_v2"
+        },
+        "reactant_states": [
+          {
+            "token": "G|[C:1]([C:2]1([H:11])[C:3]([H:12])=[C:4]([H:13])[C:5]([H:14])([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "term": null,
+            "manifold": null
+          }
+        ],
+        "product_states": [
+          {
+            "graph": "[C:1]([c:2]1[c:3]([H:12])[c:4]([H:13])[c:5]([H:15])[c:6]([H:16])[c:7]1[H:17])([H:8])([H:9])[H:10]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "components": [
+              {
+                "atom_indices": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14
+                ],
+                "atom_maps": [
+                  1,
+                  2,
+                  3,
+                  12,
+                  4,
+                  13,
+                  5,
+                  15,
+                  6,
+                  16,
+                  7,
+                  17,
+                  8,
+                  9,
+                  10
+                ],
+                "net_charge": 0,
+                "has_formal_charges": false,
+                "has_positive_charge": false,
+                "has_negative_charge": false,
+                "classification": "neutral",
+                "formal_unpaired_electrons": 0,
+                "isolated_CO_encoding": false,
+                "documented_charge_separation": null,
+                "open_port_ids": []
+              }
+            ],
+            "reactive_oxygen": [],
+            "chemical_key": "[H]c1c([H])c([H])c(C([H])([H])[H])c([H])c1[H]",
+            "mapped_graph_key": "[C:1]([c:2]1[c:3]([H:12])[c:4]([H:13])[c:5]([H:15])[c:6]([H:16])[c:7]1[H:17])([H:8])([H:9])[H:10]",
+            "resonance_truncated": false,
+            "total_charge": 0,
+            "validation": {
+              "policy": "restricted_ions",
+              "state_scope": "ordinary",
+              "atom_count": 15,
+              "net_charge": 0,
+              "formal_unpaired_electrons": 0,
+              "components": [
+                {
+                  "atom_indices": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14
+                  ],
+                  "atom_maps": [
+                    1,
+                    2,
+                    3,
+                    12,
+                    4,
+                    13,
+                    5,
+                    15,
+                    6,
+                    16,
+                    7,
+                    17,
+                    8,
+                    9,
+                    10
+                  ],
+                  "net_charge": 0,
+                  "has_formal_charges": false,
+                  "has_positive_charge": false,
+                  "has_negative_charge": false,
+                  "classification": "neutral",
+                  "formal_unpaired_electrons": 0,
+                  "isolated_CO_encoding": false,
+                  "documented_charge_separation": null,
+                  "open_port_ids": []
+                }
+              ],
+              "formula": "C7H8",
+              "spin": "not_inferred_from_graph"
+            }
+          },
+          {
+            "graph": "[H:11][H:14]",
+            "kind": "ordinary_graph",
+            "spin": "unresolved_for_radicals",
+            "components": [
+              {
+                "atom_indices": [
+                  0,
+                  1
+                ],
+                "atom_maps": [
+                  11,
+                  14
+                ],
+                "net_charge": 0,
+                "has_formal_charges": false,
+                "has_positive_charge": false,
+                "has_negative_charge": false,
+                "classification": "neutral",
+                "formal_unpaired_electrons": 0,
+                "isolated_CO_encoding": false,
+                "documented_charge_separation": null,
+                "open_port_ids": []
+              }
+            ],
+            "reactive_oxygen": [],
+            "chemical_key": "[H][H]",
+            "mapped_graph_key": "[H:11][H:14]",
+            "resonance_truncated": false,
+            "total_charge": 0,
+            "validation": {
+              "policy": "restricted_ions",
+              "state_scope": "ordinary",
+              "atom_count": 2,
+              "net_charge": 0,
+              "formal_unpaired_electrons": 0,
+              "components": [
+                {
+                  "atom_indices": [
+                    0,
+                    1
+                  ],
+                  "atom_maps": [
+                    11,
+                    14
+                  ],
+                  "net_charge": 0,
+                  "has_formal_charges": false,
+                  "has_positive_charge": false,
+                  "has_negative_charge": false,
+                  "classification": "neutral",
+                  "formal_unpaired_electrons": 0,
+                  "isolated_CO_encoding": false,
+                  "documented_charge_separation": null,
+                  "open_port_ids": []
+                }
+              ],
+              "formula": "H2",
+              "spin": "not_inferred_from_graph"
+            }
+          }
+        ],
+        "rule_id": "legacy.thermal_1,4_molecular_H2_elimination",
+        "rule_version": 1,
+        "backend": "legacy_CHOCl_neutral",
+        "stereo_edits": [],
+        "stereo_bond_edits": [],
+        "stereo_direction_edits": [],
+        "charge_edits": [],
+        "radical_edits": [],
+        "legacy_normalized_product_graphs": [
+          "[C:1]([C:2]1=[C:3]([H:12])[C:4]([H:13])=[C:5]([H:15])[C:6]([H:16])=[C:7]1[H:17])([H:8])([H:9])[H:10]",
+          "[H:11][H:14]"
+        ],
+        "product_representation_selection": "direct result of recorded edits",
+        "validation": {
+          "valid": true,
+          "atom_inventory": true,
+          "charge_electrons": true,
+          "mapped_replay": true,
+          "policy": "restricted_ions"
+        },
+        "activation": {
+          "status": "family_estimate",
+          "quantity": "Arrhenius_Ea",
+          "value_kJ_mol": 183.2592,
+          "uncertainty_kJ_mol": null,
+          "reference_state": "unimolecular parent",
+          "phase": "gas",
+          "family": "six_membered_diene_aromatizing_H2_loss",
+          "reference": {
+            "doi": "10.1039/TF9676300985",
+            "quantity": "Arrhenius_Ea",
+            "value_kJ_mol": 183.2592,
+            "reported_uncertainty_kJ_mol": 1.6736000000000002,
+            "temperature_range_K": [
+              603.15,
+              663.15
+            ],
+            "phase": "gas",
+            "reference_state": "unimolecular parent",
+            "reference_substrate": "1,4-cyclohexadiene",
+            "reference_product": "benzene + H2",
+            "method": "experimental unimolecular Arrhenius fit"
+          },
+          "estimate_method": "zeroth-order within-family analogue; no fitted enthalpy correction",
+          "pending": [
+            "actual temperature/medium applicability",
+            "substituent/polymer and conformational correction",
+            "analogue uncertainty"
+          ],
+          "is_reaction_enthalpy": false,
+          "use": "family-local screening reference, not an electronic or free-energy barrier"
+        },
+        "atomic_radical_policy": {
+          "allowed": true,
+          "status": "allowed",
+          "created": [],
+          "basis": "no_new_atomic_radical"
+        }
+      }
+    ]
+  },
+  {
+    "case": "acyclic_excluded",
+    "input": "CC=CC",
+    "events": []
+  }
+]

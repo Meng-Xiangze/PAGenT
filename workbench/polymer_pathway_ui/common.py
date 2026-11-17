@@ -1,4 +1,4 @@
-import json,os,sys,time,hashlib
+import json,os,sys,time,hashlib,uuid
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -12,7 +12,7 @@ def read(p,default=None):
  return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
 
 def write(p,value):
- p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix(p.suffix+'.tmp')
+ p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_name(p.name+'.'+uuid.uuid4().hex+'.tmp')
  tmp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,indent=2),encoding='utf-8')
  for attempt in range(30):
   try:os.replace(tmp,p);break
@@ -32,7 +32,7 @@ def rows(p):
    except json.JSONDecodeError:pass
  return out
 
-def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
+def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode()).hexdigest()
 
 def load_result(path):
  if str(path).endswith('.gz'):

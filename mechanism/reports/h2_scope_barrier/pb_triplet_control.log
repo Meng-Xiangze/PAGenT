@@ -1,0 +1,16 @@
+
+Traceback (most recent call last):
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\validation\run_h2_scope_revision.py", line 14, in <module>
+    worker(sys.argv[1]);raise SystemExit
+    ~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\validation\run_h2_scope_revision.py", line 10, in worker
+    runner.worker(name)
+    ~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\validation\run_ros_academic.py", line 41, in worker
+    verification = verify_result(result)
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\disk_backend\src\mechanism_io.py", line 76, in verify_result
+    network.validate_event(edge)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\disk_backend\src\context_event_bridge.py", line 1717, in validate_event
+    raise ValueError('Context expansion metadata differs from the registered provider replay')
+ValueError: Context expansion metadata differs from the registered provider replay

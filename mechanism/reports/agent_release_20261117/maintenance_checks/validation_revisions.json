@@ -1,0 +1,52 @@
+{
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "test_changes": {
+    "check_context_event_bridge.py": {
+      "frozen_sha256": "4c68d5a11a1147b9ab276bc020a674f16861ff6804d7b031df54d4bcbe288baa",
+      "revised_sha256": "c37660bf36fd07c7687d613c75b99f84b5a5a5e068894d41bbfbd762ec7aa341",
+      "scope": "Real polymer context: one local peroxy radical, addition, materialized continuation, beta scission, oxygen provenance and replay; old one-step channel absent."
+    },
+    "check_endpoint_resume.py": {
+      "frozen_sha256": "ffdec7d119c70de797fa72e1aaeecc0b8ad030a5ecb250687ec96007cbb89f99",
+      "revised_sha256": "91a2343058a26ad89dfc3352a3f5b877600f1297a6b5402adfa44db4f5418b13"
+    },
+    "check_net_hydrolysis_acceptance.py": {
+      "frozen_sha256": "2f0fa38b1c4f264ee2c359f29d173b3b00c466cadf52ccdfa858dd307043a364",
+      "revised_sha256": "233ede2f39f5a50f6963d1543b9e64a847c80ef16a268d23fc417ee44de8358b"
+    }
+  },
+  "fixtures": {
+    "schema": "current-validated-fixtures-v1",
+    "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+    "source": "reports/agent_release_20261117/publication",
+    "files": {
+      "pet_base_terephthalate.result.json.gz": "42ded2643f9a28fe7fe4011f41184c10ab7b6f2de8774dad151277f61856c36b",
+      "pc_base_phenoxide_fragment.result.json.gz": "0e52738611ecab30dae0ff74747e39663d5120d930249ac7ba54de96888b825f",
+      "pla_acid_lactic_acid.result.json.gz": "73d0a1c308544c915cd5a872df96dd17aa6deab9cb817cf5e99c3f0a71818702",
+      "pa6_acid_aminocaproate.result.json.gz": "d6c56763f45cde005411215a268ed116c2e012afd0bbbc09e1a5cde1598e16cc",
+      "pu_acid_carbamic_fragment.result.json.gz": "a62f70df2bd790d9f2302f3417fd7cf2b55426894d270196fff004040998e4b0",
+      "holdout_pbt_base_terephthalate.result.json.gz": "f4c3fcd537619d73a7e30f6f811288615c83f25193a82239dd91554b35f947be",
+      "holdout_pa66_acid_adipic_acid.result.json.gz": "2e634313e294459da8d02b6bb108d46d70d885c7ab54b192343cd6cf818987a5",
+      "pbat_base_chain_carboxylate_AA.result.json.gz": "cf0ab0fcb606ae8af87832b8ed8a62a160ab207d50cc0f37ab23b8835ef890d8",
+      "pbat_base_chain_carboxylate_AT.result.json.gz": "7d312b8d49b7988fda818db4cfc0f08bd0caf58e5755345774cc8540111c2bbd",
+      "pbat_base_chain_carboxylate_TT.result.json.gz": "6818572fbd38be426d7219ef7cd6946bb472b960115cfba4c08c560a9411c0c2"
+    },
+    "historic_sources_preserved": [
+      "reports/state_pairing_fix/representatives",
+      "reports/pla_sort_fix/representatives"
+    ],
+    "replay": "full search result and compact projection verified during release export"
+  },
+  "runner_changes": {
+    "run_frozen_current_sweep.py": {
+      "frozen_sha256": "efc349ea8c85022e4d8760cdc9b0508bd06450186fb38aea6b6d1a60284aae0f",
+      "revised_sha256": "a12a35839ead15ea5fa6560bfbf723b4c136a0922aab3e6f8f62ebfd18d4e3df",
+      "scope": "Keep 120-second in-kernel search limit and 3600-second suite deadline; remove 160-second wrapper that included post-processing."
+    },
+    "run_ros_academic.py": {
+      "frozen_sha256": "1d745df43ac6fbcdccbaa7da394f1a8883e6966e8abe3ab398cbf71b3970254b",
+      "revised_sha256": "6d411e22f0bf32d063fe960a967b3aba2043a756a965450e6917eade5b4d4dd9",
+      "scope": "Keep 120-second in-kernel search limit and 3600-second suite deadline; remove 160-second wrapper that included post-processing."
+    }
+  }
+}

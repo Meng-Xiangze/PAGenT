@@ -106,3 +106,21 @@ retains an unknown term.
 
 See [the frozen ROS evidence and scope](examples/ros_academic/EVIDENCE.json) and
 [the actual current-source case results](reports/ros_academic/README.md).
+# Activation-reference screening and H2 scope revision
+
+Reaction-enthalpy estimates remain in `energy`; independent `activation`
+records identify the quantity, reference state, phase, temperature range,
+source and transfer uncertainty. Missing activation values are null, never
+zero. The first quantitative family uses the measured gas-phase Arrhenius Ea
+for 1,4-cyclohexadiene aromatization (Benson and Shaw, 1967,
+10.1039/TF9676300985). Substituted six-membered carbon rings borrow a zeroth-order
+family reference, with polymer/substituent corrections and uncertainty pending.
+The default concerted H2 template requires that actual aromatizing ring and
+does not authorize an arbitrary acyclic H-C-C=C-C-H motif.
+
+Search retains reaction-family diversity and separates referenced and pending
+activation classes. Comparable activation references are an auxiliary ordering
+key; the existing uphill reaction-enthalpy heuristic remains a separate
+thermochemical key. No rate constants, fitted universal Evans–Polanyi slope,
+pathway-rate model or lifetime calculation is introduced. See the
+[affected-case comparison](reports/h2_scope_barrier/REPORT.zh.md).

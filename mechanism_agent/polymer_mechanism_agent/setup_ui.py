@@ -25,4 +25,3 @@ def main():
    save({**{k:v.get() for k,v in values.items()},'thinking':thinking.get()},key.submitted());key.saved(True);messagebox.showinfo('保存','已保存模型配置。')
   except Exception as exc:messagebox.showerror('保存失败',str(exc))
  ttk.Button(f,text='保存',command=submit).grid(row=6,column=1,pady=12);root.mainloop()
-

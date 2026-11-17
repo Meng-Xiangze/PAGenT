@@ -1,0 +1,560 @@
+[
+  {
+    "raw": "brominated_sidechain_methoxide.qm.json",
+    "compressed": "brominated_sidechain_methoxide.qm.json.gz",
+    "raw_sha256": "6c79ae39b24bf6f0fe46c089a323b9b081809d99bd1ac445edbf7cdb59ddfb7c",
+    "compressed_sha256": "a12dba923386212a5835dcca227a044e634b24bb4753d6b598674327de89e5e4"
+  },
+  {
+    "raw": "carbonate_substituted_holdout.qm.json",
+    "compressed": "carbonate_substituted_holdout.qm.json.gz",
+    "raw_sha256": "443b405d5bdc582cd5376f5ef833122b7c4cbe9f7f00aa4437cce299ba81dd8c",
+    "compressed_sha256": "adcd3b04c6332847408f7403777944463a193c6f84a0754012cd0ed89ca63d03"
+  },
+  {
+    "raw": "constraints_missing_intermediate.qm.json",
+    "compressed": "constraints_missing_intermediate.qm.json.gz",
+    "raw_sha256": "ec96745357b59d484b5392d9d0bba059fbe2e1c1d3d71534c00367b75e7ee33d",
+    "compressed_sha256": "4a096813e63c96ecb2807d32900e0e3d1f64764190a3ee7fa2b9d10e66400713"
+  },
+  {
+    "raw": "constraints_ordered.qm.json",
+    "compressed": "constraints_ordered.qm.json.gz",
+    "raw_sha256": "a57e1e7a87d76cf7e566bd1cc6dcf36a3e87bf407bfe709e7430a6860a84a53f",
+    "compressed_sha256": "b03d72addc2b2152035e6a116b99e17e2b35cc69e479b37f7541718adca2986f"
+  },
+  {
+    "raw": "constraints_reverse_order.qm.json",
+    "compressed": "constraints_reverse_order.qm.json.gz",
+    "raw_sha256": "05344e2589be10233d1f8133c93945a1ccf37985c6f11b390c4f196a6040b736",
+    "compressed_sha256": "1a6246dd8f13515b86521984f2f99b1ef4136dcf820752f9a2937f2ea2462828"
+  },
+  {
+    "raw": "constraints_sidebranch_appearance.qm.json",
+    "compressed": "constraints_sidebranch_appearance.qm.json.gz",
+    "raw_sha256": "16829e9d687188e88a8ecd4771d9212d29e8c88b4104abcc00c0086b691bf291",
+    "compressed_sha256": "a669dad4008962a621c75e824105daba8bcd44fd67d3e2b05e9a79f522ccf9eb"
+  },
+  {
+    "raw": "constraints_sidebranch_dependency.qm.json",
+    "compressed": "constraints_sidebranch_dependency.qm.json.gz",
+    "raw_sha256": "4b5c1e29f42f440d995b5c05b4aa77ae7aaf74e7c9fc6ecbe045ec1cce026329",
+    "compressed_sha256": "c95b4750fbc95cfac8b1c580b670aa53d857881ff539f63f70c6c14d07934815"
+  },
+  {
+    "raw": "constraints_unordered.qm.json",
+    "compressed": "constraints_unordered.qm.json.gz",
+    "raw_sha256": "dac00f671feee330465a91df692488e54eb0a2eebb7691acfcd28c9c7be30f0e",
+    "compressed_sha256": "59bd0e32117d73909423b93de425ee8dd605b69070d3b034325ebdb16d338615"
+  },
+  {
+    "raw": "diene_nonconjugated_control.qm.json",
+    "compressed": "diene_nonconjugated_control.qm.json.gz",
+    "raw_sha256": "62fc49dabc75c8fa745c0d6112d86aa3d86881ce1d9bfa28701cf4548fb03499",
+    "compressed_sha256": "7690af399aed499f3b303afb5114848006ba7e6d78be9f4bf8bd5b4d7d560116"
+  },
+  {
+    "raw": "diene_singlet_cycle.qm.json",
+    "compressed": "diene_singlet_cycle.qm.json.gz",
+    "raw_sha256": "21bc7dc353266dc70ebe1cfb103fc807a30f75e58e0e37fb6cab5e5fe5ae5d90",
+    "compressed_sha256": "b88caa96e071aeb9787ec3ad4d1a00e24bdde0ef976c9511274d5dace81ea665"
+  },
+  {
+    "raw": "disulfide_thermal_scission.qm.json",
+    "compressed": "disulfide_thermal_scission.qm.json.gz",
+    "raw_sha256": "55882d5503aad18a0d706f601626e659d58f03b279c7877a64d398deccdf9355",
+    "compressed_sha256": "65a9e4c4ee035dd15a87879ed9c2297d897d3fe4a092efa7216eb30573e36d81"
+  },
+  {
+    "raw": "ene_no_allylic_H.qm.json",
+    "compressed": "ene_no_allylic_H.qm.json.gz",
+    "raw_sha256": "38b22c8f0def669db45e38765cf1e5fd165d9393b9894c47854dc238fcd02f5e",
+    "compressed_sha256": "c1465c221b140d045da760a780f3b91aaf25fba875e6413480eedfd0f625aebe"
+  },
+  {
+    "raw": "holdout_mixed_siloxane_silanol.qm.json",
+    "compressed": "holdout_mixed_siloxane_silanol.qm.json.gz",
+    "raw_sha256": "9ab5e5ac12b34cd85e17b1e6c68e7bcd5dd82763ff00ac26de63acdaa0a27896",
+    "compressed_sha256": "6608a425e9bc011ddb1773e651a0719312f33d68f1807b7fc77865d60be422b6"
+  },
+  {
+    "raw": "holdout_pa66_acid_adipic_acid.qm.json",
+    "compressed": "holdout_pa66_acid_adipic_acid.qm.json.gz",
+    "raw_sha256": "ac6bc66dd24f3ace0fb557e4f092287a8ffb440d536b84820d038ac22a8a89f1",
+    "compressed_sha256": "d89e065e4f52f8bfafcae2636440e4fba7ad0a878a52fd4d52dd838e316cbec2"
+  },
+  {
+    "raw": "holdout_pbt_base_terephthalate.qm.json",
+    "compressed": "holdout_pbt_base_terephthalate.qm.json.gz",
+    "raw_sha256": "e1899ff80fa3f9c186b0b1761935b9abf4bbbe0ec794cf8ea1472d3a177bcbb3",
+    "compressed_sha256": "3be70fb079a176d39361b814e80f2cb105829f83740cce579a81cca906d28566"
+  },
+  {
+    "raw": "holdout_shared_crosslink_cycle.qm.json",
+    "compressed": "holdout_shared_crosslink_cycle.qm.json.gz",
+    "raw_sha256": "4edcfde3118e00b4c7623081ba4cb6fbda07d3d35a38bd0f1a4550738f6060de",
+    "compressed_sha256": "5d4788474320d7a8b00b13a397d25f30d1085bbf4fc4f552443bd18470551e51"
+  },
+  {
+    "raw": "hydroperoxyl_ester_control.qm.json",
+    "compressed": "hydroperoxyl_ester_control.qm.json.gz",
+    "raw_sha256": "5da2c6cbab783b48b573cdb306ded33bd193e94500635c175a71245f47fd83ee",
+    "compressed_sha256": "b2ac25e2c355368e7ee83cb465d0c95434e7ee2c593a7048746cc433192d2e70"
+  },
+  {
+    "raw": "pa6_acid_aminocaproate.qm.json",
+    "compressed": "pa6_acid_aminocaproate.qm.json.gz",
+    "raw_sha256": "b0a4ef737cb67314ee85d778df80630018bbebb50f247ba2a5032cc969116fac",
+    "compressed_sha256": "abd8626c487ab015370c2b3332ca7d85d526184714ef1a7ab38624afb4e7bcd5"
+  },
+  {
+    "raw": "pb_branched_holdout.qm.json",
+    "compressed": "pb_branched_holdout.qm.json.gz",
+    "raw_sha256": "b277ff9708f8c4b53a77270388e801bbec7ef65cfd6a24bed68cd99f41489d2e",
+    "compressed_sha256": "ca51c5bace9d2dff1013daa836d4de92f760422a34cb8094a41af4af1d7ea61f"
+  },
+  {
+    "raw": "pb_singlet_ene.qm.json",
+    "compressed": "pb_singlet_ene.qm.json.gz",
+    "raw_sha256": "eece4f64c8c836809e84f25d12de21958847d8bb30413e55266800c8206994e2",
+    "compressed_sha256": "671dccbbd1e8524ac528633017e8a6b4ea9c05281bd867a863e4a9a130bc2e37"
+  },
+  {
+    "raw": "pb_triplet_control.qm.json",
+    "compressed": "pb_triplet_control.qm.json.gz",
+    "raw_sha256": "41e371a8b69cf6f5f01a88c01f2459e508164a2e37d9fb8e9badf79a43739c61",
+    "compressed_sha256": "686fbae14b061cdcf041dc0616fe4cfa2d8b5f42145551a5b80519ba8fbece63"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_AA.qm.json",
+    "compressed": "pbat_base_chain_carboxylate_AA.qm.json.gz",
+    "raw_sha256": "1d32a446bd1dde54ec73e9b25cacca49671fdaa4633af94b291a757bd1ea75e8",
+    "compressed_sha256": "874fb41788f7eaccfd77638372bb802a9d6dbe1c1cc18926a6a615a9f1f9b976"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_AT.qm.json",
+    "compressed": "pbat_base_chain_carboxylate_AT.qm.json.gz",
+    "raw_sha256": "dcbdccaf8d2db65764eb12c80cb1b955273dad714a3e49a8a7b45bd539348a5b",
+    "compressed_sha256": "b981bf1fecd06dd2af65cf5eabd37d28dc5c0358ee28a5372e00df7f34055afd"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_TT.qm.json",
+    "compressed": "pbat_base_chain_carboxylate_TT.qm.json.gz",
+    "raw_sha256": "d9f0cce0c997454b50860e8283b556fe48ed0e7e5af0a2761c8d7218c3e35138",
+    "compressed_sha256": "e7e800e1199968bb95c615e0c15addb2c17b1fe422a3bcdcae5a322542ddf90d"
+  },
+  {
+    "raw": "pbat_methanolysis_AA.qm.json",
+    "compressed": "pbat_methanolysis_AA.qm.json.gz",
+    "raw_sha256": "50d30169347bc87c4768c2181b710788f8b13298b13a7953ec714630ab37cf6e",
+    "compressed_sha256": "04c2911963e4941205fbed30d3401ca33664bba1d95b4b6ebbbf9707179d8788"
+  },
+  {
+    "raw": "pbat_methanolysis_AT.qm.json",
+    "compressed": "pbat_methanolysis_AT.qm.json.gz",
+    "raw_sha256": "03f545513b15cf8f2bff4bf350e06846ea388c152d4967b6c372bd7d1e2ead29",
+    "compressed_sha256": "2da70ff0f69ace604ce048f75269e95b1351e109a264942eb2b4c9501571c721"
+  },
+  {
+    "raw": "pbat_methanolysis_TT.qm.json",
+    "compressed": "pbat_methanolysis_TT.qm.json.gz",
+    "raw_sha256": "5f59b97570f9a73514de1bd99d6e318cdd4731527dc4ae0085929fd8a1d1022a",
+    "compressed_sha256": "233f6767ee67c846476044e92db4be897da868bb3c5586797126058456b68931"
+  },
+  {
+    "raw": "pc_base_phenoxide_fragment.qm.json",
+    "compressed": "pc_base_phenoxide_fragment.qm.json.gz",
+    "raw_sha256": "09384f74d2936ee5a915c4fe820ab372b863b24da6af2995155d708fdfd24b8a",
+    "compressed_sha256": "08e82f444f6c4e79eda9760ccf4351c194bf72eec4b94e88815c797ba6da0088"
+  },
+  {
+    "raw": "pdms_acid_silanol.qm.json",
+    "compressed": "pdms_acid_silanol.qm.json.gz",
+    "raw_sha256": "83e3ef4695d7ea6c7081a14cbf69a4ebec81ffec3b734e1428fb05a8fb515bae",
+    "compressed_sha256": "e4f4765c1bc41ed19d7f8099ebd3d9f5dfb49fd2a5d59fd1a063e0953f2ff3c2"
+  },
+  {
+    "raw": "pe_oxygen_hydroperoxide.qm.json",
+    "compressed": "pe_oxygen_hydroperoxide.qm.json.gz",
+    "raw_sha256": "1e5d2c56d73c82256f74e06189a70feddddcc1dde48eaa58e6dfe771a68fc066",
+    "compressed_sha256": "a33d5eba6660d8fb4ce3c70bcf617d20f1ff24a69283d75e11aa0189b27bdfeb"
+  },
+  {
+    "raw": "pe_thermal_alkene.qm.json",
+    "compressed": "pe_thermal_alkene.qm.json.gz",
+    "raw_sha256": "9ff5d1ba9ae8e0513a9ce4176773106f0efa1ba3ed8b9d248c73dd63b8e43b88",
+    "compressed_sha256": "768eb1575d291ba25defd852124e9572ec62ad8d6cbf4fd29944989a6d69d772"
+  },
+  {
+    "raw": "pet_base_terephthalate.qm.json",
+    "compressed": "pet_base_terephthalate.qm.json.gz",
+    "raw_sha256": "8e99d1242e3ccda8bf180286c34e3e5694afbff2fe8cdcd1d4920c0dcc3884ec",
+    "compressed_sha256": "1d0c4cccbe428136a93dbfa846a876a2f3a26b66e4e222721da5f8f4596781f5"
+  },
+  {
+    "raw": "pla_acid_lactic_acid.qm.json",
+    "compressed": "pla_acid_lactic_acid.qm.json.gz",
+    "raw_sha256": "87990da1439ec86f666aa199e3e35500deaf4684bed452f2835e21fea8eed476",
+    "compressed_sha256": "db22eec704c0c7dac2c92ef37a2679d47a55bc19d5f70a41e864be88c8402e8f"
+  },
+  {
+    "raw": "pmma_dark_mma.qm.json",
+    "compressed": "pmma_dark_mma.qm.json.gz",
+    "raw_sha256": "ec527ce69dfa4f2645cac0d3b400168117375d76f562079f625d4ea2d31c8a0e",
+    "compressed_sha256": "deefb8d283b7b171340f1f0ca8822a024dafe1328ba099fc27d66f71d884f3f9"
+  },
+  {
+    "raw": "pmma_light_mma.qm.json",
+    "compressed": "pmma_light_mma.qm.json.gz",
+    "raw_sha256": "eb7823737d1545ea59e1f0d1f4c3d1341bbf9db17d1ebf9d8d18955b9432fe92",
+    "compressed_sha256": "2ccb4ac6f0a65082550536ea547f7ffaaf4d2e669ac00742b7d3624995ba241e"
+  },
+  {
+    "raw": "pp_thermal_alkene.qm.json",
+    "compressed": "pp_thermal_alkene.qm.json.gz",
+    "raw_sha256": "d52b6392add1709bce46e5b0826058ed6ed505e01a6c561730b050f51bdb7a0f",
+    "compressed_sha256": "7822ae47c1da5dcf2a1509a57eea240dd8d2dc15d3c1667ba4da75c54e35a76e"
+  },
+  {
+    "raw": "pps_peroxide_sulfoxide.qm.json",
+    "compressed": "pps_peroxide_sulfoxide.qm.json.gz",
+    "raw_sha256": "7811592beccc6b371963f8161fbce25893ea1cab0266dc9bdf43db4a24a72a27",
+    "compressed_sha256": "34e8374901edda35d7562e647872b00b3075da59c985b740590a456adf642678"
+  },
+  {
+    "raw": "ps_thermal_styrene.qm.json",
+    "compressed": "ps_thermal_styrene.qm.json.gz",
+    "raw_sha256": "734263b33fce180bbd1d0c6005b7a105f3e15fa32fe0e0c2a3e168cb0e4a04ad",
+    "compressed_sha256": "38269b9a395fb1d56306a25b93c0f1aa22d75c348339c88ac5381464dc6388d1"
+  },
+  {
+    "raw": "ptfe_thermal_tfe.qm.json",
+    "compressed": "ptfe_thermal_tfe.qm.json.gz",
+    "raw_sha256": "eaf581057dfe7975d15b7f0dc2e31fdcbc7abec152501ef97be9a3d43064ebd4",
+    "compressed_sha256": "89e2d30d54cc006321c671e64e3d7c799748be32a5af24f96b2378b186c96d66"
+  },
+  {
+    "raw": "pu_acid_carbamic_fragment.qm.json",
+    "compressed": "pu_acid_carbamic_fragment.qm.json.gz",
+    "raw_sha256": "4c09eea96157e81ae237ee93c031e95979fd6d6818b6cfbcd5830222c31aecae",
+    "compressed_sha256": "a709378c3dfcd6e9673670408a6257afa647f0fc0bd1964823ccf4347cbf3d1e"
+  },
+  {
+    "raw": "pvc_thermal_hcl.qm.json",
+    "compressed": "pvc_thermal_hcl.qm.json.gz",
+    "raw_sha256": "86fdce7f8e9ae8881c2abffb0a0fab1194bba0d8c3422f45650bdec01ac08cf5",
+    "compressed_sha256": "80fb5002d27143c4c7a1985f3dae533d579820ad33d0533c4d61a3a3e9267321"
+  },
+  {
+    "raw": "sulfide_branched_holdout.qm.json",
+    "compressed": "sulfide_branched_holdout.qm.json.gz",
+    "raw_sha256": "29402dca50a83c237c5d31391cbc0147185a9ac013afa28376568156b8f2ea04",
+    "compressed_sha256": "bddee773ad11cee75cfe8221fd468754a2ea1b664628599a5eeb6e050193ab8c"
+  },
+  {
+    "raw": "sulfide_singlet_methanol.qm.json",
+    "compressed": "sulfide_singlet_methanol.qm.json.gz",
+    "raw_sha256": "1ad9de87b80e8051a7da13ae76a3e59e877b3983086ae6e60806de86a6ce4bf4",
+    "compressed_sha256": "d8a550003812402f6c138d7ad7f8dc621322853747935e0843209a6e00cc7f5a"
+  },
+  {
+    "raw": "sulfide_singlet_water.qm.json",
+    "compressed": "sulfide_singlet_water.qm.json.gz",
+    "raw_sha256": "c55dc9c798cde828a03996cf286932a399ce789cde1448f52d79e8de7d11df5c",
+    "compressed_sha256": "90c9d98b1229d0cdcaff804d9ad24064fec206e808723e306d9c5822ae423f55"
+  },
+  {
+    "raw": "superoxide_amide_control.qm.json",
+    "compressed": "superoxide_amide_control.qm.json.gz",
+    "raw_sha256": "ccb6f7211db86836ebac235803741dcc17826cdb816e94a44a4f7b4ee7c314e4",
+    "compressed_sha256": "15b47cf3f1c808470d5f3451f21bd1699b4907e600ca5f0cd790f2279b002897"
+  },
+  {
+    "raw": "superoxide_ether_control.qm.json",
+    "compressed": "superoxide_ether_control.qm.json.gz",
+    "raw_sha256": "69bd28d814693825b3714501573890762a2ec64a88d861161333039e12a9173b",
+    "compressed_sha256": "df417604bb2a9113e10caac17777c8d9103a0b782f445e420e808f512fba5252"
+  },
+  {
+    "raw": "superoxide_polycarbonate.qm.json",
+    "compressed": "superoxide_polycarbonate.qm.json.gz",
+    "raw_sha256": "2f1593c2f45f80f46800940a4bfaaf680b70f46b060e9476f3fadb906e5900e1",
+    "compressed_sha256": "24a6d61da86c19a07793ad509043152dab991f205a1e3cf4af82229c5a3856c7"
+  },
+  {
+    "raw": "superoxide_polyester.qm.json",
+    "compressed": "superoxide_polyester.qm.json.gz",
+    "raw_sha256": "b4112dac06fde339a077310c8f949c421beb433fd798cdeb531730daeefe850a",
+    "compressed_sha256": "5f7ff771f6749147222be9fc8fb25beda7ef53b89d0ca30fefad327156352358"
+  },
+  {
+    "raw": "superoxide_protonation.qm.json",
+    "compressed": "superoxide_protonation.qm.json.gz",
+    "raw_sha256": "726b907c0bcdcae1281215a8f8cf01bdbf39939633b88a8f2115e955bcf05868",
+    "compressed_sha256": "fabd328ed850ed3f559b462528d9353834a0839f9f4f702aeb91eff0346e6944"
+  },
+  {
+    "raw": "brominated_sidechain_methoxide.layout.json",
+    "compressed": "brominated_sidechain_methoxide.layout.json.gz",
+    "raw_sha256": "61040d84290df2b08c0c4bc1c364593a6ae98fcf0974f94d92b25e4aac7385c0",
+    "compressed_sha256": "cf304f43fe2b5002067736d96cabd3ee077da8d80b06a4738553456379d503ea"
+  },
+  {
+    "raw": "carbonate_substituted_holdout.layout.json",
+    "compressed": "carbonate_substituted_holdout.layout.json.gz",
+    "raw_sha256": "6123acdea3d2832336c877f7d490c9e02b33e18f52df676a5056a336c6fef5a9",
+    "compressed_sha256": "d7c27b77bb3c244648acec1dd9660abf46587a3037c9c2d4c1729dd1a81c952b"
+  },
+  {
+    "raw": "constraints_ordered.layout.json",
+    "compressed": "constraints_ordered.layout.json.gz",
+    "raw_sha256": "484f700c803e3fd9cb43dc7de70f348f40264eba3ff0ac6754fdf7a974ec37a4",
+    "compressed_sha256": "bd61a1ac3b2e942920d885e8ed9aac5d356f286c0675097e203ee9d92705c0b8"
+  },
+  {
+    "raw": "constraints_sidebranch_appearance.layout.json",
+    "compressed": "constraints_sidebranch_appearance.layout.json.gz",
+    "raw_sha256": "b27741aeb3026ad0b8158d974c68786546fd728f3dc27f9df1e5d4d9c3ce345e",
+    "compressed_sha256": "d978668979020eded22d66e74b3e9cd22c7d9308ef31cd8176095c94a774715c"
+  },
+  {
+    "raw": "constraints_unordered.layout.json",
+    "compressed": "constraints_unordered.layout.json.gz",
+    "raw_sha256": "7cf7937de1f8a87d9e5a74fb0bd0893da509c6e963c503f6341f5836b668ea35",
+    "compressed_sha256": "899c6973d586a850f24e5674ce7c19b8c50c5a49615ae08e47b3eec0876716c0"
+  },
+  {
+    "raw": "diene_singlet_cycle.layout.json",
+    "compressed": "diene_singlet_cycle.layout.json.gz",
+    "raw_sha256": "72fc0145c18ace3c9ec55bf3475b392d42d09b69a166338aac139938580661e7",
+    "compressed_sha256": "39e68691cc47a3c252629f60e58a4dc1d84023c0b248886ceb6295064082322c"
+  },
+  {
+    "raw": "disulfide_thermal_scission.layout.json",
+    "compressed": "disulfide_thermal_scission.layout.json.gz",
+    "raw_sha256": "9ca2ffaa1d2b63e8fcbf48565305ce297f13f21879b1ff00b535960070f14e4f",
+    "compressed_sha256": "726db5b770f8a74abf5730132a4879545b0f5e42b92c6a7e85e333f8aae9aaf9"
+  },
+  {
+    "raw": "holdout_mixed_siloxane_silanol.layout.json",
+    "compressed": "holdout_mixed_siloxane_silanol.layout.json.gz",
+    "raw_sha256": "757c3a4d473496eb6df941a8d30d9f5c59bd0bf1b227fda5ab81934d318f8dd5",
+    "compressed_sha256": "b5c1f580bb317287112271287585ee55d68a8a080fae233e90265b103d5cbb9d"
+  },
+  {
+    "raw": "holdout_pa66_acid_adipic_acid.layout.json",
+    "compressed": "holdout_pa66_acid_adipic_acid.layout.json.gz",
+    "raw_sha256": "62ee112c65d313d73bcce647305c524af6c3135847becce75a5802a741400a16",
+    "compressed_sha256": "4463c25a2eae83007c6d83a1ab761097a5964798fa4513887e5dca72e7aca275"
+  },
+  {
+    "raw": "holdout_pbt_base_terephthalate.layout.json",
+    "compressed": "holdout_pbt_base_terephthalate.layout.json.gz",
+    "raw_sha256": "f544e2b23564181bdec15023cfeec30066d0215720876b79c64f06d8fc85ca15",
+    "compressed_sha256": "7a01bf57994c97aac679bf4b56acce56636960be4034bb12e5104a13c0f921c5"
+  },
+  {
+    "raw": "holdout_shared_crosslink_cycle.layout.json",
+    "compressed": "holdout_shared_crosslink_cycle.layout.json.gz",
+    "raw_sha256": "c60b57866282ddf67df7b0d55b315604d2a8ae9d936180522e4457f43559b901",
+    "compressed_sha256": "177682770e03874a942a2b1eb8c9a868e066ccda1d0427f3c10aa95bc69279a7"
+  },
+  {
+    "raw": "hydroperoxyl_ester_control.layout.json",
+    "compressed": "hydroperoxyl_ester_control.layout.json.gz",
+    "raw_sha256": "7bb4858c7425bbc6d073ef86ac8751cc0255e4cb003c0be41428a5c737a08e7a",
+    "compressed_sha256": "8754d9a454d7dcddbe51b487e7589f53c9d7c607a83b725f8b6e5ad42838d451"
+  },
+  {
+    "raw": "pa6_acid_aminocaproate.layout.json",
+    "compressed": "pa6_acid_aminocaproate.layout.json.gz",
+    "raw_sha256": "58625d63691bc0c5073dd33644cc1b21a03da585ee72a941631b60f6afd18ad5",
+    "compressed_sha256": "90aa1d8077629d49cdac8d120b499ed2105db22931be39a51b29a9d487561e3e"
+  },
+  {
+    "raw": "pb_branched_holdout.layout.json",
+    "compressed": "pb_branched_holdout.layout.json.gz",
+    "raw_sha256": "a17b6791e8bcd99103c2c0aadf52d9770fb5342924a521d722c815d178d5b921",
+    "compressed_sha256": "cbbf0f2264ed64746c9dfb1809e151dddb619d0c2b5ddb948b1864a4387a6b25"
+  },
+  {
+    "raw": "pb_singlet_ene.layout.json",
+    "compressed": "pb_singlet_ene.layout.json.gz",
+    "raw_sha256": "0611367f6652348c1286c6b604dfc0783bfecb312863db2adaad00b534f20aaf",
+    "compressed_sha256": "f3b7ebf17e119cc6b0a6bf1212ad7fab299a913efdf23510cea3e2af82826d5a"
+  },
+  {
+    "raw": "pb_triplet_control.layout.json",
+    "compressed": "pb_triplet_control.layout.json.gz",
+    "raw_sha256": "089f04a574537ee55b42e6994046340ffae4534e0080478e21ffe57fa0395ab7",
+    "compressed_sha256": "2c67bddf3004f7117575e5252d6a41db8b3ba507453de12c78345cb5dc703ce3"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_AA.layout.json",
+    "compressed": "pbat_base_chain_carboxylate_AA.layout.json.gz",
+    "raw_sha256": "22011389d4613339c69a2c625ce3c128f414e53967b9448bbff9715ee7b5782e",
+    "compressed_sha256": "c66dd8d798bfd1d76783fa16ae8b761bcc522c39033b338381ab1be697b6f5cf"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_AT.layout.json",
+    "compressed": "pbat_base_chain_carboxylate_AT.layout.json.gz",
+    "raw_sha256": "d5e62035380802d84d9032e65b5c15e1811d0896bfa472e56d017891a7e456a3",
+    "compressed_sha256": "33918bc4d3c5cd8f92c93c44c4f9e8b9653473595e8a6eadb2024b0f6ea4cbf2"
+  },
+  {
+    "raw": "pbat_base_chain_carboxylate_TT.layout.json",
+    "compressed": "pbat_base_chain_carboxylate_TT.layout.json.gz",
+    "raw_sha256": "3aec1a89d00eeb21b77ca76fd1a44dcea543aa8f73951c8ff1530abdf092d32a",
+    "compressed_sha256": "efc8e3d2a30f2af7094c1db58ff4b3c90ba3ab40eee87bc03d6f319543cabc7b"
+  },
+  {
+    "raw": "pbat_methanolysis_AA.layout.json",
+    "compressed": "pbat_methanolysis_AA.layout.json.gz",
+    "raw_sha256": "bf7de08cd4fd07ed404e4511c564495d6f83903f631403a6da72cb457d2c9c53",
+    "compressed_sha256": "3a5bdd9cf9e10b5f0407f20b77d74058d2bb406f9ac07dbf67144ede0bf88dd9"
+  },
+  {
+    "raw": "pbat_methanolysis_AT.layout.json",
+    "compressed": "pbat_methanolysis_AT.layout.json.gz",
+    "raw_sha256": "8d59494a81df9faf41e21749863089b613065310c91e8cd1beff0266d57afddd",
+    "compressed_sha256": "695f7db12c560c249fe25ee2f577f7ce3ab90665e7cc97b42ddd8364e80f94d4"
+  },
+  {
+    "raw": "pbat_methanolysis_TT.layout.json",
+    "compressed": "pbat_methanolysis_TT.layout.json.gz",
+    "raw_sha256": "dc6c04199e09e5dc554f702e2d941b31a2901bb6105304f0a1955ac8355057e6",
+    "compressed_sha256": "89d72cae2fe966d622445e314fbdd899e389a4cb7620244b385e9414d9b860cf"
+  },
+  {
+    "raw": "pc_base_phenoxide_fragment.layout.json",
+    "compressed": "pc_base_phenoxide_fragment.layout.json.gz",
+    "raw_sha256": "e09eb9f38658822c350177deb66865dd5fd7915b9bd292883e738a2a8e5a72ef",
+    "compressed_sha256": "ba60a62ddde3064cfeafde8533747686b4035fb63d605319c946ed302fa03b24"
+  },
+  {
+    "raw": "pdms_acid_silanol.layout.json",
+    "compressed": "pdms_acid_silanol.layout.json.gz",
+    "raw_sha256": "dc82c810de99184c0de5634abea67222bf167d2c38e889cd7704888a644437ff",
+    "compressed_sha256": "846322f6b424cdfd69a2fa3042ac0aee698a26ec11d3224b2be435f207115e9c"
+  },
+  {
+    "raw": "pe_oxygen_hydroperoxide.layout.json",
+    "compressed": "pe_oxygen_hydroperoxide.layout.json.gz",
+    "raw_sha256": "1abbb6b766cafecacf0009e80677517be78d768596b256c21bfc66abc5c03a82",
+    "compressed_sha256": "06f5336e3e4e11d097623f151ea04a07a984f3dc0ad45a67983f91d8f414e144"
+  },
+  {
+    "raw": "pe_thermal_alkene.layout.json",
+    "compressed": "pe_thermal_alkene.layout.json.gz",
+    "raw_sha256": "f08777b66a488eb0e7c017cc58b76ee18bb94356a220fca3c4d623b3a0eeacb2",
+    "compressed_sha256": "3e6cc6aec600e58832740c4f590c30e257d64728794ae9f860ed7b0a32a8ada1"
+  },
+  {
+    "raw": "pet_base_terephthalate.layout.json",
+    "compressed": "pet_base_terephthalate.layout.json.gz",
+    "raw_sha256": "62b80f2331f1c6119dd209d30c972e504a642de13cefac9e004b87d95ff624c3",
+    "compressed_sha256": "8eb9a6edda29f87f4dfa05e7c13ff6618fdbe28bc2b76402f01b0719708f485a"
+  },
+  {
+    "raw": "pla_acid_lactic_acid.layout.json",
+    "compressed": "pla_acid_lactic_acid.layout.json.gz",
+    "raw_sha256": "6383b60a5c98ca19f1f9184c9323baf8f4717cea8427b47f33b7cac6d1bed6fa",
+    "compressed_sha256": "3153e9ed8cdfd7cb1a6892e7adb0a3da1da44299d251b7986fd0bc228ba1037e"
+  },
+  {
+    "raw": "pmma_dark_mma.layout.json",
+    "compressed": "pmma_dark_mma.layout.json.gz",
+    "raw_sha256": "6feea8b386c1dafc17328efcda94660fa7563572fc5d245c0355ce9637490c16",
+    "compressed_sha256": "ddb257da9def81ad5c0a406110c3ea4370e69da3253671d514d074e3ff3ef336"
+  },
+  {
+    "raw": "pmma_light_mma.layout.json",
+    "compressed": "pmma_light_mma.layout.json.gz",
+    "raw_sha256": "50127a45e043dc5bdcfeecc11a5d4f3092a9d6e7b544f8faecf2063c05c00579",
+    "compressed_sha256": "8330d6df64f6824d140b65d12f6e543610d91b612fb8b613dceb67670cdd9e38"
+  },
+  {
+    "raw": "pp_thermal_alkene.layout.json",
+    "compressed": "pp_thermal_alkene.layout.json.gz",
+    "raw_sha256": "811bab7c4f4ebed58215bd88d60c636a5fb18590a2c732b9b399645109d55c5d",
+    "compressed_sha256": "9a8494e0091c041ab6eaceb6613421dbb0f79567c5f67db32519ac1f3b733d65"
+  },
+  {
+    "raw": "pps_peroxide_sulfoxide.layout.json",
+    "compressed": "pps_peroxide_sulfoxide.layout.json.gz",
+    "raw_sha256": "69beb4dea2db35ec338a918b52a18679b5b93cfbef81a0f1700e0936b47202d5",
+    "compressed_sha256": "ce67dd3b70078248fa848a304cb75b2a6211a15946f22e3f004b509fd1bce0d2"
+  },
+  {
+    "raw": "ps_thermal_styrene.layout.json",
+    "compressed": "ps_thermal_styrene.layout.json.gz",
+    "raw_sha256": "8dcb38f36b59d8943ed6bf2288ab61ab2ffd78f70efdf992607f309ee2b2f31a",
+    "compressed_sha256": "086137260fd0b5fb28be4fd629d3ee902e995ca25247e32d2d890a2e7c788044"
+  },
+  {
+    "raw": "ptfe_thermal_tfe.layout.json",
+    "compressed": "ptfe_thermal_tfe.layout.json.gz",
+    "raw_sha256": "7b22b2db3a8cce0d0ac32feb0afa13cd9a487bc2994889fbf4f7dc1ce31c9d32",
+    "compressed_sha256": "3255e8098ed1e1ef4b81df74415183dfd634c514cbedec9550fc4db2a8a3d62b"
+  },
+  {
+    "raw": "pu_acid_carbamic_fragment.layout.json",
+    "compressed": "pu_acid_carbamic_fragment.layout.json.gz",
+    "raw_sha256": "5c4ada28b083a8d8a7f56349c878ce621bd08572814e04883fd8dfdb88fb9494",
+    "compressed_sha256": "6471938d4c88da65aede1d8bd43a73bdd56bd6749bd5264b263c103a94bca1d6"
+  },
+  {
+    "raw": "pvc_thermal_hcl.layout.json",
+    "compressed": "pvc_thermal_hcl.layout.json.gz",
+    "raw_sha256": "e068502a62ae7a9949a723e2528d89b712b48a4d5c0be960587013fbe20b3a88",
+    "compressed_sha256": "69d7a5ab19145c38ed564081d56539dd3a476cb0d7d996713ee8bff1f89261d5"
+  },
+  {
+    "raw": "sulfide_branched_holdout.layout.json",
+    "compressed": "sulfide_branched_holdout.layout.json.gz",
+    "raw_sha256": "4dceaba221e001c88654fedf1193b29e1ab60831128982a3284a522c2acedf89",
+    "compressed_sha256": "8de2eabff422c9d1431d19f4b41ff17d76ae457913a490cf2596b3cdac23c030"
+  },
+  {
+    "raw": "sulfide_singlet_methanol.layout.json",
+    "compressed": "sulfide_singlet_methanol.layout.json.gz",
+    "raw_sha256": "42296ec6ee865baef781552bfc904d4d94ed2aa96a0820ea88c8d5e220772c0b",
+    "compressed_sha256": "a25aa401bf159760a0d16ebac663ceacd34e06b81f96b21c41feb152e58ca814"
+  },
+  {
+    "raw": "sulfide_singlet_water.layout.json",
+    "compressed": "sulfide_singlet_water.layout.json.gz",
+    "raw_sha256": "2ec58ebc55f55bbc0f005690721d77b9b777a92dafe7b60e8a1167e95931f229",
+    "compressed_sha256": "e3334d3798f0c5369d877ee00dacce6985b156ab6e2e9a02897e8f2c81bafe48"
+  },
+  {
+    "raw": "superoxide_amide_control.layout.json",
+    "compressed": "superoxide_amide_control.layout.json.gz",
+    "raw_sha256": "0d57d56e5b5a20e425187ac5184b44993d1a18a8c58537e2ab771eca7ac9482a",
+    "compressed_sha256": "d27f33aa33b3ce23f8392fbc594c0b034e21a9587f13507ab5f69915214595b7"
+  },
+  {
+    "raw": "superoxide_ether_control.layout.json",
+    "compressed": "superoxide_ether_control.layout.json.gz",
+    "raw_sha256": "2bae0de093595c9b52fea0db644cc13cf659e380a6f2a8ec56d406175fcd71f1",
+    "compressed_sha256": "5d7554742ea02be7437cb8acbc5df1b02157b41a5f242cb65fb6b4ffe2fa0c19"
+  },
+  {
+    "raw": "superoxide_polycarbonate.layout.json",
+    "compressed": "superoxide_polycarbonate.layout.json.gz",
+    "raw_sha256": "28db0808d8abd51fa26f575ef028e72e86c37282238427f71c5fa67a5bd072f0",
+    "compressed_sha256": "84f3b321a6085c8157ece14380567f4597f2801f79eab80c3311cd7f026a5c67"
+  },
+  {
+    "raw": "superoxide_polyester.layout.json",
+    "compressed": "superoxide_polyester.layout.json.gz",
+    "raw_sha256": "bb2ffc94ac7c88e4f1c04b78a686209b711729b87394e180c9cfdce2cf3db64e",
+    "compressed_sha256": "c06d8359db5a2f798ffaee2704368928fe9f1e39ff753557689d946086d2298e"
+  },
+  {
+    "raw": "superoxide_protonation.layout.json",
+    "compressed": "superoxide_protonation.layout.json.gz",
+    "raw_sha256": "8884da763cd56fde2c61a57d56535bcc61db314069f0278b514e0abb1b88e780",
+    "compressed_sha256": "9274118921b95134c818eaee2e725a81b067fa08de313f48e2851837611da787"
+  }
+]

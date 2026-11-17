@@ -1,0 +1,17 @@
+{
+  "elapsed_seconds": 234.43,
+  "core_unchanged": true,
+  "counts": {
+    "baseline": {
+      "passed": 24
+    },
+    "deep": {
+      "passed": 18,
+      "process_timeout": 1
+    },
+    "intermediate_constraints": {
+      "not_run": 6
+    }
+  },
+  "stopped_after_error": true
+}

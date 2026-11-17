@@ -1,0 +1,301 @@
+{
+  "schema": "pagent-qm-handoff-index-v1",
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "note": "Unexecuted requests only; no DFT or 3D calculations were run. Zero-path cases have no path requests.",
+  "cases": [
+    {
+      "case": "pe_thermal_alkene",
+      "file": "pe_thermal_alkene.qm.json",
+      "sha256": "9ff5d1ba9ae8e0513a9ce4176773106f0efa1ba3ed8b9d248c73dd63b8e43b88",
+      "path_count": 1
+    },
+    {
+      "case": "pe_oxygen_hydroperoxide",
+      "file": "pe_oxygen_hydroperoxide.qm.json",
+      "sha256": "1e5d2c56d73c82256f74e06189a70feddddcc1dde48eaa58e6dfe771a68fc066",
+      "path_count": 1
+    },
+    {
+      "case": "pp_thermal_alkene",
+      "file": "pp_thermal_alkene.qm.json",
+      "sha256": "d52b6392add1709bce46e5b0826058ed6ed505e01a6c561730b050f51bdb7a0f",
+      "path_count": 1
+    },
+    {
+      "case": "pmma_dark_mma",
+      "file": "pmma_dark_mma.qm.json",
+      "sha256": "ec527ce69dfa4f2645cac0d3b400168117375d76f562079f625d4ea2d31c8a0e",
+      "path_count": 1
+    },
+    {
+      "case": "pmma_light_mma",
+      "file": "pmma_light_mma.qm.json",
+      "sha256": "eb7823737d1545ea59e1f0d1f4c3d1341bbf9db17d1ebf9d8d18955b9432fe92",
+      "path_count": 1
+    },
+    {
+      "case": "ps_thermal_styrene",
+      "file": "ps_thermal_styrene.qm.json",
+      "sha256": "734263b33fce180bbd1d0c6005b7a105f3e15fa32fe0e0c2a3e168cb0e4a04ad",
+      "path_count": 1
+    },
+    {
+      "case": "pet_base_terephthalate",
+      "file": "pet_base_terephthalate.qm.json",
+      "sha256": "8e99d1242e3ccda8bf180286c34e3e5694afbff2fe8cdcd1d4920c0dcc3884ec",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_base_chain_carboxylate_AA",
+      "file": "pbat_base_chain_carboxylate_AA.qm.json",
+      "sha256": "1d32a446bd1dde54ec73e9b25cacca49671fdaa4633af94b291a757bd1ea75e8",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_base_chain_carboxylate_AT",
+      "file": "pbat_base_chain_carboxylate_AT.qm.json",
+      "sha256": "dcbdccaf8d2db65764eb12c80cb1b955273dad714a3e49a8a7b45bd539348a5b",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_base_chain_carboxylate_TT",
+      "file": "pbat_base_chain_carboxylate_TT.qm.json",
+      "sha256": "d9f0cce0c997454b50860e8283b556fe48ed0e7e5af0a2761c8d7218c3e35138",
+      "path_count": 1
+    },
+    {
+      "case": "pla_acid_lactic_acid",
+      "file": "pla_acid_lactic_acid.qm.json",
+      "sha256": "87990da1439ec86f666aa199e3e35500deaf4684bed452f2835e21fea8eed476",
+      "path_count": 1
+    },
+    {
+      "case": "pc_base_phenoxide_fragment",
+      "file": "pc_base_phenoxide_fragment.qm.json",
+      "sha256": "09384f74d2936ee5a915c4fe820ab372b863b24da6af2995155d708fdfd24b8a",
+      "path_count": 1
+    },
+    {
+      "case": "pa6_acid_aminocaproate",
+      "file": "pa6_acid_aminocaproate.qm.json",
+      "sha256": "b0a4ef737cb67314ee85d778df80630018bbebb50f247ba2a5032cc969116fac",
+      "path_count": 1
+    },
+    {
+      "case": "pu_acid_carbamic_fragment",
+      "file": "pu_acid_carbamic_fragment.qm.json",
+      "sha256": "4c09eea96157e81ae237ee93c031e95979fd6d6818b6cfbcd5830222c31aecae",
+      "path_count": 1
+    },
+    {
+      "case": "pvc_thermal_hcl",
+      "file": "pvc_thermal_hcl.qm.json",
+      "sha256": "86fdce7f8e9ae8881c2abffb0a0fab1194bba0d8c3422f45650bdec01ac08cf5",
+      "path_count": 1
+    },
+    {
+      "case": "ptfe_thermal_tfe",
+      "file": "ptfe_thermal_tfe.qm.json",
+      "sha256": "eaf581057dfe7975d15b7f0dc2e31fdcbc7abec152501ef97be9a3d43064ebd4",
+      "path_count": 1
+    },
+    {
+      "case": "brominated_sidechain_methoxide",
+      "file": "brominated_sidechain_methoxide.qm.json",
+      "sha256": "6c79ae39b24bf6f0fe46c089a323b9b081809d99bd1ac445edbf7cdb59ddfb7c",
+      "path_count": 1
+    },
+    {
+      "case": "pdms_acid_silanol",
+      "file": "pdms_acid_silanol.qm.json",
+      "sha256": "83e3ef4695d7ea6c7081a14cbf69a4ebec81ffec3b734e1428fb05a8fb515bae",
+      "path_count": 1
+    },
+    {
+      "case": "disulfide_thermal_scission",
+      "file": "disulfide_thermal_scission.qm.json",
+      "sha256": "55882d5503aad18a0d706f601626e659d58f03b279c7877a64d398deccdf9355",
+      "path_count": 1
+    },
+    {
+      "case": "pps_peroxide_sulfoxide",
+      "file": "pps_peroxide_sulfoxide.qm.json",
+      "sha256": "7811592beccc6b371963f8161fbce25893ea1cab0266dc9bdf43db4a24a72a27",
+      "path_count": 1
+    },
+    {
+      "case": "holdout_pbt_base_terephthalate",
+      "file": "holdout_pbt_base_terephthalate.qm.json",
+      "sha256": "e1899ff80fa3f9c186b0b1761935b9abf4bbbe0ec794cf8ea1472d3a177bcbb3",
+      "path_count": 1
+    },
+    {
+      "case": "holdout_pa66_acid_adipic_acid",
+      "file": "holdout_pa66_acid_adipic_acid.qm.json",
+      "sha256": "ac6bc66dd24f3ace0fb557e4f092287a8ffb440d536b84820d038ac22a8a89f1",
+      "path_count": 1
+    },
+    {
+      "case": "holdout_mixed_siloxane_silanol",
+      "file": "holdout_mixed_siloxane_silanol.qm.json",
+      "sha256": "9ab5e5ac12b34cd85e17b1e6c68e7bcd5dd82763ff00ac26de63acdaa0a27896",
+      "path_count": 1
+    },
+    {
+      "case": "holdout_shared_crosslink_cycle",
+      "file": "holdout_shared_crosslink_cycle.qm.json",
+      "sha256": "4edcfde3118e00b4c7623081ba4cb6fbda07d3d35a38bd0f1a4550738f6060de",
+      "path_count": 1
+    },
+    {
+      "case": "pb_singlet_ene",
+      "file": "pb_singlet_ene.qm.json",
+      "sha256": "eece4f64c8c836809e84f25d12de21958847d8bb30413e55266800c8206994e2",
+      "path_count": 1
+    },
+    {
+      "case": "pb_triplet_control",
+      "file": "pb_triplet_control.qm.json",
+      "sha256": "41e371a8b69cf6f5f01a88c01f2459e508164a2e37d9fb8e9badf79a43739c61",
+      "path_count": 1
+    },
+    {
+      "case": "ene_no_allylic_H",
+      "file": "ene_no_allylic_H.qm.json",
+      "sha256": "38b22c8f0def669db45e38765cf1e5fd165d9393b9894c47854dc238fcd02f5e",
+      "path_count": 0
+    },
+    {
+      "case": "diene_singlet_cycle",
+      "file": "diene_singlet_cycle.qm.json",
+      "sha256": "21bc7dc353266dc70ebe1cfb103fc807a30f75e58e0e37fb6cab5e5fe5ae5d90",
+      "path_count": 1
+    },
+    {
+      "case": "diene_nonconjugated_control",
+      "file": "diene_nonconjugated_control.qm.json",
+      "sha256": "62fc49dabc75c8fa745c0d6112d86aa3d86881ce1d9bfa28701cf4548fb03499",
+      "path_count": 0
+    },
+    {
+      "case": "sulfide_singlet_water",
+      "file": "sulfide_singlet_water.qm.json",
+      "sha256": "c55dc9c798cde828a03996cf286932a399ce789cde1448f52d79e8de7d11df5c",
+      "path_count": 1
+    },
+    {
+      "case": "sulfide_singlet_methanol",
+      "file": "sulfide_singlet_methanol.qm.json",
+      "sha256": "1ad9de87b80e8051a7da13ae76a3e59e877b3983086ae6e60806de86a6ce4bf4",
+      "path_count": 1
+    },
+    {
+      "case": "superoxide_polyester",
+      "file": "superoxide_polyester.qm.json",
+      "sha256": "b4112dac06fde339a077310c8f949c421beb433fd798cdeb531730daeefe850a",
+      "path_count": 1
+    },
+    {
+      "case": "superoxide_polycarbonate",
+      "file": "superoxide_polycarbonate.qm.json",
+      "sha256": "2f1593c2f45f80f46800940a4bfaaf680b70f46b060e9476f3fadb906e5900e1",
+      "path_count": 1
+    },
+    {
+      "case": "superoxide_protonation",
+      "file": "superoxide_protonation.qm.json",
+      "sha256": "726b907c0bcdcae1281215a8f8cf01bdbf39939633b88a8f2115e955bcf05868",
+      "path_count": 1
+    },
+    {
+      "case": "superoxide_ether_control",
+      "file": "superoxide_ether_control.qm.json",
+      "sha256": "69bd28d814693825b3714501573890762a2ec64a88d861161333039e12a9173b",
+      "path_count": 1
+    },
+    {
+      "case": "superoxide_amide_control",
+      "file": "superoxide_amide_control.qm.json",
+      "sha256": "ccb6f7211db86836ebac235803741dcc17826cdb816e94a44a4f7b4ee7c314e4",
+      "path_count": 1
+    },
+    {
+      "case": "hydroperoxyl_ester_control",
+      "file": "hydroperoxyl_ester_control.qm.json",
+      "sha256": "5da2c6cbab783b48b573cdb306ded33bd193e94500635c175a71245f47fd83ee",
+      "path_count": 1
+    },
+    {
+      "case": "pb_branched_holdout",
+      "file": "pb_branched_holdout.qm.json",
+      "sha256": "b277ff9708f8c4b53a77270388e801bbec7ef65cfd6a24bed68cd99f41489d2e",
+      "path_count": 1
+    },
+    {
+      "case": "sulfide_branched_holdout",
+      "file": "sulfide_branched_holdout.qm.json",
+      "sha256": "29402dca50a83c237c5d31391cbc0147185a9ac013afa28376568156b8f2ea04",
+      "path_count": 1
+    },
+    {
+      "case": "carbonate_substituted_holdout",
+      "file": "carbonate_substituted_holdout.qm.json",
+      "sha256": "443b405d5bdc582cd5376f5ef833122b7c4cbe9f7f00aa4437cce299ba81dd8c",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_methanolysis_AA",
+      "file": "pbat_methanolysis_AA.qm.json",
+      "sha256": "50d30169347bc87c4768c2181b710788f8b13298b13a7953ec714630ab37cf6e",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_methanolysis_AT",
+      "file": "pbat_methanolysis_AT.qm.json",
+      "sha256": "03f545513b15cf8f2bff4bf350e06846ea388c152d4967b6c372bd7d1e2ead29",
+      "path_count": 1
+    },
+    {
+      "case": "pbat_methanolysis_TT",
+      "file": "pbat_methanolysis_TT.qm.json",
+      "sha256": "5f59b97570f9a73514de1bd99d6e318cdd4731527dc4ae0085929fd8a1d1022a",
+      "path_count": 1
+    },
+    {
+      "case": "constraints_unordered",
+      "file": "constraints_unordered.qm.json",
+      "sha256": "dac00f671feee330465a91df692488e54eb0a2eebb7691acfcd28c9c7be30f0e",
+      "path_count": 1
+    },
+    {
+      "case": "constraints_ordered",
+      "file": "constraints_ordered.qm.json",
+      "sha256": "a57e1e7a87d76cf7e566bd1cc6dcf36a3e87bf407bfe709e7430a6860a84a53f",
+      "path_count": 1
+    },
+    {
+      "case": "constraints_reverse_order",
+      "file": "constraints_reverse_order.qm.json",
+      "sha256": "05344e2589be10233d1f8133c93945a1ccf37985c6f11b390c4f196a6040b736",
+      "path_count": 0
+    },
+    {
+      "case": "constraints_missing_intermediate",
+      "file": "constraints_missing_intermediate.qm.json",
+      "sha256": "ec96745357b59d484b5392d9d0bba059fbe2e1c1d3d71534c00367b75e7ee33d",
+      "path_count": 0
+    },
+    {
+      "case": "constraints_sidebranch_appearance",
+      "file": "constraints_sidebranch_appearance.qm.json",
+      "sha256": "16829e9d687188e88a8ecd4771d9212d29e8c88b4104abcc00c0086b691bf291",
+      "path_count": 1
+    },
+    {
+      "case": "constraints_sidebranch_dependency",
+      "file": "constraints_sidebranch_dependency.qm.json",
+      "sha256": "4b5c1e29f42f440d995b5c05b4aa77ae7aaf74e7c9fc6ecbe045ec1cce026329",
+      "path_count": 0
+    }
+  ]
+}

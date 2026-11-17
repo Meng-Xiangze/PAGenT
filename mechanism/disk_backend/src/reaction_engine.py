@@ -25,6 +25,7 @@ from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_s
 from .singlet_oxygen_rules import singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
 from .ros_state import ros_identity
+from .activation_reference import annotate_activation, activation_rank
 from .concerted_event_rules import generate_context_specs as concerted_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 try:
@@ -180,7 +181,7 @@ class UnifiedReactionNetwork:
         if electron_inventory(rr) != electron_inventory(pp):
             raise AssertionError(('Charge/electron inventory changed', edge['family']))
         edge['validation'] = replay_event(edge, policy=self.policy)
-        return edge
+        return annotate_activation(edge)
 
     def validate_event(self, edge):
         checked = replay_event(edge, policy=self.policy)
@@ -547,11 +548,11 @@ class UnifiedReactionNetwork:
             # Unknown energies are a distinct population, not zero or an
             # automatic reason to lose every local slot within a family.
             stratum = 'unknown' if edge['energy'].get('dH_bond_kJ_mol') is None else 'estimated'
-            groups[(edge['family'], stratum)].append(edge)
+            groups[(edge['family'], stratum, edge['activation']['value_kJ_mol'] is None)].append(edge)
         def rank(e):
             h = e['energy'].get('dH_bond_kJ_mol')
             atomic = sum(parse_molecule(g).GetNumAtoms() == 1 for g in e['products'])
-            return (atomic, h is None, max(0, h) if h is not None else 0, _event_site(e))
+            return (atomic, activation_rank(e), h is None, max(0, h) if h is not None else 0, _event_site(e))
         for group in groups.values():
             group.sort(key=rank)
         kept = []

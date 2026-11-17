@@ -1,12 +1,130 @@
 """DeepSeek chat/responses transport with provider-native tool history preservation."""
 
+class ModelStopped(Exception):pass
+
+from contextvars import ContextVar
+progress_sink=ContextVar('agent_progress_sink',default=None)
+stop_check=ContextVar('agent_stop_check',default=None)
+
+def emit(kind,**data):
+ sink=progress_sink.get()
+ if sink:sink({'kind':kind,**data})
+
+def interruptible_call(factory,close=None):
+ """Wait for an API response without tying stop handling to its first byte."""
+ check=stop_check.get()
+ if check is None:return factory()
+ import queue,threading
+ box=queue.Queue()
+ def request():
+  try:box.put((True,factory()))
+  except BaseException as exc:box.put((False,exc))
+ threading.Thread(target=request,daemon=True).start()
+ while True:
+  if check():
+   if close:threading.Thread(target=close,daemon=True).start()
+   raise ModelStopped('Stopped by user')
+  try:ok,result=box.get(timeout=.1)
+  except queue.Empty:continue
+  if ok:return result
+  raise result
+
+
+def interruptible_stream(factory):
+ check=stop_check.get()
+ if check is None:
+  stream=factory()
+  try:yield from stream
+  finally:stream.close()
+  return
+ import queue,threading
+ box=queue.Queue(maxsize=32);cancelled=threading.Event();holder={}
+ def put(item):
+  while not cancelled.is_set():
+   try:box.put(item,timeout=.1);return
+   except queue.Full:continue
+ def reader():
+  stream=None
+  try:
+   stream=factory();holder['stream']=stream
+   for item in stream:
+    if cancelled.is_set():break
+    put(('chunk',item))
+   put(('end',None))
+  except BaseException as exc:put(('error',exc))
+  finally:
+   if stream:stream.close()
+ threading.Thread(target=reader,daemon=True).start()
+ try:
+  while True:
+   if check():raise ModelStopped('Stopped by user')
+   try:kind,value=box.get(timeout=.1)
+   except queue.Empty:continue
+   if kind=='end':return
+   if kind=='error':raise value
+   yield value
+ finally:
+  cancelled.set()
+  if holder.get('stream'):threading.Thread(target=holder['stream'].close,daemon=True).start()
+
+
 def invoke(client,c,messages,tools):
  if c['api_format']=='chat':
-  payload=[{k:v for k,v in m.items() if k!='provider_output'} for m in messages]
+  payload=[{k:v for k,v in m.items() if k not in ('provider_output','internal','ui_action','public_format','public_content','created_at')} for m in messages]
   kwargs={'model':c['model'],'messages':payload,'tools':tools,'extra_body':{'thinking':{'type':'enabled' if c['thinking'] else 'disabled'}}}
   if c['thinking']:kwargs['reasoning_effort']=c['reasoning_effort']
-  response=client.chat.completions.create(**kwargs);msg=response.choices[0].message.model_dump(exclude_none=True)
+  if progress_sink.get() or stop_check.get():
+   import uuid
+   turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=bool(c['thinking']))
+   stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
+   content='';reasoning='';reasoning_buffer='';calls={};response_id=None;model=c['model'];usage=None;finished=False;connected=False
+   import time
+   reasoning_flushed=time.monotonic()
+   def flush_reasoning(force=False):
+    nonlocal reasoning_buffer,reasoning_flushed
+    if reasoning_buffer and (force or len(reasoning_buffer)>=1000 or time.monotonic()-reasoning_flushed>=.2):
+     emit('model_reasoning',turn=turn,text=reasoning_buffer);reasoning_buffer='';reasoning_flushed=time.monotonic()
+   try:
+    for chunk in stream:
+     if not connected:emit('model_connected',turn=turn,thinking=bool(c['thinking']));connected=True
+     response_id=chunk.id;model=chunk.model
+     if chunk.usage:usage=chunk.usage
+     if not chunk.choices:continue
+     choice=chunk.choices[0];delta=choice.delta
+     if choice.finish_reason:finished=True
+     if delta.content:
+      flush_reasoning(True)
+      if not content:emit('model_reply_preparing',turn=turn)
+      content+=delta.content
+     thought=getattr(delta,'reasoning_content',None)
+     if thought:reasoning+=thought;reasoning_buffer+=thought;flush_reasoning()
+     for call in delta.tool_calls or []:
+      item=calls.setdefault(call.index,{'id':'','type':'function','function':{'name':'','arguments':''}})
+      if call.id:item['id']=call.id
+      if call.function:
+       if call.function.name:
+        item['function']['name']+=call.function.name;flush_reasoning(True)
+        emit('model_tool_preparing',turn=turn,tool=item['function']['name'])
+       if call.function.arguments:item['function']['arguments']+=call.function.arguments
+    flush_reasoning(True)
+    if not finished:raise RuntimeError('Model stream ended before completion')
+    msg={'role':'assistant','content':content}
+    if reasoning:msg['reasoning_content']=reasoning
+    if calls:msg['tool_calls']=[calls[k] for k in sorted(calls)]
+    elif content and not c.get('_defer_public_reply'):emit('model_text',turn=turn,text=content)
+    emit('model_end',turn=turn,tools=[v['function']['name'] for v in calls.values()])
+    return msg,{'turn':turn,'response_id':response_id,'model':model,'api_format':'chat','reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':usage.model_dump() if usage else None}
+   except ModelStopped:
+    flush_reasoning(True);emit('model_interrupted',turn=turn);raise
+   except Exception:
+    flush_reasoning(True)
+    emit('model_error',turn=turn)
+    raise
+   finally:stream.close()
+  response=interruptible_call(lambda:client.chat.completions.create(**kwargs),getattr(client,'close',None));msg=response.choices[0].message.model_dump(exclude_none=True)
  else:
+  import uuid
+  response_turn=uuid.uuid4().hex;emit('model_start',turn=response_turn,thinking=bool(c['thinking']))
   items=[]
   for message in messages:
    if message.get('provider_output') is not None:items.extend(message['provider_output']);continue
@@ -15,9 +133,11 @@ def invoke(client,c,messages,tools):
    if message.get('tool_calls'):raise ValueError('Cannot convert old chat tool history to Responses; use a separate context')
    items.append({'role':message['role'],'content':message.get('content','')})
   definitions=[{'type':'function',**x['function']} for x in tools]
-  response=client.responses.create(model=c['model'],input=items,tools=definitions,reasoning={'effort':c['reasoning_effort'] if c['thinking'] else 'none'})
+  try:response=interruptible_call(lambda:client.responses.create(model=c['model'],input=items,tools=definitions,reasoning={'effort':c['reasoning_effort'] if c['thinking'] else 'none'}),getattr(client,'close',None))
+  except ModelStopped:emit('model_interrupted',turn=response_turn);raise
   if response.status!='completed':raise RuntimeError('DeepSeek response did not complete: '+str(response.status))
   output=[x.model_dump(exclude_none=True) for x in response.output];calls=[{'id':x['call_id'],'type':'function','function':{'name':x['name'],'arguments':x['arguments']}} for x in output if x['type']=='function_call']
   msg={'role':'assistant','content':response.output_text,'provider_output':output}
   if calls:msg['tool_calls']=calls
+ emit('model_complete',**({'turn':response_turn} if c['api_format']!='chat' else {}),text='' if msg.get('tool_calls') or c.get('_defer_public_reply') else msg.get('content',''),summaries=[part.get('text','') for item in msg.get('provider_output',[]) if item.get('type')=='reasoning' for part in item.get('summary',[]) if part.get('text')],tools=[v['function']['name'] for v in msg.get('tool_calls',[])])
  return msg,{'response_id':response.id,'model':response.model,'api_format':c['api_format'],'reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':response.usage.model_dump() if response.usage else None}

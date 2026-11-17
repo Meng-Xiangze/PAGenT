@@ -1,0 +1,33 @@
+{
+  "core_sha256": "77ecb2bba4ed91ba835e1fe8409f4e1ad647f8aa41bf4f8853b6c0888c7413b0",
+  "pet_historical_fixture_sha256": "95ca8bd98ac14841d5817dbed4b703c89d0488eab3cb03b268e536a1be88bf4f",
+  "sandbox_copy_sha256": "95ca8bd98ac14841d5817dbed4b703c89d0488eab3cb03b268e536a1be88bf4f",
+  "sandbox_copy_matches_original": true,
+  "historical_core_file_count": 41,
+  "current_core_file_count": 45,
+  "changed_or_added_core_files": [
+    "activation_reference.py",
+    "chemical_state.py",
+    "concerted_event_rules.py",
+    "context_event_bridge.py",
+    "ester_rules.py",
+    "hetero_event_rules.py",
+    "ionic_event_rules.py",
+    "mechanism_search.py",
+    "polymer_context.py",
+    "reaction_engine.py",
+    "reaction_rules_v3.py",
+    "ros_rules.py",
+    "ros_state.py",
+    "singlet_oxygen_rules.py",
+    "thermal_pi_rules.py",
+    "user_rule_specs.py"
+  ],
+  "historical_pla_fixture_sha256": "0aa03349dd6c11587115c9b2c3cef2f87c6a0709d2e9fff358c146dcdd3353e9",
+  "historical_pla_job_normalized": false,
+  "historical_pla_differing_job_fields": [
+    "conditions.acid_base_reference"
+  ],
+  "historical_files_modified": false,
+  "replacement_manifest": "../../validation/fixtures/current/MANIFEST.json"
+}

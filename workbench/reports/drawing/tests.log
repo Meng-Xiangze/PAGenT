@@ -1,0 +1,30 @@
+test_ai_edit_requires_adoption_and_detects_stale_canvas (test_drawing.DrawingTests.test_ai_edit_requires_adoption_and_detects_stale_canvas) ... ok
+test_automatic_hydrogen_respects_radicals_and_ions (test_drawing.DrawingTests.test_automatic_hydrogen_respects_radicals_and_ions) ... ok
+test_drawing_overrides_named_library_model_and_survives_save (test_drawing.DrawingTests.test_drawing_overrides_named_library_model_and_survives_save) ... ok
+test_drawing_tools_are_selected_by_semantic_action (test_drawing.DrawingTests.test_drawing_tools_are_selected_by_semantic_action) ... ok
+test_empty_canvas_can_request_ai_assistance (test_drawing.DrawingTests.test_empty_canvas_can_request_ai_assistance) ... ok
+test_finite_drawing_preserves_molecule (test_drawing.DrawingTests.test_finite_drawing_preserves_molecule) ... ok
+test_incomplete_connectivity_is_not_a_search_model (test_drawing.DrawingTests.test_incomplete_connectivity_is_not_a_search_model) ... ok
+test_invalid_ai_proposal_preserves_original (test_drawing.DrawingTests.test_invalid_ai_proposal_preserves_original) ... ok
+test_manual_hydrogen_is_not_overwritten (test_drawing.DrawingTests.test_manual_hydrogen_is_not_overwritten) ... ok
+test_model_can_ask_then_resolve_but_not_guess_in_python (test_drawing.DrawingTests.test_model_can_ask_then_resolve_but_not_guess_in_python) ... ok
+test_native_molfile_mismatch_is_not_silently_used (test_drawing.DrawingTests.test_native_molfile_mismatch_is_not_silently_used) ... ok
+test_native_molfile_preserves_state_and_stereochemistry (test_drawing.DrawingTests.test_native_molfile_preserves_state_and_stereochemistry) ... ok
+test_provider_roundtrip_and_no_cap_hydrogens (test_drawing.DrawingTests.test_provider_roundtrip_and_no_cap_hydrogens) ... ok
+test_radical_and_ion_drawings_enter_real_search (test_drawing.DrawingTests.test_radical_and_ion_drawings_enter_real_search) ... ok
+test_real_search_on_drawn_polymer_and_resume (test_drawing.DrawingTests.test_real_search_on_drawn_polymer_and_resume) ... ok
+test_shared_crosslinked_exterior_expands_once (test_drawing.DrawingTests.test_shared_crosslinked_exterior_expands_once) ... ok
+test_workbench_api_persists_and_reopens_drawing (test_drawing.DrawingTests.test_workbench_api_persists_and_reopens_drawing) ... ok
+test_confirmed_material_enters_real_task_without_abbreviation (test_materials.MaterialDefinition.test_confirmed_material_enters_real_task_without_abbreviation) ... ok
+test_network_not_guessed (test_materials.MaterialDefinition.test_network_not_guessed) ... ok
+test_repeat_ports_and_no_search_before_confirmation (test_materials.MaterialDefinition.test_repeat_ports_and_no_search_before_confirmation) ... ok
+test_structure_only_has_no_required_reaction_target (test_materials.MaterialDefinition.test_structure_only_has_no_required_reaction_target) ... ok
+test_two_distinct_ports_required (test_materials.MaterialDefinition.test_two_distinct_ports_required) ... ok
+test_generation_tools_only (test_scope.Scope.test_generation_tools_only) ... ok
+test_question_blocks_side_effects (test_scope.Scope.test_question_blocks_side_effects) ... ok
+test_semantic_gate (test_scope.Scope.test_semantic_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 35.570s
+
+OK

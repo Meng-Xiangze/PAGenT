@@ -1309,5 +1309,34 @@
     "atom_budget": 180,
     "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]",
     "initial_active": "materialized"
+  },
+  "endpoint": {
+    "level": "products",
+    "product_states": [
+      {
+        "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+        "scope": "polymer_fragment"
+      },
+      {
+        "smarts": "[O;+0;H1]-[CX4]",
+        "scope": "polymer_fragment"
+      }
+    ],
+    "forbidden_product_states": [
+      {
+        "smarts": "[O;+1]",
+        "scope": "polymer_fragment"
+      },
+      {
+        "smarts": "[O;-1]",
+        "scope": "polymer_fragment"
+      }
+    ],
+    "catalysts": [
+      {
+        "smiles": "[OH3+]",
+        "scope": "molecule"
+      }
+    ]
   }
 }

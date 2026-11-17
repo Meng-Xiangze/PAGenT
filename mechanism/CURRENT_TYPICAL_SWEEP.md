@@ -1,11 +1,11 @@
 # Current validation entrypoint
 
-The current frozen-source results are in [VALIDATION.md](VALIDATION.md) and [reports/academic_review](reports/academic_review/coverage.json): 22 groups / 24 models, 76 events independently replayed. Pending chemistry is reported separately from graph/endpoint success.
+The current frozen-source results are in [reports/agent_release_20261117](reports/agent_release_20261117/README.zh.md): 24/24 baseline, 19/19 deep tasks and controls, and 6/6 intermediate/resume checks. All 49 compact projections replayed. Twenty-two maintenance script entries passed; they overlap and are not an independent test count. Pending chemistry is reported separately from graph/endpoint success.
 
-The older `reports/current_typical_sweep` directory and its 21/24 family-filtered versus endpoint comparison are historical. PBAT net-edit acceptance and later PC/PMMA corrections are incorporated in the current snapshot; historical successes are not pooled into current counts.
+The [academic-review snapshot](reports/academic_review/coverage.json), with 76 independently replayed representative events, and the older `reports/current_typical_sweep` 21/24 family-filtered comparison are historical. Their counts are not pooled into the current release.
 
-```bash
-python validation/run_frozen_current_sweep.py
-python validation/export_review_results.py
-python validation/run_review_checks.py
+```powershell
+$env:MECHANISM_AGENT_RELEASE_OUT='reports/my_new_run'
+python validation/run_agent_release.py freeze
+python validation/run_agent_release.py run
 ```

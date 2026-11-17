@@ -1,0 +1,7 @@
+
+Traceback (most recent call last):
+  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\reports\agent_release_20261117\maintenance_runtime\validation\check_polymer_context.py", line 13, in <module>
+    from polymer_context import (PolymerContext, PolymerContextError,
+    ...<2 lines>...
+                                 serialize_provider, deserialize_provider)
+ModuleNotFoundError: No module named 'polymer_context'
