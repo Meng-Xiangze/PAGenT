@@ -6,22 +6,22 @@ class RuleDocumentationTests(unittest.TestCase):
   for r in catalog():
    if not r.get('builtin'):continue
    for language in ('zh','en'):
-    for field in ('name','summary','applicability','limitations'):self.assertTrue(r['human'][language][field],(r.get('rule_id'),language,field))
+    for field in ('name','summary','applicability'):self.assertTrue(r['human'][language][field],(r.get('rule_id'),language,field))
    for ref in r.get('references',[]):
     self.assertTrue(ref.get('title'));self.assertTrue(ref.get('authors'));self.assertTrue(ref.get('url'));self.assertTrue(ref.get('support'))
- def test_co_sources_and_lumped_mechanism(self):
+ def test_co_sources_and_separate_steps(self):
   r=next(r for r in catalog() if r.get('rule_id')=='radical.CO_peroxy_addition')
   self.assertEqual(len(r['references']),3)
   self.assertIn('10.1134/S0023158408010011',[ref['doi'] for ref in r['references']])
   self.assertIn('ROO',r['human']['en']['summary'])
-  self.assertIn('subsequent common beta-scission',r['human']['en']['limitations'])
+  self.assertIn('beta',r['human']['en']['notes'].lower())
  def test_dynamic_templates_are_indexed(self):
   families={r.get('family') for r in catalog()}
   self.assertIn('thermal 6pi electrocyclic closure',families)
   self.assertIn('Korcek cyclic peroxide concerted fragmentation',families)
  def test_singlet_oxygen_scope(self):
   r=next(r for r in catalog() if r.get('family')=='singlet O2 diene endoperoxide candidate')
-  self.assertIn('stepwise',r['human']['en']['limitations'])
+  self.assertIn('stepwise',r['human']['en']['notes'])
  def test_conditions_are_specific_in_both_languages(self):
   for r in catalog():
    if not r.get('builtin') or r.get('entry_kind')=='module':continue

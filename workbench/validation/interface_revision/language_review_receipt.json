@@ -1,0 +1,23 @@
+{
+  "response_id": "655d9b74-ecef-44cb-9384-76c8c8fe53b6",
+  "model": "deepseek-flash",
+  "api_format": "chat",
+  "usage": {
+    "completion_tokens": 30565,
+    "prompt_tokens": 10795,
+    "total_tokens": 41360,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 24782,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 10795
+  },
+  "entries": 37
+}

@@ -112,3 +112,8 @@ All built-in, imported and AI-assisted references use **Authors. Title. Journal,
 The CO/peroxy route is recorded as two chemical events: **ROO· + CO → RO–O–C·=O → RO· + CO₂**. CO addition retains the O–O bond; its later cleavage uses the common beta-scission rule. This replaces the combined CO oxygen-transfer shortcut in the current neutral and typed-context generators. Each step retains its own energy and atom/electron bookkeeping.
 
 规则页逐条说明反应所需结构和条件；参考文献使用统一格式。CO与过氧自由基的反应拆为加成及后续β裂解两步。文献、逐步结果和复现命令见 [本次更新记录](validation/rule_library/README.md)。
+
+
+## Mechanism and rule presentation
+
+The PAGenT signature includes the expanded name and Polymer Agent. Rule cards display a simple chemical scheme, a description, specific applicability, mechanism notes and formatted references; AI-assisted drafts provide the same elements. Chinese copy distinguishes ROO·, HOO·, ROOH and HOOH. The pathway overview shows before/after structures, arrows and released targets. Mechanism drawings and pathway exports omit energy annotations; energy values remain available in the separate energy view and numerical exports. See [interface revision](validation/interface_revision/README.md).

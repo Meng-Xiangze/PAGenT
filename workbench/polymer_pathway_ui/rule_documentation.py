@@ -9,9 +9,10 @@ def enrich(items):
   family=item.get('family','');key=item.get('rule_id',item.get('id',''))
   if key=='user.neutral_hexatriene_6pi_electrocyclization' and not item.get('human_description'):
    item['human_description']=aliases['thermal 6pi electrocyclic closure']['human']
+   item.setdefault('scheme',aliases['thermal 6pi electrocyclic closure'].get('scheme'))
   entry=aliases.get(family) or aliases.get(key) or aliases.get(key.split(':')[-1])
   if entry:
-   item['human']=entry['human'];item['documentation_id']=entry['aliases'][0]
+   item['human']=entry['human'];item['scheme']=entry.get('scheme');item['documentation_id']=entry['aliases'][0]
    item['recorded_references']=item.get('references',[])
    item['references']=[dict(library['references'][d.lower()]) for d in entry['sources']]
    for ref in item['references']:
@@ -23,7 +24,7 @@ def enrich(items):
    item['human']={'zh':{'name':'实现模块：'+family,'summary':'这是规则实现的文件分组，不是一条独立反应。请查看上方各反应条目的机制说明和对应文献。','applicability':'模块内各规则分别满足自己的局部结构和电子态条件。','limitations':'文件中出现的文献仅作为历史索引，不能自动分配给模块中的每条规则。'},'en':{'name':'Implementation module: '+family,'summary':'A source-file grouping, not a separate reaction. Consult the individual reaction entries for mechanisms and assigned references.','applicability':'Each member rule has its own structural and electronic-state conditions.','limitations':'References found in a file are a historical index, not evidence for every member rule.'}}
    item['entry_kind']='module'
   else:
-   item['human']=item.get('human_description') or {'zh':{'name':item.get('name') or '尚待说明的局部反应','summary':'该条目尚未补齐经过审阅的中文机制说明。','applicability':'请展开技术记录查看原始适用范围。','limitations':'文献尚未逐条对应；保留原始来源供核查。'},'en':{'name':item.get('name') or family or 'Local reaction awaiting documentation','summary':'A reviewed English mechanism description has not yet been assigned.','applicability':'Open the technical record for the original scope.','limitations':'References have not been individually assigned; original provenance is retained for review.'}}
+   item['human']=item.get('human_description') or {'zh':{'name':item.get('name') or '自定义反应','summary':item.get('scope',''),'applicability':'','notes':''},'en':{'name':item.get('name') or family or 'Custom reaction','summary':item.get('scope',''),'applicability':'','notes':''}}
   from .bibliography import normalize_reference
   item['references']=[normalize_reference(ref) for ref in item.get('references',[])]
   item['documentation_checked_on']=library['checked_on']

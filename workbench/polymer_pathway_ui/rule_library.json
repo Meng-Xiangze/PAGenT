@@ -496,21 +496,37 @@
       ],
       "human": {
         "zh": {
-          "name": "单键均裂",
-          "summary": "一根单键断开，两端各保留一个电子，产生自由基。",
-          "applicability": "热反应通道；反应中心是一根单键，如C—C、C—O、O—O或S—S。断键两端须能形成自由基；默认保留分子自由基产物，不把普通X—H均裂作为产生游离氢原子的通道。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "σ键均裂",
+          "summary": "σ键断裂，两端各保留一个成键电子，生成两个自由基。",
+          "applicability": "热反应途径；断裂中心为C—C、C—O、O—O或S—S等单键。断键后两端均能形成自由基；默认生成分子自由基，不包括X—H键均裂产生游离氢原子的过程。",
+          "notes": ""
         },
         "en": {
           "name": "Single-bond homolysis",
           "summary": "A single bond breaks and each end retains one electron, forming radicals.",
           "applicability": "Thermal channel at a single bond such as C–C, C–O, O–O or S–S, with radical products supported at both ends. Ordinary X–H homolysis that releases a free H atom is excluded by default.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/ar020230d"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R—R′",
+        "products": "R· + R′·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -519,20 +535,36 @@
       "human": {
         "zh": {
           "name": "自由基夺氢",
-          "summary": "自由基从供氢键夺取氢原子；供体留下新的自由基，不先释放游离氢。",
-          "applicability": "需要一个已有的单自由基中心和一根带明确氢原子的单键，例如C—H、O—H或N—H。自由基与供氢原子之间尚未成键；夺氢后由供体留下自由基。通过热自由基通道处理，无需吸光。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "自由基从供氢键夺取氢原子，供体形成新的自由基；过程中不先释放游离氢原子。",
+          "applicability": "需已有单自由基中心，以及带明确氢原子的C—H、O—H或N—H单键。自由基与该氢之间尚未成键；氢转移后由供体留下自由基。属热自由基反应，不需光照。",
+          "notes": "氢来自底物原有的X—H键，而不是游离氢原子。"
         },
         "en": {
           "name": "Hydrogen-atom abstraction",
           "summary": "A radical takes a hydrogen atom from a donor bond, leaving a new donor radical without first releasing free H.",
           "applicability": "Requires an existing monoradical centre and an explicit hydrogen on a single bond, for example C–H, O–H or N–H. The radical is not already bonded to that hydrogen; the donor becomes a radical after transfer. Uses the thermal radical channel without photon absorption.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "The hydrogen comes from the substrate X–H bond rather than free H atoms."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "X· + R—H",
+        "products": "X—H + R·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -540,22 +572,38 @@
       ],
       "human": {
         "zh": {
-          "name": "自由基β裂解",
-          "summary": "自由基附近的β位单键断裂，同时形成双键并把自由基转移到离去片段。",
-          "applicability": "需要连续的自由基中心—中间原子—离去原子连接，例如C·—C—C或C·—O—O。中间原子与离去原子以单键相连，自由基中心与中间原子的键可升高一级；断裂后离去端能够承载自由基。",
-          "limitations": "例如RO–O–C·=O可断开O—O键，形成CO₂和RO·；这是CO加成后的独立碎裂步骤。"
+          "name": "自由基β-裂解",
+          "summary": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
+          "applicability": "需自由基中心—中间原子—离去原子的连续连接，如C·—C—C或C·—O—O。中间原子与离去原子之间为单键，自由基中心与中间原子之间的键可提高一个键级；断裂后离去端能够形成自由基。",
+          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·；该碎裂独立于此前的CO加成。"
         },
         "en": {
           "name": "Radical beta scission",
           "summary": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment.",
           "applicability": "Requires a radical-centre–middle-atom–leaving-atom sequence, for example C·–C–C or C·–O–O. The departing bond is single, and the radical-to-middle bond can increase its order by one; the leaving end must support a radical.",
-          "limitations": "For example, RO–O–C·=O breaks O–O to form CO₂ and RO· as a separate fragmentation step after addition to CO."
+          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·; this fragmentation is separate from the preceding CO addition."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14",
         "10.1134/S0023158408010011"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "例如RO–O–C·=O可断开O—O键，形成CO₂和RO·；这是CO加成后的独立碎裂步骤。",
+        "en": "For example, RO–O–C·=O breaks O–O to form CO₂ and RO· as a separate fragmentation step after addition to CO."
+      },
+      "scheme": {
+        "reactants": "R—C·H—CH₂—R′",
+        "products": "R—CH=CH₂ + R′·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -563,22 +611,38 @@
       ],
       "human": {
         "zh": {
-          "name": "自由基对多重键加成",
-          "summary": "自由基与多重键的一端成键，降低键级，并在另一端留下自由基；包括满足局部约束的羰基加成。",
-          "applicability": "需要一个已有的自由基和一根可加成的双键或三键，如C=C、C≡C或C=O。自由基与进攻端尚未成键；加成使多重键降一级，并在另一端留下自由基。氧气捕获使用单独的氧态规则。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "自由基对π键加成",
+          "summary": "自由基与多重键的一端成键，键级降低一，另一端形成自由基；包括C=O的加成。",
+          "applicability": "需已有自由基和可加成的C=C、C≡C或C=O等多重键。自由基与受进攻端尚未成键；加成后多重键键级降低一，另一端留下自由基。氧气捕获另按氧的电子态规则处理。",
+          "notes": "自由基向羰基碳加成时，自由基中心转移到氧端。"
         },
         "en": {
           "name": "Radical addition to a multiple bond",
           "summary": "A radical bonds to one end of a multiple bond, reduces its order and leaves a radical at the other end, including eligible carbonyl sites.",
           "applicability": "Requires an existing radical and an eligible double or triple bond such as C=C, C≡C or C=O. The radical is not already bonded to the attacked end. Addition lowers the bond order by one and leaves a radical at the other end. Dioxygen capture uses its own state-specific rule.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "When a radical adds to carbonyl carbon, the radical centre moves to oxygen."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch15",
         "10.1002/9780470084960.ch16"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "X· + R—CH=CH₂",
+        "products": "R—C·H—CH₂—X",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -586,21 +650,37 @@
       ],
       "human": {
         "zh": {
-          "name": "自由基复合",
+          "name": "自由基偶合",
           "summary": "两个自由基中心成键并配对电子。",
-          "applicability": "需要两个能够通过新键配对的自由基中心，彼此之间尚无该连接。可以来自不同分子，也可以位于同一链段并形成环或交联；此通道不消耗光子。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "applicability": "需两个能通过新键配对电子的自由基中心，彼此之间尚无该键。可来自不同分子，也可位于同一链段而形成环或交联；该反应不消耗光子。",
+          "notes": ""
         },
         "en": {
           "name": "Radical recombination",
           "summary": "Two radical centres form a bond and pair their electrons.",
           "applicability": "Requires two radical centres that can pair by forming a new bond and are not already connected by that bond. They may belong to different molecules or to one chain segment, allowing cyclisation or crosslinking without photon consumption.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R· + R′·",
+        "products": "R—R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -609,20 +689,36 @@
       "human": {
         "zh": {
           "name": "自由基歧化",
-          "summary": "一个自由基夺取另一个片段的邻位氢，分别生成饱和键和不饱和键。",
-          "applicability": "需要两个自由基中心。其中一个中心的相邻原子必须带氢，并能在失氢后与该中心形成双键；另一个自由基接收这个氢。没有可转移邻位氢时不适用。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "一个自由基夺取另一个自由基中心的邻位氢，生成饱和与不饱和产物。",
+          "applicability": "需两个自由基中心。其中一个中心的相邻原子须带氢，失氢后能与该中心形成双键；另一个自由基接受该氢。无此邻位氢时不发生歧化。",
+          "notes": ""
         },
         "en": {
           "name": "Radical disproportionation",
           "summary": "One radical takes a neighbouring hydrogen from another fragment, forming saturated and unsaturated products.",
           "applicability": "Requires two radical centres. An atom adjacent to one centre must bear a hydrogen and be able to form a double bond to that centre after H loss; the other radical receives the hydrogen. Not applicable without that neighbouring hydrogen.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R· + R′—CH₂—CH₂·",
+        "products": "R—H + R′—CH=CH₂",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -631,20 +727,36 @@
       "human": {
         "zh": {
           "name": "酰基自由基脱羰",
-          "summary": "酰基自由基断开与取代基的连接，释放一氧化碳并留下碳自由基。",
-          "applicability": "需要R—C·=O型酰基自由基，羰基碳与R之间为单键。该键断开后R能够形成分子自由基，并释放CO；生成孤立原子自由基的通道受默认策略限制。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "酰基自由基断裂羰基碳与取代基之间的键，释放CO并生成碳自由基。",
+          "applicability": "需R—C·=O型酰基自由基，羰基碳与R之间为单键。断键后R形成分子自由基并释放CO；生成孤立原子自由基的途径不纳入。",
+          "notes": ""
         },
         "en": {
           "name": "Acyl-radical decarbonylation",
           "summary": "An acyl radical releases carbon monoxide and leaves a carbon-centred radical.",
           "applicability": "Requires an acyl radical R–C·=O with a single bond between carbonyl carbon and R. Cleavage releases CO and leaves a supported molecular radical on R; channels producing isolated atomic radicals are restricted by default.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R—C·=O",
+        "products": "R· + CO",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -653,20 +765,36 @@
       "human": {
         "zh": {
           "name": "三重态氧捕获自由基",
-          "summary": "按三重态氧的规则生成过氧自由基或氢过氧自由基，并核对实际氢来源。",
-          "applicability": "物料中必须有明确处于基态三重态的O₂，以及一个已有自由基中心；O₂与该中心尚未成键。形成中心—O—O·连接。仅有O=O结构但未指定氧态时，不进入本通道。",
-          "limitations": "综述支持反应族；并不意味着所有底物均快速发生。"
+          "summary": "基态三重态O₂与已有自由基结合：有机自由基R·生成有机过氧自由基ROO·，氢原子自由基H·生成氢过氧自由基HOO·。",
+          "applicability": "反应体系中须有明确处于基态三重态的O₂和已有自由基中心，且O₂与该中心尚未成键。反应形成中心—O—O·连接。仅有O=O结构而未标明氧的电子态时，不进入此反应。",
+          "notes": ""
         },
         "en": {
           "name": "Triplet-oxygen radical capture",
           "summary": "State-specific rules form peroxy or hydroperoxyl radicals while tracking the actual hydrogen source.",
           "applicability": "Requires explicitly supplied ground-state triplet O₂ and an existing radical centre not already bonded to it. Forms a centre–O–O· linkage. An O=O drawing without the oxygen-state assignment does not select this channel.",
-          "limitations": "The review supports the reaction family, not rapid reaction for every substrate."
+          "notes": ""
         }
       },
       "sources": [
         "10.1016/j.pecs.2010.06.006"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "综述支持反应族；并不意味着所有底物均快速发生。",
+        "en": "The review supports the reaction family, not rapid reaction for every substrate."
+      },
+      "scheme": {
+        "reactants": "R· + ³O₂",
+        "products": "R—O—O·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -675,20 +803,36 @@
       "human": {
         "zh": {
           "name": "三重态氧夺氢",
-          "summary": "按三重态氧的规则生成过氧自由基或氢过氧自由基，并核对实际氢来源。",
-          "applicability": "需要基态三重态O₂和带氢的闭壳层供体单键X—H；供氢位置本身不是自由基。氧气接受该氢形成HO₂·，供体留下自由基。该通道属于热氧反应，不要求吸光。",
-          "limitations": "综述支持反应族；并不意味着所有底物均快速发生。"
+          "summary": "基态三重态O₂从X—H键夺取氢原子，生成氢过氧自由基HOO·和供体自由基X·。",
+          "applicability": "需基态三重态O₂和带明确X—H单键的闭壳层供体；供氢位置本身不是自由基。氢转移后生成HO₂·和供体自由基。属热氧反应，不需光照。",
+          "notes": ""
         },
         "en": {
           "name": "Hydrogen abstraction by triplet oxygen",
           "summary": "State-specific rules form peroxy or hydroperoxyl radicals while tracking the actual hydrogen source.",
           "applicability": "Requires ground-state triplet O₂ and a closed-shell donor site bearing an explicit X–H single bond. The donor site is not already radical. Hydrogen transfer forms HO₂· and a donor radical through the thermal oxygen channel, without photon absorption.",
-          "limitations": "The review supports the reaction family, not rapid reaction for every substrate."
+          "notes": ""
         }
       },
       "sources": [
         "10.1016/j.pecs.2010.06.006"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "综述支持反应族；并不意味着所有底物均快速发生。",
+        "en": "The review supports the reaction family, not rapid reaction for every substrate."
+      },
+      "scheme": {
+        "reactants": "X—H + ³O₂",
+        "products": "X· + H—O—O·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -697,21 +841,37 @@
       ],
       "human": {
         "zh": {
-          "name": "局部质子转移",
-          "summary": "质子从真实供体转移到受体，供体与受体电荷相应改变；不能凭空补氢或任意远程搬运。",
-          "applicability": "供体带有明确的O—H、N—H、S—H或H—卤素键；受体为可接受质子的含孤对电子位点或阴离子。两个中性物种直接生成离子时，供体限于羧酸／含氧硫酸性位点或卤化氢。同一分子内供受体的最短连接不超过三根键；更远的位置需显式质子接力。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "质子转移",
+          "summary": "质子从实际供体转移到受体，并伴随相应电荷变化；不能凭空补氢或任意远程迁移。",
+          "applicability": "供体须有明确的O—H、N—H、S—H或H—卤素键；受体为带孤对电子的质子接受位置或阴离子。两个中性物种直接生成离子时，供体限于羧酸、含氧硫的酸性基团或卤化氢。同一分子内供体与受体的最短连接不超过三根键；更远距离需有明确的质子接力。",
+          "notes": "质子转移只改变氢的位置和电荷，不改变重原子之间的连接。"
         },
         "en": {
           "name": "Local proton transfer",
           "summary": "A proton moves from an actual donor to an acceptor with corresponding charge changes; no hydrogen is invented or moved arbitrarily over long distances.",
           "applicability": "The donor carries an explicit O–H, N–H, S–H or hydrogen-halide bond, and the acceptor is a proton-accepting lone-pair site or anion. For ion formation from two neutral partners, the donor is restricted to a carboxylic/oxo-sulfur acid site or hydrogen halide. Within one molecule the shortest donor–acceptor connection spans at most three bonds; longer transfers require an explicit relay.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "Proton transfer changes the hydrogen position and charges without altering heavy-atom connectivity."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch8"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "H₃O⁺ + R—O⁻",
+        "products": "H₂O + R—OH",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -720,21 +880,37 @@
       ],
       "human": {
         "zh": {
-          "name": "饱和碳亲核取代",
-          "summary": "亲核体在饱和碳上成键，同时离去基断开；检查离去能力和电荷来源。",
-          "applicability": "反应中心为非芳香的饱和碳，通常为甲基、一级或二级碳；连接卤素或可离去的O／N／S基团。需要阴离子亲核体，或已活化的离去基（如质子化位点、卤素、磺酸酯）。普通中性水不能直接置换未活化酯的烷基端；三级碳不走此SN2模板。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "饱和碳亲核取代（SN2）",
+          "summary": "亲核试剂在饱和碳上成键，同时离去基断开；须满足离去能力与电荷条件。",
+          "applicability": "反应中心为非芳香性饱和碳，通常为甲基、伯碳或仲碳，并与卤素或可离去的O、N、S基团相连。需阴离子亲核试剂，或已活化的离去基，如质子化基团、卤素或磺酸酯。中性水不能直接置换未活化酯的烷基端；叔碳不适用此SN2取代。",
+          "notes": "亲核试剂进攻与离去基断裂协同发生。"
         },
         "en": {
           "name": "Nucleophilic substitution at saturated carbon",
           "summary": "A nucleophile forms a bond to saturated carbon as the leaving group departs, subject to leaving-group and charge constraints.",
           "applicability": "The centre is a nonaromatic saturated carbon, typically methyl, primary or secondary, bonded to a halide or eligible O/N/S leaving group. Requires an anionic nucleophile or an activated leaving site such as a protonated group, halide or sulfonate. Neutral water does not directly substitute at the alkyl end of an unactivated ester; tertiary carbon is outside this SN2 template.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "Nucleophilic attack and leaving-group departure are concerted."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch10"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "HO⁻ + R—CH₂—Br",
+        "products": "R—CH₂—OH + Br⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -744,20 +920,36 @@
       "human": {
         "zh": {
           "name": "羰基亲核加成",
-          "summary": "亲核体与羰基碳成键，碳氧双键变为单键，形成四面体连接。",
-          "applicability": "需要非芳香C=O羰基，可为醛、酮或酰基衍生物，羰基氧可已质子化；亲核体为阴离子，或水、醇、胺等可供孤对电子的位点。中性醚氧和酰胺氮不作为一般亲核体。分子内加成仅枚举形成五元或更大环的连接。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中间体。",
+          "applicability": "需非芳香性C=O，可为醛、酮或酰基衍生物，羰基氧可已质子化；亲核试剂为阴离子，或水、醇、胺等可供孤对电子的物种。中性醚氧和酰胺氮不作为一般亲核试剂。分子内加成只考虑形成五元或更大环的连接。",
+          "notes": "加成后羰基氧成为烷氧负离子或保持中性，取决于其质子化状态。"
         },
         "en": {
           "name": "Nucleophilic carbonyl addition",
           "summary": "A nucleophile bonds to carbonyl carbon and reduces the C–O double bond to a single bond, forming a tetrahedral centre.",
           "applicability": "Requires a nonaromatic C=O group in an aldehyde, ketone or acyl derivative; its oxygen may already be protonated. The nucleophile is an anion or an eligible lone-pair donor such as water, alcohol or amine. Neutral ether oxygen and amide nitrogen are not general nucleophiles. Intramolecular addition is limited to closures forming rings of at least five atoms.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "The carbonyl oxygen becomes an alkoxide or remains neutral depending on its protonation state."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch16"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "HO⁻ + R—C(=O)—OR′",
+        "products": "R—C(O⁻)(OH)—OR′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -767,20 +959,36 @@
       "human": {
         "zh": {
           "name": "四面体中间体消除",
-          "summary": "四面体中心重新形成羰基并断开离去基；质子位置和离去基形态需要单独核对。",
-          "applicability": "需要羰基加成后的四面体碳中心：单键氧能重新形成C=O，另一O／N／S或卤素连接能作为离去基断开。离去基的质子化和共轭稳定状态决定是否枚举；已表示为羧酸共振式的结构不作为新的四面体中间体。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "四面体中心重新形成羰基并断开离去基；需核对质子位置与离去基形态。",
+          "applicability": "需羰基加成形成的四面体碳中心：一根单键氧能重新形成C=O，另一O、N、S或卤素连接可作为离去基断开。离去基的质子化状态和共轭稳定作用决定该步是否发生；已画为羧酸共振式的结构不另作新的四面体中间体。",
+          "notes": "该步为亲核加成的逆过程，构成加成—消除途径中的消除段。"
         },
         "en": {
           "name": "Tetrahedral-intermediate elimination",
           "summary": "The tetrahedral centre reforms a carbonyl and releases a leaving group; proton location and leaving-group state are checked separately.",
           "applicability": "Requires a tetrahedral carbonyl-addition centre where a singly bonded oxygen can reform C=O and another O/N/S or halogen group can depart. Enumeration depends on leaving-group protonation and conjugative stabilisation. A carboxylic-acid resonance drawing is not treated as a new tetrahedral intermediate.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "This step is the reverse of nucleophilic addition and forms the elimination half of an addition–elimination pathway."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch16"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R—C(O⁻)(OH)—OR′",
+        "products": "R—C(=O)—OR′ + HO⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -788,21 +996,37 @@
       ],
       "human": {
         "zh": {
-          "name": "碱促进β消除（E2）",
-          "summary": "消耗真实β位氢并断开碳卤键，同时形成碳碳双键。带碱和中性协同通道按各自条件处理。",
-          "applicability": "需要相邻的两个饱和碳：α碳带可离去基，β碳带明确的氢。物料中还要有可夺氢的碱；未带正电的离去基通常配合杂原子阴离子或非酰胺胺。脱去β氢和离去基后，α、β碳之间能够形成双键。",
-          "limitations": "教材支持消除反应族；中性协同模板的具体过渡态仍待核实。"
+          "name": "碱促进β-消除（E2）",
+          "summary": "碱夺取β氢，α碳与离去基之间的键断裂，同时在α、β碳之间形成双键。",
+          "applicability": "需相邻的饱和α、β碳：α碳带离去基，β碳带明确氢。体系中还需可夺氢的碱；未带正电的离去基通常需杂原子阴离子或非酰胺胺。脱去β氢和离去基后，α、β碳之间形成双键。",
+          "notes": "碱夺取β氢与离去基断裂协同发生。"
         },
         "en": {
           "name": "Base-promoted beta elimination (E2)",
           "summary": "An actual beta hydrogen and a carbon–halogen bond are removed while a C=C bond forms. Base-assisted and neutral concerted channels retain distinct conditions.",
           "applicability": "Requires adjacent saturated alpha and beta carbons, with a leaving group on alpha carbon and an explicit hydrogen on beta carbon. An H-accepting base must be present; an uncharged leaving group normally requires a heteroatom anion or non-amide amine. Loss of beta H and the leaving group must allow an alpha–beta double bond.",
-          "limitations": "The textbook supports the elimination family; a particular neutral concerted transition state remains unresolved."
+          "notes": "Base removal of the beta hydrogen is concerted with leaving-group cleavage."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch17"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "教材支持消除反应族；中性协同模板的具体过渡态仍待核实。",
+        "en": "The textbook supports the elimination family; a particular neutral concerted transition state remains unresolved."
+      },
+      "scheme": {
+        "reactants": "B⁻ + R—CH₂—CH₂—Br",
+        "products": "B—H + R—CH=CH₂ + Br⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -811,20 +1035,36 @@
       "human": {
         "zh": {
           "name": "硅中心亲核取代",
-          "summary": "亲核体在硅上形成新键，原有硅氧连接断开；显式记录水、质子或碱的参与。",
-          "applicability": "需要饱和硅中心上的Si—O单键，以及可在硅上成键的亲核位点。亲核体须带负电，或原有离去氧已质子化；例如OH⁻进攻硅氧键，或水进攻已活化的Si—OH⁺—连接。",
-          "limitations": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。"
+          "summary": "亲核试剂在硅上成键，原Si—O键断开；明确记录水、质子或碱的参与。",
+          "applicability": "需饱和硅中心上的Si—O单键和可在硅上成键的亲核试剂。亲核试剂须带负电，或离去氧已质子化；例如OH⁻进攻Si—O键，或水进攻质子化的Si—O连接。",
+          "notes": ""
         },
         "en": {
           "name": "Nucleophilic substitution at silicon",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires a Si–O single bond at a saturated silicon centre and an eligible silicon-attacking nucleophile. The nucleophile must be anionic or the leaving oxygen already protonated, as in OH⁻ attack or water attack on a protonated Si–O linkage.",
-          "limitations": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/om011055s"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "HO⁻ + R₃Si—OR′",
+        "products": "R₃Si—OH + R′O⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -834,20 +1074,36 @@
       "human": {
         "zh": {
           "name": "酸辅助硅氧键断裂",
-          "summary": "亲核体在硅上形成新键，原有硅氧连接断开；显式记录水、质子或碱的参与。",
-          "applicability": "三个显式参与者：含Si—O键的底物、水或带O—H的醇、以及水合氢离子或质子化醇等O—H⁺供体。水／醇进攻硅的同时，供体把氢交给离去氧；三者均需实际存在于物料中。",
-          "limitations": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。"
+          "summary": "水或醇在硅上成键，原Si—O键在酸辅助下断裂；质子转移给离去氧。",
+          "applicability": "需三个明确给出的参与者：含Si—O键的底物、水或带O—H的醇、以及H₃O⁺或质子化醇等O—H⁺供体。水或醇进攻硅的同时，质子供体把氢交给离去氧；三者均须实际存在于体系中。",
+          "notes": "酸辅助取代中，进攻亲核试剂与质子供体来自不同分子，质子最终转移到离去氧上。"
         },
         "en": {
           "name": "Acid-assisted siloxane cleavage",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires three explicit partners: a Si–O substrate, water or an O–H alcohol, and a protonated oxygen donor such as hydronium or protonated alcohol. The nucleophile attacks silicon while the donor supplies H to the leaving oxygen; all three partners must be present.",
-          "limitations": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+          "notes": "In the acid-assisted substitution, the attacking nucleophile and the proton donor are separate partners, and the proton ends on the leaving oxygen."
         }
       },
       "sources": [
         "10.1021/om011055s"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si—OR′ + H₂O + H₃O⁺",
+        "products": "R₃Si—OH₂⁺ + R′OH + H₂O",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -856,20 +1112,36 @@
       "human": {
         "zh": {
           "name": "碱辅助硅氧键取代",
-          "summary": "亲核体在硅上形成新键，原有硅氧连接断开；显式记录水、质子或碱的参与。",
-          "applicability": "三个显式参与者：含Si—O键的底物、水或带O—H的醇、以及可接受质子的阴离子碱。碱夺取水／醇的氢，同时其氧进攻硅并断开原Si—O键。",
-          "limitations": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。"
+          "summary": "水或醇在硅上成键，原Si—O键在碱辅助下断裂；碱接受质子。",
+          "applicability": "需三个明确给出的参与者：含Si—O键的底物、水或带O—H的醇、以及可接受质子的阴离子碱。碱夺取水或醇的氢，水或醇的氧随即进攻硅并断开原Si—O键。",
+          "notes": "碱辅助取代中，去质子化与氧进攻硅同时进行。"
         },
         "en": {
           "name": "Base-assisted siloxane substitution",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires three explicit partners: a Si–O substrate, water or an O–H alcohol, and an anionic proton-accepting base. The base removes H from water/alcohol as its oxygen attacks silicon and the original Si–O bond breaks.",
-          "limitations": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+          "notes": "In the base-assisted substitution, deprotonation and oxygen attack at silicon occur together."
         }
       },
       "sources": [
         "10.1039/c9nj03719e"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si—OR′ + H₂O + B⁻",
+        "products": "R₃Si—OH + R′O⁻ + B—H",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -878,21 +1150,37 @@
       ],
       "human": {
         "zh": {
-          "name": "过氧化物氧化硫醚",
-          "summary": "过氧键参与向硫中心转移氧，生成更高氧化态的硫连接并追踪其余原子。",
-          "applicability": "硫为中性闭壳层，带两根与碳或硫相连的单键，如硫醚或二硫键中的硫；氧供体为显式H₂O₂或ROOH。供体需要完整O—O—H连接，不能由普通O₂替代。",
-          "limitations": "来源计算含显式水辅助；该局部模板没有复现完整溶剂环境或其势垒。"
+          "name": "氢过氧化物氧化硫醚",
+          "summary": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向硫醚或二硫键中的硫转移氧原子，形成含S=O的产物。",
+          "applicability": "硫为中性闭壳层，带两根与碳或硫相连的单键，如硫醚或二硫键中的硫；氧供体为过氧化氢（H₂O₂）或有机氢过氧化物（ROOH），须有完整O—O—H连接，普通O₂不能替代。",
+          "notes": ""
         },
         "en": {
           "name": "Peroxide oxidation of sulfides",
           "summary": "A peroxide transfers oxygen to sulfur, increasing its oxidation state while tracking the remaining atoms.",
           "applicability": "Requires neutral closed-shell sulfur with two single bonds to carbon or sulfur, as in a sulfide or disulfide, plus explicit H₂O₂ or ROOH. The donor must contain an intact O–O–H group; ordinary O₂ is not a substitute.",
-          "limitations": "The source calculations include explicit water assistance; this local template does not reproduce the full solvent environment or barrier."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/ja036762m"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "来源计算含显式水辅助；该局部模板没有复现完整溶剂环境或其势垒。",
+        "en": "The source calculations include explicit water assistance; this local template does not reproduce the full solvent environment or barrier."
+      },
+      "scheme": {
+        "reactants": "R—S—R′ + HOOH",
+        "products": "R—S(=O)—R′ + H₂O",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -901,23 +1189,39 @@
       ],
       "human": {
         "zh": {
-          "name": "过氧自由基向CO加成",
-          "summary": "ROO· + CO → RO–O–C·=O。末端氧与CO的碳成键，生成过氧酰基自由基；氧氧键在这一步保持完整。",
-          "applicability": "需要中性基态CO和末端为O·的H—O—O·或R—O—O·，其中R通过碳连接。过氧自由基的内侧氧为中性、无未配对电子；中性H₂O₂或ROOH不进入这条自由基加成通道。反应不消耗光子。",
-          "limitations": "下一步由通用β裂解规则断开O—O键，生成CO₂和RO·；两步分别保存结构和能量。"
+          "name": "过氧自由基对CO的加成",
+          "summary": "有机过氧自由基ROO·与CO加成，生成RO–O–C·=O；氢过氧自由基HOO·相应生成HO–O–C·=O。这一步保留O—O键。",
+          "applicability": "需中性基态CO，以及氢过氧自由基HOO·或有机过氧自由基ROO·。自由基位于末端氧，内侧氧为中性、不带未配对电子；R经碳原子与内侧氧相连。闭壳层的过氧化氢H₂O₂和有机氢过氧化物ROOH不参与这一步自由基加成；反应不消耗光子。",
+          "notes": "加成后发生β-裂解，O—O键断开，生成CO₂和RO·；R为H时生成OH·。"
         },
         "en": {
           "name": "Peroxy-radical addition to CO",
           "summary": "ROO· + CO → RO–O–C·=O. Terminal oxygen bonds to the carbon of CO, forming a peroxycarbonyl radical while retaining the O–O bond.",
           "applicability": "Requires neutral ground-state CO and a terminal-O· H–O–O· or R–O–O· donor, with R attached through carbon. The inner oxygen is neutral and nonradical. Closed-shell H₂O₂ and ROOH do not enter this radical-addition channel. No photon is consumed.",
-          "limitations": "A subsequent common beta-scission step breaks O–O to yield CO₂ and RO·. Each step retains its own structure and energy."
+          "notes": "After this addition, beta scission cleaves O–O to give CO₂ and RO·."
         }
       },
       "sources": [
         "10.1134/s0023158408010011",
         "10.1021/jp067597a",
         "10.1039/c9cp06642j"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "下一步由通用β裂解规则断开O—O键，生成CO₂和RO·；两步分别保存结构和能量。",
+        "en": "A subsequent common beta-scission step breaks O–O to yield CO₂ and RO·. Each step retains its own structure and energy."
+      },
+      "scheme": {
+        "reactants": "ROO· + CO",
+        "products": "RO—O—C·=O",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -925,21 +1229,37 @@
       ],
       "human": {
         "zh": {
-          "name": "羰基吸光激发",
-          "summary": "符合吸光资格的中性闭壳层局部色团吸收一个光子，以显式双自由基近似记录激发；后续断键另记。",
-          "applicability": "需要允许光照且分子含C=O，如醛、酮、酯或酰胺。吸光组分整体中性、无已有自由基，羰基采用中性的C=O表示；该局部羰基吸收一个光子。",
-          "limitations": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。"
+          "name": "羰基光激发",
+          "summary": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
+          "applicability": "需具备光照条件，且分子含醛、酮、酯或酰胺中的C=O。吸光单元整体呈中性，不含自由基，羰基按中性C=O表示；该局部羰基吸收一个光子。",
+          "notes": ""
         },
         "en": {
           "name": "Carbonyl photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
           "applicability": "Requires light permission and a C=O chromophore, for example in an aldehyde, ketone, ester or amide. The absorbing component is neutral overall, contains no existing radicals and uses a neutral local C=O drawing. One photon is assigned to that carbonyl.",
-          "limitations": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+          "notes": ""
         }
       },
       "sources": [
         "10.1039/c6cp04046b"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
+        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+      },
+      "scheme": {
+        "reactants": "R—C(=O)—R′",
+        "products": "R—C·(—O·)—R′",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -947,22 +1267,38 @@
       ],
       "human": {
         "zh": {
-          "name": "烯烃吸光激发",
-          "summary": "符合吸光资格的中性闭壳层局部色团吸收一个光子，以显式双自由基近似记录激发；后续断键另记。",
-          "applicability": "需要允许光照，并存在非芳香C=C双键。吸光组分整体中性、无已有自由基，双键两端均为中性碳；一次激发作用于这一根局部双键。",
-          "limitations": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。"
+          "name": "烯烃光激发",
+          "summary": "可吸光的中性烯烃生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
+          "applicability": "需具备光照条件，并存在非芳香性C=C双键。吸光单元整体呈中性，不含自由基，双键两端均为中性碳；一次激发作用于该局部双键。",
+          "notes": ""
         },
         "en": {
           "name": "Alkene photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
           "applicability": "Requires light permission and a nonaromatic C=C bond. The absorbing component is neutral overall and free of existing radicals, with neutral carbons at both ends. One excitation acts on that local double bond.",
-          "limitations": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+          "notes": ""
         }
       },
       "sources": [
         "10.1063/1.1807378"
       ],
-      "source_module": "photochemical_event_rules"
+      "source_module": "photochemical_event_rules",
+      "source_review_notes": {
+        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
+        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+      },
+      "scheme": {
+        "reactants": "R—CH=CH—R′",
+        "products": "R—C·H—C·H—R′",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -970,22 +1306,38 @@
       ],
       "human": {
         "zh": {
-          "name": "芳香色团吸光激发",
-          "summary": "符合吸光资格的中性闭壳层局部色团吸收一个光子，以显式双自由基近似记录激发；后续断键另记。",
-          "applicability": "需要允许光照和芳香碳环中的碳—碳π连接，如苯环。吸光组分整体中性、无已有自由基；按所选芳香键的局部Kekulé表示记录一次激发。",
-          "limitations": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。"
+          "name": "芳环光激发",
+          "summary": "可吸光的芳环生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
+          "applicability": "需具备光照条件和芳香碳环中的C—C π键，如苯环。吸光单元整体呈中性，不含自由基；按所选芳香键的局部Kekulé式记录一次激发。",
+          "notes": ""
         },
         "en": {
           "name": "Aromatic photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
           "applicability": "Requires light permission and a carbon–carbon pi linkage within an aromatic carbon ring, such as benzene. The absorbing component is neutral overall and has no existing radicals; one excitation is recorded using a local Kekulé drawing of the selected aromatic bond.",
-          "limitations": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+          "notes": ""
         }
       },
       "sources": [
         "10.1039/d1sc00775k"
       ],
-      "source_module": "photochemical_event_rules"
+      "source_module": "photochemical_event_rules",
+      "source_review_notes": {
+        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
+        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+      },
+      "scheme": {
+        "reactants": "Ar",
+        "products": "Ar*",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -993,22 +1345,38 @@
       ],
       "human": {
         "zh": {
-          "name": "过氧键吸光激发",
-          "summary": "符合吸光资格的中性闭壳层局部色团吸收一个光子，以显式双自由基近似记录激发；后续断键另记。",
-          "applicability": "需要允许光照，并含真实的O—O单键，如过氧化物或氢过氧化物。吸光组分整体中性、无已有自由基，过氧键两端无形式电荷；已有ROO·自由基和O₂不直接吸光。",
-          "limitations": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。"
+          "name": "过氧键光激发",
+          "summary": "含O—O键的中性闭壳层分子吸收一个光子，进入过氧键局部激发态；随后单独记录O—O键断裂。",
+          "applicability": "需光照，底物含O—O单键，例如H₂O₂、ROOH或R—O—O—R′。吸光分子整体中性、不含已有自由基，过氧键两端不带形式电荷；ROO·、HOO·及O₂不属于本条目的吸光底物。",
+          "notes": ""
         },
         "en": {
           "name": "Peroxide photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
           "applicability": "Requires light permission and an actual O–O single bond, as in a peroxide or hydroperoxide. The absorbing component is neutral overall and contains no existing radicals; both peroxide oxygens are uncharged. Existing ROO· radicals and O₂ are not directly photoexcited.",
-          "limitations": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/acs.jpca.1c07785"
       ],
-      "source_module": "photochemical_event_rules"
+      "source_module": "photochemical_event_rules",
+      "source_review_notes": {
+        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
+        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+      },
+      "scheme": {
+        "reactants": "R—O—O—R′",
+        "products": "(R—O—O—R′)*",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1016,22 +1384,38 @@
       ],
       "human": {
         "zh": {
-          "name": "激发羰基α断键",
-          "summary": "激发后断开羰基邻接键，生成相应自由基片段；能配对的电子在产物中配对，不额外保留三自由基。",
-          "applicability": "需要前一步已在该C=O上完成的局部光激发，并存在与羰基碳直接相连的可断单键，例如C—C、C—H或酰基C—O。断键使用这次羰基激发，不再吸收第二个光子；已成为普通自由基的物种不套用这一步。",
-          "limitations": "酮的C—C α断裂及甲醛氢原子通道有模型依据；酯的C—O、酰胺的C—N及高分子特定断键仍需逐项核实。"
+          "name": "激发态羰基α-裂解",
+          "summary": "羰基激发后，与羰基碳直接相连的单键发生α-裂解，生成酰基自由基和另一自由基片段。",
+          "applicability": "需前一步已在同一C=O上完成局部光激发，并有与羰基碳直接相连的可断单键，如C—C、C—H或酰基C—O。该裂解利用这次羰基激发，不再吸收第二个光子；已是普通自由基的物种不按激发羰基处理。",
+          "notes": "羰基光激发与α-裂解分别记录；生成的自由基片段可继续参与后续反应。"
         },
         "en": {
           "name": "Excited-carbonyl alpha cleavage",
           "summary": "After excitation an adjacent bond breaks into radical fragments; pairable product electrons are paired rather than retained as a triradical.",
           "applicability": "Requires a preceding local excitation at the same C=O group and an eligible single bond directly attached to carbonyl carbon, such as C–C, C–H or acyl C–O. Cleavage uses that excitation without a second photon; an ordinary radical does not qualify as an excited carbonyl.",
-          "limitations": "Model sources support ketone C–C alpha cleavage and formaldehyde H loss; ester C–O, amide C–N and polymer-specific channels require separate evidence."
+          "notes": "Carbonyl photoexcitation and alpha cleavage are recorded separately; the radical fragments can undergo subsequent reactions."
         }
       },
       "sources": [
         "norrish_caltech",
         "10.1021/ja201559r"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "酮的C—C α断裂及甲醛氢原子通道有模型依据；酯的C—O、酰胺的C—N及高分子特定断键仍需逐项核实。",
+        "en": "Model sources support ketone C–C alpha cleavage and formaldehyde H loss; ester C–O, amide C–N and polymer-specific channels require separate evidence."
+      },
+      "scheme": {
+        "reactants": "R—C·(—O·)—R′",
+        "products": "R—C·=O + R′·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1040,22 +1424,38 @@
       ],
       "human": {
         "zh": {
-          "name": "激发过氧键断裂",
-          "summary": "已激发的过氧结构断开氧氧键，生成含氧自由基片段。",
-          "applicability": "需要前一步已激发的同一根O—O键；随后沿该键断裂形成含氧自由基片段。普通未激发过氧化物的热均裂由单键均裂规则处理。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "激发态过氧键断裂",
+          "summary": "已激发的过氧键断裂，生成含氧自由基片段。",
+          "applicability": "需前一步已激发同一根O—O键；随后沿该键断裂，生成含氧自由基片段。未激发过氧化物的热均裂按σ键均裂处理。",
+          "notes": ""
         },
         "en": {
           "name": "Excited peroxide cleavage",
           "summary": "An already excited peroxide breaks its O–O bond into oxygen-centred radical fragments.",
           "applicability": "Requires the same O–O bond to have been excited in a preceding step. Cleavage then forms oxygen-centred radical fragments. Thermal cleavage of an unexcited peroxide is handled by single-bond homolysis.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/acs.jpca.1c07785",
         "10.1021/acs.jpca.5c00762"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "(R—O—O—R′)*",
+        "products": "RO· + R′O·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1063,21 +1463,37 @@
       ],
       "human": {
         "zh": {
-          "name": "单重态氧烯反应候选",
-          "summary": "单重态氧与带烯丙位氢的烯烃反应，迁移氢和双键并形成氢过氧基。",
-          "applicability": "必须显式提供a¹Δg单重态O₂。底物含C=C—C—H片段，即双键旁的烯丙位碳带氢；参与的烯烃和供氢位点均无电荷或自由基。没有烯丙位氢的烯烃不走这条烯反应通道。",
-          "limitations": "模型研究给出相邻的两个过渡态；净改键模板不能视为已经证明的单一过渡态。"
+          "name": "单重态氧烯反应",
+          "summary": "单重态氧与带烯丙位氢的烯烃反应，伴随氢迁移和双键移位，生成有机氢过氧化物（ROOH）。",
+          "applicability": "须在体系中明确给出a¹Δg单重态O₂。底物含C=C—C—H片段，即双键旁的烯丙位碳带氢；参与反应的烯烃和供氢位置均不带电荷，也不是自由基。没有烯丙位氢的烯烃不进入此烯反应。",
+          "notes": "该条目展示烯丙位氢迁移、双键移位和C—O成键的净变化；所引简单烯烃研究用两个相邻过渡态描述这一过程。"
         },
         "en": {
           "name": "Singlet-oxygen ene candidate",
           "summary": "Singlet oxygen reacts with an alkene bearing an allylic hydrogen, shifting hydrogen and the double bond to form a hydroperoxide.",
           "applicability": "Requires explicitly supplied a¹Δg singlet O₂ and a C=C–C–H fragment, meaning an allylic hydrogen adjacent to an alkene. The reacting alkene and H-donor sites carry neither charge nor radicals. Alkenes without allylic H do not enter this ene channel.",
-          "limitations": "The model study reports two adjacent transition states; the net-edit template is not an established single transition state."
+          "notes": "This entry shows the net allylic hydrogen shift, double-bond migration and C–O bond formation; the cited simple-alkene study describes two adjacent transition states."
         }
       },
       "sources": [
         "10.1021/ja027225p"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "模型研究给出相邻的两个过渡态；净改键模板不能视为已经证明的单一过渡态。",
+        "en": "The model study reports two adjacent transition states; the net-edit template is not an established single transition state."
+      },
+      "scheme": {
+        "reactants": "R—CH=CH—CH₂—R′ + ¹O₂",
+        "products": "R—CH(OOH)—CH=CH—R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1085,21 +1501,37 @@
       ],
       "human": {
         "zh": {
-          "name": "单重态氧与二烯成环候选",
-          "summary": "单重态氧在合适二烯两端形成连接，保留过氧键并生成内过氧化物。",
-          "applicability": "必须显式提供a¹Δg单重态O₂，底物含连续C=C—C=C共轭二烯，四个反应碳均无电荷或自由基。两个端碳与O₂形成环状内过氧连接；成环构象需能使二烯两端靠近。",
-          "limitations": "模型计算存在分步双自由基通道；目前净连接表示不等同于已经确认的协同基元步骤。"
+          "name": "单重态氧与二烯成环",
+          "summary": "单重态氧连接合适二烯的两端，保留O—O键，生成内过氧化物。",
+          "applicability": "须在体系中明确给出a¹Δg单重态O₂，底物含连续C=C—C=C共轭二烯，四个反应碳均不带电荷，也不是自由基。O₂与二烯两端形成环状内过氧连接；成环构象需使二烯两端靠近。",
+          "notes": "内过氧化物的形成可经过分步双自由基途径；该条目展示最终成环连接。"
         },
         "en": {
           "name": "Singlet-oxygen diene cyclisation candidate",
           "summary": "Singlet oxygen connects the ends of an eligible diene, retaining its O–O bond to form an endoperoxide.",
           "applicability": "Requires explicitly supplied a¹Δg singlet O₂ and a continuous C=C–C=C conjugated diene with uncharged, nonradical reacting carbons. The terminal carbons connect to O₂ to form an endoperoxide; cyclisation requires a conformation that brings the diene ends together.",
-          "limitations": "Model calculations admit a stepwise diradical route; the net connectivity does not establish a concerted elementary step."
+          "notes": "Endoperoxide formation can proceed through a stepwise diradical pathway; this entry shows the resulting ring connectivity."
         }
       },
       "sources": [
         "10.1021/ja010138x"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "模型计算存在分步双自由基通道；目前净连接表示不等同于已经确认的协同基元步骤。",
+        "en": "Model calculations admit a stepwise diradical route; the net connectivity does not establish a concerted elementary step."
+      },
+      "scheme": {
+        "reactants": "CH₂=CH—CH=CH₂ + ¹O₂",
+        "products": "c-[CH₂—CH=CH—CH₂—O—O]",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1108,20 +1540,36 @@
       "human": {
         "zh": {
           "name": "热6π电环化闭环",
-          "summary": "共轭三烯两端形成一根单键，同时重排三个π键，生成环二烯。",
-          "applicability": "热反应通道；底物含连续、非芳香的C=C—C=C—C=C六碳共轭三烯，反应碳均为中性闭壳层，两端尚未成键。两端成键后形成六元环；实际闭环要求合适构象。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
+          "applicability": "热反应；底物含连续、非芳香性的C=C—C=C—C=C六碳共轭三烯，反应碳均为中性闭壳层，两端尚未成键。两端成键生成六元环；闭环需合适构象。",
+          "notes": ""
         },
         "en": {
           "name": "Thermal 6π electrocyclic closure",
           "summary": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene.",
           "applicability": "Thermal channel for a continuous, nonaromatic six-carbon C=C–C=C–C=C conjugated triene with neutral closed-shell reacting carbons and unbonded termini. Terminal bond formation creates a six-membered ring and requires an appropriate conformation.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/jp984710r"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "CH₂=CH—CH=CH—CH=CH₂",
+        "products": "c-[CH₂—CH=CH—CH=CH—CH₂]",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1130,20 +1578,36 @@
       "human": {
         "zh": {
           "name": "热6π电环化开环",
-          "summary": "环二烯的一根环单键断开，π键重排，形成共轭三烯。",
-          "applicability": "热反应通道；底物含非芳香六元碳环，环内为1,3-二烯排列，待断单键连接共轭路径两端。六个反应碳均为中性闭壳层，开环后可形成连续共轭三烯。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "环二烯的一根环单键断裂，π键重排，生成共轭三烯。",
+          "applicability": "热反应；底物含非芳香性六元碳环，环内为1,3-二烯排列，待断单键连接共轭路径两端。六个反应碳均为中性闭壳层，开环后形成连续共轭三烯。",
+          "notes": ""
         },
         "en": {
           "name": "Thermal 6π electrocyclic opening",
           "summary": "A ring bond of a cyclic diene opens and pi bonds rearrange to form a conjugated triene.",
           "applicability": "Thermal channel for a nonaromatic six-carbon ring with a 1,3-diene arrangement and a single ring bond joining the ends of the conjugated path. All six reacting carbons are neutral and closed-shell; opening must yield a continuous conjugated triene.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/acs.joc.3c02103"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "c-[CH₂—CH=CH—CH=CH—CH₂]",
+        "products": "CH₂=CH—CH=CH—CH=CH₂",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1151,21 +1615,37 @@
       ],
       "human": {
         "zh": {
-          "name": "热[1,5]氢迁移",
-          "summary": "氢沿连续共轭骨架从一端迁移到另一端，同时重排双键；不是任意两原子之间的远程质子转移。",
-          "applicability": "热反应通道；需要连续C=C—C=C—C—H五碳连接。供氢端碳为仅带单键的sp³碳，氢迁移到共轭链另一端，同时双键平移；芳香位点和烯基供氢端不纳入此模板。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "热[1,5]-氢σ迁移",
+          "summary": "氢沿连续共轭骨架从一端迁移到另一端，并伴随双键重排，属于σ迁移而非远程质子转移。",
+          "applicability": "热反应；需连续C=C—C=C—C—H五碳连接。供氢端碳为仅带单键的sp³碳，氢迁移到共轭链另一端，双键随之平移；芳香位置和烯基供氢端不纳入此步骤。",
+          "notes": "氢迁移与共轭体系中的π键重排协同进行。"
         },
         "en": {
           "name": "Thermal [1,5] hydrogen shift",
           "summary": "Hydrogen shifts between the ends of a continuous conjugated framework as double bonds rearrange; this is not arbitrary remote proton transfer.",
           "applicability": "Thermal channel requiring a continuous five-carbon C=C–C=C–C–H sequence. The H donor is an sp³ carbon bearing only single bonds; H moves to the opposite end as the double bonds shift. Aromatic sites and vinylic H donors are outside this template.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "Hydrogen migration occurs together with rearrangement of pi bonds in the conjugated framework."
         }
       },
       "sources": [
         "10.1021/jo025917q"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R—CH=CH—CH=CH—CH₂—R′",
+        "products": "R—CH₂—CH=CH—CH=CH—R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1173,21 +1653,37 @@
       ],
       "human": {
         "zh": {
-          "name": "热1,4位脱氢",
-          "summary": "H—C—C=C—C—H片段脱去一分子H₂，重排形成C=C—C=C；在适合的环结构中可伴随芳香化。",
-          "applicability": "热反应通道；需要H—C—C=C—C—H四碳片段，两端供氢碳均仅带单键且各有一个明确氢。两氢结合为H₂，中央双键移为两侧双键；可用于相应环二烯或链状片段，不等同于任意环二烯脱氢。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "热1,4-脱氢（H₂消除）",
+          "summary": "H—C—C=C—C—H片段脱去一分子H₂，重排为C=C—C=C；合适环结构可伴随芳香化。",
+          "applicability": "热反应；需H—C—C=C—C—H四碳片段，两端供氢碳均仅带单键且各有一个明确氢。两个氢结合为H₂，中央双键移向两侧；适用于相应环二烯或链状片段，其他环二烯不在此列。",
+          "notes": "该消除中两个氢均来自底物C—H键，H₂的释放伴随双键重排。"
         },
         "en": {
           "name": "Thermal 1,4 H₂ elimination",
           "summary": "An H–C–C=C–C–H fragment eliminates H₂ and rearranges to C=C–C=C; eligible ring structures may aromatise.",
           "applicability": "Thermal channel requiring an H–C–C=C–C–H four-carbon fragment. Both terminal H-donor carbons bear only single bonds and an explicit hydrogen. The two H atoms form H₂ while the central double bond shifts into two flanking double bonds. Eligible cyclic and acyclic fragments are included, not arbitrary cyclic dienes.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "Both hydrogens come from substrate C–H bonds, and H₂ release accompanies the double-bond rearrangement."
         }
       },
       "sources": [
         "10.1039/TF9676300985"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "R—CH₂—CH=CH—CH₂—R′",
+        "products": "R—CH=CH—CH=CH—R′ + H₂",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1196,20 +1692,36 @@
       "human": {
         "zh": {
           "name": "氢过氧烷基自由基成环",
-          "summary": "氢过氧烷基自由基的碳中心与过氧氧成键，氧氧键断开，生成环醚和羟基自由基。",
-          "applicability": "需要同一分子内的碳自由基和C—O—O—H氢过氧基，即QOOH型结构。自由基碳可与近端过氧氧闭环；O—O断裂后远端氧保留原氢，作为OH·离去。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "含氢过氧基（—OOH）的碳自由基通过分子内成环，形成环醚并释放羟基自由基（OH·）。",
+          "applicability": "需同一分子内的碳自由基和C—O—O—H氢过氧基，即QOOH型结构。自由基碳与近端过氧氧闭合成环；O—O断裂后，远端氧保留原氢并以OH·离去。",
+          "notes": "成环与O—O断裂协同发生，OH·的氢来自过氧基原有的O—H。"
         },
         "en": {
           "name": "Hydroperoxyalkyl-radical cyclisation",
           "summary": "A hydroperoxyalkyl carbon radical bonds to peroxide oxygen as the O–O bond breaks, forming a cyclic ether and a hydroxyl radical.",
           "applicability": "Requires a carbon radical and a C–O–O–H hydroperoxide group in the same molecule: a QOOH-type structure. The radical carbon can close a ring with the proximal peroxide oxygen; O–O cleavage releases the distal oxygen with its original hydrogen as OH·.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "Ring closure is concerted with O–O cleavage, and the OH· hydrogen comes from the original peroxide O–H."
         }
       },
       "sources": [
         "10.1021/acs.jpca.3c03918"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "·CH₂—CH₂—CH₂—OOH",
+        "products": "c-[CH₂—CH₂—CH₂—O] + OH·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1217,21 +1729,37 @@
       ],
       "human": {
         "zh": {
-          "name": "γ酮氢过氧化物成环",
-          "summary": "γ位氢过氧基向羰基中心成环并发生局部氢转移，形成环状过氧中间体。",
-          "applicability": "需要同一中性闭壳层分子中的O=C—CH₂—C—O—O—H连接。羰基与过氧基之间的间隔碳必须为CH₂，羰基碳或带过氧基的碳至少一处带氢；末端过氧氧能向羰基碳闭合成五元环。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "name": "γ-酮氢过氧化物成环",
+          "summary": "γ-氢过氧基向羰基中心成环，并发生局部氢转移，形成环状过氧中间体。",
+          "applicability": "需同一中性闭壳层分子中的O=C—CH₂—C—O—O—H连接。羰基与过氧基之间的间隔碳须为CH₂，羰基碳或带过氧基的碳至少一处带氢；末端过氧氧向羰基碳闭环，形成五元环。",
+          "notes": ""
         },
         "en": {
           "name": "Gamma-ketohydroperoxide cyclisation",
           "summary": "A gamma hydroperoxide cyclises onto a carbonyl with local hydrogen transfer, forming a cyclic peroxide intermediate.",
           "applicability": "Requires an O=C–CH₂–C–O–O–H sequence within one neutral closed-shell molecule. The spacer carbon must be CH₂, and either carbonyl carbon or peroxide-bearing carbon must carry a hydrogen. The terminal peroxide oxygen closes onto carbonyl carbon to form a five-membered ring.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": ""
         }
       },
       "sources": [
         "10.1021/ja4034439"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "O=CH—CH₂—CH₂—OOH",
+        "products": "c-[CH(OH)—CH₂—CH₂—O—O]",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1240,20 +1768,36 @@
       "human": {
         "zh": {
           "name": "环过氧化物碎裂",
-          "summary": "匹配的环状过氧中间体断开过氧键及相关碳骨架连接，经协同重排生成羧酸和羰基片段。",
-          "applicability": "需要闭壳层五元环C₁—C₂—C₃—O—O，C₁带OH，且C₁或C₃有可转移氢。环中过氧键与相应C—C键能够一起断开，配合氢迁移形成羧酸和另一羰基片段。",
-          "limitations": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。"
+          "summary": "匹配的环状过氧中间体断裂O—O键及相关碳骨架键，经协同重排生成羧酸和羰基片段。",
+          "applicability": "需闭壳层五元环C₁—C₂—C₃—O—O，C₁带OH，且C₁或C₃有可转移氢。环中O—O键与相应C—C键一起断裂，并伴随氢迁移，生成羧酸和另一羰基片段。",
+          "notes": "碎裂过程中O—O键和C—C键同时断裂，氢迁移与成键重排协同完成。"
         },
         "en": {
           "name": "Cyclic-peroxide fragmentation",
           "summary": "An eligible cyclic peroxide fragments its peroxide and carbon-framework bonds, rearranging to a carboxylic acid and a carbonyl fragment.",
           "applicability": "Requires a closed-shell C₁–C₂–C₃–O–O five-membered ring with OH on C₁ and a transferable hydrogen on C₁ or C₃. The peroxide bond and the corresponding C–C bond break with H transfer to form a carboxylic acid and another carbonyl fragment.",
-          "limitations": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+          "notes": "During fragmentation, O–O and C–C cleavage occur together with hydrogen migration in a concerted rearrangement."
         }
       },
       "sources": [
         "10.1021/ja4034439"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
+        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      },
+      "scheme": {
+        "reactants": "c-[CH(OH)—CH₂—CH₂—O—O]",
+        "products": "HCOOH + CH₃—CHO",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1262,19 +1806,35 @@
       ],
       "human": {
         "zh": {
-          "name": "真实续链展开与反应窗口调整",
-          "summary": "把已知的外部高分子结构展开或纳入可反应范围；这是表示变化，不是化学反应，也不产生能量台阶。",
-          "applicability": "当前链段的续链口必须连接到输入中已经定义的外部重复单元、支链或交联结构。当反应位点靠近边界、需要相邻真实原子时展开这些连接；不把省略号补成封端氢。",
-          "limitations": "依据输入连接信息；没有对应的化学反应文献要求。"
+          "name": "真实高分子链段展开与反应范围调整",
+          "summary": "展开结构中已定义的外部高分子链段，或将其纳入可反应范围；这是结构表示的变化，不是化学反应，也不带来能量变化。",
+          "applicability": "当前链段的延伸端须连接结构中已定义的外部重复单元、支链或交联。当反应位置靠近边界、需要相邻的真实原子时展开这些连接；不把省略号补成封端氢。",
+          "notes": "该操作只改变链段的表示范围，不改变已有化学键。"
         },
         "en": {
           "name": "Real-chain expansion and reaction-window adjustment",
           "summary": "Reveals known external polymer structure or makes it reactive. This is a representation change, not a chemical reaction or an energy step.",
           "applicability": "The current segment must have continuation ports linked to external repeat units, branches or crosslinks already defined in the input. Those connections are expanded when a reaction near the boundary needs neighbouring real atoms; ellipses are not replaced by capping hydrogens.",
-          "limitations": "Defined by the input topology; no chemical-reaction citation is applicable."
+          "notes": "This operation changes only the represented extent of the chain, not existing chemical bonds."
         }
       },
-      "sources": []
+      "sources": [],
+      "source_review_notes": {
+        "zh": "依据输入连接信息；没有对应的化学反应文献要求。",
+        "en": "Defined by the input topology; no chemical-reaction citation is applicable."
+      },
+      "scheme": {
+        "reactants": "…—[segment]—…",
+        "products": "…—[expanded segment]—…",
+        "condition": {
+          "zh": "展开续链",
+          "en": "Expand continuation"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     },
     {
       "aliases": [
@@ -1284,16 +1844,32 @@
       "sources": [],
       "human": {
         "zh": {
-          "name": "过氧化物氧化亚砜候选",
-          "summary": "过氧化物继续向亚砜硫中心转移氧，形成砜类连接。",
-          "applicability": "需要中性闭壳层亚砜R—S(=O)—R′，硫上已有一根S=O，另外两根单键连接碳或硫。氧供体为带O—O—H的H₂O₂或ROOH；已具有两个S=O的砜不进入该继续氧化通道。",
-          "limitations": "旧来源链接尚未核实，不能把硫醚氧化计算直接当作这一步的依据。"
+          "name": "氢过氧化物氧化亚砜",
+          "summary": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向亚砜硫原子转移氧原子，生成砜。",
+          "applicability": "需中性闭壳层亚砜R—S(=O)—R′，硫上已有一根S=O，另外两根单键连接碳或硫。氧供体为带O—O—H的H₂O₂或ROOH；已具两个S=O的砜不进入此进一步氧化。",
+          "notes": "亚砜在这一步再引入一个氧原子，形成具有两个S=O连接的砜。"
         },
         "en": {
           "name": "Candidate peroxide oxidation of sulfoxides",
           "summary": "A peroxide transfers another oxygen to sulfoxide sulfur, forming a sulfone connection.",
           "applicability": "Requires a neutral closed-shell sulfoxide R–S(=O)–R′ with one S=O bond and two single bonds to carbon or sulfur. The donor is H₂O₂ or ROOH containing O–O–H. Sulfones already carrying two S=O bonds do not enter this further-oxidation channel.",
-          "limitations": "The historical source is unresolved; sulfide-oxidation calculations do not directly establish this step."
+          "notes": "The sulfoxide gains another oxygen atom, forming a sulfone with two S=O connections."
+        }
+      },
+      "source_review_notes": {
+        "zh": "旧来源链接尚未核实，不能把硫醚氧化计算直接当作这一步的依据。",
+        "en": "The historical source is unresolved; sulfide-oxidation calculations do not directly establish this step."
+      },
+      "scheme": {
+        "reactants": "R—S(=O)—R′ + HOOH",
+        "products": "R—S(=O)₂—R′ + H₂O",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
         }
       }
     },
@@ -1305,20 +1881,36 @@
       "human": {
         "zh": {
           "name": "中性热脱氯化氢",
-          "summary": "相邻碳上的C—Cl和C—H断开，形成C=C并释放HCl。",
-          "applicability": "热反应通道；需要相邻的两个饱和碳，一端带Cl，另一端带明确的β氢，反应片段为中性闭壳层。该通道直接释放HCl，不要求额外的碱；缺少β氢时不适用。",
-          "limitations": "教材支持消除反应族；中性协同模板的具体过渡态仍待核实。"
+          "summary": "相邻碳上的C—Cl与C—H键断裂，形成C=C并释放HCl。",
+          "applicability": "热反应；需相邻的饱和碳，一端带Cl，另一端带明确β氢，反应片段为中性闭壳层。该途径直接释放HCl，不需额外加碱；无β氢时不发生。",
+          "notes": "无外加碱时，β氢直接转移到氯上形成HCl，并与C—Cl断裂协同进行。"
         },
         "en": {
           "name": "Neutral thermal HCl elimination",
           "summary": "Neighbouring C–Cl and C–H bonds break to form C=C and release HCl.",
           "applicability": "Thermal channel requiring adjacent saturated carbons, with Cl on one and an explicit beta hydrogen on the other, in a neutral closed-shell reacting fragment. Releases HCl without an additional base and is unavailable without beta H.",
-          "limitations": "The textbook supports the elimination family; a particular neutral concerted transition state remains unresolved."
+          "notes": "Without an added base, the beta hydrogen transfers to chloride to form HCl in concert with C–Cl cleavage."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch17"
-      ]
+      ],
+      "source_review_notes": {
+        "zh": "教材支持消除反应族；中性协同模板的具体过渡态仍待核实。",
+        "en": "The textbook supports the elimination family; a particular neutral concerted transition state remains unresolved."
+      },
+      "scheme": {
+        "reactants": "R—CH₂—CH₂—Cl",
+        "products": "R—CH=CH₂ + HCl",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
     }
   ]
 }

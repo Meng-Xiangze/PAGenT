@@ -68,6 +68,7 @@ def test_rule(rule):
  return {'status':'passed' if all(r['passed'] for r in results) else 'failed','tests':results}
 
 def save_draft(rule):
+ if rule.get('human_description') or rule.get('scheme'):validate_display(rule)
  from .bibliography import normalize_reference
  rule={**rule,'references':[{**normalize_reference(ref,resolve=True),'status':'user_provided'} for ref in rule.get('references',[])]}
  validate_rule(rule);key=rule['id'];old=read(DATA/'rules'/(key+'.json'),{})
@@ -85,7 +86,8 @@ def ai_draft(description,citations):
  from openai import OpenAI
  config,key=api_settings();client=OpenAI(api_key=key,base_url=config['base_url'],timeout=180,max_retries=0)
  system='''Prepare ONE declarative ordinary-state elementary local reaction rule for a polymer mechanism generator. Never write executable code. Never invent citations. Use only the supplied references, mark them user_provided. If a requested process cannot be expressed as one thermal or ionic local step, ask for clarification instead of inventing a concerted transformation. All H atoms in tests become explicit. Use one or two connected reactant SMARTS; all query atoms need distinct positive local labels across patterns. No dummy atoms or open ports as reactive sites; no photo or O2-state channels. Bond edits specify before/after orders 0/1/2/3 using labels. Atom edits specify before/after formal charge or radical counts. Products must conserve inventory, total charge and valence, avoid unsupported isolated atomic radicals and ordinary charge separation. Include positive and negative real small-model tests. Return by propose_rule. Schema fields: id user.<snake_case>, name, scope, condition thermal or ionic, reactant_smarts list, bond_edits list {labels:[a,b],before,after}, atom_edits list {label,field:charge|radicals,before,after}, references [{citation,url,status:user_provided}], tests [{reactants:[SMILES],expected:match|no_match}], version integer. If information is missing use clarification and rule=null.'''
- system+=' References must include structured authors, title, journal, year, volume, pages, doi, url and original citation where available. Use only supplied information; missing fields may remain empty. The program resolves DOI metadata and applies the shared bibliography style. Include human_description with zh and en objects, each containing name, summary, applicability, limitations in accessible scientific prose. Explain actual bond changes without code or parameter names. In applicability, specify the actual functional groups, connectivity, hydrogen positions, reagents, charge/radical state and light/thermal requirement supported by the proposed template. Avoid generic phrases such as local structure, inventory and electronic-state constraints; do not invent a temperature or claim a reaction is fast. Cite only supplied sources and state their support scope.'
+ system+=' References must include structured authors, title, journal, year, volume, pages, doi, url and original citation where available. Use only supplied information; missing fields may remain empty. The program resolves DOI metadata and applies the shared bibliography style. Include human_description with zh and en objects, each containing name, summary, applicability, notes in accessible scientific prose. Explain actual bond changes without code or parameter names. In applicability, specify the actual functional groups, connectivity, hydrogen positions, reagents, charge/radical state and light/thermal requirement supported by the proposed template. Avoid generic phrases such as local structure, inventory and electronic-state constraints; do not invent a temperature or claim a reaction is fast. Cite only supplied sources. Use natural Chinese chemistry terminology. Preserve chemical formulae, hydrogen positions and radical dots. Use this Chinese glossary consistently: ROO radical = 有机过氧自由基; HOO radical (HO2 radical) = 氢过氧自由基; ROOH = 有机氢过氧化物; HOOH (H2O2) = 过氧化氢. Never collapse these distinct species into one name. Notes should describe concrete mechanism features rather than verification status, defensive disclaimers or development diagnostics. Keep source-review status in metadata, not user-facing prose.'
+ system+=' Every rule must also include scheme {reactants:string, products:string, condition:{zh:string,en:string}} with a simple human-readable chemical equation. Use Unicode subscripts, superscript charge signs and radical dots; retain all transferred atoms and charges. Keep it to this single elementary step. R and R-prime may abbreviate unchanged substituents. The equation must agree with the actual SMARTS and bond/atom edits. Required public elements: bilingual name, summary, applicability, optional concrete notes, scheme, and references. Do not put code, validation labels or verification disclaimers into those descriptions.'
  tools=[{'type':'function','function':{'name':'propose_rule','description':'Return a reviewable rule draft or concise clarification.','parameters':{'type':'object','properties':{'rule':{'type':['object','null']},'clarification':{'type':['string','null']}},'required':['rule','clarification']}}}]
  try:message,metadata=invoke(client,config,[{'role':'system','content':system},{'role':'user','content':json.dumps({'description':description,'references':citations},ensure_ascii=False)}],tools)
  except Exception as exc:raise ValueError(str(exc).replace(key,'[redacted]')) from None
@@ -94,6 +96,17 @@ def ai_draft(description,citations):
  args=json.loads(calls[0]['function']['arguments'])
  if args.get('clarification'):return {'clarification':args['clarification']}
  if (DATA/'rules'/(args['rule'].get('id','')+'.json')).exists():return {'clarification':'已有相同标识的规则。请从列表打开现有条目修改，或为新规则使用不同标识。 / This rule ID already exists. Open it from the list to edit, or use a new ID.'}
+ validate_display(args['rule'])
  rule=save_draft(args['rule']);rule['model_receipt']={k:v for k,v in metadata.items() if k in ('model','response_id','usage')};write(DATA/'rules'/(rule['id']+'.json'),rule);return rule
 
 def activated():return [r for r in (read(p) for p in (DATA/'rules').glob('*.json')) if r.get('status')=='enabled']
+
+
+def validate_display(rule):
+ for language in ('zh','en'):
+  human=(rule.get('human_description') or {}).get(language) or {}
+  for field in ('name','summary','applicability'):
+   if not isinstance(human.get(field),str) or not human[field].strip():raise ValueError('请补齐中英文名称、反应说明和适用条件。 / Complete the bilingual name, description and applicability.')
+ scheme=rule.get('scheme') or {}
+ if any(not isinstance(scheme.get(field),str) or not scheme[field].strip() for field in ('reactants','products')):raise ValueError('请补齐反应式两侧的结构。 / Provide both sides of the reaction scheme.')
+ return rule
