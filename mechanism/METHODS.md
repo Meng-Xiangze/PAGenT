@@ -83,4 +83,26 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGen｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+# ROS extension (2026-11-17)
+
+The ROS layer distinguishes supplied neutral O2 electronic terms from
+superoxide (charge −1, one formal unpaired electron), hydroperoxyl, organic
+peroxyl, hydroperoxide and hydrogen peroxide graphs. Oxygen maps and isotopes
+remain attached to individual atoms. Ordinary-pair normalization does not
+remove these identities. A specifically matched R2S+–O–O− persulfoxide is an
+allowed dipolar intermediate under the restricted-ion policy; unrelated
+intramolecular charge separation remains excluded, including across known
+external polymer reconnections.
+
+Singlet-O2 ene chemistry is classified as a net transformation with no invented
+intermediate. Conjugated-diene addition and diradical closure are separate
+events. Sulfide addition, explicit protic-solvent addition and outer-oxygen
+transfer have separate records. Superoxide protonation and O-alkyl substitution
+reuse common ionic generators in both molecular and continuation-aware search,
+with ROS-specific evidence annotations. Full state-resolved superoxide
+disproportionation is outside the implemented channels; unassigned product O2
+retains an unknown term.
+
+See [the frozen ROS evidence and scope](examples/ros_academic/EVIDENCE.json) and
+[the actual current-source case results](reports/ros_academic/README.md).

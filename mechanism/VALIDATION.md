@@ -103,3 +103,19 @@ The packaged archive was additionally extracted to an isolated directory: the RE
 ## Remaining limits
 
 The polymer-specific excited surfaces, barriers, geometric feasibility and many ionic/Si/S/halogen candidate elementary assignments remain pending. BDE values are rough estimates and do not supply missing ionic or excited-state energetics. No kinetic dominance or experimental agreement was measured. Labels historically called holdout cases were inspected during development; no blind generalization result is claimed. The network case is a finite shared-connectivity proxy. Old per-case reports and old all-pass statements remain historical and are not pooled into this snapshot.
+## ROS and academic cases — 2026-11-17
+
+A fresh current-source run produced 24/24 baseline model hits and 18/19 deep
+task/control passes, including 3/3 ROS structural holdouts. Six explicit
+intermediate-constraint and checkpoint-continuation checks passed. Thirteen ROS
+local/state tests and six bilingual rule-documentation tests passed. Full
+baseline replay checked 1468 events and 1583 mixture transitions; all 49 exported
+result projections passed replay.
+
+The frozen nonconjugated-diene full-search control failed after thermal H2
+elimination produced a conjugated segment. Its initial direct-rule negative
+check passed. Sulfide product paths leave supplied water/methanol untouched;
+the executable solvent-addition branch does not yet supply a complete
+solvent-involved downstream elementary cycle. State-resolved superoxide
+disproportionation is not implemented. These outcomes are retained in the
+[full case report](reports/ros_academic/README.md).

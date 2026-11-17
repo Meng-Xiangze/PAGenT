@@ -10,6 +10,13 @@ from .common import digest,rows
 RULE_TITLES={'sigma homolysis':'单键均裂','beta scission':'β 裂解','radical addition to pi bond':'自由基加成','H atom abstraction':'氢原子转移','triplet O2 radical capture':'三重态氧捕获','proton transfer':'质子转移','proton_transfer_hetero':'质子转移','nucleophilic carbonyl addition':'亲核加成羰基','carbonyl_nucleophilic_addition':'亲核加成羰基','tetrahedral carbonyl elimination':'四面体中间体消除','nucleophilic substitution':'亲核取代','sp3_nucleophilic_substitution':'亲核取代','carbonyl electronic excitation':'羰基吸光激发','excited carbonyl alpha cleavage':'激发态羰基 α 断键','real polymer continuation expansion':'真实续链展开'}
 def event_title(edge):
  family=edge.get('family') or edge['rule_id'].split('.')[-1].replace('_',' ')
+ ros_titles={'singlet O2 ene hydroperoxide candidate':'单线态氧烯反应（净过程）',
+  'singlet O2 diene diradical addition':'单线态氧与共轭二烯加成',
+  'diene peroxide diradical ring closure':'二烯过氧双自由基闭环',
+  'singlet O2 sulfide persulfoxide addition':'单线态氧与硫醚加成',
+  'persulfoxide protic solvent addition':'水或醇加成于过硫氧化物',
+  'persulfoxide outer oxygen transfer':'过硫氧化物向硫中心转氧'}
+ if family in ros_titles:return {'zh':ros_titles[family],'en':family}
  return {'zh':RULE_TITLES.get(family,family.replace('_',' ')),'en':family.replace('_',' ')}
 
 def mapped_edits(edge):

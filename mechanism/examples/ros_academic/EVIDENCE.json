@@ -1,0 +1,53 @@
+{
+  "schema": "pagent-ros-evidence-v1",
+  "checked_on": "2026-11-17",
+  "references": [
+    {
+      "doi": "10.1021/ja027225p",
+      "url": "https://doi.org/10.1021/ja027225p",
+      "model": "Simple alkene singlet-oxygen ene reaction",
+      "method": "Kinetic isotope effects and quantum chemistry including CCSD(T)",
+      "supports": ["Adjacent transition states without an intervening minimum"],
+      "implementation": "Mapped ene net transformation, explicitly not one elementary event",
+      "transfer": "Local C=C-C-H motif; no copied energy or barrier"
+    },
+    {
+      "doi": "10.1021/ja010138x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11457246/",
+      "model": "1,3-cyclohexadiene plus singlet oxygen",
+      "method": "CASPT2(12e,10o)/6-31G(d); B3LYP/6-31G(d) geometries and ZPE",
+      "supports": ["Diradical addition intermediate and ring closure", "Second transition-structure enthalpy below intermediate; temperature-sensitive concertedness"],
+      "implementation": "Separate first C-O addition and six-membered-ring closure",
+      "transfer": "Acyclic/polymer conjugated dienes are structural extensions"
+    },
+    {
+      "doi": "10.1021/ja973782d",
+      "url": "https://doi.org/10.1021/ja973782d",
+      "full_text": "https://academic.brooklyn.cuny.edu/chem/agreer/Alec%27s%20pub%27ed%20papers/1998%20jensen%20JACS%20ja973782d.pdf",
+      "model": "Dimethyl sulfide, dimethyl sulfoxide, singlet oxygen and methanol",
+      "method": "MP2/6-31G(d) optimization/frequency/IRC; MP2/6-311+G(2df), CCSD(T)/6-31G(d) refinement",
+      "medium": "Aprotic versus protic conditions; explicit methanol sulfurane",
+      "supports": ["Dipolar persulfoxide minimum", "Optimized methanol sulfurane 8", "Outer-oxygen transfer TS1/TS2 to sulfide/sulfoxide"],
+      "implementation": "Named charge-separated state; solvent addition and oxygen transfer as separate channels",
+      "transfer": "Water addition and intrachain encounter geometry are extensions; sulfurane product cycle is not implemented as a confirmed elementary path"
+    },
+    {
+      "doi": "10.1021/jp2073914",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21962008/",
+      "model": "Organic carbonate/carboxylate esters and aprotic electrolyte functionalities",
+      "method": "DFT with Poisson-Boltzmann continuum; cyclic voltammetry and GCMS comparison",
+      "supports": ["Superoxide O-alkyl nucleophilic substitution", "Amide and ether substitution controls"],
+      "implementation": "Reuse common SN2 with superoxide charge/radical identity and specific event evidence",
+      "transfer": "Polymer ester/carbonate local motifs; no continuum energetics imported"
+    },
+    {
+      "doi": "10.1002/cphc.202000318",
+      "url": "https://chemistry-europe.onlinelibrary.wiley.com/doi/10.1002/cphc.202000318",
+      "model": "H+ and Li+ promoted superoxide disproportionation",
+      "method": "Multiconfigurational ab-initio theory",
+      "supports": ["Explicit proton chemistry and distinct singlet/triplet oxygen release channels"],
+      "implementation": "Reuse explicit superoxide protonation; no metal or generic electron-transfer template added",
+      "not_implemented": "State-resolved full proton-catalyzed disproportionation surface; existing hydroperoxyl disproportionation retains unknown O2 term"
+    }
+  ]
+}

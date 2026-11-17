@@ -487,6 +487,48 @@
       "review_level": "abstract",
       "checked_on": "2026-11-17",
       "metadata_source": "https://api.crossref.org/works/10.1039%2Fc9cp06642j"
+    },
+    "10.1021/jp2073914": {
+      "doi": "10.1021/jp2073914",
+      "title": "Predicting Solvent Stability in Aprotic Electrolyte Li–Air Batteries: Nucleophilic Substitution by the Superoxide Anion Radical (O<sub>2</sub><sup>•–</sup>)",
+      "authors": "Vyacheslav S. Bryantsev; Vincent Giordani; Wesley Walker; Mario Blanco; Strahinja Zecevic; Kenji Sasaki; Jasim Uddin; Dan Addison; Gregory V. Chase",
+      "year": 2011,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "115",
+      "pages": "12399-12409",
+      "url": "https://doi.org/10.1021/jp2073914",
+      "metadata_source": "https://api.crossref.org/works/10.1021/jp2073914",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract"
+    },
+    "10.1021/ja973782d": {
+      "doi": "10.1021/ja973782d",
+      "title": "Reaction of Organic Sulfides with Singlet Oxygen. A Revised Mechanism",
+      "authors": "Frank Jensen; Alexander Greer; Edward L. Clennan",
+      "year": 1998,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "120",
+      "pages": "4439-4449",
+      "url": "https://doi.org/10.1021/ja973782d",
+      "metadata_source": "https://api.crossref.org/works/10.1021/ja973782d",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "full_text"
+    },
+    "10.1002/cphc.202000318": {
+      "doi": "10.1002/cphc.202000318",
+      "title": "Superoxide Anion Disproportionation Induced by Li<sup>+</sup> and H<sup>+</sup>: Pathways to <sup>1</sup>O<sub>2</sub> Release in Li−O<sub>2</sub> Batteries",
+      "authors": "Adriano Pierini; Sergio Brutti; Enrico Bodo",
+      "year": 2020,
+      "journal": "ChemPhysChem",
+      "volume": "21",
+      "pages": "2060-2067",
+      "url": "https://doi.org/10.1002/cphc.202000318",
+      "metadata_source": "https://api.crossref.org/works/10.1002/cphc.202000318",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-17",
+      "review_level": "abstract"
     }
   },
   "entries": [
@@ -1463,7 +1505,7 @@
       ],
       "human": {
         "zh": {
-          "name": "单重态氧烯反应",
+          "name": "单线态氧烯反应",
           "summary": "单重态氧与带烯丙位氢的烯烃反应，伴随氢迁移和双键移位，生成有机氢过氧化物（ROOH）。",
           "applicability": "须在体系中明确给出a¹Δg单重态O₂。底物含C=C—C—H片段，即双键旁的烯丙位碳带氢；参与反应的烯烃和供氢位置均不带电荷，也不是自由基。没有烯丙位氢的烯烃不进入此烯反应。",
           "notes": "该条目展示烯丙位氢迁移、双键移位和C—O成键的净变化；所引简单烯烃研究用两个相邻过渡态描述这一过程。"
@@ -1485,44 +1527,6 @@
       "scheme": {
         "reactants": "R—CH=CH—CH₂—R′ + ¹O₂",
         "products": "R—CH(OOH)—CH=CH—R′",
-        "condition": {
-          "zh": "",
-          "en": ""
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "aliases": [
-        "singlet O2 diene endoperoxide candidate"
-      ],
-      "human": {
-        "zh": {
-          "name": "单重态氧与二烯成环",
-          "summary": "单重态氧连接合适二烯的两端，保留O—O键，生成内过氧化物。",
-          "applicability": "须在体系中明确给出a¹Δg单重态O₂，底物含连续C=C—C=C共轭二烯，四个反应碳均不带电荷，也不是自由基。O₂与二烯两端形成环状内过氧连接；成环构象需使二烯两端靠近。",
-          "notes": "内过氧化物的形成可经过分步双自由基途径；该条目展示最终成环连接。"
-        },
-        "en": {
-          "name": "Singlet-oxygen diene cyclisation candidate",
-          "summary": "Singlet oxygen connects the ends of an eligible diene, retaining its O–O bond to form an endoperoxide.",
-          "applicability": "Requires explicitly supplied a¹Δg singlet O₂ and a continuous C=C–C=C conjugated diene with uncharged, nonradical reacting carbons. The terminal carbons connect to O₂ to form an endoperoxide; cyclisation requires a conformation that brings the diene ends together.",
-          "notes": "Endoperoxide formation can proceed through a stepwise diradical pathway; this entry shows the resulting ring connectivity."
-        }
-      },
-      "sources": [
-        "10.1021/ja010138x"
-      ],
-      "source_review_notes": {
-        "zh": "模型计算存在分步双自由基通道；目前净连接表示不等同于已经确认的协同基元步骤。",
-        "en": "Model calculations admit a stepwise diradical route; the net connectivity does not establish a concerted elementary step."
-      },
-      "scheme": {
-        "reactants": "CH₂=CH—CH=CH₂ + ¹O₂",
-        "products": "c-[CH₂—CH=CH—CH₂—O—O]",
         "condition": {
           "zh": "",
           "en": ""
@@ -1902,6 +1906,251 @@
       "scheme": {
         "reactants": "R—CH₂—CH₂—Cl",
         "products": "R—CH=CH₂ + HCl",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "aliases": [
+        "singlet O2 diene diradical addition"
+      ],
+      "sources": [
+        "10.1021/ja010138x"
+      ],
+      "human": {
+        "zh": {
+          "name": "单线态氧与共轭二烯加成",
+          "summary": "¹O₂先与共轭二烯的一端成键，形成含碳、氧两个自由基中心的过氧加合物。",
+          "applicability": "显式加入a¹Δg态O₂；底物含C=C—C=C，四个反应碳均为中性、非自由基。",
+          "notes": "保留分步加合物；后续闭环单独记录。"
+        },
+        "en": {
+          "name": "Singlet-oxygen addition to a conjugated diene",
+          "summary": "¹O₂ forms the first C–O bond, producing a carbon/oxygen diradical peroxide adduct.",
+          "applicability": "Explicit a¹Δg O₂ and a C=C–C=C motif with neutral, nonradical reacting carbons.",
+          "notes": "The diradical adduct and subsequent ring closure are recorded separately."
+        }
+      },
+      "scheme": {
+        "reactants": "R—CH=CH—CH=CH—R′ + ¹O₂",
+        "products": "R—CH(OO·)—ĊH—CH=CH—R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "aliases": [
+        "diene peroxide diradical ring closure"
+      ],
+      "sources": [
+        "10.1021/ja010138x"
+      ],
+      "human": {
+        "zh": {
+          "name": "二烯过氧双自由基闭环",
+          "summary": "过氧端与二烯另一端形成C—O键，同时双键移位并配对两个自由基电子。",
+          "applicability": "同一连通结构内含·O—O—C—Ċ—C=C；闭环生成六元内过氧环。两个自由基分别位于过氧末端氧和烯丙位碳。",
+          "notes": "不引入额外吸光或形式弛豫步骤。"
+        },
+        "en": {
+          "name": "Diene peroxide diradical closure",
+          "summary": "Ring closure forms the second C–O bond, shifts the pi bond and pairs the two radical electrons.",
+          "applicability": "A connected ·O–O–C–Ċ–C=C adduct capable of six-membered endoperoxide closure.",
+          "notes": "No extra photon or formal relaxation step is added."
+        }
+      },
+      "scheme": {
+        "reactants": "R—CH(OO·)—ĊH—CH=CH—R′",
+        "products": "c-[CH(R)—CH=CH—CH(R′)—O—O]",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "aliases": [
+        "singlet O2 sulfide persulfoxide addition"
+      ],
+      "sources": [
+        "10.1021/ja973782d"
+      ],
+      "human": {
+        "zh": {
+          "name": "单线态氧与硫醚加成",
+          "summary": "¹O₂与硫醚形成过硫氧化物R₂S⁺—O—O⁻。",
+          "applicability": "显式a¹Δg态O₂与中性R—S—R′；硫以两根单键连接碳，反应硫不含自由基。",
+          "notes": "正负电荷属于有文献依据的同分子中间体，保留O—O连接。"
+        },
+        "en": {
+          "name": "Singlet-oxygen addition to sulfides",
+          "summary": "¹O₂ forms the persulfoxide R₂S⁺–O–O⁻.",
+          "applicability": "Explicit a¹Δg O₂ and a neutral, nonradical R–S–R′ centre with two S–C single bonds.",
+          "notes": "The named dipolar intermediate retains its O–O bond."
+        }
+      },
+      "scheme": {
+        "reactants": "R—S—R′ + ¹O₂",
+        "products": "R(R′)S⁺—O—O⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "aliases": [
+        "persulfoxide protic solvent addition"
+      ],
+      "sources": [
+        "10.1021/ja973782d"
+      ],
+      "human": {
+        "zh": {
+          "name": "水或醇加成于过硫氧化物",
+          "summary": "水／醇的氧与硫成键，其氢转移至过氧末端，形成硫烷结构。",
+          "applicability": "R₂S⁺—O—O⁻与显式H₂O或R″OH共同参与；氧供体为中性、非自由基，至少含一根O—H键。",
+          "notes": "甲醇硫烷对应文献优化结构；水通道按同类局部结构推广。"
+        },
+        "en": {
+          "name": "Protic-solvent addition to persulfoxides",
+          "summary": "Water or alcohol forms an S–O bond and transfers its proton to the peroxide terminus, forming a sulfurane.",
+          "applicability": "R₂S⁺–O–O⁻ plus explicit neutral, nonradical water/alcohol bearing O–H.",
+          "notes": "The methanol sulfurane is a reported optimized structure; water is a local homologue extension."
+        }
+      },
+      "scheme": {
+        "reactants": "R₂S⁺—O—O⁻ + R″OH",
+        "products": "R₂S(OR″)(OOH)",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "aliases": [
+        "persulfoxide outer oxygen transfer"
+      ],
+      "sources": [
+        "10.1021/ja973782d"
+      ],
+      "human": {
+        "zh": {
+          "name": "过硫氧化物向硫中心转氧",
+          "summary": "过硫氧化物的末端氧转移至另一硫醚或亚砜中心，伴随O—O断裂。",
+          "applicability": "R₂S⁺—O—O⁻与另一中性R′₂S或R′₂S=O中心；受氧硫无自由基并以两根单键连接碳。",
+          "notes": "供氧中心变为亚砜；受氧硫醚变为亚砜，受氧亚砜变为砜。"
+        },
+        "en": {
+          "name": "Outer-oxygen transfer from persulfoxides",
+          "summary": "The terminal oxygen is transferred to another sulfide/sulfoxide as O–O breaks.",
+          "applicability": "R₂S⁺–O–O⁻ plus a second neutral, nonradical R′₂S or R′₂S=O centre with two S–C bonds.",
+          "notes": "The donor becomes a sulfoxide; the acceptor becomes a sulfoxide or sulfone."
+        }
+      },
+      "scheme": {
+        "reactants": "R₂S⁺—O—O⁻ + R′₂S(=O)ₙ",
+        "products": "R₂S=O + R′₂S(=O)ₙ₊₁ (n=0,1)",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ionic_event_rules",
+      "aliases": [
+        "superoxide O-alkyl substitution"
+      ],
+      "sources": [
+        "10.1021/jp2073914"
+      ],
+      "human": {
+        "zh": {
+          "name": "超氧对酯／碳酸酯的烷基侧取代",
+          "summary": "O₂·⁻进攻连氧的饱和烷基碳，释放羧酸根或碳酸酯阴离子并生成有机过氧自由基。",
+          "applicability": "显式O₂·⁻与酯或碳酸酯的O—C(sp³)位点；一级／二级碳，离去氧与羰基相连。醚与酰胺不作为此类离去基。",
+          "notes": "复用公共亲核取代规则；O₂·⁻的电荷与未配对电子分别追踪。"
+        },
+        "en": {
+          "name": "Superoxide O-alkyl substitution",
+          "summary": "O₂·⁻ attacks a saturated O-alkyl carbon, releasing a carboxylate/carbonate anion and an organic peroxyl radical.",
+          "applicability": "Explicit superoxide and primary/secondary O–C(sp³) in an ester/carbonate; the leaving oxygen is attached to a carbonyl. Ether and amide groups are excluded from this channel.",
+          "notes": "Reuses common substitution rules with explicit charge and radical tracking."
+        }
+      },
+      "scheme": {
+        "reactants": "RCOO—R′ + O₂·⁻",
+        "products": "RCOO⁻ + R′OO·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ionic_event_rules",
+      "aliases": [
+        "superoxide protonation"
+      ],
+      "sources": [
+        "10.1002/cphc.202000318"
+      ],
+      "human": {
+        "zh": {
+          "name": "超氧质子化",
+          "summary": "质子供体向O₂·⁻供氢，生成氢过氧自由基HOO·，保留供体剩余结构。",
+          "applicability": "显式O₂·⁻与公共酸碱规则允许的含O—H、N—H或卤化氢供体；不凭空补充H⁺。",
+          "notes": "质子转移与后续电子转移、歧化分别处理。"
+        },
+        "en": {
+          "name": "Superoxide protonation",
+          "summary": "An explicit proton donor converts O₂·⁻ to hydroperoxyl HOO·, retaining the donor residue.",
+          "applicability": "Explicit superoxide plus an O–H, N–H or hydrogen-halide donor accepted by common acid–base rules; no implicit H⁺.",
+          "notes": "Proton transfer is recorded separately from subsequent electron transfer or disproportionation."
+        }
+      },
+      "scheme": {
+        "reactants": "O₂·⁻ + HA",
+        "products": "HOO· + A⁻",
         "condition": {
           "zh": "",
           "en": ""

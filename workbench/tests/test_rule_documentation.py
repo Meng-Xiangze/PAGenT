@@ -20,8 +20,10 @@ class RuleDocumentationTests(unittest.TestCase):
   self.assertIn('thermal 6pi electrocyclic closure',families)
   self.assertIn('Korcek cyclic peroxide concerted fragmentation',families)
  def test_singlet_oxygen_scope(self):
-  r=next(r for r in catalog() if r.get('family')=='singlet O2 diene endoperoxide candidate')
-  self.assertIn('stepwise',r['human']['en']['notes'])
+  rows=catalog()
+  r=next(r for r in rows if r.get('family')=='singlet O2 diene diradical addition')
+  self.assertIn('separately',r['human']['en']['notes'])
+  self.assertTrue(any(r.get('family')=='diene peroxide diradical ring closure' for r in rows))
  def test_conditions_are_specific_in_both_languages(self):
   for r in catalog():
    if not r.get('builtin') or r.get('entry_kind')=='module':continue

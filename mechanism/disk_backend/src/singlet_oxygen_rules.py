@@ -7,6 +7,7 @@ is not proof of a single transition state for the supplied substrate.
 """
 from rdkit import Chem
 from .photochemical_event_rules import _copy_kekule, _mapped, _real
+from .ros_rules import event_spec
 
 
 def singlet_oxygen_specs(mols, *, oxygen_term=None):
@@ -63,7 +64,8 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
             'radical_edits': [], 'charge_edits': [], 'photons': 0,
             'oxygen_required_term': 'a1Delta_g',
             'event_operations': ['bond_formation', 'bond_order_change'],
-            'elementary_status': 'concerted graph candidate; surface/number of transition states pending',
+            'process_classification': 'net_transformation',
+            'elementary_status': 'two-transition-state no-intermediate net ene process; not a single elementary step',
             'evidence': {'grade': 'model_experiment_and_quantum', 'doi': [doi], 'scope': scope}})
 
     carbons = [i for i in sub_indices if kekule.GetAtomWithIdx(i).GetSymbol() == 'C']
@@ -91,9 +93,29 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
                     if d in (a, b, c) or d not in sub_indices or d_atom.GetSymbol() != 'C' or bond(c, d) != 2:
                         continue
                     for o1, o2 in (oxy, oxy[::-1]):
-                        emit('singlet O2 diene endoperoxide candidate',
-                             [(a, b, 1), (b, c, 2), (c, d, 1), (o1, o2, 1),
-                              (a, o1, 1), (d, o2, 1)],
-                             '10.1021/ja010138x',
-                             '1,3-cyclohexadiene theoretical model includes alternative surfaces; topology and elementarity pending for other structures.')
+                        touched = (a, b, c, d)
+                        if any(kekule.GetAtomWithIdx(i).GetFormalCharge() or
+                               kekule.GetAtomWithIdx(i).GetNumRadicalElectrons() for i in touched):
+                            continue
+                        spec = event_spec(kekule, 'singlet O2 diene diradical addition',
+                            [(a, b, 1), (o1, o2, 1), (a, o1, 1)],
+                            radicals=[(b, 1), (o2, 1)], doi='10.1021/ja010138x',
+                            scope='1,3-cyclohexadiene stepwise diradical surface; transfer to acyclic/polymer diene is a candidate.')
+                        spec['resonance_edits'] = [e for e in resonance if e['atoms'][0] in sub_indices]
+                        spec['oxygen_required_term'] = 'a1Delta_g'
+                        events.append(spec)
+    # Closed-shell dialkyl/aryl sulfide + explicitly supplied singlet O2.
+    # No arbitrary ion separation: this is the named persulfoxide exception.
+    for s in sub_indices:
+        atom = kekule.GetAtomWithIdx(s)
+        if (atom.GetSymbol() != 'S' or atom.GetFormalCharge() or atom.GetNumRadicalElectrons()
+            or atom.GetDegree() != 2 or any(n.GetSymbol() != 'C' for n in atom.GetNeighbors())):
+            continue
+        for o1, o2 in (oxy, oxy[::-1]):
+            spec = event_spec(kekule, 'singlet O2 sulfide persulfoxide addition',
+                [(o1, o2, 1), (s, o1, 1)], charges=[(s, 1), (o2, -1)],
+                doi='10.1021/ja973782d',
+                scope='Dimethyl sulfide + singlet O2: weakly bound dipolar persulfoxide; named charge-separated local exception.')
+            spec['oxygen_required_term'] = 'a1Delta_g'
+            events.append(spec)
     return events

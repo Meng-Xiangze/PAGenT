@@ -10,13 +10,25 @@ The toolkit combines local reaction rules with explicit material/electronic book
 
 ## Current state
 
-The current kernel contains the validated ordinary-state pairing and neutral-substitution-readiness corrections. **PLA, PC and PU were last rerun under unchanged budgets: 3/3 accepted candidates, 12 replayed events and four passing software-check scripts.** Only PLA changed in that last comparison.
+The ROS extension is connected to molecular and real-continuation search:
+explicit ¹O₂ ene net chemistry, diene diradical addition/closure, sulfide
+persulfoxides and solvent addition, and O₂·⁻ protonation/O-alkyl substitution.
 
-Earlier frozen-source snapshots record 19 affected-model passes and a 24-model academic baseline. They remain available as history and are not added together or advertised as a fresh 24/24 result for this kernel.
+The current source was rerun under unchanged budgets: **24/24 baseline models**,
+**18/19 deep tasks and controls** (including **3/3 ROS holdouts**), and **6/6
+intermediate-constraint/resume checks**. All 49 exported result projections
+passed replay. Software checks include 13 ROS tests and six rule-documentation
+tests. The failed nonconjugated full-search control, unconsumed solvent in the
+selected sulfide paths and incomplete downstream ROS channels remain listed.
 
-[Methods and assumptions](mechanism/METHODS.md) · [Versioned validation](mechanism/VALIDATION.md) · [Latest PLA pathway and proton maps](mechanism/reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [PC/state-policy pathway correction](mechanism/reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md)
+[Results and reproduction](mechanism/reports/ros_academic/README.md) ·
+[Complete coverage table](mechanism/reports/ros_academic/COVERAGE.zh.md) ·
+[Chinese stepwise paths](mechanism/reports/ros_academic/PATHS.zh.md) ·
+[English paths](mechanism/reports/ros_academic/PATHS.en.md) ·
+[Rule evidence](mechanism/examples/ros_academic/EVIDENCE.json) ·
+[Methods](mechanism/METHODS.md)
 
-This update synchronizes completed work; it does not extend rules, rerun searches, increase budgets or execute DFT. Specific potential-energy surfaces and dominant-mechanism questions remain for subsequent quantum-chemical validation. The repository remains private.
+No DFT was run. Historical snapshots remain separate. The repository is private.
 
 ## Quick start
 

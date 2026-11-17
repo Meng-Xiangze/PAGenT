@@ -23,6 +23,8 @@ from .event_policy import atomic_radical_policy, validate_event as replay_event
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import singlet_oxygen_specs
+from .ros_rules import ros_continuation_specs
+from .ros_state import ros_identity
 from .concerted_event_rules import generate_context_specs as concerted_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 try:
@@ -50,6 +52,7 @@ def _ordinary_metadata(graph, policy):
     identity = canonical_key(graph)
     return {'graph': graph, 'kind': 'ordinary_graph',
             'spin': 'unresolved_for_radicals', 'components': connected_metadata(graph),
+            'reactive_oxygen': ros_identity(parse_molecule(graph)),
             'chemical_key': identity['key'], 'mapped_graph_key': identity['mapped_key'],
             'resonance_truncated': identity['resonance_truncated'],
             'total_charge': sum(a.GetFormalCharge() for a in parse_molecule(graph).GetAtoms()),
@@ -491,6 +494,11 @@ class UnifiedReactionNetwork:
             for edge in ionic_events(graphs, policy=self.policy,
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 out.append(self._wrap_local(reactants, edge))
+        if ordinary and self.allow_thermal:
+            for spec in ros_continuation_specs([parse_molecule(g) for g in graphs], policy=self.policy):
+                event = self._local_chemical_event(reactants, spec)
+                if event is not None:
+                    out.append(event)
         if ordinary and self.allow_thermal and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
             for edge in hetero_events(graphs, policy=self.policy,
@@ -663,7 +671,7 @@ class UnifiedReactionNetwork:
         return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
                 'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
                 'photo_scope': 'local carbonyl, peroxide, alkene, aromatic and selected other pi sites; surface/energy pending',
-                'oxygen_scope': 'X3 radical/H abstraction and a1-specific ene/diene candidates; b1 chemistry pending',
+                'oxygen_scope': 'X3 radical/H abstraction; a1 ene net process, diene diradical addition/closure, sulfide persulfoxide; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
                 'generation_trace': self.generation_trace,
                 'deferred': self.deferred + self.legacy.deferred}

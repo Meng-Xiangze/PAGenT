@@ -554,6 +554,8 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
             event = _event(reactants, mol, policy=policy, **specification)
             if event is None:
                 continue
+            from .ros_state import annotate_superoxide
+            event = annotate_superoxide(mol, event)
             decision = atomic_radical_policy(reactants, event['products'],
                 allow_atomic=allow_atomic_radical_dissociation)
             if not decision['allowed']:

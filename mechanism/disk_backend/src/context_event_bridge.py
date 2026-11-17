@@ -24,6 +24,8 @@ from .ionic_event_rules import (_proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import singlet_oxygen_specs
+from .ros_rules import ros_continuation_specs
+from .ros_state import annotate_superoxide
 from .hetero_event_rules import generate_context_specs as hetero_context_specs
 from .concerted_event_rules import generate_context_specs as concerted_context_specs
 from .stereo_policy import stereo_edits_for
@@ -258,7 +260,12 @@ def _validate_continuation_radical_limit(ctx, *, ordinary=False):
                 ctx.graph.nodes[elements['C']].get('formal_charge')==-1 and
                 ctx.graph.nodes[elements['O']].get('formal_charge')==1 and
                 not radicals and not any(p['anchor_map'] in atoms for p in ctx.open_ports.values()))
-            if not co:raise PolymerContextError('One real connected polymer species contains opposite formal charges')
+            if not co:
+                from .ros_state import charge_separation_exception
+                material = graph_to_mol(ctx, include_boundary_stubs=True)
+                indices = [a.GetIdx() for a in material.GetAtoms() if a.GetAtomMapNum() in atoms]
+                if not charge_separation_exception(material, indices):
+                    raise PolymerContextError('One real connected polymer species contains opposite formal charges')
         if radicals > 2:
             if status == 'external_connectivity_unresolved':
                 raise WindowInsufficient('External connectivity is unresolved for the two-radical limit')
@@ -988,7 +995,7 @@ class ContextEventBridge:
                 charges = [{'atom': i, 'map': maps[i],
                             'before': source.GetAtomWithIdx(i).GetFormalCharge(), 'after': after}
                            for i, after in raw['charge_changes']]
-                yield {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v7',
+                yield annotate_superoxide(source, {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v7',
                     'family': raw['family'], 'event_kind': 'chemical_reaction',
                     'proton_transfer_assessment': raw.get('proton_transfer_assessment'),
                     'substitution_readiness':raw.get('substitution_readiness'),
@@ -1000,7 +1007,7 @@ class ContextEventBridge:
                     'event_operations': ['local_ionic_bond_and_charge_change'], 'photons': 0,
                     'elementary_status': 'local candidate; ' + raw['note'],
                     'evidence': {'grade': 'pending',
-                        'scope': 'Geometry, surface, barrier and nonbonded environment are not established.'}}
+                        'scope': 'Geometry, surface, barrier and nonbonded environment are not established.'}})
 
     def _support(self, token, source, spec, reserved_maps, *, ctx=None, cache=None):
         ctx = self._context_view(token) if ctx is None else ctx
@@ -1249,6 +1256,7 @@ class ContextEventBridge:
         if self.network.enable_ionic and not oxygen:
             specs.extend(self._ionic_specs(source, mols, reactants))
         if self.network.allow_thermal and not oxygen:
+            specs.extend(ros_continuation_specs(mols, policy=self.policy))
             specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
                          if self.network.enable_ionic or not raw.get('charge_edits'))
         if getattr(self.network,'custom_rules',None) and not oxygen and not any(t.startswith('E|') for t in reactants):

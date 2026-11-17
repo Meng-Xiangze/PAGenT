@@ -83,6 +83,7 @@ def _co_encoding(mol, indices):
 
 
 def _connected_metadata(mol, *, omit_stubs=False):
+    from .ros_state import charge_separation_exception
     components = []
     for indices in Chem.GetMolFrags(mol, asMols=False):
         all_atoms = [mol.GetAtomWithIdx(i) for i in indices]
@@ -100,6 +101,7 @@ def _connected_metadata(mol, *, omit_stubs=False):
                            'classification': category,
                            'formal_unpaired_electrons': sum(a.GetNumRadicalElectrons() for a in atoms),
                            'isolated_CO_encoding': _co_encoding(mol, indices),
+                           'documented_charge_separation': charge_separation_exception(mol, indices),
                            'open_port_ids': [a.GetProp('_PolymerBoundaryPort') for a in all_atoms
                                              if a.GetAtomicNum() == 0 and a.HasProp('_PolymerBoundaryPort')]})
     return components
@@ -148,7 +150,8 @@ def _check_component_policy(components, policy, *, state_scope='ordinary'):
         if item['formal_unpaired_electrons'] > MAX_UNPAIRED_PER_COMPONENT:
             raise ChemicalStateError('More than two formal unpaired electrons in one connected component')
         if (state_scope != 'representation' and item['has_positive_charge'] and
-                item['has_negative_charge'] and not item['isolated_CO_encoding']):
+                item['has_negative_charge'] and not item['isolated_CO_encoding'] and
+                not item.get('documented_charge_separation')):
             raise ChemicalStateError('Single-component charge separation is outside the state policy')
         if policy == 'neutral_only' and item['has_formal_charges'] and not item['isolated_CO_encoding']:
             raise ChemicalStateError('Formal charges are outside the legacy neutral-only policy')

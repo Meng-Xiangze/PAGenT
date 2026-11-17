@@ -174,4 +174,11 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
 中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+# Current ROS case suite
+
+The 2026-11-17 source was used for a fresh bounded run: **24/24 baseline
+models**, **18/19 deep tasks and controls**, and **6/6 explicit-intermediate
+constraint checks**. The failed nonconjugated full-search control and the
+incomplete solvent-involved sulfurane product cycle are reported separately.
+See [results, evidence and reproduction](reports/ros_academic/README.md).
 
