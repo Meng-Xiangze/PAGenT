@@ -13,7 +13,7 @@
 ```powershell
 python search_reaction_paths.py run --config examples/pla_acid_lactic_acid_cycle.json --db work/pla.endpoint.gz --out work/pla.endpoint.json
 python search_reaction_paths.py run --config examples/pu_acid_carbamic_fragment_products.json --db work/pu.endpoint.gz --out work/pu.endpoint.json
-python validation/check_endpoint_revision.py
+python tests/check_endpoint_revision.py
 ```
 
 PLA 产物态和循环终点均找到五步路线；PU 产物态找到三步路线，酸为旁观物。该记录为上一版：PU 严格循环现已修正，在相同预算下约 4.6 秒、5 个展开状态完成。见 reports/pu_cycle_fix。完整路径见 reports/endpoint_revision。

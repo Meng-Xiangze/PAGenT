@@ -28,7 +28,7 @@ cleavage supplies the side-branch target for the scope comparison.
 Run from the repository working directory:
 
 ```powershell
-python outputs/mechanism_kernel/validation/check_intermediate_constraints.py
+python mechanism/tests/check_intermediate_constraints.py
 ```
 
 Actual results are written to

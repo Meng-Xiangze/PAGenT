@@ -60,23 +60,19 @@ and PPS peroxide oxygen transfer. Exact flags appear in the baseline table.
 
 ## Artifacts and reproduction
 
-- [Full stepwise Chinese report](PATHS.zh.md), [English report](PATHS.en.md).
-- [Polymer equations and printable reading reports](READING_REPORTS.md).
+- [Full stepwise Chinese report](PATHS.zh.md).
 - [Complete 24 + 19 case coverage table](COVERAGE.zh.md).
 - [All 24 baseline outcomes](baseline/summary.json), [19 deep outcomes](deep/summary.json).
 - [Intermediate constraints](intermediate_constraints/summary.json).
 - [Step table](steps.csv), [export verification](exports.json).
-- `publication/`: editable bilingual SVGs without energy labels, compressed
-  standard results, exact search-network records, actual history, layout data
-  and unexecuted QM handoffs with complete inventories and stable event order.
-- `software_checks/`: actual software-check logs.
+- Compact results for the later run are in `../agent_release_20261117/publication/`.
 
 From a repository checkout:
 
 ```powershell
-python mechanism/validation/check_ros_rules.py
-python mechanism/validation/check_ordinary_state_pairing.py
-python mechanism/validation/check_intermediate_constraints.py
+python mechanism/tests/check_ros_rules.py
+python mechanism/tests/check_ordinary_state_pairing.py
+python mechanism/tests/check_intermediate_constraints.py
 python mechanism/validation/run_ros_academic.py
 $env:MECHANISM_SWEEP_OUT='reports/ros_academic/baseline'
 python mechanism/validation/run_frozen_current_sweep.py

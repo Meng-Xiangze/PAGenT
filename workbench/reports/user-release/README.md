@@ -23,15 +23,15 @@
 
 | 数据集 | 冻结评价与观察 |
 |---|---|
-| 24 项基础、19 项深入与对照、6 项中间体约束 | 49/49 满足各自的图结构和回放判据。负对照按禁用反应是否出现计分，PBAT 的 AA、AT、TT 独立列出。[逐项结果](../../../mechanism/reports/user_release_20261118/retest/RESULTS.zh.md) |
+| 24 项基础、19 项深入与对照、6 项中间体约束 | 49/49 满足各自的图结构和回放判据。负对照按禁用反应是否出现计分，PBAT 的 AA、AT、TT 独立列出。[逐项结果](../../../mechanism/reports/user_release_20261118/RESULTS.zh.md) |
 | 同一组 24 个基础输入的普通搜索 | 候选保留用户看到的排序。21/24 首条符合冻结判据，24/24 在返回的前三条中至少一条符合。二硫链首条断 C—S，第二条断 S—S；PE 首条与另一条候选的净改键相同，但族名不同。[逐步审阅](../../../mechanism/reports/user_release_20261118/REVIEW.zh.md) |
-| 六个新结构配对 | ¹O₂ 与 ³O₂ 给出不同事件；未标记案例中，初始中性水只转移质子；标记水例未命中。共享外部片段在一条路径中连接两端，分拆外部结构的两端分别出现在不同分支。[配对方程式](../../../mechanism/reports/user_release_20261118/retest/ADDITIONAL_READING.zh.md) |
+| 六个新结构配对 | ¹O₂ 与 ³O₂ 给出不同事件；未标记案例中，初始中性水只转移质子；标记水例未命中。共享外部片段在一条路径中连接两端，分拆外部结构的两端分别出现在不同分支。 |
 
 另有两条硫醚路径虽含水或甲醇库存，选中步骤均未消耗它们。PDMS、混合硅氧烷及 PPS 的多键步骤仍需核实基元性。两轮化学运行及中间修复共用时 45 分 50 秒。修订版 79 份记录中有 8 份的驱动计时超过 120 秒，计时包含初始化、导出或回放；这些记录无法拆出精确搜索秒数。[时间预算逐案审计](../../../mechanism/reports/user_release_20261118/TIME_BUDGET.zh.md)
 
 ## 软件和真实对话
 
-独立克隆实测通过 172 项工作台测试、14 项 agent 测试及 24 项内核维护检查。下载的 79 份路径结果共回放 113 条候选，出版清单中的 423 个文件摘要匹配。[克隆复验](clean-install/final/README.md)
+独立克隆实测通过 172 项工作台测试、14 项 agent 测试及 24 项内核维护检查。[安装记录](clean-install/README.md)
 
 提交 `496564d` 记录的真实模型批次使用保存的 DeepSeek 配置，共 22 个独立场景、44 次请求，冻结评分 **21/22**。「I want to study PMMA.」得到了具体追问，但页面状态为普通回复，未进入预期的「等待回答」。在原会话补上产物与条件后，模型只执行了一次搜索，找到了可回放的游离 MMA 路径。甲基自由基起点绘图、连续改图、普通问答和中断恢复各做了三次。[原批次与补答](../../../mechanism_agent/reports/user-release-20261118/README.md#previous-port-fix-batch)
 
@@ -43,21 +43,20 @@
 
 ## Verification and reproduction
 
-The [research dataset](../../../mechanism/reports/user_release_20261118/README.md) links to frozen inputs, literature, graph edits, bilingual equations, and per-case outcomes. Ordinary search retained the generator's order. Two out of the three first-place disagreements involved the reference family; the disulfide case missed the required bond. The six paired cases include a time-limited miss and a path that expanded only one of the two external components. [English results](../../../mechanism/reports/user_release_20261118/retest/RESULTS.en.md) · [Time accounting](../../../mechanism/reports/user_release_20261118/TIME_BUDGET.en.md)
+The [research dataset](../../../mechanism/reports/user_release_20261118/README.md) links to the case design and per-case outcomes. Ordinary search retained the generator's order. Two out of the three first-place disagreements involved the reference family; the disulfide case missed the required bond. The six paired cases include a time-limited miss and a path that expanded only one of the two external components. [Results](../../../mechanism/reports/user_release_20261118/RESULTS.zh.md) · [Time accounting](../../../mechanism/reports/user_release_20261118/TIME_BUDGET.zh.md)
 
-- [Final GitHub installation, 172 workbench tests, 14 agent tests and a real restart, search and export](clean-install/final/README.md) · [Earlier candidate and historical fixture failures](clean-install/README.md)
+- [GitHub installation notes](clean-install/README.md)
 - [Real model sessions, repeated interactions, tool use, and original failures](../../../mechanism_agent/reports/user-release-20261118/README.md)
 - [Same-version 21 plus 1 live cases](../../../mechanism_agent/reports/user-release-20261118/after-save-same-version-review.json) · [Two subsequent software fixes and tested-source digests](../../../mechanism_agent/reports/user-release-20261118/post-batch-version.json)
 - [Frontend build and fixture-based browser tests](frontend-checks.txt)
-- [Chemical data, selected SVGs, complete inventories, replayable results and handoff](../../../mechanism/reports/user_release_20261118/retest/regression/) · [Ordinary ranked candidates and paired cases](../../../mechanism/reports/user_release_20261118/retest/additional_publication/)
+- [Replayable compact results](../../../mechanism/reports/agent_release_20261117/publication/) · [Unlimited-study representatives](../../../mechanism/reports/unlimited-study-20261118/BASELINE_REPRESENTATIVES.zh.md)
 
 Run the software checks with the interpreter used to install PAGenT:
 
 ```sh
 python -B -m unittest discover -s workbench/tests -v
 python -B -m unittest discover -s mechanism_agent/tests -v
-python workbench/reports/user-release/check_kernel_suite.py work/kernel-checks
-python workbench/reports/user-release/verify_publication.py
+python mechanism/tests/check_kernel.py
 python workbench/validation/verify_real_service.py --python /path/to/python --data /new/empty/test-directory
 ```
 

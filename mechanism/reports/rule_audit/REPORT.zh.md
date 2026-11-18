@@ -83,8 +83,8 @@ OH夺氢新文献的4.78/2.18 kcal mol⁻¹是甲烷/乙烷的绝热势垒，不
 ## 验证与复现
 
 ```powershell
-python outputs/mechanism_kernel/validation/check_rule_audit.py
-python outputs/mechanism_kernel/validation/check_activation_reference.py
+python mechanism/tests/check_rule_audit.py
+python mechanism/tests/check_activation_reference.py
 $env:PYTHONPATH='outputs/workbench'
 python -m unittest discover -s outputs/workbench/tests -p test_rule_documentation.py -v
 python -m unittest discover -s outputs/workbench/tests -p test_bibliography.py -v

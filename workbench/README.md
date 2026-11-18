@@ -63,7 +63,7 @@ npm run build
 # Repository root
 python -m unittest discover -s workbench/tests -v
 python -m unittest discover -s mechanism_agent/tests -v
-python mechanism/validation/check_kernel.py
+python mechanism/tests/check_kernel.py
 ```
 
 The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.

@@ -13,7 +13,7 @@ Current commands (from mechanism/):
 
 ```bash
 python search_reaction_paths.py verify reports/agent_release_20261117/publication/pmma_dark_mma.result.json.gz
-python validation/check_kernel.py
+python tests/check_kernel.py
 ```
 
 The [current release report](reports/agent_release_20261117/README.zh.md) gives the fresh-run commands and source/input hashes. `python validation/run_readiness_review.py` repeats the earlier three-job experiment and is not the 49-case release.
@@ -70,16 +70,16 @@ Each original job retains 120 seconds, depth/beam/local limits and one-accepted-
 
 | Script | Result |
 |---|---|
-| [check_kernel.py](validation/check_kernel.py) | passed |
-| [check_acid_base_reference.py](validation/check_acid_base_reference.py) | passed |
-| [check_acid_base_endpoint_policy.py](validation/check_acid_base_endpoint_policy.py) | passed |
-| [check_acyl_departure_fix.py](validation/check_acyl_departure_fix.py) | passed |
-| [check_radical_photo_scission_fix.py](validation/check_radical_photo_scission_fix.py) | passed |
-| [check_alpha_direct_products.py](validation/check_alpha_direct_products.py) | passed |
-| [check_net_hydrolysis_acceptance.py](validation/check_net_hydrolysis_acceptance.py) | passed |
-| [check_local_rule_revision.py](validation/check_local_rule_revision.py) | passed |
+| [check_kernel.py](tests/check_kernel.py) | passed |
+| [check_acid_base_reference.py](tests/check_acid_base_reference.py) | passed |
+| [check_acid_base_endpoint_policy.py](tests/check_acid_base_endpoint_policy.py) | passed |
+| [check_acyl_departure_fix.py](tests/check_acyl_departure_fix.py) | passed |
+| [check_radical_photo_scission_fix.py](tests/check_radical_photo_scission_fix.py) | passed |
+| [check_alpha_direct_products.py](tests/check_alpha_direct_products.py) | passed |
+| [check_net_hydrolysis_acceptance.py](tests/check_net_hydrolysis_acceptance.py) | passed |
+| [check_local_rule_revision.py](tests/check_local_rule_revision.py) | passed |
 
-The core script contains 18 context unit tests and additional condition/query/ranking/restart checks; the eight entries above are scripts, not a claim of eight unit tests. Logs and exact outcomes are in [software_checks](reports/academic_review/software_checks/summary.json).
+The core script contains 18 context unit tests and additional condition/query/ranking/restart checks; the eight entries above are scripts, not a claim of eight unit tests. They live in `tests/`.
 
 The first hydrolysis regression run failed while replaying a historical PET fixture against newer event metadata. The archived record was not overwritten or counted as a current result. The test was bound to ten current same-source representatives and rerun successfully; it still checks isotope incorporation, missing reagent, wrong endpoint, reverse addition and spectator rejection, and requires examples of both acyl and alkyl families. The initial failure log is retained. No chemistry rule, sweep acceptance or budget was changed to obtain the pass.
 
@@ -99,7 +99,7 @@ These historical commands describe the baseline workflow; use its matching sourc
 - [Current coverage](reports/academic_review/coverage.json), [stepwise structures/energies/photons](reports/academic_review/典型路径与能量.md) and [evidence index](reports/academic_review/rule_evidence.json).
 - [Compact standard representatives](reports/academic_review/representatives/) retain atom maps, continuation providers, actual mixture ancestry and replay results. They are pruned path networks, not the entire explored network. Large runtime checkpoints are excluded from Git.
 
-The packaged archive was additionally extracted to an isolated directory: the README Python API example, capabilities CLI, representative verification CLI and current hydrolysis fixture check all passed. See [isolated package checks](reports/academic_review/software_checks/isolated_package_checks.json).
+The packaged archive was additionally extracted to an isolated directory: the README Python API example, capabilities CLI, representative verification CLI and current hydrolysis fixture check all passed.
 
 ## Remaining limits
 

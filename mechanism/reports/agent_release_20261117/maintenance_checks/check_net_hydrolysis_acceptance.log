@@ -1,6 +1,0 @@
-
-Traceback (most recent call last):
-  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\reports\agent_release_20261117\maintenance_runtime\validation\check_net_hydrolysis_acceptance.py", line 41, in <module>
-    assert rr['source_sha256']==source_manifest(),label
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: pet_base_terephthalate

@@ -173,7 +173,7 @@ def continue_constraints():
         name=e['id']; left=remaining_seconds(record); print('START intermediate_constraints '+name,flush=True)
         if left<=0:return {'id':name,'status':'not_run','reason':'one-hour suite deadline'}
         try:
-            p=subprocess.run([sys.executable,str(ROOT/'validation/check_intermediate_constraints.py'),'worker',name],cwd=ROOT,
+            p=subprocess.run([sys.executable,str(ROOT/'tests/check_intermediate_constraints.py'),'worker',name],cwd=ROOT,
                 capture_output=True,encoding='utf-8',errors='replace',env=env,timeout=left)
             (folder/(name+'.process.log')).write_text(p.stdout+'\n'+p.stderr,encoding='utf-8')
             path=folder/(name+'.assessment.json')

@@ -9,7 +9,7 @@ python -m pip install -r mechanism/requirements.txt
 python -m pip install -e mechanism_agent -e workbench
 python -m unittest discover -s workbench/tests -v
 python -m unittest discover -s mechanism_agent/tests -v
-python mechanism/validation/check_kernel.py
+python mechanism/tests/check_kernel.py
 ```
 
 The delivery-source discovery runs recorded **154/154 workbench tests** and **8/8 agent tests** passing. The [software receipt](SOFTWARE_RECEIPT.md) records log hashes and identical pre/post hashes for 22 runtime Python files; tests and fixtures were sampled after the runs only. The [live-model receipts](../../../mechanism_agent/reports/agent_release_20261117/research_live_report.md) cover 20 direct scenarios with 37 requests. The separately recorded [fresh-clone GUI recovery](CLEAN_INSTALL.md) used three more requests, for 21 scenarios and 40 requests total. The [earlier browser receipt](ui/README.md) remains historical. Live model calls require the user's own configured service and may incur provider costs; do not paste or commit credentials, conversation transcripts or model reasoning. For the UI, run `polymer-pathway-ui` and open the local address shown by the application.

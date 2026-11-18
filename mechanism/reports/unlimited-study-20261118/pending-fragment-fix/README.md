@@ -9,6 +9,6 @@ The unlimited ordinary PMMA search asked for three light-assisted pathways and p
 在仓库根目录可直接复验两组检查：
 
 ```sh
-python mechanism/validation/check_pending_fragment_release.py
-python mechanism/validation/check_historical_pmma_pending.py
+python mechanism/tests/check_pending_fragment_release.py
+python mechanism/tests/check_historical_pmma_pending.py
 ```

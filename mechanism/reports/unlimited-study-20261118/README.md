@@ -16,7 +16,7 @@ $$
 \cdots\! -\! \mathrm{CH_2{-}OOH}\; +\; \cdots\! -\! \mathrm{CH{=}CH_2}
 $$
 
-The peroxyl terminal oxygen O7 receives H19 from C17 on the other chain radical. C2–C17 becomes a double bond. Both products remain chain-connected, and the path consumes no photons. The first candidate draws its hydrogen from its own peroxyl-bearing carbon. The order and atom-mapped events of the third candidate match the archived result. [Mapped steps and editable figure](../user_release_20261118/retest/additional_publication/ordinary/pe_oxygen_hydroperoxide.3.zh.svg)
+The peroxyl terminal oxygen O7 receives H19 from C17 on the other chain radical. C2–C17 becomes a double bond. Both products remain chain-connected, and the path consumes no photons. The first candidate draws its hydrogen from its own peroxyl-bearing carbon. The order and atom-mapped events of the third candidate match the archived result. [Mapped result](baseline-preview/pe_oxygen_hydroperoxide.result.json.gz)
 
 ## 普通搜索与回归验收 · Reading the evidence
 

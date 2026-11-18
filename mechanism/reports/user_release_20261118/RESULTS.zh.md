@@ -1,6 +1,6 @@
 # 初始冻结版化学案例结果
 
-[案例设计与文献](CASE_DESIGN.zh.md) · [修订版回归逐步路径](retest/regression/PATHS.zh.md) · [修订版文字机理](retest/ADDITIONAL_READING.zh.md) · [原子映射方程](retest/ADDITIONAL_PATHS.zh.md) · [机器结果与图形](retest/additional_publication/)
+[案例设计与文献](CASE_DESIGN.md) · [逐步审阅](REVIEW.zh.md)
 
 回归组使用原有参考条件筛选。默认排序组使用普通公开接口生成候选，完成后再做同样的图结构和条件评价。
 

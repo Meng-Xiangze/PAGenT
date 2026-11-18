@@ -12,8 +12,8 @@
 
 ```powershell
 python search_reaction_paths.py run --config examples/pc_hydrolysis_aqueous_prior.json --db work/pc.reference.checkpoint.json.gz --out work/pc.reference.result.json
-python validation/check_acid_base_reference.py
-python validation/check_acid_base_endpoint_policy.py
+python tests/check_acid_base_reference.py
+python tests/check_acid_base_endpoint_policy.py
 ```
 
 PC实际路径、原子映射、数据来源及结构外推范围见 reports/pc_acid_base_fix。旧检查点仍需匹配原源码，不可用新源码无声续跑。历史22项结果不因此自动升级为新参考条件下全部通过。

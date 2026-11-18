@@ -105,7 +105,7 @@ class DrawingUseContract(unittest.TestCase):
             self.assertEqual(sum(m.get('tool_call_id')=='old-save' for m in saved['messages']),1)
 
     def test_saved_result_keeps_its_research_structure_after_new_canvas(self):
-        fixture=session.root_kernel()/'reports/user_release_20261118/retest/regression/publication/pmma_dark_mma.result.json.gz'
+        fixture=session.root_kernel()/'reports/agent_release_20261117/publication/pmma_dark_mma.result.json.gz'
         with gzip.open(fixture,'rt',encoding='utf-8') as stream: data=json.load(stream)
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);state=initial();job_path=root/'job.json';result_path=root/'result.json'
