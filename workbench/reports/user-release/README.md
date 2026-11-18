@@ -31,7 +31,13 @@
 
 独立克隆实测通过 172 项工作台测试、14 项 agent 测试及 24 项内核维护检查。下载的 79 份路径结果共回放 113 条候选，出版清单中的 423 个文件摘要匹配。[克隆复验](clean-install/final/README.md)
 
-最终真实模型批次使用保存的 DeepSeek 配置，共 22 个独立场景、44 次请求，冻结评分 **21/22**。「I want to study PMMA.」得到了具体追问，但页面状态为普通回复，未进入预期的「等待回答」。在原会话补上产物与条件后，模型只执行了一次搜索，找到了可回放的游离 MMA 路径。甲基自由基起点绘图、连续改图、普通问答和中断恢复各做了三次。[逐项实测](../../../mechanism_agent/reports/user-release-20261118/README.md)
+提交 `496564d` 记录的真实模型批次使用保存的 DeepSeek 配置，共 22 个独立场景、44 次请求，冻结评分 **21/22**。「I want to study PMMA.」得到了具体追问，但页面状态为普通回复，未进入预期的「等待回答」。在原会话补上产物与条件后，模型只执行了一次搜索，找到了可回放的游离 MMA 路径。甲基自由基起点绘图、连续改图、普通问答和中断恢复各做了三次。[原批次与补答](../../../mechanism_agent/reports/user-release-20261118/README.md#previous-port-fix-batch)
+
+此后的一次提示词修订仍为 **21/22**：缺要素时的等待状态通过，含显式试剂的「只准备」请求没有建立任务。[该批结果](../../../mechanism_agent/reports/user-release-20261118/clarification-fix-batch-summary.json)
+
+再修改结构保存工具后，在同一源码版本上分别运行显式试剂原案一次和其余 21 个冻结场景各一次，结果分别为 **1/1**（2 次请求）和 **21/21**（44 次请求）。其中一次绘图调用因氧价态不合理被拒绝，模型自行修正。两份记录的输入与 59 项共同源码摘要见[同版复核](../../../mechanism_agent/reports/user-release-20261118/after-save-same-version-review.json)；[单案回执](../../../mechanism_agent/reports/user-release-20261118/prepare-contract-frozen-assessment.json)与[其余 21 项结果](../../../mechanism_agent/reports/user-release-20261118/after-save-other21-summary.json)分别保存。
+
+随后只修正旧确认回执的恢复，以及保存新画图后已有研究仍指向原结构这两处问题；这两处通过专项软件测试和跨结构回放。上述完整实模批次在这两处修正前完成。[修正前后版本与补丁](../../../mechanism_agent/reports/user-release-20261118/post-batch-version.json) · [跨结构回放](../../../mechanism_agent/reports/user-release-20261118/cross-structure-after.json) · [全部实测说明](../../../mechanism_agent/reports/user-release-20261118/README.md)
 
 ## Verification and reproduction
 
@@ -39,6 +45,7 @@ The [research dataset](../../../mechanism/reports/user_release_20261118/README.m
 
 - [Final GitHub installation, 172 workbench tests, 14 agent tests and a real restart, search and export](clean-install/final/README.md) · [Earlier candidate and historical fixture failures](clean-install/README.md)
 - [Real model sessions, repeated interactions, tool use, and original failures](../../../mechanism_agent/reports/user-release-20261118/README.md)
+- [Same-version 21 plus 1 live cases](../../../mechanism_agent/reports/user-release-20261118/after-save-same-version-review.json) · [Two subsequent software fixes and tested-source digests](../../../mechanism_agent/reports/user-release-20261118/post-batch-version.json)
 - [Frontend build and fixture-based browser tests](frontend-checks.txt)
 - [Chemical data, selected SVGs, complete inventories, replayable results and handoff](../../../mechanism/reports/user_release_20261118/retest/regression/) · [Ordinary ranked candidates and paired cases](../../../mechanism/reports/user_release_20261118/retest/additional_publication/)
 
