@@ -8,6 +8,20 @@ from collections import Counter
 from .common import digest,rows
 
 RULE_TITLES={'sigma homolysis':'单键均裂','beta scission':'β 裂解','radical addition to pi bond':'自由基加成','H atom abstraction':'氢原子转移','triplet O2 radical capture':'三重态氧捕获','proton transfer':'质子转移','proton_transfer_hetero':'质子转移','nucleophilic carbonyl addition':'亲核加成羰基','carbonyl_nucleophilic_addition':'亲核加成羰基','tetrahedral carbonyl elimination':'四面体中间体消除','nucleophilic substitution':'亲核取代','sp3_nucleophilic_substitution':'亲核取代','carbonyl electronic excitation':'羰基吸光激发','excited carbonyl alpha cleavage':'激发态羰基 α 断键','real polymer continuation expansion':'真实续链展开'}
+RULE_TITLES.update({
+ 'E2 elimination':'E2 消除',
+ 'acid-assisted siloxane substitution':'酸促进硅氧键取代',
+ 'complete multiple-bond dissociation':'多重键完全断裂',
+ 'intramolecular H migration':'分子内氢迁移',
+ 'neutral beta-HCl elimination':'中性 β-HCl 消除',
+ 'neutral beta-HX elimination':'中性 β-HX 消除',
+ 'polymer reaction window activation':'反应区域展开',
+ 'radical disproportionation':'自由基歧化',
+ 'radical recombination':'自由基复合',
+ 'siloxane substitution':'硅氧键取代',
+ 'sulfide peroxide oxygen transfer':'过氧化物向硫醚转氧',
+ 'triplet O2 H abstraction':'三重态氧夺氢',
+})
 def event_title(edge):
  family=edge.get('family') or edge['rule_id'].split('.')[-1].replace('_',' ')
  ros_titles={'singlet O2 ene hydroperoxide candidate':'单线态氧烯反应（净过程）',
