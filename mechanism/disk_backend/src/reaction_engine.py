@@ -104,9 +104,31 @@ class UnifiedReactionNetwork:
         paired=normalize_ordinary_pairs(parse_molecule(mapped))
         mapped=Chem.MolToSmiles(paired['mol'])
         self.initial_maps.update(a.GetAtomMapNum() for a in parse_molecule(mapped).GetAtoms())
+        # Normalize an explicitly supplied O2 drawing before the initial
+        # state is registered.  Reaction products must retain the exact
+        # graph produced by their recorded edits for independent replay.
+        original_oxygen = None
+        oxygen = parse_molecule(mapped)
+        if (is_oxygen(mapped) and not any(a.GetFormalCharge() for a in oxygen.GetAtoms())
+                and oxygen.GetBondWithIdx(0).GetBondTypeAsDouble() == 1):
+            original_oxygen = mapped
+            rw = Chem.RWMol(oxygen)
+            rw.GetBondWithIdx(0).SetBondType(Chem.BondType.DOUBLE)
+            for atom in rw.GetAtoms():
+                atom.SetNumRadicalElectrons(0)
+                atom.SetNoImplicit(True)
+            oxygen = rw.GetMol()
+            Chem.SanitizeMol(oxygen)
+            mapped = Chem.MolToSmiles(oxygen)
         token=self.ordinary(mapped, oxygen_term=oxygen_term)
         if paired['adjustments']:
             self.descriptor(token)['input_pairing_normalizations']=paired['adjustments']
+        if original_oxygen is not None:
+            self.descriptor(token)['input_oxygen_representation'] = {
+                'original_graph': original_oxygen,
+                'canonical_graph': mapped,
+                'change': 'oxygen_Lewis_drawing',
+            }
         return token
 
     def ordinary(self, graph, oxygen_term='unknown'):
@@ -466,6 +488,17 @@ class UnifiedReactionNetwork:
                         event = self._local_chemical_event(reactants, spec)
                         if event is not None:
                             out.append(event)
+        elif any(t.startswith('O|') for t in reactants):
+            oxygen = [t for t in reactants if t.startswith('O|')]
+            if (self.allow_thermal and len(oxygen) == 1 and
+                    all(t.startswith(('G|', 'O|')) for t in reactants) and
+                    self.descriptor(oxygen[0]).get('term') == 'X3Sigma_g-'):
+                terms = [self.descriptor(t).get('term') if t.startswith('O|') else None
+                         for t in reactants]
+                for edge in radical_events(graphs, policy=self.policy, oxygen_terms=terms,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
+                        families=('triplet O2 radical capture', 'triplet O2 H abstraction')):
+                    out.append(self._wrap_local(reactants, edge))
         elif legacy:
             for edge in self.legacy.candidates(reactants):
                 if self.allow_thermal or any(t.startswith('E|') for t in reactants):
@@ -652,12 +685,10 @@ class UnifiedReactionNetwork:
     def excitation(self, token):
         if not token.startswith('G|'):
             return []
-        graph = self.graph(token); legacy = _legacy_eligible((graph,))
-        out = [self._annotate_legacy(e) for e in self.legacy.excitation(token)] if legacy else []
+        graph = self.graph(token)
+        out = []
         mol = parse_molecule(graph)
         for spec in photo_absorption_specs(mol):
-            if legacy and spec['kind'] in ('localized_carbonyl_excited', 'localized_peroxide_excited'):
-                continue
             if set(spec['site_maps']) & self.guard_maps:
                 continue
             try:
@@ -665,6 +696,11 @@ class UnifiedReactionNetwork:
                 Chem.SanitizeMol(excited)
                 validate_molecule(excited, policy=self.policy,state_scope='excited')
             except (ValueError, RuntimeError):
+                continue
+            if spec['kind'] == 'localized_peroxide_excited':
+                graphs = [Chem.MolToSmiles(part) for part in Chem.GetMolFrags(excited, asMols=True)]
+                products = tuple(sorted(self.ordinary(item) for item in graphs))
+                out.append(self._record_state_event((token,), products, spec))
                 continue
             # A formal pi excitation can remove the graph basis for E/Z.
             # Deactivation then returns an explicitly unassigned ground graph,
@@ -688,7 +724,7 @@ class UnifiedReactionNetwork:
     def capability_report(self):
         return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
                 'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
-                'photo_scope': 'local carbonyl, peroxide, alkene, aromatic and selected other pi sites; surface/energy pending',
+                'photo_scope': 'neutral closed-shell carbonyl and peroxide sites; surface and energy pending',
                 'oxygen_scope': 'X3 radical/H abstraction; a1 ene net process, diene diradical addition/closure, sulfide persulfoxide; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
                 'generation_trace': self.generation_trace,

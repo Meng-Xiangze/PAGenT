@@ -1165,7 +1165,9 @@ class ContextEventBridge:
         before_inv, before_q, before_e = _inventory(source), _charge(source), _electrons(source)
         product = apply_spec(source, spec)
         try:
-            ordinary_product=not spec.get('photons') and (not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved')
+            ordinary_product = (spec.get('kind') == 'localized_peroxide_excited' or
+                (not spec.get('photons') and (not spec.get('source_excitation_consumed') or
+                 spec.get('product_state_policy') == 'ordinary_products_spin_unresolved')))
             validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
             with rdBase.BlockLogs():
                 Chem.SanitizeMol(product)
@@ -1197,7 +1199,9 @@ class ContextEventBridge:
             return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
         after.active.update(touched & set(after.graph))
-        if spec.get('photons', 0):
+        if spec.get('photons', 0) and spec.get('kind') == 'localized_peroxide_excited':
+            products = self._split(after, product)
+        elif spec.get('photons', 0):
             estate = {'kind': spec['kind'], 'spin': 'singlet', 'manifold': 'Sn_unresolved',
                       'site_maps': list(spec['site_maps']), 'parent_token': token,
                       'source_excitation_consumed': False,
@@ -1585,6 +1589,12 @@ class ContextEventBridge:
                      'before': e['after'], 'after': e['before']} for e in edits]
         electronic = remap_bonds(reverse.get('electronic_representation_edits', ()))
         resonance = remap_bonds(reverse.get('resonance_edits', ()))
+        # The context serializer may already have restored aromatic bond
+        # notation since absorption. Do not redraw an aromatic bond that is
+        # already in the recorded parent representation.
+        resonance = [edit for edit in resonance if not (
+            edit['after'] == 1.5 and
+            source.GetBondBetweenAtoms(*edit['atoms']).GetBondTypeAsDouble() == 1.5)]
         radicals = remap_radicals(reverse.get('radical_edits', ()))
         resonance_charges = remap_radicals(reverse.get('resonance_charge_edits', ()))
         resonance_radicals = remap_radicals(reverse.get('resonance_radical_edits', ()))
@@ -1747,7 +1757,10 @@ class ContextEventBridge:
         for token in set(reactants + products):
             if token.startswith('C|'):
                 descriptor = self.descriptor(token)
-                payload = {key: descriptor[key] for key in ('snapshot', 'provider', 'electronic')}
+                context = self.context(token)
+                molecule = graph_to_mol(context, include_boundary_stubs=True)
+                payload = {'snapshot': _resonance_invariant_snapshot(molecule, descriptor['snapshot']),
+                           'provider': descriptor['provider'], 'electronic': descriptor['electronic']}
                 expected = 'C|' + hashlib.sha256(_stable(payload).encode('ascii')).hexdigest()
                 if expected != token:
                     raise ValueError('Polymer state token does not match its serialized context')

@@ -4,10 +4,12 @@ CO keeps its necessary octet Lewis encoding. Full spin surfaces unresolved.
 """
 import itertools, json
 from collections import deque, Counter
+from functools import lru_cache
 from pathlib import Path
 import networkx as nx
 from rdkit import Chem
 from .halogen_rules import generate as halogen_candidates
+from .generic_radical_rules import transfer_topology_allowed
 
 VAL={'C':4,'H':1,'O':2,'Cl':1}
 VE={'C':4,'H':1,'O':6,'Cl':7}
@@ -51,6 +53,13 @@ def canonical(s): return Chem.MolToSmiles(molecule(s))
 class Rules:
     def __init__(self,smiles):
         m=molecule(smiles)
+        parser=Chem.SmilesParserParams()
+        parser.removeHs=False
+        aromatic_source=Chem.MolFromSmiles(smiles,parser)
+        self.aromatic_bonds={
+            tuple(sorted((bond.GetBeginAtomIdx(),bond.GetEndAtomIdx())))
+            for bond in aromatic_source.GetBonds() if bond.GetIsAromatic()
+        }
         if not charge_state_allowed(m):
             raise ValueError('Outside neutral-only model: ionic or charge-separated input (isolated CO encoding excepted)')
         self.elements=[a.GetSymbol() for a in m.GetAtoms()]
@@ -105,13 +114,14 @@ class Rules:
     def generate(self,s,info):
         r,q,lone,nb=info['r'],info['q'],info['lone'],info['neighbors']
         pending=[]
+        @lru_cache(maxsize=None)
+        def transfer_allowed(accept,donor):
+            return transfer_topology_allowed(nb,accept,donor)
         def add(family,changes,priority='normal'):
             pending.append((family,changes,priority))
         for k,(i,j) in enumerate(self.pairs):
-            if s[k]==1:
+            if s[k]==1 and (i,j) not in self.aromatic_bonds:
                 add('sigma homolysis',[(k,-1)],'dissociation')
-            elif s[k]>1:
-                add('complete multiple-bond dissociation',[(k,-s[k])],'dissociation')
             if s[k]<3 and r[i] and r[j] and not q[i] and not q[j]:
                 add('radical recombination',[(k,1)],'association')
             if not s[k]: continue
@@ -119,8 +129,11 @@ class Rules:
                 for accept in range(self.n):
                     if accept in (donor,shared) or not r[accept]: continue
                     p=self.ix(shared,accept)
-                    if self.elements[shared]=='H' and s[k]==1 and not s[p]:
-                        add('H atom abstraction',[(k,-1),(p,1)])
+                    if (s[k]==1 and not s[p] and len(nb[shared])==1
+                            and not r[shared] and not any(q[x] for x in (donor,shared,accept))
+                            and transfer_allowed(accept,donor)):
+                        family='H atom abstraction' if self.elements[shared]=='H' else 'atom abstraction'
+                        add(family,[(k,-1),(p,1)])
                     if s[k]>=2 and not s[p] and self.elements[shared]!='H':
                         add('radical addition to pi bond',[(k,-1),(p,1)],'association')
                     if s[k]==1 and s[p] in (1,2) and self.elements[shared]!='H':

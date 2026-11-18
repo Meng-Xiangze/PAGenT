@@ -296,12 +296,17 @@ def _proton_transfers(mol, oxygen):
         # or a separately supported geometry-specific rule, not chain proximity.
         if path and len(path) - 1 > 3:
             continue
+        reference = proton_transfer_reference(donor, acceptor)
         if donor.GetFormalCharge() == acceptor.GetFormalCharge() == 0:
             neutral_acid = donor.GetSymbol() in HALOGEN or (
                 donor.GetSymbol() == 'O' and any(n.GetSymbol() in ('C', 'S') and any(
                     b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(n).GetSymbol() == 'O'
                     for b in n.GetBonds()) for n in donor.GetNeighbors()))
-            if not neutral_acid:
+            # Explicit, referenced acid-base pairs such as H2O + NH3 may
+            # form separated ions.  Keep the pKa direction on the event so
+            # an unfavorable equilibrium is never mistaken for zero cost.
+            referenced_pair = reference['donor'] and reference['acceptor_conjugate_acid']
+            if not neutral_acid and not referenced_pair:
                 continue
         for h in donor.GetNeighbors():
             if h.GetSymbol() != 'H' or h.GetFormalCharge() or h.GetNumRadicalElectrons():
@@ -314,7 +319,7 @@ def _proton_transfers(mol, oxygen):
                    'charge_changes': [(d, donor.GetFormalCharge() - 1),
                                       (a, acceptor.GetFormalCharge() + 1)],
                    'center': [d, hi, a],
-                   'proton_transfer_assessment': proton_transfer_reference(donor, acceptor),
+                   'proton_transfer_assessment': reference,
                    'note': 'proton transfer, not H-atom abstraction; geometry/energetics pending'}
 
 

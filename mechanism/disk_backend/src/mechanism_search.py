@@ -1621,11 +1621,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 if physical and not expansion:
                     activation=edge['activation']
                     record.update(activation_pending=activation.get('value_kJ_mol') is None,
+                        activation_screening_class=activation.get('screening_class'),
                         activation_quantity=activation.get('quantity'),
                         activation_reference_state=activation.get('reference_state'),
                         activation_value_kJ_mol=activation.get('value_kJ_mol'))
                 else:
-                    for key,default in [('activation_pending',True),('activation_quantity',None),
+                    for key,default in [('activation_pending',True),('activation_screening_class',None),('activation_quantity',None),
                         ('activation_reference_state',None),('activation_value_kJ_mol',None)]:
                         record[key]=node.get(key,default)
                 focus = _focus_maps(edge)

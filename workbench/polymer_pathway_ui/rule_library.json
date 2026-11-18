@@ -625,13 +625,13 @@
           "name": "σ键均裂",
           "summary": "σ键断裂，两端各保留一个成键电子，生成两个自由基。",
           "applicability": "热反应途径；断裂中心为C—C、C—O、O—O或S—S等单键。断键后两端均能形成自由基；默认生成分子自由基，不包括X—H键均裂产生游离氢原子的过程。",
-          "notes": ""
+          "notes": "单键的反应焓按已有平均键能表粗估；活化能单独记录，缺少适用数据时标为待定。芳香环中的Kekulé单键不按普通单键均裂。"
         },
         "en": {
           "name": "Single-bond homolysis",
           "summary": "A single bond breaks and each end retains one electron, forming radicals.",
           "applicability": "Thermal channel at a single bond such as C–C, C–O, O–O or S–S, with radical products supported at both ends. Ordinary X–H homolysis that releases a free H atom is excluded by default.",
-          "notes": ""
+          "notes": "Reaction enthalpy is estimated from the existing average bond-energy table. Activation energy is recorded separately and remains pending where no applicable data are available. Aromatic Kekulé bonds are not treated as ordinary single bonds."
         }
       },
       "sources": [
@@ -658,17 +658,18 @@
       "aliases": [
         "H atom abstraction"
       ],
+      "source_module": "generic_radical_rules",
       "human": {
         "zh": {
           "name": "自由基夺氢",
           "summary": "自由基从供氢键夺取氢原子，供体形成新的自由基；过程中不先释放游离氢原子。",
-          "applicability": "需已有单自由基中心，以及带明确氢原子的C—H、O—H或N—H单键。自由基与该氢之间尚未成键；氢转移后由供体留下自由基。属热自由基反应，不需光照。",
+          "applicability": "需已有自由基中心，以及带明确氢原子的C—H、O—H或N—H单键。自由基与该氢之间尚未成键；氢转移后由供体留下自由基。分子内转移按当前近似要求供受体之间至少相隔三根骨架键，即至少五元迁移环。",
           "notes": "氢来自底物原有的X—H键，而不是游离氢原子。"
         },
         "en": {
           "name": "Hydrogen-atom abstraction",
           "summary": "A radical takes a hydrogen atom from a donor bond, leaving a new donor radical without first releasing free H.",
-          "applicability": "Requires an existing monoradical centre and an explicit hydrogen on a single bond, for example C–H, O–H or N–H. The radical is not already bonded to that hydrogen; the donor becomes a radical after transfer. Uses the thermal radical channel without photon absorption.",
+          "applicability": "Requires a radical centre and an explicit hydrogen on a single bond, such as C–H, O–H or N–H. Transfer leaves a radical on the donor. For an intramolecular transfer, the current approximation requires at least three existing bonds between the acceptor and donor, giving a transfer ring of at least five atoms.",
           "notes": "The hydrogen comes from the substrate X–H bond rather than free H atoms."
         }
       },
@@ -704,20 +705,52 @@
     },
     {
       "aliases": [
-        "beta scission"
+        "atom abstraction",
+        "radical.atom_abstraction"
       ],
+      "source_module": "generic_radical_rules",
+      "human": {
+        "zh": {
+          "name": "自由基夺取末端原子",
+          "summary": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。",
+          "applicability": "需自由基中心和仅以单键连接供体的末端原子，例如有机卤化物中的Cl或Br。分子内转移按当前近似要求自由基中心与供体之间至少相隔三根骨架键。",
+          "notes": "夺氢是同一变化用于H原子的情形；转移能否发生和代价取决于具体供体及反应环境。"
+        },
+        "en": {
+          "name": "Radical abstraction of a terminal atom",
+          "summary": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor.",
+          "applicability": "Requires a radical centre and a terminal atom attached to its donor by one single bond, such as Cl or Br in an organic halide. For intramolecular transfer, the current approximation requires at least three existing bonds between the radical centre and donor.",
+          "notes": "Hydrogen abstraction applies the same change to H. Feasibility and energy depend on the donor and reaction environment."
+        }
+      },
+      "sources": [
+        "10.1002/9780470084960.ch14"
+      ],
+      "scheme": {
+        "reactants": "X· + R—A",
+        "products": "X—A + R·",
+        "condition": {"zh": "", "en": ""},
+        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+      }
+    },
+    {
+      "aliases": [
+        "beta scission",
+        "photo.local_beta_scission"
+      ],
+      "source_module": "generic_radical_rules",
       "human": {
         "zh": {
           "name": "自由基β-裂解",
           "summary": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
           "applicability": "需自由基中心—中间原子—离去原子的连续连接，如C·—C—C或C·—O—O。中间原子与离去原子之间为单键，自由基中心与中间原子之间的键可提高一个键级；断裂后离去端能够形成自由基。",
-          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·；该碎裂独立于此前的CO加成。"
+          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·。羰基吸光形成的双自由基也可通过这条规则断开相邻单键。"
         },
         "en": {
           "name": "Radical beta scission",
           "summary": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment.",
           "applicability": "Requires a radical-centre–middle-atom–leaving-atom sequence, for example C·–C–C or C·–O–O. The departing bond is single, and the radical-to-middle bond can increase its order by one; the leaving end must support a radical.",
-          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·; this fragmentation is separate from the preceding CO addition."
+          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·. The same rule applies to a suitable adjacent single bond in a photoexcited carbonyl diradical."
         }
       },
       "sources": [
@@ -1423,8 +1456,11 @@
     },
     {
       "aliases": [
-        "carbonyl electronic excitation"
+        "carbonyl electronic excitation",
+        "carbonyl diradical excitation",
+        "photo.absorption.carbonyl"
       ],
+      "source_module": "photochemical_event_rules",
       "human": {
         "zh": {
           "name": "羰基光激发",
@@ -1463,6 +1499,7 @@
       "aliases": [
         "alkene electronic excitation"
       ],
+      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "烯烃光激发",
@@ -1502,6 +1539,7 @@
       "aliases": [
         "aromatic electronic excitation"
       ],
+      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "芳环光激发",
@@ -1541,6 +1579,7 @@
       "aliases": [
         "peroxide electronic excitation"
       ],
+      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "过氧键光激发",
@@ -1580,6 +1619,7 @@
       "aliases": [
         "excited carbonyl alpha cleavage"
       ],
+      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "激发态羰基α-裂解",
@@ -1617,9 +1657,45 @@
     },
     {
       "aliases": [
+        "peroxide photodissociation",
+        "photo.absorption.peroxide"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "过氧键光解",
+          "summary": "中性闭壳层过氧化物吸收一个光子，O—O单键断裂，两端各形成一个氧自由基。",
+          "applicability": "需光照及中性闭壳层分子中的O—O单键，例如ROOH、H₂O₂或ROOR′。整个吸光分子不能已有自由基；ROO·、HOO·和O₂均不属于此处的吸光底物。",
+          "notes": "光子吸收与O—O断键作为同一事件记录。"
+        },
+        "en": {
+          "name": "Peroxide photodissociation",
+          "summary": "A neutral closed-shell peroxide absorbs one photon; its O–O single bond breaks, forming two oxygen-centred radicals.",
+          "applicability": "Requires light and an O–O single bond in a neutral closed-shell molecule, such as ROOH, H₂O₂ or ROOR′. The entire absorbing molecule must be free of radicals. ROO·, HOO· and O₂ are not absorbing substrates under this rule.",
+          "notes": "Photon absorption and O–O cleavage are recorded as one event."
+        }
+      },
+      "sources": [
+        "10.1021/acs.jpca.1c07785",
+        "10.1021/acs.jpca.5c00762"
+      ],
+      "reference_support": {
+        "zh": "模型研究：甲基氢过氧化物在193 nm下的光解轨迹，以及有机氢过氧化物的紫外光解实验与理论。",
+        "en": "Model studies: methyl hydroperoxide photodissociation at 193 nm and experimental/theoretical UV photodissociation of organic hydroperoxides."
+      },
+      "scheme": {
+        "reactants": "R—O—O—R′",
+        "products": "RO· + R′O·",
+        "condition": {"zh": "hν", "en": "hν"},
+        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+      }
+    },
+    {
+      "aliases": [
         "photo.peroxide_cleavage",
         "excited peroxide O-O cleavage"
       ],
+      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "激发态过氧键断裂",

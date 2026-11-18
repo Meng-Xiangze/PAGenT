@@ -19,7 +19,7 @@ from .ethylene_repair_v5 import metadata
 EVENT_POLICY={
     'version':'elementary_state_events_v3_single_use_excitation',
     'new_oxygen_without_state_evidence':'unknown; not permitted to use triplet/singlet-specific graph chemistry',
-    'absorption':'ordinary neutral closed-shell parents only; peroxide absorption precedes cleavage',
+    'absorption':'ordinary neutral closed-shell carbonyl or peroxide sites only',
     'chemical_event':'local elementary candidate; concerted changes remain one event',
     'electronic_surfaces':'explicit conditional S/T/relaxation hypotheses, not computed PBAT eigenstates',
     'fragment_ensemble':'correlation bookkeeping, not an assertion of a stable cage minimum',
@@ -88,6 +88,14 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
             sites=edge['excitation_bond_atoms']
             if any(r.atom_maps[a] in self.guard_maps for a in sites):continue
             r.source_graphs=(self.graph(token),)
+            if state['kind']=='photodissociation_radical_pair':
+                products=tuple(sorted(self.ordinary(g) for g in state['graph'].split('.')))
+                edge={**edge,'physical_edits':edge['edits'],
+                      'electronic_representation_edits':[], 'resonance_edits':[],
+                      'event_center_atom_indices':sites,
+                      'event_operations':['photon_absorption','bond_cleavage']}
+                out.append(self.record((token,),products,edge,r))
+                continue
             full_representation=representation_edits(r,state['graph'])
             edge={**edge,'local_excitation_representation_edits':edge['edits'],
                   'edits':full_representation,'electronic_representation_edits':full_representation,

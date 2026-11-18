@@ -18,13 +18,18 @@ def annotate_activation(edge):
     result = dict(edge)
     if 'activation' in result:
         return result
-    nonchemical = edge.get('event_kind') in (
+    nonchemical = (edge.get('event_kind') in (
         'context_expansion', 'photon_absorption', 'electronic_transition', 'energy_transfer')
+        and not edge.get('physical_edits'))
     activation = {'status': 'not_applicable' if nonchemical else 'pending',
         'value_kJ_mol': None, 'quantity': None, 'uncertainty_kJ_mol': None,
         'reason': 'No chemical barrier for this representation/electronic record' if nonchemical
                   else 'No compatible activation reference for this reaction family',
         'is_reaction_enthalpy': False}
+    if edge.get('family') in ('radical recombination', 'radical addition to pi bond'):
+        activation['screening_class'] = 'low_barrier_candidate'
+        activation['reason'] = ('Qualitative encounter assumption for compatible radical sites; '
+                                'geometry, spin and the substrate-specific barrier are unresolved')
     if edge.get('activation_family') == 'six_membered_diene_aromatizing_H2_loss':
         exact = edge.get('activation_reference_match') == 'parent'
         activation = {'status': 'reference' if exact else 'family_estimate',
@@ -46,9 +51,11 @@ def activation_rank(edge):
     a = annotate_activation(edge)['activation']
     value = a['value_kJ_mol']
     # Unknown is a separate class and has no numerical zero placeholder.
-    return (value is None, a.get('quantity') or '', a.get('reference_state') or '', value)
+    return (value is None, a.get('screening_class') != 'low_barrier_candidate',
+            a.get('quantity') or '', a.get('reference_state') or '', value)
 
 
 def node_activation_rank(node):
-    return (node.get('activation_pending', True), node.get('activation_quantity') or '',
+    return (node.get('activation_pending', True),
+            node.get('activation_screening_class') != 'low_barrier_candidate', node.get('activation_quantity') or '',
             node.get('activation_reference_state') or '', node.get('activation_value_kJ_mol'))

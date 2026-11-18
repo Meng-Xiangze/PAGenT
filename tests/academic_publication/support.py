@@ -6,7 +6,7 @@ Jobs stay in memory. Nothing here writes a report or copies source.
 import sys
 from pathlib import Path
 
-KERNEL = Path(__file__).resolve().parents[1]
+KERNEL = Path(__file__).resolve().parents[2] / "mechanism"
 sys.path.insert(0, str(KERNEL))
 
 from mechanism_api import run_task, verify_result
@@ -44,7 +44,7 @@ SEARCH = {
     "atom_limit": 120,
     "max_paths": 4,
     "stop_after_paths": 1,
-    "time_budget_seconds": 8,
+    "time_budget_seconds": None,
     "checkpoint_every": 1000000,
     "min_photons": 0,
 }

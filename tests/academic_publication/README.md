@@ -1,0 +1,40 @@
+# Polymer reaction rules and examples
+
+The examples run the in-memory reaction generator on supplied molecular structures and real polymer continuations. No API key or DFT engine is required.
+
+With Python 3.14, run from the repository root:
+
+```sh
+python -m pip install -r mechanism/requirements.txt pytest
+pytest tests/academic_publication/
+```
+
+Pytest prints a passed count. Depth and state budgets bound the polymer searches. Each run uses the working source.
+
+| Question | Expected observation |
+| --- | --- |
+| Which bonds can cleave directly? | Ethane and a PE backbone give single-bond homolysis. Ethane's estimated reaction enthalpy is +348 kJ/mol; the numerical barrier is unknown. Ethene, ethyne and aromatic ring bonds have no ordinary direct cleavage. |
+| Where do the atoms of an excited ester go? | One photon excites the carbonyl of doubly oxygen-labelled methyl acetate. Three alternative cuts give two monoradicals each. When the alkyl–oxygen bond breaks, the former alkoxy oxygen forms the carbonyl. |
+| Which molecules absorb? | Neutral closed-shell carbonyls and peroxides qualify. A radical elsewhere on the same molecule excludes it; a separate radical leaves a closed-shell absorber eligible. |
+| How are hydrogen and oxygen tracked? | A transferred atom keeps its isotope. Proton transfer moves charge, radical abstraction moves the unpaired site. Triplet dioxygen, singlet dioxygen and superoxide produce distinct events. |
+| What is a released product? | In the dark, an internal PMMA segment gives free MMA through homolysis and β scission. A chain-bound match alone does not satisfy this target. |
+
+Condition checks require that a search finishes, that a chemical event appears, that the atom inventory is unchanged, and that the event families fit the condition. They do not require one exact product.
+
+| Polymer | Pyrolysis | Thermo-oxidation | Photo-oxidation | Acid hydrolysis | Base hydrolysis |
+| --- | --- | --- | --- | --- | --- |
+| PE | yes | yes | yes | — | — |
+| PP | yes | yes | yes | — | — |
+| PMMA | yes | yes | yes | — | — |
+| PS | yes | yes | yes | — | — |
+| PET | yes | yes | yes | yes | yes |
+| PBAT | yes | yes | yes | yes | yes |
+| PLA | yes | yes | yes | yes | yes |
+| PC | yes | yes | yes | yes | yes |
+| PA | yes | yes | yes | yes | yes |
+| PU | yes | yes | yes | yes | yes |
+| PVC | yes | yes | yes | — | — |
+| PTFE | yes | yes | yes | — | — |
+| PDMS | yes | yes | yes | — | — |
+
+Pyrolysis, thermo-oxidation and photo-oxidation cover every polymer above. Hydrolysis covers the six with an ester, amide, carbonate or carbamate. PE, PP, PS, PVC, PTFE, PDMS and side-chain-ester PMMA are not in the hydrolysis table.

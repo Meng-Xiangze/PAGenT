@@ -30,6 +30,7 @@ def catalog():
   found[key]={'rule_id':key,'family':path.stem,'builtin':True,'catalog_scope':'source module; dynamic templates','source_files':[str(path.relative_to(KERNEL))],'module_references':references,'evidence':{'grade':'module_index','scope':ast.get_docstring(tree) or ''}}
  library=read(Path(__file__).with_name('rule_library.json'),{})
  for entry in library.get('entries',[]):
+  if entry.get('catalog_retired'):continue
   module=entry.get('source_module')
   if module and (source/(module+'.py')).exists():
    family=entry['aliases'][0];key=module+':'+family
@@ -40,8 +41,11 @@ def catalog():
    direct.extend(evidence.get(key,[]) if isinstance(evidence.get(key,[]),list) else [evidence[key]])
   item['references']=[{'citation':v,'url':v if v.startswith('http') else 'https://doi.org/'+v,'status':'recorded_source'} for v in direct]
   item['reference_status']='recorded_source' if direct else 'pending'
+ retired={alias for entry in library.get('entries',[]) if entry.get('catalog_retired') for alias in entry['aliases']}
+ active=[item for item in found.values() if item.get('family') not in retired
+         and item.get('rule_id') not in retired and item.get('rule_id','').split(':')[-1] not in retired]
  from .rule_documentation import enrich
- return enrich(sorted(found.values(),key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
+ return enrich(sorted(active,key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
 
 def test_rule(rule):
  from rdkit import Chem

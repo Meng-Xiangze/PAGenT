@@ -14,24 +14,28 @@ This is a finite-rule hypothesis generator. It does not determine a dominant mec
 
 
 
-## Current validated scope and historical snapshots
+## Validation
+
+Run the [academic chemistry examples](../tests/academic_publication/README.md) against the current source. The figures below belong to earlier revisions.
+
+### Historical results
 
 
 
 | Snapshot | Search results | Replayed events | Software checks |
 |---|---|---:|---|
-| **Current frozen release** | 24/24 baseline, 19/19 deep tasks/controls and 6/6 intermediate/resume checks | 1468 baseline network events; all 49 projections replayed | 22 maintenance script entries; 4 driver-integrity tests |
+| November 17 release | 24/24 baseline, 19/19 deep tasks/controls and 6/6 intermediate/resume checks | 1468 baseline network events; all 49 projections replayed | 22 maintenance script entries; 4 driver-integrity tests |
 | SN2-readiness revision | PLA, PC and PU: 3/3 accepted candidates; only PLA route changed | 12 | 4 scripts, including 18 core context tests and 12 substitution model controls |
 | Prior ordinary-state pairing revision | 19/19 affected models and controls; only PC route changed | 55 | 9 scripts |
 | Historical academic baseline | 22 groups / 24 models, PBAT AA/AT/TT separate: 24/24 accepted candidates | 76 | 8 scripts |
 
 
 
-These are successive frozen-source experiments and are not additive. The current release used the original per-case budgets and no DFT. Its maintenance script entries overlap and are not an independent unit-test count. Polymer-specific barriers and several elementary assignments remain pending.
+These are successive frozen-source experiments and are not additive. That release used the original per-case budgets and no DFT. Its maintenance script entries overlap and are not an independent unit-test count. Polymer-specific barriers and several elementary assignments remain pending.
 
 
 
-[Current frozen results and reproduction](reports/agent_release_20261117/README.md) · [Earlier PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA_SN2.md) · [Earlier verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/STATE_PAIRING.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
+[November 17 results and reproduction](reports/agent_release_20261117/README.md) · [Earlier PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA_SN2.md) · [Earlier verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/STATE_PAIRING.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
 
 
 
@@ -105,23 +109,9 @@ Set `mode="network"` and omit `target` to explore without stopping at a product.
 
 
 
-The recorded compact result can be verified without a new search:
+From the repository root, run `pytest tests/academic_publication/`. For dependencies, expected paths and the polymer matrix, see the [test README](../tests/academic_publication/README.md).
 
-
-
-```bash
-
-python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
-
-python -m pytest tests
-
-```
-
-
-
-The checks live in `tests/` and call the current kernel. Recorded result files under `reports/` are historical outputs, not a second copy of the source.
-
-
+Archived results retain their original event IDs and rule versions. Use the original revision for exact replay of superseded rules.
 
 ## Scope and limitations
 
@@ -169,7 +159,7 @@ reaction-enthalpy estimates; missing values remain pending. Three affected
 cases were searched with their original budgets. See the
 [scope, references and before/after pathways](reports/h2_scope_barrier/REPORT.md).
 
-The later [current frozen run](reports/agent_release_20261117/README.md)
+The later [November 17 run](reports/agent_release_20261117/README.md)
 uses one source hash for all 49 cases and reports 24/24, 19/19 and 6/6 under
 their respective criteria. The bounded nonconjugated control, its earlier
 failed result, and the post-search timeout/recovery are recorded separately.

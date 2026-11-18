@@ -6,7 +6,7 @@ from rdkit import Chem
 from .ester_rules import EsterRules
 from .ethyl_acetate_co2 import unmap
 from .aromatic_rules import canonical_species
-from .electronic_states import state_from_graph,sigma_excited_state
+from .electronic_states import state_from_graph
 
 class PhotoRules(EsterRules):
     def can_absorb(self,s,info,electronic_state=None):
@@ -30,7 +30,7 @@ class PhotoRules(EsterRules):
                          'sigma_connection_retained':co,'spin_validated':False}
 
     def elementary_absorptions(self,s,info,electronic_state=None):
-        """Absorption only; a peroxide's O-O scission is a later event.
+        """Absorption at a carbonyl or peroxide site.
 
         The carbonyl's C/O diradical graph is a formal excited-state model,
         not a measured bond breaking or a proved excited-state minimum.
@@ -40,22 +40,24 @@ class PhotoRules(EsterRules):
             co=s[k]==2 and {self.elements[i],self.elements[j]}=={'C','O'}
             oo=s[k]==1 and self.elements[i]==self.elements[j]=='O'
             if not(co or oo):continue
+            t=list(s);t[k]-=1;t=tuple(t)
             if co:
-                t=list(s);t[k]-=1;t=tuple(t)
                 state=state_from_graph(self,t,kind='carbonyl_excited_diradical',parent=info['key'],
                     spin='singlet',manifold='Sn_unresolved',photon_event={'absorber':info['key'],'photons':1})
                 edits=[{'atoms':[i,j],'before':s[k],'after':t[k]}]
                 family='carbonyl diradical excitation'
             else:
-                state=sigma_excited_state(self,s,parent=info['key'],excited_bond=(i,j))
-                edits=[];family='peroxide electronic excitation'
+                state=state_from_graph(self,t,kind='photodissociation_radical_pair',parent=info['key'],
+                    spin='singlet',manifold='Sn_unresolved',photon_event={'absorber':info['key'],'photons':1})
+                edits=[{'atoms':[i,j],'before':s[k],'after':t[k]}]
+                family='peroxide photodissociation'
             state.update({'spin_selection':'spin-allowed singlet absorption model; exact state and energetic ordering pending',
                           'electronic_assignment_status':'candidate; spectrum, exact state and geometry unvalidated'})
             yield state,{'family':family,'event_kind':'photon_absorption','photons':1,'edits':edits,
-                         'electronic_representation_edits':edits,
+                         'electronic_representation_edits':edits if co else [],
                          'excitation_bond_atoms':[i,j],
                          'excitation_bond_maps':[self.atom_maps[i],self.atom_maps[j]],
-                         'sigma_connection_retained':True,'spin_validated':False,
+                         'sigma_connection_retained':bool(co),'spin_validated':False,
                          'elementary_status':'photophysical event; spectrum and excited surface pending'}
 
     def excited_channels(self,state):
