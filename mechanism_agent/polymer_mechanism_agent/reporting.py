@@ -2,21 +2,30 @@
 import json
 from pathlib import Path
 
-def pathway_report(result, ranks, language='zh'):
+def pathway_report(result, ranks, language='zh', *, assessment=''):
+ from .session import load_kernel,present_report
+ assessment=present_report(assessment,language)
  zh=language!='en';paths=result.get('paths') or [];shown=[rank for rank in ranks if 1<=rank<=len(paths)]
- if not shown:return ('本次搜索未找到路径。' if zh else 'No pathway was found in this search.') if not paths else ('没有选中可报告的路径。' if zh else 'No pathway is selected in this report.')
+ if not shown:
+  message=('本次搜索未找到路径。' if zh else 'No pathway was found in this search.') if not paths else ('没有选中可报告的路径。' if zh else 'No pathway was selected.')
+  return message+('\n\n'+assessment.strip() if assessment.strip() else '')
+ load_kernel()
  from disk_backend.src.mechanism_io import _network
+ from disk_backend.src.chemical_state import parse_molecule
  network=_network(result)
  library=Path(__file__).resolve().parents[2]/'workbench/polymer_pathway_ui/rule_library.json'
  entries=json.loads(library.read_text('utf-8')).get('entries',[]) if library.exists() else []
  lines=[f'选出 {len(shown)} 条路径。' if zh else ('Selected 1 pathway.' if len(shown)==1 else f'Selected {len(shown)} pathways.')]
  for rank in shown:
   path=result['paths'][rank-1];physical=[e for e in path['steps'] if e.get('physical_event',True)]
-  lines.extend(['',('路径' if zh else 'Path ')+str(rank),('目标产物：' if zh else 'Target product: ')+f"`{result['job'].get('target',{}).get('smiles','')}`",''])
+  target=result['job'].get('target',{})
+  title=('链上目标结构：' if zh else 'Target on chain: ') if target.get('scope')=='polymer_fragment' else ('目标产物：' if zh else 'Target product: ')
+  lines.extend(['',('路径' if zh else 'Path ')+str(rank),title+f"`{target.get('smarts') or target.get('smiles','')}`",''])
   for number,event in enumerate(physical,1):
    atoms={}
    for token in event.get('reactant_tokens',[]):
     mol=network.graph(token)
+    if isinstance(mol,str):mol=parse_molecule(mol,add_hs=False)
     for atom in mol.GetAtoms():atoms[atom.GetAtomMapNum()]=atom.GetSymbol()
    def atom_label(mapping):return f"{atoms.get(mapping,'X')}_{{{mapping}}}"
    changes=[]
@@ -34,7 +43,16 @@ def pathway_report(result, ranks, language='zh'):
    lines.append(f'{number}. **{label}**'+('：' if zh else ': ')+('；' if zh else '; ').join(changes)+('。' if zh else '.'))
   photons=path.get('photons',sum(e.get('photons',0) for e in physical))
   lines.extend(['',('吸光次数：' if zh else 'Photon absorptions: ')+str(photons)+('。' if zh else '.')])
+  reagents={}
+  for item in path.get('condition_participation',{}).get('target_dependency',[]):
+   form=item['initial_smiles']
+   reacted=item.get('participated_in_chemical_edits') or item.get('photon_absorption_event_indices') or item.get('energy_transfer_event_indices')
+   reagents[form]=bool(reacted or reagents.get(form))
+  for used,caption in [(True,'参与目标形成' if zh else 'Participated in target formation'),(False,'未参与目标形成' if zh else 'Did not participate in target formation')]:
+   names=[f"`{name}`" for name,active in reagents.items() if active==used]
+   if names:lines.append(caption+' · '+', '.join(names))
  lines.extend(['', '原子下标对应结构图中的映射编号。' if zh else 'Atom subscripts match the map numbers in the structure diagram.'])
+ if assessment.strip():lines.extend(['','**DeepSeek 解读**' if zh else '**DeepSeek interpretation**','',assessment.strip()])
  return '\n'.join(lines)
 
 def task_report(job,language='zh'):
@@ -47,7 +65,7 @@ def task_report(job,language='zh'):
   smiles=Chem.MolToSmiles(Chem.RemoveHs(mol));term=({'a1Delta_g':'¹O₂ (a¹Δg)','X3Sigma_g-':'³O₂ (X³Σg⁻)','b1Sigma_g+':'¹O₂ (b¹Σg⁺)','unknown':('O₂，电子态待定' if zh else 'O₂, state unassigned')}.get(r.get('oxygen_term')) if neutral_o2 else None)
   return term or '`'+smiles+'`'
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
-  ('目标：' if zh else 'Target: ')+str((job.get('target') or {}).get('smiles') or ('无目标网络展开' if zh else 'Untargeted network')),
+  ('目标：' if zh else 'Target: ')+str((job.get('target') or {}).get('smiles') or (job.get('target') or {}).get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),
   ('允许吸光次数上限：' if zh else 'Photon absorption limit: ')+str(c.get('max_photons',0)),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),

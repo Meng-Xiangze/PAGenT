@@ -35,6 +35,72 @@ def task(material_name):
 
 
 class MaterialFlow(unittest.TestCase):
+    def test_network_summary_keeps_photo_cleavages_and_excludes_expansion(self):
+        api = session.load_kernel()
+        result = api.run_task({
+            'mode': 'network',
+            'reactants': [{'smiles': 'CC(=[18O])[17O]C', 'count': 1}],
+            'conditions': {'allow_thermal': False, 'enable_ionic': False, 'max_photons': 1},
+            'search': {'depth': 2, 'budget': 20, 'beam': 16, 'local': 64,
+                       'stop_after_paths': 1, 'min_photons': 1},
+        })
+        result['network']['events']['test-expansion'] = {
+            'rule_id': 'polymer.materialize_real_continuation',
+            'family': 'real polymer continuation expansion',
+            'physical_event': False,
+        }
+        summary = session.compact_network(result)
+        events = summary['sample_events']
+        cleavages = [event for event in events if event['rule_id'] == 'photo.local_beta_scission']
+        self.assertEqual(len(cleavages), 3)
+        self.assertTrue(all(event['radical_edits'] for event in cleavages))
+        self.assertEqual({frozenset(product['smiles'] for product in event['products'])
+                          for event in cleavages}, {
+            frozenset({'[CH3]', 'CC(=[17O])[18O]'}),
+            frozenset({'C[C]=[18O]', 'C[17O]'}),
+            frozenset({'[CH3]', 'C[17O][C]=[18O]'}),
+        })
+        self.assertNotIn('polymer.materialize_real_continuation',
+                         [event['rule_id'] for event in events])
+
+    def test_catalog_shared_ring_keeps_both_links_to_same_exterior(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = {}
+            built = execute(directory, state, 'build_search_task',
+                            {**task('SHARED_RING'), 'target_smiles': 'C=C'}, 'build')
+            self.assertEqual(built['reactants'], [])
+            job = read(state['job_path'])
+            block = job['contexts'][0]['provider']['content']['blocks'][0]
+            self.assertEqual({link['port_id'] for link in block['connections']},
+                             {'cycle_left', 'cycle_right'})
+            self.assertEqual(job['target']['smiles'], 'C=C')
+
+    def test_product_endpoint_is_passed_to_search(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = {}
+            endpoint = {'level': 'products', 'product_states': [
+                {'smarts': '[CX3](=O)[OH]', 'scope': 'polymer_fragment'},
+                {'smarts': '[CX4][OH]', 'scope': 'polymer_fragment'},
+            ]}
+            execute(directory, state, 'build_search_task',
+                    {**task('PLA'), 'thermal': False, 'endpoint': endpoint}, 'build')
+            saved = read(state['job_path'])
+            self.assertEqual(saved['endpoint']['level'], 'products')
+            self.assertEqual(saved['endpoint']['product_states'], endpoint['product_states'])
+            self.assertFalse(saved['conditions']['allow_thermal'])
+
+    def test_explicit_absorption_requirement_is_preserved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = {}
+            arguments = {**task('PMMA'), 'photons': 1, 'min_photons': 1}
+            prepared = execute(directory, state, 'build_search_task', arguments, 'build')
+            self.assertEqual(prepared['search']['min_photons'], 1)
+            self.assertEqual(read(state['job_path'])['conditions']['max_photons'], 1)
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, 'bounds'):
+                execute(directory, {}, 'build_search_task',
+                        {**task('PMMA'), 'photons': 0, 'min_photons': 1}, 'build')
+
     def test_described_structure_searches_despite_old_drawing_state(self):
         with tempfile.TemporaryDirectory() as directory:
             state = {

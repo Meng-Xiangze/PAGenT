@@ -1296,10 +1296,16 @@ class ContextEventBridge:
             specs.extend(concerted_context_specs(mols, policy=self.policy))
         if self.network.enable_ionic and not oxygen:
             specs.extend(self._ionic_specs(source, mols, reactants))
-        if self.network.allow_thermal and not oxygen:
-            specs.extend(ros_continuation_specs(mols, policy=self.policy))
-            specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
-                         if self.network.enable_ionic or not raw.get('charge_edits'))
+        if not oxygen:
+            if self.network.allow_thermal:
+                specs.extend(ros_continuation_specs(mols, policy=self.policy))
+            if self.network.allow_thermal or self.network.enable_ionic:
+                ionic_silicon = ('silicon_nucleophilic_substitution',
+                                 'acid_assisted_silicon_substitution',
+                                 'base_assisted_silicon_substitution')
+                specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
+                             if (self.network.allow_thermal or raw.get('rule_id') in ionic_silicon)
+                             and (self.network.enable_ionic or not raw.get('charge_edits')))
         if getattr(self.network,'custom_rules',None) and not oxygen and not any(t.startswith('E|') for t in reactants):
             from .user_rule_specs import generate
             specs.extend(generate(mols,self.network.custom_rules,allow_thermal=self.network.allow_thermal,enable_ionic=self.network.enable_ionic))

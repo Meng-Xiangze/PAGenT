@@ -168,6 +168,9 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                     'before':radicals[i],'after':radicals[i]+d} for i,d in radical_delta.items()],**stereo})
             result=apply_spec(source,completed);Chem.SanitizeMol(result)
             physical=completed['physical_edits'];charge_edits=completed['charge_edits']
+            # Ground-state pairing can add a change after the aromatic-bond check above.
+            if any(tuple(sorted(edit['atoms'])) in aromatic_bonds for edit in physical):
+                return
             stereo={k:completed.get(k,[]) for k in ('stereo_edits','stereo_bond_edits','stereo_direction_edits')}
             validate_molecule(result, policy=policy)
         except (ValueError, RuntimeError, ChemicalStateError):

@@ -19,7 +19,7 @@ Python API: `from polymer_mechanism_agent import ask`, then `ask(text, session_d
 
 Configure the model API with `setup` or `ConfigureModel.pyw`. Saved Windows API keys stay encrypted and are shown masked. `DEEPSEEK_API_KEY` also works. Private settings and session logs are not repository content.
 
-The starter catalog contains PE, PP, PMMA, PS, PVC and PDMS. The kernel accepts further task configurations. Missing material, target or conditions produce a clarification question in the selected language. Search settings support a minimum path count or a fixed depth, plus an independent wall-clock limit. Saved checkpoints support an approved continuation. Reaction rules and recorded benchmark results are unchanged.
+The material catalog includes PE, PMMA, PET and the AA, AT and TT segments of PBAT. You can also describe a new repeat unit or supply a mixture of small molecules. Ask for a free product, a motif on the chain or the first few steps of an untargeted reaction network. A request such as “find one path within three steps” stops at the first hit. Saved checkpoints support continuation.
 
 The workbench uses this entry point for live, model-selected task generation and review. Material abbreviations are shortcuts. Drawing tools update one working canvas directly; edits can be undone, and closing the editor saves the sketch without a model turn or a search. Incomplete sketches stay available for discussion. A requested search that uses `current` validates and snapshots the visible structure at that moment. Named catalog materials remain separate choices. `define_material` also accepts an explicitly described two-port repeat. A structure-only request can come before a reaction target.
 

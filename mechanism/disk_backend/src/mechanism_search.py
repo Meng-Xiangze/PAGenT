@@ -1015,7 +1015,16 @@ def _write_checkpoint(session, network, path):
             with io.TextIOWrapper(raw, encoding='utf-8') as stream:
                 json.dump(pack_checkpoint(session, pool=_content_pool(network)), stream,
                           ensure_ascii=False, separators=(',', ':'))
-    temp.replace(output)
+    # On Windows a reader may briefly hold the previous checkpoint open.
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            temp.replace(output)
+            break
+        except PermissionError as error:
+            if getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
 
 
 def _restore(checkpoint):
