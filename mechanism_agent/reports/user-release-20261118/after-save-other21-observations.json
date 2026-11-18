@@ -1,0 +1,29 @@
+{
+  "missing_details": {
+    "question": "You've named PMMA as the material — what process or product do you want the mechanism study to target? For example: (a) free-radical polymerization of MMA to PMMA, (b) thermal degradation / depolymerization to monomer, (c) photodegradation under UV, (d) hydrolysis of the methyl ester side groups, or (e) something else you specify.",
+    "answer": "Find one pathway to MMA by pyrolysis in the dark without oxygen.",
+    "search_target": {
+      "smiles": "CC(=C)C(=O)OC",
+      "scope": "molecule"
+    },
+    "conditions": {
+      "policy": "restricted_ions",
+      "max_photons": 0,
+      "allow_thermal": true,
+      "enable_ionic": false,
+      "allow_atomic_radical_dissociation": false,
+      "acid_base_reference": "none"
+    },
+    "reactants": [],
+    "path_count": 1,
+    "replay": "passed",
+    "api_calls": 4
+  },
+  "tool_errors": [
+    {
+      "case": "sequential_zh_1",
+      "tool": "propose_drawing_edit",
+      "error": "Atom a3: check valence and hydrogens: Explicit valence for atom # 2 O, 3, is greater than permitted"
+    }
+  ]
+}

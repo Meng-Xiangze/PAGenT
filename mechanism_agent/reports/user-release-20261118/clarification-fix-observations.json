@@ -1,0 +1,46 @@
+{
+  "missing_details": {
+    "initial_prompt": "I want to study PMMA.",
+    "initial_status": "waiting_user",
+    "question": "PMMA is a clear material choice — what process or product do you want the mechanism search to target for it?",
+    "answer": "Find one pathway to MMA by pyrolysis in the dark without oxygen.",
+    "search_target": {
+      "smiles": "C=C(C)C(=O)OC",
+      "scope": "molecule"
+    },
+    "conditions": {
+      "policy": "restricted_ions",
+      "max_photons": 0,
+      "allow_thermal": true,
+      "enable_ionic": false,
+      "allow_atomic_radical_dissociation": false,
+      "acid_base_reference": "none"
+    },
+    "reactants": [],
+    "path_count": 1,
+    "stop_reason": "path_limit",
+    "replay": "passed",
+    "total_api_calls": 4
+  },
+  "explicit_reactants": {
+    "status": "structure_confirmed",
+    "prepared_task": false,
+    "search_started": false,
+    "tool": "use_drawn_structure",
+    "tool_arguments": {
+      "reference": "89e0131289c0e12493e98e772c9da6d725abd6bd92b537ebfdecf7c50591f2cf",
+      "authorization_quote": "用当前结构只准备生成 CO2 的任务，先不搜索。",
+      "continue_research": false
+    },
+    "tool_result": {
+      "confirmed": true,
+      "continue_research": false
+    }
+  },
+  "corrected_drawing_tool_error": [
+    {
+      "tool": "propose_drawing_edit",
+      "error": "Atom o1: check valence and hydrogens: Explicit valence for atom # 2 O, 3, is greater than permitted"
+    }
+  ]
+}

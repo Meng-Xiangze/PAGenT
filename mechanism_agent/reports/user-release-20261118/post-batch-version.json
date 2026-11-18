@@ -1,0 +1,9 @@
+{
+  "live_tested_session_sha256": "7ed4b2355acf8031fdf19dbef5233e6bc4ffaa82a14d6939f97a9e9ab21b1bbe",
+  "current_session_sha256": "0b2c34a0765ee2c796f37a7e2b0ba6b5fd9c008c506986e581b12080d32be1f8",
+  "post_batch_changes": [
+    "reuse completed legacy confirmation without another model request",
+    "derive research structure from the saved task instead of a subsequently saved drawing"
+  ],
+  "full_live_batch_rerun_after_changes": false
+}

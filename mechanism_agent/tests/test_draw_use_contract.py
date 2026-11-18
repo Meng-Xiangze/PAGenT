@@ -1,5 +1,8 @@
+import gzip
+import hashlib
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -79,6 +82,49 @@ class DrawingUseContract(unittest.TestCase):
             self.assertEqual(saved['journal']['old-save']['result']['after_save'], 'finish')
             self.assertFalse(saved['journal']['old-save']['result']['continue_research'])
             self.assertNotIn('job_path', saved)
+
+    def test_committed_historical_receipt_is_reused_without_model_or_resave(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); state = initial(); text = '使用当前结构。'
+            state['last_user_text']=text
+            arguments={'reference':digest(drawing()),'authorization_quote':text,'continue_research':False}
+            receipt=session.execute(root,state,'use_drawn_structure',arguments,'old-save')
+            receipt.pop('after_save')  # Receipt written by the earlier version.
+            actions=len(state['action_records']);old=call('old-save','use_drawn_structure',arguments)
+            state.update(status='paused',turn_started=time.time()-1,
+                         messages=[{'role':'user','content':text},old],
+                         journal={'old-save':{'status':'complete','tool':'use_drawn_structure',
+                                              'result':receipt,'completed_at':time.time()}})
+            write(root/'session.json',state)
+            with (patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),
+                  patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke') as invoke):
+                result=session.ask('',root)
+            saved=read(root/'session.json')
+            self.assertEqual(result['status'],'structure_confirmed');invoke.assert_not_called()
+            self.assertEqual(len(saved['action_records']),actions)
+            self.assertEqual(sum(m.get('tool_call_id')=='old-save' for m in saved['messages']),1)
+
+    def test_saved_result_keeps_its_research_structure_after_new_canvas(self):
+        fixture=session.root_kernel()/'reports/user_release_20261118/retest/regression/publication/pmma_dark_mma.result.json.gz'
+        with gzip.open(fixture,'rt',encoding='utf-8') as stream: data=json.load(stream)
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);state=initial();job_path=root/'job.json';result_path=root/'result.json'
+            write(job_path,data['job']);write(result_path,data)
+            original=hashlib.sha256(result_path.read_bytes()).hexdigest()
+            api=session.load_kernel();verification=api.verify_result(data)
+            self.assertEqual(verification['status'],'passed')
+            state.update(last_user_text='保存当前图。',job_path=str(job_path),result_path=str(result_path),
+                         intent={'material':'PMMA','path_count':1},
+                         inspection={'result_sha256':digest(data),'verified_at':time.time(),'verification':verification})
+            session.execute(root,state,'use_drawn_structure',{'reference':digest(drawing()),'after_save':'finish'},'save')
+            snapshot=session.model_state(state)
+            self.assertEqual(snapshot['已用于研究的结构']['mapped_smiles'],data['job']['polymer_definition']['repeat_smiles'])
+            self.assertNotEqual(snapshot['当前可见画布']['mapped_smiles'],snapshot['已用于研究的结构']['mapped_smiles'])
+            inspected=session.execute(root,state,'inspect_structure',{'focus':'summary','atom_ids':[]},'inspect')
+            self.assertEqual(inspected['facts']['canonical_smiles'],'CCO')
+            self.assertEqual(state['result_path'],str(result_path))
+            self.assertEqual(hashlib.sha256(result_path.read_bytes()).hexdigest(),original)
+            self.assertEqual(api.verify_result(read(result_path))['status'],'passed')
 
     def test_new_save_preserves_existing_research_and_proceed_instruction(self):
         with tempfile.TemporaryDirectory() as temporary:

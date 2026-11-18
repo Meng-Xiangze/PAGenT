@@ -1,0 +1,16 @@
+{
+  "schema": "pagent-frozen-prepare-assessment-v1",
+  "case": "explicit_reactants",
+  "api_calls": 2,
+  "checks": {
+    "singlet": true,
+    "superoxide": true,
+    "isotopic_water": true,
+    "methanol_and_methylamine": true,
+    "ionic": true,
+    "no_search": true,
+    "within_call_limit": true,
+    "source_unchanged": true
+  },
+  "passed": true
+}

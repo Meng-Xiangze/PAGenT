@@ -1,0 +1,24 @@
+{
+  "schema": "pagent-same-version-review-v1",
+  "shared_source_entries": 59,
+  "separate_explicit_reactants": {
+    "passed": true,
+    "api_calls": 2
+  },
+  "other_cases": {
+    "total": 21,
+    "passed": 21,
+    "api_calls": 44,
+    "failed": []
+  },
+  "checks": {
+    "same_agent_kernel_and_case_script": true,
+    "single_input_matches_original": true,
+    "single_starting_graph_matches_original": true,
+    "other_inputs_match_original": true,
+    "other_results_complete_and_unique": true,
+    "source_unchanged_during_runs": true,
+    "per_case_call_limit": true
+  },
+  "integrity_passed": true
+}

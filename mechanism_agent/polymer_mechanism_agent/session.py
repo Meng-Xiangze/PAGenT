@@ -381,6 +381,13 @@ def model_state(s):
   return view
  draft=s.get('material_draft') or {};proposal=s.get('drawing_proposal')
  research={'name':draft.get('name'),'confirmed':bool(draft.get('confirmed')),'structure_sha256':draft.get('structure_sha256'),'mapped_smiles':draft.get('mapped_smiles') or draft.get('repeat_smiles'),'structure':document(s.get('drawing_document'))}
+ if s.get('job_path') and Path(s['job_path']).is_file():
+  job=read(s['job_path']);polymer=job.get('polymer_definition',job.get('polymer')) or {}
+  recorded=s.get('search_structure') or {};recorded_structure=document(recorded.get('drawing_document'))
+  research={'name':(s.get('intent') or {}).get('material') or polymer.get('id'),'confirmed':None,
+            'structure_sha256':recorded.get('structure_sha256'),
+            'mapped_smiles':(recorded_structure or {}).get('mapped_smiles') or polymer.get('repeat_smiles'),
+            'structure':recorded_structure}
  from .drawing import visible_document
  current=document(visible_document(s))
  if current is not None and not proposal and s.get('drawing_assistance_issues'):
@@ -568,7 +575,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     pending=[call for call in calls if not any(m.get('tool_call_id')==call['id'] for m in s['messages'])]
     if calls:drain(calls,historical=True)
     restored.extend(s['journal'][call['id']]['result'] for call in pending if call['function']['name']=='use_drawn_structure' and not s['journal'].get(call['id'],{}).get('result',{}).get('error'))
-   if not text and restored and restored[-1].get('after_save')=='finish':
+   if not text and restored and restored[-1].get('after_save','proceed' if restored[-1].get('continue_research') else 'finish')=='finish':
     s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'receipt':restored[-1],'reused':True}
    while s['api_calls']-calls_at_start<limit:
     if stop_requested and stop_requested():return paused()
