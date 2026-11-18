@@ -17,7 +17,7 @@ def enrich(items):
    item['references']=[dict(library['references'][d.lower()]) for d in entry['sources']]
    for ref in item['references']:
     foundation='9780470084960' in ref.get('doi','') or ref.get('doi') in ('10.1021/ar020230d','10.1016/j.pecs.2010.06.006')
-    ref['support']={'zh':'用途：支持上述反应族的基本化学原理；不提供当前底物的过渡态。' if foundation else '用途：提供上述过程的模型体系研究；具体推广限制见本条目的说明。','en':'Use: chemical foundation for the reaction family, not a transition state for the current substrate.' if foundation else 'Use: model-system research on this process; see the entry-specific extrapolation limits above.'}
+    ref['support']={'zh':'反应族的化学原理。' if foundation else '该反应的模型体系研究。','en':'Chemistry of this reaction family.' if foundation else 'Study of a model system for this reaction.'}
    if entry.get('reference_support'):
     for ref in item['references']:
      if ref.get('doi','').lower()==entry['sources'][-1].lower():ref['support']=entry['reference_support']

@@ -662,15 +662,15 @@
       "human": {
         "zh": {
           "name": "自由基夺氢",
-          "summary": "自由基从供氢键夺取氢原子，供体形成新的自由基；过程中不先释放游离氢原子。",
+          "summary": "自由基从供体夺取一个氢原子，供体成为新的自由基。",
           "applicability": "需已有自由基中心，以及带明确氢原子的C—H、O—H或N—H单键。自由基与该氢之间尚未成键；氢转移后由供体留下自由基。分子内转移按当前近似要求供受体之间至少相隔三根骨架键，即至少五元迁移环。",
-          "notes": "氢来自底物原有的X—H键，而不是游离氢原子。"
+          "notes": ""
         },
         "en": {
           "name": "Hydrogen-atom abstraction",
-          "summary": "A radical takes a hydrogen atom from a donor bond, leaving a new donor radical without first releasing free H.",
+          "summary": "A radical takes a hydrogen atom from a donor, leaving a radical on the donor.",
           "applicability": "Requires a radical centre and an explicit hydrogen on a single bond, such as C–H, O–H or N–H. Transfer leaves a radical on the donor. For an intramolecular transfer, the current approximation requires at least three existing bonds between the acceptor and donor, giving a transfer ring of at least five atoms.",
-          "notes": "The hydrogen comes from the substrate X–H bond rather than free H atoms."
+          "notes": ""
         }
       },
       "sources": [
@@ -1042,13 +1042,13 @@
       "human": {
         "zh": {
           "name": "质子转移",
-          "summary": "质子从实际供体转移到受体，并伴随相应电荷变化；不能凭空补氢或任意远程迁移。",
+          "summary": "供体把一个质子转移给受体，供体电荷减一，受体电荷加一。",
           "applicability": "供体须有明确的O—H、N—H、S—H或H—卤素键；受体为带孤对电子的质子接受位置或阴离子。两个中性物种直接生成离子时，供体限于羧酸、含氧硫的酸性基团或卤化氢。同一分子内供体与受体的最短连接不超过三根键；更远距离需有明确的质子接力。",
           "notes": "质子转移只改变氢的位置和电荷，不改变重原子之间的连接。"
         },
         "en": {
           "name": "Local proton transfer",
-          "summary": "A proton moves from an actual donor to an acceptor with corresponding charge changes; no hydrogen is invented or moved arbitrarily over long distances.",
+          "summary": "A proton moves from donor to acceptor. The donor charge decreases by one and the acceptor charge increases by one.",
           "applicability": "The donor carries an explicit O–H, N–H, S–H or hydrogen-halide bond, and the acceptor is a proton-accepting lone-pair site or anion. For ion formation from two neutral partners, the donor is restricted to a carboxylic/oxo-sulfur acid site or hydrogen halide. Within one molecule the shortest donor–acceptor connection spans at most three bonds; longer transfers require an explicit relay.",
           "notes": "Proton transfer changes the hydrogen position and charges without altering heavy-atom connectivity."
         }

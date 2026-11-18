@@ -10,7 +10,7 @@ The toolkit explores local chemistry while retaining a polymer's unreacted surro
 
 
 
-This is a finite-rule hypothesis generator. It does not determine a dominant mechanism, rate, quantum-chemical barrier or material lifetime.
+For each pathway, inspect the atoms involved, the bonds that change and the products released.
 
 
 
@@ -113,23 +113,23 @@ From the repository root, run `pytest test/`. For dependencies, expected paths a
 
 Archived results retain their original event IDs and rule versions. Use the original revision for exact replay of superseded rules.
 
-## Scope and limitations
+## Chemical scope
 
 
 
-Supported graph elements are C/H/O/N/S/F/Cl/Br/Si. Local templates cover selected radical, ionic, photochemical, oxidation and heteroatom reactions; element support is not exhaustive chemistry coverage. Solvents are explicit reacting molecules only. Existing radicals and O2 are not directly photoexcited. O2 electronic terms are tracked separately from its graph notation.
+Supported graph elements are C/H/O/N/S/F/Cl/Br/Si. The local rules cover radical, ionic, photochemical, oxidation and heteroatom reactions. Solvents are explicit reacting molecules only. Existing radicals and O2 are not directly photoexcited. O2 electronic terms are tracked separately from its graph notation.
 
 
 
-Average bond energies are estimates, not barriers or measured photon energies. Unknown ionic/excited-state contributions stay pending. Polymer-specific surfaces, stereogeometry and many concerted candidates remain unvalidated. Structures historically named holdout cases have already been inspected during development, so their results are transfer checks, not a blind generalization score. The shared-exterior fixture is a limited connectivity proxy, not validation of arbitrary crosslinked networks.
+Reaction enthalpies are estimated from average bond energies. Barriers are recorded separately. Ionic and excited-state contributions without a reference are marked as unknown. The historical holdout cases were inspected during development and test rule transfer. The shared-exterior example tests two ports connected to one external fragment.
 
 
 
-The current mainline is in-memory search. Existing disk, scheduling and legacy modules remain for compatibility/experiments; this review does not expand their commitments. Kinetics, properties, lifetime prediction, nonbonded solvation and metal coordination are outside this release.
+The default search runs in memory.
 
 
 
-For scholarly use, cite the repository **and the exact commit**, and state the selected rules, inputs and budgets. No publication DOI or experimentally measured accuracy is claimed.
+To cite a run, include the repository, commit, inputs, rules and search settings.
 
 
 

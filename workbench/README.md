@@ -2,7 +2,7 @@
 
 **PAGenT — Polymer Ageing Genome / Generation Toolkits.** The name connects the polymer ageing genome with reaction pathway generation: “Gen” links *Genome* and *Generation*, and “T” stands for *Toolkits*. Spoken aloud, PAGenT echoes **Polymer Agent**, reflecting the agent-assisted workflow from a research question to traceable reaction mechanisms.
 
-A bilingual, local web UI for the existing polymer mechanism generator and single DeepSeek agent. It covers task interpretation, reviewable search settings, real search progress, stop/resume, polymer-context drawings and publication exports. It does not execute quantum calculations.
+Use the local workbench in Chinese or English to draw a polymer, search for a product, inspect the resulting steps and export a reaction scheme.
 
 ## Install and start
 
