@@ -62,7 +62,10 @@ class ActivityTests(unittest.TestCase):
   from polymer_pathway_ui.common import write,read
   with tempfile.TemporaryDirectory() as temp:
    p=Path(temp);write(p/'task.json',{'id':'ac1700000001','status':'ready'});write(p/'phase.json',{'phase':'tool','since':1,'tool':'old_tool'})
-   with patch.object(server,'alive',return_value=False),patch.object(server.subprocess,'Popen',return_value=NS(pid=1234)),patch('psutil.Process',return_value=NS(create_time=lambda:1)):
+   def started(*args,**kwargs):
+    (p/'launch.pending').unlink()
+    return NS(pid=1234,poll=lambda:None)
+   with patch.object(server,'alive',return_value=False),patch.object(server.subprocess,'Popen',side_effect=started),patch('psutil.Process',return_value=NS(create_time=lambda:1)):
     server.launch(p,'ask',{'text':'test','language':'zh'})
    phase=read(p/'phase.json');self.assertEqual(phase['phase'],'model_waiting');self.assertEqual(phase['since'],read(p/'task.json')['started']);self.assertNotIn('tool',phase)
  def test_public_message_timestamps_are_preserved(self):

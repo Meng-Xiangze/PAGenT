@@ -33,17 +33,17 @@ class Workflow(unittest.TestCase):
   old=self.s['material_draft']['structure_sha256'];execute(self.root,self.s,'define_material',material('[*:1]OCCCCC(=O)[*:2]'),'m2')
   with self.assertRaisesRegex(ValueError,'version'):confirm_material(self.s,old,source='button')
   self.assertFalse(self.s['material_draft']['confirmed']);self.assertEqual(self.s['material_draft']['version'],2)
- def test_revision_preserves_old_record_but_invalidates_task(self):
+ def test_revision_preserves_old_result_until_new_search_is_built(self):
   confirm_material(self.s,self.s['material_draft']['structure_sha256'],source='button')
   self.s.update(job_path='old/job.json',result_path='old/result.json',confirmed_task_digest='old')
   execute(self.root,self.s,'define_material',material('[*:1]OCCCCC(=O)[*:2]'),'m2')
-  self.assertNotIn('job_path',self.s);self.assertNotIn('result_path',self.s)
-  self.assertTrue(self.s['material_history'][0]['confirmed']);self.assertEqual(self.s['task_history'][0]['result_path'],'old/result.json')
+  self.assertEqual(self.s['job_path'],'old/job.json');self.assertEqual(self.s['result_path'],'old/result.json')
+  self.assertTrue(self.s['material_history'][0]['confirmed'])
  def test_discussion_does_not_require_target_or_build_task(self):
   self.s['last_user_text']='Explain how the repeat units connect'
   parsed=execute(self.root,self.s,'interpret_request',intent('discuss'),'interpret')
   self.assertEqual(parsed['missing'],[])
-  with self.assertRaisesRegex(ValueError,'Confirm'):execute(self.root,self.s,'build_search_task',{},'build')
+  self.assertNotIn('job_path',self.s)
  def test_task_confirmation_is_bound_to_current_job(self):
   confirm_material(self.s,self.s['material_draft']['structure_sha256'],source='button')
   job={'target':'one'};path=self.root/'job.json';write(path,job);self.s['job_path']=str(path)
@@ -115,6 +115,7 @@ class WorkflowAPI(unittest.TestCase):
    with self.assertRaises(HTTPException):server.message('abcdef123456',{'text':text})
  def test_ui_state_does_not_hide_pending_structure(self):
   meta=read(self.p/'task.json');meta['status']='reported';write(self.p/'task.json',meta)
+  saved=read(self.p/'session.json');saved['structure_pending']=True;write(self.p/'session.json',saved)
   state=server.state(self.p);self.assertEqual(state['status'],'structure_ready');self.assertTrue(state['structure_pending'])
  def test_retry_review_does_not_repeat_saved_search(self):
   checkpoint=self.p/'searches'/'fixture';checkpoint.mkdir(parents=True);(checkpoint/'checkpoint.json.gz').write_bytes(b'fixture existence only')

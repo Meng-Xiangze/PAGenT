@@ -417,6 +417,14 @@ def apply_spec(mol, spec):
             atom.SetNumRadicalElectrons(edit['after'])
     for field in ('initial_representation_edits', 'resonance_edits', 'electronic_representation_edits', 'physical_edits'):
         edits = spec.get(field, [])
+        if field == 'initial_representation_edits':
+            # Kekulé alignment replaces aromatic bonds with explicit bond orders.
+            # Their atoms must also leave the aromatic representation before a
+            # subsequent physical edit can open the ring.
+            for edit in edits:
+                if edit['before'] == 1.5 and edit['after'] != 1.5:
+                    for i in edit['atoms']:
+                        rw.GetAtomWithIdx(i).SetIsAromatic(False)
         if field == 'resonance_edits' and any(e['before'] == 1.5 for e in edits):
             for atom in rw.GetAtoms():
                 atom.SetIsAromatic(False)

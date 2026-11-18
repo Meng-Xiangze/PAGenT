@@ -28,8 +28,8 @@ class Runtime(unittest.TestCase):
    self.assertEqual(result['task_digest'],s['task_digest']);self.assertEqual(result['task_digest'],digest(read(s['job_path'])))
    from polymer_pathway_ui.common import digest as ui_digest
    self.assertEqual(result['task_digest'],ui_digest(read(s['job_path'])))
-   with self.assertRaisesRegex(ValueError,'authorization|request|quote|Quote'):
-    session.execute(td,s,'search_paths',{'task_digest':result['task_digest'],'authorization_quote':'invented acceptance'},'bad_search')
+   with self.assertRaisesRegex(ValueError,'changed'):
+    session.execute(td,s,'search_paths',{'task_digest':'stale-task-digest'},'bad_search')
    result=session.execute(td,s,'search_paths',{'task_digest':result['task_digest'],'authorization_quote':s['last_user_text']},'search')
    self.assertGreaterEqual(result['path_count'],1)
    check=session.execute(td,s,'inspect_paths',{},'inspect');self.assertEqual(check['verification']['status'],'passed')

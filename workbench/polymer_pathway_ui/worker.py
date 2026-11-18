@@ -1,5 +1,5 @@
 """Independent local worker. No remote compute or quantum execution."""
-import sys,time,traceback
+import os,sys,time,traceback
 from pathlib import Path
 from .common import read,write,append
 
@@ -27,9 +27,10 @@ def run(directory,action):
  started=time.time();previous=read(root/'progress.json',{});offset=previous.get('total_elapsed_seconds',0)
  append(root/'trace.jsonl',{'kind':action,'time':started,'expanded':previous.get('expanded'),'elapsed_seconds':offset})
  meta.update(status='running',started=started,error=None);write(root/'task.json',meta)
- def progress(p):
+ def progress(p,final=False):
   phase('search',stage='search')
   p={**p,'time':time.time(),'total_elapsed_seconds':offset+p['elapsed_seconds']}
+  if not final:p['stop_reason']='running'
   write(root/'progress.json',p);append(root/'trace.jsonl',{'kind':'progress',**p})
  def stopped():return (root/'stop.request').exists()
  original_run,original_resume=api.run_task,api.resume_task
@@ -59,7 +60,7 @@ def run(directory,action):
    else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint))
    api.export_result(result,str(target),storage='memory')
    final_progress=read(root/'progress.json',{})
-   progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']})
+   progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']},final=True)
    s['job_path']=str(Path(s['search_directory'])/'job.json');write(s['job_path'],result['job'])
    if s.get('intent'):
     s['intent']['depth']=result['job']['search']['depth']
@@ -83,7 +84,7 @@ def run(directory,action):
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']
   meta.update(status=response['status'],finished=time.time(),result_path=state.get('result_path'),question=state.get('question'))
-  write(root/'response.json',response)
+  write(root/'response.json',{**response,'_run_id':meta.get('run_id')})
  except Exception as exc:
   meta.update(status='error',error=str(exc),finished=time.time())
   (root/'worker_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
@@ -95,4 +96,12 @@ def run(directory,action):
   write(root/'task.json',meta)
   append(root/'trace.jsonl',{'kind':meta['status'],'time':time.time(),'elapsed_seconds':offset+time.time()-started})
 
-if __name__=='__main__':run(sys.argv[1],sys.argv[2])
+if __name__=='__main__':
+ import psutil
+ root=Path(sys.argv[1]);action=sys.argv[2];token=sys.argv[3] if len(sys.argv)>3 else None
+ write(root/'worker.json',{'pid':os.getpid(),'created':psutil.Process().create_time(),'action':action,'token':token})
+ marker=root/'launch.pending'
+ if token and read(marker,{}).get('token')==token:
+  try:marker.unlink()
+  except FileNotFoundError:pass
+ run(root,action)

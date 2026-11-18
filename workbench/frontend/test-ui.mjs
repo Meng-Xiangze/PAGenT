@@ -89,7 +89,7 @@ try{
   assert.equal(requests[1].body.document.atoms.length,1);
   assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('pagent-drawing-draft-'+id)).atoms.length,id),1);
   await page.locator('.native-sketch [inert]').waitFor();await page.keyboard.press('Delete');await page.keyboard.press('Control+z');assert.equal(await atomCount(page),1);
-  connected=false;await page.getByText('与本地服务的连接中断，正在重试；当前进度可能不是最新。').waitFor({timeout:10000});
+  connected=false;await page.getByRole('dialog').getByText('连接已断开。请重新运行 python PAGenT.py，此页将自动重连。').waitFor({timeout:10000});
   assert.equal(await page.locator('.drawing-live-activity .agent-spinner').count(),0);connected=true;
   const second=Date.now()/1000-21;
   state={...state,live:true,started:second,turn_started:second,phase_since:second,phase:'model_reply',model_events:[{kind:'model_start',turn:'two',time:second,thinking:false},{kind:'model_text',turn:'two',time:second+1,text:'Partial reply'}]};

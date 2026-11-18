@@ -1,16 +1,37 @@
 """Loopback-only API and prebuilt research workbench."""
-import threading
+import asyncio,threading
+from contextlib import asynccontextmanager
 from functools import wraps
-import argparse,base64,io,os,re,subprocess,sys,time,uuid
+import argparse,base64,io,json,os,re,socket,subprocess,sys,tempfile,time,uuid,webbrowser
 from pathlib import Path
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest
 
-app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None)
+@asynccontextmanager
+async def lifespan(app):
+ app.state.stopping=False
+ yield
+ await stop_workers_on_shutdown()
+ app.state.stopping=False
+
+
+app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None,lifespan=lifespan)
 STATIC=Path(__file__).parent/'static'
 _operation_lock=threading.RLock()
+
+
+async def stop_workers_on_shutdown():
+ """A normal server exit asks active tasks to save before returning."""
+ app.state.stopping=True
+ with _operation_lock:
+  pending=[p.parent for p in (DATA/'tasks').glob('*/task.json') if alive(p.parent)]
+  if pending:print('正在保存运行中的任务，请稍候… / Saving running tasks…',flush=True)
+  for p in pending:(p/'stop.request').touch()
+ while any(alive(p) for p in pending):await asyncio.sleep(.2)
+
+
 def serialized(fn):
  @wraps(fn)
  def wrapped(*args,**kwargs):
@@ -23,6 +44,7 @@ def editable(p):
 
 @app.middleware('http')
 async def local_only(request:Request,call_next):
+ if getattr(app.state,'stopping',False):return JSONResponse({'detail':'Saving running tasks; restart PAGenT when ready.'},status_code=503)
  host=request.headers.get('host','').split(':')[0]
  origin=request.headers.get('origin')
  if host not in ('127.0.0.1','localhost','testserver'):return JSONResponse({'detail':'Local access only'},status_code=403)
@@ -40,8 +62,26 @@ def alive(p):
  worker=read(p/'worker.json',{})
  try:
   proc=psutil.Process(worker['pid'])
-  return proc.is_running() and abs(proc.create_time()-worker['created'])<.05
- except (psutil.Error,KeyError):return False
+  if proc.is_running() and proc.status()!=psutil.STATUS_ZOMBIE and abs(proc.create_time()-worker['created'])<.05:return True
+ except (psutil.Error,KeyError,TypeError):pass
+ # A launch is claimed before Popen.  This also covers a server crash between
+ # creating the child and the child recording its own identity.
+ marker=p/'launch.pending'
+ try:pending=read(marker,{})
+ except (OSError,json.JSONDecodeError):return marker.exists() and time.time()-marker.stat().st_mtime<10
+ if not pending:return False
+ try:
+  owner=psutil.Process(pending['owner_pid'])
+  if owner.is_running() and abs(owner.create_time()-pending['owner_created'])<.05:return True
+ except (psutil.Error,KeyError,TypeError):pass
+ token=pending.get('token')
+ if token:
+  for process in psutil.process_iter(['cmdline']):
+   try:
+    command=process.info.get('cmdline') or []
+    if token in command and 'polymer_pathway_ui.worker' in command:return True
+   except (psutil.Error,TypeError):pass
+ return False
 
 def public_messages(s):
  messages=[];seen={}
@@ -67,13 +107,18 @@ def public_messages(s):
 
 def state(p):
  meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
- if meta['status']=='running' and not meta['live']:meta['status']='interrupted'
+ if meta['status']=='running' and not meta['live']:
+  receipt=meta['response'] or {}
+  meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
  meta['checkpoint_exists']=bool(s.get('search_directory') and (Path(s['search_directory'])/'checkpoint.json.gz').exists())
  meta['has_result']=bool(s.get('result_path') and Path(s['result_path']).exists())
- retry=meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached')
- meta['recovery_action']='search' if retry and meta.get('stage')=='search' and meta['checkpoint_exists'] else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
- meta['messages']=public_messages(s)
  phase_data=read(p/'phase.json',{})
+ if meta['status']=='interrupted':meta['stage']=phase_data.get('stage',meta.get('stage'))
+ retry=meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached')
+ saved_job=bool(s.get('job_path') and Path(s['job_path']).exists())
+ meta['recovery_action']='search' if retry and meta.get('stage')=='search' and (meta['checkpoint_exists'] or saved_job) else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
+ meta['recovery_source']='checkpoint' if meta['checkpoint_exists'] else 'saved_job' if meta.get('stage')=='search' and saved_job else 'result' if meta['has_result'] else 'conversation'
+ meta['messages']=public_messages(s)
  meta['phase']=phase_data.get('phase') if meta['live'] else meta['status']
  meta['phase_since']=phase_data.get('since',meta.get('started'));meta['active_tool']=phase_data.get('tool');meta['turn_started']=s.get('turn_started',meta.get('started'))
  meta['stop_requested']=meta['live'] and (p/'stop.request').exists()
@@ -121,17 +166,52 @@ def confirm_structure(task_id:str,body:dict):
 @serialized
 def launch(p,action,request):
  import psutil
+ if getattr(app.state,'stopping',False):raise HTTPException(503,'PAGenT is saving and stopping')
  if read(p/'archive.json',{}).get('archived'):raise HTTPException(409,'Restore the archived conversation first')
- if alive(p):raise HTTPException(409,'Task is already running')
- if (p/'stop.request').exists():(p/'stop.request').unlink()
- write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',started=time.time(),finished=None,error=None,action=action,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
- write(p/'phase.json',{'phase':'model_waiting' if action in ('ask','prepare') else 'search','since':meta['started'],'stage':'agent' if action in ('ask','prepare') else 'search'})
- env=os.environ.copy();env['PYTHONPATH']=str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
- flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {'start_new_session':True}
- with (p/'worker.log').open('ab') as out:
-  proc=subprocess.Popen([sys.executable,'-m','polymer_pathway_ui.worker',str(p),action],env=env,stdout=out,stderr=out,**flags)
- write(p/'worker.json',{'pid':proc.pid,'created':psutil.Process(proc.pid).create_time(),'action':action})
- return {'id':meta['id'],'status':'running'}
+ marker=p/'launch.pending'
+ if marker.exists() and not alive(p):
+  try:marker.unlink()
+  except FileNotFoundError:pass
+ token=uuid.uuid4().hex
+ try:
+  fd=os.open(marker,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+ except FileExistsError:raise HTTPException(409,'Task is already running')
+ spawned=False;meta=None
+ try:
+  with os.fdopen(fd,'w',encoding='utf-8') as stream:
+   json.dump({'owner_pid':os.getpid(),'owner_created':psutil.Process().create_time(),'token':token},stream)
+  worker=read(p/'worker.json',{})
+  try:
+   old=psutil.Process(worker['pid'])
+   if old.is_running() and old.status()!=psutil.STATUS_ZOMBIE and abs(old.create_time()-worker['created'])<.05:raise HTTPException(409,'Task is already running')
+  except (psutil.Error,KeyError,TypeError):pass
+  if (p/'stop.request').exists():(p/'stop.request').unlink()
+  stage='agent' if action in ('ask','prepare') else 'search'
+  write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
+  write(p/'phase.json',{'phase':'model_waiting' if stage=='agent' else 'search','since':meta['started'],'stage':stage})
+  if stage=='search' and (p/'progress.json').exists():
+   progress=read(p/'progress.json');progress['stop_reason']='running';write(p/'progress.json',progress)
+  env=os.environ.copy();env['POLYMER_UI_DATA']=str(DATA);env['PYTHONPATH']=str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
+  flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {'start_new_session':True}
+  with (p/'worker.log').open('ab') as out:
+   proc=subprocess.Popen([sys.executable,'-m','polymer_pathway_ui.worker',str(p),action,token],env=env,stdout=out,stderr=out,**flags)
+  spawned=True
+  deadline=time.monotonic()+10
+  while marker.exists() and proc.poll() is None and time.monotonic()<deadline:time.sleep(.05)
+  if marker.exists():
+   if proc.poll() is None:
+    proc.terminate();proc.wait(timeout=5)
+   marker.unlink(missing_ok=True)
+   meta.update(status='error',error='Worker could not start. Check worker.log.',finished=time.time());write(p/'task.json',meta)
+   raise HTTPException(500,'Worker could not start. Check the task log.')
+  return {'id':meta['id'],'status':'running'}
+ except Exception:
+  if not spawned:
+   try:marker.unlink()
+   except FileNotFoundError:pass
+   if meta is not None:
+    meta.update(status='error',error='Worker could not start. Check worker.log.',finished=time.time());write(p/'task.json',meta)
+  raise
 
 @app.get('/api/tasks')
 def tasks(brief:bool=False):
@@ -139,7 +219,9 @@ def tasks(brief:bool=False):
   result=[]
   for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True):
    meta=read(p);meta.update(read(p.parent/'archive.json',{}));meta['live']=alive(p.parent)
-   if meta['status']=='running' and not meta['live']:meta['status']='interrupted'
+   if meta['status']=='running' and not meta['live']:
+    receipt=read(p.parent/'response.json',{})
+    meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
    result.append(meta)
   return result
  return [state(p.parent) for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True)]
@@ -359,12 +441,17 @@ def stop(task_id:str):
 def resume(task_id:str,body:dict):
  p=directory(task_id);editable(p);s=read(p/'session.json',{})
  meta=read(p/'task.json')
+ if meta['status']=='running':
+  receipt=read(p/'response.json',{})
+  meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
+  meta['stage']=read(p/'phase.json',{}).get('stage',meta.get('stage'))
  previous_text=read(p/'request.json',{}).get('text','')
  resume_text=previous_text if isinstance(previous_text,str) and previous_text!=s.get('last_user_text') else ''
  if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
   return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
  if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if read(p/'task.json')['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
+  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{})
+  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
   raise HTTPException(409,'No search checkpoint')
  changes=body.get('changes',{})
  if changes and body.get('confirmed') is not True:raise HTTPException(409,'Confirm proposed search limit changes')
@@ -493,8 +580,47 @@ def home():return FileResponse(STATIC/'index.html')
 if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets');app.mount('/fonts',StaticFiles(directory=STATIC/'fonts',check_dir=False),name='fonts')
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');a=p.parse_args()
- if a.data:os.environ['POLYMER_UI_DATA']=str(Path(a.data).resolve());global DATA;DATA=Path(a.data).resolve()
- import uvicorn;uvicorn.run(app,host='127.0.0.1',port=a.port)
+ from .common import configure_data,connection_path
+ p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
+ if not 0<=a.port<=65535:p.error('port must be between 0 and 65535')
+ global DATA
+ DATA=configure_data(a.data if a.data else DATA)
+ try:
+  DATA.mkdir(parents=True,exist_ok=True)
+  with tempfile.TemporaryFile(dir=DATA):pass
+ except OSError as exc:
+  print(f'无法写入数据目录 {DATA}：{exc}\n请用 --data 指定可写目录。\nData directory is not writable. Choose another with --data.',file=sys.stderr,flush=True)
+  raise SystemExit(1)
+ # Reuse a workspace's settings or the repository default regardless of cwd.
+ # An explicit environment setting always takes priority.
+ os.environ.setdefault('POLYMER_MECHANISM_CONNECTION',str(connection_path(DATA)))
+ import uvicorn
+ listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+ try:
+  if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):listener.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+  listener.bind(('127.0.0.1',a.port));listener.listen(2048)
+ except OSError as exc:
+  listener.close()
+  alternate=8767 if a.port==8766 else 8766
+  print(f'无法使用端口 {a.port}：{exc}\n可运行 python PAGenT.py --port {alternate} 后重试。\nPort {a.port} is unavailable. Try python PAGenT.py --port {alternate}.',file=sys.stderr,flush=True)
+  raise SystemExit(1)
+ url=f'http://127.0.0.1:{listener.getsockname()[1]}'
+ class WorkbenchServer(uvicorn.Server):
+  async def shutdown(self,sockets=None):
+   await stop_workers_on_shutdown()
+   await super().shutdown(sockets=sockets)
+ server=WorkbenchServer(uvicorn.Config(app,host='127.0.0.1',port=a.port,log_level='warning'))
+ def announce():
+  while not server.started and not server.should_exit:time.sleep(.05)
+  if server.started:
+   print(f'PAGenT 已启动 / Ready: {url}\n按 Ctrl+C 保存并退出。 / Press Ctrl+C to save and exit.',flush=True)
+   if not a.no_browser:
+    try:webbrowser.open(url)
+    except webbrowser.Error:print(f'请在浏览器中打开 {url} / Open {url} in a browser.',flush=True)
+ threading.Thread(target=announce,daemon=True).start()
+ try:server.run(sockets=[listener])
+ except KeyboardInterrupt:pass
+ finally:listener.close()
+ print('PAGenT 已退出。 / PAGenT stopped.',flush=True)
 
 if __name__=='__main__':main()

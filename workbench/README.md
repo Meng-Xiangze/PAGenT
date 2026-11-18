@@ -8,22 +8,14 @@ A bilingual, local web UI for the existing polymer mechanism generator and singl
 
 ## Install and start
 
-From the cloned repository root (Python 3.10+; the recorded chemistry environment uses Python 3.14):
+From the repository root:
 
 ```sh
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r mechanism/requirements.txt
-python -m pip install -e mechanism_agent -e workbench
-polymer-pathway-ui
+python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench
+python PAGenT.py
 ```
 
-Open **http://127.0.0.1:8765**. The server is loopback-only. Use `--port 8766` or `--data /path/to/local/tasks` when needed. Browser closure does not stop the server or independent workers. Reopen a task URL or task history to reconnect. Keep the local server process running during work.
-
-This workspace uses `outputs/mechanism_kernel`, `outputs/mechanism_agent` and `outputs/workbench` instead of the repository directory names above. Install those corresponding paths locally.
-
-Windows launch without a terminal window: double-click `StartWorkbench.pyw`. The launcher opens the existing server if already available and otherwise starts one hidden process. Command-line startup works on other platforms.
+Leave the terminal open while you work. Closing the browser keeps your search running. Ctrl+C saves search progress and shuts down the workbench. If the service stops, run `python PAGenT.py` again and return to the original tab or task history. Keep the same `--data` directory and `--port` for a custom instance. The installed `polymer-pathway-ui` command also remains available.
 
 ## Research workflow / 中文
 

@@ -109,7 +109,9 @@ def path_svg(path,language='zh',settings=None):
   else:y+=height+15
  h=max([float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',step_svg(s,language,settings))[1]) for s in path['steps']]+[100])+120 if horizontal else y
  w=max(1200,x) if horizontal else 1200
- body=text(38,48,f"{LABELS[language]['title']} · {path['rank']:02d}",26)+''.join(parts)
+ identity={'path_id':path['id'],'event_ids':[step['event_id'] for step in path['steps']]}
+ metadata='<metadata id="pagent-path">'+html.escape(json.dumps(identity,ensure_ascii=False))+'</metadata>'
+ body=metadata+text(38,48,f"{LABELS[language]['title']} · {path['rank']:02d}",26)+''.join(parts)
  return canvas(body,w=w,h=h,width_mm=settings.get('width_mm',180),title=LABELS[language]['title'])
 
 def history_svg(trace,language='zh',settings=None,history=()):
@@ -234,6 +236,9 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
  import mechanism_api as api
  from rdkit import Chem
  from rdkit.Chem import rdDepictor
+ # A checkpoint's original location is local to the creator's machine.
+ result={key:value for key,value in result.items() if key!='checkpoint_reference'}
+ if checkpoint and Path(checkpoint).exists():result['checkpoint_reference']='checkpoint.json.gz'
  languages=['zh','en'] if settings.get('language')=='both' else [settings.get('language','zh')]
  selected=settings.get('ranks') or list(range(1,len(result['paths'])+1))
  display_result={**result,'paths':[p for i,p in enumerate(result['paths'],1) if i in selected]}

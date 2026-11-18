@@ -4,3 +4,7 @@
 /workbench/polymer_pathway_ui/** -text
 /workbench/frontend/** -text
 /workbench/reports/agent_release_20261117/*.py -text
+/PAGenT.py -text
+/mechanism_agent/validation/*.py -text
+/workbench/validation/verify_real_service.py -text
+/workbench/reports/user-release/*.py -text

@@ -1,3 +1,7 @@
+export function disconnectedMessage(zh:boolean):string {
+ return zh?'连接已断开。请重新运行 python PAGenT.py，此页将自动重连。':'Connection lost. Run python PAGenT.py again. This page will reconnect automatically.';
+}
+
 /** Short, actionable messages for the main interface. Raw service details can
  * contain implementation data and are not presented as conversation text. */
 export function friendlyError(error:unknown,zh:boolean):string{

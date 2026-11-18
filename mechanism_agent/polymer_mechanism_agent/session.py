@@ -44,14 +44,14 @@ def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
- schema('define_material','Translate an explicitly described new polymer into a reviewable repeat structure, or identify missing connectivity. No search is performed.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S},'assumptions':IDS,'clarification':{'type':['string','null']}}),
+ schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
  __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
  schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
  schema('use_drawn_structure','Use the visible drawing as the confirmed research structure only after explicit user acceptance. Quote that user request; false continue_research finishes without another model turn.',{'reference':S,'authorization_quote':S,'continue_research':{'type':'boolean'}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
- schema('build_search_task','Build and validate generation task; structure only from library, target and constraints from user.',{'mode':{'type':'string','enum':['paths','network']},'material':S,'target_smiles':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
- schema('search_paths','Execute the prepared task or resume its checkpoint. For an explicitly requested new search, supply its task_digest and quote the actual user request; this records authorization without an extra confirmation turn.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
+ schema('build_search_task','Build and validate a task using a catalog material, the current drawing, or the described repeat structure. Target and constraints come from the user.',{'mode':{'type':'string','enum':['paths','network']},'material':S,'target_smiles':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
+ schema('search_paths','Execute the current prepared task or resume its checkpoint when the user requests a search. A task digest identifies the prepared version.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
  schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Replay/check actual generated candidate paths.',{}),
@@ -105,8 +105,6 @@ def confirm_task(s,expected,*,source):
  if not s.get('job_path'):raise ValueError('No prepared task')
  actual=digest(read(s['job_path']))
  if expected!=actual:raise ValueError('Task changed; review the current settings')
- selected=str((s.get('intent') or {}).get('material','')).upper()
- if selected not in CATALOG and selected!='CURRENT' and (s.get('structure_pending') or s.get('drawing_pending') or s.get('drawing_proposal')):raise ValueError('Resolve and confirm the current structure first')
  s['task_review_pending']=False;s['confirmed_task_digest']=actual
  s.setdefault('action_records',[]).append({'action':'confirm_task','task_digest':actual,'source':source,'time':time.time()})
  return {'confirmed':True,'task_digest':actual}
@@ -180,11 +178,6 @@ def execute(root,s,name,a,call_id):
   return confirm_material(s,a['structure_sha256'],source='model',user_text=s.get('last_user_text'))
  if name=='confirm_task':
   return confirm_task(s,a['task_digest'],source='model')
- selected_catalog=(str(a.get('material','')).upper() in CATALOG if name=='build_search_task' else str((s.get('intent') or {}).get('material','')).upper() in CATALOG)
- selected_current=(str(a.get('material','')).upper()=='CURRENT' if name=='build_search_task' else str((s.get('intent') or {}).get('material','')).upper()=='CURRENT')
- if s.get('drawing_proposal') and name in ('build_search_task','search_paths','continue_search','confirm_material') and not (selected_catalog or selected_current):raise ValueError('Adopt or reject the proposed drawing edit first')
- if s.get('drawing_pending') and name=='build_search_task' and not (selected_catalog or selected_current) and not (s.get('material_draft') or {}).get('confirmed'):
-  raise ValueError('Resolve the saved drawing connectivity before using it as a search structure')
  if name=='define_material':
   if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
   from rdkit import Chem
@@ -192,7 +185,6 @@ def execute(root,s,name,a,call_id):
   if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports)!=2 or {p.GetAtomMapNum() for p in ports}!={1,2} or any(p.GetDegree()!=1 for p in ports):raise ValueError('A linear repeat requires one connected graph and two degree-one ports [*:1] and [*:2]')
   backbone=[mol.GetAtomWithIdx(i).GetSymbol() for i in Chem.GetShortestPath(mol,ports[0].GetIdx(),ports[1].GetIdx())[1:-1]]
   expected=a.get('expected_backbone_elements')
-  if 'expected_backbone_elements' in a and not expected:raise ValueError('Declare the backbone atom sequence independently before defining a linear repeat')
   if expected and backbone!=expected and backbone!=list(reversed(expected)):
    raise ValueError('Repeat backbone does not match your declared atom sequence. Actual backbone: '+str(backbone)+'; declared: '+str(expected)+'. Count carbonyl carbon separately from the methylene groups. Correct the graph or clarify the user description.')
   for atom in mol.GetAtoms():
@@ -203,15 +195,10 @@ def execute(root,s,name,a,call_id):
   context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
   old=s.get('material_draft') or {}
   key=digest({k:a[k] for k in ('repeat_smiles','topology','assumptions')})
-  if old.get('structure_sha256')==key:return {'status':'structure_ready','material':old,'unchanged':True,'requires_confirmation':not old.get('confirmed')}
+  if old.get('structure_sha256')==key:return {'status':'structure_ready','material':old,'unchanged':True,'requires_confirmation':False}
   if old:s.setdefault('material_history',[]).append(old)
-  s.pop('drawing_document',None);s.pop('drawing_summary',None);s['drawing_pending']=False
-  s['material_draft']={**a,'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'preview_context':context.snapshot()};s['structure_pending']=True
-  s['task_review_pending']=False
-  if s.get('job_path'):s.setdefault('task_history',[]).append({'job_path':s['job_path'],'result_path':s.get('result_path')})
-  for key in ('job_path','search_directory','result_path','search_summary','review','confirmed_task_digest'):s.pop(key,None)
-  return {'status':'structure_ready','name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':True,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
- if s.get('structure_pending') and name in ('build_search_task','search_paths','continue_search') and not (selected_catalog or selected_current):raise ValueError('Confirm the proposed material structure before building or searching')
+  s['material_draft']={**a,'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'preview_context':context.snapshot()};s['structure_pending']=False
+  return {'status':'structure_ready','name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':False,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
  if s.get('task_review_pending') and name=='continue_search':raise ValueError('This task has not started; execute the prepared task first')
  api=load_kernel()
  if name=='catalog':
@@ -229,14 +216,14 @@ def execute(root,s,name,a,call_id):
   if material=='CURRENT':
    from .drawing import visible_document,prepare_document
    current=visible_document(s)
-   if current is not None:
-    try:current_draft=prepare_document(current)
-    except (ValueError,TypeError,KeyError) as exc:raise ValueError('Current drawing needs repair: '+str(exc)) from exc
-    if current_draft['pending']:raise ValueError('Current drawing needs clarification: '+', '.join(current_draft['pending']))
+   if current is None:raise ValueError('There is no current drawing to use as the research structure')
+   try:current_draft=prepare_document(current)
+   except (ValueError,TypeError,KeyError) as exc:raise ValueError('Current drawing needs repair: '+str(exc)) from exc
+   if current_draft['pending']:raise ValueError('Current drawing needs clarification: '+', '.join(current_draft['pending']))
   custom=material not in CATALOG
-  drawn=bool(current_draft) or (custom and bool(s.get('drawing_document')))
   source_draft=current_draft or s.get('material_draft') or {}
-  if custom and not current_draft and (not source_draft.get('confirmed') or s.get('structure_pending')):raise ValueError('Define the new polymer structure before searching')
+  if custom and not (source_draft.get('repeat_smiles') or source_draft.get('model_inputs')):raise ValueError('Define the new polymer structure or resolve its missing connections before searching')
+  drawn=bool(current_draft) or (custom and bool(source_draft.get('model_inputs')))
   from .search_policy import search_limits
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',True),timeout_seconds=a.get('timeout_seconds',120))
   effective_depth=policy['depth']
@@ -284,7 +271,7 @@ def execute(root,s,name,a,call_id):
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False)
   s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {'task_digest':key,'validated':True,'structure_source':'current_drawing' if current_draft else 'user_confirmed_drawing' if drawn else 'user_confirmed_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用户已明确要求搜索时，使用这个task_digest确认并执行；若用户要求先准备则停下。' if s.get('language','zh')=='zh' else 'For an explicit search request, confirm this digest and execute. Stop if the user requested preparation only.')}
+  return {'task_digest':key,'validated':True,'structure_source':'current_drawing' if current_draft else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用户明确要求搜索时，使用这个task_digest执行；若用户要求先准备则停下。' if s.get('language','zh')=='zh' else 'For an explicit search request, execute with this digest. Stop if the user requested preparation only.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
@@ -305,9 +292,7 @@ def execute(root,s,name,a,call_id):
   return execute(root,s,'search_paths',{},call_id+'_search')
  if name=='search_paths':
   if s.get('task_review_pending'):
-   quote=a.get('authorization_quote')
-   if not quote or quote not in s.get('last_user_text',''):raise ValueError('A new search requires the actual user search request and the current task digest')
-   confirm_task(s,a.get('task_digest'),source='user_search_request')
+   confirm_task(s,a.get('task_digest') or s.get('task_digest'),source='user_search_request')
   if not s.get('job_path'):raise ValueError('Build a validated task first')
   directory=Path(s['search_directory']);target=directory/'result.json';checkpoint=directory/'checkpoint.json.gz'
   cached=read(target) if target.exists() else None
@@ -488,6 +473,34 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'reused':True}
    if last.get('tool')=='confirm_material' and (s.get('material_draft') or {}).get('confirmed'):
     s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'reused':True}
+   if last.get('tool') in ('search_paths','continue_search') and (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':
+    checkpoint=Path(s.get('search_directory',''))/'checkpoint.json.gz'
+    if checkpoint.exists():
+     import uuid
+     call_id='resume_'+uuid.uuid4().hex
+     s['journal'][call_id]={'status':'started','tool':'search_paths','arguments':{}}
+     s['status']='running';write(state_path,s);emit('tool_start',tool='search_paths',call_id=call_id)
+     token=stop_check.set(stop_requested)
+     try:result=execute(root,s,'search_paths',{},call_id)
+     finally:stop_check.reset(token)
+     s['journal'][call_id].update(status='complete',result=result,completed_at=time.time())
+     write(state_path,s);record(root,'research_tool',{'call_id':call_id,'tool':'search_paths','result':result})
+     emit('tool_end',tool='search_paths',call_id=call_id,result=activity_result('search_paths',result),awaiting_user=False)
+     if result.get('stop_reason')=='user_stopped':
+      s['status']='paused';write(state_path,s);return {'status':'paused'}
+     data=read(s['result_path'])
+     if data['job']['mode']=='network':
+      s.update(status='network_explored',report=('网络展开已保存。' if s.get('language','zh')=='zh' else 'Reaction network saved.'))
+     elif not data.get('paths'):
+      s.update(status='no_hit',report=('本次搜索未找到路径。' if s.get('language','zh')=='zh' else 'No pathway was found in this search.'))
+     else:
+      from .reporting import pathway_report
+      ranks=list(range(1,min(len(data['paths']),s.get('intent',{}).get('path_count',2))+1))
+      s['report']=pathway_report(data,ranks,s.get('language','zh'))
+      s['review']={'selected_ranks':ranks,'excluded':[],'report':s['report'],'origin':'checkpoint_resume'}
+      s['status']='generation_reviewed'
+     s['messages'].append({'role':'assistant','content':s['report'],'public_content':s['report'],'public_format':2,'created_at':time.time()})
+     write(state_path,s);return {'status':s['status'],'report':s['report'],'continued_from_checkpoint':str(checkpoint)}
 
   calls_at_start=s['api_calls'];failed_batches=0
   limit=min(s['limits']['max_api_calls'],max_api_calls) if max_api_calls is not None else s['limits']['max_api_calls']
@@ -527,7 +540,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
      write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
      if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
-     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question') or (name=='define_material' and s.get('structure_pending'))))
+     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
      continue
     s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
   try:
@@ -577,8 +590,6 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     drawing_results=[s['journal'][x['id']]['result'] for x in successful if x['function']['name'] in ('propose_drawing_edit','resolve_drawn_structure')]
     if drawing_results:
      s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'report':drawing_results[-1].get('explanation'),'completion_required':drawing_results[-1].get('completion_required',[])}
-    if any(x['function']['name']=='define_material' for x in successful):
-     s['status']='structure_ready' if s.get('structure_pending') else 'drawing_working';write(state_path,s);return {'status':s['status'],'material':s.get('material_draft'),'document':s.get('drawing_working_document')}
     if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':return paused()
     if any(x['function']['name']=='review_paths' for x in successful):
      s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}

@@ -151,7 +151,7 @@ class HarnessWorkflow(unittest.TestCase):
    receipt=session.execute(tmp,state,'propose_drawing_edit',dict(kind='replace',mapped_smiles='[*:1]CC[*:2]',mode='periodic',connections=None,explanation='Repair the continuation.'),'edit')
    self.assertEqual(receipt['status'],'drawing_working');self.assertNotIn('drawing_proposal',state)
    receipt=session.execute(tmp,state,'define_material',dict(name='new',repeat_smiles='[*:1]CC[*:2]',topology='linear',description='',assumptions=[],clarification=None),'define')
-   self.assertEqual(receipt['status'],'structure_ready');self.assertFalse(state['drawing_pending'])
+   self.assertEqual(receipt['status'],'structure_ready');self.assertTrue(state['drawing_pending'])
  def test_catalog_search_is_independent_of_unfinished_sketch(self):
   state=initial();incomplete=drawing();incomplete['connections']=[];save_drawing(state,incomplete)
   state['drawing_assistance_issues']=[{'kind':'incomplete','detail':'continuation_connections'}]

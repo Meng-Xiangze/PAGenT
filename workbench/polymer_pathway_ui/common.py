@@ -5,7 +5,25 @@ ROOT=Path(__file__).resolve().parents[2]
 KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/('mechanism' if (ROOT/'mechanism').exists() else 'mechanism_kernel')))
 AGENT=ROOT/'mechanism_agent'
 sys.path[:0]=[str(KERNEL),str(AGENT)]
-DATA=Path(os.environ.get('POLYMER_UI_DATA',Path.cwd()/'work'/'polymer_ui')).resolve()
+DATA=Path(os.environ.get('POLYMER_UI_DATA',ROOT/'work'/'polymer_ui')).resolve()
+
+
+def configure_data(path):
+ """Set one data directory before loading services that import it."""
+ global DATA
+ DATA=Path(path).resolve()
+ os.environ['POLYMER_UI_DATA']=str(DATA)
+ # A caller can invoke server.main() after importing the rule module.
+ rules=sys.modules.get('polymer_pathway_ui.rules')
+ if rules is not None:rules.DATA=DATA
+ return DATA
+
+
+def connection_path(data,root=ROOT):
+ """Use settings next to an existing workspace, then the repository default."""
+ adjacent=Path(data).parent/'mechanism_agent_private'/'connection.json'
+ default=Path(root)/'work'/'mechanism_agent_private'/'connection.json'
+ return adjacent if adjacent.exists() else default
 
 def read(p,default=None):
  p=Path(p)
