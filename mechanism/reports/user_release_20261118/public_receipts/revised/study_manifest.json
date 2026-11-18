@@ -1,0 +1,513 @@
+{
+  "created_utc": "2026-11-18T02:44:24.571931+00:00",
+  "original_deadline_utc": "2026-11-18T03:19:59.016920+00:00",
+  "core_sha256": "c1e4f9396e1f8231c6632b6f178d4d222cf1ed0f756a7d2164dfca043faea7a5",
+  "files": {
+    "disk_backend/__init__.py": "2feb215e45d0d1d6e8bfa8b24cf8169139c06ff696c88d8af447f42f86884754",
+    "disk_backend/db_lease.py": "d3347ba08c6e93fc77ce3508a5d903732e034228283c24c7692e3eed409238da",
+    "disk_backend/disk_search.py": "dca4376b0bb487ef1f72261ffcf9e315ec0c4e60e476697ed52f21cee221fe00",
+    "disk_backend/disk_store.py": "fb7cd58bbcea21438901f5ba618f30374c1a0e7a094ecd4cb77f43a89bd79d96",
+    "disk_backend/src/__init__.py": "2a21f16e4dc5e3de79cc18b588db1346be1f9deeb8dde05fb615f2a4f9033904",
+    "disk_backend/src/acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+    "disk_backend/src/activation_reference.py": "ba75a04f10bed2156edfee073c9bec2b44bce2e78c36eff96f180a576b9278c9",
+    "disk_backend/src/aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+    "disk_backend/src/benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+    "disk_backend/src/bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+    "disk_backend/src/carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+    "disk_backend/src/carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+    "disk_backend/src/chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+    "disk_backend/src/concerted_event_rules.py": "0229090c96087f24952172302cfc5b2150ef380f2bebaf8cdc01d03806301f2b",
+    "disk_backend/src/context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+    "disk_backend/src/context_event_bridge.py": "ffff21aba630a236baacc09ee4675391a0bac07df110700faaddf27e9c5a717f",
+    "disk_backend/src/context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+    "disk_backend/src/electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+    "disk_backend/src/elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+    "disk_backend/src/ester_rules.py": "094ed60a4ff7293bddd4f3224b0e6b7b85497516639a338ebfcdde9c190d1320",
+    "disk_backend/src/ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+    "disk_backend/src/ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+    "disk_backend/src/ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+    "disk_backend/src/event_policy.py": "8d8846ecbfa5fd960d4c05c3d5411a54c2681c90adbf02050d6387bb238decd5",
+    "disk_backend/src/explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+    "disk_backend/src/generic_radical_rules.py": "a0e0088d24e5176830c6d4e290939145fa4fe16fb79f6fdbd6a21fed2ba956a2",
+    "disk_backend/src/halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+    "disk_backend/src/hetero_event_rules.py": "f35bdbc351dc74f1dae7ff61883f902cff154cac85c09c07e669365d334e3e82",
+    "disk_backend/src/ionic_event_rules.py": "a6944d902a4cd7d9e2ae88952b191c6aecaef75946c2aa4d39843b4a22be3e60",
+    "disk_backend/src/mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+    "disk_backend/src/mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+    "disk_backend/src/mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+    "disk_backend/src/mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+    "disk_backend/src/mechanism_search.py": "fe6e6734de10ac6b8292ff2b6fd42e5a148f6c1d9305b613775148aefe5a9b12",
+    "disk_backend/src/mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+    "disk_backend/src/photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+    "disk_backend/src/photochemical_event_rules.py": "b0396b1f9341ca78d04ab39b24639ed6a74be777125a517f80a1bc35fd7bc906",
+    "disk_backend/src/polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+    "disk_backend/src/quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+    "disk_backend/src/reaction_engine.py": "4d03709648a75022d559b80fdadae31f54ca7be29e7afc557812eda592c8ae6d",
+    "disk_backend/src/reaction_rules_v3.py": "acfdb6c6eed314aa530ebc61d8b920f197466986960bd73df70ab6c4938a396e",
+    "disk_backend/src/ros_rules.py": "24f592d96f913daaafb9c41fabe77f7e4d96ec9ab34a6ada2fa45939a11f8238",
+    "disk_backend/src/ros_state.py": "ee4791cd35e30b54558905b02edc84607f3371314b6281563b748fcf6f41c676",
+    "disk_backend/src/screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+    "disk_backend/src/screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+    "disk_backend/src/search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+    "disk_backend/src/singlet_oxygen_rules.py": "25c82e92aceb96a624d18b1dd22262932dc3ccf4d271d9ee56894e3a3af76796",
+    "disk_backend/src/stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+    "disk_backend/src/thermal_pi_rules.py": "5c5cb66fd38dc71cf86739814b6bcb6913efc5eb26c01ecc45b01b81c21c5570",
+    "disk_backend/src/user_rule_specs.py": "a99fefc80260d05e987c0316869644e0f2db9c6a57bad8a582b39d20727d58b4",
+    "disk_benchmarks/__init__.py": "a00d1800b4c954176be15cfe96b4a39edbd184f07cb4d5a33777447a3e1e4b89",
+    "disk_benchmarks/assessment_worker.py": "39629cb9e57cf66ec6c384d8a0676adf96ef2a1db6c17f938e2d5ccd24dae061",
+    "disk_benchmarks/bundle.py": "31384ceb762264581c376d3819987c5b4a640cb45030746af60ad1db88bf162a",
+    "disk_benchmarks/coordinator.py": "fb2f0a138427a7bdeeba81bfe51a79e71e97d4bb4ec9dfaf0841306b565bee0c",
+    "disk_benchmarks/driver.py": "0401559523c4817e7725bbc0e565dee81f9a50a0bfb5fbae765da9151f00f6cb",
+    "disk_benchmarks/frozen_jobs.py": "e6027b3b81de4a075402218096a3a1838e2c7a15e3f01260eddc0991e777c518",
+    "disk_benchmarks/frozen_manifest.json": "c9c9289ca1fc90aded0600674d4f68d7cfa0d40f7f3e4b47759e737c1cc59a0f",
+    "disk_benchmarks/records.py": "64252de5922904ae092a3c410e7e9963b8553a90e81d14e604acd49d76087e4f",
+    "disk_benchmarks/reverification_worker.py": "d06ea3fba897c16d49e9633ade51ced61d2efaa71425a4c50d1c06cf28e87f50",
+    "disk_benchmarks/search_worker.py": "b6d4f5ddcdd395e4737aaf9336d5cdeb3303b3ec86a4afbb41cdcf62e3251933",
+    "disk_benchmarks/sqlite_snapshot.py": "ebf6a10c860517ae6ee10419cddc0d8e4a9ac58d7f5c50004b8e45b8784d838f",
+    "disk_benchmarks/topology_worker.py": "2067e35f24db86c4bc5892fb65f828c9dc973be50e0a0f7e5a7bd07e947ad448",
+    "disk_benchmarks/worker_common.py": "032d02bf6646e29a7a12019196ab0c47962e2ff2d0243b9ff4866ba9c2fe264d",
+    "disk_validation.py": "8f1716e364f3fbf92ad843131627a9352f46d1b21345e33b68587eee5f8760c9",
+    "examples/current_typical_sweep/brominated_sidechain_methoxide.job.json": "f04b6729a6b7edf0a4088579344d36e65eae8529abf598bbffa5459910bc0c18",
+    "examples/current_typical_sweep/disulfide_thermal_scission.job.json": "ca5e6c372e0af20de7127250f9c501f08b69607c74bd43d82caecd7d1c0ddd77",
+    "examples/current_typical_sweep/holdout_mixed_siloxane_silanol.job.json": "e3af51282312db5990d130019dc1daa9d679b738f803ebe111944ee8c94e4d27",
+    "examples/current_typical_sweep/holdout_pa66_acid_adipic_acid.job.json": "daf30f336676e7a8b11ab9bf2fa858aa6deb51f9e72132310be1517e64f0625b",
+    "examples/current_typical_sweep/holdout_pbt_base_terephthalate.job.json": "60fdf67c2f8806234533b9e4f5f6b770e9694622a94ff193abe3c42fcb851e20",
+    "examples/current_typical_sweep/holdout_shared_crosslink_cycle.job.json": "e2f9912e3f3b7e255e8909d664af8cb7e3f02a8146b0b30684495d9df5239f88",
+    "examples/current_typical_sweep/pa6_acid_aminocaproate.job.json": "a2ae7692e401a4a61c60a31ba99d8a9b387ca753dc08c4e99c044c8073eb6f72",
+    "examples/current_typical_sweep/pbat_base_chain_carboxylate_AA.job.json": "5419e0afd3f41dd94d7366a6c39157031e86cc00cef70a6af0d7e74afbf58b66",
+    "examples/current_typical_sweep/pbat_base_chain_carboxylate_AT.job.json": "0b02d643a79377d68a2771a98416b3aaaafc6b3150055ba065cf6e0e08b451e2",
+    "examples/current_typical_sweep/pbat_base_chain_carboxylate_TT.job.json": "d42279f69509f1488756afca65f47bed62ec43ee0c6eabc60e3e2ce02b68eccd",
+    "examples/current_typical_sweep/pc_base_phenoxide_fragment.job.json": "ca3bfef5215d3fd5051723911f011f6c51431cfe865fe7527c740947239c8416",
+    "examples/current_typical_sweep/pdms_acid_silanol.job.json": "76d1c42453f5a510cc43c6afe22bdc7bfa946f5a3b5afe4d675449833ed7d4ee",
+    "examples/current_typical_sweep/pe_oxygen_hydroperoxide.job.json": "0e511efbc796ac6414a3bb74938e5e287d6ab5786fc01bae8f8412b3f677a314",
+    "examples/current_typical_sweep/pe_thermal_alkene.job.json": "f8b56482220375c5fe522346d9c1612d3a0e1f5c3ffc27cc04591741cb4ad91a",
+    "examples/current_typical_sweep/pet_base_terephthalate.job.json": "f17c435a8dd349fee1510b9f7fa79b78bb2020cef5276affa5c434dc70268312",
+    "examples/current_typical_sweep/pla_acid_lactic_acid.job.json": "3c63ff53cb43b84ec140d36b518aad2217c8e2718fe1cb07fc0bf4cc91c064b1",
+    "examples/current_typical_sweep/pmma_dark_mma.job.json": "c3538c727030a393ce220db81fc5a1e05f98621a2afcc6037d87803ea7e7a893",
+    "examples/current_typical_sweep/pmma_light_mma.job.json": "596a55d55c5bab05ad1ec56056df7e457d7fc1960df6b617117de9af71103c3d",
+    "examples/current_typical_sweep/pp_thermal_alkene.job.json": "b2e3e463e8212d8e1ace8cb26b1ad215f15258a522a6d99b42ac87bc88d29d5b",
+    "examples/current_typical_sweep/pps_peroxide_sulfoxide.job.json": "b6bfb3a4b62a347d6fab536814e74787055fed82b8f973411b9fc00d5b97ca95",
+    "examples/current_typical_sweep/ps_thermal_styrene.job.json": "3c0f072070dbf27599278a060875931afa0127179f80bf93091d59ebe51c6673",
+    "examples/current_typical_sweep/ptfe_thermal_tfe.job.json": "e48aac435e602bb9f357a4bd469d87432754600775adc58a815497b7076c7f89",
+    "examples/current_typical_sweep/pu_acid_carbamic_fragment.job.json": "6287c2ef12576208a559051f2150c3485ded04e7f037a05c6d82480279f0026a",
+    "examples/current_typical_sweep/pvc_thermal_hcl.job.json": "be0acbcf367f4a2271b986a92a2437d67a2f3eb9da27da9a792fa0a5a47cae28",
+    "examples/ros_academic/baseline/brominated_sidechain_methoxide.job.json": "f04b6729a6b7edf0a4088579344d36e65eae8529abf598bbffa5459910bc0c18",
+    "examples/ros_academic/baseline/disulfide_thermal_scission.job.json": "ca5e6c372e0af20de7127250f9c501f08b69607c74bd43d82caecd7d1c0ddd77",
+    "examples/ros_academic/baseline/holdout_mixed_siloxane_silanol.job.json": "e3af51282312db5990d130019dc1daa9d679b738f803ebe111944ee8c94e4d27",
+    "examples/ros_academic/baseline/holdout_pa66_acid_adipic_acid.job.json": "daf30f336676e7a8b11ab9bf2fa858aa6deb51f9e72132310be1517e64f0625b",
+    "examples/ros_academic/baseline/holdout_pbt_base_terephthalate.job.json": "60fdf67c2f8806234533b9e4f5f6b770e9694622a94ff193abe3c42fcb851e20",
+    "examples/ros_academic/baseline/holdout_shared_crosslink_cycle.job.json": "e2f9912e3f3b7e255e8909d664af8cb7e3f02a8146b0b30684495d9df5239f88",
+    "examples/ros_academic/baseline/pa6_acid_aminocaproate.job.json": "a2ae7692e401a4a61c60a31ba99d8a9b387ca753dc08c4e99c044c8073eb6f72",
+    "examples/ros_academic/baseline/pbat_base_chain_carboxylate_AA.job.json": "5419e0afd3f41dd94d7366a6c39157031e86cc00cef70a6af0d7e74afbf58b66",
+    "examples/ros_academic/baseline/pbat_base_chain_carboxylate_AT.job.json": "0b02d643a79377d68a2771a98416b3aaaafc6b3150055ba065cf6e0e08b451e2",
+    "examples/ros_academic/baseline/pbat_base_chain_carboxylate_TT.job.json": "d42279f69509f1488756afca65f47bed62ec43ee0c6eabc60e3e2ce02b68eccd",
+    "examples/ros_academic/baseline/pc_base_phenoxide_fragment.job.json": "ca3bfef5215d3fd5051723911f011f6c51431cfe865fe7527c740947239c8416",
+    "examples/ros_academic/baseline/pdms_acid_silanol.job.json": "76d1c42453f5a510cc43c6afe22bdc7bfa946f5a3b5afe4d675449833ed7d4ee",
+    "examples/ros_academic/baseline/pe_oxygen_hydroperoxide.job.json": "0e511efbc796ac6414a3bb74938e5e287d6ab5786fc01bae8f8412b3f677a314",
+    "examples/ros_academic/baseline/pe_thermal_alkene.job.json": "f8b56482220375c5fe522346d9c1612d3a0e1f5c3ffc27cc04591741cb4ad91a",
+    "examples/ros_academic/baseline/pet_base_terephthalate.job.json": "f17c435a8dd349fee1510b9f7fa79b78bb2020cef5276affa5c434dc70268312",
+    "examples/ros_academic/baseline/pla_acid_lactic_acid.job.json": "3c63ff53cb43b84ec140d36b518aad2217c8e2718fe1cb07fc0bf4cc91c064b1",
+    "examples/ros_academic/baseline/pmma_dark_mma.job.json": "c3538c727030a393ce220db81fc5a1e05f98621a2afcc6037d87803ea7e7a893",
+    "examples/ros_academic/baseline/pmma_light_mma.job.json": "596a55d55c5bab05ad1ec56056df7e457d7fc1960df6b617117de9af71103c3d",
+    "examples/ros_academic/baseline/pp_thermal_alkene.job.json": "b2e3e463e8212d8e1ace8cb26b1ad215f15258a522a6d99b42ac87bc88d29d5b",
+    "examples/ros_academic/baseline/pps_peroxide_sulfoxide.job.json": "b6bfb3a4b62a347d6fab536814e74787055fed82b8f973411b9fc00d5b97ca95",
+    "examples/ros_academic/baseline/ps_thermal_styrene.job.json": "3c0f072070dbf27599278a060875931afa0127179f80bf93091d59ebe51c6673",
+    "examples/ros_academic/baseline/ptfe_thermal_tfe.job.json": "e48aac435e602bb9f357a4bd469d87432754600775adc58a815497b7076c7f89",
+    "examples/ros_academic/baseline/pu_acid_carbamic_fragment.job.json": "6287c2ef12576208a559051f2150c3485ded04e7f037a05c6d82480279f0026a",
+    "examples/ros_academic/baseline/pvc_thermal_hcl.job.json": "be0acbcf367f4a2271b986a92a2437d67a2f3eb9da27da9a792fa0a5a47cae28",
+    "examples/ros_academic/carbonate_substituted_holdout.job.json": "656b847e762dfcc0c3af917524f8d2bbedd1b37bc77fb1ba6c24be32197ded84",
+    "examples/ros_academic/constraints_missing_intermediate.job.json": "cb1dbe1b97ddf1c635567ebb128866c67ddd1ec0b030137f616002c7368bf115",
+    "examples/ros_academic/constraints_ordered.job.json": "b8e0dd7de16174686e26508d98c30e74210003d4d36c3af83b7eb797e0818bbc",
+    "examples/ros_academic/constraints_reverse_order.job.json": "33ce937b0b2368c5c1c6f35d0d9ce3bbffce33f7c9e9934f80ecfbe22b9d79f8",
+    "examples/ros_academic/constraints_sidebranch_appearance.job.json": "4e450fa1920b5b029e05410f02a9d59245472e3be86d943e780404d2e91e13ef",
+    "examples/ros_academic/constraints_sidebranch_dependency.job.json": "b2a2b7cffa6d6c23a6cc16159333bc30608a0b71cd581e1bf55cdc0477759e0a",
+    "examples/ros_academic/constraints_unordered.job.json": "4eb60309a7d55cc03b49471b060e6e7ced7b317e08d25c494d5ddd924aee8146",
+    "examples/ros_academic/diene_nonconjugated_control.job.json": "8126d7b38d52018f332367ca4f6a23d77209ab7c9f5fe955aed2d2894e6e088e",
+    "examples/ros_academic/diene_singlet_cycle.job.json": "8519c2e063923eb2b26661979e4088dedc5be8ef579b161a012cd242d86d2227",
+    "examples/ros_academic/ene_no_allylic_H.job.json": "45fb7778b3da5c800eb7d7d879fdfa4bf4dedaac0059b83aaf995f15fd00238f",
+    "examples/ros_academic/frozen_manifest.json": "8b654822bcd214e0e9a72aed06fca24b2c598804e0714f6fce944ec62199b4ed",
+    "examples/ros_academic/hydroperoxyl_ester_control.job.json": "6a0b8a3e5c67ce21499d639c62b0fa24cc48b6a75f192b4411e5c8096b1cfc47",
+    "examples/ros_academic/pb_branched_holdout.job.json": "7a1530b345e7e278255fdbf7e908ccfbf80469c14ba832bf428ed4d73d4204c3",
+    "examples/ros_academic/pb_singlet_ene.job.json": "3d66e396bd19fdb1d549309db153b3ae2183ca3c8c6db1d7d799e844fe6f29c0",
+    "examples/ros_academic/pb_triplet_control.job.json": "a5e9bb55e318132e363f1c6699167d7a01fb8ad3374d045af161c76a235b0b9c",
+    "examples/ros_academic/pbat_methanolysis_AA.job.json": "8279620af91c9cf030def41229f4d70e9ce2a09a6f9569ce9b47e7a02884f806",
+    "examples/ros_academic/pbat_methanolysis_AT.job.json": "d5fdd0427c170bf074dfcefc04bd240ed317b62736286d6e6d18a924634851ba",
+    "examples/ros_academic/pbat_methanolysis_TT.job.json": "98160ab9648f3938b934aa21be119f825b7158553bf4b9521dcb9908300919dd",
+    "examples/ros_academic/sulfide_branched_holdout.job.json": "557eefa3cabed9a76b40dccfa86e24f3bd94222cd87d62b94a60d9d35b3368e2",
+    "examples/ros_academic/sulfide_singlet_methanol.job.json": "168a0608e398db8da9a5153ab1531012c162d1c7468805bcc61650b052a88c2b",
+    "examples/ros_academic/sulfide_singlet_water.job.json": "f7ff9f3ab845e7b0c5e0c2935086bfbbca1358cebdd86c486b08e1ff7976c3bb",
+    "examples/ros_academic/superoxide_amide_control.job.json": "d3559c5d6f4d21ab9d42581d8571cd43fdecb758a4e38b509cfd37343a73a179",
+    "examples/ros_academic/superoxide_ether_control.job.json": "4093e88ee6c64c94811d8eb254325554a7c57968a399f3804c2e1de62d92f333",
+    "examples/ros_academic/superoxide_polycarbonate.job.json": "f622ae52c4b7ef0fea92830fb683f90bce8d35bd97d7583236d4ba1ffb77cfce",
+    "examples/ros_academic/superoxide_polyester.job.json": "27a7a4cc6cdde927375ad43e39d3d8d7e6d6a740d4f040954b8df7b95a8448da",
+    "examples/ros_academic/superoxide_protonation.job.json": "afc9d36b8dfcafb3c2f3f98f90f3b2f382d212f14a41568b6c6d63fa1b3c5514",
+    "mechanism_api.py": "7bb44451a93e8159ce4ea5f1375a34847a3dbbe033d233491edf1fc89617798b",
+    "mechanism_batch.py": "6f5a28ee88c44f7aaed4aea197ba1195d4e5ae0259f0af8070a94ef69569b9d8",
+    "mechanism_cli.py": "6e4a38fe6d001c3ad57067614007eae8123e4dd6a3850023607773807e04a7ed",
+    "mechanism_exports.py": "c9a37bc56eb5f06bfd3a7243637c1d11602655f79caac2628c27b1ebd5be9059",
+    "mechanism_leases.py": "d3347ba08c6e93fc77ce3508a5d903732e034228283c24c7692e3eed409238da",
+    "mechanism_worker.py": "16b7868518cac10394d26b78d0a59bd7df08bc0b2d9be3a8faa02da48600d164",
+    "reports/current_typical_sweep/frozen_run_manifest.json": "eea79eeab0a2ba81c162029143046b98c1cc38995f9f55bda19402781def5bf3",
+    "requirements.txt": "2f984b094b46965291adcf86a285de10d2a60e46c17cf6badcde7c20ea91184c",
+    "search_observer.py": "7a9b13e56cf7a5c09e195b7b848fb7ed23294cb6db47a493288e2933a4330cc6",
+    "search_reaction_paths.py": "fb9e2b784fb8d04f00dd0e6d56f30983d2dd81c1d4cda5cf48e121745564102a",
+    "source_snapshot.py": "dba7e16a6f016a61d1b949fa2b128e644c175368946971642228e0623c9f405d",
+    "source_snapshot_v1.py": "1a5f5fdeb26a67b8db1e460f0939150b4e2d017dbe20a9b3a5983037b3a9c552",
+    "source_snapshot_v2.py": "4504650900f7a648f33faa48667499d587b1f5a9a210b45ae0f36ec37fc00b0c",
+    "validation/build_user_release_cases.py": "8fab5c3c0ec30f00a2c003287c9b6e90390a5a4dae005bd4328df8fc410e74b6",
+    "validation/check_acid_base_endpoint_policy.py": "857e2e8dbd03242215817fd6b3c3e5a704c3ff9b05ce138bccb70bb8dade23c9",
+    "validation/check_acid_base_reference.py": "6eae84a97ac38df60a9656dbc1a672d43d2af840e0af4192b74ea6c7282e605c",
+    "validation/check_activation_reference.py": "02cf11276d4baeca532a4cfbc1af4a28d9482212d4e67700630dbb84c0074b96",
+    "validation/check_acyl_cycle_priority.py": "3205268f82dd57faafa86c2051cb5ead3882af93f3527b42dbaeac639e9a7314",
+    "validation/check_acyl_departure_fix.py": "e1d2fcdbe9d347465b92c48af3f85eaf134a3e1ac7acfe7e10231c1594e5c734",
+    "validation/check_alpha_direct_products.py": "270fb4b9a381bf5a82082abb9f0caf6a890b638dddd6a3ce670e26809e34569e",
+    "validation/check_aromatic_alignment.py": "c47c4eedfe469a3f8ca70001b667d540ce7f019ed18e33b682f83fa7db07bd24",
+    "validation/check_context_event_bridge.py": "c37660bf36fd07c7687d613c75b99f84b5a5a5e068894d41bbfbd762ec7aa341",
+    "validation/check_context_merge.py": "4f9479635a7a8bd50ac04a413682d3b5e118b25d79dfecee6b7c6be8087ac72d",
+    "validation/check_continuation_radical_scope.py": "91c9703c42acabf20140819da2186e629b4f755df5618f8c1084d013ca26cbc6",
+    "validation/check_endpoint_resume.py": "91a2343058a26ad89dfc3352a3f5b877600f1297a6b5402adfa44db4f5418b13",
+    "validation/check_endpoint_revision.py": "b940c20712557bca4e16623f1527abc0b512c07643d5ad32e5aa73f629366038",
+    "validation/check_intermediate_constraints.py": "20e7dfba98bc4915046e0d0b4f6e7df8e52929a01ea9b5587011b31e8d38e6aa",
+    "validation/check_kernel.py": "787c6285c3d79d03e1f47637071f39816ecc0b465d08025dad7893bf1d4bac26",
+    "validation/check_local_rule_revision.py": "a3dc9f3eb8df199e286cd09ddc5e53dbe9ecdc477d7dd32f1c07cdfd6c962708",
+    "validation/check_mechanism_conditions.py": "aaa0014f92349208f6d415b6860b0c6d321bf1b7e773ffd1a028f4775c466710",
+    "validation/check_net_hydrolysis_acceptance.py": "233ede2f39f5a50f6963d1543b9e64a847c80ef16a268d23fc417ee44de8358b",
+    "validation/check_ordinary_state_pairing.py": "29fc4912fcbc83472fd49e637d9c29c79545a8e5cc7fb1ddb3a2893228aeee3d",
+    "validation/check_polymer_context.py": "7c8ea7ce01a4d007c3de4ecd397a45c28fbb0d2985b30617a607b8a52fcc9fa9",
+    "validation/check_protonation_compatibility.py": "7e8ff18c8292c0fcba97001e1488d52b7865ed935f74dda7d4e4366fcbedfa38",
+    "validation/check_radical_photo_scission_fix.py": "200d162d5aa43e6aa041989f384269c7904ae797d8ac33570a67438d877be7e1",
+    "validation/check_ros_rules.py": "fd5aac9b4a0c7d79da6dd70d57cb44ae584d25efb2dfdfbe12067b9adb0dbfec",
+    "validation/check_rule_audit.py": "9300b83099e5fd6c4005f2768aa25054e2dd6e9d8bc98df55ac178dbdb63e64a",
+    "validation/check_substitution_readiness.py": "ff613a166ed626fddf4b664936e9f0d6a39c2657eefd512eae2a04c3a4015442",
+    "validation/check_target_ranking.py": "cae4a6d4ce5040a4b309a9ac1a4e11148914992fa2f32964395fa5fe34bd8dc7",
+    "validation/export_review_results.py": "f132f03f0763d314e314e2446715700a994a1f4afb782c0d633c9a56e3d14368",
+    "validation/export_ros_academic.py": "56682f23a322838dd138420c040abea5f773a4a043d3b973344446dbfa3dc6e9",
+    "validation/export_ros_reading_reports.py": "d595621552ca12bdbdfe305926d4ab6222d513468b07bc88b74bec2a7d699d08",
+    "validation/mechanism_benchmarks.json": "c9c9289ca1fc90aded0600674d4f68d7cfa0d40f7f3e4b47759e737c1cc59a0f",
+    "validation/mechanism_photo_assessment.py": "a36c40af937609a3a7674f2ccb2fab0994b22da4f0d263c9641c84f1afd814f6",
+    "validation/report_h2_scope_revision.py": "c614594a180998d3c9c373d14ac41a1291058216e07672d3ac652ddf5dba901c",
+    "validation/run_agent_release.py": "61e8710ab834d6131c2578f550d356f471ddedadd300b870063827407ef4b7dd",
+    "validation/run_frozen_current_sweep.py": "a12a35839ead15ea5fa6560bfbf723b4c136a0922aab3e6f8f62ebfd18d4e3df",
+    "validation/run_h2_scope_revision.py": "db082c3cde32e6383dc08c95f512cc09479536470ddfc4f0692fa1327882581a",
+    "validation/run_legacy_family_filtered_sweep.py": "219192b1b3a575f31f06434da3fd29678e00b8385f6619a26876fca19b1758e3",
+    "validation/run_mechanism_benchmarks.py": "cde6f8865a2f53e85a0d7dc1a5da45f8c2168ec3e8662ff4a9e196f8a2754fcb",
+    "validation/run_pbat_segment_hydrolysis.py": "089b1e3532c19529c5e666b7b533ecc6dfc5a8e73d654a8114f7362ad0082b4e",
+    "validation/run_readiness_review.py": "302b8768343921a3c498f83eefc42f603f3494e2ca39e8bcba78e7090398166a",
+    "validation/run_review_checks.py": "52a87bee6545e34c41d19deb6d4de7a6aaaf217b8c03aa499baf0f41e2176719",
+    "validation/run_ros_academic.py": "6d411e22f0bf32d063fe960a967b3aba2043a756a965450e6917eade5b4d4dd9",
+    "validation/run_typical_acceptance.py": "f70c55a4b5102d5b1beb6194ce80363ed71777b9563c9fe8119932ec7f634cf5",
+    "validation/run_user_release.py": "46d1b55fec977069ec9089e5f16b1af2a3ac70df4b0de621beee19402075cd1d",
+    "validation/run_user_release_retest.py": "808a19a130f74c508f709e102a80e343d183ad4bdc5712b82df2f082fd22b831",
+    "validation/summarize_ros_academic.py": "47e2eb48670a5a210b90c448efb0c24f597ab449a85f5b6f6076a3416fcb6eae",
+    "validation_network.py": "4c6798008a78abf1d29fa134bef3d32aa0d98ee925291a54b78d85152fecfad1",
+    "windows_job.py": "f6e57278b411d544dde0485aba5229f023740f58d284c4c2772a440c7f3674d3",
+    "examples/user_release_20261118_retest/new_exterior_shared.job.json": "ebda965621c689aa176c0fd18dcea46841962e89e91d0721be456d6261945872",
+    "examples/user_release_20261118_retest/new_exterior_split.job.json": "08d630433051887bcc6b6459599ab0b4c4b12e583c9563570d183a5721533d96",
+    "examples/user_release_20261118/new_ene_singlet.job.json": "5cf9f374855fdd4f08e7eefba209acd4cdc48410aa4dd7faae220a8ad8bbba2a",
+    "examples/user_release_20261118/new_ene_triplet.job.json": "1f47a92b827679cf9523d7fc37becf9ce36861ac9f887b7a40e673651cc0a6a9",
+    "examples/user_release_20261118/new_ester_water_16.job.json": "acc241ba732dc0ded7f85cbef1040f91a1f5f899314a9710a5313d0b6ef4b63b",
+    "examples/user_release_20261118/new_ester_water_18.job.json": "1edd5ba4cfdbc6f63e7d4b7ebf50b01ecaeefea5851b5f30264f3a5cddb44950"
+  },
+  "baseline": [
+    {
+      "id": "pe_thermal_alkene",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pe_thermal_alkene.job.json",
+      "sha256": "f8b56482220375c5fe522346d9c1612d3a0e1f5c3ffc27cc04591741cb4ad91a",
+      "evaluation": {
+        "original_case": "pe_thermal_alkene",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pe_oxygen_hydroperoxide",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pe_oxygen_hydroperoxide.job.json",
+      "sha256": "0e511efbc796ac6414a3bb74938e5e287d6ab5786fc01bae8f8412b3f677a314",
+      "evaluation": {
+        "original_case": "pe_oxygen_hydroperoxide",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pp_thermal_alkene",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pp_thermal_alkene.job.json",
+      "sha256": "b2e3e463e8212d8e1ace8cb26b1ad215f15258a522a6d99b42ac87bc88d29d5b",
+      "evaluation": {
+        "original_case": "pp_thermal_alkene",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pmma_dark_mma",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pmma_dark_mma.job.json",
+      "sha256": "c3538c727030a393ce220db81fc5a1e05f98621a2afcc6037d87803ea7e7a893",
+      "evaluation": {
+        "original_case": "pmma_dark_mma",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pmma_light_mma",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pmma_light_mma.job.json",
+      "sha256": "596a55d55c5bab05ad1ec56056df7e457d7fc1960df6b617117de9af71103c3d",
+      "evaluation": {
+        "original_case": "pmma_light_mma",
+        "segment": ""
+      }
+    },
+    {
+      "id": "ps_thermal_styrene",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/ps_thermal_styrene.job.json",
+      "sha256": "3c0f072070dbf27599278a060875931afa0127179f80bf93091d59ebe51c6673",
+      "evaluation": {
+        "original_case": "ps_thermal_styrene",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pet_base_terephthalate",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pet_base_terephthalate.job.json",
+      "sha256": "f17c435a8dd349fee1510b9f7fa79b78bb2020cef5276affa5c434dc70268312",
+      "evaluation": {
+        "original_case": "pet_base_terephthalate",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pbat_base_chain_carboxylate_AA",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pbat_base_chain_carboxylate_AA.job.json",
+      "sha256": "5419e0afd3f41dd94d7366a6c39157031e86cc00cef70a6af0d7e74afbf58b66",
+      "evaluation": {
+        "original_case": "pbat_base_chain_carboxylate",
+        "segment": "AA"
+      }
+    },
+    {
+      "id": "pbat_base_chain_carboxylate_AT",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pbat_base_chain_carboxylate_AT.job.json",
+      "sha256": "0b02d643a79377d68a2771a98416b3aaaafc6b3150055ba065cf6e0e08b451e2",
+      "evaluation": {
+        "original_case": "pbat_base_chain_carboxylate",
+        "segment": "AT"
+      }
+    },
+    {
+      "id": "pbat_base_chain_carboxylate_TT",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pbat_base_chain_carboxylate_TT.job.json",
+      "sha256": "d42279f69509f1488756afca65f47bed62ec43ee0c6eabc60e3e2ce02b68eccd",
+      "evaluation": {
+        "original_case": "pbat_base_chain_carboxylate",
+        "segment": "TT"
+      }
+    },
+    {
+      "id": "pla_acid_lactic_acid",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pla_acid_lactic_acid.job.json",
+      "sha256": "3c63ff53cb43b84ec140d36b518aad2217c8e2718fe1cb07fc0bf4cc91c064b1",
+      "evaluation": {
+        "original_case": "pla_acid_lactic_acid",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pc_base_phenoxide_fragment",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pc_base_phenoxide_fragment.job.json",
+      "sha256": "ca3bfef5215d3fd5051723911f011f6c51431cfe865fe7527c740947239c8416",
+      "evaluation": {
+        "original_case": "pc_base_phenoxide_fragment",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pa6_acid_aminocaproate",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pa6_acid_aminocaproate.job.json",
+      "sha256": "a2ae7692e401a4a61c60a31ba99d8a9b387ca753dc08c4e99c044c8073eb6f72",
+      "evaluation": {
+        "original_case": "pa6_acid_aminocaproate",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pu_acid_carbamic_fragment",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pu_acid_carbamic_fragment.job.json",
+      "sha256": "6287c2ef12576208a559051f2150c3485ded04e7f037a05c6d82480279f0026a",
+      "evaluation": {
+        "original_case": "pu_acid_carbamic_fragment",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pvc_thermal_hcl",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pvc_thermal_hcl.job.json",
+      "sha256": "be0acbcf367f4a2271b986a92a2437d67a2f3eb9da27da9a792fa0a5a47cae28",
+      "evaluation": {
+        "original_case": "pvc_thermal_hcl",
+        "segment": ""
+      }
+    },
+    {
+      "id": "ptfe_thermal_tfe",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/ptfe_thermal_tfe.job.json",
+      "sha256": "e48aac435e602bb9f357a4bd469d87432754600775adc58a815497b7076c7f89",
+      "evaluation": {
+        "original_case": "ptfe_thermal_tfe",
+        "segment": ""
+      }
+    },
+    {
+      "id": "brominated_sidechain_methoxide",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/brominated_sidechain_methoxide.job.json",
+      "sha256": "f04b6729a6b7edf0a4088579344d36e65eae8529abf598bbffa5459910bc0c18",
+      "evaluation": {
+        "original_case": "brominated_sidechain_methoxide",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pdms_acid_silanol",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pdms_acid_silanol.job.json",
+      "sha256": "76d1c42453f5a510cc43c6afe22bdc7bfa946f5a3b5afe4d675449833ed7d4ee",
+      "evaluation": {
+        "original_case": "pdms_acid_silanol",
+        "segment": ""
+      }
+    },
+    {
+      "id": "disulfide_thermal_scission",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/disulfide_thermal_scission.job.json",
+      "sha256": "ca5e6c372e0af20de7127250f9c501f08b69607c74bd43d82caecd7d1c0ddd77",
+      "evaluation": {
+        "original_case": "disulfide_thermal_scission",
+        "segment": ""
+      }
+    },
+    {
+      "id": "pps_peroxide_sulfoxide",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/pps_peroxide_sulfoxide.job.json",
+      "sha256": "b6bfb3a4b62a347d6fab536814e74787055fed82b8f973411b9fc00d5b97ca95",
+      "evaluation": {
+        "original_case": "pps_peroxide_sulfoxide",
+        "segment": ""
+      }
+    },
+    {
+      "id": "holdout_pbt_base_terephthalate",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/holdout_pbt_base_terephthalate.job.json",
+      "sha256": "60fdf67c2f8806234533b9e4f5f6b770e9694622a94ff193abe3c42fcb851e20",
+      "evaluation": {
+        "original_case": "holdout_pbt_base_terephthalate",
+        "segment": ""
+      }
+    },
+    {
+      "id": "holdout_pa66_acid_adipic_acid",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/holdout_pa66_acid_adipic_acid.job.json",
+      "sha256": "daf30f336676e7a8b11ab9bf2fa858aa6deb51f9e72132310be1517e64f0625b",
+      "evaluation": {
+        "original_case": "holdout_pa66_acid_adipic_acid",
+        "segment": ""
+      }
+    },
+    {
+      "id": "holdout_mixed_siloxane_silanol",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/holdout_mixed_siloxane_silanol.job.json",
+      "sha256": "e3af51282312db5990d130019dc1daa9d679b738f803ebe111944ee8c94e4d27",
+      "evaluation": {
+        "original_case": "holdout_mixed_siloxane_silanol",
+        "segment": ""
+      }
+    },
+    {
+      "id": "holdout_shared_crosslink_cycle",
+      "group": "baseline",
+      "path": "examples/ros_academic/baseline/holdout_shared_crosslink_cycle.job.json",
+      "sha256": "e2f9912e3f3b7e255e8909d664af8cb7e3f02a8146b0b30684495d9df5239f88",
+      "evaluation": {
+        "original_case": "holdout_shared_crosslink_cycle",
+        "segment": ""
+      }
+    }
+  ],
+  "extra": [
+    {
+      "id": "new_exterior_shared",
+      "path": "examples/user_release_20261118_retest/new_exterior_shared.job.json",
+      "sha256": "ebda965621c689aa176c0fd18dcea46841962e89e91d0721be456d6261945872",
+      "pair": "exterior_connection",
+      "expected": "replay_and_preserve_external_identity",
+      "reference": "https://doi.org/10.1021/ma000682a",
+      "original_sha256": "b74c5311d9d7a10fef668739dc6ba1f7b6eddc954f9ee4897c2fd5f924b92698",
+      "revision": "Canonical provider serialization and matching content hash; graph and connections unchanged."
+    },
+    {
+      "id": "new_exterior_split",
+      "path": "examples/user_release_20261118_retest/new_exterior_split.job.json",
+      "sha256": "08d630433051887bcc6b6459599ab0b4c4b12e583c9563570d183a5721533d96",
+      "pair": "exterior_connection",
+      "expected": "replay_and_preserve_external_identity",
+      "reference": "https://doi.org/10.1021/ma000682a",
+      "original_sha256": "daf267ca1bac2c67fec4bd9b229024b2769f75a994e1c6a31e0e3c9dfd2f411e",
+      "revision": "Canonical provider serialization and matching content hash; graph and connections unchanged."
+    },
+    {
+      "id": "new_ene_singlet",
+      "path": "examples/user_release_20261118/new_ene_singlet.job.json",
+      "sha256": "5cf9f374855fdd4f08e7eefba209acd4cdc48410aa4dd7faae220a8ad8bbba2a",
+      "pair": "oxygen_state",
+      "expected": "singlet_ene",
+      "reference": "https://doi.org/10.1021/ja027225p"
+    },
+    {
+      "id": "new_ene_triplet",
+      "path": "examples/user_release_20261118/new_ene_triplet.job.json",
+      "sha256": "1f47a92b827679cf9523d7fc37becf9ce36861ac9f887b7a40e673651cc0a6a9",
+      "pair": "oxygen_state",
+      "expected": "no_singlet_rule",
+      "reference": "https://doi.org/10.1021/ja027225p"
+    },
+    {
+      "id": "new_ester_water_16",
+      "path": "examples/user_release_20261118/new_ester_water_16.job.json",
+      "sha256": "acc241ba732dc0ded7f85cbef1040f91a1f5f899314a9710a5313d0b6ef4b63b",
+      "pair": "water_isotope",
+      "expected": "net_hydrolysis_and_water_source",
+      "reference": "https://www.nature.com/articles/144248a0"
+    },
+    {
+      "id": "new_ester_water_18",
+      "path": "examples/user_release_20261118/new_ester_water_18.job.json",
+      "sha256": "1edd5ba4cfdbc6f63e7d4b7ebf50b01ecaeefea5851b5f30264f3a5cddb44950",
+      "pair": "water_isotope",
+      "expected": "net_hydrolysis_and_water_source",
+      "reference": "https://www.nature.com/articles/144248a0"
+    }
+  ],
+  "reason": "Kekulé alignment repaired; two invalid provider serializations normalized.",
+  "budgets": {
+    "max_parallel": 2,
+    "search_seconds": 120,
+    "new_deadline_seconds": 0
+  }
+}

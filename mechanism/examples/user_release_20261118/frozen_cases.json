@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "id": "new_ene_singlet",
+      "path": "examples/user_release_20261118/new_ene_singlet.job.json",
+      "sha256": "5cf9f374855fdd4f08e7eefba209acd4cdc48410aa4dd7faae220a8ad8bbba2a",
+      "pair": "oxygen_state",
+      "expected": "singlet_ene",
+      "reference": "https://doi.org/10.1021/ja027225p"
+    },
+    {
+      "id": "new_ene_triplet",
+      "path": "examples/user_release_20261118/new_ene_triplet.job.json",
+      "sha256": "1f47a92b827679cf9523d7fc37becf9ce36861ac9f887b7a40e673651cc0a6a9",
+      "pair": "oxygen_state",
+      "expected": "no_singlet_rule",
+      "reference": "https://doi.org/10.1021/ja027225p"
+    },
+    {
+      "id": "new_ester_water_16",
+      "path": "examples/user_release_20261118/new_ester_water_16.job.json",
+      "sha256": "acc241ba732dc0ded7f85cbef1040f91a1f5f899314a9710a5313d0b6ef4b63b",
+      "pair": "water_isotope",
+      "expected": "net_hydrolysis_and_water_source",
+      "reference": "https://www.nature.com/articles/144248a0"
+    },
+    {
+      "id": "new_ester_water_18",
+      "path": "examples/user_release_20261118/new_ester_water_18.job.json",
+      "sha256": "1edd5ba4cfdbc6f63e7d4b7ebf50b01ecaeefea5851b5f30264f3a5cddb44950",
+      "pair": "water_isotope",
+      "expected": "net_hydrolysis_and_water_source",
+      "reference": "https://www.nature.com/articles/144248a0"
+    },
+    {
+      "id": "new_exterior_shared",
+      "path": "examples/user_release_20261118/new_exterior_shared.job.json",
+      "sha256": "b74c5311d9d7a10fef668739dc6ba1f7b6eddc954f9ee4897c2fd5f924b92698",
+      "pair": "exterior_connection",
+      "expected": "replay_and_preserve_external_identity",
+      "reference": "https://doi.org/10.1021/ma000682a"
+    },
+    {
+      "id": "new_exterior_split",
+      "path": "examples/user_release_20261118/new_exterior_split.job.json",
+      "sha256": "daf267ca1bac2c67fec4bd9b229024b2769f75a994e1c6a31e0e3c9dfd2f411e",
+      "pair": "exterior_connection",
+      "expected": "replay_and_preserve_external_identity",
+      "reference": "https://doi.org/10.1021/ma000682a"
+    }
+  ],
+  "note": "Freeze before generation. No reference intermediate is supplied to the search. The network pair tests graph representation; its reference describes PE C-C scission, not the specific topology."
+}

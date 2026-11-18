@@ -1,0 +1,17 @@
+{
+  "id": "constraints_sidebranch_dependency",
+  "hit": false,
+  "expected": "not_hit",
+  "elapsed_seconds": 26.58,
+  "stop_reason": "depth_limit",
+  "verification": {
+    "schema_version": "mechanism-verification-v1",
+    "status": "passed",
+    "events_verified": 923,
+    "transitions_verified": 1979,
+    "paths_replayed": 0,
+    "no_DFT": true,
+    "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+  },
+  "passed": true
+}

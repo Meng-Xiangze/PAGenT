@@ -1,0 +1,16 @@
+{
+  "elapsed_seconds": 419.901,
+  "core_unchanged": true,
+  "counts": {
+    "baseline": {
+      "passed": 24
+    },
+    "deep": {
+      "passed": 19
+    },
+    "intermediate_constraints": {
+      "passed": 6
+    }
+  },
+  "stopped_after_error": false
+}

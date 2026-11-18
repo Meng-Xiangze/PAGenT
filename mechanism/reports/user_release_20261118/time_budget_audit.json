@@ -1,0 +1,651 @@
+{
+  "case_count": 79,
+  "initial_batch_seconds": 1258.124,
+  "revised_batch_seconds": 1272.586199,
+  "total_wall_seconds": 2750.272268,
+  "original_deadline_utc": "2026-11-18T03:19:59.016920+00:00",
+  "measured_over_120": [
+    "diene_nonconjugated_control",
+    "pmma_dark_mma",
+    "pmma_light_mma",
+    "ps_thermal_styrene",
+    "pla_acid_lactic_acid",
+    "pu_acid_carbamic_fragment",
+    "ptfe_thermal_tfe",
+    "new_ester_water_18"
+  ],
+  "cases": [
+    {
+      "suite": "baseline",
+      "id": "pe_thermal_alkene",
+      "measured_seconds": 2.6345999999903142,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pe_oxygen_hydroperoxide",
+      "measured_seconds": 4.413639199919999,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pp_thermal_alkene",
+      "measured_seconds": 4.192722599953413,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pmma_dark_mma",
+      "measured_seconds": 6.730528699699789,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pmma_light_mma",
+      "measured_seconds": 14.592788000125438,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "ps_thermal_styrene",
+      "measured_seconds": 6.054300700314343,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pet_base_terephthalate",
+      "measured_seconds": 0.921114600263536,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pbat_base_chain_carboxylate_AA",
+      "measured_seconds": 1.2575842002406716,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pbat_base_chain_carboxylate_AT",
+      "measured_seconds": 1.3161633000709116,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pbat_base_chain_carboxylate_TT",
+      "measured_seconds": 1.2211468000896275,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pla_acid_lactic_acid",
+      "measured_seconds": 6.335886699613184,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pc_base_phenoxide_fragment",
+      "measured_seconds": 4.756866000127047,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pa6_acid_aminocaproate",
+      "measured_seconds": 10.716189099941403,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pu_acid_carbamic_fragment",
+      "measured_seconds": 6.209433899726719,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pvc_thermal_hcl",
+      "measured_seconds": 1.0738701997324824,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "ptfe_thermal_tfe",
+      "measured_seconds": 2.6248643998987973,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "brominated_sidechain_methoxide",
+      "measured_seconds": 1.460147500038147,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pdms_acid_silanol",
+      "measured_seconds": 3.580159899778664,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "disulfide_thermal_scission",
+      "measured_seconds": 1.993121299892664,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "pps_peroxide_sulfoxide",
+      "measured_seconds": 1.0643151998519897,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "holdout_pbt_base_terephthalate",
+      "measured_seconds": 0.9764046999625862,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "holdout_pa66_acid_adipic_acid",
+      "measured_seconds": 13.37766609992832,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "holdout_mixed_siloxane_silanol",
+      "measured_seconds": 4.156948100309819,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "baseline",
+      "id": "holdout_shared_crosslink_cycle",
+      "measured_seconds": 2.3717865999788046,
+      "stop_reason": "path_limit",
+      "scope": "run_job + representative replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pb_singlet_ene",
+      "measured_seconds": 5.022,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pb_triplet_control",
+      "measured_seconds": 13.898,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "ene_no_allylic_H",
+      "measured_seconds": 0.756,
+      "stop_reason": "frontier_exhausted",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "diene_singlet_cycle",
+      "measured_seconds": 46.226,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "diene_nonconjugated_control",
+      "measured_seconds": 273.819,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_job + full network replay",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "deep",
+      "id": "sulfide_singlet_water",
+      "measured_seconds": 6.199,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "sulfide_singlet_methanol",
+      "measured_seconds": 25.682,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "superoxide_polyester",
+      "measured_seconds": 3.784,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "superoxide_polycarbonate",
+      "measured_seconds": 5.039,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "superoxide_protonation",
+      "measured_seconds": 0.615,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "superoxide_ether_control",
+      "measured_seconds": 1.883,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "superoxide_amide_control",
+      "measured_seconds": 0.888,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "hydroperoxyl_ester_control",
+      "measured_seconds": 1.683,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pb_branched_holdout",
+      "measured_seconds": 5.956,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "sulfide_branched_holdout",
+      "measured_seconds": 31.103,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "carbonate_substituted_holdout",
+      "measured_seconds": 5.635,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pbat_methanolysis_AA",
+      "measured_seconds": 10.457,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pbat_methanolysis_AT",
+      "measured_seconds": 10.718,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "deep",
+      "id": "pbat_methanolysis_TT",
+      "measured_seconds": 9.475,
+      "stop_reason": "path_limit",
+      "scope": "run_job + full network replay",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_unordered",
+      "measured_seconds": 11.159,
+      "stop_reason": "path_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_ordered",
+      "measured_seconds": 10.082,
+      "stop_reason": "path_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_reverse_order",
+      "measured_seconds": 19.952,
+      "stop_reason": "depth_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_missing_intermediate",
+      "measured_seconds": 15.871,
+      "stop_reason": "depth_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_sidebranch_appearance",
+      "measured_seconds": 5.907,
+      "stop_reason": "path_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "intermediate_constraints",
+      "id": "constraints_sidebranch_dependency",
+      "measured_seconds": 21.695,
+      "stop_reason": "depth_limit",
+      "scope": "first run_task; separate resume check excluded",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pe_thermal_alkene",
+      "measured_seconds": 8.062,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pe_oxygen_hydroperoxide",
+      "measured_seconds": 9.797,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pp_thermal_alkene",
+      "measured_seconds": 3.814,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pmma_dark_mma",
+      "measured_seconds": 122.454,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pmma_light_mma",
+      "measured_seconds": 122.977,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "ps_thermal_styrene",
+      "measured_seconds": 122.142,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pet_base_terephthalate",
+      "measured_seconds": 6.96,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pbat_base_chain_carboxylate_AA",
+      "measured_seconds": 4.064,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pbat_base_chain_carboxylate_AT",
+      "measured_seconds": 3.912,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pbat_base_chain_carboxylate_TT",
+      "measured_seconds": 3.985,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pla_acid_lactic_acid",
+      "measured_seconds": 122.288,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pc_base_phenoxide_fragment",
+      "measured_seconds": 7.151,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pa6_acid_aminocaproate",
+      "measured_seconds": 31.369,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pu_acid_carbamic_fragment",
+      "measured_seconds": 121.971,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pvc_thermal_hcl",
+      "measured_seconds": 57.306,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "ptfe_thermal_tfe",
+      "measured_seconds": 121.851,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    },
+    {
+      "suite": "ordinary",
+      "id": "brominated_sidechain_methoxide",
+      "measured_seconds": 96.518,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pdms_acid_silanol",
+      "measured_seconds": 3.535,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "disulfide_thermal_scission",
+      "measured_seconds": 8.806,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "pps_peroxide_sulfoxide",
+      "measured_seconds": 17.16,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "holdout_pbt_base_terephthalate",
+      "measured_seconds": 10.915,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "holdout_pa66_acid_adipic_acid",
+      "measured_seconds": 23.144,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "holdout_mixed_siloxane_silanol",
+      "measured_seconds": 4.854,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "ordinary",
+      "id": "holdout_shared_crosslink_cycle",
+      "measured_seconds": 5.123,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_exterior_shared",
+      "measured_seconds": 1.832,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_exterior_split",
+      "measured_seconds": 1.484,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_ene_singlet",
+      "measured_seconds": 1.545,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_ene_triplet",
+      "measured_seconds": 5.233,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_ester_water_16",
+      "measured_seconds": 5.035,
+      "stop_reason": "path_limit",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "bounded by measured duration"
+    },
+    {
+      "suite": "extra",
+      "id": "new_ester_water_18",
+      "measured_seconds": 122.159,
+      "stop_reason": "wall_time_budget",
+      "scope": "run_task including initialization and result export",
+      "search_duration": "not separately recorded"
+    }
+  ]
+}

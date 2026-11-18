@@ -1,0 +1,618 @@
+{
+  "id": "disulfide_thermal_scission",
+  "kind": "ordinary",
+  "elapsed_seconds": 8.806,
+  "stop_reason": "path_limit",
+  "expanded": 12,
+  "paths": [
+    {
+      "rank": 1,
+      "verification": {
+        "status": "passed",
+        "events_verified": 2,
+        "scope": "representative path with all coexisting material",
+        "no_DFT": true
+      },
+      "criteria_met": false,
+      "reasons": [
+        "required_bond_not_cleaved"
+      ],
+      "review_flags": [],
+      "families": [
+        "real polymer continuation expansion",
+        "sigma homolysis"
+      ],
+      "photons": 0,
+      "condition_participation": {
+        "full": [],
+        "target_dependency": []
+      },
+      "target_dependency": {
+        "target_atom_maps": [
+          2
+        ],
+        "event_indices": [
+          0,
+          1
+        ],
+        "side_branch_event_indices": [],
+        "event_atom_maps": {
+          "1": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            12
+          ],
+          "0": [
+            1,
+            12
+          ]
+        },
+        "photons": 0,
+        "oxygen_involved": false,
+        "status": "complete",
+        "pending_reasons": [],
+        "scope": "conservative mapped local feature/electronic-state slice, not PES causality",
+        "full_steps_preserved": true,
+        "note": "Side-branch classification does not imply exact whole-polymer tokens can be replayed after deleting it."
+      }
+    },
+    {
+      "rank": 2,
+      "verification": {
+        "status": "passed",
+        "events_verified": 5,
+        "scope": "representative path with all coexisting material",
+        "no_DFT": true
+      },
+      "criteria_met": true,
+      "reasons": [],
+      "review_flags": [],
+      "families": [
+        "real polymer continuation expansion",
+        "polymer reaction window activation",
+        "real polymer continuation expansion",
+        "sigma homolysis",
+        "beta scission"
+      ],
+      "photons": 0,
+      "condition_participation": {
+        "full": [],
+        "target_dependency": []
+      },
+      "target_dependency": {
+        "target_atom_maps": [
+          10
+        ],
+        "event_indices": [
+          0,
+          3,
+          4
+        ],
+        "side_branch_event_indices": [
+          1,
+          2
+        ],
+        "event_atom_maps": {
+          "4": [
+            9,
+            10,
+            11,
+            12,
+            15,
+            16
+          ],
+          "3": [
+            1,
+            2,
+            5,
+            6,
+            11,
+            12,
+            15,
+            16
+          ],
+          "0": [
+            1,
+            9,
+            10,
+            11,
+            12,
+            15,
+            16
+          ]
+        },
+        "photons": 0,
+        "oxygen_involved": false,
+        "status": "complete",
+        "pending_reasons": [],
+        "scope": "conservative mapped local feature/electronic-state slice, not PES causality",
+        "full_steps_preserved": true,
+        "note": "Side-branch classification does not imply exact whole-polymer tokens can be replayed after deleting it."
+      }
+    },
+    {
+      "rank": 3,
+      "verification": {
+        "status": "passed",
+        "events_verified": 8,
+        "scope": "representative path with all coexisting material",
+        "no_DFT": true
+      },
+      "criteria_met": false,
+      "reasons": [
+        "direct_inverse_roundtrip"
+      ],
+      "review_flags": [],
+      "families": [
+        "real polymer continuation expansion",
+        "polymer reaction window activation",
+        "real polymer continuation expansion",
+        "sigma homolysis",
+        "real polymer continuation expansion",
+        "sigma homolysis",
+        "radical recombination",
+        "beta scission"
+      ],
+      "photons": 0,
+      "condition_participation": {
+        "full": [],
+        "target_dependency": []
+      },
+      "target_dependency": {
+        "target_atom_maps": [
+          3
+        ],
+        "event_indices": [
+          0,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "side_branch_event_indices": [
+          1,
+          2
+        ],
+        "event_atom_maps": {
+          "7": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "6": [
+            2,
+            3,
+            4,
+            7,
+            8,
+            17
+          ],
+          "5": [
+            2,
+            3,
+            4,
+            7,
+            8,
+            17
+          ],
+          "4": [
+            4,
+            17
+          ],
+          "3": [
+            1,
+            2,
+            5,
+            6,
+            11,
+            12,
+            15,
+            16
+          ],
+          "0": [
+            1,
+            11,
+            12,
+            15,
+            16
+          ]
+        },
+        "photons": 0,
+        "oxygen_involved": false,
+        "status": "complete",
+        "pending_reasons": [],
+        "scope": "conservative mapped local feature/electronic-state slice, not PES causality",
+        "full_steps_preserved": true,
+        "note": "Side-branch classification does not imply exact whole-polymer tokens can be replayed after deleting it."
+      }
+    }
+  ],
+  "forbidden_events": [],
+  "input_ledger": [
+    {
+      "source_id": "substrate",
+      "role": "polymer",
+      "token": "C|3e5049857c00075eeaaaa06942112a22bcfbbd263d4547ac85489b5d9da30fab",
+      "atom_maps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  ],
+  "atom_provenance": {
+    "1": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 1,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "2": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 2,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "3": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 3,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "4": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 4,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "5": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 5,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "6": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 6,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "7": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 7,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "8": {
+      "source_id": "substrate",
+      "role": "polymer",
+      "polymer_origin": {
+        "external_id": "polymer:0",
+        "local_id": 8,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "9": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 1,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "10": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 2,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "11": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 3,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "12": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 4,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "13": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 5,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "14": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 6,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "15": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 7,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "16": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-1",
+        "local_id": 8,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "17": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 1,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "18": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 2,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "19": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 3,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "20": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 4,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "21": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 5,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "22": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 6,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "23": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 7,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "24": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:1",
+        "local_id": 8,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "25": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 1,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "26": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 2,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "27": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 3,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "28": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 4,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "29": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 5,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "30": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 6,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "31": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 7,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "32": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-2",
+        "local_id": 8,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "33": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 1,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "34": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 2,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "35": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 3,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "36": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 4,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "37": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 5,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "38": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 6,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "39": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 7,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    },
+    "40": {
+      "role": "polymer",
+      "source_id": "substrate",
+      "polymer_origin": {
+        "external_id": "polymer:-3",
+        "local_id": 8,
+        "namespace": "chain:e7dbe0bf7285713542efc117"
+      }
+    }
+  },
+  "note": "Criteria are automatic graph/replay checks. Chemical interpretation and literature scope require review."
+}

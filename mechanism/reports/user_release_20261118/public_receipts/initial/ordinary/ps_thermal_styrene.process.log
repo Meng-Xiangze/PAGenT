@@ -1,0 +1,31 @@
+
+Traceback (most recent call last):
+  File "<repository>\mechanism\validation\run_user_release.py", line 237, in <module>
+    elif sys.argv[1] == 'worker': one(sys.argv[2], sys.argv[3])
+                                  ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repository>\mechanism\validation\run_user_release.py", line 80, in one
+    result = run_task(job)
+  File "<repository>\mechanism\mechanism_api.py", line 177, in run_task
+    return _run_task(job, storage=storage, db_path=db_path, cache_bytes=cache_bytes,
+                     stop_after=stop_after, stop_after_combinations=stop_after_combinations)
+  File "<repository>\mechanism\mechanism_api.py", line 116, in _run_task
+    return module.run_job(job, checkpoint_path=db_path, stop_after=stop_after,
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          stop_after_combinations=stop_after_combinations)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repository>\mechanism\disk_backend\src\mechanism_search.py", line 1703, in run_job
+    return _execute(session, network, checkpoint_path=checkpoint_path, stop_after=stop_after,
+                    stop_after_combinations=stop_after_combinations, include_checkpoint=include_checkpoint)
+  File "<repository>\mechanism\disk_backend\src\mechanism_search.py", line 1513, in _execute
+    edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
+            ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "<repository>\mechanism\disk_backend\src\context_event_bridge.py", line 1284, in candidates
+    return self.network.candidates(reactants)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "<repository>\mechanism\disk_backend\src\reaction_engine.py", line 472, in candidates
+    try:out.append(self._annotate_legacy(edge))
+                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "<repository>\mechanism\disk_backend\src\reaction_engine.py", line 414, in _annotate_legacy
+    with rdBase.BlockLogs():Chem.SanitizeMol(finished)
+                            ~~~~~~~~~~~~~~~~^^^^^^^^^^
+rdkit.Chem.rdchem.AtomKekulizeException: non-ring atom 1 marked aromatic

@@ -1,0 +1,162 @@
+{
+  "tasks": {
+    "extra/new_exterior_shared": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "extra/new_exterior_split": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/ps_thermal_styrene": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "regression": {
+      "status": "completed",
+      "exit": 0
+    },
+    "ordinary/pe_thermal_alkene": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pe_oxygen_hydroperoxide": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pp_thermal_alkene": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pmma_dark_mma": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pmma_light_mma": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pbat_base_chain_carboxylate_AA": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pet_base_terephthalate": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pbat_base_chain_carboxylate_AT": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pbat_base_chain_carboxylate_TT": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pc_base_phenoxide_fragment": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pa6_acid_aminocaproate": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pla_acid_lactic_acid": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pu_acid_carbamic_fragment": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pvc_thermal_hcl": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/ptfe_thermal_tfe": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pdms_acid_silanol": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/brominated_sidechain_methoxide": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/disulfide_thermal_scission": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/pps_peroxide_sulfoxide": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/holdout_pbt_base_terephthalate": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/holdout_mixed_siloxane_silanol": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/holdout_shared_crosslink_cycle": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "extra/new_ene_singlet": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "extra/new_ene_triplet": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "ordinary/holdout_pa66_acid_adipic_acid": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "extra/new_ester_water_16": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    },
+    "extra/new_ester_water_18": {
+      "status": "completed",
+      "exit": 0,
+      "assessment_present": true
+    }
+  },
+  "finished_utc": "2026-11-18T03:05:49.289188+00:00",
+  "remaining_seconds": 849.727546,
+  "frozen_unchanged": true,
+  "original_deadline_utc": "2026-11-18T03:19:59.016920+00:00"
+}

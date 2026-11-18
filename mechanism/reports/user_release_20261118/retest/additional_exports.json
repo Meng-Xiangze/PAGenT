@@ -1,0 +1,727 @@
+[
+  {
+    "suite": "ordinary",
+    "id": "brominated_sidechain_methoxide",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 14,
+      "transitions_verified": 14,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "brominated_sidechain_methoxide.1.zh.svg",
+      "brominated_sidechain_methoxide.2.zh.svg",
+      "brominated_sidechain_methoxide.3.zh.svg",
+      "brominated_sidechain_methoxide.1.en.svg",
+      "brominated_sidechain_methoxide.2.en.svg",
+      "brominated_sidechain_methoxide.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "disulfide_thermal_scission",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 10,
+      "transitions_verified": 10,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "disulfide_thermal_scission.1.zh.svg",
+      "disulfide_thermal_scission.2.zh.svg",
+      "disulfide_thermal_scission.3.zh.svg",
+      "disulfide_thermal_scission.1.en.svg",
+      "disulfide_thermal_scission.2.en.svg",
+      "disulfide_thermal_scission.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "holdout_mixed_siloxane_silanol",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "holdout_mixed_siloxane_silanol.1.zh.svg",
+      "holdout_mixed_siloxane_silanol.2.zh.svg",
+      "holdout_mixed_siloxane_silanol.3.zh.svg",
+      "holdout_mixed_siloxane_silanol.1.en.svg",
+      "holdout_mixed_siloxane_silanol.2.en.svg",
+      "holdout_mixed_siloxane_silanol.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "holdout_pa66_acid_adipic_acid",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 11,
+      "transitions_verified": 11,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "holdout_pa66_acid_adipic_acid.1.zh.svg",
+      "holdout_pa66_acid_adipic_acid.2.zh.svg",
+      "holdout_pa66_acid_adipic_acid.3.zh.svg",
+      "holdout_pa66_acid_adipic_acid.1.en.svg",
+      "holdout_pa66_acid_adipic_acid.2.en.svg",
+      "holdout_pa66_acid_adipic_acid.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "holdout_pbt_base_terephthalate",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 7,
+      "transitions_verified": 7,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "holdout_pbt_base_terephthalate.1.zh.svg",
+      "holdout_pbt_base_terephthalate.2.zh.svg",
+      "holdout_pbt_base_terephthalate.3.zh.svg",
+      "holdout_pbt_base_terephthalate.1.en.svg",
+      "holdout_pbt_base_terephthalate.2.en.svg",
+      "holdout_pbt_base_terephthalate.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "holdout_shared_crosslink_cycle",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 9,
+      "transitions_verified": 9,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "holdout_shared_crosslink_cycle.1.zh.svg",
+      "holdout_shared_crosslink_cycle.2.zh.svg",
+      "holdout_shared_crosslink_cycle.3.zh.svg",
+      "holdout_shared_crosslink_cycle.1.en.svg",
+      "holdout_shared_crosslink_cycle.2.en.svg",
+      "holdout_shared_crosslink_cycle.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pa6_acid_aminocaproate",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 11,
+      "transitions_verified": 11,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pa6_acid_aminocaproate.1.zh.svg",
+      "pa6_acid_aminocaproate.2.zh.svg",
+      "pa6_acid_aminocaproate.3.zh.svg",
+      "pa6_acid_aminocaproate.1.en.svg",
+      "pa6_acid_aminocaproate.2.en.svg",
+      "pa6_acid_aminocaproate.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pbat_base_chain_carboxylate_AA",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pbat_base_chain_carboxylate_AA.1.zh.svg",
+      "pbat_base_chain_carboxylate_AA.2.zh.svg",
+      "pbat_base_chain_carboxylate_AA.3.zh.svg",
+      "pbat_base_chain_carboxylate_AA.1.en.svg",
+      "pbat_base_chain_carboxylate_AA.2.en.svg",
+      "pbat_base_chain_carboxylate_AA.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pbat_base_chain_carboxylate_AT",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pbat_base_chain_carboxylate_AT.1.zh.svg",
+      "pbat_base_chain_carboxylate_AT.2.zh.svg",
+      "pbat_base_chain_carboxylate_AT.3.zh.svg",
+      "pbat_base_chain_carboxylate_AT.1.en.svg",
+      "pbat_base_chain_carboxylate_AT.2.en.svg",
+      "pbat_base_chain_carboxylate_AT.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pbat_base_chain_carboxylate_TT",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pbat_base_chain_carboxylate_TT.1.zh.svg",
+      "pbat_base_chain_carboxylate_TT.2.zh.svg",
+      "pbat_base_chain_carboxylate_TT.3.zh.svg",
+      "pbat_base_chain_carboxylate_TT.1.en.svg",
+      "pbat_base_chain_carboxylate_TT.2.en.svg",
+      "pbat_base_chain_carboxylate_TT.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pc_base_phenoxide_fragment",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 10,
+      "transitions_verified": 10,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pc_base_phenoxide_fragment.1.zh.svg",
+      "pc_base_phenoxide_fragment.2.zh.svg",
+      "pc_base_phenoxide_fragment.3.zh.svg",
+      "pc_base_phenoxide_fragment.1.en.svg",
+      "pc_base_phenoxide_fragment.2.en.svg",
+      "pc_base_phenoxide_fragment.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pdms_acid_silanol",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pdms_acid_silanol.1.zh.svg",
+      "pdms_acid_silanol.2.zh.svg",
+      "pdms_acid_silanol.3.zh.svg",
+      "pdms_acid_silanol.1.en.svg",
+      "pdms_acid_silanol.2.en.svg",
+      "pdms_acid_silanol.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pe_oxygen_hydroperoxide",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 9,
+      "transitions_verified": 9,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pe_oxygen_hydroperoxide.1.zh.svg",
+      "pe_oxygen_hydroperoxide.2.zh.svg",
+      "pe_oxygen_hydroperoxide.3.zh.svg",
+      "pe_oxygen_hydroperoxide.1.en.svg",
+      "pe_oxygen_hydroperoxide.2.en.svg",
+      "pe_oxygen_hydroperoxide.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pe_thermal_alkene",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 8,
+      "transitions_verified": 8,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pe_thermal_alkene.1.zh.svg",
+      "pe_thermal_alkene.2.zh.svg",
+      "pe_thermal_alkene.3.zh.svg",
+      "pe_thermal_alkene.1.en.svg",
+      "pe_thermal_alkene.2.en.svg",
+      "pe_thermal_alkene.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pet_base_terephthalate",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 6,
+      "transitions_verified": 6,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pet_base_terephthalate.1.zh.svg",
+      "pet_base_terephthalate.2.zh.svg",
+      "pet_base_terephthalate.3.zh.svg",
+      "pet_base_terephthalate.1.en.svg",
+      "pet_base_terephthalate.2.en.svg",
+      "pet_base_terephthalate.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pla_acid_lactic_acid",
+    "stop_reason": "wall_time_budget",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pla_acid_lactic_acid.1.zh.svg",
+      "pla_acid_lactic_acid.1.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pmma_dark_mma",
+    "stop_reason": "wall_time_budget",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pmma_dark_mma.1.zh.svg",
+      "pmma_dark_mma.1.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pmma_light_mma",
+    "stop_reason": "wall_time_budget",
+    "paths": 2,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 6,
+      "transitions_verified": 8,
+      "paths_replayed": 2,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pmma_light_mma.1.zh.svg",
+      "pmma_light_mma.2.zh.svg",
+      "pmma_light_mma.1.en.svg",
+      "pmma_light_mma.2.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pp_thermal_alkene",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 7,
+      "transitions_verified": 7,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pp_thermal_alkene.1.zh.svg",
+      "pp_thermal_alkene.2.zh.svg",
+      "pp_thermal_alkene.3.zh.svg",
+      "pp_thermal_alkene.1.en.svg",
+      "pp_thermal_alkene.2.en.svg",
+      "pp_thermal_alkene.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pps_peroxide_sulfoxide",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 13,
+      "transitions_verified": 13,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pps_peroxide_sulfoxide.1.zh.svg",
+      "pps_peroxide_sulfoxide.2.zh.svg",
+      "pps_peroxide_sulfoxide.3.zh.svg",
+      "pps_peroxide_sulfoxide.1.en.svg",
+      "pps_peroxide_sulfoxide.2.en.svg",
+      "pps_peroxide_sulfoxide.3.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "ps_thermal_styrene",
+    "stop_reason": "wall_time_budget",
+    "paths": 2,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 9,
+      "transitions_verified": 9,
+      "paths_replayed": 2,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "ps_thermal_styrene.1.zh.svg",
+      "ps_thermal_styrene.2.zh.svg",
+      "ps_thermal_styrene.1.en.svg",
+      "ps_thermal_styrene.2.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "ptfe_thermal_tfe",
+    "stop_reason": "wall_time_budget",
+    "paths": 2,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 7,
+      "transitions_verified": 7,
+      "paths_replayed": 2,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "ptfe_thermal_tfe.1.zh.svg",
+      "ptfe_thermal_tfe.2.zh.svg",
+      "ptfe_thermal_tfe.1.en.svg",
+      "ptfe_thermal_tfe.2.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pu_acid_carbamic_fragment",
+    "stop_reason": "wall_time_budget",
+    "paths": 2,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 8,
+      "transitions_verified": 8,
+      "paths_replayed": 2,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pu_acid_carbamic_fragment.1.zh.svg",
+      "pu_acid_carbamic_fragment.2.zh.svg",
+      "pu_acid_carbamic_fragment.1.en.svg",
+      "pu_acid_carbamic_fragment.2.en.svg"
+    ]
+  },
+  {
+    "suite": "ordinary",
+    "id": "pvc_thermal_hcl",
+    "stop_reason": "path_limit",
+    "paths": 3,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 11,
+      "transitions_verified": 11,
+      "paths_replayed": 3,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": null,
+    "figures": [
+      "pvc_thermal_hcl.1.zh.svg",
+      "pvc_thermal_hcl.2.zh.svg",
+      "pvc_thermal_hcl.3.zh.svg",
+      "pvc_thermal_hcl.1.en.svg",
+      "pvc_thermal_hcl.2.en.svg",
+      "pvc_thermal_hcl.3.en.svg"
+    ]
+  },
+  {
+    "suite": "extra",
+    "id": "new_ene_singlet",
+    "stop_reason": "path_limit",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 22,
+      "transitions_verified": 22,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": [
+      "new_ene_singlet.1.zh.svg",
+      "new_ene_singlet.1.en.svg"
+    ]
+  },
+  {
+    "suite": "extra",
+    "id": "new_ene_triplet",
+    "stop_reason": "path_limit",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 122,
+      "transitions_verified": 122,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": [
+      "new_ene_triplet.1.zh.svg",
+      "new_ene_triplet.1.en.svg"
+    ]
+  },
+  {
+    "suite": "extra",
+    "id": "new_ester_water_16",
+    "stop_reason": "path_limit",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 113,
+      "transitions_verified": 122,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": [
+      "new_ester_water_16.1.zh.svg",
+      "new_ester_water_16.1.en.svg"
+    ]
+  },
+  {
+    "suite": "extra",
+    "id": "new_ester_water_18",
+    "stop_reason": "wall_time_budget",
+    "paths": 0,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2188,
+      "transitions_verified": 3564,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": []
+  },
+  {
+    "suite": "extra",
+    "id": "new_exterior_shared",
+    "stop_reason": "path_limit",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 25,
+      "transitions_verified": 25,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": [
+      "new_exterior_shared.1.zh.svg",
+      "new_exterior_shared.1.en.svg"
+    ]
+  },
+  {
+    "suite": "extra",
+    "id": "new_exterior_split",
+    "stop_reason": "path_limit",
+    "paths": 1,
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 36,
+      "transitions_verified": 36,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "figures": [
+      "new_exterior_split.1.zh.svg",
+      "new_exterior_split.1.en.svg"
+    ]
+  }
+]

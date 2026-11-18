@@ -1,0 +1,1100 @@
+[
+  {
+    "id": "pe_thermal_alkene",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 2.6345999999903142,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 77,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pe_oxygen_hydroperoxide",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 4.413639199919999,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 178,
+      "transitions_verified": 178,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pp_thermal_alkene",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 4.192722599953413,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 82,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pmma_dark_mma",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 6.730528699699789,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 66,
+      "transitions_verified": 82,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pmma_light_mma",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 14.592788000125438,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 166,
+      "transitions_verified": 191,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "ps_thermal_styrene",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 6.054300700314343,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 61,
+      "transitions_verified": 77,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pet_base_terephthalate",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 0.921114600263536,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_base_chain_carboxylate_AA",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.2575842002406716,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_base_chain_carboxylate_AT",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.3161633000709116,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_base_chain_carboxylate_TT",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.2211468000896275,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pla_acid_lactic_acid",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 6.335886699613184,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 131,
+      "transitions_verified": 140,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pc_base_phenoxide_fragment",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 4.756866000127047,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 32,
+      "transitions_verified": 34,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pa6_acid_aminocaproate",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 10.716189099941403,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 118,
+      "transitions_verified": 127,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pu_acid_carbamic_fragment",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 6.209433899726719,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 89,
+      "transitions_verified": 95,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pvc_thermal_hcl",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.0738701997324824,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 8,
+      "transitions_verified": 8,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "ptfe_thermal_tfe",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 2.6248643998987973,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 26,
+      "transitions_verified": 31,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "brominated_sidechain_methoxide",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.460147500038147,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 26,
+      "transitions_verified": 26,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pdms_acid_silanol",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 3.580159899778664,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 68,
+      "transitions_verified": 74,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "disulfide_thermal_scission",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.993121299892664,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 37,
+      "transitions_verified": 37,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pps_peroxide_sulfoxide",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 1.0643151998519897,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 9,
+      "transitions_verified": 10,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "holdout_pbt_base_terephthalate",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 0.9764046999625862,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "holdout_pa66_acid_adipic_acid",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 13.37766609992832,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 196,
+      "transitions_verified": 205,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "holdout_mixed_siloxane_silanol",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 4.156948100309819,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 59,
+      "transitions_verified": 65,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "holdout_shared_crosslink_cycle",
+    "suite": "baseline",
+    "status": "passed",
+    "seconds": 2.3717865999788046,
+    "stop_reason": "path_limit",
+    "full_network_verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 24,
+      "transitions_verified": 24,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pb_singlet_ene",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 5.022,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pb_triplet_control",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 13.898,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 6,
+      "transitions_verified": 6,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "ene_no_allylic_H",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 0.756,
+    "stop_reason": "frontier_exhausted",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 0,
+    "figure": "no_path"
+  },
+  {
+    "id": "diene_singlet_cycle",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 46.226,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "diene_nonconjugated_control",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 273.819,
+    "stop_reason": "wall_time_budget",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 0,
+    "figure": "no_path"
+  },
+  {
+    "id": "sulfide_singlet_water",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 6.199,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "sulfide_singlet_methanol",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 25.682,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "superoxide_polyester",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 3.784,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "superoxide_polycarbonate",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 5.039,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "superoxide_protonation",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 0.615,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "superoxide_ether_control",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 1.883,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "superoxide_amide_control",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 0.888,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "hydroperoxyl_ester_control",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 1.683,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 1,
+      "transitions_verified": 1,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pb_branched_holdout",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 5.956,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "sulfide_branched_holdout",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 31.103,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 5,
+      "transitions_verified": 5,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "carbonate_substituted_holdout",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 5.635,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 2,
+      "transitions_verified": 2,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_methanolysis_AA",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 10.457,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_methanolysis_AT",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 10.718,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "pbat_methanolysis_TT",
+    "suite": "deep",
+    "status": "passed",
+    "seconds": 9.475,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 4,
+      "transitions_verified": 4,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "constraints_unordered",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 11.159,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "constraints_ordered",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 10.082,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "constraints_reverse_order",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 19.952,
+    "stop_reason": "depth_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 0,
+    "figure": "no_path"
+  },
+  {
+    "id": "constraints_missing_intermediate",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 15.871,
+    "stop_reason": "depth_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 0,
+    "figure": "no_path"
+  },
+  {
+    "id": "constraints_sidebranch_appearance",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 5.907,
+    "stop_reason": "path_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 3,
+      "transitions_verified": 3,
+      "paths_replayed": 1,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 1,
+    "figure": "exported"
+  },
+  {
+    "id": "constraints_sidebranch_dependency",
+    "suite": "intermediate_constraints",
+    "status": "passed",
+    "seconds": 21.695,
+    "stop_reason": "depth_limit",
+    "verification": {
+      "schema_version": "mechanism-verification-v1",
+      "status": "passed",
+      "events_verified": 0,
+      "transitions_verified": 0,
+      "paths_replayed": 0,
+      "no_DFT": true,
+      "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate"
+    },
+    "path_count": 0,
+    "figure": "no_path"
+  }
+]

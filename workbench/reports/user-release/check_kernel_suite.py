@@ -16,7 +16,15 @@ KERNEL = ROOT / "mechanism"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    out = parser.parse_args().out.resolve()
+    parser.add_argument("--fixtures", type=Path,
+                        default=KERNEL / "reports" / "user_release_20261118" / "retest" / "regression" / "publication",
+                        help="Directory of current-source result fixtures used in the temporary tree")
+    parser.add_argument("--only", action="append", default=[],
+                        help="Run a named check script; repeat to select multiple checks")
+    args = parser.parse_args()
+    if not args.fixtures.is_dir():
+        parser.error("fixture directory does not exist; supply --fixtures with current results")
+    out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     summaries = []
     with tempfile.TemporaryDirectory(prefix="pagent-kernel-") as directory:
@@ -27,6 +35,13 @@ def main():
             shutil.copy2(source, sandbox)
         for name in ("disk_backend", "disk_benchmarks", "validation", "examples", "legacy_engine_661c"):
             shutil.copytree(KERNEL / name, sandbox / name, ignore=shutil.ignore_patterns("__pycache__"))
+        if args.fixtures:
+            destination = sandbox / "validation" / "fixtures" / "current"
+            for old in destination.glob("*.result.json.gz"):
+                current = args.fixtures / old.name
+                if not current.is_file():
+                    raise FileNotFoundError(f"Missing replacement fixture: {current.name}")
+                shutil.copy2(current, old)
         for group in ("current_typical_sweep",):
             relative = Path("reports") / group / "representatives"
             shutil.copytree(KERNEL / relative, sandbox / relative)
@@ -44,6 +59,8 @@ def main():
         for test in sorted((sandbox / "validation").glob("check_*.py")):
             if test.stem == "check_intermediate_constraints":
                 continue  # executed as six separate cases in the chemistry study
+            if args.only and test.stem not in args.only:
+                continue
             start = time.monotonic()
             with (out / (test.stem + ".log")).open("wb") as log:
                 try:
