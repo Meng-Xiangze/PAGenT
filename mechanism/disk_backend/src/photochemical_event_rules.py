@@ -219,6 +219,40 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
                         'scope': ('Formaldehyde/formamide H-loss model channels; direct excited-state scission and polymer-specific surfaces need validation.'
                                   if leaving.GetSymbol() == 'H' else
                                   'Ketone C-C model; C-O, amide and polymer-specific surfaces need validation.')}})
+            # Alkyl–oxygen homolysis, not the acyl–oxygen alpha cut. The ester
+            # alkoxy oxygen keeps the carbonyl and becomes the acyloxy radical.
+            for alkoxy in mol.GetAtomWithIdx(c).GetNeighbors():
+                ox = alkoxy.GetIdx()
+                if ox == o or alkoxy.GetSymbol() != 'O' or not _real(alkoxy) or alkoxy.GetDegree() != 2 or alkoxy.GetNumRadicalElectrons():
+                    continue
+                link = mol.GetBondBetweenAtoms(c, ox)
+                if link is None or link.GetBondTypeAsDouble() != 1:
+                    continue
+                alkyl = next(atom for atom in alkoxy.GetNeighbors() if atom.GetIdx() != c)
+                if alkyl.GetSymbol() != 'C' or not _real(alkyl) or alkyl.GetNumRadicalElectrons():
+                    continue
+                rx = alkyl.GetIdx()
+                side = mol.GetBondBetweenAtoms(ox, rx)
+                if side is None or side.GetBondTypeAsDouble() != 1:
+                    continue
+                result.append({'rule_id': 'photo.ester_alkyl_oxygen_homolysis', 'rule_version': 1,
+                    'family': 'ester alkyl-oxygen homolysis', 'event_kind': 'bond_reaction',
+                    'product_state_policy': 'ordinary_products_spin_unresolved',
+                    'product_spin_correlation': 'unresolved; no separate relaxation or cage minimum asserted',
+                    'source_atom_maps': maps, 'physical_edits': [{'atoms': [ox, rx], 'before': 1, 'after': 0}],
+                    'electronic_representation_edits': [{'atoms': [c, o], 'before': 1, 'after': 2}],
+                    'resonance_edits': [], 'charge_edits': [],
+                    'radical_edits': [{'atom': o, 'map': maps[o], 'before': 1, 'after': 0},
+                                      {'atom': c, 'map': maps[c], 'before': 1, 'after': 0},
+                                      {'atom': ox, 'map': maps[ox], 'before': 0, 'after': 1},
+                                      {'atom': rx, 'map': maps[rx], 'before': 0, 'after': 1}],
+                    'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
+                    'event_operations': ['bond_cleavage', 'electronic_representation_change'],
+                    'elementary_status': 'photochemical ester alkyl-oxygen homolysis; surface and barrier pending',
+                    'evidence': {'grade': 'literature_mechanism',
+                    'url': ['https://doi.org/10.1002/app.1972.070160118',
+                            'https://doi.org/10.1039/d5sm00469a'],
+                        'scope': 'Excited ester alkyl-oxygen homolysis to an acyloxy radical and an alkyl radical. Ground-state cleavage of the same bond remains generic sigma homolysis.'}})
     elif kind == 'localized_peroxide_excited' and not multiple:
         bond = mol.GetBondBetweenAtoms(a, b)
         if bond is not None and bond.GetBondTypeAsDouble() == 1:
