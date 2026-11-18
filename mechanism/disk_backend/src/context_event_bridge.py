@@ -42,6 +42,47 @@ def _stable(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
+def _resonance_invariant_snapshot(mol, snapshot):
+    """Hash aromatic rings as one drawing, whichever Kekulé form was stored.
+
+    Bond orders outside rings that RDKit can aromatize stay as recorded, so a
+    real double bond is still a different state. The stored snapshot is not
+    rewritten.
+    """
+    rw = Chem.RWMol(mol)
+    for index in reversed(range(rw.GetNumAtoms())):
+        if rw.GetAtomWithIdx(index).GetAtomicNum() == 0:
+            rw.RemoveAtom(index)
+    bare = rw.GetMol()
+    try:
+        Chem.Kekulize(bare, clearAromaticFlags=True)
+    except (ValueError, RuntimeError):
+        pass
+    try:
+        Chem.SanitizeMol(bare)
+    except (ValueError, RuntimeError):
+        return snapshot
+    aromatic = set()
+    for bond in bare.GetBonds():
+        if bond.GetIsAromatic():
+            aromatic.add(frozenset((bond.GetBeginAtom().GetAtomMapNum(),
+                                    bond.GetEndAtom().GetAtomMapNum())))
+    if not aromatic:
+        return snapshot
+    normalized = deepcopy(snapshot)
+    touched = set()
+    for bond in normalized['bonds']:
+        if frozenset((bond['a'], bond['b'])) in aromatic:
+            bond['attrs']['order'] = 1.5
+            bond['attrs']['aromatic'] = True
+            touched.add(bond['a'])
+            touched.add(bond['b'])
+    for node in normalized['nodes']:
+        if node['map'] in touched:
+            node['attrs']['aromatic'] = True
+    return normalized
+
+
 def _registered_event_signature(event):
     """Compare all rule-generated fields, excluding independently attached reviews.
 
@@ -725,12 +766,14 @@ class ContextEventBridge:
             disk.conn.execute('RELEASE context_registration')
         state = deepcopy(electronic or {'kind': 'ordinary_polymer', 'spin': 'unresolved',
                                         'manifold': None})
-        payload = {'snapshot': value.snapshot(), 'provider': provider, 'electronic': state}
+        snapshot = value.snapshot()
+        payload = {'snapshot': _resonance_invariant_snapshot(mol, snapshot),
+                   'provider': provider, 'electronic': state}
         key = 'C|' + hashlib.sha256(_stable(payload).encode('ascii')).hexdigest()
         self.descriptors[key] = {'state_key': key, 'kind': state['kind'],
             'spin': state.get('spin'), 'manifold': state.get('manifold'),
             'site_maps': list(state.get('site_maps', [])),
-            'snapshot': payload['snapshot'], 'provider': provider, 'electronic': state,
+            'snapshot': snapshot, 'provider': provider, 'electronic': state,
             'source_excitation_consumed': bool(state.get('source_excitation_consumed')),
             'electronic_assignment_status': state.get('electronic_assignment_status'),
             'meaning': 'Polymer state; continuation ports are metadata, not atoms.'}

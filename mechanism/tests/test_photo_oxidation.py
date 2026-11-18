@@ -4,16 +4,7 @@ import pytest
 
 from support import POLYMERS, assert_sane, oxygen, run
 
-_PHOTO_BUG = pytest.mark.xfail(
-    reason="Aromatic carbonyl photo step raises a bond-order mismatch",
-    strict=False,
-)
-POLYMERS_UNDER_LIGHT = [
-    pytest.param(name, marks=_PHOTO_BUG) if name in {"PET", "PC"} else name
-    for name in sorted(POLYMERS)
-]
-
-pytestmark = pytest.mark.parametrize("polymer", POLYMERS_UNDER_LIGHT, ids=sorted(POLYMERS))
+pytestmark = pytest.mark.parametrize("polymer", sorted(POLYMERS), ids=sorted(POLYMERS))
 
 
 def test_photo_oxidation_is_plausible(polymer):

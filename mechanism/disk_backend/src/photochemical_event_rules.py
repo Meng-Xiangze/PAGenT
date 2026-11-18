@@ -395,8 +395,134 @@ def photo_chemical_specs(mol, state, *, reactant_mols=None):
     return result
 
 
+_RESONANCE_ORDERS = {1.0, 1.5, 2.0}
+_MAX_RESONANCE_FORMS = 16
+
+
+def _bond_signature(mol):
+    return tuple(sorted(
+        (min(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()),
+         max(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()),
+         bond.GetBondTypeAsDouble())
+        for bond in mol.GetBonds()))
+
+
+def _edited_atom_indices(spec):
+    atoms = set()
+    for field in ('initial_representation_edits', 'resonance_edits',
+                  'electronic_representation_edits', 'physical_edits'):
+        for edit in spec.get(field) or []:
+            atoms.update(edit.get('atoms') or [])
+    return atoms
+
+
+def _conjugated_atoms(mol, seeds):
+    """Rings that contain an edited atom, including fused neighbors."""
+    rings = [set(ring) for ring in Chem.GetSymmSSSR(mol)]
+    chosen = [ring for ring in rings if ring & seeds]
+    changed = True
+    while changed:
+        changed = False
+        for ring in rings:
+            if ring in chosen:
+                continue
+            if any(ring & other for other in chosen):
+                chosen.append(ring)
+                changed = True
+    atoms = set().union(*chosen) if chosen else set(seeds)
+    return atoms
+
+
+def _same_outside(original, form, affected):
+    if form.GetNumAtoms() != original.GetNumAtoms():
+        return False
+    for index in range(original.GetNumAtoms()):
+        left, right = original.GetAtomWithIdx(index), form.GetAtomWithIdx(index)
+        if (left.GetAtomMapNum() != right.GetAtomMapNum() or
+                left.GetFormalCharge() != right.GetFormalCharge() or
+                left.GetNumRadicalElectrons() != right.GetNumRadicalElectrons() or
+                left.GetAtomicNum() != right.GetAtomicNum()):
+            return False
+    for bond in original.GetBonds():
+        a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        other = form.GetBondBetweenAtoms(a, b)
+        if other is None:
+            return False
+        if a in affected and b in affected:
+            if other.GetBondTypeAsDouble() not in _RESONANCE_ORDERS:
+                return False
+            continue
+        if other.GetBondTypeAsDouble() != bond.GetBondTypeAsDouble():
+            return False
+    return True
+
+
+def _bond_order_equivalents(mol, seeds):
+    """Aromatic and Kekulé drawings of the edited rings, in a fixed order."""
+    affected = _conjugated_atoms(mol, seeds)
+    found = {}
+
+    def add(form):
+        if form is None or not _same_outside(mol, form, affected):
+            return
+        found.setdefault(_bond_signature(form), form)
+
+    add(mol)
+    kekule = Chem.Mol(mol)
+    try:
+        Chem.Kekulize(kekule, clearAromaticFlags=True)
+        add(kekule)
+    except (ValueError, RuntimeError):
+        kekule = None
+    source = kekule if kekule is not None else Chem.Mol(mol)
+    try:
+        supplier = Chem.ResonanceMolSupplier(source, Chem.KEKULE_ALL, _MAX_RESONANCE_FORMS)
+        for form in supplier:
+            add(form)
+            if len(found) >= _MAX_RESONANCE_FORMS:
+                break
+    except (ValueError, RuntimeError):
+        pass
+    return [found[key] for key in sorted(found)]
+
+
+def _resonance_order_mismatch(exc):
+    if not isinstance(exc, ValueError) or not exc.args or not isinstance(exc.args[0], tuple):
+        return False
+    detail = exc.args[0]
+    if len(detail) < 4 or detail[1] != 'bond precondition mismatch':
+        return False
+    edit, actual = detail[2], detail[3]
+    return edit.get('before') in _RESONANCE_ORDERS and actual in _RESONANCE_ORDERS
+
+
 def apply_spec(mol, spec):
-    """Apply indexed notation and physical edits to a copy; never add H."""
+    """Apply indexed notation and physical edits to a copy; never add H.
+
+    Aromatic 1.5 and the Kekulé assignments of the same rings are the same
+    representation. If a recorded edit was drawn on one of them, try the
+    others before rejecting the event.
+    """
+    try:
+        return _apply_spec_exact(mol, spec)
+    except ValueError as exc:
+        if not _resonance_order_mismatch(exc):
+            raise
+        seeds = _edited_atom_indices(spec)
+        if not seeds:
+            raise
+        for form in _bond_order_equivalents(mol, seeds):
+            if _bond_signature(form) == _bond_signature(mol):
+                continue
+            try:
+                return _apply_spec_exact(form, spec)
+            except ValueError as again:
+                if not _resonance_order_mismatch(again):
+                    raise
+        raise exc
+
+
+def _apply_spec_exact(mol, spec):
     rw = Chem.RWMol(mol)
     apply_bond_stereo_edits(rw, spec)
     bond_types = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE,
