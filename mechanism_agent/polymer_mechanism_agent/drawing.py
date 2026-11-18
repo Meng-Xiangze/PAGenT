@@ -402,9 +402,10 @@ def inspect_structure(state, focus='summary', atom_ids=None):
         return {'reply':'当前画布为空，没有可核对的原子或连接。' if zh else 'The current canvas is empty; there are no atoms or connections to inspect.',
                 'facts':facts,'read_only':True}
     by_id={a['id']:a for a in graph['atoms']}
-    unknown=[item for item in atom_ids if item not in by_id]
+    ports_by_id={p['id']:p for p in graph['ports']}
+    unknown=[item for item in atom_ids if item not in by_id and item not in ports_by_id]
     if unknown:
-        raise ValueError('Unknown atom identifier: '+', '.join(unknown)+'. Available atoms: '+', '.join(by_id))
+        raise ValueError('Unknown atom identifier: '+', '.join(unknown)+'. Available atoms and continuation ports: '+', '.join([*by_id,*ports_by_id]))
     order_names=({1:'单键',1.5:'芳香键',2:'双键',3:'三键'} if zh else
                  {1:'single',1.5:'aromatic',2:'double',3:'triple'})
     def bond_name(order):return order_names.get(order,str(order))
@@ -415,13 +416,24 @@ def inspect_structure(state, focus='summary', atom_ids=None):
                 '；电荷 '+str(atom['charge'])+'；未成对电子 '+str(atom['radical'])+'。' if zh else
                 '- `'+atom['id']+'` ('+atom['element']+'): neighbors '+neighbors+'; attached H '+str(atom['hydrogens'])+
                 '; charge '+str(atom['charge'])+'; unpaired electrons '+str(atom['radical'])+'.')
+    def port_line(port,include_partner=True):
+        anchor=by_id[port['anchor']]
+        partner=next((c['b'] if c['a']==port['id'] else c['a'] for c in graph['connections'] if port['id'] in (c['a'],c['b'])),None)
+        if zh:
+            line='- 续连接口 `'+port['id']+'` 接在 '+anchor['element']+' 原子 `'+anchor['id']+'` 上（该原子连接 '+str(anchor['hydrogens'])+' 个氢）'
+            if not include_partner:return line+'。'
+            return line+('，与接口 `'+partner+'` 配对。' if partner else '，尚未配对。')
+        line='- Continuation port `'+port['id']+'` attaches to '+anchor['element']+' atom `'+anchor['id']+'` (attached H '+str(anchor['hydrogens'])+')'
+        if not include_partner:return line+'.'
+        return line+(' and is paired with port `'+partner+'`.' if partner else ' and is unpaired.')
     def bond_line(b):return '`'+b['a']+'`–`'+b['b']+'`（'+bond_name(b['order'])+'）' if zh else '`'+b['a']+'`–`'+b['b']+'` ('+bond_name(b['order'])+')'
     if focus=='atoms':
         selected=[a for a in graph['atoms'] if not atom_ids or a['id'] in atom_ids]
-        facts['selected_atom_ids']=[a['id'] for a in selected]
+        selected_ports=[p for p in graph['ports'] if atom_ids and p['id'] in atom_ids]
+        facts['selected_atom_ids']=[a['id'] for a in selected];facts['selected_port_ids']=[p['id'] for p in selected_ports]
         heading=('当前可见结构的原子（`'+graph['canonical_smiles']+'`，分子式 `'+graph['formula']+'`）：' if zh else
                  'Atoms in the visible structure (`'+graph['canonical_smiles']+'`, formula `'+graph['formula']+'`):')
-        reply=heading+'\n\n'+'\n'.join(atom_line(atom) for atom in selected)
+        reply=heading+'\n\n'+'\n'.join([*(atom_line(atom) for atom in selected),*(port_line(port) for port in selected_ports)])
     elif focus=='changes':
         baseline=state.get('drawing_working_document',state.get('drawing_document'))
         if not proposal or baseline is None:
@@ -459,6 +471,9 @@ def inspect_structure(state, focus='summary', atom_ids=None):
         lines=[]
         if graph['mode']=='finite':lines.append('这是完整分子，没有无限续链连接。' if zh else 'This is a complete molecule with no infinite continuation.')
         elif graph['mode']=='unspecified':lines.append('结构范围尚待确定。' if zh else 'The structure extent is not yet specified.')
+        if graph['ports']:
+            lines.append('图中的星号表示高分子在该处继续连接。' if zh else 'The stars mark where the polymer continues.')
+            lines.extend(port_line(port,include_partner=False) for port in graph['ports'])
         for c in graph['connections']:
             lines.append(('续连接口 ' if zh else 'Continuation ports ')+'`'+c['a']+'` '+('与 ' if zh else 'and ')+
                          '`'+c['b']+'` '+('已配对，连接相邻重复单元。' if zh else 'are paired to adjacent repeat units.'))

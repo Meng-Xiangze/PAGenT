@@ -210,7 +210,17 @@ def report(v,verification,language,settings):
  reasons={'path_limit':('达到请求路径数','Requested path count reached'),'depth_limit':('达到搜索深度','Depth limit reached'),'wall_time_budget':('达到时间限制','Time limit reached'),'expansion_budget':('达到状态展开上限','Expansion limit reached'),'frontier_exhausted':('可用前沿已耗尽','Frontier exhausted'),'bounded_frontier_exhausted':('当前前沿已耗尽，仍保存部分分支','Current frontier exhausted; some branches remain saved'),'user_stopped':('用户停止并保存','Stopped and saved by user')}
  stop=reasons.get(v['stop_reason'],('已结束，详见运行记录','Ended; see run record'))[0 if zh else 1]
  status={'passed':('通过','Passed'),'historical_version':('历史版本，当前格式待核验','Historical version; current-format verification pending'),'pending':('待核验','Pending')}.get(verification.get('status','pending'),('未通过或待处理','Failed or needs attention'))[0 if zh else 1]
- md=[f'# PAGenT · {l["title"]}',f'## {l["conditions"]}']+[f'- **{label}**：{value}' for label,value in fields]+[f'{l["stop"]}：{stop}',f'{l["verify"]}：{status}']
+ chemical_fields={
+  ('目标产物' if zh else 'Target product'):bool(target.get('smiles') or target.get('smarts')),
+  ('显式试剂' if zh else 'Explicit reagents'):bool(reagents),
+  ('重复结构' if zh else 'Repeat structure'):bool(material.get('repeat_smiles')),
+  ('无序必经结构' if zh else 'Unordered required structures'):bool(constraints.get('via')),
+  ('有序必经结构' if zh else 'Ordered required structures'):bool(constraints.get('ordered'))}
+ md=[f'# PAGenT · {l["title"]}',f'## {l["conditions"]}']
+ for label,value in fields:
+  rendered='`'+str(value)+'`' if chemical_fields.get(label) else str(value)
+  md.append(f'- **{label}**：{rendered}')
+ md.extend([f'{l["stop"]}：{stop}',f'{l["verify"]}：{status}'])
  figures=[]
  for path in v['paths']:
   md.append(f'## {l["title"]} {path["rank"]}')
