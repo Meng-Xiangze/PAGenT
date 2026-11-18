@@ -34,9 +34,16 @@ def run(directory,action):
   write(root/'progress.json',p);append(root/'trace.jsonl',{'kind':'progress',**p})
  def stopped():return (root/'stop.request').exists()
  original_run,original_resume=api.run_task,api.resume_task
- def observed_run(*a,**kw):return original_run(*a,**kw,progress_callback=progress,stop_requested=stopped)
- def observed_resume(*a,**kw):return original_resume(*a,**kw,progress_callback=progress,stop_requested=stopped)
- api.run_task,api.resume_task=observed_run,observed_resume
+ def chain(original):
+  def wrapped(*a,**kw):
+   inner_progress,inner_stop=kw.pop('progress_callback',None),kw.pop('stop_requested',None)
+   def report(p):
+    if inner_progress:inner_progress(p)
+    progress(p)
+   def halt():return stopped() or bool(inner_stop and inner_stop())
+   return original(*a,progress_callback=report,stop_requested=halt,**kw)
+  return wrapped
+ api.run_task,api.resume_task=chain(original_run),chain(original_resume)
  try:
   if action in ('ask','prepare'):
    from .rules import activated

@@ -3,12 +3,14 @@ import json
 from pathlib import Path
 
 def pathway_report(result, ranks, language='zh'):
+ zh=language!='en';paths=result.get('paths') or [];shown=[rank for rank in ranks if 1<=rank<=len(paths)]
+ if not shown:return ('本次搜索未找到路径。' if zh else 'No pathway was found in this search.') if not paths else ('没有选中可报告的路径。' if zh else 'No pathway is selected in this report.')
  from disk_backend.src.mechanism_io import _network
- network=_network(result);zh=language!='en'
+ network=_network(result)
  library=Path(__file__).resolve().parents[2]/'workbench/polymer_pathway_ui/rule_library.json'
  entries=json.loads(library.read_text('utf-8')).get('entries',[]) if library.exists() else []
- lines=[('已找到并核对以下候选路径。' if zh else 'The following candidate pathways were found and replayed.')]
- for rank in ranks:
+ lines=[('已找到并核对以下候选路径。' if zh else 'The following candidate pathways were found and replayed.')+' '+(f'共 {len(paths)} 条。' if zh else f'{len(paths)} path(s).')]
+ for rank in shown:
   path=result['paths'][rank-1];physical=[e for e in path['steps'] if e.get('physical_event',True)]
   lines.extend(['',('路径' if zh else 'Path ')+str(rank),('目标产物：' if zh else 'Target product: ')+f"`{result['job'].get('target',{}).get('smiles','')}`",''])
   for number,event in enumerate(physical,1):
