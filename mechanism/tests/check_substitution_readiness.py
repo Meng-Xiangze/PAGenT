@@ -1,8 +1,7 @@
 """Generic neutral-donor/leaving-group gate; no polymer-specific mechanism."""
 import json,sys,hashlib
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'validation'))
-from run_typical_acceptance import setup
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));from acceptance import setup
 setup()
 from disk_backend.src import ionic_event_rules as ir
 from disk_backend.src.chemical_state import assign_global_maps,validate_molecule

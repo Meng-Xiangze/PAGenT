@@ -2,7 +2,7 @@ import sys,json,gzip
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from run_typical_acceptance import setup
+from acceptance import setup
 setup()
 from disk_backend.src import ionic_event_rules as rules
 from disk_backend.src.acid_base_reference import proton_transfer_reference,pending_acid_base_pairs

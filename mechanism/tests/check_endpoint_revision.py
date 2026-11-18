@@ -2,8 +2,8 @@ import sys,json,gzip,copy
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-FIXTURES=ROOT/'validation/fixtures/endpoints'
-from run_typical_acceptance import setup
+FIXTURES=ROOT/'tests/fixtures/endpoints'
+from acceptance import setup
 setup()
 from disk_backend.src.mechanism_search import _endpoint_status,normalize_job,_endpoint_distance,_endpoint_local_hit,run_job
 from disk_backend.src.mechanism_io import _network

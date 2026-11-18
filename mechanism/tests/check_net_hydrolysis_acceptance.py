@@ -2,7 +2,7 @@ import sys,json,gzip
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from run_typical_acceptance import setup,hydrolysis_path
+from acceptance import setup, hydrolysis_path
 setup()
 from disk_backend.src.mechanism_search import run_job,_make_network,normalize_job,_source_roles,_mol
 from disk_backend.src.mechanism_io import _network,verify_result
@@ -35,7 +35,7 @@ assert not hydrolysis_path(p,n,start,j)
 # Check both acyl-side and alkyl-side CURRENT, independently replayed paths.
 from disk_backend.src.mechanism_search import source_manifest
 families_seen=set()
-fixtures=ROOT/'validation/fixtures/current'
+fixtures=ROOT/'tests/fixtures/current'
 labels=['pet_base_terephthalate','pc_base_phenoxide_fragment','pla_acid_lactic_acid','pa6_acid_aminocaproate','pu_acid_carbamic_fragment','holdout_pbt_base_terephthalate','holdout_pa66_acid_adipic_acid']
 for label in labels:
  rr=json.loads(gzip.decompress((fixtures/(label+'.result.json.gz')).read_bytes()));nn=_network(rr)

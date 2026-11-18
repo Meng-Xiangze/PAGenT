@@ -1,7 +1,6 @@
 # PAGenT: ROS rules and academic cases
 
-Frozen inputs: [manifest](../../examples/ros_academic/frozen_manifest.json).
-Rule evidence: [substrates, methods and supported steps](../../examples/ros_academic/EVIDENCE.json).
+Inputs for the later canonical jobs are in [examples/current_typical_sweep](../../examples/current_typical_sweep/).
 No DFT was run. Search limits were unchanged: 120 seconds per case, with the
 original depth, beam, enumeration and inventory limits. Intermediate constraints
 are absent except in the six explicit user-constraint tests.
@@ -69,19 +68,11 @@ and PPS peroxide oxygen transfer. Exact flags appear in the baseline table.
 
 From a repository checkout:
 
-```powershell
-python mechanism/tests/check_ros_rules.py
-python mechanism/tests/check_ordinary_state_pairing.py
-python mechanism/tests/check_intermediate_constraints.py
-python mechanism/validation/run_ros_academic.py
-$env:MECHANISM_SWEEP_OUT='reports/ros_academic/baseline'
-python mechanism/validation/run_frozen_current_sweep.py
-python mechanism/validation/export_ros_academic.py
-python mechanism/validation/export_ros_reading_reports.py
-python mechanism/validation/summarize_ros_academic.py
+```bash
+python -m pytest mechanism/tests
 ```
 
-These commands start new reproductions; the committed files record this run.
+These files record the earlier run.
 The source manifest, frozen job hashes and actual stop reasons accompany results.
 Missing time samples remain missing. `*` denotes real continuation ports, never
 artificially capped free ends. Unknown energies remain null; tabulated average

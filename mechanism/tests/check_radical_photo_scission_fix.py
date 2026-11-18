@@ -2,10 +2,9 @@ import sys,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 if (ROOT/'disk_backend').exists():sys.path.insert(0,str(ROOT))
-else:
- sys.path.insert(0,str(ROOT/'work'))
- from run_typical_acceptance import setup
- setup()
+else:sys.path.insert(0,str(ROOT/'work'))
+from acceptance import setup
+setup()
 from rdkit import Chem
 from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles,_target_distance
 from disk_backend.src.photochemical_event_rules import photo_absorption_specs,photo_chemical_specs,apply_spec

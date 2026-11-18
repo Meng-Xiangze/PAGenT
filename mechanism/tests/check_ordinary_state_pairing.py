@@ -2,8 +2,7 @@
 import json,sys
 from pathlib import Path
 from collections import Counter
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'validation'))
-from run_typical_acceptance import setup
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));from acceptance import setup
 setup()
 from rdkit import Chem
 from disk_backend.src.chemical_state import (normalize_ordinary_pairs,validate_molecule,parse_molecule,assign_global_maps,ChemicalStateError,validate_context_molecule)

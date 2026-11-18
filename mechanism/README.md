@@ -113,29 +113,13 @@ The recorded compact result can be verified without a new search:
 
 python search_reaction_paths.py verify reports/pla_sn2_readiness_fix/representatives/pla_acid_lactic_acid.result.json.gz
 
-python validation/run_review_checks.py
+python -m pytest tests
 
 ```
 
 
 
-The four-script check entrypoint now matches the current revision. Historical nine/eight-script outcomes remain tied to their recorded source hashes. To explicitly reproduce the current three-case searches later:
-
-
-
-```bash
-
-python validation/run_readiness_review.py
-
-```
-
-
-
-This uses the existing worker/acceptor and original jobs: no obligatory intermediates, no automatic budget escalation, 120 seconds per search and a 160-second process envelope. Runtime networks/checkpoints go to ignored `outputs/pla_sn2_readiness_fix/`. This GitHub synchronization itself does not rerun searches.
-
-
-
-The older 24-case sweep entrypoint remains available, but rerunning it on this source is a new experiment and does not reproduce the historical table merely by retaining its name.
+The checks live in `tests/` and call the current kernel. Recorded result files under `reports/` are historical outputs, not a second copy of the source.
 
 
 

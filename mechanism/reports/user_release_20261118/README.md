@@ -10,7 +10,7 @@ The aromatic representation was corrected and the two network inputs were serial
 
 The controlled regression uses its frozen reference acceptor. The ordinary runs call `run_task` without that acceptor and evaluate returned paths afterward. The numbers in the results tables describe the named graph, replay and reference-family criteria. A mismatch of family labels is reviewed against actual bond edits. Unknown barriers and evidence questions are listed separately.
 
-The recorded runs used the engine's 120 s search threshold, checked at candidate boundaries. Eight of 79 revised driver intervals exceeded 120 s; their recorded scopes include initialization, export or replay. Exact search-only durations were not recorded. The complete initial-to-revised interval was 2750.272 s. See the [time-budget note](TIME_BUDGET.zh.md). The driver is `mechanism/validation/run_user_release.py`.
+The recorded runs used the engine's 120 s search threshold, checked at candidate boundaries. Eight of 79 revised driver intervals exceeded 120 s; their recorded scopes include initialization, export or replay. Exact search-only durations were not recorded. The complete initial-to-revised interval was 2750.272 s. See the [time-budget note](TIME_BUDGET.zh.md). The recorded driver is no longer shipped; rerun a search with `mechanism/search_reaction_paths.py` and a job from `mechanism/examples/current_typical_sweep/`.
 
 Raw full search networks and checkpoints stayed in the run directory. This folder keeps the results table, the review, the time-budget note, and the controlled-case jobs. No private conversation, API context or key is included.
 
@@ -19,13 +19,11 @@ Raw full search networks and checkpoints stayed in the run directory. This folde
 Install the repository as described in its main README. From the repository root, choose a **new or empty** output directory:
 
 ```bash
-python mechanism/validation/run_final_study.py freeze --out work/my-study
-python mechanism/validation/run_final_study.py check --out work/my-study
-python mechanism/validation/run_final_study.py run --out work/my-study
+python -m pytest mechanism/tests
 ```
 
 The first command freezes code and inputs. The second validates all six paired inputs and the frozen core. The third runs the 49 controlled, 24 ordinary and six paired jobs with a shared one-hour deadline and two concurrent jobs. For future reproductions it also stops each worker after 120 wall-clock seconds, including initialization, search, export and assessment. Completed files and timeout records are retained. The worker cutoff does not insert reference intermediates into the ordinary search. This independent reproduction queues 49 → 24 → 6; the recorded run used the repair-first order and engine threshold above, so wall-clock cutoffs can expose different numbers of candidates.
 
-For figures and handoff packages set `MECHANISM_ROS_RELEASE_OUT` to the absolute path of `work/my-study/regression`, then run `mechanism/validation/export_ros_academic.py` and `mechanism/validation/export_ros_reading_reports.py`. These operations use the saved results and do not repeat search. The scripts require the installed workbench dependencies for rendering.
+Saved tables in this folder are the record of that run.
 
-References are mapped to their original small-molecule or model scope in [CASE_DESIGN](CASE_DESIGN.md) and the [ROS evidence index](../../examples/ros_academic/EVIDENCE.json). Eight deep themes overlap with the 49 entries and are not additional independent samples. The old development fixtures are regression material, while the six paired inputs have their own recorded design.
+References are mapped to their original small-molecule or model scope in [CASE_DESIGN](CASE_DESIGN.md). Eight deep themes overlap with the 49 entries and are not additional independent samples. The old development fixtures are regression material, while the six paired inputs have their own recorded design.

@@ -19,13 +19,8 @@
 
 在新检出且依赖已安装的仓库 `mechanism/` 目录中，设置一个未使用的新目录：
 
-```powershell
-$env:MECHANISM_AGENT_RELEASE_OUT='reports/my_new_run'
-python -B validation/run_agent_release.py freeze
-python -B validation/run_agent_release.py run
-$env:MECHANISM_ROS_RELEASE_OUT=$env:MECHANISM_AGENT_RELEASE_OUT
-python -B validation/export_ros_academic.py
-python -B validation/export_ros_reading_reports.py
+```bash
+python -m pytest tests
 ```
 
-确认逐案输出和退出状态；这些命令产生新实验，不覆盖本目录中的历史结果。
+本目录保存的是当时的结果，不是再跑一遍的入口。

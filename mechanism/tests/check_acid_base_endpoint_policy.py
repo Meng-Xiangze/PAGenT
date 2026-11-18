@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import Counter
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from run_typical_acceptance import setup
+from acceptance import setup
 setup()
 from disk_backend.src.mechanism_search import run_job,_endpoint_status,_mol
 from disk_backend.src.mechanism_io import _network,verify_result

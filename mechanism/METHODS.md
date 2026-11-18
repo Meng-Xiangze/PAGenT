@@ -104,7 +104,7 @@ with ROS-specific evidence annotations. Full state-resolved superoxide
 disproportionation is outside the implemented channels; unassigned product O2
 retains an unknown term.
 
-See [the frozen ROS evidence and scope](examples/ros_academic/EVIDENCE.json) and
+See the current jobs in [examples/current_typical_sweep](examples/current_typical_sweep/) and
 [the actual current-source case results](reports/ros_academic/README.md).
 # Activation-reference screening and H2 scope revision
 

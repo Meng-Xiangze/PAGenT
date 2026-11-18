@@ -16,7 +16,7 @@ python search_reaction_paths.py verify reports/agent_release_20261117/publicatio
 python tests/check_kernel.py
 ```
 
-The [current release report](reports/agent_release_20261117/README.zh.md) gives the fresh-run commands and source/input hashes. `python validation/run_readiness_review.py` repeats the earlier three-job experiment and is not the 49-case release.
+The [current release report](reports/agent_release_20261117/README.zh.md) records that run. Current checks are `python -m pytest tests` and `python tests/check_kernel.py` from `mechanism/`.
 
 ---
 
@@ -87,13 +87,14 @@ The first hydrolysis regression run failed while replaying a historical PET fixt
 
 From `mechanism/`, install `requirements.txt`, then run:
 
+Current checks, from `mechanism/`:
+
 ```bash
-python validation/run_frozen_current_sweep.py
-python validation/export_review_results.py
-python validation/run_review_checks.py
+python -m pytest tests
+python tests/check_kernel.py
 ```
 
-These historical commands describe the baseline workflow; use its matching source commit for the original counts.
+The recorded tables below belong to the commits that produced them.
 
 - [Frozen inputs](examples/current_typical_sweep/) and [source/job/evaluator hashes](reports/academic_review/frozen_run_manifest.json).
 - [Current coverage](reports/academic_review/coverage.json), [stepwise structures/energies/photons](reports/academic_review/典型路径与能量.md) and [evidence index](reports/academic_review/rule_evidence.json).

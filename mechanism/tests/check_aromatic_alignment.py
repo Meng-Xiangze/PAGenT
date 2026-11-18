@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / 'validation')]
-from run_typical_acceptance import setup
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+from acceptance import setup
 setup()
 from rdkit import Chem
 from disk_backend.src.photochemical_event_rules import apply_spec

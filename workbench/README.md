@@ -68,15 +68,15 @@ python mechanism/tests/check_kernel.py
 
 The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
 
-Validation records are under `validation/`; the display revision records 53 passing workbench tests and five existing display cases in `validation/display_revision/`. They separate live agent tests, deterministic checks and historical display cases. No new polymer chemistry rule was added for this workbench.
+Automated checks are `python -m unittest discover -s workbench/tests`. No new polymer chemistry rule was added for this workbench.
 
-The delivery-source test-discovery runs recorded 154/154 workbench tests and 8/8 agent tests passing. The 22 runtime Python source files matched the pre-run manifest when checked afterward; test and fixture snapshots were captured after testing. [Software receipt](reports/agent_release_20261117/SOFTWARE_RECEIPT.md) · [Test design](reports/agent_release_20261117/TEST_DESIGN.md). The [fresh GitHub installation receipt](reports/agent_release_20261117/CLEAN_INSTALL.md) records an isolated-environment 154/8 rerun and live same-conversation GUI recovery. The current live-model results comprise 20 direct scenarios/37 requests plus one browser scenario/three requests: 21 scenarios and 40 requests. The [earlier browser receipt](reports/agent_release_20261117/ui/README.md) is historical. Software counts do not include the separately reported chemical cases or kernel-maintenance script entries.
+Earlier delivery runs recorded 154 workbench tests and 8 agent tests. Live model sessions are not part of the automated suite.
 
 ## Fonts
 
 The bundled subset is derived at weight 400 from Noto Sans SC, covering the interface and figure labels. Source: https://github.com/google/fonts/tree/main/ofl/notosanssc . License: SIL Open Font License 1.1; see `polymer_pathway_ui/static/fonts/LICENSE.txt`. Other user text can use system font fallback. No proprietary font is bundled.
 
-Published-material language tests: two explicit descriptions derived from 10.1038/nchem.2391 and 10.1016/j.matt.2021.01.014 yielded correct repeat connectivity; an ambiguous crosslinked description prompted clarification. See `validation/new_materials/` for inputs and independent connectivity checks. No structure reference was supplied to the model.
+Published-material language checks used two literature descriptions and one ambiguous crosslinked description. No structure reference was supplied to the model.
 
 ## PAGenT and the polymer aging genome
 

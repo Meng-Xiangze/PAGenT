@@ -2,7 +2,7 @@ import sys,json,gzip,copy
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from run_typical_acceptance import setup
+from acceptance import setup
 setup()
 from disk_backend.src.mechanism_search import run_job,resume_job,source_manifest
 from disk_backend.src.mechanism_io import verify_result
@@ -15,7 +15,7 @@ assert a['paths']==b['paths'] and a['network']==b['network']
 assert a['paths'][0]['endpoint']['complete']
 verify_result(a)
 # Same-source cycle result; the older pla_sort_fix representative remains historical.
-r=json.loads(gzip.decompress((ROOT/'validation/fixtures/current/pla_acid_lactic_acid.result.json.gz').read_bytes()))
+r=json.loads(gzip.decompress((ROOT/'tests/fixtures/current/pla_acid_lactic_acid.result.json.gz').read_bytes()))
 assert r['source_sha256']==source_manifest()
 verify_result(r)
 r['paths'][0]['endpoint']['cycle_complete']=False
