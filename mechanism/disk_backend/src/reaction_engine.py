@@ -593,9 +593,20 @@ class UnifiedReactionNetwork:
                         'fragment correlation release', 'fragment_separation',
                         stable_cage_minimum_asserted=False, spin_correlation='pending'))
                 elif kind == 'localized_pending_fragment':
-                    products = (self.ordinary(self.graph(token)),)
+                    source = parse_molecule(self.graph(token))
+                    try:
+                        paired = normalize_ordinary_pairs(source)
+                        products = (self.ordinary(Chem.MolToSmiles(paired['mol'])),)
+                    except ChemicalStateError as exc:
+                        self.deferred.append({'status': 'ordinary_state_policy_rejected',
+                            'family': 'product electronic relaxation', 'reason': str(exc),
+                            'reactants': (token,)})
+                        return out
+                    details = ({'ordinary_pairing_adjustments': paired['adjustments'],
+                                'ordinary_state_policy': paired['policy']}
+                               if paired['adjustments'] else {})
                     out.append(self._notation_transition((token,), products,
-                        'product electronic relaxation', 'electronic_transition'))
+                        'product electronic relaxation', 'electronic_transition', **details))
                 else:
                     phase = state.get('manifold')
                     if phase == 'Sn_unresolved':

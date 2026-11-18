@@ -1634,9 +1634,50 @@ class ContextEventBridge:
                 'fragment_separation', context_before=ctx.snapshot(),
                 stable_cage_minimum_asserted=False, spin_correlation='pending')]
         if kind in ('separated_fragment_pending', 'post_reaction_closed_shell'):
-            product = self.initial(ctx)
+            source = self.graph(token)
+            try:
+                paired = normalize_ordinary_pairs(source)
+            except ChemicalStateError as exc:
+                self.deferred.append({'status': 'ordinary_state_policy_rejected',
+                    'family': 'product electronic relaxation', 'reason': str(exc),
+                    'reactants': (token,)})
+                return []
+            notation = {}
+            if paired['adjustments']:
+                final = paired['mol']
+                electronic = []
+                for bond in source.GetBonds():
+                    a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+                    after = final.GetBondBetweenAtoms(a, b).GetBondTypeAsDouble()
+                    if bond.GetBondTypeAsDouble() != after:
+                        electronic.append({'atoms': [a, b], 'before': bond.GetBondTypeAsDouble(),
+                                           'after': after})
+                maps = [atom.GetAtomMapNum() for atom in source.GetAtoms()]
+                def atomic_changes(method):
+                    return [{'atom': i, 'map': maps[i], 'before': getattr(atom, method)(),
+                             'after': getattr(final.GetAtomWithIdx(i), method)()}
+                            for i, atom in enumerate(source.GetAtoms())
+                            if getattr(atom, method)() != getattr(final.GetAtomWithIdx(i), method)()]
+                notation = {'source_atom_maps': maps, 'electronic_representation_edits': electronic,
+                            'radical_edits': atomic_changes('GetNumRadicalElectrons'),
+                            'resonance_charge_edits': atomic_changes('GetFormalCharge'),
+                            'ordinary_pairing_adjustments': paired['adjustments'],
+                            'ordinary_state_policy': paired['policy'],
+                            **stereo_edits_for(source, electronic)}
+                centers = {maps[i] for i in _rule_active_indices(source, notation)}
+                if centers - ctx.active:
+                    support = self._support(token, source, notation, (), ctx=ctx)
+                    return [support] if support else []
+            try:
+                product = self.initial(ctx)
+            except ChemicalStateError as exc:
+                self.deferred.append({'status': 'ordinary_state_policy_rejected',
+                    'family': 'product electronic relaxation', 'reason': str(exc),
+                    'reactants': (token,)})
+                return []
             return [self._electronic_edge((token,), (product,), 'product electronic relaxation',
-                'electronic_transition', context_before=ctx.snapshot(), context_after=ctx.snapshot())]
+                'electronic_transition', context_before=ctx.snapshot(),
+                context_after=self.context(product).snapshot(), **notation)]
         if not kind.startswith('localized_'):
             return []
         out = []
