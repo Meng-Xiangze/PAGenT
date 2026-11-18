@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "injection": "parent Popen paused after real child creation; child delayed before worker module registration",
+  "worker_pid_preserved": true,
+  "duplicate_resume_http": 409,
+  "checkpoint_restored": true,
+  "search_executions": 1,
+  "resume_executions": 1,
+  "result_paths": 1,
+  "verification": "passed"
+}

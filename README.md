@@ -35,7 +35,9 @@ python PAGenT.py
 - [工作台使用手册 · Workbench guide](workbench/README.md)
 - [反应规则、搜索与 Python API · Mechanism kernel](mechanism/README.md)
 - [自然语言研究任务 · Mechanism agent](mechanism_agent/README.md)
-- [本轮验收与学术案例 · Release evaluation](workbench/reports/user-release/README.md)
+- [工作台验收与实测截图 · Workbench evaluation](workbench/reports/user-release/README.md)
+- [不限时搜索的代表路径与案例集 · Academic case study](mechanism/reports/unlimited-study-20261118/)
+- [原 120 秒批次及排序 · Earlier time-limited study](mechanism/reports/user_release_20261118/README.md)
 - [早期冻结案例与逐步结果 · Historical benchmark](mechanism/reports/agent_release_20261117/README.zh.md)
 
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”

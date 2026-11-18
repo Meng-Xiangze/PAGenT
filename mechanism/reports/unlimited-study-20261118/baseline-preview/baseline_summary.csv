@@ -1,0 +1,25 @@
+﻿case,chemical_steps,target,cleaved_bonds_atom_maps,review
+[pe_thermal_alkene](baseline-preview/pe_thermal_alkene.result.json.gz) · [判据](baseline-preview/pe_thermal_alkene.assessment.json),单键均裂 → 自由基歧化,局部链段／端基,"C1–C2, C8–H11",无单独审阅标记
+[pe_oxygen_hydroperoxide](baseline-preview/pe_oxygen_hydroperoxide.result.json.gz) · [判据](baseline-preview/pe_oxygen_hydroperoxide.assessment.json),单键均裂 → 三重态氧捕获 → 氢原子转移,局部链段／端基,"C1–C2, C1–H3",过氧基所连碳的 α-H 分子内迁移；几何与势垒待核
+[pp_thermal_alkene](baseline-preview/pp_thermal_alkene.result.json.gz) · [判据](baseline-preview/pp_thermal_alkene.assessment.json),单键均裂 → β 裂解,局部链段／端基,"C2–C3, C1–C11",断 C–CH₃ 生成甲基自由基；非主链引发
+[pmma_dark_mma](baseline-preview/pmma_dark_mma.result.json.gz) · [判据](baseline-preview/pmma_dark_mma.assessment.json),单键均裂 → β 裂解,游离目标,"C16–C23, C38–C31",无单独审阅标记
+[pmma_light_mma](baseline-preview/pmma_light_mma.result.json.gz) · [判据](baseline-preview/pmma_light_mma.assessment.json),羰基吸光激发 → 激发态羰基 α 断键 → β 裂解 → β 裂解,游离目标,"C25–O27, C23–C16, C38–C31",光激发与 α 断裂势能面待核
+[ps_thermal_styrene](baseline-preview/ps_thermal_styrene.result.json.gz) · [判据](baseline-preview/ps_thermal_styrene.assessment.json),单键均裂 → β 裂解,游离目标,"C1–C9, C25–C17",无单独审阅标记
+[pet_base_terephthalate](baseline-preview/pet_base_terephthalate.result.json.gz) · [判据](baseline-preview/pet_base_terephthalate.assessment.json),亲核取代,局部链段／端基,C16–O17,取代的位阻与势垒待核
+[pbat_base_chain_carboxylate_AA](baseline-preview/pbat_base_chain_carboxylate_AA.result.json.gz) · [判据](baseline-preview/pbat_base_chain_carboxylate_AA.assessment.json),亲核取代,局部链段／端基,C7–O1,取代的位阻与势垒待核
+[pbat_base_chain_carboxylate_AT](baseline-preview/pbat_base_chain_carboxylate_AT.result.json.gz) · [判据](baseline-preview/pbat_base_chain_carboxylate_AT.assessment.json),亲核取代,局部链段／端基,C7–O1,取代的位阻与势垒待核
+[pbat_base_chain_carboxylate_TT](baseline-preview/pbat_base_chain_carboxylate_TT.result.json.gz) · [判据](baseline-preview/pbat_base_chain_carboxylate_TT.assessment.json),亲核取代,局部链段／端基,C7–O1,取代的位阻与势垒待核
+[pla_acid_lactic_acid](baseline-preview/pla_acid_lactic_acid.result.json.gz) · [判据](baseline-preview/pla_acid_lactic_acid.assessment.json),质子转移 → 亲核取代 → 质子转移,局部链段／端基,"O29–H31, O10–C11, O29–H28",取代的位阻与势垒待核
+[pc_base_phenoxide_fragment](baseline-preview/pc_base_phenoxide_fragment.result.json.gz) · [判据](baseline-preview/pc_base_phenoxide_fragment.assessment.json),亲核加成羰基 → 四面体中间体消除 → 质子转移,局部链段／端基,"C6–O5, O35–H34",无单独审阅标记
+[pa6_acid_aminocaproate](baseline-preview/pa6_acid_aminocaproate.result.json.gz) · [判据](baseline-preview/pa6_acid_aminocaproate.assessment.json),质子转移 → 亲核加成羰基 → 质子转移 → 四面体中间体消除 → 质子转移,局部链段／端基,"O59–H60, O59–H61, C36–N1, O37–H60",无单独审阅标记
+[pu_acid_carbamic_fragment](baseline-preview/pu_acid_carbamic_fragment.result.json.gz) · [判据](baseline-preview/pu_acid_carbamic_fragment.assessment.json),质子转移 → 亲核加成羰基 → 质子转移 → 四面体中间体消除 → 质子转移,局部链段／端基,"O30–H32, O30–H31, C26–O25, O27–H32",无单独审阅标记
+[pvc_thermal_hcl](baseline-preview/pvc_thermal_hcl.result.json.gz) · [判据](baseline-preview/pvc_thermal_hcl.assessment.json),中性 β-HCl 消除,游离目标,"C1–H4, C2–Cl3",四处改键合写净脱 HCl；协同性待核
+[ptfe_thermal_tfe](baseline-preview/ptfe_thermal_tfe.result.json.gz) · [判据](baseline-preview/ptfe_thermal_tfe.assessment.json),单键均裂 → β 裂解,游离目标,"C1–C4, C10–C7",无单独审阅标记
+[brominated_sidechain_methoxide](baseline-preview/brominated_sidechain_methoxide.result.json.gz) · [判据](baseline-preview/brominated_sidechain_methoxide.assessment.json),亲核取代,局部链段／端基,C3–Br4,取代的位阻与势垒待核
+[pdms_acid_silanol](baseline-preview/pdms_acid_silanol.result.json.gz) · [判据](baseline-preview/pdms_acid_silanol.assessment.json),酸促进硅氧键取代 → 质子转移,局部链段／端基,"Si1–O5, O12–H13, O16–H15",Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定
+[disulfide_thermal_scission](baseline-preview/disulfide_thermal_scission.result.json.gz) · [判据](baseline-preview/disulfide_thermal_scission.assessment.json),单键均裂,局部链段／端基,S10–S11,无单独审阅标记
+[pps_peroxide_sulfoxide](baseline-preview/pps_peroxide_sulfoxide.result.json.gz) · [判据](baseline-preview/pps_peroxide_sulfoxide.assessment.json),过氧化物向硫醚转氧,局部链段／端基,"O13–O14, O13–H12",过氧化物氧转移的多改键候选；基元性及具体体系势能面待定
+[holdout_pbt_base_terephthalate](baseline-preview/holdout_pbt_base_terephthalate.result.json.gz) · [判据](baseline-preview/holdout_pbt_base_terephthalate.assessment.json),亲核取代,局部链段／端基,C24–O25,取代的位阻与势垒待核
+[holdout_pa66_acid_adipic_acid](baseline-preview/holdout_pa66_acid_adipic_acid.result.json.gz) · [判据](baseline-preview/holdout_pa66_acid_adipic_acid.assessment.json),质子转移 → 亲核加成羰基 → 质子转移 → 四面体中间体消除 → 质子转移,局部链段／端基,"O40–H41, O40–H39, C38–N37, O2–H41",无单独审阅标记
+[holdout_mixed_siloxane_silanol](baseline-preview/holdout_mixed_siloxane_silanol.result.json.gz) · [判据](baseline-preview/holdout_mixed_siloxane_silanol.assessment.json),酸促进硅氧键取代 → 质子转移,局部链段／端基,"Si1–O5, O12–H14, O19–H18",Si—O 多处改键合并为候选步骤；协同/异步性与极小值待定
+[holdout_shared_crosslink_cycle](baseline-preview/holdout_shared_crosslink_cycle.result.json.gz) · [判据](baseline-preview/holdout_shared_crosslink_cycle.assessment.json),单键均裂 → β 裂解,游离目标,"C2–C3, C1–C20",无单独审阅标记

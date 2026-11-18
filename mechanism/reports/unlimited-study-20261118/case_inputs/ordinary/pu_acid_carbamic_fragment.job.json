@@ -1,0 +1,80 @@
+{
+  "schema_version": "mechanism-job-v1",
+  "mode": "paths",
+  "polymer": {
+    "id": "substrate",
+    "minimum_repeats": 1,
+    "atom_budget": 180,
+    "repeat_smiles": "[*:1]OCCCCOC(=O)NCCNC(=O)[*:2]",
+    "initial_active": "local"
+  },
+  "reactants": [
+    {
+      "smiles": "[OH3+]",
+      "count": 1,
+      "role": "explicit_reagent"
+    },
+    {
+      "smiles": "O",
+      "count": 2,
+      "role": "explicit_reagent"
+    }
+  ],
+  "target": {
+    "smarts": "[O;+0;H1]-[CX4;H2]",
+    "scope": "polymer_fragment"
+  },
+  "constraints": {
+    "via": [],
+    "ordered": [],
+    "scope": "target_dependency"
+  },
+  "conditions": {
+    "allow_thermal": false,
+    "max_photons": 0,
+    "enable_ionic": true,
+    "policy": "restricted_ions"
+  },
+  "search": {
+    "depth": 14,
+    "budget": 3500,
+    "beam": 8,
+    "family_cap": 32,
+    "local": 16,
+    "atom_limit": 180,
+    "max_paths": 3,
+    "stop_after_paths": 3,
+    "time_budget_seconds": null,
+    "checkpoint_every": 1000000,
+    "min_photons": 0
+  },
+  "endpoint": {
+    "level": "cycle",
+    "product_states": [
+      {
+        "smarts": "[CX3](=[O;+0])[O;+0;H1]",
+        "scope": "polymer_fragment"
+      },
+      {
+        "smarts": "[O;+0;H1]-[CX4]",
+        "scope": "polymer_fragment"
+      }
+    ],
+    "forbidden_product_states": [
+      {
+        "smarts": "[O;+1]",
+        "scope": "polymer_fragment"
+      },
+      {
+        "smarts": "[O;-1]-[CX4]",
+        "scope": "polymer_fragment"
+      }
+    ],
+    "catalysts": [
+      {
+        "smiles": "[OH3+]",
+        "scope": "molecule"
+      }
+    ]
+  }
+}

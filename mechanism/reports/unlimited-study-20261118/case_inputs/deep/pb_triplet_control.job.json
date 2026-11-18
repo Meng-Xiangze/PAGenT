@@ -1,0 +1,46 @@
+{
+  "mode": "paths",
+  "constraints": {
+    "via": [],
+    "ordered": [],
+    "scope": "target_dependency"
+  },
+  "conditions": {
+    "allow_thermal": true,
+    "enable_ionic": true,
+    "policy": "restricted_ions",
+    "max_photons": 0
+  },
+  "search": {
+    "depth": 6,
+    "budget": 2500,
+    "beam": 8,
+    "family_cap": 32,
+    "local": 16,
+    "atom_limit": 180,
+    "max_paths": 3,
+    "stop_after_paths": 1,
+    "time_budget_seconds": null,
+    "checkpoint_every": 1000000
+  },
+  "id": "pb_triplet_control",
+  "reactants": [
+    {
+      "smiles": "O=O",
+      "count": 1,
+      "oxygen_term": "X3Sigma_g-",
+      "role": "reactant"
+    }
+  ],
+  "target": {
+    "smarts": "[C]-[O]-[O;H1]",
+    "scope": "polymer_fragment"
+  },
+  "polymer": {
+    "id": "substrate",
+    "repeat_smiles": "[*:1]CC=CC[*:2]",
+    "minimum_repeats": 1,
+    "atom_budget": 180,
+    "initial_active": "local"
+  }
+}

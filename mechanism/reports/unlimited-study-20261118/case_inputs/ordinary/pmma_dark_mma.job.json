@@ -1,0 +1,43 @@
+{
+  "schema_version": "mechanism-job-v1",
+  "mode": "paths",
+  "polymer": {
+    "id": "substrate",
+    "minimum_repeats": 3,
+    "atom_budget": 180,
+    "repeat_smiles": "[*:1]CC(C)(C(=O)OC)[*:2]",
+    "initial_active": "materialized"
+  },
+  "reactants": [],
+  "target": {
+    "smiles": "C=C(C)C(=O)OC",
+    "scope": "molecule"
+  },
+  "constraints": {
+    "via": [],
+    "ordered": [],
+    "scope": "target_dependency"
+  },
+  "conditions": {
+    "allow_thermal": true,
+    "max_photons": 0,
+    "enable_ionic": false,
+    "policy": "restricted_ions"
+  },
+  "search": {
+    "depth": 12,
+    "budget": 2500,
+    "beam": 8,
+    "family_cap": 32,
+    "local": 16,
+    "atom_limit": 180,
+    "max_paths": 3,
+    "stop_after_paths": 3,
+    "time_budget_seconds": null,
+    "checkpoint_every": 1000000,
+    "min_photons": 0
+  },
+  "endpoint": {
+    "level": "local"
+  }
+}

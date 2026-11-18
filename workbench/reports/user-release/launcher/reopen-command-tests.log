@@ -1,0 +1,13 @@
+test_crash_before_first_checkpoint_can_restart_the_saved_job (test_startup_recovery.StartupRecovery.test_crash_before_first_checkpoint_can_restart_the_saved_job) ... ok
+test_custom_data_falls_back_to_saved_default_model_settings (test_startup_recovery.StartupRecovery.test_custom_data_falls_back_to_saved_default_model_settings) ... ok
+test_default_data_is_independent_of_working_directory (test_startup_recovery.StartupRecovery.test_default_data_is_independent_of_working_directory) ... ok
+test_launcher_serves_the_selected_data_and_reports_port_conflict (test_startup_recovery.StartupRecovery.test_launcher_serves_the_selected_data_and_reports_port_conflict) ... ok
+test_matching_completed_receipt_survives_server_crash (test_startup_recovery.StartupRecovery.test_matching_completed_receipt_survives_server_crash) ... ok
+test_port_8766_conflict_suggests_a_different_port (test_startup_recovery.StartupRecovery.test_port_8766_conflict_suggests_a_different_port) ... ok
+test_printed_reopen_command_keeps_custom_data_across_directories (test_startup_recovery.StartupRecovery.test_printed_reopen_command_keeps_custom_data_across_directories) ... ok
+test_worker_started_before_pid_receipt_cannot_be_duplicated (test_startup_recovery.StartupRecovery.test_worker_started_before_pid_receipt_cannot_be_duplicated) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 9.330s
+
+OK

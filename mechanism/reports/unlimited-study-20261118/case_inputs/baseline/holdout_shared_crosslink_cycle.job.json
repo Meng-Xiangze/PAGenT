@@ -1,0 +1,357 @@
+{
+  "mode": "paths",
+  "contexts": [
+    {
+      "id": "shared_cycle",
+      "snapshot": {
+        "version": "polymer-context-v1",
+        "nodes": [
+          {
+            "map": 1,
+            "attrs": {
+              "element": "C",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 2,
+            "attrs": {
+              "element": "C",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 3,
+            "attrs": {
+              "element": "C",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 4,
+            "attrs": {
+              "element": "C",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 7,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 8,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 9,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 10,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 11,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 12,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 13,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          },
+          {
+            "map": 14,
+            "attrs": {
+              "element": "H",
+              "formal_charge": 0,
+              "radical_electrons": 0
+            }
+          }
+        ],
+        "bonds": [
+          {
+            "a": 1,
+            "b": 2,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 1,
+            "b": 7,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 1,
+            "b": 8,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 2,
+            "b": 3,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 2,
+            "b": 9,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 2,
+            "b": 10,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 3,
+            "b": 4,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 3,
+            "b": 11,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 3,
+            "b": 12,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 4,
+            "b": 13,
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "a": 4,
+            "b": 14,
+            "attrs": {
+              "order": 1
+            }
+          }
+        ],
+        "graph_attrs": {},
+        "active": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "open_ports": [
+          {
+            "id": "cycle_left",
+            "anchor_map": 1,
+            "external_id": "ring_exterior",
+            "bond_order": 1,
+            "status": "open"
+          },
+          {
+            "id": "cycle_right",
+            "anchor_map": 4,
+            "external_id": "ring_exterior",
+            "bond_order": 1,
+            "status": "open"
+          }
+        ],
+        "provider_id": "benchmark-shared-ring",
+        "provider_sha256": "0486c8cb95a8e6de8aa01fa797d05ce014afe230e5327e95b32c845bdffef4ab",
+        "atom_budget": 180,
+        "reserved_maps": [],
+        "metadata": {},
+        "expansion_ledger": [],
+        "instances": []
+      },
+      "provider": {
+        "version": "polymer-provider-v1",
+        "content": {
+          "kind": "static",
+          "identifier": "benchmark-shared-ring",
+          "blocks": [
+            {
+              "external_id": "ring_exterior",
+              "graph": {
+                "nodes": [
+                  {
+                    "id": 15,
+                    "attrs": {
+                      "element": "H",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  },
+                  {
+                    "id": 16,
+                    "attrs": {
+                      "element": "H",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  },
+                  {
+                    "id": 17,
+                    "attrs": {
+                      "element": "H",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  },
+                  {
+                    "id": 18,
+                    "attrs": {
+                      "element": "H",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  },
+                  {
+                    "id": 5,
+                    "attrs": {
+                      "element": "C",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  },
+                  {
+                    "id": 6,
+                    "attrs": {
+                      "element": "C",
+                      "formal_charge": 0,
+                      "radical_electrons": 0
+                    }
+                  }
+                ],
+                "bonds": [
+                  {
+                    "a": 15,
+                    "b": 5,
+                    "attrs": {
+                      "order": 1
+                    }
+                  },
+                  {
+                    "a": 16,
+                    "b": 5,
+                    "attrs": {
+                      "order": 1
+                    }
+                  },
+                  {
+                    "a": 17,
+                    "b": 6,
+                    "attrs": {
+                      "order": 1
+                    }
+                  },
+                  {
+                    "a": 18,
+                    "b": 6,
+                    "attrs": {
+                      "order": 1
+                    }
+                  },
+                  {
+                    "a": 5,
+                    "b": 6,
+                    "attrs": {
+                      "order": 1
+                    }
+                  }
+                ],
+                "attrs": {}
+              },
+              "connections": [
+                {
+                  "port_id": "cycle_left",
+                  "local_id": 6
+                },
+                {
+                  "port_id": "cycle_right",
+                  "local_id": 5
+                }
+              ]
+            }
+          ]
+        },
+        "sha256": "0486c8cb95a8e6de8aa01fa797d05ce014afe230e5327e95b32c845bdffef4ab"
+      }
+    }
+  ],
+  "reactants": [],
+  "target": {
+    "smiles": "C=C",
+    "scope": "molecule"
+  },
+  "conditions": {
+    "allow_thermal": true,
+    "max_photons": 0,
+    "enable_ionic": false
+  },
+  "search": {
+    "depth": 6,
+    "budget": 100,
+    "beam": 8,
+    "family_cap": 32,
+    "local": 16,
+    "atom_limit": 180,
+    "max_paths": 64,
+    "stop_after_paths": 1,
+    "time_budget_seconds": null,
+    "checkpoint_every": 1000000,
+    "min_photons": 0
+  },
+  "endpoint": {
+    "level": "local"
+  }
+}
