@@ -3,6 +3,7 @@ import sys,os,json,gzip,time,hashlib,subprocess,collections
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from run_typical_acceptance import CASES,setup,hydrolysis_path,inverse_roundtrip,cleaves_element_pair,verify_path
+from case_input import read_case
 OUT=ROOT/os.environ.get('MECHANISM_SWEEP_OUT','outputs/academic_review_sweep');OUT.mkdir(parents=True,exist_ok=True)
 
 def selector(smarts,scope='polymer_fragment',**kw):return {'smarts':smarts,'scope':scope,**kw}
@@ -34,10 +35,10 @@ def prepare():
     manifest['validation_source_sha256']={name:hashlib.sha256((ROOT/'validation'/name).read_bytes()).hexdigest() for name in ('run_frozen_current_sweep.py','run_typical_acceptance.py','mechanism_photo_assessment.py','run_mechanism_benchmarks.py')}
     manifest['job_sha256']={}
     for entry in manifest['entries']:
-        raw=(ROOT/'examples/current_typical_sweep'/entry['job_file']).read_bytes()
+        raw,overridden=read_case(ROOT/'examples/current_typical_sweep'/entry['job_file'],'baseline',entry['label'])
         (OUT/entry['job_file']).write_bytes(raw)
         actual=json.loads(raw)
-        assert actual['search']['time_budget_seconds']==120
+        assert actual['search']['time_budget_seconds']==(None if overridden else 120)
         assert not actual.get('constraints',{}).get('via') and not actual.get('constraints',{}).get('ordered')
         manifest['job_sha256'][entry['label']]=hashlib.sha256(raw).hexdigest()
         entry['endpoint']=actual.get('endpoint',{'level':'local'})
@@ -53,7 +54,10 @@ def worker(label):
     from disk_backend.src.mechanism_io import _network
     from mechanism_photo_assessment import evaluate_benchmark
     manifest=json.loads((OUT/'frozen_run_manifest.json').read_text(encoding='utf-8'));assert source_manifest()==manifest['source_sha256']
-    item=next(x for x in manifest['entries'] if x['label']==label);case=next(x for x in CASES if x['id']==item['case']);job=json.loads((OUT/item['job_file']).read_text(encoding='utf-8'))
+    item=next(x for x in manifest['entries'] if x['label']==label);case=next(x for x in CASES if x['id']==item['case']);raw=(OUT/item['job_file']).read_bytes()
+    frozen,overridden=read_case(ROOT/'examples/current_typical_sweep'/item['job_file'],'baseline',label)
+    if overridden and raw!=frozen:raise ValueError('Prepared baseline differs from frozen input: '+label)
+    job=json.loads(raw)
     case=json.loads(json.dumps(case));case['target']=job['target']
     carbonyl=any(f in case['acceptance'].get('expected_event_families_any',[]) for f in ('nucleophilic carbonyl addition','tetrahedral carbonyl elimination'))
     if carbonyl:

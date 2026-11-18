@@ -1,5 +1,5 @@
 export function disconnectedMessage(zh:boolean):string {
- return zh?'连接已断开。请重新运行 python PAGenT.py，此页将自动重连。':'Connection lost. Run python PAGenT.py again. This page will reconnect automatically.';
+ return zh?'连接已断开。默认配置运行 python PAGenT.py。自定义配置请使用终端显示的重开命令，此页会自动重连。':'Connection lost. For default settings, run python PAGenT.py. For custom settings, use the restart command shown in the terminal. This page will reconnect automatically.';
 }
 
 /** Short, actionable messages for the main interface. Raw service details can

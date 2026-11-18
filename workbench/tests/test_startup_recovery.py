@@ -3,6 +3,8 @@ import json
 import contextlib
 import io
 import os
+import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -58,11 +60,77 @@ class StartupRecovery(unittest.TestCase):
         env = os.environ.copy()
         env.pop('POLYMER_UI_DATA', None)
         with tempfile.TemporaryDirectory() as tmp:
-            result = subprocess.check_output(
+            other = Path(tmp) / 'another directory'
+            other.mkdir()
+            results = [subprocess.check_output(
                 [sys.executable, '-c', 'from polymer_pathway_ui.common import DATA; print(DATA)'],
-                cwd=tmp, env=env, text=True,
-            )
-        self.assertEqual(Path(result.strip()), ROOT / 'work' / 'polymer_ui')
+                cwd=cwd, env=env, text=True,
+            ) for cwd in (tmp, other)]
+        self.assertEqual([Path(value.strip()) for value in results], [ROOT / 'work' / 'polymer_ui'] * 2)
+
+    def test_printed_reopen_command_keeps_custom_data_across_directories(self):
+        if os.name == 'nt':
+            shell = shutil.which('pwsh') or shutil.which('powershell')
+            if not shell:
+                self.skipTest('PowerShell is required to execute the printed command on Windows')
+        else:
+            shell = '/bin/sh'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second = root / 'first directory', root / 'second directory'
+            first.mkdir();second.mkdir()
+            data = first / 'my research'
+            write(data / 'tasks' / 'abcdef123456' / 'task.json',
+                  {'id': 'abcdef123456', 'title': 'saved task', 'status': 'new'})
+            port = free_port()
+            env = {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
+            env.pop('POLYMER_UI_DATA', None)
+            flags = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
+            log_path = root / 'start.log'
+            with log_path.open('wb') as log:
+                process = subprocess.Popen([sys.executable, str(ROOT / 'PAGenT.py'), '--data', 'my research',
+                                            '--port', str(port), '--no-browser'], cwd=first, env=env,
+                                           stdout=log, stderr=log, **flags)
+                try:
+                    url = f'http://127.0.0.1:{port}/api/tasks?brief=true'
+                    deadline = time.monotonic() + 20
+                    while True:
+                        try:tasks = get_json(url);break
+                        except (OSError, urllib.error.URLError):
+                            if process.poll() is not None or time.monotonic() > deadline:self.fail('Workbench did not start')
+                            time.sleep(.1)
+                    self.assertEqual([item['id'] for item in tasks], ['abcdef123456'])
+                    label = '重新打开 / Reopen (PowerShell): ' if os.name == 'nt' else '重新打开 / Reopen: '
+                    while label not in log_path.read_text(encoding='utf-8'):
+                        if process.poll() is not None or time.monotonic() > deadline:self.fail('Restart command was not printed')
+                        time.sleep(.05)
+                finally:
+                    if process.poll() is None:
+                        process.send_signal(signal.CTRL_BREAK_EVENT if os.name == 'nt' else signal.SIGINT)
+                        process.wait(timeout=20)
+            line = next(line for line in log_path.read_text(encoding='utf-8').splitlines() if line.startswith(label))
+            command = line[len(label):]
+            self.assertIn('--no-browser', command)
+            invocation = [shell, '-NoProfile', '-Command', command] if os.name == 'nt' else [shell, '-c', command]
+            restarted = subprocess.Popen(invocation, cwd=second, env=env, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL, **flags)
+            try:
+                deadline = time.monotonic() + 20
+                while True:
+                    try:tasks = get_json(url);break
+                    except (OSError, urllib.error.URLError):
+                        if restarted.poll() is not None or time.monotonic() > deadline:self.fail('Printed command did not reopen the service')
+                        time.sleep(.1)
+                self.assertEqual([item['id'] for item in tasks], ['abcdef123456'])
+                self.assertFalse((second / 'my research').exists())
+            finally:
+                if restarted.poll() is None:
+                    restarted.send_signal(signal.CTRL_BREAK_EVENT if os.name == 'nt' else signal.SIGINT)
+                    try:restarted.wait(timeout=20)
+                    except subprocess.TimeoutExpired:
+                        import psutil
+                        for child in psutil.Process(restarted.pid).children(recursive=True):child.kill()
+                        restarted.kill();restarted.wait(timeout=10)
 
     def test_launcher_serves_the_selected_data_and_reports_port_conflict(self):
         with tempfile.TemporaryDirectory() as tmp:

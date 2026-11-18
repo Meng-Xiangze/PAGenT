@@ -39,6 +39,8 @@ def state_summary(s):
 
 SEMANTIC=schema('interpret_request','Semantically interpret the latest user message and conversation into task fields. Do not use word matching; distinguish quotations/negations/insults from real intent. Inherit known fields from the same session. Missing required fields must produce clarification, not a compute action.',{'action':{'type':'string','enum':['model_material','generate','continue','clarify','out_of_scope','confirm_material','revise_material','discuss','start_search','explore']},'material':{'type':['string','null']},'target':{'type':['string','null']},'conditions':{'type':['string','null']},'path_count':{'type':'integer','minimum':1,'maximum':100},'search_mode':{'type':'string','enum':['fixed_depth','min_paths']},'requested_depth':{'type':['integer','null']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'search_change_consent':{'type':'string','enum':['approved','rejected','none','unclear']},'search_consent_quote':{'type':['string','null']},'clarification':{'type':['string','null']}})
 
+LEGACY_DRAW_USE=schema('use_drawn_structure','Historical drawing acceptance parameters.',{'reference':S,'authorization_quote':S,'continue_research':{'type':'boolean'}})
+
 
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
@@ -47,7 +49,7 @@ def tool_definitions(s):
  schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
  __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
  schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
- schema('use_drawn_structure','Use the visible drawing as the confirmed research structure only after explicit user acceptance. Quote that user request; false continue_research finishes without another model turn.',{'reference':S,'authorization_quote':S,'continue_research':{'type':'boolean'}}),
+ schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
  schema('build_search_task','Build and validate a task using a catalog material, the current drawing, or the described repeat structure. Target and constraints come from the user.',{'mode':{'type':'string','enum':['paths','network']},'material':S,'target_smiles':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'assumptions':IDS}),
@@ -56,7 +58,7 @@ def tool_definitions(s):
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Replay/check actual generated candidate paths.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
- schema('request_user_decision','Pause for clarification or search-limit approval.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
+ schema('request_user_decision','Ask a concrete user-facing question and wait when a stated research intention lacks its process, product, conditions or connectivity, or when approval is needed for a change in search limits. The question is displayed directly; no additional prose response is required.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
  build=next(t['function'] for t in tools if t['function']['name']=='build_search_task')
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants']
@@ -168,11 +170,25 @@ def execute(root,s,name,a,call_id):
   from .drawing import visible_document,prepare_document,save_drawing
   document=visible_document(s)
   if document is None or digest(document)!=a['reference']:raise ValueError('The visible drawing changed; read the current drawing reference')
-  if not a['authorization_quote'] or a['authorization_quote'] not in s.get('last_user_text',''):raise ValueError('Quote the actual user acceptance of this structure')
+  legacy='after_save' not in a
+  if legacy:
+   if type(a.get('continue_research')) is not bool:raise ValueError('Choose what to do after saving the structure')
+   if not a.get('authorization_quote') or a['authorization_quote'] not in s.get('last_user_text',''):raise ValueError('Quote the actual user acceptance of this structure')
+   after_save='proceed' if a['continue_research'] else 'finish'
+  else:
+   after_save=a['after_save']
+   if after_save not in ('finish','prepare','proceed'):raise ValueError('Choose what to do after saving the structure')
   if prepare_document(document)['pending']:raise ValueError('Continuation connections are not resolved')
+  preserved={key:deepcopy(s[key]) for key in ('job_path','search_directory','result_path','search_summary','review','confirmed_task_digest','intent','task_review_pending','task_history') if not legacy and key in s}
+  had_history='task_history' in s
   save_drawing(s,document)
-  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=a['authorization_quote'])
-  return {**receipt,'continue_research':a['continue_research']}
+  if not legacy:
+   s.update(preserved)
+   if not had_history:s.pop('task_history',None)
+  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=a['authorization_quote'] if legacy else s.get('last_user_text'))
+  if after_save=='prepare':receipt['next_action']='继续准备用户要求的任务，不搜索。' if s.get('language','zh')=='zh' else 'Prepare the requested task without searching.'
+  elif after_save=='proceed':receipt['next_action']='继续执行用户要求的研究。' if s.get('language','zh')=='zh' else 'Continue the requested research.'
+  return {**receipt,'after_save':after_save,'continue_research':after_save!='finish'}
  if name=='confirm_material':
   if s.get('drawing_proposal'):raise ValueError('Accept the visible proposal with use_drawn_structure, not the older research structure')
   return confirm_material(s,a['structure_sha256'],source='model',user_text=s.get('last_user_text'))
@@ -512,7 +528,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
   token=stop_check.set(stop_requested)
   def paused():
    s['status']='paused';write(state_path,s);return {'status':'paused'}
-  def drain(calls):
+  def drain(calls,historical=False):
    for call in calls:
     cid=call['id'];name=call['function']['name']
     if any(m.get('tool_call_id')==cid for m in s['messages']):continue
@@ -522,8 +538,10 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
      try:
       definition=next((t['function'] for t in tool_definitions(s) if t['function']['name']==name),None)
+      arguments=json.loads(call['function']['arguments'])
+      if historical and name=='use_drawn_structure' and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
-      arguments=json.loads(call['function']['arguments']);validate(arguments,definition['parameters'])
+      validate(arguments,definition['parameters'])
       s['journal'][cid]={'status':'started','tool':name,'arguments':arguments};write(state_path,s)
       emit('tool_start',tool=name,call_id=cid)
       if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
@@ -544,8 +562,14 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      continue
     s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
   try:
+   restored=[]
    for message in list(s['messages']):
-    if message.get('tool_calls'):drain(message['tool_calls'])
+    calls=message.get('tool_calls',[])
+    pending=[call for call in calls if not any(m.get('tool_call_id')==call['id'] for m in s['messages'])]
+    if calls:drain(calls,historical=True)
+    restored.extend(s['journal'][call['id']]['result'] for call in pending if call['function']['name']=='use_drawn_structure' and not s['journal'].get(call['id'],{}).get('result',{}).get('error'))
+   if not text and restored and restored[-1].get('after_save')=='finish':
+    s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'receipt':restored[-1],'reused':True}
    while s['api_calls']-calls_at_start<limit:
     if stop_requested and stop_requested():return paused()
     s['api_calls']+=1;write(state_path,s)
@@ -582,7 +606,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     if s.get('question'):
      s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
     accepted=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='use_drawn_structure']
-    if accepted and not accepted[-1].get('continue_research'):
+    if accepted and accepted[-1].get('after_save','proceed' if accepted[-1].get('continue_research') else 'finish')=='finish':
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
     structure_answers=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='inspect_structure']
     if structure_answers:

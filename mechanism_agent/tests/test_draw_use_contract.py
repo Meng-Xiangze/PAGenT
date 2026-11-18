@@ -1,0 +1,101 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from polymer_mechanism_agent import session
+from polymer_mechanism_agent.store import digest, read, write
+
+
+def drawing():
+    def atom(identifier, element, x):
+        return {'id': identifier, 'element': element, 'x': x, 'y': 120,
+                'charge': 0, 'radical': 0, 'isotope': 0,
+                'hydrogen_mode': 'auto', 'hydrogens': 0}
+    return {'version': 'pagent-drawing-v1', 'name': '', 'mode': 'finite', 'notes': '',
+            'atoms': [atom('a1', 'C', 100), atom('a2', 'C', 140), atom('a3', 'O', 180)],
+            'bonds': [{'a': 'a1', 'b': 'a2', 'order': 1}, {'a': 'a2', 'b': 'a3', 'order': 1}],
+            'connections': []}
+
+
+def initial():
+    doc = drawing()
+    return {'schema': 'mechanism-generation-session-v1', 'api_calls': 0, 'journal': {},
+            'messages': [], 'limits': {'max_api_calls': 6}, 'language': 'zh', 'question': None,
+            'drawing_working_document': doc, 'drawing_assistance_document': doc}
+
+
+def call(identifier, name, arguments):
+    return {'role': 'assistant', 'content': '', 'tool_calls': [{'id': identifier, 'type': 'function',
+            'function': {'name': name, 'arguments': json.dumps(arguments, ensure_ascii=False)}}]}
+
+
+class DrawingUseContract(unittest.TestCase):
+    def test_natural_save_only_finishes_after_one_model_request(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); state = initial(); write(root / 'session.json', state)
+            message = call('save', 'use_drawn_structure', {'reference': digest(drawing()), 'after_save': 'finish'})
+            with (patch('polymer_mechanism_agent.connection.api_settings', return_value=({'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
+                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke', return_value=(message, {})) as invoke):
+                result = session.ask('保存当前结构。', root)
+            saved = read(root / 'session.json')
+            self.assertEqual(result['status'], 'structure_confirmed'); invoke.assert_called_once()
+            self.assertNotIn('job_path', saved); self.assertNotIn('result_path', saved)
+            self.assertEqual(result['receipt']['after_save'], 'finish')
+
+    def test_save_then_prepare_continues_to_task_without_search(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); state = initial(); write(root / 'session.json', state)
+            save = call('save', 'use_drawn_structure', {'reference': digest(drawing()), 'after_save': 'prepare'})
+            build = call('build', 'build_search_task', {'material': 'CURRENT', 'target_smiles': 'O=C=O',
+                'thermal': True, 'photons': 0, 'reactants': [{'smiles': 'O=O', 'count': 2,
+                'role': 'oxidant', 'oxygen_term': 'a1Delta_g'}]})
+            final = {'role': 'assistant', 'content': '任务已准备。'}
+            with (patch('polymer_mechanism_agent.connection.api_settings', return_value=({'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
+                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke', side_effect=[(save, {}), (build, {}), (final, {})]) as invoke):
+                result = session.ask('用当前结构只准备生成二氧化碳的任务，提供两个单线态氧。', root)
+            saved = read(root / 'session.json'); job = read(saved['job_path'])
+            self.assertEqual(result['status'], 'reported'); self.assertEqual(invoke.call_count, 3)
+            self.assertNotIn('result_path', saved)
+            self.assertEqual(saved['journal']['save']['result']['after_save'], 'prepare')
+            self.assertIn('继续准备',saved['journal']['save']['result']['next_action'])
+            self.assertTrue(any(x.get('oxygen_term') == 'a1Delta_g' and x['count'] == 2 for x in job['reactants']))
+            self.assertFalse(any(x.get('tool') == 'search_paths' for x in saved['journal'].values()))
+
+    def test_pending_historical_boolean_confirmation_replays_without_model(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); state = initial(); text = '使用当前结构。'
+            old = call('old-save', 'use_drawn_structure', {'reference': digest(drawing()),
+                       'authorization_quote': text, 'continue_research': False})
+            state.update(status='paused', last_user_text=text,
+                         messages=[{'role': 'user', 'content': text}, old])
+            write(root / 'session.json', state)
+            with (patch('polymer_mechanism_agent.connection.api_settings', return_value=({'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
+                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke') as invoke):
+                result = session.ask('', root)
+            saved = read(root / 'session.json')
+            self.assertEqual(result['status'], 'structure_confirmed'); invoke.assert_not_called()
+            self.assertEqual(saved['journal']['old-save']['result']['after_save'], 'finish')
+            self.assertFalse(saved['journal']['old-save']['result']['continue_research'])
+            self.assertNotIn('job_path', saved)
+
+    def test_new_save_preserves_existing_research_and_proceed_instruction(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); state = initial()
+            old_job=root/'old-job.json';old_result=root/'old-result.json'
+            write(old_job,{'existing':'job'});write(old_result,{'existing':'result'})
+            state.update(last_user_text='使用当前图继续研究。',job_path=str(old_job),
+                         result_path=str(old_result),search_summary={'path_count':1},
+                         task_history=[{'result_path':'older'}])
+            receipt=session.execute(root,state,'use_drawn_structure',
+                                    {'reference':digest(drawing()),'after_save':'proceed'},'save')
+            self.assertEqual(receipt['after_save'],'proceed');self.assertTrue(receipt['continue_research'])
+            self.assertIn('继续执行',receipt['next_action'])
+            self.assertEqual(state['job_path'],str(old_job));self.assertEqual(state['result_path'],str(old_result))
+            self.assertEqual(state['task_history'],[{'result_path':'older'}])
+            self.assertEqual(read(old_result),{'existing':'result'})
+
+
+if __name__ == '__main__':
+    unittest.main()

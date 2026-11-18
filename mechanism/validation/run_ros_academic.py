@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from run_typical_acceptance import setup, inverse_roundtrip
+from case_input import read_case
 OUT = ROOT / os.environ.get('MECHANISM_ROS_OUT','reports/ros_academic/deep')
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST = ROOT / 'examples/ros_academic/frozen_manifest.json'
@@ -18,8 +19,9 @@ def worker(name):
     frozen = json.loads(MANIFEST.read_text(encoding='utf-8'))
     entry = next(e for e in frozen['entries'] if e['id']==name)
     path = ROOT / entry['path']
-    assert hashlib.sha256(path.read_bytes()).hexdigest()==entry['sha256']
-    job = json.loads(path.read_text(encoding='utf-8'))
+    raw,overridden=read_case(path,'deep',name)
+    if not overridden:assert hashlib.sha256(raw).hexdigest()==entry['sha256']
+    job = json.loads(raw)
     run_source = json.loads((OUT/'run_source.json').read_text(encoding='utf-8'))
     assert source_manifest()==run_source
     expected = entry['evaluation']['expected']

@@ -9,6 +9,7 @@
 /workbench/validation/verify_real_service.py -text
 /workbench/reports/user-release/*.py -text
 /mechanism/reports/user_release_20261118/** -text
+/mechanism/reports/unlimited-study-20261118/** -text
 /mechanism_agent/reports/user-release-20261118/** -text
 /mechanism/examples/user_release_20261118/** -text
 /mechanism/examples/user_release_20261118_retest/** -text

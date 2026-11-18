@@ -28,7 +28,7 @@ python PAGenT.py
 - **关了浏览器** — 重新打开终端显示的网址，进入任务历史。Closing the browser leaves your search running.
 - **想退出程序** — 在终端按 **Ctrl+C**，等它保存并退出。下次从原任务继续。Use Ctrl+C to save and stop.
 - **页面显示连接已断开** — 再运行 `python PAGenT.py`，原页面会自动重连。Run the same command and leave the page open.
-- **自定义端口或数据目录** — 再次启动时沿用相同参数，例如 `python PAGenT.py --port 8766 --data "my-research"`。Keep the same data directory to see the same history.
+- **自定义端口或数据目录** — 建议使用绝对目录，例如 Windows 上的 `--data "C:/Users/you/Documents/PAGenT Research"`。相对目录以当前终端所在位置为基准；终端会显示可复制的完整重开命令。Use an absolute data directory, or copy the restart command shown in the terminal.
 
 ## 研究与复现 · Research and reproduction
 

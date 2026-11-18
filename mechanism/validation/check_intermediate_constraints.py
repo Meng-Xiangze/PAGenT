@@ -4,6 +4,7 @@ from pathlib import Path
 KERNEL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KERNEL))
 from mechanism_api import run_task, resume_task, verify_result
+from case_input import read_case
 
 folder = KERNEL / 'examples/ros_academic'
 out = KERNEL / os.environ.get('MECHANISM_CONSTRAINT_OUT','reports/ros_academic/intermediate_constraints')
@@ -11,8 +12,8 @@ out.mkdir(parents=True, exist_ok=True)
 manifest = json.loads((folder / 'frozen_manifest.json').read_text(encoding='utf-8'))
 def worker(entry):
     name = entry['id']
-    raw = (KERNEL / entry['path']).read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == entry['sha256']
+    raw,overridden = read_case(KERNEL / entry['path'],'intermediate_constraints',name)
+    if not overridden:assert hashlib.sha256(raw).hexdigest() == entry['sha256']
     job = json.loads(raw)
     started = time.monotonic()
     result = run_task(job)

@@ -2,7 +2,7 @@
 import asyncio,threading
 from contextlib import asynccontextmanager
 from functools import wraps
-import argparse,base64,io,json,os,re,socket,subprocess,sys,tempfile,time,uuid,webbrowser
+import argparse,base64,io,json,os,re,shlex,socket,subprocess,sys,tempfile,time,uuid,webbrowser
 from pathlib import Path
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
@@ -583,6 +583,7 @@ def main():
  from .common import configure_data,connection_path
  p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
  if not 0<=a.port<=65535:p.error('port must be between 0 and 65535')
+ custom_start=bool(a.data or os.environ.get('POLYMER_UI_DATA') or a.port!=8765)
  global DATA
  DATA=configure_data(a.data if a.data else DATA)
  try:
@@ -614,6 +615,14 @@ def main():
   while not server.started and not server.should_exit:time.sleep(.05)
   if server.started:
    print(f'PAGenT 已启动 / Ready: {url}\n按 Ctrl+C 保存并退出。 / Press Ctrl+C to save and exit.',flush=True)
+   if custom_start:
+    args=[sys.executable,str(ROOT/'PAGenT.py'),'--port',str(listener.getsockname()[1]),'--data',str(DATA)]
+    if a.no_browser:args.append('--no-browser')
+    if os.name=='nt':
+     quoted=lambda value:"'"+str(value).replace("'","''")+"'"
+     print('重新打开 / Reopen (PowerShell): & '+' '.join(quoted(value) for value in args),flush=True)
+     print('重新打开 / Reopen (CMD): '+subprocess.list2cmdline(args),flush=True)
+    else:print('重新打开 / Reopen: '+shlex.join(args),flush=True)
    if not a.no_browser:
     try:webbrowser.open(url)
     except webbrowser.Error:print(f'请在浏览器中打开 {url} / Open {url} in a browser.',flush=True)

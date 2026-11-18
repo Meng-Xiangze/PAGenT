@@ -8,7 +8,7 @@ const vite=await createServer({server:{middlewareMode:true},appType:'custom',log
 try{
  const {default:ModelActivity}=await vite.ssrLoadModule('/src/ModelActivity.tsx');
  const {activityRecords,toolName}=await vite.ssrLoadModule('/src/activity.ts');
- const {friendlyError}=await vite.ssrLoadModule('/src/errors.ts');
+ const {friendlyError,disconnectedMessage}=await vite.ssrLoadModule('/src/errors.ts');
  const {presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
  const now=100;
  const events=[
@@ -87,6 +87,8 @@ try{
  assert.match(stalled,/No new output yet/);
  const disconnected=renderToStaticMarkup(React.createElement(ModelActivity,{task:waiting,lang:'en',clock:now,connectionLost:true}));
  assert.doesNotMatch(disconnected,/is-streaming|No new output yet/);
+ assert.match(disconnectedMessage(true),/默认配置运行 python PAGenT\.py.*自定义配置.*终端/);
+ assert.match(disconnectedMessage(false),/default settings.*python PAGenT\.py.*custom settings.*terminal/);
 
  const failed=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,error:'private/path and token'},lang:'en',clock:now}));
  assert.match(failed,/The operation did not finish/);assert.doesNotMatch(failed,/private\/path|token/);

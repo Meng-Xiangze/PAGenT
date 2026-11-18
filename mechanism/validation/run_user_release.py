@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 import traceback
+from case_input import read_case
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -31,7 +32,7 @@ def write(path, obj):
 
 
 def freeze():
-    if OUT.exists():
+    if OUT.exists() and (not OUT.is_dir() or any(OUT.iterdir())):
         raise RuntimeError('Choose a new output directory')
     env = {**os.environ, 'MECHANISM_AGENT_RELEASE_OUT': str(OUT / 'regression'), 'PYTHONUTF8': '1'}
     subprocess.run([sys.executable, str(ROOT / 'validation/run_agent_release.py'), 'freeze'], cwd=ROOT, env=env, check=True)
@@ -72,7 +73,8 @@ def one(kind, case_id):
 
     manifest = json.loads((OUT / 'study_manifest.json').read_text(encoding='utf-8'))
     entry = next(e for e in (manifest['baseline'] if kind == 'ordinary' else manifest['extra']) if e['id'] == case_id)
-    job = json.loads((ROOT / entry['path']).read_text(encoding='utf-8'))
+    raw,_ = read_case(ROOT / entry['path'],kind,case_id)
+    job = json.loads(raw)
     if kind == 'ordinary':
         job['search']['stop_after_paths'] = 3
         job['search']['max_paths'] = 3
@@ -147,7 +149,8 @@ def run():
     if (OUT / 'started.json').exists():
         raise RuntimeError('This study already started. Choose a new output directory.')
     started = time.monotonic()
-    deadline = started + manifest['budgets']['suite_seconds']
+    suite_limit = manifest['budgets']['suite_seconds']
+    deadline = started + suite_limit if suite_limit is not None else None
     hard_case_limit = float(os.environ['PAGENT_HARD_CASE_SECONDS']) if os.environ.get('PAGENT_HARD_CASE_SECONDS') else None
     if hard_case_limit is not None:
         import psutil  # installed with the workbench; needed to stop the whole worker tree
@@ -160,10 +163,18 @@ def run():
            'MECHANISM_ROS_OUT': str(regression / 'deep'),
            'MECHANISM_CONSTRAINT_OUT': str(regression / 'intermediate_constraints'),
            'PAGENT_USER_RELEASE_OUT': str(OUT), 'PYTHONUTF8': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
+    if manifest.get('timing') == 'unlimited':
+        env['PAGENT_CASE_INPUTS'] = str(OUT / 'case_inputs')
+        env.pop('PAGENT_HARD_CASE_SECONDS',None)
+        hard_case_limit = None
+    else:
+        env.pop('PAGENT_CASE_INPUTS',None)
     for kind in ('baseline', 'deep', 'intermediate_constraints'):
         (regression / kind).mkdir(exist_ok=True)
     for kind in ('ordinary', 'extra'): (OUT / kind).mkdir(exist_ok=True)
     os.environ.update({k: env[k] for k in ('MECHANISM_ACCEPTANCE_OUT', 'MECHANISM_SWEEP_OUT', 'MECHANISM_ROS_OUT', 'MECHANISM_CONSTRAINT_OUT')})
+    if 'PAGENT_CASE_INPUTS' in env:os.environ['PAGENT_CASE_INPUTS']=env['PAGENT_CASE_INPUTS']
+    else:os.environ.pop('PAGENT_CASE_INPUTS',None)
     sys.path.insert(0, str(ROOT / 'validation'))
     import run_frozen_current_sweep as baseline
     baseline.prepare()
@@ -177,8 +188,9 @@ def run():
 
     def run_one(job):
         kind, case_id = job
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
+        print(json.dumps({'case':kind+'/'+case_id,'status':'started'}),flush=True)
+        remaining = deadline - time.monotonic() if deadline is not None else None
+        if remaining is not None and remaining <= 0:
             return {'status': 'not_run', 'reason': 'one-hour shared deadline'}
         try:
             scripts = {'baseline': 'run_frozen_current_sweep.py', 'deep': 'run_ros_academic.py',
@@ -186,7 +198,15 @@ def run():
             folder = regression / kind if kind in scripts else OUT / kind
             args = [sys.executable, str(ROOT / 'validation' / scripts[kind]), 'worker', case_id] if kind in scripts else [sys.executable, __file__, 'worker', kind, case_id]
             log = folder / (case_id + '.process.log')
-            if hard_case_limit is None:
+            if hard_case_limit is None and remaining is None:
+                worker_started = time.monotonic()
+                with log.open('w', encoding='utf-8') as stream:
+                    proc = subprocess.Popen(args, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                                            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+                    return_code = proc.wait()
+                worker_seconds = round(time.monotonic() - worker_started, 3)
+                error_output = log.read_text(encoding='utf-8', errors='replace')
+            elif hard_case_limit is None:
                 proc = subprocess.run(args, cwd=ROOT, env=env,
                                       capture_output=True, encoding='utf-8', errors='replace', timeout=remaining)
                 log.write_text(proc.stdout + '\n' + proc.stderr, encoding='utf-8')
@@ -246,7 +266,7 @@ def run():
             while len(active) < 2:
                 item = next(pending, None)
                 if item is None: break
-                if time.monotonic() >= deadline:
+                if deadline is not None and time.monotonic() >= deadline:
                     rows['/'.join(item)] = {'status': 'not_run', 'reason': 'one-hour shared deadline'}
                     continue
                 active[pool.submit(run_one, item)] = item
