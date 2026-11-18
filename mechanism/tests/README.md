@@ -1,32 +1,32 @@
-# 机理检查
+# Mechanism checks
 
-直接导入当前的 `mechanism_api` 与 `disk_backend`，在内存里搜索。不写报告，不复制源码。
+These tests import the current `mechanism_api` and `disk_backend` and search in memory. They do not write reports or copy source.
 
-从仓库根目录运行：
+From the repository root:
 
 ```sh
 python -m pytest mechanism/tests
 python mechanism/tests/check_kernel.py
 ```
 
-第一条是聚合物条件检查和几条已有路径。搜索深度、束宽和预算是固定的小数，便于重复。第二条是续链、条件和氧通道检查，预期打印 `PASS kernel`。
+The first command runs the polymer-condition cases and a few recorded pathways. Depth, beam and budget are small and fixed. The second command checks continuation, conditions and oxygen channels. It should print `PASS kernel`.
 
-条件检查只要求搜索能结束、出现化学反应、原子库存能对上，并且事件种类和该条件说得通。不要求某一种精确产物。
+Condition checks require that a search finishes, that a chemical event appears, that the atom inventory is unchanged, and that the event families fit the condition. They do not require one exact product.
 
-| 聚合物 | 热解 | 热氧 | 光氧 | 酸水解 | 碱水解 |
+| Polymer | Pyrolysis | Thermo-oxidation | Photo-oxidation | Acid hydrolysis | Base hydrolysis |
 | --- | --- | --- | --- | --- | --- |
-| PE | 是 | 是 | 是 | — | — |
-| PP | 是 | 是 | 是 | — | — |
-| PMMA | 是 | 是 | 是 | — | — |
-| PS | 是 | 是 | 是 | — | — |
-| PET | 是 | 是 | 是 | 是 | 是 |
-| PBAT | 是 | 是 | 是 | 是 | 是 |
-| PLA | 是 | 是 | 是 | 是 | 是 |
-| PC | 是 | 是 | 是 | 是 | 是 |
-| PA | 是 | 是 | 是 | 是 | 是 |
-| PU | 是 | 是 | 是 | 是 | 是 |
-| PVC | 是 | 是 | 是 | — | — |
-| PTFE | 是 | 是 | 是 | — | — |
-| PDMS | 是 | 是 | 是 | — | — |
+| PE | yes | yes | yes | — | — |
+| PP | yes | yes | yes | — | — |
+| PMMA | yes | yes | yes | — | — |
+| PS | yes | yes | yes | — | — |
+| PET | yes | yes | yes | yes | yes |
+| PBAT | yes | yes | yes | yes | yes |
+| PLA | yes | yes | yes | yes | yes |
+| PC | yes | yes | yes | yes | yes |
+| PA | yes | yes | yes | yes | yes |
+| PU | yes | yes | yes | yes | yes |
+| PVC | yes | yes | yes | — | — |
+| PTFE | yes | yes | yes | — | — |
+| PDMS | yes | yes | yes | — | — |
 
-热解、热氧、光氧覆盖上表全部聚合物。水解只覆盖带酯、酰胺、碳酸酯或氨基甲酸酯的六种。主链烯烃（PE、PP、PS、PVC、PTFE、PDMS）和侧基酯的 PMMA 不放进水解表。
+Pyrolysis, thermo-oxidation and photo-oxidation cover every polymer above. Hydrolysis covers the six with an ester, amide, carbonate or carbamate. PE, PP, PS, PVC, PTFE, PDMS and side-chain-ester PMMA are not in the hydrolysis table.

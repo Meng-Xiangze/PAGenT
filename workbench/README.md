@@ -2,8 +2,6 @@
 
 **PAGenT — Polymer Ageing Genome / Generation Toolkits.** The name connects the polymer ageing genome with reaction pathway generation: “Gen” links *Genome* and *Generation*, and “T” stands for *Toolkits*. Spoken aloud, PAGenT echoes **Polymer Agent**, reflecting the agent-assisted workflow from a research question to traceable reaction mechanisms.
 
-**PAGenT｜高分子老化基因组与机理生成工具集**。“Gen”兼指Genome（基因组）与Generation（生成），“T”代表Toolkits（工具集）；名称读起来呼应“Polymer Agent”，对应从研究问题出发、由agent调用工具探索机理的工作方式。
-
 A bilingual, local web UI for the existing polymer mechanism generator and single DeepSeek agent. It covers task interpretation, reviewable search settings, real search progress, stop/resume, polymer-context drawings and publication exports. It does not execute quantum calculations.
 
 ## Install and start
@@ -17,10 +15,10 @@ python PAGenT.py
 
 Leave the terminal open while you work. Closing the browser keeps your search running. Ctrl+C saves search progress and shuts down the workbench. If the service stops, run `python PAGenT.py` again and return to the original tab or task history. Keep the same `--data` directory and `--port` for a custom instance. The installed `polymer-pathway-ui` command also remains available.
 
-## Research workflow / 中文
+## Research workflow
 
-1. Choose 中文 or EN. Open model settings and configure the existing DeepSeek API. Windows keys are encrypted with DPAPI and shown as saved, never returned by the API. On other platforms set `DEEPSEEK_API_KEY` in the environment and save public settings without entering the key in the form.
-2. Ask, for example: **研究PMMA无光无氧热解生成MMA的机理，找一条路径。** / **Find one pathway for PMMA pyrolysis to free MMA, without light or oxygen.**
+1. Choose Chinese or English with the language button. The choice is stored in the browser and sent with each request, including the agent turn. Open model settings and configure the existing DeepSeek API. Windows keys are encrypted with DPAPI and shown as saved, never returned by the API. On other platforms set `DEEPSEEK_API_KEY` in the environment and save public settings without entering the key in the form.
+2. Ask in either language, for example: **Find one pathway for PMMA pyrolysis to free MMA, without light or oxygen.** The same request in Chinese is **研究PMMA无光无氧热解生成MMA的机理，找一条路径。**
 3. The agent chooses tools to inspect available structures and build a task. Missing material, target or qualitative conditions cause a question. An explicit search request runs after the task is constructed; a prepare-only request leaves the settings available for review. Targets, materials, reagent counts, conditions, intermediates and stopping limits remain editable. Structure conditions retain their exact SMILES/SMARTS expression and separate-molecule, polymer-fragment or unrestricted local-match scope. Intermediate requirements distinguish system-wide appearance from membership in the target dependency chain.
 4. Stop and save at candidate boundaries. Continue from the actual checkpoint; increased limits require explicit confirmation. A single expensive enumeration or in-flight model response must return before a cooperative stop can take effect.
 5. Inspect mapped structures, actual edits, evidence, complete inventory and replay verification. Representation expansion is visually distinct from chemistry. Molecules with open continuation remain attached polymer objects.
@@ -43,7 +41,7 @@ Search diagrams are generated from saved observations. Time plots use actual sam
 
 ## Rule library and AI-assisted additions
 
-The **Rules & references / 规则与文献** page inventories recorded builtin events, source-template families and dynamic rule modules. These are catalog entries, not an asserted count of distinct elementary channels. Direct per-rule sources, module-level references and missing assignments are distinguished. Existing gaps remain visible as pending.
+The **Rules & references** page inventories recorded builtin events, source-template families and dynamic rule modules. These are catalog entries, not an asserted count of distinct elementary channels. Direct per-rule sources, module-level references and missing assignments are distinguished. Existing gaps remain visible as pending.
 
 Users can supply a local elementary-process description and references for DeepSeek to draft a **declarative** rule: connected reactant SMARTS, mapped bond/electron edits, applicability, references and positive/negative model tests. The AI never executes Python or silently edits builtin rules. Drafts remain disabled until common conservation/valence/electronic-policy checks and model tests pass and the user confirms activation. Bibliography supplied by the user/model is marked user-provided, not automatically verified.
 
@@ -88,13 +86,11 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
-
-## Conversation archive / 对话存档
+## Conversation archive
 
 Task history separates active and archived conversations, with title search and rename. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped and saved before archiving; restore before continuing an archived session. Metadata is stored separately in each task directory as `archive.json`.
 
-在任务历史中切换“当前对话／已归档”，可检索标题、重命名、归档及恢复；任务详情也提供管理入口。归档不删除科研数据。
+The task history switches between current and archived conversations. Titles can be searched and renamed, and a task can be archived or restored. Archiving does not delete the research data.
 
 
 ### Bilingual rule library
@@ -104,6 +100,6 @@ Bibliography style (PAGenT v1): Authors. Title. Journal, Year, Volume: Pages. DO
 
 CO/peroxy chemistry now records addition to CO followed by ordinary beta scission as two chemical events. The former combined oxygen-transfer shortcut is removed from both current neutral and typed-context generators. Two-step CO/HO2 and CO/CH3OO search examples are saved under the workbench validation receipts.
 
-## Hand drawing / 手绘结构
+## Hand drawing
 
-Use **绘制结构 / Draw structure** to enter a new material directly, or collaborate with PAGenT on the same canvas. Closed-shell, radical and ionic starting structures, automatic/manual hydrogens, branches and explicit continuation connections are supported. [Drawing workflow and checks](DRAWING.md).
+Use **Draw structure** to enter a new material directly, or collaborate with PAGenT on the same canvas. Closed-shell, radical and ionic starting structures, automatic/manual hydrogens, branches and explicit continuation connections are supported. [Drawing workflow and checks](DRAWING.md).

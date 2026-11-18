@@ -1,9 +1,10 @@
-# PAGenT ROS 与高分子案例集
+# Stepwise paths
 
-开放链口*表示真实续链，不是封端；结构与库存保留映射原文。能量只在表格记录，图中不标能量。
+An open `*` is a real continuation, not a cap. Structures and inventories keep their atom maps. Energies are in the tables, not on the figures.
+
 ## pe_thermal_alkene
 
-passed · 2.266 s · path_limit
+passed · 2.341 s · path_limit
 
 ```json
 {
@@ -447,8 +448,6 @@ passed · 2.266 s · path_limit
 *CC*
 → *CCCCCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -458,8 +457,6 @@ passed · 2.266 s · path_limit
 *CCCCCC*
 → *CC[CH2] + *CC[CH2]
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -469,8 +466,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC[CH2]
 → *CCCC[CH2]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -480,17 +475,13 @@ Local radical topology; substrate surface and barrier pending.
 *CCCC[CH2] + *CC[CH2]
 → *CCCC=C + *CCC
 ```
-吸光次数：0
-平均键能粗估：-266.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CCCC=C + *CCC
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -500,7 +491,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pe_oxygen_hydroperoxide
 
-passed · 3.774 s · path_limit
+passed · 3.843 s · path_limit
 
 ```json
 {
@@ -959,8 +950,6 @@ passed · 3.774 s · path_limit
 *CC*
 → *CCCCCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -970,8 +959,6 @@ passed · 3.774 s · path_limit
 *CCCCCC*
 → *CC[CH2] + *CC[CH2]
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -981,8 +968,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC[CH2] + O=O
 → *CCCO[O]
 ```
-吸光次数：0
-平均键能粗估：-103.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -992,17 +977,13 @@ Local radical topology; substrate surface and barrier pending.
 *CCCO[O]
 → *CC[CH]OO
 ```
-吸光次数：0
-平均键能粗估：47.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CC[CH2] + *CC[CH]OO + O=O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -1116,7 +1097,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pp_thermal_alkene
 
-passed · 3.405 s · path_limit
+passed · 3.770 s · path_limit
 
 ```json
 {
@@ -1725,8 +1706,6 @@ passed · 3.405 s · path_limit
 *CC(*)C
 → *CC(C)CC(C)CC(*)C
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -1736,8 +1715,6 @@ passed · 3.405 s · path_limit
 *CC(C)CC(C)CC(*)C
 → *CC(C)CC(C)CC(*)C
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -1747,8 +1724,6 @@ passed · 3.405 s · path_limit
 *CC(C)CC(C)CC(*)C
 → *CC(C)C[CH]CC(*)C + [CH3]
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -1758,8 +1733,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC(C)C[CH]CC(*)C
 → *CC(C)CC(C)C[CH]CC(*)C
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -1769,17 +1742,13 @@ Local radical topology; substrate surface and barrier pending.
 *CC(C)CC(C)C[CH]CC(*)C
 → *CC(C)C[CH]C + *C(C)CC=C
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CC(C)C[CH]C + *C(C)CC=C + [CH3]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -1789,7 +1758,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pmma_dark_mma
 
-passed · 5.330 s · path_limit
+passed · 6.171 s · path_limit
 
 ```json
 {
@@ -3883,8 +3852,6 @@ passed · 5.330 s · path_limit
 *CC(C)(CC(C)(CC(*)(C)C(=O)OC)C(=O)OC)C(=O)OC
 → *C(C)(C[C](C)C(=O)OC)C(=O)OC + *CC([CH2])(C)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -3894,8 +3861,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC([CH2])(C)C(=O)OC
 → *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -3905,17 +3870,13 @@ Local radical topology; substrate surface and barrier pending.
 *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC
 → *CC([CH2])(C)C(=O)OC + C=C(C)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CC([CH2])(C)C(=O)OC + *C(C)(C[C](C)C(=O)OC)C(=O)OC + C=C(C)C(=O)OC
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -3925,7 +3886,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pmma_light_mma
 
-passed · 11.416 s · path_limit
+passed · 12.416 s · path_limit
 
 ```json
 {
@@ -6019,8 +5980,6 @@ passed · 11.416 s · path_limit
 *CC(C)(CC(C)(CC(*)(C)C(=O)OC)C(=O)OC)C(=O)OC
 → *CC(C)(CC(C)(CC(*)(C)C(=O)OC)[C]([O])OC)C(=O)OC
 ```
-吸光次数：1
-平均键能粗估：387.0 kJ/mol
 conditional absorption; excitation energy and surface pending
 {"grade": "model_photophysics", "url": ["https://pubmed.ncbi.nlm.nih.gov/18154378/", "https://pubmed.ncbi.nlm.nih.gov/27539710/"], "scope": "Formamide and ester model photophysics; polymer site and alpha-cleavage surface remain pending."}
 
@@ -6030,8 +5989,6 @@ conditional absorption; excitation energy and surface pending
 *CC(C)(CC(C)(CC(*)(C)C(=O)OC)[C]([O])OC)C(=O)OC
 → *CC(C)(CC(C)([C]=O)CC(*)(C)C(=O)OC)C(=O)OC + C[O]
 ```
-吸光次数：0
-平均键能粗估：-29.0 kJ/mol
 local alpha-cleavage hypothesis; excited surface, spin and barrier pending
 {"grade": "pending", "url": ["https://authors.library.caltech.edu/records/zm8m4-p1d02"], "scope": "Ketone C-C model; C-O, amide and polymer-specific surfaces need validation."}
 
@@ -6041,8 +5998,6 @@ local alpha-cleavage hypothesis; excited surface, spin and barrier pending
 *CC(C)(CC(C)([C]=O)CC(*)(C)C(=O)OC)C(=O)OC
 → *C(C)(CC(C)=C=O)C(=O)OC + *CC([CH2])(C)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -6052,8 +6007,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC([CH2])(C)C(=O)OC
 → *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -6063,17 +6016,13 @@ Local radical topology; substrate surface and barrier pending.
 *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC
 → *CC([CH2])(C)C(=O)OC + C=C(C)C(=O)OC
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *C(C)(CC(C)=C=O)C(=O)OC + *CC([CH2])(C)C(=O)OC + C=C(C)C(=O)OC + C[O]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -6083,7 +6032,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## ps_thermal_styrene
 
-passed · 4.776 s · path_limit
+passed · 5.162 s · path_limit
 
 ```json
 {
@@ -7099,8 +7048,6 @@ passed · 4.776 s · path_limit
 *CC(*)c1ccccc1
 → *CC(CC(CC(*)c1ccccc1)c1ccccc1)c1ccccc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -7110,8 +7057,6 @@ passed · 4.776 s · path_limit
 *CC(CC(CC(*)c1ccccc1)c1ccccc1)c1ccccc1
 → *C(C[CH]c1ccccc1)c1ccccc1 + *CC([CH2])c1ccccc1
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -7121,8 +7066,6 @@ Local radical topology; substrate surface and barrier pending.
 *CC([CH2])c1ccccc1
 → *CC(CC([CH2])c1ccccc1)c1ccccc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -7132,17 +7075,13 @@ Local radical topology; substrate surface and barrier pending.
 *CC(CC([CH2])c1ccccc1)c1ccccc1
 → *CC([CH2])c1ccccc1 + C=Cc1ccccc1
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CC([CH2])c1ccccc1 + *C(C[CH]c1ccccc1)c1ccccc1 + C=Cc1ccccc1
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -7152,7 +7091,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pet_base_terephthalate
 
-passed · 0.820 s · path_limit
+passed · 0.803 s · path_limit
 
 ```json
 {
@@ -8527,17 +8466,13 @@ passed · 0.820 s · path_limit
 *OCCOC(=O)c1ccc(C(*)=O)cc1 + [OH-]
 → *C(=O)c1ccc(C(=O)[O-])cc1 + *OCCO
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)c1ccc(C(=O)[O-])cc1 + *OCCO + [OH-] + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -8757,7 +8692,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pbat_base_chain_carboxylate_AA
 
-passed · 1.008 s · path_limit
+passed · 1.079 s · path_limit
 
 ```json
 {
@@ -11574,17 +11509,13 @@ passed · 1.008 s · path_limit
 *C(=O)CCCCC(=O)OCCCCOC(=O)CCCCC(*)=O + [OH-]
 → *C(=O)CCCCC(=O)[O-] + *C(=O)CCCCC(=O)OCCCCO
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)CCCCC(=O)[O-] + *C(=O)CCCCC(=O)OCCCCO + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -11752,7 +11683,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pbat_base_chain_carboxylate_AT
 
-passed · 1.015 s · path_limit
+passed · 1.103 s · path_limit
 
 ```json
 {
@@ -14508,17 +14439,13 @@ passed · 1.015 s · path_limit
 *C(=O)CCCCC(=O)OCCCCOC(=O)c1ccc(C(*)=O)cc1 + [OH-]
 → *C(=O)CCCCC(=O)[O-] + *C(=O)c1ccc(C(=O)OCCCCO)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)CCCCC(=O)[O-] + *C(=O)c1ccc(C(=O)OCCCCO)cc1 + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -14686,7 +14613,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pbat_base_chain_carboxylate_TT
 
-passed · 1.006 s · path_limit
+passed · 1.066 s · path_limit
 
 ```json
 {
@@ -17381,17 +17308,13 @@ passed · 1.006 s · path_limit
 *C(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1 + [OH-]
 → *C(=O)c1ccc(C(=O)OCCCCO)cc1 + *C(=O)c1ccc(C(=O)[O-])cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)c1ccc(C(=O)OCCCCO)cc1 + *C(=O)c1ccc(C(=O)[O-])cc1 + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -17559,7 +17482,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pla_acid_lactic_acid
 
-passed · 4.671 s · path_limit
+passed · 5.176 s · path_limit
 
 ```json
 {
@@ -18913,8 +18836,6 @@ passed · 4.671 s · path_limit
 *OC(C)C(=O)OC(C)C(=O)OC(C)C(*)=O + [OH3+]
 → *OC(C)C(=[OH+])OC(C)C(=O)OC(C)C(*)=O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -18924,8 +18845,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *OC(C)C(=[OH+])OC(C)C(=O)OC(C)C(*)=O + O
 → *OC(C)C(=O)O + *C(=O)C(C)OC(=O)C(C)[OH2+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -18935,17 +18854,13 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 *C(=O)C(C)OC(=O)C(C)[OH2+] + O
 → *C(=O)C(C)OC(=O)C(C)O + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *OC(C)C(=O)O + *C(=O)C(C)OC(=O)C(C)O + [OH3+] + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -19172,7 +19087,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## pc_base_phenoxide_fragment
 
-passed · 3.569 s · path_limit
+passed · 4.074 s · path_limit
 
 ```json
 {
@@ -21174,8 +21089,6 @@ passed · 3.569 s · path_limit
 *Oc1ccc(C(C)(C)c2ccc(OC(*)=O)cc2)cc1
 → *Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -21185,8 +21098,6 @@ passed · 3.569 s · path_limit
 *Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1 + [OH-]
 → *Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -21196,8 +21107,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1
 → *Oc1ccc(C(C)(C)c2ccc([O-])cc2)cc1 + *C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)O)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; leaving-group viability and tetrahedral minimum are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -21207,17 +21116,13 @@ local candidate; leaving-group viability and tetrahedral minimum are provisional
 *Oc1ccc(C(C)(C)c2ccc([O-])cc2)cc1 + *C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)O)cc2)cc1
 → *Oc1ccc(C(C)(C)c2ccc(O)cc2)cc1 + *C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)[O-])cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *Oc1ccc(C(C)(C)c2ccc(O)cc2)cc1 + *C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)[O-])cc2)cc1 + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -21337,7 +21242,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## pa6_acid_aminocaproate
 
-passed · 7.982 s · path_limit
+passed · 8.681 s · path_limit
 
 ```json
 {
@@ -23981,8 +23886,6 @@ passed · 7.982 s · path_limit
 *NCCCCCC(=O)NCCCCCC(=O)NCCCCCC(*)=O + [OH3+]
 → *NCCCCCC(=O)NCCCCCC(=[OH+])NCCCCCC(*)=O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -23992,8 +23895,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *NCCCCCC(=O)NCCCCCC(=[OH+])NCCCCCC(*)=O + O
 → *NCCCCCC(=O)NCCCCCC(O)([OH2+])NCCCCCC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -24003,8 +23904,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *NCCCCCC(=O)NCCCCCC(O)([OH2+])NCCCCCC(*)=O
 → *NCCCCCC(=O)NCCCCCC(O)(O)[NH2+]CCCCCC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -24014,8 +23913,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *NCCCCCC(=O)NCCCCCC(O)(O)[NH2+]CCCCCC(*)=O
 → *NCCCCCC(=O)NCCCCCC(O)=[OH+] + *C(=O)CCCCCN
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; leaving-group viability and tetrahedral minimum are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -24025,17 +23922,13 @@ local candidate; leaving-group viability and tetrahedral minimum are provisional
 *NCCCCCC(=O)NCCCCCC(O)=[OH+] + *C(=O)CCCCCN
 → *C(=O)CCCCC[NH3+] + *NCCCCCC(=O)NCCCCCC(=O)O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)CCCCC[NH3+] + *NCCCCCC(=O)NCCCCCC(=O)O + O + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -24265,7 +24158,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## pu_acid_carbamic_fragment
 
-passed · 4.574 s · path_limit
+passed · 4.906 s · path_limit
 
 ```json
 {
@@ -25953,8 +25846,6 @@ passed · 4.574 s · path_limit
 *OCCCCOC(=O)NCCNC(*)=O + [OH3+]
 → *OCCCCOC(=[OH+])NCCNC(*)=O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -25964,8 +25855,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *OCCCCOC(=[OH+])NCCNC(*)=O + O
 → *OCCCCOC(O)([OH2+])NCCNC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -25975,8 +25864,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *OCCCCOC(O)([OH2+])NCCNC(*)=O
 → *OCCCC[OH+]C(O)(O)NCCNC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -25986,8 +25873,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *OCCCC[OH+]C(O)(O)NCCNC(*)=O
 → *C(=O)NCCNC(O)=[OH+] + *OCCCCO
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; leaving-group viability and tetrahedral minimum are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -25997,17 +25882,13 @@ local candidate; leaving-group viability and tetrahedral minimum are provisional
 *C(=O)NCCNC(O)=[OH+] + O
 → *C(=O)NCCNC(=O)O + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)NCCNC(=O)O + *OCCCCO + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -26188,7 +26069,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## pvc_thermal_hcl
 
-passed · 0.830 s · path_limit
+passed · 0.936 s · path_limit
 
 ```json
 {
@@ -26641,8 +26522,6 @@ passed · 0.830 s · path_limit
 *CC(*)Cl
 → *CC(Cl)CC(Cl)CC(*)Cl
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -26652,17 +26531,13 @@ passed · 0.830 s · path_limit
 *CC(Cl)CC(Cl)CC(*)Cl
 → *CC(Cl)C=CCC(*)Cl + Cl
 ```
-吸光次数：0
-平均键能粗估：55.0 kJ/mol
 local concerted four-center graph candidate; geometry, surface and barrier pending
 {"grade": "pending", "scope": "Graph template only; same formal net change may proceed via other surfaces or a stepwise mechanism."}
 
-最终完整物料库存：
 ```text
 *CC(Cl)C=CCC(*)Cl + Cl
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -26672,7 +26547,7 @@ local concerted four-center graph candidate; geometry, surface and barrier pendi
 
 ## ptfe_thermal_tfe
 
-passed · 2.196 s · path_limit
+passed · 2.338 s · path_limit
 
 ```json
 {
@@ -27116,8 +26991,6 @@ passed · 2.196 s · path_limit
 *C(F)(F)C(*)(F)F
 → *C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(*)(F)F
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -27127,8 +27000,6 @@ passed · 2.196 s · path_limit
 *C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(*)(F)F
 → *C(F)(F)C(F)(F)[C](F)F + *C(F)(F)C(F)(F)[C](F)F
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -27138,8 +27009,6 @@ Local radical topology; substrate surface and barrier pending.
 *C(F)(F)C(F)(F)[C](F)F
 → *C(F)(F)C(F)(F)C(F)(F)C(F)(F)[C](F)F
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -27149,17 +27018,13 @@ Local radical topology; substrate surface and barrier pending.
 *C(F)(F)C(F)(F)C(F)(F)C(F)(F)[C](F)F
 → *C(F)(F)C(F)(F)[C](F)F + FC(F)=C(F)F
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *C(F)(F)C(F)(F)[C](F)F + *C(F)(F)C(F)(F)[C](F)F + FC(F)=C(F)F
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -27169,7 +27034,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## brominated_sidechain_methoxide
 
-passed · 1.356 s · path_limit
+passed · 1.365 s · path_limit
 
 ```json
 {
@@ -27793,8 +27658,6 @@ passed · 1.356 s · path_limit
 *CC(*)CBr
 → *CC(CBr)CC(CBr)CC(*)CBr
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -27804,17 +27667,13 @@ passed · 1.356 s · path_limit
 *CC(CBr)CC(CBr)CC(*)CBr + C[O-]
 → *CC(CBr)CC(COC)CC(*)CBr + [Br-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *CC(CBr)CC(COC)CC(*)CBr + [Br-]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -27888,7 +27747,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pdms_acid_silanol
 
-passed · 2.657 s · path_limit
+passed · 2.883 s · path_limit
 
 ```json
 {
@@ -28579,8 +28438,6 @@ passed · 2.657 s · path_limit
 *O[Si](*)(C)C
 → *O[Si](C)(C)O[Si](C)(C)O[Si](*)(C)C
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -28590,10 +28447,8 @@ passed · 2.657 s · path_limit
 *O[Si](C)(C)O[Si](C)(C)O[Si](*)(C)C + [OH3+] + O
 → *[Si](C)(C)O[Si](C)(C)[OH2+] + *O[Si](C)(C)O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending
-{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/om011055s"], "scope": "Acid-catalysed siloxane/silanol model; other local Si environments are structural extensions."}
+{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/om011055s"], "scope": "Small-model evidence; polymer transition state, geometry and environment pending."}
 
 ### 1.3 proton transfer
 
@@ -28601,17 +28456,13 @@ local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchrono
 *[Si](C)(C)O[Si](C)(C)[OH2+] + O
 → *[Si](C)(C)O[Si](C)(C)O + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *O[Si](C)(C)O + *[Si](C)(C)O[Si](C)(C)O + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -28789,7 +28640,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## disulfide_thermal_scission
 
-passed · 1.440 s · path_limit
+passed · 1.583 s · path_limit
 
 ```json
 {
@@ -29343,8 +29194,6 @@ passed · 1.440 s · path_limit
 *CSSC*
 → *CSSCCSSC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -29354,8 +29203,6 @@ passed · 1.440 s · path_limit
 *CSSCCSSC*
 → *CSSCCSSC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -29365,8 +29212,6 @@ passed · 1.440 s · path_limit
 *CSSCCSSC*
 → *CSSCCSSCCSSC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -29376,17 +29221,13 @@ passed · 1.440 s · path_limit
 *CSSCCSSCCSSC*
 → *CSSCC[S] + *CSSCC[S]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
 *CSSCC[S] + *CSSCC[S]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -29396,7 +29237,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## pps_peroxide_sulfoxide
 
-passed · 0.933 s · path_limit
+passed · 1.010 s · path_limit
 
 ```json
 {
@@ -30152,8 +29993,6 @@ passed · 0.933 s · path_limit
 *Sc1ccc(*)cc1
 → *Sc1ccc(Sc2ccc(*)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -30163,17 +30002,13 @@ passed · 0.933 s · path_limit
 *Sc1ccc(Sc2ccc(*)cc2)cc1 + OO
 → *Sc1ccc(S(=O)c2ccc(*)cc2)cc1 + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending
-{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/ja036762m"], "scope": "Reference: dimethyl sulfide + H2O2 in aqueous solution. ROOH donors and polymer sites are structural extensions."}
+{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/ja036762m"], "scope": "Small-model evidence; polymer transition state, geometry and environment pending."}
 
-最终完整物料库存：
 ```text
 *Sc1ccc(S(=O)c2ccc(*)cc2)cc1 + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -30241,7 +30076,7 @@ local candidate; peroxide oxygen transfer candidate; asynchronous/concerted geom
 
 ## holdout_pbt_base_terephthalate
 
-passed · 0.803 s · path_limit
+passed · 0.937 s · path_limit
 
 ```json
 {
@@ -31946,17 +31781,13 @@ passed · 0.803 s · path_limit
 *OCCCCOC(=O)c1ccc(C(*)=O)cc1 + [OH-]
 → *C(=O)c1ccc(C(=O)[O-])cc1 + *OCCCCO
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)c1ccc(C(=O)[O-])cc1 + *OCCCCO + [OH-] + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -32176,7 +32007,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## holdout_pa66_acid_adipic_acid
 
-passed · 10.591 s · path_limit
+passed · 11.761 s · path_limit
 
 ```json
 {
@@ -34414,8 +34245,6 @@ passed · 10.591 s · path_limit
 *NCCCCCCNC(=O)CCCCC(*)=O + [OH3+]
 → *NCCCCCCNC(=[OH+])CCCCC(*)=O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -34425,8 +34254,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *NCCCCCCNC(=[OH+])CCCCC(*)=O + O
 → *NCCCCCCNC(O)([OH2+])CCCCC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -34436,8 +34263,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *NCCCCCCNC(O)([OH2+])CCCCC(*)=O
 → *NCCCCCC[NH2+]C(O)(O)CCCCC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -34447,8 +34272,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *NCCCCCC[NH2+]C(O)(O)CCCCC(*)=O
 → *NCCCCCCN + *C(=O)CCCCC(O)=[OH+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; leaving-group viability and tetrahedral minimum are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -34458,17 +34281,13 @@ local candidate; leaving-group viability and tetrahedral minimum are provisional
 *NCCCCCCN + *C(=O)CCCCC(O)=[OH+]
 → *NCCCCCC[NH3+] + *C(=O)CCCCC(=O)O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *NCCCCCC[NH3+] + *C(=O)CCCCC(=O)O + O + O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -34698,7 +34517,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## holdout_mixed_siloxane_silanol
 
-passed · 3.371 s · path_limit
+passed · 3.566 s · path_limit
 
 ```json
 {
@@ -35801,8 +35620,6 @@ passed · 3.371 s · path_limit
 *O[Si](*)(C)C
 → *O[Si](C)(O[Si](C)(C)O[Si](*)(C)c1ccccc1)c1ccccc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -35812,10 +35629,8 @@ passed · 3.371 s · path_limit
 *O[Si](C)(O[Si](C)(C)O[Si](*)(C)c1ccccc1)c1ccccc1 + [OH3+] + O
 → *O[Si](C)(O)c1ccccc1 + *[Si](C)(O[Si](C)(C)[OH2+])c1ccccc1 + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending
-{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/om011055s"], "scope": "Acid-catalysed siloxane/silanol model; other local Si environments are structural extensions."}
+{"grade": "model_quantum_chemistry_partial", "url": ["https://pubs.acs.org/doi/10.1021/om011055s"], "scope": "Small-model evidence; polymer transition state, geometry and environment pending."}
 
 ### 1.3 proton transfer
 
@@ -35823,17 +35638,13 @@ local candidate; three-partner acid-assisted Si-O cleavage; concerted/asynchrono
 *[Si](C)(O[Si](C)(C)[OH2+])c1ccccc1 + O
 → *[Si](C)(O[Si](C)(C)O)c1ccccc1 + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *[Si](C)(O[Si](C)(C)O)c1ccccc1 + *O[Si](C)(O)c1ccccc1 + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -36013,7 +35824,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## holdout_shared_crosslink_cycle
 
-passed · 1.663 s · path_limit
+passed · 1.803 s · path_limit
 
 ```json
 {
@@ -36395,8 +36206,6 @@ passed · 1.663 s · path_limit
 *CCCC*
 → C1CCCCC1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -36406,8 +36215,6 @@ passed · 1.663 s · path_limit
 C1CCCCC1
 → [CH2]CCCC[CH2]
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
@@ -36417,17 +36224,13 @@ Local radical topology; substrate surface and barrier pending.
 [CH2]CCCC[CH2]
 → C=C + [CH2]CC[CH2]
 ```
-吸光次数：0
-平均键能粗估：82.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
-最终完整物料库存：
 ```text
 C=C + [CH2]CC[CH2]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [],
@@ -36437,7 +36240,7 @@ C=C + [CH2]CC[CH2]
 
 ## pb_singlet_ene
 
-passed · 3.704 s · path_limit
+passed · 5.162 s · path_limit
 
 ```json
 {
@@ -37109,8 +36912,6 @@ passed · 3.704 s · path_limit
 *CC=CC*
 → *CC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37120,8 +36921,6 @@ passed · 3.704 s · path_limit
 *CC=CCCC=CC*
 → *CC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37131,8 +36930,6 @@ passed · 3.704 s · path_limit
 *CC=CCCC=CC*
 → *CC=CCCC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37142,17 +36939,13 @@ passed · 3.704 s · path_limit
 *CC=CCCC=CCCC=CC* + O=O
 → *CC=CCC=CC(CCC=CC*)OO
 ```
-吸光次数：0
-平均键能粗估：-56.0 kJ/mol
 two-transition-state no-intermediate net ene process; not a single elementary step
 {"grade": "model_experiment_and_quantum", "doi": ["10.1021/ja027225p"], "scope": "Simple-alkene isotope experiments/computation; substrate-specific TS count and geometry pending."}
 
-最终完整物料库存：
 ```text
 *CC=CCC=CC(CCC=CC*)OO
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -37216,7 +37009,7 @@ two-transition-state no-intermediate net ene process; not a single elementary st
 
 ## pb_triplet_control
 
-passed · 9.824 s · path_limit
+passed · 11.838 s · path_limit
 
 ```json
 {
@@ -37888,8 +37681,6 @@ passed · 9.824 s · path_limit
 *CC=CC*
 → *CC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37899,8 +37690,6 @@ passed · 9.824 s · path_limit
 *CC=CCCC=CC*
 → *CC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37910,8 +37699,6 @@ passed · 9.824 s · path_limit
 *CC=CCCC=CC*
 → *CC=CCCC=CCCC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -37919,41 +37706,33 @@ passed · 9.824 s · path_limit
 
 ```text
 *CC=CCCC=CCCC=CC*
-→ *CC=CC[CH2] + *CC=CCCC=[CH]
+→ *CC=C[CH2] + *CC=CCCC=C[CH2]
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
 ### 1.5 triplet O2 radical capture
 
 ```text
-*CC=CC[CH2] + O=O
-→ *CC=CCCO[O]
+*CC=C[CH2] + O=O
+→ *CC=CCO[O]
 ```
-吸光次数：0
-平均键能粗估：-103.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
 ### 1.6 H atom abstraction
 
 ```text
-*CC=CCCO[O]
-→ *CC=CC[CH]OO
+*CC=CCO[O]
+→ *CC=[C]COO
 ```
-吸光次数：0
-平均键能粗估：47.0 kJ/mol
 Local radical topology; substrate surface and barrier pending.
 {"grade": "structural_template", "scope": "No polymer-specific transition state or rate is asserted."}
 
-最终完整物料库存：
 ```text
-*CC=CCCC=[CH] + *CC=CC[CH]OO
+*CC=CCCC=C[CH2] + *CC=[C]COO
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -38019,7 +37798,7 @@ Local radical topology; substrate surface and barrier pending.
 
 ## ene_no_allylic_H
 
-passed · 0.540 s · frontier_exhausted
+passed · 0.554 s · frontier_exhausted
 
 ```json
 {
@@ -38079,7 +37858,7 @@ passed · 0.540 s · frontier_exhausted
 
 ## diene_singlet_cycle
 
-passed · 35.042 s · path_limit
+passed · 36.928 s · path_limit
 
 ```json
 {
@@ -38971,8 +38750,6 @@ passed · 35.042 s · path_limit
 *CC=CC=CC*
 → *CC=CC=CCCC=CC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -38982,8 +38759,6 @@ passed · 35.042 s · path_limit
 *CC=CC=CCCC=CC=CC*
 → *CC=CC=CCCC=CC=CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -38993,8 +38768,6 @@ passed · 35.042 s · path_limit
 *CC=CC=CCCC=CC=CC* + O=O
 → *CC=C[CH]C(CCC=CC=CC*)O[O]
 ```
-吸光次数：0
-平均键能粗估：163.0 kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja010138x"], "scope": "1,3-cyclohexadiene stepwise diradical surface; transfer to acyclic/polymer diene is a candidate."}
 
@@ -39004,8 +38777,6 @@ candidate elementary step
 *CC=C[CH]C(CCC=CC=CC*)O[O]
 → *CC=CC=CCCC=C[CH]C(CCC=CC=CC*)O[O]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -39015,17 +38786,13 @@ candidate elementary step
 *CC=CC=CCCC=C[CH]C(CCC=CC=CC*)O[O]
 → *CC=CC=CCCC1C=CC(CCC=CC=CC*)OO1
 ```
-吸光次数：0
-平均键能粗估：-261.0 kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja010138x"], "scope": "Stepwise 1,3-cyclohexadiene singlet-O2 model; local acyclic/polymer transfer is a candidate."}
 
-最终完整物料库存：
 ```text
 *CC=CC=CCCC1C=CC(CCC=CC=CC*)OO1
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -39115,7 +38882,7 @@ candidate elementary step
 
 ## diene_nonconjugated_control
 
-passed · not available · wall_time_budget
+failed · 63.923 s · path_limit
 
 ```json
 {
@@ -40166,9 +39933,139 @@ passed · not available · wall_time_budget
 }
 ```
 
+### 1.1 real polymer continuation expansion
+
+```text
+*CC=CCC=CC*
+→ *CC=CCC=CCCC=CCC=CC*
+```
+
+{"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
+
+### 1.2 polymer reaction window activation
+
+```text
+*CC=CCC=CCCC=CCC=CC*
+→ *CC=CCC=CCCC=CCC=CC*
+```
+
+{"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
+
+### 1.3 real polymer continuation expansion
+
+```text
+*CC=CCC=CCCC=CCC=CC*
+→ *CC=CCC=CCCC=CCC=CCCC=CCC=CC*
+```
+
+{"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
+
+### 1.4 thermal 1,4 molecular H2 elimination
+
+```text
+*CC=CCC=CCCC=CCC=CCCC=CCC=CC*
+→ *CC=CCC=CCC=CC=CC=CCCC=CCC=CC* + [H][H]
+```
+model-compound support; local polymer transition state pending
+{"doi": ["10.1039/TF9676300985", "10.1039/A907979C"], "method": "1967 thermal 1,4-cyclohexadiene unimolecular H2-loss kinetics; 2000 photoexperiment and computed ground-state pathways.", "reference_scope": "1,4-cyclohexadiene reference; general H-C-C=C-C-H templates and polymer transition state require validation."}
+
+### 1.5 real polymer continuation expansion
+
+```text
+*CC=CCC=CCC=CC=CC=CCCC=CCC=CC*
+→ *CC=CCC=CCCC=CC=CC=CCC=CCC=CCCC=CCC=CC*
+```
+
+{"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
+
+### 1.6 singlet O2 diene diradical addition
+
+```text
+*CC=CCC=CCCC=CC=CC=CCC=CCC=CCCC=CCC=CC* + O=O
+→ *CC=CCC=CCCC=CCC=CCC=C[CH]C(C=CCCC=CCC=CC*)O[O]
+```
+candidate elementary step
+{"grade": "model_quantum_chemistry", "doi": ["10.1021/ja010138x"], "scope": "1,3-cyclohexadiene stepwise diradical surface; transfer to acyclic/polymer diene is a candidate."}
+
+### 1.7 diene peroxide diradical ring closure
+
+```text
+*CC=CCC=CCCC=CCC=CCC=C[CH]C(C=CCCC=CCC=CC*)O[O]
+→ *CC=CCC=CCCC=CCC=CCC1C=CC(C=CCCC=CCC=CC*)OO1
+```
+candidate elementary step
+{"grade": "model_quantum_chemistry", "doi": ["10.1021/ja010138x"], "scope": "Stepwise 1,3-cyclohexadiene singlet-O2 model; local acyclic/polymer transfer is a candidate."}
+
+```text
+*CC=CCC=CCCC=CCC=CCC1C=CC(C=CCCC=CCC=CC*)OO1 + [H][H]
+```
+
+```json
+{
+  "full": [
+    {
+      "source_id": "feed_0",
+      "role": "reactant",
+      "initial_smiles": "O=O",
+      "occurrence": 0,
+      "input_token": "O|[\"oxygen_electronic_state\",\"a1Delta_g\",\"[O:18]=[O:19]\"]",
+      "input_atom_maps": [
+        18,
+        19
+      ],
+      "participated_in_recorded_edits": true,
+      "participated_in_chemical_edits": true,
+      "participating_event_indices": [
+        5,
+        6
+      ],
+      "photon_absorption_event_indices": [],
+      "state_event_indices": [],
+      "energy_transfer_event_indices": [],
+      "nonchemical_involvement": [],
+      "same_mapped_instance_present_at_end": false,
+      "same_heavy_atoms_and_form_present_at_end": false,
+      "same_species_form_present_at_end": false,
+      "condition_classes": [],
+      "condition_classification_status": "known",
+      "unclassified_event_indices": []
+    }
+  ],
+  "target_dependency": [
+    {
+      "source_id": "feed_0",
+      "role": "reactant",
+      "initial_smiles": "O=O",
+      "occurrence": 0,
+      "input_token": "O|[\"oxygen_electronic_state\",\"a1Delta_g\",\"[O:18]=[O:19]\"]",
+      "input_atom_maps": [
+        18,
+        19
+      ],
+      "participated_in_recorded_edits": true,
+      "participated_in_chemical_edits": true,
+      "participating_event_indices": [
+        5,
+        6
+      ],
+      "photon_absorption_event_indices": [],
+      "state_event_indices": [],
+      "energy_transfer_event_indices": [],
+      "nonchemical_involvement": [],
+      "same_mapped_instance_present_at_end": false,
+      "same_heavy_atoms_and_form_present_at_end": false,
+      "same_species_form_present_at_end": false,
+      "condition_classes": [],
+      "condition_classification_status": "known",
+      "unclassified_event_indices": []
+    }
+  ]
+}
+```
+
 ## sulfide_singlet_water
 
-passed · 4.426 s · path_limit
+passed · 4.394 s · path_limit
 
 ```json
 {
@@ -41010,8 +40907,6 @@ passed · 4.426 s · path_limit
 *CCSCC*
 → *CCSCCCCSCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -41021,8 +40916,6 @@ passed · 4.426 s · path_limit
 *CCSCCCCSCC*
 → *CCSCCCCSCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -41032,8 +40925,6 @@ passed · 4.426 s · path_limit
 *CCSCCCCSCC* + O=O
 → *CCSCCCC[S+](CC*)O[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Dimethyl sulfide + singlet O2: weakly bound dipolar persulfoxide; named charge-separated local exception."}
 
@@ -41043,17 +40934,13 @@ candidate elementary step
 *CCSCCCC[S+](CC*)O[O-]
 → *CCS(=O)CCCCS(=O)CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Computed TS1/TS2 transfers outer oxygen to dimethyl sulfide/sulfoxide; intrachain geometry not computed."}
 
-最终完整物料库存：
 ```text
 *CCS(=O)CCCCS(=O)CC* + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -41169,7 +41056,7 @@ candidate elementary step
 
 ## sulfide_singlet_methanol
 
-passed · 21.966 s · path_limit
+passed · 19.813 s · path_limit
 
 ```json
 {
@@ -42011,8 +41898,6 @@ passed · 21.966 s · path_limit
 *CCSCC*
 → *CCSCCCCSCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -42022,8 +41907,6 @@ passed · 21.966 s · path_limit
 *CCSCCCCSCC*
 → *CCSCCCCSCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -42033,8 +41916,6 @@ passed · 21.966 s · path_limit
 *CCSCCCCSCC*
 → *CCSCCCCSCCCCSCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -42044,8 +41925,6 @@ passed · 21.966 s · path_limit
 *CCSCCCCSCCCCSCC* + O=O
 → *CCSCCCCSCCCC[S+](CC*)O[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Dimethyl sulfide + singlet O2: weakly bound dipolar persulfoxide; named charge-separated local exception."}
 
@@ -42055,17 +41934,13 @@ candidate elementary step
 *CCSCCCCSCCCC[S+](CC*)O[O-]
 → *CCSCCCCS(=O)CCCCS(=O)CC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Computed TS1/TS2 transfers outer oxygen to dimethyl sulfide/sulfoxide; intrachain geometry not computed."}
 
-最终完整物料库存：
 ```text
 *CCSCCCCS(=O)CCCCS(=O)CC* + CO
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -42187,7 +42062,7 @@ candidate elementary step
 
 ## superoxide_polyester
 
-passed · 3.653 s · path_limit
+passed · 3.021 s · path_limit
 
 ```json
 {
@@ -44123,17 +43998,13 @@ passed · 3.653 s · path_limit
 *CCCCC(=O)OCCCCOC(=O)C* + [O][O-]
 → *CCCCC(=O)OCCCCO[O] + *CC(=O)[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "model_experiment_and_quantum", "doi": ["10.1021/jp2073914"], "scope": "O-alkyl SN2 in carboxylic esters/carbonates; DFT with Poisson-Boltzmann continuum. Explicit inventory model does not import solvent barriers."}
 
-最终完整物料库存：
 ```text
 *CCCCC(=O)OCCCCO[O] + *CC(=O)[O-]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -44201,7 +44072,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## superoxide_polycarbonate
 
-passed · 4.659 s · path_limit
+passed · 4.157 s · path_limit
 
 ```json
 {
@@ -45202,8 +45073,6 @@ passed · 4.659 s · path_limit
 *CCOC(=O)OCC*
 → *CCOC(=O)OCCCCOC(=O)OCC*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -45213,17 +45082,13 @@ passed · 4.659 s · path_limit
 *CCOC(=O)OCCCCOC(=O)OCC* + [O][O-]
 → *CCOC(=O)OCCCCO[O] + *CCOC(=O)[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "model_experiment_and_quantum", "doi": ["10.1021/jp2073914"], "scope": "O-alkyl SN2 in carboxylic esters/carbonates; DFT with Poisson-Boltzmann continuum. Explicit inventory model does not import solvent barriers."}
 
-最终完整物料库存：
 ```text
 *CCOC(=O)OCCCCO[O] + *CCOC(=O)[O-]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -45291,7 +45156,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## superoxide_protonation
 
-passed · 0.566 s · path_limit
+passed · 0.507 s · path_limit
 
 ```json
 {
@@ -45358,17 +45223,13 @@ passed · 0.566 s · path_limit
 [OH3+] + [O][O-]
 → [O]O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "model_quantum_chemistry", "doi": ["10.1002/cphc.202000318"], "scope": "Explicit protonation of superoxide gives hydroperoxyl; subsequent disproportionation and O2 spin require separate channels."}
 
-最终完整物料库存：
 ```text
 [O]O + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -45496,7 +45357,7 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 
 ## superoxide_ether_control
 
-passed · 1.509 s · path_limit
+passed · 1.385 s · path_limit
 
 ```json
 {
@@ -45559,8 +45420,6 @@ passed · 1.509 s · path_limit
 CCOCC
 → [CH3] + [CH2]OCC
 ```
-吸光次数：0
-平均键能粗估：348.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
@@ -45570,17 +45429,13 @@ graph-local candidate; stationary point/connection not computed
 [CH3] + [O][O-]
 → CO[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local event candidate; geometry, spin surface and barrier pending
 {"grade": "structural_template", "scope": "Parameterized radical topology; no substrate-specific TS or rate is asserted."}
 
-最终完整物料库存：
 ```text
 CO[O-] + [CH2]OCC
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -45728,7 +45583,7 @@ CO[O-] + [CH2]OCC
 
 ## superoxide_amide_control
 
-passed · 0.801 s · path_limit
+passed · 0.719 s · path_limit
 
 ```json
 {
@@ -45791,17 +45646,13 @@ passed · 0.801 s · path_limit
 CC(=O)N(C)C + [O][O-]
 → CN(C)C(C)([O-])O[O]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Local graph candidate; proton transfer, ion separation, reaction geometry, transition state and environmental energetics require independent evidence."}
 
-最终完整物料库存：
 ```text
 CN(C)C(C)([O-])O[O]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -45947,7 +45798,7 @@ CN(C)C(C)([O-])O[O]
 
 ## hydroperoxyl_ester_control
 
-passed · 1.599 s · path_limit
+passed · 1.234 s · path_limit
 
 ```json
 {
@@ -46006,17 +45857,13 @@ passed · 1.599 s · path_limit
 [O]O + CCOC(C)=O
 → CCOC(C)([O])OO
 ```
-吸光次数：0
-平均键能粗估：124.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
-最终完整物料库存：
 ```text
 CCOC(C)([O])OO
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -46158,7 +46005,7 @@ CCOC(C)([O])OO
 
 ## pb_branched_holdout
 
-passed · 5.566 s · path_limit
+passed · 5.108 s · path_limit
 
 ```json
 {
@@ -47160,8 +47007,6 @@ passed · 5.566 s · path_limit
 *CCC=C(C)C*
 → *CCC=C(C)CCCC=C(C)C*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -47171,8 +47016,6 @@ passed · 5.566 s · path_limit
 *CCC=C(C)CCCC=C(C)C*
 → *CCC=C(C)CCCC=C(C)C*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -47182,17 +47025,13 @@ passed · 5.566 s · path_limit
 *CCC=C(C)CCCC=C(C)C* + O=O
 → *CCC(OO)C(C)=CCCC=C(C)C*
 ```
-吸光次数：0
-平均键能粗估：-56.0 kJ/mol
 two-transition-state no-intermediate net ene process; not a single elementary step
 {"grade": "model_experiment_and_quantum", "doi": ["10.1021/ja027225p"], "scope": "Simple-alkene isotope experiments/computation; substrate-specific TS count and geometry pending."}
 
-最终完整物料库存：
 ```text
 *CCC(OO)C(C)=CCCC=C(C)C*
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -47256,7 +47095,7 @@ two-transition-state no-intermediate net ene process; not a single elementary st
 
 ## sulfide_branched_holdout
 
-passed · 30.650 s · path_limit
+passed · 29.911 s · path_limit
 
 ```json
 {
@@ -48648,8 +48487,6 @@ passed · 30.650 s · path_limit
 *CCSC(C*)CSCC
 → *CCSC(CCCSC(C*)CSCC)CSCC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -48659,8 +48496,6 @@ passed · 30.650 s · path_limit
 *CCSC(CCCSC(C*)CSCC)CSCC
 → *CCSC(CCCSC(C*)CSCC)CSCC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -48670,8 +48505,6 @@ passed · 30.650 s · path_limit
 *CCSC(CCCSC(C*)CSCC)CSCC
 → *CCSC(CCCSC(CCCSC(C*)CSCC)CSCC)CSCC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -48681,8 +48514,6 @@ passed · 30.650 s · path_limit
 *CCSC(CCCSC(CCCSC(C*)CSCC)CSCC)CSCC + O=O
 → *CCSC(CCCSC(CCCSC(C*)CSCC)C[S+](CC)O[O-])CSCC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Dimethyl sulfide + singlet O2: weakly bound dipolar persulfoxide; named charge-separated local exception."}
 
@@ -48692,17 +48523,13 @@ candidate elementary step
 *CCSC(CCCSC(CCCSC(C*)CSCC)C[S+](CC)O[O-])CSCC
 → *CCSC(CCCS(=O)C(CCCSC(C*)CSCC)CS(=O)CC)CSCC
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 candidate elementary step
 {"grade": "model_quantum_chemistry", "doi": ["10.1021/ja973782d"], "scope": "Computed TS1/TS2 transfers outer oxygen to dimethyl sulfide/sulfoxide; intrachain geometry not computed."}
 
-最终完整物料库存：
 ```text
 *CCSC(CCCS(=O)C(CCCSC(C*)CSCC)CS(=O)CC)CSCC + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -48818,7 +48645,7 @@ candidate elementary step
 
 ## carbonate_substituted_holdout
 
-passed · 5.429 s · path_limit
+passed · 7.029 s · path_limit
 
 ```json
 {
@@ -49984,8 +49811,6 @@ passed · 5.429 s · path_limit
 *CCOC(=O)OC(C)C*
 → *CCOC(=O)OC(C)CCCOC(=O)OC(C)C*
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 
 {"grade": "input_topology", "scope": "Expand real structure and/or activate known support to test a local rule; no reaction asserted."}
 
@@ -49995,17 +49820,13 @@ passed · 5.429 s · path_limit
 *CCOC(=O)OC(C)CCCOC(=O)OC(C)C* + [O][O-]
 → *CC(C)OC(=O)OCCCC(C)O[O] + *CCOC(=O)[O-]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "model_experiment_and_quantum", "doi": ["10.1021/jp2073914"], "scope": "O-alkyl SN2 in carboxylic esters/carbonates; DFT with Poisson-Boltzmann continuum. Explicit inventory model does not import solvent barriers."}
 
-最终完整物料库存：
 ```text
 *CC(C)OC(=O)OCCCC(C)O[O] + *CCOC(=O)[O-]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -50073,7 +49894,7 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 
 ## pbat_methanolysis_AA
 
-passed · 10.364 s · path_limit
+passed · 15.514 s · path_limit
 
 ```json
 {
@@ -52892,8 +52713,6 @@ passed · 10.364 s · path_limit
 *C(=O)CCCCC(=O)OCCCCOC(=O)CCCCC(*)=O + [OH3+]
 → *C(=O)CCCCC(=O)OCCCCOC(=[OH+])CCCCC(*)=O + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -52903,8 +52722,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *C(=O)CCCCC(=O)OCCCCOC(=[OH+])CCCCC(*)=O + CO
 → *C(=O)CCCCC(=O)OCCCCOC(O)(CCCCC(*)=O)[OH+]C
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -52914,8 +52731,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *C(=O)CCCCC(=O)OCCCCOC(O)(CCCCC(*)=O)[OH+]C
 → *C(=O)CCCCC(=O)[O+](C)CCCCOC(O)(O)CCCCC(*)=O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -52925,17 +52740,13 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 *C(=O)CCCCC(=O)[O+](C)CCCCOC(O)(O)CCCCC(*)=O + O
 → *C(=O)CCCCC(O)(O)OCCC=C + *C(=O)CCCCC(=O)OC + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)CCCCC(O)(O)OCCC=C + *C(=O)CCCCC(=O)OC + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -53120,7 +52931,7 @@ local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unveri
 
 ## pbat_methanolysis_AT
 
-passed · 8.883 s · path_limit
+passed · 13.721 s · path_limit
 
 ```json
 {
@@ -55878,8 +55689,6 @@ passed · 8.883 s · path_limit
 *C(=O)CCCCC(=O)OCCCCOC(=O)c1ccc(C(*)=O)cc1 + [OH3+]
 → *C(=O)CCCCC(=O)OCCCCOC(=[OH+])c1ccc(C(*)=O)cc1 + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -55889,8 +55698,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *C(=O)CCCCC(=O)OCCCCOC(=[OH+])c1ccc(C(*)=O)cc1 + CO
 → *C(=O)CCCCC(=O)OCCCCOC(O)([OH+]C)c1ccc(C(*)=O)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -55900,8 +55707,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *C(=O)CCCCC(=O)OCCCCOC(O)([OH+]C)c1ccc(C(*)=O)cc1
 → *C(=O)CCCCC(=O)[O+](C)CCCCOC(O)(O)c1ccc(C(*)=O)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -55911,17 +55716,13 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 *C(=O)CCCCC(=O)[O+](C)CCCCOC(O)(O)c1ccc(C(*)=O)cc1 + O
 → *C(=O)c1ccc(C(O)(O)OCCC=C)cc1 + *C(=O)CCCCC(=O)OC + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)c1ccc(C(O)(O)OCCC=C)cc1 + *C(=O)CCCCC(=O)OC + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -56106,7 +55907,7 @@ local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unveri
 
 ## pbat_methanolysis_TT
 
-passed · 8.387 s · path_limit
+passed · 12.707 s · path_limit
 
 ```json
 {
@@ -58803,8 +58604,6 @@ passed · 8.387 s · path_limit
 *C(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1 + [OH3+]
 → *C(=O)c1ccc(C(=O)OCCCCOC(=[OH+])c2ccc(C(*)=O)cc2)cc1 + O
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; proton transfer, not H-atom abstraction; geometry/energetics pending
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -58814,8 +58613,6 @@ local candidate; proton transfer, not H-atom abstraction; geometry/energetics pe
 *C(=O)c1ccc(C(=O)OCCCCOC(=[OH+])c2ccc(C(*)=O)cc2)cc1 + CO
 → *C(=O)c1ccc(C(=O)OCCCCOC(O)([OH+]C)c2ccc(C(*)=O)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; tetrahedral product and spin surface are provisional
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -58825,8 +58622,6 @@ local candidate; tetrahedral product and spin surface are provisional
 *C(=O)c1ccc(C(=O)OCCCCOC(O)([OH+]C)c2ccc(C(*)=O)cc2)cc1
 → *C(=O)c1ccc(C(=O)[O+](C)CCCCOC(O)(O)c2ccc(C(*)=O)cc2)cc1
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; SN2 candidate; steric access and inversion geometry are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
@@ -58836,17 +58631,13 @@ local candidate; SN2 candidate; steric access and inversion geometry are unverif
 *C(=O)c1ccc(C(=O)[O+](C)CCCCOC(O)(O)c2ccc(C(*)=O)cc2)cc1 + O
 → *C(=O)c1ccc(C(O)(O)OCCC=C)cc1 + *C(=O)c1ccc(C(=O)OC)cc1 + [OH3+]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unverified
 {"grade": "pending", "scope": "Geometry, surface, barrier and nonbonded environment are not established."}
 
-最终完整物料库存：
 ```text
 *C(=O)c1ccc(C(O)(O)OCCC=C)cc1 + *C(=O)c1ccc(C(=O)OC)cc1 + [OH3+] + O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -59031,7 +58822,7 @@ local candidate; concerted E2 candidate; anti geometry and alkene E/Z are unveri
 
 ## constraints_unordered
 
-passed · 9.510 s · path_limit
+passed · 10.054 s · path_limit
 
 ```json
 {
@@ -59103,8 +58894,6 @@ passed · 9.510 s · path_limit
 [C-]#[O+] + CO[O]
 → COO[C]=O
 ```
-吸光次数：0
-平均键能粗估：66.0 kJ/mol
 radical addition; subsequent O-O beta scission is a separate event
 {"grade": "model_quantum_chemistry", "doi": ["10.1134/S0023158408010011", "10.1021/jp067597a"], "scope": "ROO radical addition to CO; O-O bond retained in RO-O-C(radical)=O."}
 
@@ -59114,8 +58903,6 @@ radical addition; subsequent O-O beta scission is a separate event
 COO[C]=O
 → O=C=O + C[O]
 ```
-吸光次数：0
-平均键能粗估：-349.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
@@ -59125,17 +58912,13 @@ graph-local candidate; stationary point/connection not computed
 C[O] + O=O
 → C=O + [O]O
 ```
-吸光次数：0
-平均键能粗估：-180.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
-最终完整物料库存：
 ```text
 O=C=O + C=O + [O]O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -59321,7 +59104,7 @@ O=C=O + C=O + [O]O
 
 ## constraints_ordered
 
-passed · 9.328 s · path_limit
+passed · 8.354 s · path_limit
 
 ```json
 {
@@ -59393,8 +59176,6 @@ passed · 9.328 s · path_limit
 [C-]#[O+] + CO[O]
 → COO[C]=O
 ```
-吸光次数：0
-平均键能粗估：66.0 kJ/mol
 radical addition; subsequent O-O beta scission is a separate event
 {"grade": "model_quantum_chemistry", "doi": ["10.1134/S0023158408010011", "10.1021/jp067597a"], "scope": "ROO radical addition to CO; O-O bond retained in RO-O-C(radical)=O."}
 
@@ -59404,8 +59185,6 @@ radical addition; subsequent O-O beta scission is a separate event
 COO[C]=O
 → O=C=O + C[O]
 ```
-吸光次数：0
-平均键能粗估：-349.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
@@ -59415,17 +59194,13 @@ graph-local candidate; stationary point/connection not computed
 C[O] + O=O
 → C=O + [O]O
 ```
-吸光次数：0
-平均键能粗估：-180.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
-最终完整物料库存：
 ```text
 O=C=O + C=O + [O]O
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -59611,7 +59386,7 @@ O=C=O + C=O + [O]O
 
 ## constraints_reverse_order
 
-passed · 18.063 s · depth_limit
+passed · 18.623 s · depth_limit
 
 ```json
 {
@@ -59679,7 +59454,7 @@ passed · 18.063 s · depth_limit
 
 ## constraints_missing_intermediate
 
-passed · 14.811 s · depth_limit
+passed · 14.776 s · depth_limit
 
 ```json
 {
@@ -59743,7 +59518,7 @@ passed · 14.811 s · depth_limit
 
 ## constraints_sidebranch_appearance
 
-passed · 6.610 s · path_limit
+passed · 5.313 s · path_limit
 
 ```json
 {
@@ -59812,8 +59587,6 @@ passed · 6.610 s · path_limit
 [C-]#[O+] + CO[O]
 → COO[C]=O
 ```
-吸光次数：0
-平均键能粗估：66.0 kJ/mol
 radical addition; subsequent O-O beta scission is a separate event
 {"grade": "model_quantum_chemistry", "doi": ["10.1134/S0023158408010011", "10.1021/jp067597a"], "scope": "ROO radical addition to CO; O-O bond retained in RO-O-C(radical)=O."}
 
@@ -59823,8 +59596,6 @@ radical addition; subsequent O-O beta scission is a separate event
 COO[C]=O
 → O=C=O + C[O]
 ```
-吸光次数：0
-平均键能粗估：-349.0 kJ/mol
 graph-local candidate; stationary point/connection not computed
 {"grade": "legacy_structural_template", "scope": "See recorded rule and its specific evidence limits."}
 
@@ -59834,17 +59605,13 @@ graph-local candidate; stationary point/connection not computed
 CSSC
 → C[S] + C[S]
 ```
-吸光次数：0
-平均键能粗估：None kJ/mol
 local event candidate; geometry, spin surface and barrier pending
 {"grade": "structural_template", "scope": "Parameterized radical topology; no substrate-specific TS or rate is asserted."}
 
-最终完整物料库存：
 ```text
 O=C=O + C[O] + C[S] + C[S]
 ```
 
-实际条件参与：
 ```json
 {
   "full": [
@@ -60038,7 +59805,7 @@ O=C=O + C[O] + C[S] + C[S]
 
 ## constraints_sidebranch_dependency
 
-passed · 20.901 s · depth_limit
+passed · 20.678 s · depth_limit
 
 ```json
 {
@@ -60100,4 +59867,3 @@ passed · 20.901 s · depth_limit
   "contexts": []
 }
 ```
-

@@ -1,6 +1,6 @@
 # PAGenT chemistry study · 18 November 2026
 
-The study contains 49 controlled regression cases, 24 ordinary user-ranking runs and six paired inputs. All use the reaction generator and recorded material inventories. The [Chinese results](RESULTS.zh.md), [case design and references](CASE_DESIGN.md), and [stepwise review](REVIEW.zh.md) are the retained summaries. Recorded jobs for the controlled cases are in [regression](regression/).
+The study contains 49 controlled regression cases, 24 ordinary user-ranking runs and six paired inputs. All use the reaction generator and recorded material inventories. The [Chinese results](RESULTS.md), [case design and references](CASE_DESIGN.md), and [stepwise review](REVIEW.md) are the retained summaries. Recorded jobs for the controlled cases are in [regression](regression/).
 
 ## What was run
 
@@ -10,7 +10,7 @@ The aromatic representation was corrected and the two network inputs were serial
 
 The controlled regression uses its frozen reference acceptor. The ordinary runs call `run_task` without that acceptor and evaluate returned paths afterward. The numbers in the results tables describe the named graph, replay and reference-family criteria. A mismatch of family labels is reviewed against actual bond edits. Unknown barriers and evidence questions are listed separately.
 
-The recorded runs used the engine's 120 s search threshold, checked at candidate boundaries. Eight of 79 revised driver intervals exceeded 120 s; their recorded scopes include initialization, export or replay. Exact search-only durations were not recorded. The complete initial-to-revised interval was 2750.272 s. See the [time-budget note](TIME_BUDGET.zh.md). The recorded driver is no longer shipped; rerun a search with `mechanism/search_reaction_paths.py` and a job from `mechanism/examples/current_typical_sweep/`.
+The recorded runs used the engine's 120 s search threshold, checked at candidate boundaries. Eight of 79 revised driver intervals exceeded 120 s; their recorded scopes include initialization, export or replay. Exact search-only durations were not recorded. The complete initial-to-revised interval was 2750.272 s. See the [time-budget note](TIME_BUDGET.md). The recorded driver is no longer shipped; rerun a search with `mechanism/search_reaction_paths.py` and a job from `mechanism/examples/current_typical_sweep/`.
 
 Raw full search networks and checkpoints stayed in the run directory. This folder keeps the results table, the review, the time-budget note, and the controlled-case jobs. No private conversation, API context or key is included.
 

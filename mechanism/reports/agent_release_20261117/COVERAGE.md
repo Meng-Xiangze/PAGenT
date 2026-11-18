@@ -1,6 +1,6 @@
-# 本轮49项案例逐项结果
+# Case results
 
-## 基础模型 / Baseline
+## Baseline
 
 | Case | Expected | Status | Target hit | Seconds | Stop |
 |---|---|---|---|---:|---|
@@ -29,7 +29,6 @@
 | holdout_mixed_siloxane_silanol | hit | passed | True | 3.371 | path_limit |
 | holdout_shared_crosslink_cycle | hit | passed | True | 1.663 | path_limit |
 
-## 深入、对照与留出 / Deep, controls and holdouts
 
 | Case | Expected | Status | Target hit | Seconds | Stop |
 |---|---|---|---|---:|---|
@@ -53,7 +52,6 @@
 | pbat_methanolysis_AT | hit | passed | True | 8.883 | path_limit |
 | pbat_methanolysis_TT | hit | passed | True | 8.387 | path_limit |
 
-## 中间体约束与恢复 / Intermediate constraints and resume
 
 | Case | Expected | Status | Target hit | Seconds | Stop |
 |---|---|---|---|---:|---|
@@ -63,4 +61,3 @@
 | constraints_missing_intermediate | not_hit | passed | False | 14.811 | depth_limit |
 | constraints_sidebranch_appearance | hit | passed | True | 6.610 | path_limit |
 | constraints_sidebranch_dependency | not_hit | passed | False | 20.901 | depth_limit |
-

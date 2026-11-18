@@ -83,7 +83,7 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+The article motivates the research direction. Evidence for each chemical rule is recorded with that rule.
 # ROS extension (2026-11-17)
 
 The ROS layer distinguishes supplied neutral O2 electronic terms from
@@ -123,4 +123,4 @@ activation classes. Comparable activation references are an auxiliary ordering
 key; the existing uphill reaction-enthalpy heuristic remains a separate
 thermochemical key. No rate constants, fitted universal Evans–Polanyi slope,
 pathway-rate model or lifetime calculation is introduced. See the
-[affected-case comparison](reports/h2_scope_barrier/REPORT.zh.md).
+[affected-case comparison](reports/h2_scope_barrier/REPORT.md).

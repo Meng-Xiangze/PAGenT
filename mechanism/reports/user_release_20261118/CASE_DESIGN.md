@@ -1,5 +1,3 @@
-# Frozen paired cases / 冻结的成对案例
-
 Each pair shares its starting local structure, reagent counts, target and search settings. No reference intermediates are supplied to the generator.
 
 | Pair | Independent change | Predetermined observation |
@@ -10,7 +8,6 @@ Each pair shares its starting local structure, reagent counts, target and search
 
 Breaking the outside connection in the third pair changes two hydrogen atoms needed to complete the resulting finite termini. The polymer's displayed four-carbon active fragment and target are identical. The shared and split fixtures test graph and material bookkeeping; they are not claimed to represent a measured crosslinked material.
 
-## Source scope / 文献范围
 
 - Singleton, D. A. et al. *Mechanism of Ene Reactions of Singlet Oxygen. A Two-Step No-Intermediate Mechanism*. **J. Am. Chem. Soc.** 2003. Kinetic isotope effects and electronic-structure calculations for small alkenes inform the local ene expectation. [DOI: 10.1021/ja027225p](https://doi.org/10.1021/ja027225p)
 - Polanyi, M.; Szabo, A. *On the mechanism of hydrolysis. The alkaline saponifications of amyl acetate*. **Trans. Faraday Soc.** 1934, 30, 508–512. The isotope experiment concerns a small ester under alkaline conditions. [DOI: 10.1039/TF9343000508](https://doi.org/10.1039/TF9343000508)

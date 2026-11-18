@@ -31,7 +31,7 @@ These are successive frozen-source experiments and are not additive. The current
 
 
 
-[Current frozen results and reproduction](reports/agent_release_20261117/README.zh.md) · [Earlier PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md) · [Earlier verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/公共配对策略修正与PC完整新路径.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
+[Current frozen results and reproduction](reports/agent_release_20261117/README.md) · [Earlier PLA route and proton accounting](reports/pla_sn2_readiness_fix/PLA_SN2.md) · [Earlier verification](reports/pla_sn2_readiness_fix/verification_and_comparison.json) · [Prior PC/state-policy correction](reports/state_pairing_fix/STATE_PAIRING.md) · [Methods](METHODS.md) · [Validation history](VALIDATION.md)
 
 
 
@@ -154,7 +154,7 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+The article motivates the research direction. Evidence for each chemical rule is recorded with that rule.
 # Frozen ROS case suite (before H2 scope revision)
 
 The 2026-11-17 source was used for a fresh bounded run: **24/24 baseline
@@ -167,9 +167,9 @@ The subsequent H2-scope revision restricted the thermal H2-loss template to
 six-membered diene aromatization. Activation references are separate from
 reaction-enthalpy estimates; missing values remain pending. Three affected
 cases were searched with their original budgets. See the
-[scope, references and before/after pathways](reports/h2_scope_barrier/REPORT.zh.md).
+[scope, references and before/after pathways](reports/h2_scope_barrier/REPORT.md).
 
-The later [current frozen run](reports/agent_release_20261117/README.zh.md)
+The later [current frozen run](reports/agent_release_20261117/README.md)
 uses one source hash for all 49 cases and reports 24/24, 19/19 and 6/6 under
 their respective criteria. The bounded nonconjugated control, its earlier
 failed result, and the post-search timeout/recovery are recorded separately.

@@ -2,8 +2,8 @@
 
 The current kernel includes ordinary-state pairing and substitution-readiness corrections. Validation outcomes are version-specific:
 
-- **Current frozen release:** 24/24 baseline, 19/19 deep tasks and controls, and 6/6 intermediate/resume checks met their frozen criteria; 49 compact projections replayed. Twenty-two maintenance script entries and four driver-integrity tests passed; entries overlap and are not an additive unit-test count. [Results and limits](reports/agent_release_20261117/README.zh.md).
-- **Earlier SN2-readiness revision:** PLA/PC/PU 3/3 accepted, 12 events replayed, 4 relevant software scripts passed. PLA explicitly uses acid activation before alkyl-side substitution; proton/catalyst and O-atom maps are retained. [Results](reports/pla_sn2_readiness_fix/verification_and_comparison.json), [full PLA route](reports/pla_sn2_readiness_fix/PLA通用SN2准入修正与完整质子路径.md).
+- **Current frozen release:** 24/24 baseline, 19/19 deep tasks and controls, and 6/6 intermediate/resume checks met their frozen criteria; 49 compact projections replayed. Twenty-two maintenance script entries and four driver-integrity tests passed; entries overlap and are not an additive unit-test count. [Results and limits](reports/agent_release_20261117/README.md).
+- **Earlier SN2-readiness revision:** PLA/PC/PU 3/3 accepted, 12 events replayed, 4 relevant software scripts passed. PLA explicitly uses acid activation before alkyl-side substitution; proton/catalyst and O-atom maps are retained. [Results](reports/pla_sn2_readiness_fix/verification_and_comparison.json), [full PLA route](reports/pla_sn2_readiness_fix/PLA_SN2.md).
 - **Prior pairing revision:** 19/19 affected models and controls, 55 events and 153 actual path states checked, 9 software scripts passed. [Results](reports/state_pairing_fix/comparison_and_verification.json).
 - **Historical baseline:** the 24-model table below belongs to the earlier source version. It is not presented as a new full-suite test of the latest kernel.
 
@@ -16,7 +16,7 @@ python search_reaction_paths.py verify reports/agent_release_20261117/publicatio
 python tests/check_kernel.py
 ```
 
-The [current release report](reports/agent_release_20261117/README.zh.md) records that run. Current checks are `python -m pytest tests` and `python tests/check_kernel.py` from `mechanism/`.
+The [current release report](reports/agent_release_20261117/README.md) records that run. Current checks are `python -m pytest tests` and `python tests/check_kernel.py` from `mechanism/`.
 
 ---
 
@@ -97,7 +97,7 @@ python tests/check_kernel.py
 The recorded tables below belong to the commits that produced them.
 
 - [Frozen inputs](examples/current_typical_sweep/) and [source/job/evaluator hashes](reports/academic_review/frozen_run_manifest.json).
-- [Current coverage](reports/academic_review/coverage.json), [stepwise structures/energies/photons](reports/academic_review/典型路径与能量.md) and [evidence index](reports/academic_review/rule_evidence.json).
+- [Current coverage](reports/academic_review/coverage.json), [stepwise structures/energies/photons](reports/academic_review/REPRESENTATIVE_PATHS.md) and [evidence index](reports/academic_review/rule_evidence.json).
 - [Compact standard representatives](reports/academic_review/representatives/) retain atom maps, continuation providers, actual mixture ancestry and replay results. They are pruned path networks, not the entire explored network. Large runtime checkpoints are excluded from Git.
 
 The packaged archive was additionally extracted to an isolated directory: the README Python API example, capabilities CLI, representative verification CLI and current hydrolysis fixture check all passed.
@@ -135,4 +135,4 @@ Search and post-search validation source summaries are stored separately:
 completed searches were exported from their checkpoints after a metadata-only
 validation correction, without further search. The earlier 24-model results
 remain the preceding frozen version. See
-[the actual report](reports/h2_scope_barrier/REPORT.zh.md).
+[the actual report](reports/h2_scope_barrier/REPORT.md).

@@ -1,0 +1,280 @@
+Mechanism module: 22 groups, 24 models, 87 events, all replayed step by step.
+PBAT AA, AT and TT are separate chain segments. No intermediate seeds. No DFT.
+In the SMILES below, * is a real continuation, not a cap. A/F regions and exterior instances stay in the structure data.
+Only the material that takes part in the step is listed. The full inventory, atom maps and evidence are in the matching result file.
+Bond energies are rough estimates, not barriers. Unknowns stay pending. The historical case name does not decide the product; the task target does.
+
+brominated_sidechain_methoxide.result.json.gz
+target={"smarts": "[#6]-[OX2]-[#6]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(*)CBr  →  *CC(CBr)CC(CBr)CC(*)CBr
+  2. nucleophilic substitution [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *CC(CBr)CC(CBr)CC(*)CBr + C[O-]  →  *CC(CBr)CC(COC)CC(*)CBr + [Br-]
+
+disulfide_thermal_scission.result.json.gz
+target={"smarts": "[S;D1;H0]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CSSC*  →  *CSSCCSSC*
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *CSSCCSSC*  →  *CS[S] + *CSSC[CH2]
+
+holdout_mixed_siloxane_silanol.result.json.gz
+target={"smarts": "[Si]-[O;+0;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *O[Si](*)(C)C  →  *O[Si](C)(O[Si](C)(C)O[Si](*)(C)c1ccccc1)c1ccccc1
+  2. acid-assisted siloxane substitution [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *O[Si](C)(O[Si](C)(C)O[Si](*)(C)c1ccccc1)c1ccccc1 + [OH3+] + O  →  *O[Si](C)(O)c1ccccc1 + *[Si](C)(O[Si](C)(C)[OH2+])c1ccccc1 + O
+
+holdout_pa66_acid_adipic_acid.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O;+0;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCCNC(=O)CCCCC(*)=O + [OH3+]  →  *NCCCCCCNC(=[OH+])CCCCC(*)=O + O
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCCNC(=[OH+])CCCCC(*)=O + O  →  *NCCCCCCNC(O)([OH2+])CCCCC(*)=O
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCCNC(O)([OH2+])CCCCC(*)=O  →  *NCCCCCC[NH2+]C(O)(O)CCCCC(*)=O
+  4. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC[NH2+]C(O)(O)CCCCC(*)=O  →  *NCCCCCCN + *C(=O)CCCCC(O)=[OH+]
+  5. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCCN + *C(=O)CCCCC(O)=[OH+]  →  *NCCCCCC[NH3+] + *C(=O)CCCCC(=O)O
+
+holdout_pbt_base_terephthalate.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCCOC(=O)c1ccc(C(*)=O)cc1  →  *OCCCCOC(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCCOC(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1 + [OH-]  →  *OCCCCOC([O-])(O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1
+  3. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCCOC([O-])(O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1  →  *OCCCC[O-] + *C(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(=O)O)cc2)cc1
+  4. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(=O)O)cc2)cc1  →  *C(=O)c1ccc(C(=O)OCCCCOC(=[OH+])c2ccc(C(=O)[O-])cc2)cc1
+
+holdout_shared_crosslink_cycle.result.json.gz
+target={"smiles": "C=C", "scope": "molecule"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CCCC*  →  C1CCCCC1
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     C1CCCCC1  →  [CH2]CCCC[CH2]
+  3. beta scission [bond_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     [CH2]CCCC[CH2]  →  C=C + [CH2]CC[CH2]
+
+pa6_acid_aminocaproate.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O;+0;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC(=O)NCCCCCC(=O)NCCCCCC(*)=O + [OH3+]  →  *NCCCCCC(=O)NCCCCCC(=[OH+])NCCCCCC(*)=O + O
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC(=O)NCCCCCC(=[OH+])NCCCCCC(*)=O + O  →  *NCCCCCC(=O)NCCCCCC(O)([OH2+])NCCCCCC(*)=O
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC(=O)NCCCCCC(O)([OH2+])NCCCCCC(*)=O  →  *NCCCCCC(=O)NCCCCCC(O)(O)[NH2+]CCCCCC(*)=O
+  4. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC(=O)NCCCCCC(O)(O)[NH2+]CCCCCC(*)=O  →  *NCCCCCC(=O)NCCCCCC(O)=[OH+] + *C(=O)CCCCCN
+  5. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *NCCCCCC(=O)NCCCCCC(O)=[OH+]  →  *NCCCCCC(=O)[NH2+]CCCCCC(=O)O
+
+pbat_base_chain_carboxylate_AA.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)CCCCC(=O)OCCCCOC(=O)CCCCC(*)=O + [OH-]  →  *C(=O)CCCCC(=O)OCCCCOC([O-])(O)CCCCC(*)=O
+  2. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)CCCCC(=O)OCCCCOC([O-])(O)CCCCC(*)=O  →  *C(=O)CCCCC(=O)OCCCC[O-] + *C(=O)CCCCC([O-])=[OH+]
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)CCCCC(=O)OCCCC[O-] + *C(=O)CCCCC([O-])=[OH+]  →  *C(=O)CCCCC(=O)OCCCCO + *C(=O)CCCCC(=O)[O-]
+
+pbat_base_chain_carboxylate_AT.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)CCCCC(=O)OCCCCOC(=O)c1ccc(C(*)=O)cc1 + [OH-]  →  *C(=O)CCCCC([O-])(O)OCCCCOC(=O)c1ccc(C(*)=O)cc1
+  2. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)CCCCC([O-])(O)OCCCCOC(=O)c1ccc(C(*)=O)cc1  →  *C(=O)c1ccc(C(=O)OCCCC[O-])cc1 + *C(=O)CCCCC(=O)O
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)c1ccc(C(=O)OCCCC[O-])cc1 + *C(=O)CCCCC(=O)O  →  *C(=O)CCCCC(=O)[O-] + *C(=O)c1ccc(C(=O)OCCCCO)cc1
+
+pbat_base_chain_carboxylate_TT.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)c1ccc(C(=O)OCCCCOC(=O)c2ccc(C(*)=O)cc2)cc1 + [OH-]  →  *C(=O)c1ccc(C(=O)OCCCCOC([O-])(O)c2ccc(C(*)=O)cc2)cc1
+  2. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)c1ccc(C(=O)OCCCCOC([O-])(O)c2ccc(C(*)=O)cc2)cc1  →  *C(=O)c1ccc(C(=O)O)cc1 + *C(=O)c1ccc(C(=O)OCCCC[O-])cc1
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *C(=O)c1ccc(C(=O)O)cc1 + *C(=O)c1ccc(C(=O)OCCCC[O-])cc1  →  *C(=O)c1ccc(C(=O)OCCCCO)cc1 + *C(=O)c1ccc(C(=O)[O-])cc1
+
+pc_base_phenoxide_fragment.result.json.gz
+target={"smarts": "[O-][c]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *Oc1ccc(C(C)(C)c2ccc(OC(*)=O)cc2)cc1  →  *Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *Oc1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1 + O  →  *Oc1ccc(C(C)(C)c2ccc(OC([O-])([OH2+])Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1
+  3. nucleophilic substitution [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *Oc1ccc(C(C)(C)c2ccc(OC([O-])([OH2+])Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1 + [OH-]  →  *Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1 + O
+  4. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *Oc1ccc(C(C)(C)c2ccc(OC([O-])(O)Oc3ccc(C(C)(C)c4ccc(OC(*)=O)cc4)cc3)cc2)cc1  →  *Oc1ccc(C(C)(C)c2ccc([O-])cc2)cc1 + *C(=O)Oc1ccc(C(C)(C)c2ccc(OC(=O)O)cc2)cc1
+
+pdms_acid_silanol.result.json.gz
+target={"smarts": "[Si]-[O;+0;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *O[Si](*)(C)C  →  *O[Si](C)(C)O[Si](C)(C)O[Si](*)(C)C
+  2. acid-assisted siloxane substitution [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *O[Si](C)(C)O[Si](C)(C)O[Si](*)(C)C + [OH3+] + O  →  *[Si](C)(C)O[Si](C)(C)[OH2+] + *O[Si](C)(C)O + O
+
+pe_oxygen_hydroperoxide.result.json.gz
+target={"smarts": "[#6]-[O]-[O;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC*  →  *CCCCCC*
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *CCCCCC*  →  *CC[CH2] + *CC[CH2]
+  3. triplet O2 radical capture [chemical_reaction]；rough bond-energy enthalpy=-103.0 kJ/mol；photons 0
+     *CC[CH2] + O=O [X3Sigma_g-]  →  *CCCO[O]
+  4. H atom abstraction [chemical_reaction]；rough bond-energy enthalpy=+47.0 kJ/mol；photons 0
+     *CCCO[O]  →  *CC[CH]OO
+
+pe_thermal_alkene.result.json.gz
+target={"smarts": "[#6]=[#6]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC*  →  *CCCCCC*
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *CCCCCC*  →  *CC[CH2] + *CC[CH2]
+  3. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC[CH2]  →  *CCCC[CH2]
+  4. radical disproportionation [chemical_reaction]；rough bond-energy enthalpy=-266.0 kJ/mol；photons 0
+     *CCCC[CH2] + *CC[CH2]  →  *CCCC=C + *CCC
+
+pet_base_terephthalate.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *OCCOC(=O)c1ccc(C(*)=O)cc1  →  *OCCOC(=O)c1ccc(C(=O)OCCOC(=O)c2ccc(C(*)=O)cc2)cc1
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCOC(=O)c1ccc(C(=O)OCCOC(=O)c2ccc(C(*)=O)cc2)cc1 + [OH-]  →  *OCCOC(=O)c1ccc(C([O-])(O)OCCOC(=O)c2ccc(C(*)=O)cc2)cc1
+  3. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCOC(=O)c1ccc(C([O-])(O)OCCOC(=O)c2ccc(C(*)=O)cc2)cc1  →  *OCCOC(=O)c1ccc(C([O-])=[OH+])cc1 + *C(=O)c1ccc(C(=O)OCC[O-])cc1
+  4. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCOC(=O)c1ccc(C([O-])=[OH+])cc1  →  *OCC[OH+]C(=O)c1ccc(C(=O)[O-])cc1
+
+pla_acid_lactic_acid.result.json.gz
+target={"smarts": "[CX3](=[OX1])[O;+0;H1]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OC(C)C(=O)OC(C)C(=O)OC(C)C(*)=O + [OH3+]  →  *OC(C)C(=[OH+])OC(C)C(=O)OC(C)C(*)=O + O
+  2. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OC(C)C(=[OH+])OC(C)C(=O)OC(C)C(*)=O + O  →  *OC(C)C(O)([OH2+])OC(C)C(=O)OC(C)C(*)=O
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OC(C)C(O)([OH2+])OC(C)C(=O)OC(C)C(*)=O  →  *OC(C)C(O)(O)[OH+]C(C)C(=O)OC(C)C(*)=O
+  4. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OC(C)C(O)(O)[OH+]C(C)C(=O)OC(C)C(*)=O  →  *OC(C)C(O)=[OH+] + *C(=O)C(C)OC(=O)C(C)O
+  5. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OC(C)C(O)=[OH+] + *C(=O)C(C)OC(=O)C(C)O  →  *OC(C)C(=O)O + *C(=O)C(C)[OH+]C(=O)C(C)O
+
+pmma_dark_mma.result.json.gz
+target={"smiles": "C=C(C)C(=O)OC", "scope": "molecule"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *CC(C)(CC(C)(CC(*)(C)C(=O)OC)C(=O)OC)C(=O)OC  →  *C(C)(C[C](C)C(=O)OC)C(=O)OC + *CC([CH2])(C)C(=O)OC
+  2. radical disproportionation [chemical_reaction]；rough bond-energy enthalpy=-266.0 kJ/mol；photons 0
+     *C(C)(C[C](C)C(=O)OC)C(=O)OC + *CC([CH2])(C)C(=O)OC  →  *CC(C)(C)C(=O)OC + *C(C)(CC(=C)C(=O)OC)C(=O)OC
+  3. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *C(C)(CC(=C)C(=O)OC)C(=O)OC  →  *C(C)(CC(C)(CC(=C)C(=O)OC)C(=O)OC)C(=O)OC
+  4. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *C(C)(CC(C)(CC(=C)C(=O)OC)C(=O)OC)C(=O)OC  →  *C(C)(C[C](C)C(=O)OC)C(=O)OC + [CH2]C(=C)C(=O)OC
+  5. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *C(C)(C[C](C)C(=O)OC)C(=O)OC  →  *C(C)(CC(C)(C[C](C)C(=O)OC)C(=O)OC)C(=O)OC
+  6. beta scission [chemical_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     *C(C)(CC(C)(C[C](C)C(=O)OC)C(=O)OC)C(=O)OC  →  *C(C)(C[C](C)C(=O)OC)C(=O)OC + C=C(C)C(=O)OC
+
+pmma_light_mma.result.json.gz
+target={"smiles": "C=C(C)C(=O)OC", "scope": "molecule"}
+Photons: 1 on the full path; 1 on the target-dependency chain
+  1. carbonyl electronic excitation [photon_absorption]；rough bond-energy enthalpy=+387.0 kJ/mol；photons 1
+     *CC(C)(CC(C)(CC(*)(C)C(=O)OC)C(=O)OC)C(=O)OC  →  *CC(C)(CC(C)(CC(*)(C)C(=O)OC)[C]([O])OC)C(=O)OC [localized_carbonyl_excited]
+  2. beta scission [bond_reaction]；rough bond-energy enthalpy=-39.0 kJ/mol；photons 0
+     *CC(C)(CC(C)(CC(*)(C)C(=O)OC)[C]([O])OC)C(=O)OC [localized_carbonyl_excited]  →  *C(C)(CC(C)=C([O])OC)C(=O)OC.*CC([CH2])(C)C(=O)OC [correlated_fragment_ensemble]
+  3. fragment correlation release [fragment_separation]；rough bond-energy enthalpy=+0.0 kJ/mol；photons 0
+     *C(C)(CC(C)=C([O])OC)C(=O)OC.*CC([CH2])(C)C(=O)OC [correlated_fragment_ensemble]  →  *C(C)(CC(C)=C([O])OC)C(=O)OC [separated_fragment_pending] + *CC([CH2])(C)C(=O)OC [separated_fragment_pending]
+  4. product electronic relaxation [electronic_transition]；rough bond-energy enthalpy=+0.0 kJ/mol；photons 0
+     *CC([CH2])(C)C(=O)OC [separated_fragment_pending]  →  *CC([CH2])(C)C(=O)OC
+  5. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC([CH2])(C)C(=O)OC  →  *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC
+  6. beta scission [chemical_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     *CC(C)(CC([CH2])(C)C(=O)OC)C(=O)OC  →  *CC([CH2])(C)C(=O)OC + C=C(C)C(=O)OC
+
+pp_thermal_alkene.result.json.gz
+target={"smarts": "[#6]=[#6]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(*)C  →  *CC(C)CC(C)CC(*)C
+  2. polymer reaction window activation [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(C)CC(C)CC(*)C  →  *CC(C)CC(C)CC(*)C
+  3. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *CC(C)CC(C)CC(*)C  →  *CC(C)C[CH]CC(*)C + [CH3]
+  4. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(C)C[CH]CC(*)C  →  *CC(C)C[CH]CC(C)CC(*)C
+  5. beta scission [chemical_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     *CC(C)C[CH]CC(C)CC(*)C  →  *CC(C)CC=C + *C(C)C[CH]C
+
+pps_peroxide_sulfoxide.result.json.gz
+target={"smarts": "[S;+0](=[O;+0;H0])", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *Sc1ccc(*)cc1  →  *Sc1ccc(Sc2ccc(*)cc2)cc1
+  2. sulfide peroxide oxygen transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *Sc1ccc(Sc2ccc(*)cc2)cc1 + OO  →  *Sc1ccc(S(=O)c2ccc(*)cc2)cc1 + O
+
+ps_thermal_styrene.result.json.gz
+target={"smiles": "C=Cc1ccccc1", "scope": "molecule"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(*)c1ccccc1  →  *CC(CC(CC(*)c1ccccc1)c1ccccc1)c1ccccc1
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *CC(CC(CC(*)c1ccccc1)c1ccccc1)c1ccccc1  →  *C(C[CH]c1ccccc1)c1ccccc1 + *CC([CH2])c1ccccc1
+  3. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC([CH2])c1ccccc1  →  *CC(CC([CH2])c1ccccc1)c1ccccc1
+  4. beta scission [chemical_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     *CC(CC([CH2])c1ccccc1)c1ccccc1  →  *CC([CH2])c1ccccc1 + C=Cc1ccccc1
+
+ptfe_thermal_tfe.result.json.gz
+target={"smiles": "C(=C(F)F)(F)F", "scope": "molecule"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *C(F)(F)C(*)(F)F  →  *C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(*)(F)F
+  2. sigma homolysis [chemical_reaction]；rough bond-energy enthalpy=+348.0 kJ/mol；photons 0
+     *C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(*)(F)F  →  *C(F)(F)C(F)(F)[C](F)F + *C(F)(F)C(F)(F)[C](F)F
+  3. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *C(F)(F)C(F)(F)[C](F)F  →  *C(F)(F)C(F)(F)C(F)(F)C(F)(F)[C](F)F
+  4. beta scission [chemical_reaction]；rough bond-energy enthalpy=+82.0 kJ/mol；photons 0
+     *C(F)(F)C(F)(F)C(F)(F)C(F)(F)[C](F)F  →  *C(F)(F)C(F)(F)[C](F)F + FC(F)=C(F)F
+
+pu_acid_carbamic_fragment.result.json.gz
+target={"smarts": "[O;+0;H1]-[CX4;H2]", "scope": "polymer_fragment"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. nucleophilic carbonyl addition [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCCOC(=O)NCCNC(*)=O + O  →  *OCCCCOC([O-])([OH2+])NCCNC(*)=O
+  2. tetrahedral carbonyl elimination [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCCOC([O-])([OH2+])NCCNC(*)=O  →  *OCCCC[O-] + *C(=O)NCCNC(=O)[OH2+]
+  3. proton transfer [chemical_reaction]；rough bond-energy enthalpy=pending；photons 0
+     *OCCCC[O-] + [OH3+]  →  *OCCCCO + O
+
+pvc_thermal_hcl.result.json.gz
+target={"smiles": "Cl", "scope": "molecule"}
+Photons: 0 on the full path; 0 on the target-dependency chain
+  1. real polymer continuation expansion [context_expansion]；rough bond-energy enthalpy=pending；photons 0
+     *CC(*)Cl  →  *CC(Cl)CC(Cl)CC(*)Cl
+  2. neutral beta-HCl elimination [chemical_reaction]；rough bond-energy enthalpy=+55.0 kJ/mol；photons 0
+     *CC(Cl)CC(Cl)CC(*)Cl  →  *CC(Cl)C=CCC(*)Cl + Cl
+
+Record: the final focused round was 21/22. PA6 passed a directed rerun on three real repeat windows. Every result uses the same kernel.
+Limits: a finite rule set and budget do not prove that the paths are exhaustive or that one channel dominates. Structures labelled holdout were already seen during development and are not a blind test.
+The shared loop is a local network proxy, not a general proof of an arbitrary crosslink. Ionic and excited-state energies, and steps without surface evidence, remain pending.
+There is no kinetics, lifetime, nonbonded solvation or metal-coordination module. SQLite and complex scheduling are outside this in-memory check.
