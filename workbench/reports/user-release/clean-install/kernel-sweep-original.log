@@ -1,0 +1,310 @@
+### check_acid_base_endpoint_policy.py | passed | 5.396 s
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+[11:03:02] WARNING: not removing hydrogen atom without neighbors
+PASS local versus settled endpoint, stoichiometric base inventory and charged-product retention
+
+### check_acid_base_reference.py | passed | 1.2 s
+AtomOr
+  AtomAnd
+    AtomAnd
+      AtomAnd
+        AtomType 8 = val
+        AtomFormalCharge 0 = val
+      AtomHCount 1 = val
+    AtomTotalDegree 2 = val
+  AtomAnd
+    AtomAnd
+      AtomType 8 = val
+      AtomFormalCharge -1 = val
+    AtomTotalDegree 1 = val
+
+PASS common acidity directions, unknown substituted sites, old PC step/endpoint and charge-neutral target alternatives
+
+### check_activation_reference.py | passed | 8.097 s
+test_acyclic_and_wrong_ring_excluded (__main__.ActivationChecks.test_acyclic_and_wrong_ring_excluded) ... ok
+test_annotated_expansion_replays_without_chemical_barrier (__main__.ActivationChecks.test_annotated_expansion_replays_without_chemical_barrier) ... ok
+test_parent_reference_and_replay (__main__.ActivationChecks.test_parent_reference_and_replay) ... ok
+test_polymer_acyclic_excluded_and_cyclic_retained (__main__.ActivationChecks.test_polymer_acyclic_excluded_and_cyclic_retained) ... ok
+test_representation_not_assigned_barrier (__main__.ActivationChecks.test_representation_not_assigned_barrier) ... ok
+test_search_resume_preserves_activation_classes (__main__.ActivationChecks.test_search_resume_preserves_activation_classes) ... ok
+test_substituted_family_estimate_has_no_borrowed_precision (__main__.ActivationChecks.test_substituted_family_estimate_has_no_borrowed_precision) ... ok
+test_unknown_is_not_zero_or_reaction_enthalpy (__main__.ActivationChecks.test_unknown_is_not_zero_or_reaction_enthalpy) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.859s
+
+OK
+
+### check_acyl_cycle_priority.py | passed | 1.489 s
+closure parent True False 3
+PASS activation ordering and serving an actual catalyst-dependent closure state 0.5 0.25
+
+### check_acyl_departure_fix.py | passed | 1.47 s
+PASS generic acyl leaving-group regressions: oxonium/poor group, base collapse, activated alcohol and aryl exception
+PASS carbonyl completion credit does not reward an uncleaved protonated ether
+
+### check_alpha_direct_products.py | passed | 1.903 s
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:17] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[11:03:18] WARNING: not removing hydrogen atom without neighbors
+[{"substrate": "CC(=O)C", "direct_alpha_channels_verified": 2}, {"substrate": "CC(=O)OC", "direct_alpha_channels_verified": 2}, {"substrate": "CC(=O)N", "direct_alpha_channels_verified": 2}, {"substrate": "C=O", "direct_alpha_channels_verified": 2}]
+
+### check_aromatic_alignment.py | passed | 1.072 s
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK
+
+### check_context_event_bridge.py | passed | 10.054 s
+test_actual_hydronium_transfers_mapped_proton_to_polyester (__main__.ContextEventBridgeChecks.test_actual_hydronium_transfers_mapped_proton_to_polyester) ... ok
+test_cleaved_long_chain_splits_recombines_and_keeps_formal_energy (__main__.ContextEventBridgeChecks.test_cleaved_long_chain_splits_recombines_and_keeps_formal_energy) ... ok
+test_context_alkene_photo_records_invalidated_ez_and_rejects_omission (__main__.ContextEventBridgeChecks.test_context_alkene_photo_records_invalidated_ez_and_rejects_omission) ... ok
+test_distinct_polymer_radicals_form_one_real_crosslink (__main__.ContextEventBridgeChecks.test_distinct_polymer_radicals_form_one_real_crosslink) ... ok
+test_excited_polymer_reacts_with_labeled_alcohol_and_alkene (__main__.ContextEventBridgeChecks.test_excited_polymer_reacts_with_labeled_alcohol_and_alkene) ... ok
+test_neutral_and_polar_carbonyl_are_same_context_identity (__main__.ContextEventBridgeChecks.test_neutral_and_polar_carbonyl_are_same_context_identity) ... ok
+test_neutral_co_oxygen_transfer_is_not_suppressed_as_ionic (__main__.ContextEventBridgeChecks.test_neutral_co_oxygen_transfer_is_not_suppressed_as_ionic) ... ok
+test_photo_states_cleavage_and_charge_redraw_reverse (__main__.ContextEventBridgeChecks.test_photo_states_cleavage_and_charge_redraw_reverse) ... ok
+test_proposal_limit_is_early_fair_and_traceable (__main__.ContextEventBridgeChecks.test_proposal_limit_is_early_fair_and_traceable) ... ok
+test_radical_limit_counts_known_external_reconnection (__main__.ContextEventBridgeChecks.test_radical_limit_counts_known_external_reconnection) ... ok
+test_radical_resonance_is_single_context_state (__main__.ContextEventBridgeChecks.test_radical_resonance_is_single_context_state) ... ok
+test_registry_survives_branch_order_and_checkpoint (__main__.ContextEventBridgeChecks.test_registry_survives_branch_order_and_checkpoint) ... ok
+test_remote_radical_on_same_hidden_network_forbids_absorption (__main__.ContextEventBridgeChecks.test_remote_radical_on_same_hidden_network_forbids_absorption) ... ok
+test_repeat_view_contains_no_caps_and_target_scope_is_distinct (__main__.ContextEventBridgeChecks.test_repeat_view_contains_no_caps_and_target_scope_is_distinct) ... ok
+test_search_checkpoint_and_independent_result_replay (__main__.ContextEventBridgeChecks.test_search_checkpoint_and_independent_result_replay) ... ok
+test_shared_ring_expands_once_with_two_attachments (__main__.ContextEventBridgeChecks.test_shared_ring_expands_once_with_two_attachments) ... ok
+test_singlet_oxygen_chemistry_requires_explicit_term (__main__.ContextEventBridgeChecks.test_singlet_oxygen_chemistry_requires_explicit_term) ... ok
+test_unsatisfied_expansion_does_not_mutate_registry_or_context (__main__.ContextEventBridgeChecks.test_unsatisfied_expansion_does_not_mutate_registry_or_context) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 8.867s
+
+OK
+
+### check_context_merge.py | passed | 1.083 s
+PASS two independent chain radicals crosslink with identities retained,
+both continuations extend, composite provider round-trips, shared blocks are not copied
+
+### check_continuation_radical_scope.py | passed | 1.351 s
+test_periodic_radical_expansion_is_explicitly_outside_current_scope (__main__.ContinuationRadicalScope.test_periodic_radical_expansion_is_explicitly_outside_current_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.216s
+
+OK
+
+### check_endpoint_resume.py | failed | 2.753 s
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+[11:03:34] WARNING: not removing hydrogen atom without neighbors
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from run_typical_acceptance import setup; setup(); import runpy,sys; name=sys.argv[1]; sys.argv=[name]; runpy.run_path(name,run_name='__main__')
+                                                                                                            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "<temporary-test-tree>", line 19, in <module>
+    assert r['source_sha256']==source_manifest()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+### check_endpoint_revision.py | passed | 3.012 s
+PASS endpoint regressions: old partials, allowed ions, spectators, fake cycle and retained-target completion
+
+### check_kernel.py | passed | 20.641 s
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 8.339s
+
+OK
+PASS real chemical changes only, side-selection, no-op and unknown-event guards
+PASS same token vs same heavy/form vs same species; isotope and O2 term distinctions
+PASS acid/base union, explicit reagent fallback and spectator/counterion exclusions
+PASS salt fragments classified from their own tokens; occurrences are not multiplied
+PASS actual absorber, state conversion and triplet-to-O2 energy-transfer provenance
+PASS incorporated feed atoms attributed to the actual absorber and localized site
+PASS mapped explicit methoxide participation in a replayable real substitution
+Target ranking: atom permutations, OH count, charge and free-product attachment passed
+PASS kernel, conditions, queries and checkpoint checks
+
+### check_local_rule_revision.py | passed | 1.137 s
+local rule regressions passed
+
+### check_mechanism_conditions.py | passed | 1.294 s
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+[11:04:00] WARNING: not removing hydrogen atom without neighbors
+PASS real chemical changes only, side-selection, no-op and unknown-event guards
+PASS same token vs same heavy/form vs same species; isotope and O2 term distinctions
+PASS acid/base union, explicit reagent fallback and spectator/counterion exclusions
+PASS salt fragments classified from their own tokens; occurrences are not multiplied
+PASS actual absorber, state conversion and triplet-to-O2 energy-transfer provenance
+PASS incorporated feed atoms attributed to the actual absorber and localized site
+PASS mapped explicit methoxide participation in a replayable real substitution
+
+### check_net_hydrolysis_acceptance.py | failed | 2.376 s
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from run_typical_acceptance import setup; setup(); import runpy,sys; name=sys.argv[1]; sys.argv=[name]; runpy.run_path(name,run_name='__main__')
+                                                                                                            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "<temporary-test-tree>", line 42, in <module>
+    assert rr['source_sha256']==source_manifest(),label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: pet_base_terephthalate
+
+### check_ordinary_state_pairing.py | passed | 2.879 s
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+[11:04:04] WARNING: not removing hydrogen atom without neighbors
+{"status": "passed", "checks": [{"paired_input": "C[CH][CH]C", "adjustments": 1}, {"paired_input": "[13CH2][CH2]", "adjustments": 1}, {"paired_input": "C[C+]([O-])C", "adjustments": 1}, {"paired_input": "C[S+](C)[O-]", "adjustments": 1}, {"paired_input": "CC([O-])=[OH+]", "adjustments": 1}, {"neutral_and_net_charged_internal_separation_rejected": true}, {"CO_O2_and_separate_ions_preserved": true}, {"merged_closure_events": 4, "unified_legacy_closure_events": 8}, {"neutral_water_zwitterionic_addition_rejected_but_ionic_alternatives_retained": true}, {"typed_polymer_pairing_and_explicit_excitation_exception": true}, {"CO_exception_in_polymer_decarbonylation": true}], "no_DFT": true}
+
+### check_polymer_context.py | passed | 1.084 s
+test_changed_stereocenter_is_flagged_for_reassignment (__main__.PolymerContextChecks.test_changed_stereocenter_is_flagged_for_reassignment) ... ok
+test_edits_are_atomic_and_charge_identity_is_conserved (__main__.PolymerContextChecks.test_edits_are_atomic_and_charge_identity_is_conserved) ... ok
+test_explicit_tetrahedral_and_double_bond_stereo_survive_roundtrip (__main__.PolymerContextChecks.test_explicit_tetrahedral_and_double_bond_stereo_survive_roundtrip) ... ok
+test_insufficient_budget_and_unknown_provider_leave_no_partial_state (__main__.PolymerContextChecks.test_insufficient_budget_and_unknown_provider_leave_no_partial_state) ... ok
+test_one_ring_bond_break_keeps_molecule_connected (__main__.PolymerContextChecks.test_one_ring_bond_break_keeps_molecule_connected) ... ok
+test_periodic_sequence_grows_real_chemistry_and_preserves_mappings (__main__.PolymerContextChecks.test_periodic_sequence_grows_real_chemistry_and_preserves_mappings) ... ok
+test_previous_real_bond_cleavage_survives_later_expansion (__main__.PolymerContextChecks.test_previous_real_bond_cleavage_survives_later_expansion) ... ok
+test_provider_content_hash_survives_roundtrip_and_rejects_changes (__main__.PolymerContextChecks.test_provider_content_hash_survives_roundtrip_and_rejects_changes) ... ok
+test_two_ports_materialize_one_shared_ring_fragment (__main__.PolymerContextChecks.test_two_ports_materialize_one_shared_ring_fragment) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.039s
+
+OK
+
+### check_protonation_compatibility.py | passed | 0.992 s
+PASS generic proton-only closure eligibility: alcohol, ether, acid, ester and tetrahedral controls
+
+### check_radical_photo_scission_fix.py | passed | 1.085 s
+{"generic_radical_goal_ranking": true, "radical_not_closed_shell_goal": true, "no_ordinary_excited_scission": true, "dedicated_alpha_retained": true, "no_on_atom_radical_multiplication_both_backends": true, "substrates": 4, "no_DFT": true}
+
+### check_ros_rules.py | passed | 11.098 s
+test_charge_exception_is_local (__main__.ROSChecks.test_charge_exception_is_local) ... ok
+test_diene_two_steps (__main__.ROSChecks.test_diene_two_steps) ... ok
+test_ene_and_spin_controls (__main__.ROSChecks.test_ene_and_spin_controls) ... ok
+test_ester_evidence_is_not_attached_to_halide_substitution (__main__.ROSChecks.test_ester_evidence_is_not_attached_to_halide_substitution) ... ok
+test_ether_amide_controls (__main__.ROSChecks.test_ether_amide_controls) ... ok
+test_generated_oxygen_is_not_assigned_triplet (__main__.ROSChecks.test_generated_oxygen_is_not_assigned_triplet) ... ok
+test_hydroperoxyl_is_not_superoxide (__main__.ROSChecks.test_hydroperoxyl_is_not_superoxide) ... ok
+test_identity (__main__.ROSChecks.test_identity) ... ok
+test_nonconjugated_control (__main__.ROSChecks.test_nonconjugated_control) ... ok
+test_persulfoxide_and_solvent (__main__.ROSChecks.test_persulfoxide_and_solvent) ... ok
+test_polymer_dispatch (__main__.ROSChecks.test_polymer_dispatch) ... ok
+test_superoxide_protonation (__main__.ROSChecks.test_superoxide_protonation) ... ok
+test_superoxide_substitution (__main__.ROSChecks.test_superoxide_substitution) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 10.094s
+
+OK
+
+### check_rule_audit.py | passed | 1.251 s
+test_chemical_charge_change_is_pending (__main__.AuditChecks.test_chemical_charge_change_is_pending) ... ok
+test_ester_local_constraint (__main__.AuditChecks.test_ester_local_constraint) ... ok
+test_explicit_trans_diene_excluded_both_backends (__main__.AuditChecks.test_explicit_trans_diene_excluded_both_backends) ... ok
+test_explicit_trans_triene_excluded_both_backends (__main__.AuditChecks.test_explicit_trans_triene_excluded_both_backends) ... ok
+test_library_references_resolve (__main__.AuditChecks.test_library_references_resolve) ... ok
+test_sulfur_events_public_replay (__main__.AuditChecks.test_sulfur_events_public_replay) ... ok
+test_sulfur_evidence_scope (__main__.AuditChecks.test_sulfur_evidence_scope) ... ok
+test_unspecified_geometry_kept (__main__.AuditChecks.test_unspecified_geometry_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.223s
+
+OK
+
+### check_substitution_readiness.py | passed | 1.138 s
+{"status": "passed", "models": [{"id": "methyl_ester_water", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "ethyl_ester_water", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "secondary_ester_water", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "carbonate_water", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "neutral_alcohol_ester", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "neutral_amine_unactivated_ester", "SN2_events": 0, "expected_admissible": false, "readiness": []}, {"id": "ethyl_ester_hydroxide", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "anionic_nucleophile", "activation": "supplied_or_explicitly_generated_ion"}]}, {"id": "ester_alkoxide", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "anionic_nucleophile", "activation": "supplied_or_explicitly_generated_ion"}]}, {"id": "carbonyl_protonated_ester_water", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "activated_leaving_group", "activation": "explicit_protonated_acyl_oxo"}]}, {"id": "alkoxy_protonated_ester_water", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "activated_leaving_site", "activation": "explicit_positive_leaving_atom"}]}, {"id": "amine_methyl_bromide", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "halide_leaving_group", "activation": "existing_halide_template; substrate barrier pending"}]}, {"id": "water_sulfonate", "SN2_events": 1, "expected_admissible": true, "readiness": [{"basis": "sulfonate_leaving_group", "activation": "local_sulfonyl_stabilization; substrate barrier pending"}]}], "independent_ion_pair_not_banned": true, "typed_adapter_same_gate_without_target": true, "no_DFT": true}
+
+### check_target_ranking.py | passed | 1.072 s
+Target ranking: atom permutations, OH count, charge and free-product attachment passed

@@ -1,0 +1,76 @@
+{
+  "schema_version": "mechanism-job-v1",
+  "mode": "paths",
+  "reactants": [
+    {
+      "smiles": "[C:1]([C:2]([O:3][C:4]([C:5]([H:12])([H:13])[H:14])=[O:6])([H:10])[H:11])([H:7])([H:8])[H:9]",
+      "count": 1,
+      "role": "reactant"
+    },
+    {
+      "smiles": "O=O",
+      "count": 2,
+      "role": "oxidant",
+      "oxygen_term": "a1Delta_g"
+    },
+    {
+      "smiles": "[O-][O]",
+      "count": 1,
+      "role": "reactant"
+    },
+    {
+      "smiles": "[18OH2]",
+      "count": 2,
+      "role": "reactive_solvent"
+    },
+    {
+      "smiles": "CO",
+      "count": 1,
+      "role": "reactive_solvent"
+    },
+    {
+      "smiles": "CN",
+      "count": 1,
+      "role": "reactive_solvent"
+    }
+  ],
+  "target": {
+    "smiles": "O=C=O",
+    "scope": "molecule"
+  },
+  "constraints": {
+    "via": [],
+    "ordered": [],
+    "scope": "target_dependency"
+  },
+  "conditions": {
+    "policy": "restricted_ions",
+    "max_photons": 0,
+    "allow_thermal": true,
+    "enable_ionic": true,
+    "allow_atomic_radical_dissociation": false,
+    "acid_base_reference": "none"
+  },
+  "search": {
+    "beam": 8,
+    "family_cap": 32,
+    "depth": 12,
+    "budget": 2500,
+    "local": 16,
+    "atom_limit": 180,
+    "max_paths": 16,
+    "max_context_expansions": 4,
+    "checkpoint_every": 10,
+    "stop_after_paths": 1,
+    "min_photons": 0,
+    "time_budget_seconds": 120,
+    "strategy": "adaptive"
+  },
+  "endpoint": {
+    "level": "local",
+    "product_states": [],
+    "forbidden_product_states": [],
+    "catalysts": []
+  },
+  "contexts": []
+}

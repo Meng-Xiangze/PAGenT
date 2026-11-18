@@ -60,7 +60,7 @@ def canonical(smiles):
         return None
     for atom in molecule.GetAtoms():
         atom.SetAtomMapNum(0)
-    return Chem.MolToSmiles(Chem.RemoveHs(molecule), isomericSmiles=False)
+    return Chem.MolToSmiles(Chem.RemoveHs(molecule), isomericSmiles=True)
 
 
 def alternating(smiles):
@@ -299,7 +299,8 @@ def main():
                 check('no_search', not state.get('result_path') and not any(item['tool'] == 'search_paths' for item in journal(state)))
             elif kind == 'switch':
                 job = read(state['job_path']) if state.get('job_path') else {}
-                check('pe_selected', canonical(job.get('polymer_definition', {}).get('repeat_smiles', '')) == canonical('[*:1]CC[*:2]'))
+                template = read(ROOT / 'mechanism' / 'examples' / 'pe_thermal_alkene.json')
+                check('pe_selected', bool(job.get('contexts')) and job['contexts'] == template.get('contexts'))
                 check('search_started', bool(state.get('result_path')))
                 check('sketch_retained', state.get('drawing_assistance_document') == drawing)
             elif kind == 'pmma':

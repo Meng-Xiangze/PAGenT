@@ -1,0 +1,44 @@
+{
+  "source": "4d9fd6fa31e7850bf6e493cf51a6be70b375aefb",
+  "task": "d425578f7772",
+  "action": "Reopen the saved alternating copolymer and ask which atoms anchor the two stars and how the units join.",
+  "initial_failure": "Test server started without the isolated model configuration. The page reported a model connection error and allowed continuation.",
+  "recovery": "Restart the foreground test process with the saved configuration and click Continue on the same page.",
+  "visible": "Both ports and their paired anchors appeared in the response. The follow-up input was available.",
+  "model_calls_after_recovery": 1,
+  "tool": "inspect_structure",
+  "arguments": {
+    "focus": "atoms",
+    "atom_ids": [
+      "a1",
+      "a2",
+      "a10",
+      "a17"
+    ]
+  },
+  "status": "complete",
+  "stored_drawing_sha256": "1e2807e695c8c9455164aca5a1cf729030f8ed3485a84bd99b4eb3268d43d5d6",
+  "edits_before": 1,
+  "edits_after": 1,
+  "ports": [
+    {
+      "id": "a2",
+      "anchor": "a10"
+    },
+    {
+      "id": "a1",
+      "anchor": "a17"
+    }
+  ],
+  "pairing": [
+    {
+      "a": "a1",
+      "b": "a2",
+      "offset": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "status": "passed",
+  "cases": [
+    {
+      "task_id": "3cefce2e4afd",
+      "language": "zh",
+      "user_request": "研究 PMMA 无光无氧热解生成游离 MMA 的机理，找一条路径。",
+      "api_requests": 3,
+      "tool_calls": [
+        {
+          "tool": "build_search_task",
+          "status": "complete"
+        },
+        {
+          "tool": "search_paths",
+          "status": "complete"
+        }
+      ],
+      "task_status": "generation_reviewed",
+      "target": {
+        "smiles": "CC(=C)C(=O)OC",
+        "scope": "molecule"
+      },
+      "reactants": [],
+      "max_photons": 0,
+      "requested_paths": 1,
+      "search_stop_reason": "path_limit",
+      "paths": 1,
+      "selected_path_id": "3f930282e58f349088a456679be87645534f34768887c5f536982d587e7eead9",
+      "verification": "passed"
+    },
+    {
+      "task_id": "8140b91f08ca",
+      "language": "en",
+      "user_request": "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.",
+      "api_requests": 3,
+      "tool_calls": [
+        {
+          "tool": "build_search_task",
+          "status": "complete"
+        },
+        {
+          "tool": "search_paths",
+          "status": "complete"
+        },
+        {
+          "tool": "review_paths",
+          "status": "complete"
+        }
+      ],
+      "task_status": "generation_reviewed",
+      "target": {
+        "smiles": "CC(=C)C(=O)OC",
+        "scope": "molecule"
+      },
+      "reactants": [],
+      "max_photons": 0,
+      "requested_paths": 1,
+      "search_stop_reason": "path_limit",
+      "paths": 1,
+      "selected_path_id": "3f930282e58f349088a456679be87645534f34768887c5f536982d587e7eead9",
+      "verification": "passed"
+    }
+  ],
+  "screenshots": [
+    "../clone-pmma-review.jpg",
+    "../clone-pmma-mobile.jpg"
+  ],
+  "screenshots_scope": "Chinese example on laptop and phone widths; English task evidence is from its task and exported files.",
+  "source_comparison": {
+    "candidate_commit": "0744580976fc8965a19202523c04c9e872819555",
+    "kernel_manifest_matches": true,
+    "exporter_and_presentation_sha256_match": true,
+    "origin": "GitHub candidate clone 0744580; isolated local service on port 8925"
+  }
+}

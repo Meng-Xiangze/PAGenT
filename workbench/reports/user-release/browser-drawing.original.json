@@ -1,0 +1,47 @@
+{
+  "source": "0744580976fc8965a19202523c04c9e872819555",
+  "task": "d425578f7772",
+  "action": "Draw a periodic alternating MMA/styrene copolymer on a blank canvas, return to the main conversation and ask what its two stars mean.",
+  "visible": "The drawing appeared on the canvas and the follow-up received a text reply.",
+  "stored": {
+    "graph_sha256": "1e2807e695c8c9455164aca5a1cf729030f8ed3485a84bd99b4eb3268d43d5d6",
+    "ports": [
+      {
+        "id": "a2",
+        "anchor": "a10"
+      },
+      {
+        "id": "a1",
+        "anchor": "a17"
+      }
+    ],
+    "connections": [
+      {
+        "a": "a1",
+        "b": "a2",
+        "offset": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "drawing_edits": 1
+  },
+  "requests": 4,
+  "tool_receipts": [
+    {
+      "tool": "catalog",
+      "outcome": "tool_end"
+    },
+    {
+      "tool": "propose_drawing_edit",
+      "outcome": "tool_end"
+    },
+    {
+      "tool": "inspect_structure",
+      "outcome": "tool_error"
+    }
+  ],
+  "first_mismatch": "inspect_structure rejected the two real continuation-port IDs. The reply could not use a successful inspection of the saved graph."
+}

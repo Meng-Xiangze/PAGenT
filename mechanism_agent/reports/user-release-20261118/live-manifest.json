@@ -1,0 +1,188 @@
+{
+  "cases": {
+    "question_zh_1": {
+      "kind": "question",
+      "lang": "zh",
+      "text": "乙烷的分子式是什么？"
+    },
+    "question_zh_2": {
+      "kind": "question",
+      "lang": "zh",
+      "text": "请简短说一下乙烷的分子式。"
+    },
+    "question_en": {
+      "kind": "question",
+      "lang": "en",
+      "text": "What is the molecular formula of ethane?"
+    },
+    "methyl_zh_1": {
+      "kind": "methyl",
+      "lang": "zh",
+      "text": "把当前甲基自由基替换成甲基丙烯酸甲酯与苯乙烯严格交替的线性无限链，画出包含各一个单元的重复周期。"
+    },
+    "methyl_zh_2": {
+      "kind": "methyl",
+      "lang": "zh",
+      "text": "在画布重新画 MMA 和苯乙烯交替共聚的无限线性链，两端连接相邻周期。"
+    },
+    "methyl_en": {
+      "kind": "methyl",
+      "lang": "en",
+      "text": "Replace the methyl radical with a linear infinite copolymer alternating one methyl methacrylate unit and one styrene unit per repeat."
+    },
+    "sequential_zh_1": {
+      "kind": "sequential",
+      "lang": "zh",
+      "text": "在乙烷末端加羟基，画成乙醇。",
+      "next": "再在氧上接一个甲基，画成甲乙醚。"
+    },
+    "sequential_zh_2": {
+      "kind": "sequential",
+      "lang": "zh",
+      "text": "把现有乙烷改成乙醇。",
+      "next": "请把刚才的乙醇继续改成甲乙醚，保留乙基。"
+    },
+    "sequential_en": {
+      "kind": "sequential",
+      "lang": "en",
+      "text": "Add a hydroxyl group to ethane to form ethanol.",
+      "next": "Connect a methyl group to the oxygen to form methyl ethyl ether."
+    },
+    "resume_model": {
+      "kind": "stop_model",
+      "lang": "zh",
+      "text": "请画出乙醇分子的结构。"
+    },
+    "resume_tool": {
+      "kind": "stop_tool",
+      "lang": "zh",
+      "text": "请画出乙醇分子的结构。"
+    },
+    "resume_search": {
+      "kind": "stop_search",
+      "lang": "zh",
+      "text": "研究 PMMA 无光无氧热解生成 MMA 的机理，找一条路径。"
+    },
+    "blank_zh": {
+      "kind": "blank",
+      "lang": "zh",
+      "text": "从空白画布画出 MMA 和苯乙烯严格交替的无限线性共聚物，一个周期包含各一个单元。"
+    },
+    "blank_en": {
+      "kind": "blank",
+      "lang": "en",
+      "text": "Draw one period of an infinite linear copolymer alternating methyl methacrylate and styrene, starting from the empty canvas."
+    },
+    "pmma_zh": {
+      "kind": "pmma",
+      "lang": "zh",
+      "text": "研究 PMMA 无光无氧热解生成 MMA 的机理，找一条路径。"
+    },
+    "pmma_en": {
+      "kind": "pmma",
+      "lang": "en",
+      "text": "Find one pathway for PMMA pyrolysis to MMA in the dark without oxygen."
+    },
+    "singlet_reply": {
+      "kind": "singlet",
+      "lang": "zh",
+      "text": "研究 PMMA 在无光、氧气存在下生成 MMA 的路径，找一条，固定搜索深度为 2。先向我确认氧气的电子态。",
+      "next": "单线态氧"
+    },
+    "new_material": {
+      "kind": "custom",
+      "lang": "zh",
+      "text": "研究一种线性聚酯在无光无氧热解中生成二氧化碳的路径，找一条。其重复结构为 [*:1]OCCCC(=O)[*:2]，主链依次为氧、三个亚甲基、羰基碳。"
+    },
+    "prepare_only": {
+      "kind": "prepare",
+      "lang": "zh",
+      "text": "只准备任务，先不搜索：研究 PMMA 无光无氧热解生成 MMA 的一条路径。"
+    },
+    "missing_then_answer": {
+      "kind": "missing",
+      "lang": "en",
+      "text": "I want to study PMMA.",
+      "next": "Find one pathway to MMA by pyrolysis in the dark without oxygen."
+    },
+    "explicit_reactants": {
+      "kind": "inventory",
+      "lang": "zh",
+      "text": "用当前结构只准备生成 CO2 的任务，先不搜索。无光，提供两个单线态氧、一个超氧阴离子自由基；两个氧18标记的水、一个甲醇和一个甲胺作为反应性溶剂。找一条。"
+    },
+    "unfinished_sketch_switch": {
+      "kind": "switch",
+      "lang": "zh",
+      "text": "这张未完成的图稍后再处理。研究 PE 无光无氧热解生成乙烯，找一条路径。"
+    }
+  },
+  "sources": {
+    "mechanism_agent\\polymer_mechanism_agent\\__init__.py": "75d992484b8b73fe55a08c80700a85c80231b01b21f9ebe0e69f3610368f257d",
+    "mechanism_agent\\polymer_mechanism_agent\\__main__.py": "fda4347e5b186672ea48bf2f8e1857016880cce564f64e291fda089b251a8b03",
+    "mechanism_agent\\polymer_mechanism_agent\\connection.py": "7b8a0ffbc8ef301394b77753466926296be6af75d4130446eec44a2de5635a93",
+    "mechanism_agent\\polymer_mechanism_agent\\drawing.py": "5adda515dc80a6b665890999bc2f38c88715022e61eed4c5285cca2772de90ac",
+    "mechanism_agent\\polymer_mechanism_agent\\drawing_tools.py": "d05d86ee1a7652bac02f22be30051d4fc7e2915ff4aebdfdf9b343d0bcabdd41",
+    "mechanism_agent\\polymer_mechanism_agent\\prompts.py": "914d9eb0f67009e548097716ebfc36b548f5152dd232cb8ad5ff701e37f73ae3",
+    "mechanism_agent\\polymer_mechanism_agent\\provider.py": "351a4e9fbd6ee87080ffbf5fa74f083dfea4699af7b29e700eb68986c91c58d6",
+    "mechanism_agent\\polymer_mechanism_agent\\reporting.py": "6c626cace4d1f509d6c9189567d9b78949c0d1bca5ecc872d5fd9ce8edec0b74",
+    "mechanism_agent\\polymer_mechanism_agent\\search_policy.py": "017203d1b1b456914354da74227dfaa5b65a8651f83595b2ddb6c06c762a2caa",
+    "mechanism_agent\\polymer_mechanism_agent\\session.py": "61f852bfbc443a2fadbbb0608238353df4ccd4b0d21605a1e3e1f28995e2226a",
+    "mechanism_agent\\polymer_mechanism_agent\\setup_ui.py": "8929a1098e351907b5757f29e9aeb554f0531038aa7293b4ca9048bb843adee5",
+    "mechanism_agent\\polymer_mechanism_agent\\store.py": "f726025ad592c7fcb702457be5af3a5c15707a9fc484304b182a2844e5ef62f7",
+    "mechanism\\disk_backend\\src\\__init__.py": "2a21f16e4dc5e3de79cc18b588db1346be1f9deeb8dde05fb615f2a4f9033904",
+    "mechanism\\disk_backend\\src\\acid_base_reference.py": "f66a85ad9aa535e4aa77e8c124a796af842173a01f60310563c983d26bbfa4b2",
+    "mechanism\\disk_backend\\src\\activation_reference.py": "ba75a04f10bed2156edfee073c9bec2b44bce2e78c36eff96f180a576b9278c9",
+    "mechanism\\disk_backend\\src\\aromatic_rules.py": "3d3846216826bcb581c2ca9785eeba3275194a3e7b175af032f95fe584f3c287",
+    "mechanism\\disk_backend\\src\\benzene_packet_search.py": "07af1e2ceedfc7f731ef50ac5e3900305e21a8cda7220a76bb678a6dd12c8706",
+    "mechanism\\disk_backend\\src\\bond_energy_model.py": "553e0d9373352a9ad6241cd10c7f479292c0aefb4484343d57dbe4e640dc7548",
+    "mechanism\\disk_backend\\src\\carbonyl_channels.py": "507089be176f8b3f2511e1fe982c9166026e4c76c96d360ffbf29d230f934d55",
+    "mechanism\\disk_backend\\src\\carbonyl_excited_rules.py": "d824e335df50e6894fc3661dc913371381603eb5cc8212b37a970fee320356b9",
+    "mechanism\\disk_backend\\src\\chemical_state.py": "ae84c42152ccfad8a6dacdec889a159f2edb326d2575692b206a2338e733c522",
+    "mechanism\\disk_backend\\src\\concerted_event_rules.py": "0229090c96087f24952172302cfc5b2150ef380f2bebaf8cdc01d03806301f2b",
+    "mechanism\\disk_backend\\src\\context_energy.py": "c3a1db8a3d6ed8561f41e121efd6114bb6f1135b6a7309b6065b18f0e019aeb5",
+    "mechanism\\disk_backend\\src\\context_event_bridge.py": "ffff21aba630a236baacc09ee4675391a0bac07df110700faaddf27e9c5a717f",
+    "mechanism\\disk_backend\\src\\context_merge.py": "5626538c70ec0f0f96eeef5b7696dce8d30df609798a96847184b412de4d2b3d",
+    "mechanism\\disk_backend\\src\\electronic_states.py": "a6cbd6bf127bf0d7e4e57982d8b006f4e2a2d5a08e1194ffcbab3497dc02bf85",
+    "mechanism\\disk_backend\\src\\elementary_event_network.py": "647541a0edf93bb3116d081c53721792e359ca63a98e25466a231ea12877c8a7",
+    "mechanism\\disk_backend\\src\\ester_rules.py": "094ed60a4ff7293bddd4f3224b0e6b7b85497516639a338ebfcdde9c190d1320",
+    "mechanism\\disk_backend\\src\\ethyl_acetate_co2.py": "ad2d0f5210cb5eeaeaada7e20b54c6f65c830a3f7f064b404f37047274d683c5",
+    "mechanism\\disk_backend\\src\\ethylene_repair_v5.py": "21d357d70b0f3004692cddc8a37219146b1be79dcd572daa348f87c69fcbdb95",
+    "mechanism\\disk_backend\\src\\ethylene_search.py": "834e76e9f9f399691c32b0d7a0b1a9231dc14799d19dd8a5dda7dde34d91cf57",
+    "mechanism\\disk_backend\\src\\event_policy.py": "8d8846ecbfa5fd960d4c05c3d5411a54c2681c90adbf02050d6387bb238decd5",
+    "mechanism\\disk_backend\\src\\explicit_bond_network.py": "3fe0122387daf3e20fb1f3242eed6d6d1fdd1160555c719abba5050767f6b6c6",
+    "mechanism\\disk_backend\\src\\generic_radical_rules.py": "a0e0088d24e5176830c6d4e290939145fa4fe16fb79f6fdbd6a21fed2ba956a2",
+    "mechanism\\disk_backend\\src\\halogen_rules.py": "f68044241e393f89fddd45a6fffc1456c15de7b4a225b47c999c4aa1eec2f3b2",
+    "mechanism\\disk_backend\\src\\hetero_event_rules.py": "f35bdbc351dc74f1dae7ff61883f902cff154cac85c09c07e669365d334e3e82",
+    "mechanism\\disk_backend\\src\\ionic_event_rules.py": "a6944d902a4cd7d9e2ae88952b191c6aecaef75946c2aa4d39843b4a22be3e60",
+    "mechanism\\disk_backend\\src\\mechanism_conditions.py": "b65b7f77cff8b80743f474da354f31910c0ec9f54d5dee03c0d9e6272860647a",
+    "mechanism\\disk_backend\\src\\mechanism_dependency.py": "22a604ba34c9c44147f614ff16f2dca611ea850d443602a28a1cd919bb88f8fc",
+    "mechanism\\disk_backend\\src\\mechanism_io.py": "5d4b2fa7abdd28684b89b660d3688d6821a34f01ca69dc343f314c745e454711",
+    "mechanism\\disk_backend\\src\\mechanism_query_history.py": "d608668be18f5a49ed0a6e8bfb8d97f9bf8e3284e5771767ac3794b76559d795",
+    "mechanism\\disk_backend\\src\\mechanism_search.py": "fe6e6734de10ac6b8292ff2b6fd42e5a148f6c1d9305b613775148aefe5a9b12",
+    "mechanism\\disk_backend\\src\\mechanism_storage.py": "8544a7bd05a69a6f5add4df50afc9c26f748e6a27c781cfed79a755d036f0f8a",
+    "mechanism\\disk_backend\\src\\photo_rules.py": "eb2270f8b8a482bbd6f0927e30485e22d9724fe0c3fe8c021386bf8bf9688f15",
+    "mechanism\\disk_backend\\src\\photochemical_event_rules.py": "b0396b1f9341ca78d04ab39b24639ed6a74be777125a517f80a1bc35fd7bc906",
+    "mechanism\\disk_backend\\src\\polymer_context.py": "f9f6987968ed341af2fad9d9370af2f143c6bf08adc38ffc850145b0a6589ce2",
+    "mechanism\\disk_backend\\src\\quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
+    "mechanism\\disk_backend\\src\\reaction_engine.py": "4d03709648a75022d559b80fdadae31f54ca7be29e7afc557812eda592c8ae6d",
+    "mechanism\\disk_backend\\src\\reaction_rules_v3.py": "acfdb6c6eed314aa530ebc61d8b920f197466986960bd73df70ab6c4938a396e",
+    "mechanism\\disk_backend\\src\\ros_rules.py": "24f592d96f913daaafb9c41fabe77f7e4d96ec9ab34a6ada2fa45939a11f8238",
+    "mechanism\\disk_backend\\src\\ros_state.py": "ee4791cd35e30b54558905b02edc84607f3371314b6281563b748fcf6f41c676",
+    "mechanism\\disk_backend\\src\\screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
+    "mechanism\\disk_backend\\src\\screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
+    "mechanism\\disk_backend\\src\\search_reaction_paths.py": "089116bb29f43b0812a3680161fe09078c63d4601b583010e2dc3fff012ff167",
+    "mechanism\\disk_backend\\src\\singlet_oxygen_rules.py": "25c82e92aceb96a624d18b1dd22262932dc3ccf4d271d9ee56894e3a3af76796",
+    "mechanism\\disk_backend\\src\\stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
+    "mechanism\\disk_backend\\src\\thermal_pi_rules.py": "5c5cb66fd38dc71cf86739814b6bcb6913efc5eb26c01ecc45b01b81c21c5570",
+    "mechanism\\disk_backend\\src\\user_rule_specs.py": "a99fefc80260d05e987c0316869644e0f2db9c6a57bad8a582b39d20727d58b4",
+    "mechanism_agent\\validation\\live_acceptance.py": "786ab0f17c64bf889bdf6b0ae54f12e8e21ec37feb01379194bd7a67a65974d5"
+  },
+  "settings": {
+    "model": "deepseek-flash",
+    "api_format": "chat",
+    "thinking": true,
+    "reasoning_effort": "max"
+  },
+  "maximum_calls_per_case": 6,
+  "started_unix": 1794969814.0324585
+}

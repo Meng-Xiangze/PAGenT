@@ -1,0 +1,42 @@
+{
+  "schema": "pagent-natural-followup-v1",
+  "original_prompt": "I want to study PMMA.",
+  "original_status": "reported",
+  "original_question": "PMMA is the acrylic polymer with repeat unit $\\ce{-[CH2-C(CH3)(CO2CH3)]-}$ (`[*:1]CC(C)(C(=O)OC)[*:2]`). What process should we study—thermal degradation, photodegradation, hydrolysis, oxidation, or a specific reaction pathway?",
+  "original_structured_question": false,
+  "original_api_calls": 1,
+  "followup": "Find one pathway to MMA by pyrolysis in the dark without oxygen.",
+  "final_status": "generation_reviewed",
+  "total_api_calls": 4,
+  "tools": [
+    {
+      "name": "build_search_task",
+      "status": "complete",
+      "error": false
+    },
+    {
+      "name": "search_paths",
+      "status": "complete",
+      "error": false
+    },
+    {
+      "name": "review_paths",
+      "status": "complete",
+      "error": false
+    }
+  ],
+  "path_count": 1,
+  "stop_reason": "path_limit",
+  "checks": {
+    "original_question_visible": true,
+    "no_search_before_answer": true,
+    "pmma_retained": true,
+    "mma_target": true,
+    "dark_and_no_oxygen": true,
+    "one_search": true,
+    "path_found": true,
+    "replay_passed": true,
+    "within_six_requests": true
+  },
+  "continued": true
+}

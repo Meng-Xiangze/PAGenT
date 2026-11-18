@@ -1,0 +1,14 @@
+Candidate 0744580976fc8965a19202523c04c9e872819555
+> tsc --noEmit && vite build --manifest
+✓ built in 35.89s
+
+> polymer-research-workbench@0.1.0 test
+> node test-drawing-native.mjs && node test-activity-ui.mjs && node test-ui.mjs
+
+PASS continuation ports normalize without changing graph or atom attributes
+PASS reply projection and deduplication, tool labels, timers, proposal history, interrupted output, status, and localized errors
+PASS blank drawing and explicit draft restoration
+PASS direct canvas updates, follow-up, busy lock, reconnection and save on close
+PASS incomplete drawing is saved on close
+PASS undo AI edit
+PASS language persistence and ordinary error messages

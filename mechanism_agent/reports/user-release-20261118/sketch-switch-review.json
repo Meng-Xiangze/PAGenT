@@ -1,0 +1,30 @@
+{
+  "schema": "pagent-sketch-switch-review-v1",
+  "original_automated_case_passed": false,
+  "original_failed_check": "pe_selected",
+  "template_context_sha256": "aecd85ed6fa4b48b74419d75742640f7fddaab0f1ed48547b3a546a43d01cd9f",
+  "selected_context_sha256": "aecd85ed6fa4b48b74419d75742640f7fddaab0f1ed48547b3a546a43d01cd9f",
+  "result_context_sha256": "aecd85ed6fa4b48b74419d75742640f7fddaab0f1ed48547b3a546a43d01cd9f",
+  "saved_sketch_sha256": "18b04d9fae4b1dc85b1213cea2a439c8174ac032a76bef2d0b34c50e95a2468f",
+  "fixture_sketch_sha256": "18b04d9fae4b1dc85b1213cea2a439c8174ac032a76bef2d0b34c50e95a2468f",
+  "path_count": 1,
+  "stop_reason": "path_limit",
+  "verification": {
+    "status": "passed",
+    "events_verified": 39,
+    "transitions_verified": 39,
+    "paths_replayed": 1
+  },
+  "checks": {
+    "template_file_unchanged": true,
+    "selected_context_matches_pe_template": true,
+    "result_context_matches_selected_context": true,
+    "sketch_matches_test_fixture": true,
+    "ethylene_target": true,
+    "dark_oxygen_free": true,
+    "at_least_one_path": true,
+    "free_target": true,
+    "replay_passed": true
+  },
+  "review_passed": true
+}

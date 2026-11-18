@@ -1,0 +1,483 @@
+{
+  "source": "574304f7bab31b3e5514d821ddea9ebf3677bcab",
+  "checksummed_publication_assets": 423,
+  "result_projections": 79,
+  "paths_replayed": 113,
+  "errors": [],
+  "results": [
+    {
+      "file": "additional_publication/extra/new_ene_singlet.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "additional_publication/extra/new_ene_triplet.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/extra/new_ester_water_16.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/extra/new_ester_water_18.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "additional_publication/extra/new_exterior_shared.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/extra/new_exterior_split.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/ordinary/brominated_sidechain_methoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 14
+    },
+    {
+      "file": "additional_publication/ordinary/disulfide_thermal_scission.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 10
+    },
+    {
+      "file": "additional_publication/ordinary/holdout_mixed_siloxane_silanol.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 5
+    },
+    {
+      "file": "additional_publication/ordinary/holdout_pa66_acid_adipic_acid.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 11
+    },
+    {
+      "file": "additional_publication/ordinary/holdout_pbt_base_terephthalate.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 7
+    },
+    {
+      "file": "additional_publication/ordinary/holdout_shared_crosslink_cycle.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 9
+    },
+    {
+      "file": "additional_publication/ordinary/pa6_acid_aminocaproate.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 11
+    },
+    {
+      "file": "additional_publication/ordinary/pbat_base_chain_carboxylate_AA.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 4
+    },
+    {
+      "file": "additional_publication/ordinary/pbat_base_chain_carboxylate_AT.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 4
+    },
+    {
+      "file": "additional_publication/ordinary/pbat_base_chain_carboxylate_TT.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 4
+    },
+    {
+      "file": "additional_publication/ordinary/pc_base_phenoxide_fragment.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 10
+    },
+    {
+      "file": "additional_publication/ordinary/pdms_acid_silanol.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 5
+    },
+    {
+      "file": "additional_publication/ordinary/pe_oxygen_hydroperoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 9
+    },
+    {
+      "file": "additional_publication/ordinary/pe_thermal_alkene.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 8
+    },
+    {
+      "file": "additional_publication/ordinary/pet_base_terephthalate.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 6
+    },
+    {
+      "file": "additional_publication/ordinary/pla_acid_lactic_acid.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/ordinary/pmma_dark_mma.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "additional_publication/ordinary/pmma_light_mma.result.json.gz",
+      "outcome": "passed",
+      "paths": 2,
+      "events": 6
+    },
+    {
+      "file": "additional_publication/ordinary/pp_thermal_alkene.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 7
+    },
+    {
+      "file": "additional_publication/ordinary/pps_peroxide_sulfoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 13
+    },
+    {
+      "file": "additional_publication/ordinary/ps_thermal_styrene.result.json.gz",
+      "outcome": "passed",
+      "paths": 2,
+      "events": 9
+    },
+    {
+      "file": "additional_publication/ordinary/ptfe_thermal_tfe.result.json.gz",
+      "outcome": "passed",
+      "paths": 2,
+      "events": 7
+    },
+    {
+      "file": "additional_publication/ordinary/pu_acid_carbamic_fragment.result.json.gz",
+      "outcome": "passed",
+      "paths": 2,
+      "events": 8
+    },
+    {
+      "file": "additional_publication/ordinary/pvc_thermal_hcl.result.json.gz",
+      "outcome": "passed",
+      "paths": 3,
+      "events": 11
+    },
+    {
+      "file": "regression/publication/brominated_sidechain_methoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/carbonate_substituted_holdout.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/constraints_missing_intermediate.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "regression/publication/constraints_ordered.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/constraints_reverse_order.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "regression/publication/constraints_sidebranch_appearance.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/constraints_sidebranch_dependency.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "regression/publication/constraints_unordered.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/diene_nonconjugated_control.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "regression/publication/diene_singlet_cycle.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/disulfide_thermal_scission.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/ene_no_allylic_H.result.json.gz",
+      "outcome": "passed",
+      "paths": 0,
+      "events": 0
+    },
+    {
+      "file": "regression/publication/holdout_mixed_siloxane_silanol.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/holdout_pa66_acid_adipic_acid.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/holdout_pbt_base_terephthalate.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/holdout_shared_crosslink_cycle.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/hydroperoxyl_ester_control.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/pa6_acid_aminocaproate.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/pb_branched_holdout.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/pb_singlet_ene.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pb_triplet_control.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 6
+    },
+    {
+      "file": "regression/publication/pbat_base_chain_carboxylate_AA.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/pbat_base_chain_carboxylate_AT.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/pbat_base_chain_carboxylate_TT.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/pbat_methanolysis_AA.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pbat_methanolysis_AT.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pbat_methanolysis_TT.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pc_base_phenoxide_fragment.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pdms_acid_silanol.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/pe_oxygen_hydroperoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pe_thermal_alkene.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pet_base_terephthalate.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/pla_acid_lactic_acid.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/pmma_dark_mma.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 3
+    },
+    {
+      "file": "regression/publication/pmma_light_mma.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/pp_thermal_alkene.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/pps_peroxide_sulfoxide.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/ps_thermal_styrene.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/ptfe_thermal_tfe.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/pu_acid_carbamic_fragment.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/pvc_thermal_hcl.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/sulfide_branched_holdout.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/sulfide_singlet_methanol.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 5
+    },
+    {
+      "file": "regression/publication/sulfide_singlet_water.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 4
+    },
+    {
+      "file": "regression/publication/superoxide_amide_control.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/superoxide_ether_control.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/superoxide_polycarbonate.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 2
+    },
+    {
+      "file": "regression/publication/superoxide_polyester.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    },
+    {
+      "file": "regression/publication/superoxide_protonation.result.json.gz",
+      "outcome": "passed",
+      "paths": 1,
+      "events": 1
+    }
+  ]
+}

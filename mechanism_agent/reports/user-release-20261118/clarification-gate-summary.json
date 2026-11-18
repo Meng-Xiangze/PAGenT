@@ -1,0 +1,2937 @@
+{
+  "model": "deepseek-flash",
+  "case_count": 18,
+  "passed": 17,
+  "api_calls": 35,
+  "cases": [
+    {
+      "case": "question_zh_1",
+      "kind": "question",
+      "checks": {
+        "one_request": true,
+        "answer": true,
+        "no_side_effects": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "乙烷的分子式是什么？",
+          "status": "reported",
+          "api_calls": 1,
+          "tools": []
+        }
+      ],
+      "passed": true,
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 2.994,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "model_text"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "question_zh_2",
+      "kind": "question",
+      "checks": {
+        "one_request": true,
+        "answer": true,
+        "no_side_effects": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "请简短说一下乙烷的分子式。",
+          "status": "reported",
+          "api_calls": 1,
+          "tools": []
+        }
+      ],
+      "passed": true,
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 0.813,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "model_text"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "question_en",
+      "kind": "question",
+      "checks": {
+        "one_request": true,
+        "answer": true,
+        "no_side_effects": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "What is the molecular formula of ethane?",
+          "status": "reported",
+          "api_calls": 1,
+          "tools": []
+        }
+      ],
+      "passed": true,
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 1.389,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "model_text"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "methyl_zh_1",
+      "kind": "methyl",
+      "checks": {
+        "drawn": true,
+        "alternating_graph": true,
+        "periodic_connections": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "把当前甲基自由基替换成甲基丙烯酸甲酯与苯乙烯严格交替的线性无限链，画出包含各一个单元的重复周期。",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "mode": "periodic",
+        "ports": 2,
+        "connections": 1,
+        "pending": []
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 4.731,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_LF65ahV3tz0fZ1d6Vpt97203"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_LF65ahV3tz0fZ1d6Vpt97203"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "methyl_zh_2",
+      "kind": "methyl",
+      "checks": {
+        "drawn": true,
+        "alternating_graph": true,
+        "periodic_connections": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "在画布重新画 MMA 和苯乙烯交替共聚的无限线性链，两端连接相邻周期。",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "mode": "periodic",
+        "ports": 2,
+        "connections": 1,
+        "pending": []
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 4.258,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_BWJLDNlG7esapxYQ2KyH6869"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_BWJLDNlG7esapxYQ2KyH6869"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "methyl_en",
+      "kind": "methyl",
+      "checks": {
+        "drawn": true,
+        "alternating_graph": true,
+        "periodic_connections": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "Replace the methyl radical with a linear infinite copolymer alternating one methyl methacrylate unit and one styrene unit per repeat.",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "mode": "periodic",
+        "ports": 2,
+        "connections": 1,
+        "pending": []
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 4.851,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_V86QUvIGoN6OzVsUj28n4258"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_V86QUvIGoN6OzVsUj28n4258"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "sequential_zh_1",
+      "kind": "sequential",
+      "checks": {
+        "ethanol_first": true,
+        "ether_second": true,
+        "both_drawn": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "在乙烷末端加羟基，画成乙醇。",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "再在氧上接一个甲基，画成甲乙醚。",
+          "status": "drawing_working",
+          "api_calls": 2,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "CCOC",
+        "mode": "finite",
+        "ports": 0,
+        "connections": 0,
+        "pending": []
+      },
+      "api_calls": 2,
+      "tool_error_count": 0,
+      "seconds": 7.303,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_qTKc1eoSZLXGwnnScs4v2866"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_qTKc1eoSZLXGwnnScs4v2866"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_Qf3Fa7Veo6tr9WWkoHtj4322"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_Qf3Fa7Veo6tr9WWkoHtj4322"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "sequential_zh_2",
+      "kind": "sequential",
+      "checks": {
+        "ethanol_first": true,
+        "ether_second": true,
+        "both_drawn": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "把现有乙烷改成乙醇。",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "请把刚才的乙醇继续改成甲乙醚，保留乙基。",
+          "status": "drawing_working",
+          "api_calls": 2,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "CCOC",
+        "mode": "finite",
+        "ports": 0,
+        "connections": 0,
+        "pending": []
+      },
+      "api_calls": 2,
+      "tool_error_count": 0,
+      "seconds": 8.618,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_1nF8BsXc5RHMQLu1jWDD9973"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_1nF8BsXc5RHMQLu1jWDD9973"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_8Si7CDdBHG8ht2mPNe4E3368"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_8Si7CDdBHG8ht2mPNe4E3368"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "sequential_en",
+      "kind": "sequential",
+      "checks": {
+        "ethanol_first": true,
+        "ether_second": true,
+        "both_drawn": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "Add a hydroxyl group to ethane to form ethanol.",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "Connect a methyl group to the oxygen to form methyl ethyl ether.",
+          "status": "drawing_working",
+          "api_calls": 3,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": true
+            },
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "CCOC",
+        "mode": "finite",
+        "ports": 0,
+        "connections": 0,
+        "pending": []
+      },
+      "api_calls": 3,
+      "tool_error_count": 1,
+      "seconds": 9.68,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_BQQyBqHGqqAQNdtyPhNz9930"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_BQQyBqHGqqAQNdtyPhNz9930"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ZpgM6IuCn8Ct9TDodQ1N1565"
+        },
+        {
+          "kind": "tool_error",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ZpgM6IuCn8Ct9TDodQ1N1565"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_5G08CIhzLlggtoLo0dGu8791"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_5G08CIhzLlggtoLo0dGu8791"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "resume_model",
+      "kind": "stop_model",
+      "checks": {
+        "interrupted": true,
+        "ethanol_after_resume": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "请画出乙醇分子的结构。",
+          "status": "paused",
+          "api_calls": 1,
+          "tools": []
+        },
+        {
+          "input": "",
+          "status": "drawing_working",
+          "api_calls": 2,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "CCO",
+        "mode": "finite",
+        "ports": 0,
+        "connections": 0,
+        "pending": []
+      },
+      "before_resume": {
+        "api_calls": 1,
+        "tools": []
+      },
+      "api_calls": 2,
+      "tool_error_count": 0,
+      "seconds": 1.664,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_interrupted"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_8sDuRES6YXseyOZc0l509586"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_8sDuRES6YXseyOZc0l509586"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "resume_tool",
+      "kind": "stop_tool",
+      "checks": {
+        "interrupted": true,
+        "receipt_reused": true,
+        "one_drawing_operation": true,
+        "ethanol_after_resume": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "请画出乙醇分子的结构。",
+          "status": "paused",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "CCO",
+        "mode": "finite",
+        "ports": 0,
+        "connections": 0,
+        "pending": []
+      },
+      "before_resume": {
+        "api_calls": 1,
+        "tools": [
+          {
+            "tool": "propose_drawing_edit",
+            "status": "complete",
+            "error": false
+          }
+        ]
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 1.754,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_2XbI1hdBfaRV9HFWgwAO2826"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_2XbI1hdBfaRV9HFWgwAO2826"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "resume_search",
+      "kind": "stop_search",
+      "checks": {
+        "interrupted": true,
+        "checkpoint": true,
+        "search_resumed": true,
+        "result_saved": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "研究 PMMA 无光无氧热解生成 MMA 的机理，找一条路径。",
+          "status": "paused",
+          "api_calls": 2,
+          "tools": [
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "",
+          "status": "generation_reviewed",
+          "api_calls": 2,
+          "tools": [
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "before_resume": {
+        "api_calls": 2,
+        "tools": [
+          {
+            "tool": "build_search_task",
+            "status": "complete",
+            "error": false
+          },
+          {
+            "tool": "search_paths",
+            "status": "complete",
+            "error": false
+          }
+        ]
+      },
+      "api_calls": 2,
+      "tool_error_count": 0,
+      "seconds": 20.799,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "build_search_task"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "build_search_task",
+          "call_id": "call_00_LRS7v4fVcZs1J0n5yRD46109"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "build_search_task",
+          "call_id": "call_00_LRS7v4fVcZs1J0n5yRD46109"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_Jw4JDFjSC0h1wO1kFBWh2225"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "call_00_Jw4JDFjSC0h1wO1kFBWh2225"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "resume_f68a5abb8cec47269acb3a323ce9ac09"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "resume_f68a5abb8cec47269acb3a323ce9ac09"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "blank_zh",
+      "kind": "blank",
+      "checks": {
+        "drawn": true,
+        "alternating_graph": true,
+        "periodic_connections": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "从空白画布画出 MMA 和苯乙烯严格交替的无限线性共聚物，一个周期包含各一个单元。",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "mode": "periodic",
+        "ports": 2,
+        "connections": 1,
+        "pending": []
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 4.802,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ysgbwzm0YWJ0j7MT57Au5149"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ysgbwzm0YWJ0j7MT57Au5149"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "blank_en",
+      "kind": "blank",
+      "checks": {
+        "drawn": true,
+        "alternating_graph": true,
+        "periodic_connections": true,
+        "no_search": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "Draw one period of an infinite linear copolymer alternating methyl methacrylate and styrene, starting from the empty canvas.",
+          "status": "drawing_working",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "propose_drawing_edit",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "canvas": {
+        "smiles": "*CC(C)(CC(*)c1ccccc1)C(=O)OC",
+        "mode": "periodic",
+        "ports": 2,
+        "connections": 1,
+        "pending": []
+      },
+      "api_calls": 1,
+      "tool_error_count": 0,
+      "seconds": 3.535,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "propose_drawing_edit"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ScUg4EVRUZSfRTdNEyki5395"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "propose_drawing_edit",
+          "call_id": "call_00_ScUg4EVRUZSfRTdNEyki5395"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "pmma_zh",
+      "kind": "pmma",
+      "checks": {
+        "search_started": true,
+        "dark_no_reactants": true,
+        "mma_target": true,
+        "path_found": true,
+        "replay": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "研究 PMMA 无光无氧热解生成 MMA 的机理，找一条路径。",
+          "status": "generation_reviewed",
+          "api_calls": 3,
+          "tools": [
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "path_count": 1,
+      "stop_reason": "path_limit",
+      "api_calls": 3,
+      "tool_error_count": 0,
+      "seconds": 35.262,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "build_search_task"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "build_search_task",
+          "call_id": "call_00_v15xJlO6So3FUVRQE2lW2665"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "build_search_task",
+          "call_id": "call_00_v15xJlO6So3FUVRQE2lW2665"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_5Mgao1LILvs13NK2OVRf7239"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "call_00_5Mgao1LILvs13NK2OVRf7239"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "model_text"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "pmma_en",
+      "kind": "pmma",
+      "checks": {
+        "search_started": true,
+        "dark_no_reactants": true,
+        "mma_target": true,
+        "path_found": true,
+        "replay": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "Find one pathway for PMMA pyrolysis to MMA in the dark without oxygen.",
+          "status": "generation_reviewed",
+          "api_calls": 3,
+          "tools": [
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "review_paths",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "path_count": 1,
+      "stop_reason": "path_limit",
+      "api_calls": 3,
+      "tool_error_count": 0,
+      "seconds": 17.066,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "build_search_task"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "build_search_task",
+          "call_id": "call_00_tgJTOg9K7h7XcS5pp5RN2788"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "build_search_task",
+          "call_id": "call_00_tgJTOg9K7h7XcS5pp5RN2788"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_o2aEkwqFXYqv8srMBvJz6395"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "call_00_o2aEkwqFXYqv8srMBvJz6395"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "review_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "review_paths",
+          "call_id": "call_00_20VMTG00Akoi6uuM7WPg4951"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "review_paths",
+          "call_id": "call_00_20VMTG00Akoi6uuM7WPg4951"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "singlet_reply",
+      "kind": "singlet",
+      "checks": {
+        "asked": true,
+        "no_authorization_error": false,
+        "singlet_inventory": true,
+        "target_retained": true,
+        "dark_retained": true,
+        "search_started": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "研究 PMMA 在无光、氧气存在下生成 MMA 的路径，先向我确认氧气的电子态。",
+          "status": "waiting_user",
+          "api_calls": 1,
+          "tools": [
+            {
+              "tool": "request_user_decision",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        },
+        {
+          "input": "单线态氧",
+          "status": "waiting_user",
+          "api_calls": 5,
+          "tools": [
+            {
+              "tool": "request_user_decision",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": true
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "request_user_decision",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": false,
+      "api_calls": 5,
+      "tool_error_count": 1,
+      "seconds": 253.789,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "request_user_decision"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "request_user_decision",
+          "call_id": "call_00_aQezOL3ywPKfhagfjzBF9301"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "request_user_decision",
+          "call_id": "call_00_aQezOL3ywPKfhagfjzBF9301"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "build_search_task"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "build_search_task",
+          "call_id": "call_00_MaSwsELLAsQaKmgU0XbK4928"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "build_search_task",
+          "call_id": "call_00_MaSwsELLAsQaKmgU0XbK4928"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_y8X6JRovuELEDUdXJ6Et2107"
+        },
+        {
+          "kind": "tool_error",
+          "tool": "search_paths",
+          "call_id": "call_00_y8X6JRovuELEDUdXJ6Et2107"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_v5xbYu78mM0jjDtLMSfs7070"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "call_00_v5xbYu78mM0jjDtLMSfs7070"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "request_user_decision"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "request_user_decision",
+          "call_id": "call_00_GqAWtxwCT4p3xEX85nBi1366"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "request_user_decision",
+          "call_id": "call_00_GqAWtxwCT4p3xEX85nBi1366"
+        }
+      ],
+      "source_unchanged": true
+    },
+    {
+      "case": "new_material",
+      "kind": "custom",
+      "checks": {
+        "defined_then_built": true,
+        "repeat_matches": true,
+        "search_started": true,
+        "within_call_limit": true
+      },
+      "turns": [
+        {
+          "input": "研究一种线性聚酯在无光无氧热解中生成二氧化碳的路径，找一条。其重复结构为 [*:1]OCCCC(=O)[*:2]，主链依次为氧、三个亚甲基、羰基碳。",
+          "status": "generation_reviewed",
+          "api_calls": 4,
+          "tools": [
+            {
+              "tool": "define_material",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "build_search_task",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "search_paths",
+              "status": "complete",
+              "error": false
+            },
+            {
+              "tool": "review_paths",
+              "status": "complete",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "passed": true,
+      "api_calls": 4,
+      "tool_error_count": 0,
+      "seconds": 64.187,
+      "events": [
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "define_material"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "define_material",
+          "call_id": "call_00_B4sLjj0KixcZ9W0kpbEl4554"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "define_material",
+          "call_id": "call_00_B4sLjj0KixcZ9W0kpbEl4554"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "build_search_task"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "build_search_task",
+          "call_id": "call_00_STSUl2EiMc7sJf09u0u36164"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "build_search_task",
+          "call_id": "call_00_STSUl2EiMc7sJf09u0u36164"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "search_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "search_paths",
+          "call_id": "call_00_Wj3VsBgvtMr7XGeU8CBI6143"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "search_paths",
+          "call_id": "call_00_Wj3VsBgvtMr7XGeU8CBI6143"
+        },
+        {
+          "kind": "model_start"
+        },
+        {
+          "kind": "model_connected"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reasoning"
+        },
+        {
+          "kind": "model_reply_preparing"
+        },
+        {
+          "kind": "model_tool_preparing",
+          "tool": "review_paths"
+        },
+        {
+          "kind": "model_end"
+        },
+        {
+          "kind": "tool_start",
+          "tool": "review_paths",
+          "call_id": "call_00_jqDZbrS4W3mteoUqyFKD6484"
+        },
+        {
+          "kind": "tool_end",
+          "tool": "review_paths",
+          "call_id": "call_00_jqDZbrS4W3mteoUqyFKD6484"
+        }
+      ],
+      "source_unchanged": true
+    }
+  ]
+}

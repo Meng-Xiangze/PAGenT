@@ -1,0 +1,81 @@
+{
+  "status": "passed",
+  "task_id": "8140b91f08ca",
+  "language": "en",
+  "path_id": "3f930282e58f349088a456679be87645534f34768887c5f536982d587e7eead9",
+  "event_ids": [
+    "32f554b2ccfcdb4fbd1619609e59bf7668fa32b8356e46c972a6034abf31df5a",
+    "7f60a6f93fee788b2134e0e400252f28fd3814b224cd50e13e338634962fcd75",
+    "5fe9cd603e85a3ae5e306f7e4ae5980c775d80f981ed0f6be34d3a50832bf70b"
+  ],
+  "archive_sha256": "b8b5f6518a8ee24e7a09ab612c743a6eee4539b8ecbab7dcaf8b0e8761cc8a07",
+  "archive_files": 25,
+  "verification": "passed",
+  "reactants": [],
+  "max_photons": 0,
+  "target_released": true,
+  "target": "G|[C:16]([H:29])([H:30])=[C:38]([C:39]([H:32])([H:33])[H:34])[C:40](=[O:41])[O:42][C:43]([H:35])([H:36])[H:37]",
+  "steps": [
+    {
+      "event_id": "32f554b2ccfcdb4fbd1619609e59bf7668fa32b8356e46c972a6034abf31df5a",
+      "rule_id": "radical.sigma_homolysis",
+      "physical": true,
+      "photons": 0,
+      "edits": [
+        {
+          "atoms": [
+            15,
+            22
+          ],
+          "before": 1,
+          "after": 0,
+          "maps": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "event_id": "7f60a6f93fee788b2134e0e400252f28fd3814b224cd50e13e338634962fcd75",
+      "rule_id": "polymer.materialize_real_continuation",
+      "physical": false,
+      "photons": 0,
+      "edits": []
+    },
+    {
+      "event_id": "5fe9cd603e85a3ae5e306f7e4ae5980c775d80f981ed0f6be34d3a50832bf70b",
+      "rule_id": "radical.beta_scission",
+      "physical": true,
+      "photons": 0,
+      "edits": [
+        {
+          "atoms": [
+            0,
+            10
+          ],
+          "before": 1,
+          "after": 2,
+          "maps": [
+            16,
+            38
+          ]
+        },
+        {
+          "atoms": [
+            10,
+            3
+          ],
+          "before": 1,
+          "after": 0,
+          "maps": [
+            38,
+            31
+          ]
+        }
+      ]
+    }
+  ],
+  "inventory_per_step_consistent": true,
+  "model_requests": 3
+}

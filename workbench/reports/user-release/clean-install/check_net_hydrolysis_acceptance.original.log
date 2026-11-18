@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from run_typical_acceptance import setup; setup(); import runpy,sys; name=sys.argv[1]; sys.argv=[name]; runpy.run_path(name,run_name='__main__')
+                                                                                                            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "<temporary-test-tree>", line 42, in <module>
+    assert rr['source_sha256']==source_manifest(),label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: pet_base_terephthalate

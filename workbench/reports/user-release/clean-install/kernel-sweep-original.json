@@ -1,0 +1,122 @@
+[
+  {
+    "script": "check_acid_base_endpoint_policy.py",
+    "status": "passed",
+    "seconds": 5.396
+  },
+  {
+    "script": "check_acid_base_reference.py",
+    "status": "passed",
+    "seconds": 1.2
+  },
+  {
+    "script": "check_activation_reference.py",
+    "status": "passed",
+    "seconds": 8.097
+  },
+  {
+    "script": "check_acyl_cycle_priority.py",
+    "status": "passed",
+    "seconds": 1.489
+  },
+  {
+    "script": "check_acyl_departure_fix.py",
+    "status": "passed",
+    "seconds": 1.47
+  },
+  {
+    "script": "check_alpha_direct_products.py",
+    "status": "passed",
+    "seconds": 1.903
+  },
+  {
+    "script": "check_aromatic_alignment.py",
+    "status": "passed",
+    "seconds": 1.072
+  },
+  {
+    "script": "check_context_event_bridge.py",
+    "status": "passed",
+    "seconds": 10.054
+  },
+  {
+    "script": "check_context_merge.py",
+    "status": "passed",
+    "seconds": 1.083
+  },
+  {
+    "script": "check_continuation_radical_scope.py",
+    "status": "passed",
+    "seconds": 1.351
+  },
+  {
+    "script": "check_endpoint_resume.py",
+    "status": "failed",
+    "seconds": 2.753
+  },
+  {
+    "script": "check_endpoint_revision.py",
+    "status": "passed",
+    "seconds": 3.012
+  },
+  {
+    "script": "check_kernel.py",
+    "status": "passed",
+    "seconds": 20.641
+  },
+  {
+    "script": "check_local_rule_revision.py",
+    "status": "passed",
+    "seconds": 1.137
+  },
+  {
+    "script": "check_mechanism_conditions.py",
+    "status": "passed",
+    "seconds": 1.294
+  },
+  {
+    "script": "check_net_hydrolysis_acceptance.py",
+    "status": "failed",
+    "seconds": 2.376
+  },
+  {
+    "script": "check_ordinary_state_pairing.py",
+    "status": "passed",
+    "seconds": 2.879
+  },
+  {
+    "script": "check_polymer_context.py",
+    "status": "passed",
+    "seconds": 1.084
+  },
+  {
+    "script": "check_protonation_compatibility.py",
+    "status": "passed",
+    "seconds": 0.992
+  },
+  {
+    "script": "check_radical_photo_scission_fix.py",
+    "status": "passed",
+    "seconds": 1.085
+  },
+  {
+    "script": "check_ros_rules.py",
+    "status": "passed",
+    "seconds": 11.098
+  },
+  {
+    "script": "check_rule_audit.py",
+    "status": "passed",
+    "seconds": 1.251
+  },
+  {
+    "script": "check_substitution_readiness.py",
+    "status": "passed",
+    "seconds": 1.138
+  },
+  {
+    "script": "check_target_ranking.py",
+    "status": "passed",
+    "seconds": 1.072
+  }
+]
