@@ -49,9 +49,17 @@ def test_pmma_releases_free_mma_in_the_dark():
     ids=["singlet-oxygen", "triplet-oxygen"],
 )
 def test_polybutadiene_ene_reaction_depends_on_oxygen_state(oxygen_term, expect_ene):
-    job = example("ros_academic/pb_singlet_ene.job.json")
-    job["reactants"][0]["oxygen_term"] = oxygen_term
-    job["search"]["budget"] = 8
+    job = {
+        "mode": "paths",
+        "reactants": [{"smiles": "O=O", "count": 1, "oxygen_term": oxygen_term, "role": "reactant"}],
+        "target": {"smarts": "[C]-[O]-[O;H1]", "scope": "polymer_fragment"},
+        "constraints": {"via": [], "ordered": [], "scope": "target_dependency"},
+        "conditions": {"allow_thermal": True, "enable_ionic": True, "policy": "restricted_ions", "max_photons": 0},
+        "polymer": {"id": "substrate", "repeat_smiles": "[*:1]CC=CC[*:2]", "minimum_repeats": 1,
+                    "atom_budget": 180, "initial_active": "local"},
+        "search": {"depth": 6, "budget": 8, "beam": 8, "family_cap": 32, "local": 16, "atom_limit": 180,
+                   "max_paths": 3, "stop_after_paths": 1, "time_budget_seconds": None, "checkpoint_every": 1000000},
+    }
     result = run_task(job)
     events = result["network"]["events"].values()
     assert result["expanded"] > 0 and events
