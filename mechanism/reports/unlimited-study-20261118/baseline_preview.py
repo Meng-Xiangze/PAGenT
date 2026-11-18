@@ -153,7 +153,8 @@ def main():
                   '[冻结判据与回放结果](baseline-preview/pb_singlet_ene.assessment.json)','']
     (HERE/'BASELINE_REPRESENTATIVES.zh.md').write_text('\n'.join(lines),encoding='utf8')
     with (folder/'baseline_summary.csv').open('w',newline='',encoding='utf-8-sig') as stream:
-        writer=csv.writer(stream);writer.writerow(['case','chemical_steps','target','cleaved_bonds_atom_maps','review']);writer.writerows(reports)
+        writer=csv.writer(stream);writer.writerow(['case','chemical_steps','target','cleaved_bonds_atom_maps','review'])
+        writer.writerows([[row[0].split(']',1)[0].removeprefix('['),*row[1:]] for row in reports])
     print('Recorded 24 baseline paths and the singlet-oxygen example')
 
 if __name__=='__main__':main()
