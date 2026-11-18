@@ -25,7 +25,8 @@ function ToolActivity({row,task,clock,zh,connectionLost}:{row:ActivityRecord,tas
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const labels:any={running:connectionLost?(zh?'状态待更新':'Status unavailable'):(zh?'进行中':'Running'),complete:zh?'完成':'Done',waiting:zh?'等待确认':'Awaiting input',error:zh?'未完成':'Failed',interrupted:zh?'已中断':'Interrupted'};
  let summary='';
- if(r.question)summary=zh?'已提出需要补充的问题':'A clarification question is ready';
+ if(row.tool==='propose_drawing_edit'&&state==='complete')summary=r.status==='drawing_working'?(zh?'画布已更新':'Canvas updated'):(zh?'结构修改草稿已生成':'The structure edit draft was generated');
+ else if(r.question)summary=zh?'已提出需要补充的问题':'A clarification question is ready';
  else if(typeof r.path_count==='number')summary=r.path_count?(zh?`已找到 ${r.path_count} 条候选路径`:`Found ${r.path_count} candidate pathways`):(zh?'本轮未命中目标':'No target hit in this search');
  else if(r.verification_status==='passed')summary=zh?'路径回放与物料核对通过':'Path replay and inventory checks passed';
  else if(r.model_count!==undefined)summary=zh?'可用结构模型已读取':'Available structure models loaded';

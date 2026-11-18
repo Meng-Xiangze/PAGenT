@@ -25,13 +25,15 @@ def drawing_tool_schema():
         'a':string,'b':string,'order':{'type':'number','enum':[1,1.5,2,3]}},
         'required':['op','a','b'],'additionalProperties':False}
     return {'type':'function','function':{'name':'propose_drawing_edit',
-        'description':('Propose a structure, without changing the saved material. Use replace with mapped_smiles '
+        'description':('Update the working canvas for a requested drawing or edit; applied edits can be undone without changing an existing research result. Use replace with mapped_smiles '
             'for a whole structure, edit with atom_edits and bond_edits for local changes, or assemble '
             'with ordered units to join verified catalog repeats or explicitly supplied two-port repeats into one periodic linear structure. '
             'Adding a functional group means adding its atoms and bonds; do not replace a backbone element to imitate addition. '
             'If the user names a complete target molecule, independently supply its full expected_smiles so the actual graph can be checked. '
             'A SMILES map :N becomes atom ID aN; mapped continuation markers can be named aN, *:N or [*:N] in connections. '
             'For one connected linear repeat with exactly two degree-one * ports, omit connections to use the unique neighbouring-repeat pair. '
+            'Draw the local backbone and side groups fully; * is a single-bonded continuation endpoint, not an R group, radical or cap. '
+            'For a request to make both ends infinite, preserve the existing backbone and replace only the actual cut endpoints and their connections. '
             'Omit connections and mode on edits to preserve them. Coordinates are generated automatically.'),
         'parameters':{'type':'object','properties':{
             'kind':{'type':'string','enum':['replace','edit','assemble']},'explanation':string,

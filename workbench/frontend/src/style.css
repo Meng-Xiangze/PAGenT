@@ -109,6 +109,8 @@
 }
 
 /* Draft recovery belongs to the action it resumes, not a separate input banner. */
+.continuation-legend{grid-column:1/-1;margin:0;color:#64786e;font-size:12px;line-height:1.5}
+.drawing-header-actions{display:flex;align-items:center;gap:8px}
 .request-label{flex-wrap:wrap}
 .request-label>svg{flex-shrink:0}
 .request-drawing-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-left:auto}

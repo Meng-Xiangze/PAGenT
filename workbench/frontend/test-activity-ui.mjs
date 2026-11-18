@@ -43,6 +43,15 @@ try{
  assert.doesNotMatch(earlyToolHtml,/private tool-call guess/);
  const completeTool=activityRecords([{kind:'model_start',turn:'t',time:20},{kind:'model_complete',turn:'t',time:21,text:'another tool-call guess',tools:['catalog']}]);
  assert.equal(completeTool[0].text,'');assert.equal(completeTool[0].pendingTool,'catalog');
+ const drawingEvent={kind:'tool_end',time:22,tool:'propose_drawing_edit',call_id:'drawing',awaiting_user:true,result:{status:'drawing_proposed'}};
+ assert.equal(activityRecords([drawingEvent])[0].state,'complete');
+ const adoptedDrawing=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:20,turn_started:20,status:'drawing_working',model_events:[drawingEvent]},lang:'zh',clock:now,compact:true}));
+ assert.match(adoptedDrawing,/结构修改草稿已生成/);assert.doesNotMatch(adoptedDrawing,/等待确认|请核对后继续/);
+ const drawingEn=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:20,turn_started:20,status:'drawing_working',model_events:[drawingEvent]},lang:'en',clock:now,compact:true}));
+ assert.match(drawingEn,/structure edit draft was generated/);assert.doesNotMatch(drawingEn,/Awaiting input|Ready for your review/);
+ assert.equal(activityRecords([{...drawingEvent,tool:'request_user_decision'}])[0].state,'waiting');
+ const appliedDrawing=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:20,turn_started:20,status:'drawing_working',model_events:[{...drawingEvent,result:{status:'drawing_working'}}]},lang:'zh',clock:now,compact:true}));
+ assert.match(appliedDrawing,/画布已更新/);assert.doesNotMatch(appliedDrawing,/等待确认|请核对后继续|草稿已生成/);
  const preparingEvents=[{kind:'model_start',turn:'reply',time:80,thinking:true},{kind:'model_reasoning',turn:'reply',time:90,text:'A real reasoning update'},{kind:'model_reply_preparing',turn:'reply',time:96}];
  assert.equal(activityRecords(preparingEvents)[0].replyPreparing,true);
  const preparing=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,live:true,started:80,turn_started:80,phase:'model_reply',phase_since:95,model_events:preparingEvents},lang:'zh',clock:100}));
@@ -84,5 +93,8 @@ try{
  const scope='More than two formal unpaired electrons in one connected component';
  assert.match(friendlyError(scope,true),/真实续链后同一连通结构超过两个形式未配对电子/);
  assert.match(friendlyError(scope,false),/real continuation.*more than two formal unpaired electrons/);
+ assert.match(friendlyError('Unsupported element: R',true),/续链端点未能正确读取/);
+ assert.match(friendlyError('Editor atom records differ from the drawing at a10',false),/canvas and saved structure are out of sync/);
+ assert.match(friendlyError('Invalid continuation ports: a10',true),/续链连接引用了已移除的端点/);
  console.log('PASS reply projection and deduplication, tool labels, timers, proposal history, interrupted output, status, and localized errors');
 }finally{await vite.close()}

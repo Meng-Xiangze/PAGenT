@@ -12,6 +12,8 @@ ELEMENTS={'C','H','O','N','S','F','Cl','Br','Si','*'}
 def prepare_document(document):
     if not isinstance(document,dict) or document.get('version')!='pagent-drawing-v1':
         raise ValueError('Unsupported drawing document')
+    if document.get('editor_issue'):
+        raise ValueError(str(document['editor_issue']))
     d=deepcopy(document);atoms=d.get('atoms',[]);bonds=d.get('bonds',[])
     if not isinstance(atoms,list) or not 1<=len(atoms)<=150:raise ValueError('Draw between 1 and 150 atoms')
     if d.get('mode') not in ('finite','periodic','unspecified'):raise ValueError('Choose a structure type')
@@ -139,6 +141,7 @@ def save_drawing(state,document):
     if state.get('drawing_document')!=document:state.pop('drawing_proposal',None)
     state['drawing_document']=deepcopy(document);state['drawing_pending']=bool(draft['pending'])
     state['drawing_working_document']=deepcopy(document);state['drawing_assistance_document']=deepcopy(document)
+    state.pop('drawing_assistance_issues',None)
     state['drawing_summary']={k:v for k,v in draft.items() if k not in ('preview_context','model_inputs','drawing_document')}
     if not draft['pending'] and old.get('structure_sha256')==draft['structure_sha256']:
         old['drawing_document']=deepcopy(document);old['drawing_sha256']=draft['drawing_sha256']
@@ -153,10 +156,47 @@ def save_drawing(state,document):
             'requires_confirmation':not bool(draft['pending'])}
 
 
-def stage_assistance(state, document):
-    """Stage an editable sketch without changing the confirmed material or task."""
+def validate_draft_shape(document):
+    """Accept editable sketches while rejecting malformed drawing data."""
     if not isinstance(document,dict) or document.get('version')!='pagent-drawing-v1':
         raise ValueError('Unsupported drawing document')
+    if document.get('mode') not in ('finite','periodic','unspecified'):
+        raise ValueError('Choose a structure type')
+    atoms=document.get('atoms');bonds=document.get('bonds');connections=document.get('connections')
+    if not isinstance(atoms,list) or len(atoms)>150 or not isinstance(bonds,list) or len(bonds)>1000 or not isinstance(connections,list) or len(connections)>1000:
+        raise ValueError('Invalid drawing lists or size')
+    for key in ('name','notes','molfile','editor_issue'):
+        if key in document and document[key] is not None and not isinstance(document[key],str):
+            raise ValueError('Invalid drawing '+key)
+    ids=set()
+    for atom in atoms:
+        if not isinstance(atom,dict):raise ValueError('Invalid atom record')
+        key=atom.get('id');element=atom.get('element')
+        if not isinstance(key,str) or not key or len(key)>40 or key in ids or not isinstance(element,str) or not element:
+            raise ValueError('Invalid atom identifier or element')
+        if any(type(atom.get(k)) not in (int,float) or not math.isfinite(atom[k]) for k in ('x','y')):
+            raise ValueError('Invalid drawing position')
+        if any(k in atom and type(atom[k]) is not int for k in ('charge','radical','isotope','hydrogens')):
+            raise ValueError('Invalid atom state')
+        if atom.get('hydrogen_mode','auto') not in ('auto','manual'):raise ValueError('Invalid hydrogen setting')
+        ids.add(key)
+    for bond in bonds:
+        if not isinstance(bond,dict) or bond.get('a') not in ids or bond.get('b') not in ids:
+            raise ValueError('Invalid bond record')
+        order=bond.get('order',1)
+        if type(order) not in (int,float) or not math.isfinite(order):raise ValueError('Invalid bond order')
+    for connection in connections:
+        if not isinstance(connection,dict) or not isinstance(connection.get('a'),str) or not isinstance(connection.get('b'),str):
+            raise ValueError('Invalid connection record')
+        offset=connection.get('offset')
+        if not isinstance(offset,list) or len(offset)!=3 or any(type(x) is not int for x in offset):
+            raise ValueError('Invalid connection offset')
+
+
+def stage_assistance(state, document):
+    """Stage an editable sketch without changing the confirmed material or task."""
+    validate_draft_shape(document)
+    state.pop('drawing_assistance_issues',None)
     proposal=state.get('drawing_proposal') or {}
     if proposal.get('document')!=document:
         state['drawing_working_document']=deepcopy(document)
@@ -242,10 +282,38 @@ def adopt_proposal(state, expected, current_document):
     working=state.get('drawing_working_document',state.get('drawing_document'))
     if digest(working)!=proposal['base_drawing_sha256'] or current_document!=working:
         raise ValueError('The drawing has changed. Ask PAGenT to work from the latest drawing before adopting this proposal.')
-    state.setdefault('drawing_edit_history',[]).append(deepcopy(proposal))
+    state.setdefault('drawing_edit_history',[]).append({**deepcopy(proposal),'previous_document':deepcopy(working),'previous_issues':deepcopy(state.get('drawing_assistance_issues',[])),'applied':True})
     state['drawing_working_document']=deepcopy(proposal['document'])
     state['drawing_assistance_document']=deepcopy(proposal['document']);state.pop('drawing_proposal',None)
     return {'status':'drawing_working','adopted':True,'document':deepcopy(proposal['document'])}
+
+
+def apply_edit_result(state,result):
+    """Apply an agent drawing operation to the working canvas and retain its undo source."""
+    proposal=result['proposal'];working=deepcopy(state.get('drawing_working_document',state.get('drawing_document')))
+    receipt=adopt_proposal(state,proposal['proposal_sha256'],working)
+    pending=proposal.get('pending',[])
+    if pending:state['drawing_assistance_issues']=[{'kind':'incomplete','detail':item} for item in pending]
+    else:state.pop('drawing_assistance_issues',None)
+    return {'status':'drawing_working','document':receipt['document'],
+            'reference':digest(receipt['document']),'actual_structure':proposal.get('actual_structure'),
+            'changes':proposal['changes'],'completion_required':pending,
+            'explanation':proposal.get('agent_explanation') or ('已更新画布。' if state.get('language','zh')=='zh' else 'Canvas updated.')}
+
+
+def undo_applied_edit(state,current_document):
+    history=state.get('drawing_edit_history',[])
+    entry=next((item for item in reversed(history) if item.get('applied') and not item.get('undone')),None)
+    working=state.get('drawing_working_document')
+    if not entry or entry.get('previous_document') is None:raise ValueError('No AI drawing edit to undo')
+    if current_document!=working or working!=entry.get('document'):
+        raise ValueError('Canvas changed since the AI edit; undo the newer drawing changes first')
+    document=deepcopy(entry['previous_document']);entry['undone']=True
+    state['drawing_working_document']=deepcopy(document);state['drawing_assistance_document']=deepcopy(document)
+    state.pop('drawing_proposal',None)
+    if entry.get('previous_issues'):state['drawing_assistance_issues']=deepcopy(entry['previous_issues'])
+    else:state.pop('drawing_assistance_issues',None)
+    return {'status':'drawing_working','document':document,'undone':True}
 
 
 def reject_proposal(state, expected):

@@ -1,23 +1,13 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useMemo,useRef,useState} from 'react';
 import {Editor} from 'ketcher-react';
 import {StandaloneStructServiceProvider} from 'ketcher-standalone';
-import {Struct,Atom,Bond,Vec2,MolSerializer,fromAtomsAttrs} from 'ketcher-core';
+import {MolSerializer,fromAtomsAttrs} from 'ketcher-core';
 import 'ketcher-react/dist/index.css';
 import {friendlyError} from './errors';
+import {drawingToStruct,nativeRadical} from './drawingNative';
 import type {Drawing,DrawAtom} from './StructureEditor';
 export type SketchHandle={patchAtom:(id:string,changes:Partial<DrawAtom>)=>void};
 const serializer=new MolSerializer();
-const nativeRadical=(r:number)=>r===1?2:r===2?3:0;
-function toStruct(d:Drawing){
- if(d.molfile){const s=serializer.deserialize(d.molfile);for(const a of s.atoms.values())if(a.isotope===0)a.isotope=null;return s;}
- const lengths=d.bonds.map(b=>{const a=d.atoms.find(a=>a.id===b.a),c=d.atoms.find(a=>a.id===b.b);return a&&c?Math.hypot(a.x-c.x,a.y-c.y):0}).filter(n=>n>0).sort((a,b)=>a-b);
- const scale=lengths.length?lengths[Math.floor(lengths.length/2)]:40;
- const cx=d.atoms.length?d.atoms.reduce((n,a)=>n+a.x,0)/d.atoms.length:450,cy=d.atoms.length?d.atoms.reduce((n,a)=>n+a.y,0)/d.atoms.length:250;
- const s=new Struct(),ids=new Map<string,number>();
- for(const a of d.atoms)ids.set(a.id,s.atoms.add(new Atom({label:a.element,pp:new Vec2((a.x-cx)/scale,(cy-a.y)/scale),charge:a.charge||0,radical:nativeRadical(a.radical||0),isotope:a.isotope||null,implicitHCount:a.hydrogen_mode==='manual'?(a.hydrogens||0):null})));
- for(const b of d.bonds)s.bonds.add(new Bond({begin:ids.get(b.a)!,end:ids.get(b.b)!,type:b.order===1.5?4:b.order}));
- return s;
-}
 export default forwardRef<SketchHandle,{value:Drawing,onChange:(d:Drawing)=>void,onSelect:(id:string|null)=>void,readOnly:boolean,zh:boolean,onValidity:(valid:boolean)=>void}>(function KetcherCanvas({value,onChange,onSelect,readOnly,zh,onValidity},ref){
  const provider=useMemo(()=>new StandaloneStructServiceProvider(),[]),instance=useRef<any>(null),current=useRef(value),ids=useRef(new Map<number,string>()),loading=useRef(false),emitted=useRef(''),host=useRef<HTMLDivElement>(null),locked=useRef(readOnly),[ready,setReady]=useState(false),[problem,setProblem]=useState('');
  const callbacks=useRef({onChange,onSelect,onValidity});callbacks.current={onChange,onSelect,onValidity};current.current=value;locked.current=readOnly;
@@ -25,22 +15,23 @@ export default forwardRef<SketchHandle,{value:Drawing,onChange:(d:Drawing)=>void
   const k=instance.current;if(!k||loading.current)return;
   if(locked.current){void load(current.current);return}
   try{
-   const s=k.editor.struct(),old=current.current,atoms:DrawAtom[]=[],used=new Set([...old.atoms.map(a=>a.id),...ids.current.values()]);
+   const s=k.editor.struct(),old=current.current,atoms:DrawAtom[]=[],issues:string[]=[],used=new Set([...old.atoms.map(a=>a.id),...ids.current.values()]);
    for(const [index,a] of s.atoms){let id=ids.current.get(index);if(!id){let n=1;while(used.has('a'+n))n++;id='a'+n;ids.current.set(index,id);used.add(id)}
-    const previous=old.atoms.find(x=>x.id===id);if(a.radical===1)throw Error(zh?'当前状态服务尚不支持单重态卡宾，请保留该结构并明确电子态。':'Singlet carbenes require an explicit supported electronic-state assignment.');
-    atoms.push({...previous,id,element:a.label,x:450+a.pp.x*40,y:250-a.pp.y*40,charge:a.charge||0,radical:a.radical===2?1:a.radical===3?2:0,isotope:a.isotope||0,...(a.implicitHCount!==null&&a.implicitHCount!==undefined?{hydrogen_mode:'manual' as const,hydrogens:a.implicitHCount}:{hydrogen_mode:'auto' as const})})
+    const previous=old.atoms.find(x=>x.id===id);if(a.radical===1)issues.push(zh?'单重态卡宾的电子态需在搜索前说明。':'Assign the singlet-carbene electronic state before search.');
+    atoms.push({...previous,id,element:a.label,x:450+a.pp.x*40,y:250-a.pp.y*40,charge:a.charge||0,radical:a.radical===2?1:a.radical===3||a.radical===1?2:0,isotope:a.isotope||0,...(a.implicitHCount!==null&&a.implicitHCount!==undefined?{hydrogen_mode:'manual' as const,hydrogens:a.implicitHCount}:{hydrogen_mode:'auto' as const})})
    }
    const bonds=[...s.bonds.values()].map((b:any)=>({a:ids.current.get(b.begin)!,b:ids.current.get(b.end)!,order:b.type===4?1.5:b.type}));
-   if(bonds.some(b=>![1,1.5,2,3].includes(b.order)))throw Error(zh?'请使用确定的化学键；查询键不能作为反应物。':'Use defined chemical bonds rather than query bonds.');
+   if(bonds.some(b=>![1,1.5,2,3].includes(b.order)))issues.push(zh?'查询键需在搜索前改为确定的化学键。':'Replace query bonds with defined chemical bonds before search.');
    const ports=new Set(atoms.filter(a=>a.element==='*').map(a=>a.id));
    const d:Drawing={...old,atoms,bonds,mode:ports.size?'periodic':old.mode,connections:old.connections.filter(c=>ports.has(c.a)&&ports.has(c.b)),molfile:serializer.serialize(s)};
-   emitted.current=JSON.stringify(d);current.current=d;callbacks.current.onChange(d);setProblem('');callbacks.current.onValidity(true)
+   if(issues.length)d.editor_issue=issues.join(' ');else delete d.editor_issue;
+   emitted.current=JSON.stringify(d);current.current=d;callbacks.current.onChange(d);setProblem(issues.join(' '));callbacks.current.onValidity(!issues.length)
   }catch(e){const message=(e as Error).message;setProblem(/单重态卡宾|查询键|Singlet carbenes|query bonds/.test(message)?message:friendlyError(e,zh));callbacks.current.onValidity(false)}
  }
  function selection(){const selected=instance.current?.editor.selection()?.atoms||[];callbacks.current.onSelect(selected.length===1?ids.current.get(selected[0])||null:null)}
  async function load(d:Drawing){
   const k=instance.current;if(!k)return;loading.current=true;
-  try{ids.current=new Map();const s=toStruct(d);[...s.atoms.keys()].forEach((i,n)=>ids.current.set(i,d.atoms[n]?.id||'a'+(n+1)));await k.setMolecule(serializer.serialize(s));emitted.current=JSON.stringify(d);setProblem('');callbacks.current.onValidity(true)}
+  try{ids.current=new Map();const s=drawingToStruct(d);[...s.atoms.keys()].forEach((i,n)=>ids.current.set(i,d.atoms[n]?.id||'a'+(n+1)));await k.setMolecule(serializer.serialize(s));emitted.current=JSON.stringify(d);setProblem('');callbacks.current.onValidity(true)}
   catch(e){setProblem(friendlyError(e,zh));callbacks.current.onValidity(false)}finally{loading.current=false}
  }
  useEffect(()=>{if(ready&&JSON.stringify(value)!==emitted.current)void load(value)},[value,ready]);

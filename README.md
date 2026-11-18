@@ -104,12 +104,12 @@ polymer-pathway-ui
 
 Open http://127.0.0.1:8765. Windows users can also open `workbench/StartWorkbench.pyw` after installation.
 
-Material abbreviations are shortcuts. New repeat structures can be described in natural language, drawn as explicit two-port polymer windows, and confirmed before task setup. The rule-library page separates per-rule sources, module references and citation gaps; AI can draft versioned declarative rules for local validation and explicit activation. No arbitrary generated Python is executed.
+Material abbreviations are shortcuts. New structures can be described in natural language or edited on one working canvas. Requested AI edits apply directly and can be undone. Closing the editor saves the sketch and returns to chat. A user-requested search validates and snapshots its selected structure; incomplete sketches remain available for discussion. The rule-library page separates per-rule sources, module references and citation gaps; AI can draft versioned declarative rules for local validation and explicit activation. No arbitrary generated Python is executed.
 
 [Test design and results](workbench/reports/agent_release_20261117/TEST_DESIGN.md)
 separate deterministic software and UI checks, real-model interactions, and
 chemical cases. The [software receipt](workbench/reports/agent_release_20261117/SOFTWARE_RECEIPT.md)
-records the 154/8 current software results, log hashes and matching pre/post
+records the 17 November version's 154/8 software results, log hashes and matching pre/post
 runtime source manifest. Test and fixture hashes were sampled afterward.
 The [fresh-install receipt](workbench/reports/agent_release_20261117/CLEAN_INSTALL.md)
 records current-source GUI recovery; the earlier browser receipt preserves
@@ -131,3 +131,5 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 This is the conceptual reference; individual reaction rules retain their own evidence. Existing Python package names and CLI commands remain available.
 
 
+
+The [direct-canvas interaction receipt](workbench/reports/drawing-interaction-20261118/README.md) records the 18 November revision: 172 Python checks, native structure interchange and activity checks, browser save/return/undo checks, and a one-request real-model alternating-copolymer example.

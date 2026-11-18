@@ -78,16 +78,14 @@ class Runtime(unittest.TestCase):
   packet=session.state_summary(state)
   self.assertTrue(packet['material_draft']['confirmed']);self.assertNotIn('drawing_summary',packet)
   self.assertTrue(state['drawing_summary']['confirmed'])
- def test_partial_periodic_proposal_is_completed_before_return(self):
+ def test_partial_periodic_drawing_is_shown_without_forced_second_model_call(self):
   from test_harness_workflow import initial,response
   with tempfile.TemporaryDirectory() as td:
    p=Path(td);write(p/'session.json',initial())
    partial=response('propose_drawing_edit',{'kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','connections':[],'explanation':'A repeat unit'})
-   complete=response('propose_drawing_edit',{'kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','explanation':'A connected repeat unit'})
-   complete[0]['tool_calls'][0]['id']='call2'
-   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[partial,complete]) as invoke:
+   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=partial) as invoke:
     result=session.ask('Draw a linear infinite chain',p)
-   self.assertEqual(result['status'],'drawing_proposed');self.assertFalse(result['proposal']['pending']);self.assertEqual(invoke.call_count,2)
+   self.assertEqual(result['status'],'drawing_working');self.assertIn('continuation_connections',result['completion_required']);self.assertEqual(invoke.call_count,1)
  def test_stop_before_first_model_byte_returns_promptly(self):
   stop=threading.Event();token=stop_check.set(stop.is_set)
   try:

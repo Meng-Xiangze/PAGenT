@@ -53,7 +53,7 @@ def public_messages(s):
    if result.get('error'):continue
    if entry.get('tool')=='review_paths':content=result.get('report','');legacy=result.get('report_format')!=2
    elif entry.get('tool')=='inspect_structure':content=result.get('reply','');legacy=False
-   elif entry.get('tool')=='propose_drawing_edit':content=(result.get('proposal') or {}).get('explanation','');legacy=False
+   elif entry.get('tool') in ('propose_drawing_edit','resolve_drawn_structure'):content=result.get('explanation') or (result.get('proposal') or {}).get('explanation','');legacy=False
    elif isinstance(result.get('question'),dict):content=result['question'].get('question','');legacy=False
    elif entry.get('tool')=='request_user_decision':content=result.get('question','');legacy=False
    else:continue
@@ -87,7 +87,9 @@ def state(p):
  meta['model_events']=rows(p/'model_events.jsonl')
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
- meta['drawing_working_document']=s.get('drawing_working_document');meta['drawing_document']=s.get('drawing_document');meta['drawing_pending']=bool(s.get('drawing_pending'));meta['drawing_proposal']=s.get('drawing_proposal')
+ meta['drawing_working_document']=s.get('drawing_working_document');meta['drawing_assistance_document']=s.get('drawing_assistance_document');meta['drawing_assistance_issues']=s.get('drawing_assistance_issues',[]);meta['drawing_document']=s.get('drawing_document');meta['drawing_pending']=bool(s.get('drawing_pending'));meta['drawing_proposal']=s.get('drawing_proposal')
+ last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
+ meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
  if s.get('material_draft') and not s.get('drawing_pending'):
   from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
   from .presentation import draw,RENDERER_SHA256
@@ -206,7 +208,7 @@ def adopt_drawing(task_id:str,body:dict):
  try:receipt=adopt_proposal(s,body.get('proposal_sha256'),body.get('document'))
  except ValueError as exc:raise HTTPException(409,str(exc))
  s['question']=None;write(p/'session.json',s)
- meta=read(p/'task.json');meta.update(status=receipt['status'],finished=time.time());write(p/'task.json',meta)
+ finish_structure_action(p,receipt['status'],receipt)
  return {'receipt':receipt,'document':receipt['document']}
 
 @app.post('/api/tasks/{task_id}/drawing/reject')
@@ -220,22 +222,50 @@ def reject_drawing(task_id:str,body:dict):
  finish_structure_action(p,'structure_confirmed' if (s.get('material_draft') or {}).get('confirmed') else 'drawing_working',receipt)
  return receipt
 
+
+@app.post('/api/tasks/{task_id}/drawing/undo')
+@serialized
+def undo_drawing(task_id:str,body:dict):
+ from polymer_mechanism_agent.drawing import undo_applied_edit
+ p=directory(task_id);editable(p);s=read(p/'session.json',{})
+ try:receipt=undo_applied_edit(s,body.get('document'))
+ except ValueError as exc:raise HTTPException(409,str(exc))
+ write(p/'session.json',s)
+ finish_structure_action(p,receipt['status'],receipt)
+ return {'receipt':receipt,'document':receipt['document']}
+
 @app.post('/api/structures/preview')
 def preview_structure(body:dict):
  from polymer_mechanism_agent.drawing import prepare_document
  try:return prepare_document(body)
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
 
+
+def stage_conversation_sketch(s,document):
+ from polymer_mechanism_agent.drawing import prepare_document,stage_assistance,validate_draft_shape
+ validate_draft_shape(document)
+ try:
+  prepared=prepare_document(document)
+  issues=[{'kind':'incomplete','detail':item} for item in prepared['pending']]
+ except (ValueError,TypeError,KeyError) as exc:
+  issues=[{'kind':'validation','detail':str(exc)}]
+ if not issues:return None
+ s.pop('drawing_proposal',None)
+ stage_assistance(s,document)
+ s['drawing_assistance_issues']=issues
+ return {'saved_draft':True,'issues':issues}
+
+
 @app.put('/api/tasks/{task_id}/drawing')
 @serialized
 def save_structure_drawing(task_id:str,body:dict):
- from polymer_mechanism_agent.drawing import save_drawing,prepare_document,stage_assistance
+ from polymer_mechanism_agent.drawing import save_drawing
  p=directory(task_id);editable(p);s=read(p/'session.json',{})
  try:
-  prepared=prepare_document(body['document'])
-  if prepared['pending']:
-   stage_assistance(s,body['document']);write(p/'session.json',s)
-   return finish_structure_action(p,'needs_connectivity',{'saved_draft':True,'pending':prepared['pending'],'requires_completion':True})
+  staged=stage_conversation_sketch(s,body['document'])
+  if staged:
+   write(p/'session.json',s)
+   return finish_structure_action(p,'drawing_saved',staged)
   receipt=save_drawing(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  s['question']=None;s['pending_question']=None
@@ -253,18 +283,21 @@ def create(body:dict):
  text=raw_text.strip()
  if (not text and not body.get('drawing_document')) or len(text)>12000:raise HTTPException(422,'Provide a research request or a drawn structure')
  drawing_state=None
+ staged=None
  if body.get('drawing_document'):
   from polymer_mechanism_agent.drawing import save_drawing
   from polymer_mechanism_agent.session import confirm_material
   drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':30}}
   try:
-   save_drawing(drawing_state,body['drawing_document'])
-   if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
+   staged=stage_conversation_sketch(drawing_state,body['drawing_document'])
+   if not staged:
+    save_drawing(drawing_state,body['drawing_document'])
+    if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
- if not text:return {'id':task_id,**finish_structure_action(p,'needs_connectivity' if drawing_state.get('drawing_pending') else 'structure_confirmed',{'saved':True})}
+ if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
 @app.get('/api/tasks/{task_id}')

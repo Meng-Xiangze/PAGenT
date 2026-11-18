@@ -23,7 +23,7 @@ const browser=await chromium.launch({headless:true});
 const empty={version:'pagent-drawing-v1',name:'',mode:'finite',atoms:[],bonds:[],connections:[],notes:''};
 const atom={id:'a1',element:'C',x:450,y:250,charge:0,radical:0,isotope:0,hydrogen_mode:'auto'};
 const drawn={...empty,atoms:[atom]};
-const proposal={document:drawn,explanation:'A suggestion',proposal_sha256:'proposal-1',changes:{added_atoms:['a1'],removed_atoms:[],added_bonds:[],removed_bonds:[]}};
+const incomplete={...drawn,atoms:[{...atom,hydrogen_mode:'manual',hydrogens:8}]};
 const id='a12345678901';
 let state,connected=true,requests=[];
 function reset(){
@@ -45,10 +45,12 @@ async function routeApi(route){
   const now=Date.now()/1000;
   state={...state,live:true,status:'running',started:now,turn_started:now,phase_since:now,phase:'model_waiting',action:'ask',interaction:'drawing',question:null};
   result={id,status:'running'};
- }else if(pathname===`/api/tasks/${id}/drawing/adopt`){state={...state,live:false,status:'ready',drawing_working_document:state.drawing_proposal.document,drawing_proposal:null};result={document:state.drawing_working_document,receipt:{adopted:true}}}
- else if(pathname===`/api/tasks/${id}/drawing/reject`){state={...state,live:false,status:'ready',drawing_proposal:null};result={rejected:true}}
- else if(pathname===`/api/tasks/${id}/drawing`&&method==='PUT'){state={...state,live:false,status:'structure_confirmed',drawing_document:body.document,drawing_working_document:body.document};result={status:'structure_confirmed'}}
- else if(pathname==='/api/structures/preview')result={};
+ }else if(pathname===`/api/tasks/${id}/drawing/undo`){state={...state,live:false,status:'drawing_working',drawing_working_document:empty,can_undo_drawing:false};result={document:empty,receipt:{undone:true}}}
+ else if(pathname===`/api/tasks/${id}/drawing`&&method==='PUT'){
+  const invalid=body.document.atoms.some(a=>a.hydrogen_mode==='manual'&&a.hydrogens>4);
+  state={...state,live:false,status:invalid?'drawing_saved':'structure_confirmed',drawing_working_document:body.document,...(!invalid?{drawing_document:body.document}:{})};
+  result=invalid?{status:'drawing_saved',receipt:{saved_draft:true}}:{status:'structure_confirmed'};
+ }
  else {await route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({detail:'Unexpected fixture request'})});return}
  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
 }
@@ -67,10 +69,11 @@ try{
   await page.getByRole('button',{name:'恢复文字'}).click();assert.equal(await page.getByLabel('研究需求').inputValue(),'Earlier research');
   await openEditor(page);assert.equal(await atomCount(page),0);await page.getByRole('button',{name:'关闭绘图'}).click();
   await page.getByRole('button',{name:'继续草稿'}).click();await waitAtoms(page,1);assert.equal(await atomCount(page),1);
+  assert.equal(requests.length,0);
   await context.close();console.log('PASS blank drawing and explicit draft restoration');
  }
  reset();
- // A suggestion stays separate from the working drawing across a follow-up, then requires adoption and save.
+ // AI updates the canvas directly; follow-ups, busy locking and reconnection keep it intact.
  {
   const {context,page}=await newPage();await page.goto(origin);await openEditor(page);
   const ask=page.getByLabel('绘图协作要求');await ask.fill('Draw the suggested unit');
@@ -79,11 +82,12 @@ try{
   assert.equal(requests[0].path,'/api/structures/assist');assert.equal(requests[0].body.document.atoms.length,0);
   await page.locator('.native-sketch [inert]').waitFor();assert.equal(await ask.isDisabled(),true);
   const first=Date.now()/1000-3;
-  state={...state,live:false,status:'drawing_proposed',drawing_proposal:proposal,turn_started:first,started:first,messages:[{role:'user',content:'Draw the suggested unit',created_at:first+0.1},{role:'assistant',content:'First explanation',created_at:first+0.2}],model_events:[]};
-  await page.getByRole('button',{name:'采用修改'}).waitFor();await waitAtoms(page,1);
+  state={...state,live:false,status:'drawing_working',drawing_working_document:drawn,can_undo_drawing:true,turn_started:first,started:first,messages:[{role:'user',content:'Draw the suggested unit',created_at:first+0.1},{role:'assistant',content:'First explanation',created_at:first+0.2}],model_events:[]};
+  await waitAtoms(page,1);await page.getByRole('button',{name:'撤销AI修改'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'采用修改'}).count(),0);
   await ask.fill('Why this unit?');await page.getByRole('button',{name:'让PAGenT协助'}).click();
   assert.equal(requests[1].body.document.atoms.length,1);
-  assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('pagent-drawing-draft-'+id)).atoms.length,id),0);
+  assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('pagent-drawing-draft-'+id)).atoms.length,id),1);
   await page.locator('.native-sketch [inert]').waitFor();await page.keyboard.press('Delete');await page.keyboard.press('Control+z');assert.equal(await atomCount(page),1);
   connected=false;await page.getByText('与本地服务的连接中断，正在重试；当前进度可能不是最新。').waitFor({timeout:10000});
   assert.equal(await page.locator('.drawing-live-activity .agent-spinner').count(),0);connected=true;
@@ -91,15 +95,35 @@ try{
   state={...state,live:true,started:second,turn_started:second,phase_since:second,phase:'model_reply',model_events:[{kind:'model_start',turn:'two',time:second,thinking:false},{kind:'model_text',turn:'two',time:second+1,text:'Partial reply'}]};
   await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('暂时没有新输出').waitFor({timeout:10000});
   state={...state,live:false,status:'waiting_user',question:{question:'Which connection?',options:['A','B']},messages:[{role:'user',content:'Draw the suggested unit',created_at:first+0.1},{role:'assistant',content:'First explanation',created_at:first+0.2},{role:'user',content:'Why this unit?',created_at:second+0.1},{role:'assistant',content:'Which connection?',created_at:second+0.2}],model_events:[]};
-  await page.getByRole('button',{name:'保留原图'}).waitFor();
+  await page.locator('.drawing-answer-options').getByRole('button',{name:'A',exact:true}).waitFor();
   assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Draw the suggested unit').count(),1);assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Why this unit?').count(),1);
-  await page.getByRole('button',{name:'保留原图'}).click();await waitAtoms(page,0);
-  state={...state,status:'drawing_proposed',drawing_proposal:proposal,question:null};await page.getByRole('button',{name:'采用修改'}).waitFor();await page.getByRole('button',{name:'采用修改'}).click();await waitAtoms(page,1);
-  await page.getByRole('button',{name:'使用这个结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});
+  const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
+  await page.getByRole('button',{name:'返回对话'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.drawing_document.atoms.length,1);assert.equal(requests.filter(r=>r.path==='/api/structures/assist').length,2);
-  assert.equal(requests.filter(r=>r.path.endsWith('/drawing/adopt')).length,1);assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
-  assert.equal(requests.filter(r=>r.path.endsWith('/search')||r.path.endsWith('/message')).length,0);
-  await context.close();console.log('PASS proposal follow-up, busy lock, reconnection, adopt and save');
+  assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
+  assert.equal(requests.filter(r=>r.path.endsWith('/drawing/adopt')||r.path.endsWith('/drawing/reject')||r.path==='/api/structures/preview'||r.path.endsWith('/search')||r.path.endsWith('/message')).length,0);
+  await context.close();console.log('PASS direct canvas updates, follow-up, busy lock, reconnection and save on close');
+ }
+ // An incomplete drawing can be saved and the drawing assistant can undo its last edit.
+ {
+  reset();state={...state,drawing_working_document:incomplete,can_undo_drawing:true};
+  const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
+  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
+  await page.getByRole('button',{name:'关闭绘图'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
+  assert.equal(state.status,'drawing_saved');assert.equal(state.drawing_working_document.atoms[0].hydrogens,8);
+  assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
+  assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path==='/api/structures/preview'||r.path.endsWith('/drawing/adopt')).length,0);
+  await context.close();console.log('PASS incomplete drawing is saved on close');
+ }
+ {
+  reset();state={...state,drawing_working_document:drawn,can_undo_drawing:true};
+  const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
+  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.getByRole('button',{name:'撤销AI修改'}).click();await waitAtoms(page,0);
+  assert.equal(requests.filter(r=>r.path.endsWith('/drawing/undo')).length,1);
+  assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path.endsWith('/drawing/adopt')).length,0);
+  await context.close();console.log('PASS undo AI edit');
  }
  // Persisted language affects the document and generic errors after reload.
  {

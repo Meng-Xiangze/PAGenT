@@ -78,12 +78,12 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(r['status'],'ready');expanded=r['context'];self.assertEqual(len(expanded.instances),3);self.assertEqual(len(expanded.graph),n*3)
         exterior_bonds=[(a,b) for a,b in expanded.graph.edges() if expanded.graph.nodes[a]['polymer_origin']['external_id']!=expanded.graph.nodes[b]['polymer_origin']['external_id']]
         self.assertEqual(len(exterior_bonds),4)
-    def test_drawing_overrides_named_library_model_and_survives_save(self):
+    def test_current_drawing_is_explicitly_selected_and_survives_save(self):
         from polymer_mechanism_agent.store import write,read
         s={};save_drawing(s,document('[*:1]CC(=O)OCC[*:2]'));confirm_material(s,s['material_draft']['structure_sha256'],source='test')
         s['interpretation_needed']=False;s['semantic_intent']={'action':'generate'}
         with tempfile.TemporaryDirectory() as temp:
-            execute(temp,s,'build_search_task',search_args(material='PMMA'),'build1')
+            execute(temp,s,'build_search_task',search_args(material='current'),'build1')
             job=read(s['job_path']);self.assertIn('contexts',job);self.assertNotIn('polymer',job);self.assertEqual(job['reactants'],[])
             write(Path(temp)/'session.json',s);restored=read(Path(temp)/'session.json');self.assertEqual(restored['drawing_document'],s['drawing_document'])
             self.assertEqual(restored['material_draft']['model_inputs'],s['material_draft']['model_inputs'])
@@ -94,7 +94,7 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(r['question'],'两个端口是否连接相邻的同类单元？');self.assertNotIn('job_path',s)
             s['question']=None
             r=execute(temp,s,'resolve_drawn_structure',{'mode':'periodic','connections':[{'a':doc['atoms'][0]['id'],'b':doc['atoms'][-1]['id'],'offset':[1,0,0]}],'clarification':None},'resolve')
-            self.assertTrue(s['drawing_pending']);self.assertFalse(prepare_document(s['drawing_proposal']['document'])['pending'])
+            self.assertTrue(s['drawing_pending']);self.assertFalse(prepare_document(s['drawing_working_document'])['pending'])
             self.assertEqual(s['drawing_document'],doc)
     def test_ai_edit_requires_adoption_and_detects_stale_canvas(self):
         doc=document('CC','finite');edited=document('CCO','finite');s={};save_drawing(s,doc)

@@ -1,6 +1,10 @@
 {
-  "_StructureEditor-CAeGxrSN.js": {
-    "file": "assets/StructureEditor-CAeGxrSN.js",
+  "_StructureEditor-CT79-oQw.css": {
+    "file": "assets/StructureEditor-CT79-oQw.css",
+    "src": "_StructureEditor-CT79-oQw.css"
+  },
+  "_StructureEditor-D4LZ0Hb_.js": {
+    "file": "assets/StructureEditor-D4LZ0Hb_.js",
     "name": "StructureEditor",
     "isDynamicEntry": true,
     "imports": [
@@ -14,20 +18,16 @@
       "assets/StructureEditor-CT79-oQw.css"
     ]
   },
-  "_StructureEditor-CT79-oQw.css": {
-    "file": "assets/StructureEditor-CT79-oQw.css",
-    "src": "_StructureEditor-CT79-oQw.css"
-  },
   "index.html": {
-    "file": "assets/index-CLgXnPd2.js",
+    "file": "assets/index-DM2DZuOy.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "dynamicImports": [
-      "_StructureEditor-CAeGxrSN.js"
+      "_StructureEditor-D4LZ0Hb_.js"
     ],
     "css": [
-      "assets/index-D64qKfRS.css"
+      "assets/index-ERfwugSc.css"
     ],
     "assets": [
       "assets/KaTeX_AMS-Regular-BQhdFMY1.woff2",
@@ -328,22 +328,22 @@
     "src": "node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2"
   },
   "node_modules/ketcher-react/dist/index.modern-55d8e3ef.js": {
-    "file": "assets/index.modern-55d8e3ef-B3eEyht5.js",
+    "file": "assets/index.modern-55d8e3ef-BOvi8Rdy.js",
     "name": "index.modern-55d8e3ef",
     "src": "node_modules/ketcher-react/dist/index.modern-55d8e3ef.js",
     "isDynamicEntry": true,
     "imports": [
-      "_StructureEditor-CAeGxrSN.js",
+      "_StructureEditor-D4LZ0Hb_.js",
       "index.html"
     ]
   },
   "node_modules/ketcher-react/node_modules/miew-react/dist/index.modern.js": {
-    "file": "assets/index.modern-4TAh-nft.js",
+    "file": "assets/index.modern-iuQ5Ycld.js",
     "name": "index.modern",
     "src": "node_modules/ketcher-react/node_modules/miew-react/dist/index.modern.js",
     "isDynamicEntry": true,
     "imports": [
-      "_StructureEditor-CAeGxrSN.js",
+      "_StructureEditor-D4LZ0Hb_.js",
       "index.html"
     ]
   }
