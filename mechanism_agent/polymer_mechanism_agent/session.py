@@ -11,12 +11,59 @@ def schema(name,description,properties):
 from .prompts import SYSTEM_EN as SYSTEM,system_prompt,instruction,localized_tools
 
 CATALOG={'PMMA':'pmma_dark_mma_reviewed.json','PE':'pe_thermal_alkene.json','PP':'pp_thermal_alkene.json','PS':'ps_thermal_styrene.json','PVC':'pvc_thermal_hcl.json','PDMS':'pdms_acid_silanol.json'}
+KNOWN_REPEATS={'PET':'current_typical_sweep/pet_base_terephthalate.job.json','PLA':'current_typical_sweep/pla_acid_lactic_acid.job.json','PC':'current_typical_sweep/pc_base_phenoxide_fragment.job.json','PA':'current_typical_sweep/pa6_acid_aminocaproate.job.json','PA6':'current_typical_sweep/pa6_acid_aminocaproate.job.json','PU':'current_typical_sweep/pu_acid_carbamic_fragment.job.json','PTFE':'current_typical_sweep/ptfe_thermal_tfe.job.json'}
+REPEAT_ALIASES={'POLYETHYLENETEREPHTHALATE':'PET','POLYLATICACID':'PLA','POLYLACTIDE':'PLA','POLYLACTICACID':'PLA','POLYCARBONATE':'PC','NYLON6':'PA6','POLYURETHANE':'PU','POLYTETRAFLUOROETHYLENE':'PTFE'}
 
 def root_kernel():
  base=Path(__file__).resolve().parents[2]
  return base/('mechanism' if (base/'mechanism').exists() else 'mechanism_kernel')
 def load_kernel():
  sys.path.insert(0,str(root_kernel()));import mechanism_api;return mechanism_api
+
+def _named_key(name):
+ key=re.sub(r'[^A-Z0-9]','',str(name or '').upper())
+ return REPEAT_ALIASES.get(key,key)
+
+def known_repeat_smiles(name):
+ key=_named_key(name)
+ if key in CATALOG:
+  data=read(root_kernel()/'examples'/CATALOG[key])
+  smiles=(data.get('polymer') or data.get('polymer_definition') or {}).get('repeat_smiles')
+  if smiles:return smiles
+ rel=KNOWN_REPEATS.get(key)
+ if not rel:return None
+ return read(root_kernel()/'examples'/rel)['polymer']['repeat_smiles']
+
+def _repeat_identity(smiles):
+ from rdkit import Chem
+ from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+ mol=Chem.MolFromSmiles(smiles)
+ if mol is None:return None
+ bare=Chem.RWMol(mol)
+ for atom in list(bare.GetAtoms()):
+  if atom.GetAtomicNum()==0:bare.RemoveAtom(atom.GetIdx())
+ for atom in mol.GetAtoms():
+  if atom.GetAtomicNum():atom.SetAtomMapNum(0)
+ return CalcMolFormula(bare),Chem.MolToSmiles(mol)
+
+def align_named_repeat(name,smiles,language='zh'):
+ """Use the catalog repeat when a named polymer's submitted unit does not match it."""
+ canonical=known_repeat_smiles(name)
+ if not canonical or not smiles:return smiles,None
+ if _repeat_identity(smiles)==_repeat_identity(canonical):return smiles,None
+ if language=='en':note=f'The submitted repeat unit for {name} does not match the catalog repeat; the catalog unit is used. Submitted: {smiles}. Catalog: {canonical}.'
+ else:note=f'提交的{name}重复单元与目录中的重复单元不一致，已改用目录单元。提交：{smiles}。目录：{canonical}。'
+ return canonical,note
+
+def stopped_search_payload(s):
+ """User stop returns the pathways already found, including an empty list."""
+ payload={'status':'paused'}
+ for entry in reversed(list(s.get('journal',{}).values())):
+  result=entry.get('result') or {}
+  if entry.get('tool') in ('search_paths','continue_search') and result.get('stop_reason')=='user_stopped':
+   payload.update(path_count=result.get('path_count',0),stop_reason='user_stopped',candidates=result.get('candidates',[]),result_path=result.get('result_path'))
+   break
+ return payload
 
 def catalog_structures():
  """Reuse named material graphs as structural references, without task answers."""
@@ -199,9 +246,13 @@ def execute(root,s,name,a,call_id):
   from rdkit import Chem
   mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[] if mol is None else [atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
   if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports)!=2 or {p.GetAtomMapNum() for p in ports}!={1,2} or any(p.GetDegree()!=1 for p in ports):raise ValueError('A linear repeat requires one connected graph and two degree-one ports [*:1] and [*:2]')
+  corrected,note=align_named_repeat(a.get('name',''),a['repeat_smiles'],s.get('language','zh'))
+  if note:
+   a={**a,'repeat_smiles':corrected,'assumptions':[*list(a.get('assumptions') or []),note]}
+   mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
   backbone=[mol.GetAtomWithIdx(i).GetSymbol() for i in Chem.GetShortestPath(mol,ports[0].GetIdx(),ports[1].GetIdx())[1:-1]]
   expected=a.get('expected_backbone_elements')
-  if expected and backbone!=expected and backbone!=list(reversed(expected)):
+  if expected and not note and backbone!=expected and backbone!=list(reversed(expected)):
    raise ValueError('Repeat backbone does not match your declared atom sequence. Actual backbone: '+str(backbone)+'; declared: '+str(expected)+'. Count carbonyl carbon separately from the methylene groups. Correct the graph or clarify the user description.')
   for atom in mol.GetAtoms():
    if atom.GetAtomicNum():atom.SetAtomMapNum(0)
@@ -226,7 +277,7 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':2,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
-  a={'mode':'paths','target_scope':'molecule','path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[],'oxygen_molecules':0,**a}
+  a={'mode':'paths','target_scope':'molecule','path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'via':[],'ordered':[],'assumptions':[],'oxygen_molecules':0,**a}
   material=a['material'].strip().upper()
   current_draft=None;current=None
   if material=='CURRENT':
@@ -240,8 +291,14 @@ def execute(root,s,name,a,call_id):
   source_draft=current_draft or s.get('material_draft') or {}
   if custom and not (source_draft.get('repeat_smiles') or source_draft.get('model_inputs')):raise ValueError('Define the new polymer structure or resolve its missing connections before searching')
   drawn=bool(current_draft) or (custom and bool(source_draft.get('model_inputs')))
+  if custom and not drawn and source_draft.get('repeat_smiles'):
+   corrected,note=align_named_repeat(source_draft.get('name') or a['material'],source_draft['repeat_smiles'],s.get('language','zh'))
+   if note:
+    source_draft={**source_draft,'repeat_smiles':corrected,'assumptions':[*list(source_draft.get('assumptions') or []),note]}
+    if not current_draft and s.get('material_draft') is not None:s['material_draft']={**s['material_draft'],'repeat_smiles':corrected,'assumptions':source_draft['assumptions']}
+    a['assumptions']=[*list(a.get('assumptions') or []),note]
   from .search_policy import search_limits
-  policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',True),timeout_seconds=a.get('timeout_seconds',120))
+  policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',False),timeout_seconds=a.get('timeout_seconds'))
   effective_depth=policy['depth']
   if a['photons']<0 or not 0<=a['oxygen_molecules']<=10 or a['photons']>4:raise ValueError('Invalid task bounds')
   prior=s.get('intent');previous_depth=(prior.get('depth') or 12) if prior else None
@@ -314,14 +371,20 @@ def execute(root,s,name,a,call_id):
   cached=read(target) if target.exists() else None
   if cached and cached.get('stop_reason')!='user_stopped' and not s.get('search_force_resume'):result=cached;reused=True
   else:
+   from .provider import stop_check,emit
+   def halt():
+    check=stop_check.get();return bool(check and check())
+   def progress(info):
+    emit('search_progress',elapsed_seconds=info.get('elapsed_seconds'),expanded=info.get('expanded'),candidate_paths=info.get('candidate_paths'),depth=info.get('depth'),stop_reason=info.get('stop_reason'))
+   watch={'progress_callback':progress,'stop_requested':halt}
    if checkpoint.exists():
     s['search_resume_source']=str(checkpoint)
-    result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {})})
-   else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint))
+    result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
+   else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
    api.export_result(result,str(target),storage='memory');reused=False
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
-  s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':s['intent'].get('timeout_enabled',True),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
+  s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':bool(s['intent'].get('timeout_enabled',False)),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
   data=read(target)
   from .provider import stop_check
   check=stop_check.get()
@@ -510,7 +573,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      write(state_path,s);record(root,'research_tool',{'call_id':call_id,'tool':'search_paths','result':result})
      emit('tool_end',tool='search_paths',call_id=call_id,result=activity_result('search_paths',result),awaiting_user=False)
      if result.get('stop_reason')=='user_stopped':
-      s['status']='paused';write(state_path,s);return {'status':'paused'}
+      s['status']='paused';write(state_path,s);return stopped_search_payload(s)
      data=read(s['result_path'])
      if data['job']['mode']=='network':
       s.update(status='network_explored',report=('网络展开已保存。' if s.get('language','zh')=='zh' else 'Reaction network saved.'))
@@ -534,7 +597,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
   write(state_path,s)
   token=stop_check.set(stop_requested)
   def paused():
-   s['status']='paused';write(state_path,s);return {'status':'paused'}
+   s['status']='paused';write(state_path,s);return stopped_search_payload(s)
   def drain(calls,historical=False):
    for call in calls:
     cid=call['id'];name=call['function']['name']

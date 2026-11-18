@@ -103,6 +103,8 @@ class MaterialFlow(unittest.TestCase):
             original = api.run_task
             stop = threading.Event()
             def interrupted(*args, **kwargs):
+                kwargs.pop('progress_callback', None)
+                kwargs.pop('stop_requested', None)
                 return original(*args, **kwargs, progress_callback=lambda _: stop.set(),
                                 stop_requested=stop.is_set)
             with patch.object(api, 'run_task', side_effect=interrupted):

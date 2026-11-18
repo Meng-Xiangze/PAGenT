@@ -1,7 +1,6 @@
 # PAGenT: ROS rules and academic cases
 
-Frozen inputs: [manifest](../../examples/ros_academic/frozen_manifest.json).
-Rule evidence: [substrates, methods and supported steps](../../examples/ros_academic/EVIDENCE.json).
+Inputs for the later canonical jobs are in [examples/current_typical_sweep](../../examples/current_typical_sweep/).
 No DFT was run. Search limits were unchanged: 120 seconds per case, with the
 original depth, beam, enumeration and inventory limits. Intermediate constraints
 are absent except in the six explicit user-constraint tests.
@@ -60,47 +59,21 @@ and PPS peroxide oxygen transfer. Exact flags appear in the baseline table.
 
 ## Artifacts and reproduction
 
-- [Full stepwise Chinese report](PATHS.zh.md), [English report](PATHS.en.md).
-- [Polymer equations and printable reading reports](READING_REPORTS.md).
-- [Complete 24 + 19 case coverage table](COVERAGE.zh.md).
+- [Full stepwise Chinese report](PATHS.md).
+- [Complete 24 + 19 case coverage table](COVERAGE.md).
 - [All 24 baseline outcomes](baseline/summary.json), [19 deep outcomes](deep/summary.json).
 - [Intermediate constraints](intermediate_constraints/summary.json).
 - [Step table](steps.csv), [export verification](exports.json).
-- `publication/`: editable bilingual SVGs without energy labels, compressed
-  standard results, exact search-network records, actual history, layout data
-  and unexecuted QM handoffs with complete inventories and stable event order.
-- `software_checks/`: actual software-check logs.
+- Compact results for the later run are in `../agent_release_20261117/publication/`.
 
 From a repository checkout:
 
-```powershell
-python mechanism/validation/check_ros_rules.py
-python mechanism/validation/check_ordinary_state_pairing.py
-python mechanism/validation/check_intermediate_constraints.py
-python mechanism/validation/run_ros_academic.py
-$env:MECHANISM_SWEEP_OUT='reports/ros_academic/baseline'
-python mechanism/validation/run_frozen_current_sweep.py
-python mechanism/validation/export_ros_academic.py
-python mechanism/validation/export_ros_reading_reports.py
-python mechanism/validation/summarize_ros_academic.py
+```bash
+python -m pytest mechanism/tests
 ```
 
-These commands start new reproductions; the committed files record this run.
+These files record the earlier run.
 The source manifest, frozen job hashes and actual stop reasons accompany results.
 Missing time samples remain missing. `*` denotes real continuation ports, never
 artificially capped free ends. Unknown energies remain null; tabulated average
 bond-energy estimates are separate from mechanism figures.
-
-## 中文结果说明
-
-24个基础模型均命中；19个深入／留出任务中18项通过、1项负对照失败；
-6项用户中间产物约束检查通过。全部49份导出结果通过回放。
-PBAT的AA、AT、TT及其醇解分别保存，未拼接历史结果。
-
-¹O₂烯反应按无稳定中间体的净过程记录；二烯按加成与双自由基闭环拆步；
-硫醚允许具名的R₂S⁺—O—O⁻中间体。O₂·⁻复用公共质子转移与取代，
-带上对应文献和明确ROS身份。水、醇仍按真实物料追踪。
-
-非共轭二烯负对照经热脱氢产生了共轭结构，故整条搜索的原负对照失败；
-初始结构的直接规则检查通过。硫醚两条选中亚砜路径没有消耗溶剂，
-溶剂参与的完整后续循环仍列为缺项。详见上方分组表与逐步报告。

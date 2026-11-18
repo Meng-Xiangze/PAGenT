@@ -2836,7 +2836,7 @@
     "all_results_use_same_kernel": true
   },
   "current_revision": {
-    "report": "rule_revision/修正规则与代表路径.md",
+    "report": "rule_revision/RULE_REVISION.md",
     "models_retested": 11,
     "chemical_steps_replayed": 38,
     "events_replayed": 45,
@@ -2845,7 +2845,7 @@
   },
   "endpoint_revision": {
     "scope": "PLA and PU targeted reruns, not a full-suite rerun",
-    "report": "endpoint_revision/完整路径与质子去向.md",
+    "report": "endpoint_revision/ENDPOINT_PATHS.md",
     "PLA_products": "passed",
     "PLA_cycle": "passed",
     "PU_products": "passed_acid_spectator",
@@ -2857,7 +2857,7 @@
     "states_expanded": 5,
     "seconds_approx": 4.6,
     "rule_version": "ionic_local_events_v4",
-    "report": "pu_cycle_fix/PU闭环完整路径与诊断.md",
+    "report": "pu_cycle_fix/PU_CYCLE.md",
     "full_suite_rerun": false,
     "no_DFT": true,
     "PLA_control": "not_passed_wall_time_budget",
@@ -2871,7 +2871,7 @@
     "PLA_expanded": 64,
     "PU_expanded": 5,
     "time_budget_seconds": 120,
-    "report": "pla_sort_fix/PLA与PU完整路径及质子去向.md",
+    "report": "pla_sort_fix/PLA_PU_PATHS.md",
     "full_suite_rerun": false,
     "no_DFT": true
   },
@@ -2882,7 +2882,7 @@
     "frozen_model_passed": 21,
     "endpoint_graph_models": 24,
     "models_with_extra_review_flags": 10,
-    "report": "current_typical_sweep/22项结果与完整代表路径.md",
+    "report": "current_typical_sweep/REPRESENTATIVE_PATHS.md",
     "budget_seconds_per_model": 120,
     "no_automatic_retry": true,
     "no_DFT": true,
@@ -2896,7 +2896,7 @@
     "new_searches": 3,
     "generator_changed": false,
     "search_budget_increased": false,
-    "report": "net_hydrolysis_fix/AA_AT_TT完整SN2路径与验收修正.md",
+    "report": "net_hydrolysis_fix/PBAT_SN2.md",
     "PES_validation": false,
     "no_DFT": true
   },
@@ -2910,7 +2910,7 @@
     "aryl_carbonic_acid_data": "structural_extrapolation_pending",
     "whole_suite_rerun": false,
     "no_DFT": true,
-    "report": "pc_acid_base_fix/PC完整路径与质子方向修正.md"
+    "report": "pc_acid_base_fix/PC_ACID_BASE.md"
   },
   "historical": true,
   "superseded_by": "academic_review/coverage.json"

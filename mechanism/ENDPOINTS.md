@@ -1,22 +1,21 @@
-# 终点配置
+# Endpoint configuration
 
-`endpoint.level` 可选 `local`（默认兼容模式）、`products`、`cycle`。局部目标出现不等于产物态或催化循环完成；network 模式仍按预算展开。
+`endpoint.level` is `local` (the default), `products`, or `cycle`. Seeing a local target is not the same as a finished product state or a closed catalytic cycle. Network mode still expands until the budget stops it.
 
-- `product_states`：与任务 target 同格式的选择器，要求命中已编辑的映射局部；`count` 默认 1，按匹配的组分数量计数，不按同一组分内官能团个数计数。
-- `forbidden_product_states`：相关已编辑局部中不能残留的显式状态；默认空，不自动要求中性。请按任务填写，不能把酸碱环境下合理的离子一概禁止。
-- `catalysts`：需跟踪的物种选择器；分别报告实际参与、是否在目标依赖链、最终数量及原始供给数量。products 模式可接受旁观试剂，但不标作完成催化循环。cycle 模式要求指定试剂已供给、在目标依赖链上参与，且末态数量恢复。允许等价质子/溶剂交换，不要求原 H 原路返回。
+- `product_states`: selectors in the same form as the task target. They must match an edited mapped region. `count` defaults to 1 and counts matching components, not functional groups inside one component.
+- `forbidden_product_states`: explicit states that must not remain in the edited region. The list is empty by default and does not require neutrality. Do not forbid an ion that is reasonable for the acid-base setting of the task.
+- `catalysts`: selectors for species to follow. The record says whether each one actually reacted, whether it is on the target-dependency chain, and the final and supplied counts. Product mode may leave a reagent as a spectator. Cycle mode requires the stated reagent to have been supplied, to have reacted on the target-dependency chain, and to be restored in the final count. An equivalent proton or solvent exchange is allowed. The original hydrogen atom does not have to return.
 
-这些选择器只约束终态与排序，不加入搜索种子或指定中间体。它们不证明酸碱平衡、pKa、能垒或催化加速。默认 local 任务只能声称局部命中。
+These selectors constrain the endpoint and the ranking. They do not add search seeds or required intermediates, and they do not prove an acid-base equilibrium, a pKa, a barrier, or catalytic acceleration. A default `local` task only claims a local hit.
 
-本次复现：
+Reproduction:
 
-```powershell
+```bash
 python search_reaction_paths.py run --config examples/pla_acid_lactic_acid_cycle.json --db work/pla.endpoint.gz --out work/pla.endpoint.json
 python search_reaction_paths.py run --config examples/pu_acid_carbamic_fragment_products.json --db work/pu.endpoint.gz --out work/pu.endpoint.json
-python validation/check_endpoint_revision.py
+python tests/check_endpoint_revision.py
 ```
 
-PLA 产物态和循环终点均找到五步路线；PU 产物态找到三步路线，酸为旁观物。该记录为上一版：PU 严格循环现已修正，在相同预算下约 4.6 秒、5 个展开状态完成。见 reports/pu_cycle_fix。完整路径见 reports/endpoint_revision。
+Both the product and cycle endpoints found a five-step PLA route. The PU product endpoint found a three-step route with the acid as a spectator. That record is the previous version: the strict PU cycle was corrected later and, on the same budget, finished in about 4.6 seconds and 5 expanded states. See `reports/pu_cycle_fix`. The paths are in `reports/endpoint_revision`.
 
-
-闭环队列资格修正：催化参与本身不足以获得收尾优先级；所有要求的产物重原子结构必须已具备。未断链的醚/酯不能冒充只差去质子化的醇/酸。精确端点验收仍独立执行。当前 PLA 四步与 PU 五步实际路径见 reports/pla_sort_fix。
+Queue eligibility for closure was also corrected. Catalytic participation alone does not earn cleanup priority. Every required product heavy-atom structure must already be present. An uncleaved ether or ester cannot stand in for an alcohol or acid that only needs deprotonation. The exact endpoint check still runs on its own. The current four-step PLA and five-step PU paths are in `reports/pla_sort_fix`.

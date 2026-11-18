@@ -8,6 +8,7 @@ from rdkit import Chem
 
 PHENOL_SOURCE='https://pubs.rsc.org/en/content/articlehtml/2024/cp/d4cp02212b'
 CARBONATE_SOURCE='https://pubmed.ncbi.nlm.nih.gov/21413029/'
+AMMONIUM_SOURCE='https://www2.chemistry.msu.edu/faculty/reusch/AcidBase/acid-base.html'
 
 
 def _simple_phenolic(oxygen, carbon):
@@ -25,12 +26,44 @@ def _simple_phenolic(oxygen, carbon):
     return True
 
 
+def _simple_alkyl_amine(atom):
+    """Exclude hetero-substituted, charged and unsaturated amine substituents."""
+    seen = {atom.GetIdx()}
+    pending = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() != 'H']
+    while pending:
+        current = pending.pop()
+        if current.GetIdx() in seen:
+            continue
+        seen.add(current.GetIdx())
+        if (current.GetSymbol() != 'C' or current.GetIsAromatic() or
+                current.GetFormalCharge() or current.GetNumRadicalElectrons() or
+                any(bond.GetBondTypeAsDouble() != 1 for bond in current.GetBonds())):
+            return False
+        pending.extend(neighbor for neighbor in current.GetNeighbors()
+                       if neighbor.GetSymbol() != 'H' and neighbor.GetIdx() not in seen)
+    return True
+
+
 def acidity_site(atom, *, base=False):
     """Return acidity of this acid / the acceptor's conjugate acid."""
-    if atom.GetSymbol()!='O' or atom.GetNumRadicalElectrons():return None
+    if atom.GetNumRadicalElectrons():return None
     q=atom.GetFormalCharge();heavy=[n for n in atom.GetNeighbors() if n.GetAtomicNum() not in (0,1)]
     h=sum(n.GetSymbol()=='H' for n in atom.GetNeighbors())
     label=None;interval=None;source=None;scope='engineering class envelope; molecule-specific value pending'
+    if atom.GetSymbol() == 'N':
+        # NH4+/NH3 and simple aliphatic ammonium/amine pairs only.  Amides,
+        # aromatic and hetero-substituted amines need their own references.
+        simple_alkyl = _simple_alkyl_amine(atom)
+        if simple_alkyl and ((base and q == 0 and h + len(heavy) == 3) or
+                             (not base and q == 1 and h >= 1 and h + len(heavy) == 4)):
+            label = 'ammonium_reference' if not heavy else 'simple_alkylammonium_reference'
+            interval = [9., 10.] if not heavy else [8., 12.]
+            source = AMMONIUM_SOURCE
+            scope = 'Aqueous NH4+ pKa 9.25; simple alkylammonium uses a broad class envelope'
+        if label is None:return None
+        return {'class':label,'pKa_envelope':interval,'source':source,'scope':scope,
+                'basis':'aqueous_qualitative_prior','not_a_reaction_energy':True}
+    if atom.GetSymbol()!='O':return None
     if not heavy:
         if not base and q==1 and h==3 or base and q==0 and h==2:
             label,interval='hydronium_reference',[-3.,0.]

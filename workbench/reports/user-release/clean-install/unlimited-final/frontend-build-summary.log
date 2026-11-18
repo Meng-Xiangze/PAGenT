@@ -1,9 +1,0 @@
-../polymer_pathway_ui/static/assets/index-jO1QicTW.js                            783.01 kB │ gzip:   241.84 kB
-../polymer_pathway_ui/static/assets/index.modern-DwSsC5jr.js                   1,238.77 kB │ gzip:   339.13 kB
-../polymer_pathway_ui/static/assets/StructureEditor-BW5aAFz0.js               28,929.75 kB │ gzip: 8,484.04 kB
-
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 43.29s

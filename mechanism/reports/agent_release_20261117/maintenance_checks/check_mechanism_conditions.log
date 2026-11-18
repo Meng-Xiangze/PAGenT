@@ -1,5 +1,0 @@
-
-Traceback (most recent call last):
-  File "C:\Users\T112\Documents\Codex\2026-11-12\ding\outputs\mechanism_kernel\reports\agent_release_20261117\maintenance_runtime\validation\check_mechanism_conditions.py", line 5, in <module>
-    from chemical_state import parse_molecule
-ModuleNotFoundError: No module named 'chemical_state'

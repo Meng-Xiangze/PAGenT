@@ -1,18 +1,13 @@
-# 八个深入主题与实际输入 · Eight study themes
+# Themes
 
-每个案例名可直接打开该次运行的冻结输入。主题交叉使用基础、深入与约束案例。氧态和骨架留出按单独列标明。
+The theme assignments come from the original study manifest. Links point to the inputs used for the unlimited run. Related holdouts are listed separately. Theme membership does not add cases to the study denominator.
 
-The theme assignments come from the original study manifest. Links point to the inputs actually used for the unlimited run. Related holdouts are shown separately. Theme membership does not add cases to the study denominator.
-
-| 主题 · Theme | 冻结案例 · Design cases | 同主题结构留出 · Related holdouts |
-|---|---|---|
-| 1. 链内引发、β 裂解与氧捕获 · Chain initiation, β-scission and oxygen capture | [pe_thermal_alkene](case_inputs/baseline/pe_thermal_alkene.job.json) · [pp_thermal_alkene](case_inputs/baseline/pp_thermal_alkene.job.json) · [pe_oxygen_hydroperoxide](case_inputs/baseline/pe_oxygen_hydroperoxide.job.json) | — |
-| 2. PMMA 释放 MMA 与路径约束 · MMA release and intermediate order | [pmma_dark_mma](case_inputs/baseline/pmma_dark_mma.job.json) · [pmma_light_mma](case_inputs/baseline/pmma_light_mma.job.json) · [constraints_unordered](case_inputs/intermediate_constraints/constraints_unordered.job.json) · [constraints_ordered](case_inputs/intermediate_constraints/constraints_ordered.job.json) · [constraints_reverse_order](case_inputs/intermediate_constraints/constraints_reverse_order.job.json) · [constraints_missing_intermediate](case_inputs/intermediate_constraints/constraints_missing_intermediate.job.json) · [constraints_sidebranch_appearance](case_inputs/intermediate_constraints/constraints_sidebranch_appearance.job.json) · [constraints_sidebranch_dependency](case_inputs/intermediate_constraints/constraints_sidebranch_dependency.job.json) | — |
-| 3. PBAT 链段与显式试剂 · PBAT sequence and reagent participation | [pbat_base_chain_carboxylate_AA](case_inputs/baseline/pbat_base_chain_carboxylate_AA.job.json) · [pbat_base_chain_carboxylate_AT](case_inputs/baseline/pbat_base_chain_carboxylate_AT.job.json) · [pbat_base_chain_carboxylate_TT](case_inputs/baseline/pbat_base_chain_carboxylate_TT.job.json) · [pbat_methanolysis_AA](case_inputs/deep/pbat_methanolysis_AA.job.json) · [pbat_methanolysis_AT](case_inputs/deep/pbat_methanolysis_AT.job.json) · [pbat_methanolysis_TT](case_inputs/deep/pbat_methanolysis_TT.job.json) | — |
-| 4. 跨材料迁移与共享外部连接 · Transfer to other linkages and shared networks | [holdout_pbt_base_terephthalate](case_inputs/baseline/holdout_pbt_base_terephthalate.job.json) · [holdout_pa66_acid_adipic_acid](case_inputs/baseline/holdout_pa66_acid_adipic_acid.job.json) · [holdout_mixed_siloxane_silanol](case_inputs/baseline/holdout_mixed_siloxane_silanol.job.json) · [holdout_shared_crosslink_cycle](case_inputs/baseline/holdout_shared_crosslink_cycle.job.json) | — |
-| 5. 单线态氧烯反应 · Singlet oxygen ene reaction | [pb_singlet_ene](case_inputs/deep/pb_singlet_ene.job.json) · [pb_triplet_control](case_inputs/deep/pb_triplet_control.job.json) · [ene_no_allylic_H](case_inputs/deep/ene_no_allylic_H.job.json) | [pb_branched_holdout](case_inputs/deep/pb_branched_holdout.job.json) |
-| 6. 共轭二烯成环 · Diene cyclization | [diene_singlet_cycle](case_inputs/deep/diene_singlet_cycle.job.json) · [diene_nonconjugated_control](case_inputs/deep/diene_nonconjugated_control.job.json) | — |
-| 7. 单线态氧与硫醚 · Singlet oxygen and thioether | [sulfide_singlet_water](case_inputs/deep/sulfide_singlet_water.job.json) · [sulfide_singlet_methanol](case_inputs/deep/sulfide_singlet_methanol.job.json) | [sulfide_branched_holdout](case_inputs/deep/sulfide_branched_holdout.job.json) |
-| 8. 超氧阴离子自由基 · Superoxide reactivity | [superoxide_polyester](case_inputs/deep/superoxide_polyester.job.json) · [superoxide_polycarbonate](case_inputs/deep/superoxide_polycarbonate.job.json) · [superoxide_protonation](case_inputs/deep/superoxide_protonation.job.json) · [superoxide_ether_control](case_inputs/deep/superoxide_ether_control.job.json) · [superoxide_amide_control](case_inputs/deep/superoxide_amide_control.job.json) · [hydroperoxyl_ester_control](case_inputs/deep/hydroperoxyl_ester_control.job.json) | [carbonate_substituted_holdout](case_inputs/deep/carbonate_substituted_holdout.job.json) |
-
-[原始登记表与组别 · Original design](../../examples/ros_academic/frozen_manifest.json) · [化学证据与适用范围 · Evidence and scope](../../examples/ros_academic/EVIDENCE.json)
+| Theme | Tasks | Holdout |
+| --- | --- | --- |
+| 1. Chain initiation, beta-scission and oxygen capture | [pe_thermal_alkene](case_inputs/baseline/pe_thermal_alkene.job.json), [pp_thermal_alkene](case_inputs/baseline/pp_thermal_alkene.job.json), [pe_oxygen_hydroperoxide](case_inputs/baseline/pe_oxygen_hydroperoxide.job.json) | — |
+| 2. PMMA release and path constraints | [pmma_dark_mma](case_inputs/baseline/pmma_dark_mma.job.json), [pmma_light_mma](case_inputs/baseline/pmma_light_mma.job.json) and the constraint jobs under `case_inputs/intermediate_constraints/` | — |
+| 3. PBAT segments and explicit reagents | PBAT AA, AT and TT baseline jobs and the methanolysis jobs under `case_inputs/deep/` | — |
+| 4. Transfer to other linkages and shared networks | PBT, PA66, mixed siloxane and shared-exterior holdouts | — |
+| 5. Singlet-oxygen ene reaction | [pb_singlet_ene](case_inputs/deep/pb_singlet_ene.job.json), [pb_triplet_control](case_inputs/deep/pb_triplet_control.job.json), [ene_no_allylic_H](case_inputs/deep/ene_no_allylic_H.job.json) | [pb_branched_holdout](case_inputs/deep/pb_branched_holdout.job.json) |
+| 7. Singlet oxygen and a thioether | sulfide water and methanol jobs | [sulfide_branched_holdout](case_inputs/deep/sulfide_branched_holdout.job.json) |
+| 8. Superoxide | polyester, polycarbonate, protonation, ether, amide and hydroperoxyl controls | [carbonate_substituted_holdout](case_inputs/deep/carbonate_substituted_holdout.job.json) |

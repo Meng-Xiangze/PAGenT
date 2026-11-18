@@ -12,7 +12,17 @@ A complete molecular target cannot be satisfied by an open-port fragment. A poly
 
 ## 2. Local rules and admissible states
 
-Rules are selected by local structure and supplied partners, not by polymer names. Families include selected homolysis, H-atom transfer, radical addition, beta scission, recombination/disproportionation, locally constrained proton transfer, nucleophilic addition/elimination/substitution, halogen elimination, Si-O and S-containing processes. Sparse multi-partner templates are used where an explicit reacting relay is represented.
+Local rules match mapped atoms, their neighbours and their electronic state. The same edits apply to a small molecule, a chain segment or a crosslink. A target only guides search. It cannot supply a reactant or authorize a bond change.
+
+| Operation | Graph change and scope |
+| --- | --- |
+| Thermal homolysis | Break one nonaromatic single bond and leave one electron at each end. Direct severing of a double or triple bond is outside this operation. Use the tabulated bond enthalpy when available; its numerical activation barrier remains unknown. |
+| Radical abstraction | X· + Y–A → X–A + Y·, where A is a terminal, singly bonded atom. Within one molecule the donor and acceptor must be separated by at least three skeletal bonds (a five-member or larger transfer arrangement). This is a topology filter for accessibility. |
+| Radical association and addition | Two compatible centres may pair. A radical may also bind one end of a multiple bond, reducing its order by one and leaving a radical at the other end. Both carry a qualitative low-barrier preference within candidates lacking a numerical barrier. |
+| Beta scission | A·–B–C → A=B + C·. Which bond changes determines whether a chain opens, a small product is released, or a side group detaches. |
+| Proton transfer | Move the supplied H nucleus and retain its bond electrons on the donor. Donor and acceptor charges change by −1 and +1 respectively. A solvent relay consumes actual inventory. Matched aqueous conjugate-acid pKa ranges describe equilibrium direction, independently of the barrier. |
+
+Specialized rules specify chemistry that needs a particular electronic state or local group, including CO, typed dioxygen, superoxide and coupled changes at heteroatoms. The two oxygen atoms, protons and continuation labels keep their identities through each edit.
 
 Every saved event retains mapped edits, rule identity/version, charge/radical changes, photons, electronic/oxygen labels, evidence scope and estimated or pending energy. Replay validates atom/isotope/map inventory, total charge, electron bookkeeping, valence, actual input availability and generated products. Resonance redrawings and electronic depiction changes are recorded separately from physical bond edits. Bookkeeping correctness does not establish a minimum or a transition state.
 
@@ -24,9 +34,9 @@ Proton transfer within a connected graph is locally constrained; a remote atom-m
 
 ## 3. Photons, oxygen and electronic-state bookkeeping
 
-Only eligible ordinary neutral closed-shell parents absorb in the present model. Existing radicals and O2 do not directly absorb. Permission to illuminate is separate from an actual photon event. Carbonyl pi excitation is drawn as a formal C•-O• pair while retaining sigma connectivity. This is an electron-bookkeeping model, not a calculated excited eigenstate or proof of a stable intermediate.
+An ordinary neutral closed-shell molecule may absorb one photon at a carbonyl or a peroxide bond. This check covers the whole connected molecule; a radical in another molecule does not disqualify the absorber. Carbonyl excitation lowers C=O to a formal C•–O• pair. Peroxide photodissociation lowers O–O from one to zero, yielding two oxygen radical sites in the same photon event.
 
-Generic ground-state beta scission, homolysis and decarbonylation are not automatically applied to an explicitly excited graph. Dedicated carbonyl alpha-cleavage restores the carbonyl depiction and consumes the formal excited pair during cleavage. Its ordinary radical products are emitted directly; unresolved fragment-spin correlation stays on the event as metadata. Neither the existence of two fragments nor an unknown spin assignment automatically inserts a cage-separation, ISC, IC or relaxation event. Other explicit electronic transitions are retained where the model actually distinguishes them. Pending excited-centre transfer/addition templates remain labelled as hypotheses rather than proven surfaces.
+The excited-state dispatcher reuses the beta-scission edit at the excited radical sites. For R–C(=O₁)–O₂–R′, the same operation can cut R–C, C–O₂ or O₂–R′. In the third channel O₂ becomes the carbonyl oxygen and O₁ carries the radical. Each channel consumes the excitation and gives two monoradicals directly. Branching fractions depend on the substrate and excitation. The [methyl formate photofragment study](https://pubmed.ncbi.nlm.nih.gov/19026057/) gives a measured example at 193.3 nm.
 
 O2 term labels distinguish `X3Sigma_g-`, `a1Delta_g`, `b1Sigma_g+` and `unknown`; they are not inferred solely from drawing O=O. Triplet capture/abstraction and implemented singlet-specific ene/diene candidates are separate channels. Conditional donor-to-O2 energy transfer does not by itself prove that singlet oxygen will be generated in a particular substrate/environment.
 
@@ -83,7 +93,7 @@ Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime 
 
 This article motivates the research direction; individual chemical rules retain their own evidence and references.
 
-中文名称：**PAGenT｜高分子老化基因组 · 机理生成工作台**。上述文章是研究理念来源；具体反应规则的证据仍分别记录。
+The article motivates the research direction. Evidence for each chemical rule is recorded with that rule.
 # ROS extension (2026-11-17)
 
 The ROS layer distinguishes supplied neutral O2 electronic terms from
@@ -104,7 +114,7 @@ with ROS-specific evidence annotations. Full state-resolved superoxide
 disproportionation is outside the implemented channels; unassigned product O2
 retains an unknown term.
 
-See [the frozen ROS evidence and scope](examples/ros_academic/EVIDENCE.json) and
+See the current jobs in [examples/current_typical_sweep](examples/current_typical_sweep/) and
 [the actual current-source case results](reports/ros_academic/README.md).
 # Activation-reference screening and H2 scope revision
 
@@ -123,4 +133,4 @@ activation classes. Comparable activation references are an auxiliary ordering
 key; the existing uphill reaction-enthalpy heuristic remains a separate
 thermochemical key. No rate constants, fitted universal Evans–Polanyi slope,
 pathway-rate model or lifetime calculation is introduced. See the
-[affected-case comparison](reports/h2_scope_barrier/REPORT.zh.md).
+[affected-case comparison](reports/h2_scope_barrier/REPORT.md).

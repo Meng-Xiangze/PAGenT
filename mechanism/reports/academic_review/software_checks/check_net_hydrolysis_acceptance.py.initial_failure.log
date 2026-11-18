@@ -1,6 +1,0 @@
-
-Traceback (most recent call last):
-  File "<workspace>\outputs\mechanism_kernel\validation\check_net_hydrolysis_acceptance.py", line 39, in <module>
-    assert hydrolysis_path(rr['paths'][0],nn,rr['initial_tokens'],rr['job']),label
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: pet_base_terephthalate

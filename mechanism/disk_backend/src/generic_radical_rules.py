@@ -5,13 +5,34 @@ rules. They do not assert barriers, geometries or an accessible spin surface.
 O2 reactions require an explicitly supplied X3Sigma_g- term; an O=O drawing
 alone is not authorization to apply a triplet reaction recipe.
 """
-from collections import Counter
+from collections import Counter, deque
+from functools import lru_cache
 
 from rdkit import Chem
 
 from .chemical_state import parse_molecule, validate_molecule, ChemicalStateError
 from .event_policy import atomic_radical_policy
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
+
+
+def transfer_topology_allowed(neighbors, acceptor, donor):
+    """Allow intermolecular transfer and intramolecular rings of at least five.
+
+    The ring size is the shortest existing acceptor-to-donor path plus the
+    two bonds involving the transferred atom. This is a conservative graph
+    approximation for the geometry, shared by both search engines.
+    """
+    queue = deque([(acceptor, 0)])
+    seen = {acceptor}
+    while queue:
+        atom, distance = queue.popleft()
+        if atom == donor:
+            return distance >= 3
+        for neighbor in neighbors[atom]:
+            if neighbor not in seen:
+                seen.add(neighbor)
+                queue.append((neighbor, distance + 1))
+    return True
 
 
 def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
@@ -61,6 +82,10 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
     def order(a, b):
         bond = source.GetBondBetweenAtoms(a, b)
         return int(bond.GetBondTypeAsDouble()) if bond else 0
+
+    @lru_cache(maxsize=None)
+    def transfer_allowed(acceptor, donor):
+        return transfer_topology_allowed(neighbors, acceptor, donor)
 
     def emit(family, changes, radical_delta, *, operations, oxygen=False, co_pair=None):
         if families is not None and family not in families:
@@ -216,14 +241,18 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                  {center: -1, leaving: 1}, co_pair=(center, oxygen),
                  operations=['bond_cleavage', 'bond_order_change', 'CO_Lewis_representation'])
     for accept in radical_sites:
-        for h, atom in enumerate(atoms):
-            if atom.GetSymbol() != 'H' or len(neighbors[h]) != 1 or accept == h:
+        for transferred, atom in enumerate(atoms):
+            if len(neighbors[transferred]) != 1 or accept == transferred:
                 continue
-            donor = neighbors[h][0]
-            if donor == accept or radicals[donor] or order(accept, h) or order(donor, h) != 1:
+            donor = neighbors[transferred][0]
+            if (donor == accept or radicals[donor] or radicals[transferred]
+                    or order(accept, transferred) or order(donor, transferred) != 1
+                    or not transfer_allowed(accept, donor)):
                 continue
-            emit('H atom abstraction', [(donor, h, 0), (accept, h, 1)],
-                 {donor: 1, accept: -1}, operations=['hydrogen_atom_transfer'])
+            family = 'H atom abstraction' if atom.GetSymbol() == 'H' else 'atom abstraction'
+            operation = 'hydrogen_atom_transfer' if atom.GetSymbol() == 'H' else 'atom_transfer'
+            emit(family, [(donor, transferred, 0), (accept, transferred, 1)],
+                 {donor: 1, accept: -1}, operations=[operation])
         for bond in source.GetBonds():
             if bond.GetBondTypeAsDouble() not in (2, 3):
                 continue

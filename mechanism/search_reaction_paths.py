@@ -25,9 +25,8 @@ def resume_job(checkpoint, **options):
 
 
 def legacy_search(*args, **kwargs):
-    """Neutral legacy search interface, with the current packaged rules."""
-    from disk_backend.src.search_reaction_paths import legacy_search as search
-    return search(*args, **kwargs)
+    """The parallel neutral enumerator was removed. Use --legacy for legacy_engine_661c."""
+    raise RuntimeError('The parallel neutral enumerator was removed. Use --legacy for legacy_engine_661c.')
 
 
 search = legacy_search
