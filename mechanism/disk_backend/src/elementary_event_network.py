@@ -140,24 +140,28 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         return self.record(tuple(reactants),tuple(products),edge,r)
 
     def state_channels(self,reactants):
+        from .photo_state_channels import channel_kind, channel_name, plan
         reactants=tuple(sorted(reactants))
         if reactants in self.event_cache:return self.event_cache[reactants]
         out=[]
         if len(reactants)==1 and reactants[0].startswith('O|'):
             t=reactants[0];s=self.descriptor(t);m=molecule(s['graph'])
-            if m.GetBondWithIdx(0).GetBondTypeAsDouble()==1:
+            if 'o2_notation' in plan(profile='legacy', kind=s.get('kind'), manifold=s.get('manifold'),
+                    spin=s.get('spin'), n_reactants=1, oxygen_is_double=m.GetBondWithIdx(0).GetBondTypeAsDouble()==2):
                 m.GetBondWithIdx(0).SetBondType(Chem.BondType.DOUBLE)
                 for a in m.GetAtoms():a.SetNumRadicalElectrons(0)
                 Chem.SanitizeMol(m)
                 p=self.ordinary(Chem.MolToSmiles(m),s['term'])
-                out.append(self._electronic_edge((t,),(p,),'O2 electronic representation normalization',
+                out.append(self._electronic_edge((t,),(p,),channel_name('o2_notation'), channel_kind('o2_notation'),
                     elementary_status='notation only; same electronic term, not a physical process',
                     physical_event=False))
         if len(reactants)==1 and reactants[0].startswith('E|'):
-            t=reactants[0];s=self.descriptor(t);kind=s['kind'];phase=s.get('manifold')
-            if kind in ('correlated_fragment_ensemble','post_reaction_closed_shell','separated_fragment_pending'):
-                event='fragment_separation' if kind=='correlated_fragment_ensemble' else 'electronic_transition'
-                if event=='fragment_separation':
+            t=reactants[0];s=self.descriptor(t);kind=s['kind']
+            channels=plan(profile='legacy', kind=kind, manifold=s.get('manifold'), spin=s.get('spin'),
+                          n_reactants=1, has_parent=bool(s.get('parent_ground_species')))
+            if 'fragment_release' in channels or 'relax' in channels:
+                channel='fragment_release' if 'fragment_release' in channels else 'relax'
+                if channel=='fragment_release':
                     fragments=[]
                     for g in s['graph'].split('.'):
                         if is_oxygen(g):
@@ -174,39 +178,41 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                     products=tuple(sorted(fragments))
                 else:
                     products=tuple(sorted(self.ordinary(g) for g in s['graph'].split('.')))
-                out.append(self._electronic_edge((t,),products,
-                    'fragment correlation release' if event=='fragment_separation' else 'product electronic relaxation',event,
+                out.append(self._electronic_edge((t,),products, channel_name(channel), channel_kind(channel),
                     source_spin=s.get('spin'),spin_correlation='pending after fragment separation',
                     stable_cage_minimum_asserted=False,cage_escape_rate=None,
                     evidence={'doi':['10.1021/acs.jpca.3c08043'],
                               'scope':'Fragment correlation is bookkeeping; no stable cage minimum or escape barrier inferred.'}))
-            elif phase=='Sn_unresolved':
-                p=self.register(clone_electronic_state(s,manifold='S1_model'))
-                out.append(self._electronic_edge((t,),(p,),'conditional internal conversion',
-                    evidence={'doi':['10.1039/C2CP40819H'],
-                              'scope':'Known carbonyl photophysical families; exact states and availability at this site pending.'}))
-            elif kind=='carbonyl_excited_diradical' and phase=='S1_model' and s['spin']=='singlet':
-                p=self.register(clone_electronic_state(s,spin='triplet',manifold='T1_model'))
-                out.append(self._electronic_edge((t,),(p,),'conditional intersystem crossing',
-                    evidence={'doi':['10.1039/D0SC04370B'],
-                              'scope':'Carbonyl S/T channel hypothesis; crossing geometry, SOC, lifetime and energy pending.'}))
-            if kind=='carbonyl_excited_diradical' and s.get('parent_ground_species'):
-                parent=self.initial(s['parent_ground_species'])
-                out.append(self._electronic_edge((t,),(parent,),'conditional electronic deactivation',
-                    evidence={'doi':['10.1039/C2CP40819H'],
-                              'scope':'Return to parent closed-shell depiction is a conditional electronic transition, not physical C-O bond formation.'}))
+            else:
+                if 'internal_conversion' in channels:
+                    p=self.register(clone_electronic_state(s,manifold='S1_model'))
+                    out.append(self._electronic_edge((t,),(p,),channel_name('internal_conversion'), channel_kind('internal_conversion'),
+                        evidence={'doi':['10.1039/C2CP40819H'],
+                                  'scope':'Known carbonyl photophysical families; exact states and availability at this site pending.'}))
+                if 'intersystem_crossing' in channels:
+                    p=self.register(clone_electronic_state(s,spin='triplet',manifold='T1_model'))
+                    out.append(self._electronic_edge((t,),(p,),channel_name('intersystem_crossing'), channel_kind('intersystem_crossing'),
+                        evidence={'doi':['10.1039/D0SC04370B'],
+                                  'scope':'Carbonyl S/T channel hypothesis; crossing geometry, SOC, lifetime and energy pending.'}))
+                if 'deactivation' in channels:
+                    parent=self.initial(s['parent_ground_species'])
+                    out.append(self._electronic_edge((t,),(parent,),channel_name('deactivation'), channel_kind('deactivation'),
+                        evidence={'doi':['10.1039/C2CP40819H'],
+                                  'scope':'Return to parent closed-shell depiction is a conditional electronic transition, not physical C-O bond formation.'}))
         if len(reactants)==2:
-            donors=[t for t in reactants if t.startswith('E|') and
-                    self.descriptor(t)['kind']=='carbonyl_excited_diradical' and
-                    self.descriptor(t).get('spin')=='triplet' and
-                    self.descriptor(t).get('manifold')=='T1_model']
+            donors=[t for t in reactants if t.startswith('E|') and self.descriptor(t)['kind']=='carbonyl_excited_diradical']
             acceptors=[t for t in reactants if t.startswith('O|') and self.descriptor(t)['term']=='X3Sigma_g-' and molecule(self.graph(t)).GetBondWithIdx(0).GetBondTypeAsDouble()==2]
             for d in donors:
+                state=self.descriptor(d)
+                if 'energy_transfer' not in plan(profile='legacy', kind=state.get('kind'), manifold=state.get('manifold'),
+                        spin=state.get('spin'), n_reactants=2, oxygen_term='X3Sigma_g-', has_parent=bool(state.get('parent_ground_species')),
+                        oxygen_is_double=True):
+                    continue
                 for o in acceptors:
-                    parent=self.descriptor(d).get('parent_ground_species')
+                    parent=state.get('parent_ground_species')
                     if not parent:continue
                     p=self.initial(parent);a=self.ordinary(self.graph(o),'a1Delta_g')
-                    out.append(self._electronic_edge(reactants,(p,a),'conditional triplet energy transfer',
+                    out.append(self._electronic_edge(reactants,(p,a),channel_name('energy_transfer'),
                         energetic_feasibility='pending donor triplet excitation energy',
                         oxygen_state_evidence={'term':'a1Delta_g','conditional':True,
                             'doi':['10.1016/0009-2614(93)85427-P']},

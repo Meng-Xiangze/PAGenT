@@ -1216,6 +1216,78 @@ def _endpoint_distance(network, state, job):
              if ep.get('level') == 'cycle' else 0))
 
 
+def _trace(session, **info):
+    session['path_storage_trace'].append(info)
+
+
+def _producing_steps(steps, target):
+    return [i for i, edge in enumerate(steps) if target in _new_products(edge)]
+
+
+def _resolve_dependency(dependency, steps, target):
+    """Count a generated target whose feature slice is empty; reject a pure carry-over."""
+    if not steps or dependency.get('event_indices'):
+        return dependency, None
+    produced = _producing_steps(steps, target)
+    if not produced:
+        return None, 'carried from initial state'
+    return {**dependency, 'event_indices': produced,
+            'side_branch_event_indices': [i for i in range(len(steps)) if i not in set(produced)],
+            'photons': sum(steps[i].get('photons', 0) for i in produced),
+            'admission': 'produced by an event; feature slice was empty'}, None
+
+
+def _admit_target(session, node_id, selector, network, target, steps, record):
+    """Gates for one newly proposed target. Rejections are traced. Passing slices are returned."""
+    job = session['job']
+    final = _replay(session['start'], steps, target, selector)
+    if final is None:
+        _trace(session, reason='replay failed', node_id=node_id, target_token=target)
+        return []
+    analyses = analyze_target_dependencies(network, steps, target, job['target'])
+    if not analyses:
+        _trace(session, reason='target has no mapped atoms', node_id=node_id, target_token=target)
+        return []
+    if job['constraints']['scope'] == 'target_dependency':
+        pending_queries = [{'selector': spec, 'pending_reasons': query_pending_reasons(spec)}
+            for spec in job['constraints']['via']+job['constraints']['ordered']
+            if query_pending_reasons(spec)]
+        if pending_queries:
+            _trace(session, reason='intermediate dependency query pending',
+                   queries=pending_queries, target=target)
+            return []
+    accepted = []
+    for dependency in analyses:
+        if (dependency.get('status') == 'pending' and
+                job['constraints']['scope'] == 'target_dependency' and
+                (job['constraints']['via'] or job['constraints']['ordered'])):
+            _trace(session, reason='target dependency analysis pending',
+                   target=target, pending=dependency.get('pending_reasons', []))
+            continue
+        dependency, reason = _resolve_dependency(dependency, steps, target)
+        if reason:
+            _trace(session, reason=reason, node_id=node_id, target_token=target)
+            continue
+        if not _constraints_satisfied(steps, dependency, job['constraints'], selector, network,
+                                      target_token=target, target_spec=job['target']):
+            _trace(session, reason='constraints not satisfied', node_id=node_id, target_token=target)
+            continue
+        endpoint = _endpoint_status(network, final.elements(), job, steps=steps, initial=session['start'],
+                                    dependency_indices=dependency['event_indices'])
+        if job.get('endpoint', {}).get('level') == 'cycle':
+            missing_activity = sum(not x['on_target_dependency'] for x in endpoint['catalysts'])
+            if not missing_activity and endpoint['product_skeletons_complete']:
+                record['endpoint_closure_ready'] = True
+            record['endpoint_distance'] = min(record.get('endpoint_distance', _endpoint_distance(network, record['tokens'], job)),
+                _endpoint_distance(network, record['tokens'], job) + 2*missing_activity)
+        if not endpoint['complete']:
+            _trace(session, reason='local hit; endpoint incomplete',
+                   node_id=node_id, target_token=target, endpoint=endpoint)
+            continue
+        accepted.append((dependency, final, endpoint))
+    return accepted
+
+
 def _register_path(session, node_id, selector, network):
     job = session['job']
     record = session['nodes'][node_id]
@@ -1240,49 +1312,11 @@ def _register_path(session, node_id, selector, network):
         # attach a shortened history to a different mixture node. Dependency
         # analysis classifies relevant events without rewriting this history.
         steps, indices = original, list(range(len(original)))
-        final = _replay(session['start'], steps, target, selector)
-        if final is None:
+        admitted = _admit_target(session, node_id, selector, network, target, steps, record)
+        if not admitted:
             continue
-        analyses = analyze_target_dependencies(network, steps, target, job['target'])
-        if not analyses:
-            continue
-        if job['constraints']['scope'] == 'target_dependency':
-            pending_queries = [{'selector': spec, 'pending_reasons': query_pending_reasons(spec)}
-                for spec in job['constraints']['via']+job['constraints']['ordered']
-                if query_pending_reasons(spec)]
-            if pending_queries:
-                session['path_storage_trace'].append({'reason': 'intermediate dependency query pending',
-                                                      'queries': pending_queries, 'target': target})
-                continue
-        for dependency in analyses:
-            if (dependency.get('status') == 'pending' and
-                    job['constraints']['scope'] == 'target_dependency' and
-                    (job['constraints']['via'] or job['constraints']['ordered'])):
-                session['path_storage_trace'].append({'reason': 'target dependency analysis pending',
-                    'target': target, 'pending': dependency.get('pending_reasons', [])})
-                continue
-            if steps and not dependency['event_indices']:
-                # A carried motif is not newly formed by a remote C| change.
-                continue
-            if not _constraints_satisfied(steps, dependency, job['constraints'], selector, network,
-                                          target_token=target, target_spec=job['target']):
-                continue
-            endpoint = _endpoint_status(network, final.elements(), job, steps=steps, initial=session['start'], dependency_indices=dependency['event_indices'])
-            if job.get('endpoint', {}).get('level') == 'cycle':
-                missing_activity = sum(not x['on_target_dependency'] for x in endpoint['catalysts'])
-                # A local target made with the requested catalyst is a real
-                # progress milestone. Finish its explicit endpoint deficits
-                # before starting more precursors; spectator-only hits do not
-                # get this service priority. This is a queue rule, not energy.
-                if not missing_activity and endpoint['product_skeletons_complete']:
-                    record['endpoint_closure_ready'] = True
-                record['endpoint_distance'] = min(record['endpoint_distance'],
-                    endpoint_base_distance + 2*missing_activity)
-            if not endpoint['complete']:
-                session['path_storage_trace'].append({'reason': 'local hit; endpoint incomplete',
-                    'node_id': node_id, 'target_token': target, 'endpoint': endpoint})
-                continue
-            found = True
+        found = True
+        for dependency, final, endpoint in admitted:
             provenance = _node_provenance(session, record)
             participations = [_participation(e, network, provenance) for e in steps]
             photons = sum(e.get('photons', 0) for e in steps)
@@ -1309,6 +1343,7 @@ def _register_path(session, node_id, selector, network):
                          if e.get('event_kind') != 'context_expansion']
             signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
             if signature in session['path_keys']:
+                _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
                 continue
             if job['mode'] == 'paths':
                 def route_mechanism(path):
@@ -1316,8 +1351,10 @@ def _register_path(session, node_id, selector, network):
                             for i in path['target_dependency']['event_indices']
                             if path['steps'][i].get('event_kind') != 'context_expansion']
                 if any(route_mechanism(path) == mechanism for path in session['paths']):
+                    _trace(session, reason='duplicate route', node_id=node_id, target_token=target, mechanism=mechanism)
                     continue
                 if _path_count(session, network) >= job['search']['stop_after_paths']:
+                    _trace(session, reason='path quota already reached', node_id=node_id, target_token=target)
                     continue
             same_category = [p for p in session['paths'] if p['category'] == category]
             if len(same_category) >= job['search']['max_paths']:

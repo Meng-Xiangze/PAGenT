@@ -578,6 +578,7 @@ class UnifiedReactionNetwork:
         return kept
 
     def state_channels(self, reactants):
+        from .photo_state_channels import channel_kind, channel_name, plan
         reactants = tuple(sorted(reactants))
         local = [t for t in reactants if t.startswith('E|') and
                  self.descriptor(t).get('kind', '').startswith('localized_')]
@@ -585,57 +586,62 @@ class UnifiedReactionNetwork:
             out = []
             if len(reactants) == 1:
                 token = local[0]; state = self.descriptor(token); kind = state['kind']
-                if kind == 'localized_correlated_ensemble':
+                channels = plan(profile='molecule', kind=kind, manifold=state.get('manifold'),
+                                spin=state.get('spin'), n_reactants=1,
+                                has_parent=bool(state.get('parent_ground_species')))
+                if 'fragment_release' in channels:
                     graphs = self.graph(token).split('.')
                     products = tuple(sorted(self.register_pending_fragment(g, origin=state.get('origin_event_family'))
                                             for g in graphs))
                     out.append(self._notation_transition((token,), products,
-                        'fragment correlation release', 'fragment_separation',
+                        channel_name('fragment_release'), channel_kind('fragment_release'),
                         stable_cage_minimum_asserted=False, spin_correlation='pending'))
-                elif kind == 'localized_pending_fragment':
+                elif 'relax' in channels:
                     source = parse_molecule(self.graph(token))
                     try:
                         paired = normalize_ordinary_pairs(source)
                         products = (self.ordinary(Chem.MolToSmiles(paired['mol'])),)
                     except ChemicalStateError as exc:
                         self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                            'family': 'product electronic relaxation', 'reason': str(exc),
+                            'family': channel_name('relax'), 'reason': str(exc),
                             'reactants': (token,)})
                         return out
                     details = ({'ordinary_pairing_adjustments': paired['adjustments'],
                                 'ordinary_state_policy': paired['policy']}
                                if paired['adjustments'] else {})
                     out.append(self._notation_transition((token,), products,
-                        'product electronic relaxation', 'electronic_transition', **details))
+                        channel_name('relax'), channel_kind('relax'), **details))
                 else:
-                    phase = state.get('manifold')
-                    if phase == 'Sn_unresolved':
+                    if 'internal_conversion' in channels:
                         clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
                             parent=state.get('parent_ground_species'), spin=state.get('spin', 'singlet'),
                             manifold='S1_model')
                         out.append(self._notation_transition((token,), (self._register_local(clone),),
-                            'conditional internal conversion', 'electronic_transition'))
-                    elif phase == 'S1_model' and state.get('spin') == 'singlet':
+                            channel_name('internal_conversion'), channel_kind('internal_conversion')))
+                    if 'intersystem_crossing' in channels:
                         clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
                             parent=state.get('parent_ground_species'), spin='triplet', manifold='T1_model')
                         out.append(self._notation_transition((token,), (self._register_local(clone),),
-                            'conditional intersystem crossing', 'electronic_transition'))
-                    if state.get('parent_ground_species'):
+                            channel_name('intersystem_crossing'), channel_kind('intersystem_crossing')))
+                    if 'deactivation' in channels:
                         out.append(self._notation_transition((token,),
                             (self.ordinary(state['parent_ground_species']),),
-                            'conditional electronic deactivation', 'electronic_transition'))
+                            channel_name('deactivation'), channel_kind('deactivation')))
             elif len(reactants) == 2:
-                donors = [t for t in local if self.descriptor(t).get('spin') == 'triplet'
-                          and self.descriptor(t).get('manifold') == 'T1_model'
-                          and self.descriptor(t).get('parent_ground_species')]
                 oxygen = [t for t in reactants if t.startswith('O|') and
                           self.descriptor(t).get('term') == 'X3Sigma_g-']
-                for donor in donors:
+                for donor in local:
+                    state = self.descriptor(donor)
+                    channels = plan(profile='molecule', kind=state.get('kind'), manifold=state.get('manifold'),
+                                    spin=state.get('spin'), n_reactants=2, oxygen_term='X3Sigma_g-' if oxygen else None,
+                                    has_parent=bool(state.get('parent_ground_species')))
+                    if 'energy_transfer' not in channels:
+                        continue
                     for token in oxygen:
-                        parent = self.ordinary(self.descriptor(donor)['parent_ground_species'])
+                        parent = self.ordinary(state['parent_ground_species'])
                         excited_o2 = self.ordinary(self.graph(token), oxygen_term='a1Delta_g')
                         out.append(self._notation_transition(reactants, (parent, excited_o2),
-                            'conditional triplet energy transfer', 'energy_transfer',
+                            channel_name('energy_transfer'), channel_kind('energy_transfer'),
                             energetic_feasibility='pending donor triplet energy',
                             oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True}))
             return out

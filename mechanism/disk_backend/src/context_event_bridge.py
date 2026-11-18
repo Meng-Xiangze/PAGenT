@@ -957,23 +957,15 @@ class ContextEventBridge:
                     'Expand real structure and/or activate known support to test a local rule; no reaction asserted.'}}
 
     def match(self, token, spec):
-        """Match a complete SMILES species or a local SMARTS polymer fragment."""
-        if not token.startswith('C|'):
-            from .search_reaction_paths import SpeciesMatcher
-            return SpeciesMatcher(self.network)(token, (spec['kind'], spec['value']))
-        ctx = self.context(token)
-        mol = self.graph(token)
-        if spec['kind'] == 'smarts':
-            query = Chem.MolFromSmarts(spec['value'])
-            if query is None:
-                raise ValueError('Invalid SMARTS')
-            return any(all(mol.GetAtomWithIdx(i).GetAtomicNum() for i in match)
-                       for match in mol.GetSubstructMatches(query))
-        if spec['kind'] != 'smiles':
-            raise ValueError('Unknown target kind')
-        if ctx.open_ports or len(Chem.GetMolFrags(mol)) != 1:
-            return False
-        return canonical_key(Chem.MolToSmiles(mol))['key'] == canonical_key(spec['value'])['key']
+        """Selector adapter. SMARTS is a local fragment; SMILES is a whole molecule."""
+        from .mechanism_search import Selector
+        kind = spec.get('kind')
+        if kind == 'smarts':
+            scope = 'polymer_fragment' if str(token).startswith('C|') else 'fragment'
+            return Selector(self).matches(token, {'smarts': spec['value'], 'scope': scope})
+        if kind == 'smiles':
+            return Selector(self).matches(token, {'smiles': spec['value'], 'scope': 'molecule'})
+        raise ValueError('Unknown target kind')
 
     def _molecules(self, reactants):
         mols, ports, contexts = [], [], []
@@ -1649,40 +1641,42 @@ class ContextEventBridge:
                 reserved = {key[2] for key in self.inventory(reactants)} - set(ctx.graph)
                 support = self._support(token, source, notation, reserved, ctx=ctx)
                 return [support] if support else []
-        if len(reactants) == 2:
-            if transfer_possible:
-                ground, notation = self._ground_state(token)
-                singlet = self.network.ordinary(self.network.graph(oxygen), oxygen_term='a1Delta_g')
-                # The deactivation edits are indexed into the polymer graph.
-                # Sorted reactants put C| before O|, so those indices remain
-                # valid in the joined source; record the O2 atoms as well for
-                # independent whole-mixture mapped replay.
-                _, joined, _ = self._molecules(reactants)
-                joined_maps = [atom.GetAtomMapNum() for atom in joined.GetAtoms()]
-                polymer_maps = notation['source_atom_maps']
-                if joined_maps[:len(polymer_maps)] != polymer_maps:
-                    raise ValueError('Energy-transfer source ordering differs from its polymer edits')
-                notation['source_atom_maps'] = joined_maps
-                return [self._electronic_edge(reactants, (ground, singlet),
-                    'conditional triplet energy transfer', 'energy_transfer', **notation,
-                    oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True,
-                                           'reason': 'Donor triplet energy and transfer surface pending'})]
-            return []
+        from .photo_state_channels import channel_kind, channel_name, plan
+        channels = plan(profile='polymer', kind=kind, manifold=desc.get('manifold'), spin=desc.get('spin'),
+                        n_reactants=len(reactants), oxygen_term=self.descriptor(oxygen).get('term') if oxygen else None,
+                        has_parent=True)
+        if 'energy_transfer' in channels:
+            ground, notation = self._ground_state(token)
+            singlet = self.network.ordinary(self.network.graph(oxygen), oxygen_term='a1Delta_g')
+            # The deactivation edits are indexed into the polymer graph.
+            # Sorted reactants put C| before O|, so those indices remain
+            # valid in the joined source; record the O2 atoms as well for
+            # independent whole-mixture mapped replay.
+            _, joined, _ = self._molecules(reactants)
+            joined_maps = [atom.GetAtomMapNum() for atom in joined.GetAtoms()]
+            polymer_maps = notation['source_atom_maps']
+            if joined_maps[:len(polymer_maps)] != polymer_maps:
+                raise ValueError('Energy-transfer source ordering differs from its polymer edits')
+            notation['source_atom_maps'] = joined_maps
+            return [self._electronic_edge(reactants, (ground, singlet),
+                channel_name('energy_transfer'), channel_kind('energy_transfer'), **notation,
+                oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True,
+                                       'reason': 'Donor triplet energy and transfer surface pending'})]
         if len(reactants) != 1:
             return []
-        if kind == 'correlated_fragment_ensemble':
+        if 'fragment_release' in channels:
             mol = self.graph(token)
             products = self._split(ctx, mol, pending=True)
-            return [self._electronic_edge((token,), products, 'fragment correlation release',
-                'fragment_separation', context_before=ctx.snapshot(),
+            return [self._electronic_edge((token,), products, channel_name('fragment_release'),
+                channel_kind('fragment_release'), context_before=ctx.snapshot(),
                 stable_cage_minimum_asserted=False, spin_correlation='pending')]
-        if kind in ('separated_fragment_pending', 'post_reaction_closed_shell'):
+        if 'relax' in channels:
             source = self.graph(token)
             try:
                 paired = normalize_ordinary_pairs(source)
             except ChemicalStateError as exc:
                 self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                    'family': 'product electronic relaxation', 'reason': str(exc),
+                    'family': channel_name('relax'), 'reason': str(exc),
                     'reactants': (token,)})
                 return []
             notation = {}
@@ -1715,30 +1709,31 @@ class ContextEventBridge:
                 product = self.initial(ctx)
             except ChemicalStateError as exc:
                 self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                    'family': 'product electronic relaxation', 'reason': str(exc),
+                    'family': channel_name('relax'), 'reason': str(exc),
                     'reactants': (token,)})
                 return []
-            return [self._electronic_edge((token,), (product,), 'product electronic relaxation',
-                'electronic_transition', context_before=ctx.snapshot(),
+            return [self._electronic_edge((token,), (product,), channel_name('relax'),
+                channel_kind('relax'), context_before=ctx.snapshot(),
                 context_after=self.context(product).snapshot(), **notation)]
-        if not kind.startswith('localized_'):
+        if 'internal_conversion' not in channels and 'intersystem_crossing' not in channels and 'deactivation' not in channels:
             return []
         out = []
-        if desc.get('manifold') == 'Sn_unresolved':
+        if 'internal_conversion' in channels:
             changed = {**state, 'manifold': 'S1_model'}
             out.append(self._electronic_edge((token,), (self.initial(ctx, electronic=changed),),
-                'conditional internal conversion', 'electronic_transition',
+                channel_name('internal_conversion'), channel_kind('internal_conversion'),
                 context_before=ctx.snapshot(), context_after=ctx.snapshot(),
                 site_maps=list(state.get('site_maps', ()))))
-        if desc.get('manifold') == 'S1_model' and desc.get('spin') == 'singlet':
+        if 'intersystem_crossing' in channels:
             changed = {**state, 'manifold': 'T1_model', 'spin': 'triplet'}
             out.append(self._electronic_edge((token,), (self.initial(ctx, electronic=changed),),
-                'conditional intersystem crossing', 'electronic_transition',
+                channel_name('intersystem_crossing'), channel_kind('intersystem_crossing'),
                 context_before=ctx.snapshot(), context_after=ctx.snapshot(),
                 site_maps=list(state.get('site_maps', ()))))
-        ground, notation = self._ground_state(token)
-        out.append(self._electronic_edge((token,), (ground,), 'conditional electronic deactivation',
-                                         'electronic_transition', **notation))
+        if 'deactivation' in channels:
+            ground, notation = self._ground_state(token)
+            out.append(self._electronic_edge((token,), (ground,), channel_name('deactivation'),
+                                             channel_kind('deactivation'), **notation))
         return out
 
     def validate_event(self, edge):
