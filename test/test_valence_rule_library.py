@@ -1,9 +1,9 @@
-"""The published rule list matches the active valence model."""
+"""The rule list matches the active valence model."""
 import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workbench"))
 sys.path.insert(0, str(ROOT / "mechanism"))
 

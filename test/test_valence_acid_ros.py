@@ -4,7 +4,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'mechanism'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mechanism'))
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 from disk_backend.src.ionic_event_rules import _proton_transfers
 from disk_backend.src.acid_base_reference import acidity_site

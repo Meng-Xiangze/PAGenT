@@ -6,7 +6,7 @@ Jobs stay in memory. Nothing here writes a report or copies source.
 import sys
 from pathlib import Path
 
-KERNEL = Path(__file__).resolve().parents[2] / "mechanism"
+KERNEL = Path(__file__).resolve().parents[1] / "mechanism"
 sys.path.insert(0, str(KERNEL))
 
 from mechanism_api import run_task, verify_result

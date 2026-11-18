@@ -16,7 +16,7 @@ This is a finite-rule hypothesis generator. It does not determine a dominant mec
 
 ## Validation
 
-Run the [academic chemistry examples](../tests/academic_publication/README.md) against the current source. The figures below belong to earlier revisions.
+Run the [chemistry tests](../test/README.md) against the current source. The figures below belong to earlier revisions.
 
 ### Historical results
 
@@ -109,7 +109,7 @@ Set `mode="network"` and omit `target` to explore without stopping at a product.
 
 
 
-From the repository root, run `pytest tests/academic_publication/`. For dependencies, expected paths and the polymer matrix, see the [test README](../tests/academic_publication/README.md).
+From the repository root, run `pytest test/`. For dependencies, expected paths and the polymer matrix, see the [test README](../test/README.md).
 
 Archived results retain their original event IDs and rule versions. Use the original revision for exact replay of superseded rules.
 

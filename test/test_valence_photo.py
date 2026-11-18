@@ -5,7 +5,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "mechanism"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanism"))
 
 from disk_backend.src.chemical_state import assign_global_maps, parse_molecule
 from disk_backend.src.context_event_bridge import ContextEventBridge

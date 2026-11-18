@@ -40,7 +40,7 @@ polymer-mechanism-agent ask "研究 PMMA 无光无氧热解生成游离 MMA 的�
 - [Workbench guide](workbench/README.md)
 - [Mechanism kernel](mechanism/README.md)
 - [Mechanism agent](mechanism_agent/README.md)
-- [Run the chemistry examples and tests](tests/academic_publication/README.md)
+- [Chemistry tests](test/README.md)
 
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”
 

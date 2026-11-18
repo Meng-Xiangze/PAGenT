@@ -1,4 +1,4 @@
-# Polymer reaction rules and examples
+# Chemistry tests
 
 The examples run the in-memory reaction generator on supplied molecular structures and real polymer continuations. No API key or DFT engine is required.
 
@@ -6,7 +6,7 @@ With Python 3.14, run from the repository root:
 
 ```sh
 python -m pip install -r mechanism/requirements.txt pytest
-pytest tests/academic_publication/
+pytest test/
 ```
 
 Pytest prints a passed count. Depth and state budgets bound the polymer searches. Each run uses the working source.
