@@ -153,9 +153,15 @@ def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
     node = session['nodes'][node_id]
-    events = enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons'])
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
+    if products:
+        from polymer_mechanism_agent.session import target_element_problem
+        feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
+        problem = target_element_problem(feed, '.'.join(products))
+        if problem:
+            return {'status': 'rejected', 'validated': False, 'reason': problem}
+    events = enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons'])
     if not changes and not products:
         raise ValueError('Give bond_changes or products for the step you want checked')
     wanted_bonds = _proposal_key(changes) if changes else None
@@ -228,7 +234,12 @@ def run_gap(ledger, target_smiles, depth, budget):
     budget = 40 if budget is None else int(budget)
     if depth < 1 or budget < 1:
         raise ValueError('Gap depth and budget must be positive')
-    found = run_job(mixture_job(ledger['job'], ledger['network'], node['tokens'], smiles, depth, budget))
+    gap = mixture_job(ledger['job'], ledger['network'], node['tokens'], smiles, depth, budget)
+    from polymer_mechanism_agent.session import target_element_problem
+    problem = target_element_problem(gap)
+    if problem:
+        return {'status': 'rejected', 'validated': False, 'reason': problem}
+    found = run_job(gap)
     applied, pending = [], []
     path = (found.get('paths') or [None])[0]
     if path:

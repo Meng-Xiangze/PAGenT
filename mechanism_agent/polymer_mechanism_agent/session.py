@@ -79,6 +79,44 @@ def molecular_formula(smiles):
  for atom in mol.GetAtoms():atom.SetAtomMapNum(0)
  return CalcMolFormula(mol)
 
+def target_element_problem(job, structure=None):
+ """Reject a target whose elements the feed cannot supply.
+
+ A polymer context supplies any amount of the elements it contains. Reactants
+ are counted. A complete molecule is checked by count; a substructure by presence.
+ """
+ from collections import Counter
+ from rdkit import Chem
+ target=structure if structure is not None else (job.get('target') or {})
+ smiles=target if isinstance(target,str) else target.get('smiles')
+ smarts=None if isinstance(target,str) else target.get('smarts')
+ scope='molecule' if isinstance(target,str) else (target.get('scope') or 'molecule')
+ text=smiles or smarts
+ if not text:return None
+ complete=bool(smiles) and scope=='molecule'
+ mol=Chem.MolFromSmiles(smiles) if smiles else None
+ if complete and mol is not None:mol=Chem.AddHs(mol)
+ elif mol is None and smarts:mol=Chem.MolFromSmarts(smarts);complete=False
+ if mol is None:return None
+ needed=Counter(atom.GetSymbol() for atom in mol.GetAtoms() if atom.GetAtomicNum()>0)
+ unlimited,finite=set(),Counter()
+ for ctx in job.get('contexts') or []:
+  for node in (ctx.get('snapshot') or {}).get('nodes') or []:
+   element=(node.get('attrs') or {}).get('element')
+   if element and element!='*':unlimited.add(element)
+ for item in job.get('reactants') or []:
+  raw=item if isinstance(item,str) else item.get('smiles')
+  copies=1 if not isinstance(item,dict) else int(item.get('count') or 1)
+  part=Chem.MolFromSmiles(raw) if raw else None
+  if part is None:continue
+  for element,count in Counter(atom.GetSymbol() for atom in Chem.AddHs(part).GetAtoms() if atom.GetAtomicNum()>0).items():
+   finite[element]+=count*copies
+ missing=[element for element,count in sorted(needed.items()) if element not in unlimited and (finite[element]<count if complete else finite[element]<=0)]
+ if not missing:return None
+ formula=molecular_formula(smiles) if smiles else text
+ listed=' or '.join(missing)
+ return f'target {formula} contains {listed}, but the material and reactants have no {listed} source; check the target structure'
+
 def _atom_roles(atoms):
  """Plain roles from the mapped graph: element, hydrogens and neighbors."""
  lines=[]
@@ -451,6 +489,8 @@ def execute(root,s,name,a,call_id):
   if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
   from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
   normalized=normalize_job(job)
+  problem=target_element_problem(normalized)
+  if problem:return {'validated':False,'formula':(normalized.get('target') or {}).get('formula') or molecular_formula((normalized.get('target') or {}).get('smiles')),'message':problem,'target':normalized.get('target')}
   _source_roles(normalized,_make_network(normalized))
   job=normalized;key=digest(job);directory=root/'searches'/key[:16];directory.mkdir(parents=True,exist_ok=True)
   if prior and effective_depth>previous_depth and s.get('job_path'):
