@@ -2,6 +2,81 @@
 import json
 from pathlib import Path
 
+def bond_change_equation(event, atoms, language='zh'):
+ """Render recorded physical bond edits using atom-map labels."""
+ zh=language!='en';maps=event.get('source_atom_maps') or [];changes=[]
+ before_bonds=[];after_bonds=[]
+ def number(value):
+  return f'{value:g}' if isinstance(value,(int,float)) else str(value)
+ def atom_label(mapping):
+  return f"{atoms.get(mapping,'X')}_{{{mapping}}}"
+ def bond_label(a,b,order):
+  symbol={1:'-',2:'=',3:r'\equiv ',1.5:':'}.get(order)
+  if symbol is None:symbol=r'\overset{'+number(order)+r'}{-}'
+  return atom_label(a)+symbol+atom_label(b)
+ for edit in event.get('physical_edits',[]):
+  a,b=(maps[index] for index in edit['atoms'])
+  before,after=edit['before'],edit['after'];bond=f'${atom_label(a)}—{atom_label(b)}$'
+  if before==after:continue
+  if before>0:before_bonds.append(bond_label(a,b,before))
+  if after>0:after_bonds.append(bond_label(a,b,after))
+  if before>0 and after==0:
+   changes.append(('断开 ' if zh else 'Break ')+bond+f' ({number(before)} → 0)')
+  elif before==0 and after>0:
+   changes.append(('形成 ' if zh else 'Form ')+bond+f' (0 → {number(after)})')
+  elif before!=after:
+   changes.append(bond+(' 键级 ' if zh else ' bond order ')+f'{number(before)} → {number(after)}')
+ if not changes:return ''
+ equation=r'$\{'+r',\;'.join(before_bonds)+r'\}\;\longrightarrow\;\{'+r',\;'.join(after_bonds)+r'\}$'
+ return equation+'\n\n'+('；' if zh else '; ').join(changes)
+
+
+def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
+                       limit=12, language='zh'):
+ """Display distinct recorded events, optionally selected by ID, atoms or rule."""
+ from .session import load_kernel
+ load_kernel()
+ from disk_backend.src.mechanism_io import _network
+ from disk_backend.src.chemical_state import parse_molecule
+ network=_network(result)
+ events=[(key,event) for key,event in result['network']['events'].items()
+         if event.get('physical_event',True) is not False]
+ if isinstance(event_id,str) and event_id.isdecimal():event_id=int(event_id)
+ selected=[]
+ for index,(key,event) in enumerate(events,1):
+  if event_id is not None and event_id not in (key,index):continue
+  if rule_id and rule_id not in (event.get('rule_id'),event.get('family')):continue
+  maps=event.get('source_atom_maps') or []
+  changed={maps[i] for edit in event.get('physical_edits',[]) for i in edit['atoms']}
+  if atom_maps and not set(atom_maps).issubset(changed):continue
+  selected.append((index,event))
+ if event_id is None and not atom_maps and not rule_id:
+  families={}
+  for index,event in selected:
+   families.setdefault(event.get('family') or event.get('rule_id'),[]).append((index,event))
+  selected=[]
+  while len(selected)<limit and any(families.values()):
+   for family in families.values():
+    if family and len(selected)<limit:selected.append(family.pop(0))
+ else:selected=selected[:limit]
+ zh=language!='en';lines=[]
+ library=Path(__file__).resolve().parents[2]/'workbench/polymer_pathway_ui/rule_library.json'
+ entries=json.loads(library.read_text('utf-8')).get('entries',[]) if library.exists() else []
+ for index,event in selected:
+  atoms={}
+  for token in event.get('reactant_tokens',[]):
+   mol=network.graph(token)
+   if isinstance(mol,str):mol=parse_molecule(mol,add_hs=False)
+   for atom in mol.GetAtoms():atoms[atom.GetAtomMapNum()]=atom.GetSymbol()
+  equation=bond_change_equation(event,atoms,language)
+  family=event.get('family') or event.get('rule_id','')
+  entry=next((r for r in entries if family in r.get('aliases',[]) or event.get('rule_id')==r.get('id')), {})
+  label=entry.get('human',{}).get(language,{}).get('name',family)
+  if not equation:equation='未记录成键或断键。' if zh else 'No bond change recorded.'
+  lines.append((f'事件 {index}' if zh else f'Event {index}')+' · '+label+'\n\n'+equation)
+ return '\n\n'.join(lines) if lines else ('没有找到符合条件的事件。' if zh else 'No matching event was found.')
+
+
 def pathway_report(result, ranks, language='zh', *, assessment=''):
  from .session import load_kernel,present_report
  assessment=present_report(assessment,language)
@@ -28,12 +103,8 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
     if isinstance(mol,str):mol=parse_molecule(mol,add_hs=False)
     for atom in mol.GetAtoms():atoms[atom.GetAtomMapNum()]=atom.GetSymbol()
    def atom_label(mapping):return f"{atoms.get(mapping,'X')}_{{{mapping}}}"
-   changes=[]
-   for edit in event.get('physical_edits',[]):
-    a,b=(event['source_atom_maps'][i] for i in edit['atoms']);bond=f'${atom_label(a)}—{atom_label(b)}$'
-    if edit['after']==0:changes.append(('断开 ' if zh else 'Break ')+bond)
-    elif edit['before']==0:changes.append(('形成 ' if zh else 'Form ')+bond)
-    else:changes.append(bond+(' 键级 ' if zh else ' bond order ')+f"{edit['before']} → {edit['after']}")
+   equation=bond_change_equation(event,atoms,language)
+   changes=[equation] if equation else []
    for key,title in (('radical_edits',('形式未配对电子数' if zh else 'formal unpaired-electron count')),('charge_edits',('形式电荷' if zh else 'formal charge'))):
     for edit in event.get(key,[]):
      mapping=edit.get('map',event['source_atom_maps'][edit['atom']])

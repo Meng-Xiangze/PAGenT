@@ -19,7 +19,7 @@ Leave the terminal open. In the browser, open **Model settings** and configure D
 
 > 研究 PMMA 无光无氧热解生成游离 MMA 的机理，找一条路径。
 
-Click a step to see the bond edits and products. **Export** saves the figure, data, or a report in the selected language. The home page also opens saved examples.
+Click a step to see the bond edits and products. In the same conversation you can ask “Which atoms gained or lost a bond in step 2?” or “Where did the oxygen go on that branch?” PAGenT reads the saved structures. **Export** saves the figure, data, or a report in the selected language. The home page also opens saved examples.
 
 The command-line agent takes the same choice:
 

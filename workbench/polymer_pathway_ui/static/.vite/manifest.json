@@ -1,6 +1,6 @@
 {
-  "_StructureEditor-BW5aAFz0.js": {
-    "file": "assets/StructureEditor-BW5aAFz0.js",
+  "_StructureEditor-OvSHip1O.js": {
+    "file": "assets/StructureEditor-OvSHip1O.js",
     "name": "StructureEditor",
     "isDynamicEntry": true,
     "imports": [
@@ -19,12 +19,12 @@
     "src": "_StructureEditor-CT79-oQw.css"
   },
   "index.html": {
-    "file": "assets/index-jO1QicTW.js",
+    "file": "assets/index-BlCk5-ad.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "dynamicImports": [
-      "_StructureEditor-BW5aAFz0.js"
+      "_StructureEditor-OvSHip1O.js"
     ],
     "css": [
       "assets/index-ERfwugSc.css"
@@ -328,22 +328,22 @@
     "src": "node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2"
   },
   "node_modules/ketcher-react/dist/index.modern-55d8e3ef.js": {
-    "file": "assets/index.modern-55d8e3ef-Bb1xJAay.js",
+    "file": "assets/index.modern-55d8e3ef-D_nUkYh9.js",
     "name": "index.modern-55d8e3ef",
     "src": "node_modules/ketcher-react/dist/index.modern-55d8e3ef.js",
     "isDynamicEntry": true,
     "imports": [
-      "_StructureEditor-BW5aAFz0.js",
+      "_StructureEditor-OvSHip1O.js",
       "index.html"
     ]
   },
   "node_modules/ketcher-react/node_modules/miew-react/dist/index.modern.js": {
-    "file": "assets/index.modern-DwSsC5jr.js",
+    "file": "assets/index.modern-Bx3stKM6.js",
     "name": "index.modern",
     "src": "node_modules/ketcher-react/node_modules/miew-react/dist/index.modern.js",
     "isDynamicEntry": true,
     "imports": [
-      "_StructureEditor-BW5aAFz0.js",
+      "_StructureEditor-OvSHip1O.js",
       "index.html"
     ]
   }

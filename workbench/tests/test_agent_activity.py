@@ -74,6 +74,45 @@ class ActivityTests(unittest.TestCase):
   self.assertEqual([m['created_at'] for m in messages],[12,14])
 
 class InteractionTests(unittest.TestCase):
+ def test_saved_event_can_be_inspected_and_followed_up_in_one_conversation(self):
+  from polymer_mechanism_agent import session
+  from polymer_mechanism_agent.store import write,read,digest
+  from polymer_pathway_ui.common import load_result
+  result=load_result(Path(__file__).resolve().parents[1]/'examples/PBAT_AA.json.gz')
+  event_id=next(iter(result['network']['events']))
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'saved_result.json';write(source,result)
+   state={'api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready',
+          'limits':{'max_api_calls':4},'language':'zh','result_path':str(source),
+          'inspection':{'result_sha256':digest(result),'verification':{'status':'passed'}},
+          'search_summary':{'path_count':1},'intent':{'path_count':1}}
+   write(root/'session.json',state)
+   seen=[]
+   def invoke(_client,_config,messages,_tools):
+    index=len(seen);seen.append(messages)
+    if index in (0,2):
+     args=({'view':'local_structure','path_rank':1,'step_number':1} if index==0 else
+           {'view':'local_structure','event_id':event_id,'atom_maps':[47]})
+     return ({'role':'assistant','content':'','tool_calls':[{'id':f'read{index}',
+              'type':'function','function':{'name':'inspect_paths','arguments':json.dumps(args)}}]}, {})
+    return ({'role':'assistant','content':'已查看该步骤的局部结构。'}, {})
+   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=invoke):
+    first=session.ask('第一条路径第一步的改键是什么？',root,max_api_calls=2,language='zh')
+    second=session.ask('质子 47 之前和之后分别连着谁？',root,max_api_calls=2,language='zh')
+   self.assertEqual(first['status'],'reported');self.assertEqual(second['status'],'reported')
+   self.assertEqual(len(seen),4)
+   for i in (1,3):
+    tool=next(m for m in reversed(seen[i]) if m['role']=='tool')
+    payload=json.loads(tool['content'].split('\n',1)[1])
+    self.assertIn('center',payload['local_structure'])
+   detail=json.loads(next(m for m in reversed(seen[3]) if m['role']=='tool')['content'].split('\n',1)[1])['local_structure']
+   proton=next(a for a in detail['atoms'] if a['map']==47)
+   self.assertIn(48,{n['map'] for n in proton['before']['neighbors']})
+   self.assertIn(1,{n['map'] for n in proton['after']['neighbors']})
+   saved=read(root/'session.json')
+   self.assertEqual([item['tool'] for item in saved['journal'].values()],['inspect_paths','inspect_paths'])
+   self.assertEqual(read(source),result)
+
  def test_native_structure_inspection_returns_one_model_reply_without_mutation(self):
   from polymer_mechanism_agent import session
   from polymer_mechanism_agent.drawing import stage_assistance
@@ -112,6 +151,11 @@ class InteractionTests(unittest.TestCase):
   self.assertEqual(len(cn),len(en))
   for a,b in zip(cn,en):
    self.assertEqual(a['function']['name'],b['function']['name'])
+   for tool in (a,b):
+    for field in tool['function']['parameters']['properties'].values():
+     if 'description' in field:
+      self.assertTrue(field['description'].strip())
+      field['description']='<localized text>'
    self.assertEqual(a['function']['parameters'],b['function']['parameters'])
    self.assertNotEqual(a['function']['description'],b['function']['description'])
   self.assertIn('中文',system_prompt('zh'));self.assertIn('English',system_prompt('en'))
@@ -125,6 +169,17 @@ class ToolRegistryTests(unittest.TestCase):
    self.assertNotIn('interpret_request',names);self.assertIn('propose_drawing_edit',names)
 
 class PersistedStatusTests(unittest.TestCase):
+ def test_path_inspection_reply_survives_refresh_without_exposing_payload(self):
+  from polymer_pathway_ui.server import public_messages
+  saved={'messages':[{'role':'tool','tool_call_id':'read','content':'{}','created_at':42},
+                     {'role':'tool','tool_call_id':'internal','content':'{}','created_at':43}],
+         'journal':{'read':{'tool':'inspect_paths','result':{'reply':'C₁–O₂：1 → 2','network_summary':{'internal':'hidden'}}},
+                    'internal':{'tool':'inspect_paths','result':{'network_summary':{'internal':'hidden'}}}}}
+  messages=public_messages(saved)
+  self.assertEqual(len(messages),1)
+  self.assertEqual(messages[0]['content'],'C₁–O₂：1 → 2')
+  self.assertEqual(messages[0]['created_at'],42)
+  self.assertFalse(messages[0]['legacy'])
  def test_drawing_reply_survives_proposal_adoption(self):
   from polymer_pathway_ui.server import public_messages
   saved={'messages':[{'role':'tool','tool_call_id':'draw','content':'{}'}],

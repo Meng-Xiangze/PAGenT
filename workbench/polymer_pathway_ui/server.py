@@ -92,7 +92,7 @@ def public_messages(s):
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{});result=entry.get('result') or {}
    if result.get('error'):continue
    if entry.get('tool')=='review_paths':content=result.get('report','');legacy=result.get('report_format')!=2
-   elif entry.get('tool')=='inspect_structure':content=result.get('reply','');legacy=False
+   elif entry.get('tool') in ('inspect_structure','inspect_paths') and result.get('reply'):content=result['reply'];legacy=False
    elif entry.get('tool') in ('propose_drawing_edit','resolve_drawn_structure'):content=result.get('explanation') or (result.get('proposal') or {}).get('explanation','');legacy=False
    elif isinstance(result.get('question'),dict):content=result['question'].get('question','');legacy=False
    elif entry.get('tool')=='request_user_decision':content=result.get('question','');legacy=False

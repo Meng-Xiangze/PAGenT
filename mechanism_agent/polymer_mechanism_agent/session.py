@@ -110,10 +110,18 @@ def tool_definitions(s):
  schema('search_paths','Execute the current prepared task or resume its checkpoint when the user requests a search. A task digest identifies the prepared version.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
  schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
- schema('inspect_paths','Replay/check actual generated candidate paths.',{}),
+ schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
  schema('request_user_decision','Ask a concrete user-facing question and wait when a stated research intention lacks its process, product, conditions or connectivity, or when approval is needed for a change in search limits. The question is displayed directly; no additional prose response is required.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
+ inspect['parameters']['properties'].update({
+  'view':{'type':'string','enum':['summary','bond_changes','oxygen_fate','local_structure'],'description':'summary: saved results with labeled reaction centers. bond_changes: display bond equations. oxygen_fate: trace supplied O2. local_structure: inspect the atoms and neighbors before and after an event, or find events by changed atoms or reaction family.'},
+  'event_id':{'type':['string','integer'],'description':'Recorded chemical event number or ID. For local_structure a unique ID prefix or "last" (last inspected event in this result) also works.'},
+  'path_rank':{'type':'integer','minimum':1,'description':'For local_structure: candidate path number, paired with step_number.'},
+  'step_number':{'type':'integer','minimum':1,'description':'Chemical step within the selected path, starting at 1; excludes representation changes.'},
+  'atom_maps':{'type':'array','uniqueItems':True,'items':{'type':'integer','minimum':1},'description':'Within a selected event: atoms whose neighbors to inspect. Without an event: match events that changed all these atoms.'},
+  'rule_id':{'type':'string','description':'Optional reaction family or rule identifier to filter events.'},
+ })
  inspect['parameters']['properties']['previous_hit']={'type':'boolean','description':'Read the latest recorded search with verified candidate paths in this conversation, including an earlier search before a change of target. This does not rerun it. Summarize its candidates directly.'}
  build=next(t['function'] for t in tools if t['function']['name']=='build_search_task')
  build['parameters']['properties']['target_smarts']['description']='Substructure in an explicit-H graph. D counts every drawn neighbor including H; use d for heavy-atom degree only when the question specifies it. Avoid adding unrelated degree constraints to functional groups.'
@@ -453,14 +461,32 @@ def execute(root,s,name,a,call_id):
   if data['job']['mode']=='network':summary['network_summary']=compact_network(data)
   return summary
  if name=='inspect_paths':
+  view=a.get('view','summary');saved=None;source=s.get('result_path')
   if a.get('previous_hit'):
    for entry in sorted(s.get('journal',{}).values(),key=lambda item:item.get('completed_at',0),reverse=True):
-    saved=entry.get('result') or {}
-    if entry.get('tool') in ('search_paths','continue_search') and saved.get('candidates') and saved.get('verification',{}).get('status')=='passed':
-     return {**saved,'from_saved_search':True,'input_ledger':read(saved['result_path']).get('input_ledger',[])}
-   raise ValueError('No previously recorded search with verified candidate paths in this session')
-  if not s.get('result_path'):raise ValueError('Run search first')
-  data=read(s['result_path']);verification=verified_paths(root,s,api,data)
+    receipt=entry.get('result') or {}
+    if entry.get('tool') in ('search_paths','continue_search') and receipt.get('candidates') and receipt.get('verification',{}).get('status')=='passed':
+     saved=receipt;source=saved['result_path'];break
+   if saved is None:raise ValueError('No previously recorded search with verified candidate paths in this session')
+  if not source:raise ValueError('No saved search result to inspect')
+  data=read(source)
+  if saved and view=='summary':return {**saved,'candidates':compact_paths(data),'from_saved_search':True,'input_ledger':data.get('input_ledger',[])}
+  verification=saved['verification'] if saved else verified_paths(root,s,api,data)
+  if view=='local_structure':
+   last=s.get('last_structure_event') or {}
+   result_digest=digest(data) if saved else s['inspection']['result_sha256']
+   last_id=last.get('event_id') if last.get('result_sha256')==result_digest else None
+   detail=inspect_local_event(data,a,last_id,s.get('language','zh'))
+   if detail.get('event_id'):
+    s['last_structure_event']={'event_id':detail['event_id'],'result_sha256':result_digest}
+   return {'local_structure':detail,'verification':{'status':verification['status']}}
+  if view=='bond_changes':
+   from .reporting import bond_change_report
+   reply=bond_change_report(data,event_id=a.get('event_id'),atom_maps=a.get('atom_maps'),rule_id=a.get('rule_id'),language=s.get('language','zh'))
+   return {'reply':reply,'verification':{'status':verification['status']}}
+  if view=='oxygen_fate':
+   from .oxygen_flow import oxygen_flow
+   return {'oxygen_flow':oxygen_flow(data),'verification':{'status':verification['status']}}
   return {'paths':compact_paths(data),'network_summary':compact_network(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
   public_report(a['report'])
@@ -501,8 +527,74 @@ def compact_species(network,tokens):
   rows.append({'token':token,'mapped_smiles':Chem.MolToSmiles(mol) if mol is not None else None,'smiles':Chem.MolToSmiles(_comparison_mol(mol),isomericSmiles=True) if mol is not None else None,'kind':descriptor.get('kind'),'oxygen_term':descriptor.get('term')})
  return rows
 
+def recorded_event_id(events,event):
+ from disk_backend.src.mechanism_search import _digest
+ key=_digest(event)
+ if key in events:return key
+ # An externally annotated event can retain its original stable ID.
+ return next((saved_id for saved_id,saved in events.items() if saved==event),None)
+
+
+def inspect_local_event(result,selection,last_id=None,language='zh'):
+ from .local_structure import LocalStructure
+ zh=language!='en'
+ def error(cn,en):raise ValueError(cn if zh else en)
+ reader=LocalStructure(result)
+ events=result['network']['events']
+ physical={key:event for key,event in events.items() if event.get('physical_event',True)}
+ event_id=selection.get('event_id')
+ rank=selection.get('path_rank');step=selection.get('step_number')
+ maps=selection.get('atom_maps') or [];family=selection.get('rule_id')
+ if rank is not None or step is not None:
+  if event_id is not None or rank is None or step is None:
+   error('请选择事件，或同时给出路径和化学步骤编号。','Choose an event, or give both the path and chemical step numbers.')
+  paths=result.get('paths',[])
+  if not 1<=rank<=len(paths):error('结果中没有该编号的路径。','No saved path has that rank.')
+  steps=[e for e in paths[rank-1]['steps'] if e.get('physical_event',True)]
+  if not 1<=step<=len(steps):error('该路径中没有这个化学步骤。','This path has no such chemical step.')
+  event_id=recorded_event_id(physical,steps[step-1])
+  if event_id is None:error('该步骤未关联到保存的事件。','This step has no matching saved event.')
+ if event_id=='last':
+  if not last_id:error('这个结果尚未选中过单个事件。','No single event has been inspected in this result yet.')
+  event_id=last_id
+ if event_id is not None:
+  if event_id not in physical:
+   value=str(event_id)
+   if value.isdecimal() and 1<=int(value)<=len(physical):
+    event_id=list(physical)[int(value)-1]
+   elif isinstance(event_id,int):
+    error('没有这个编号的化学事件。','No saved chemical event has that number.')
+   else:
+    matches=[key for key in physical if key.startswith(value)] if value else []
+    if not matches:error('没有找到这个化学事件。','No saved chemical event matches this ID.')
+    if len(matches)>1:error('该编号匹配多个事件，请使用更长的编号。','The prefix is ambiguous. Use a longer event ID.')
+    event_id=matches[0]
+  event=physical[event_id]
+  if family and family not in (event.get('rule_id'),event.get('family')):error('这个事件与指定反应族不符。','The selected event does not match that reaction family.')
+  detail=reader.event(event,atom_maps=maps or None,details=True)
+  return {'event_id':event_id,'family':event.get('family'),**detail}
+ if not maps and not family:
+  error('请给出要看的事件、路径步骤、改动的原子或反应族。','Choose an event, path step, changed atoms or a reaction family.')
+ matches=[]
+ wanted=set(maps)
+ for key,event in physical.items():
+  if family and family not in (event.get('rule_id'),event.get('family')):continue
+  indices=event.get('source_atom_maps',[])
+  changed={indices[i] for edit in event.get('physical_edits',[]) for i in edit['atoms']}
+  for edit in event.get('radical_edits',[])+event.get('charge_edits',[]):
+   changed.add(edit['map'] if 'map' in edit else indices[edit['atom']])
+  if wanted<=changed:matches.append((key,event))
+ if len(matches)==1:
+  key,event=matches[0]
+  return {'event_id':key,'family':event.get('family'),**reader.event(event,atom_maps=maps or None,details=True)}
+ return {'match_count':len(matches),'matching_events':[
+  {'event_id':key,'family':e.get('family'),**reader.event(e)} for key,e in matches[:12]]}
+
+
 def compact_network(result):
  from disk_backend.src.mechanism_io import _network
+ from .local_structure import LocalStructure
+ reader=LocalStructure(result)
  network=_network(result);data=result['network'];events=[(key,e) for key,e in data['events'].items() if e.get('physical_event',True) is not False]
  transitions={}
  for transition in data['transitions']:transitions.setdefault(transition['event'],transition)
@@ -517,19 +609,35 @@ def compact_network(result):
  samples=[]
  for index,key,event in selected:
   transition=transitions.get(key,{})
-  samples.append({**{k:event.get(k) for k in ('rule_id','family','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','energy','evidence','photons')},'recorded_index':index,'reactants':compact_species(network,event.get('reactant_tokens',[])),'products':compact_species(network,event.get('product_tokens',[])),'source_mixture':transition.get('source'),'target_mixture':transition.get('target')})
- return {'mode':result['job']['mode'],'mixtures':len(data['mixtures']),'events':len(data['events']),'chemical_events':len(events),'rule_families':sorted(set(e.get('family',e['rule_id']) for e in data['events'].values())),'sample_events':samples,'sampled':len(events)>len(samples),'sampling':'round_robin_reaction_families'}
+  samples.append({**{k:event.get(k) for k in ('rule_id','family','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','energy','evidence','photons')},'recorded_index':index,'event_id':key,**reader.event(event),'reactants':compact_species(network,event.get('reactant_tokens',[])),'products':compact_species(network,event.get('product_tokens',[])),'source_mixture':transition.get('source'),'target_mixture':transition.get('target')})
+ summary={'mode':result['job']['mode'],'mixtures':len(data['mixtures']),'events':len(data['events']),'chemical_events':len(events),'rule_families':sorted(set(e.get('family',e['rule_id']) for e in data['events'].values())),'sample_events':samples,'sampled':len(events)>len(samples),'sampling':'round_robin_reaction_families'}
+ if summary['mode']=='network':
+  from .oxygen_flow import oxygen_flow
+  flow=oxygen_flow(result)
+  if flow['oxygen_inputs']:summary['oxygen_flow']=flow
+ return summary
 
 def compact_paths(result):
  from disk_backend.src.mechanism_io import _network
  from disk_backend.src.chemical_state import parse_molecule
  from rdkit import Chem
+ from .local_structure import LocalStructure
  network=_network(result);paths=[]
+ reader=LocalStructure(result);events=result['network']['events']
  for i,path in enumerate(result.get('paths',[])[:10],1):
   graph=network.graph(path['target_token']);mol=Chem.Mol(graph) if isinstance(graph,Chem.Mol) else parse_molecule(graph)
   target_maps=[a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomMapNum()]
   origins={str(m):result.get('atom_provenance',{}).get(str(m)) for m in target_maps}
-  paths.append({'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'target_smarts':result['job'].get('target',{}).get('smarts'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':[{**{k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','energy','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')},'reactants':compact_species(network,e.get('reactant_tokens',[])),'products':compact_species(network,e.get('product_tokens',[])),'mapped_bond_changes':[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])]} for e in path['steps']]})
+  steps=[];number=0
+  for e in path['steps']:
+   item={k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','energy','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')}
+   item.update(reactants=compact_species(network,e.get('reactant_tokens',[])),products=compact_species(network,e.get('product_tokens',[])),
+               mapped_bond_changes=[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])])
+   if e.get('physical_event',True):
+    number+=1
+    item.update(event_id=recorded_event_id(events,e),step_number=number,**reader.event(e))
+   steps.append(item)
+  paths.append({'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'target_smarts':result['job'].get('target',{}).get('smarts'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':steps})
  return paths
 
 def model_state(s):
@@ -598,8 +706,16 @@ def model_tool_result(name,result,language='zh'):
     return entry.get('human',{}).get(language,{}).get('name') or family
    except (FileNotFoundError,KeyError):return family
   def paths(items):
-   return [{**{k:v for k,v in path.items() if k!='steps'},'steps':[{'reaction':label(e),'physical':e.get('physical_event',True),'reactants':e.get('reactants',[]),'products':e.get('products',[]),'bond_changes':e.get('mapped_bond_changes',[]),'energy':e.get('energy'),'evidence':e.get('evidence')} for e in path.get('steps',[])]} for path in items]
-  view={k:v for k,v in result.items() if k in ('path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists')}
+   rows=[]
+   for path in items:
+    steps=[]
+    for e in path.get('steps',[]):
+     step={k:e[k] for k in ('event_id','step_number','center','electronic_changes') if k in e}
+     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),energy=e.get('energy'),evidence=e.get('evidence'))
+     steps.append(step)
+    rows.append({**path,'steps':steps})
+   return rows
+  view={k:v for k,v in result.items() if k in ('path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists','oxygen_flow','local_structure','reply')}
   if 'candidates' in result:view['paths']=paths(result['candidates'])
   if 'paths' in result:view['paths']=paths(result['paths'])
   if 'verification' in result:view['replay_status']=result['verification'].get('status')
@@ -659,7 +775,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'reused':True}
    if last.get('tool') in ('propose_drawing_edit','resolve_drawn_structure') and s.get('drawing_proposal') and not s['drawing_proposal'].get('pending'):
     s['status']='drawing_proposed';write(state_path,s);return {'status':s['status'],'proposal':s['drawing_proposal'],'reused':True}
-   if last.get('tool')=='inspect_structure' and last.get('result',{}).get('reply'):
+   if last.get('tool') in ('inspect_structure','inspect_paths') and last.get('result',{}).get('reply'):
     s.update(status='reported',report=last['result']['reply']);write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'reused':True}
    if last.get('tool')=='review_paths' and s.get('review'):
     s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'reused':True}
@@ -764,7 +880,8 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      if not message.get('content','').strip():
       s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
      s.update(report=message['content'],status='reported')
-     if s.get('inspection',{}).get('verified_at',0)>0 and s['inspection']['verified_at']>=s.get('turn_started',0) and s.get('result_path') and s.get('inspection',{}).get('result_sha256')==digest(read(s['result_path'])) and s['inspection']['verification'].get('status')=='passed':
+     focused_read=any(entry.get('completed_at',0)>=s.get('turn_started',0) and {'local_structure','oxygen_flow'}.intersection(entry.get('result') or {}) for entry in s['journal'].values())
+     if not focused_read and s.get('inspection',{}).get('verified_at',0)>0 and s['inspection']['verified_at']>=s.get('turn_started',0) and s.get('result_path') and s.get('inspection',{}).get('result_sha256')==digest(read(s['result_path'])) and s['inspection']['verification'].get('status')=='passed':
       data=read(s['result_path'])
       if data['job']['mode']=='network':s['status']='network_explored'
       else:
@@ -795,9 +912,10 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     accepted=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='use_drawn_structure']
     if accepted and accepted[-1].get('after_save','proceed' if accepted[-1].get('continue_research') else 'finish')=='finish':
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
-    structure_answers=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='inspect_structure']
-    if structure_answers:
-     s.update(status='reported',report=structure_answers[-1]['reply']);write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'api_calls':s['api_calls']}
+    direct_replies=[s['journal'][x['id']]['result']['reply'] for x in successful if x['function']['name'] in ('inspect_structure','inspect_paths') and s['journal'][x['id']]['result'].get('reply')]
+    detail_read=any('local_structure' in s['journal'][x['id']]['result'] or 'oxygen_flow' in s['journal'][x['id']]['result'] for x in successful)
+    if direct_replies and not detail_read:
+     s.update(status='reported',report='\n\n'.join(direct_replies));write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'api_calls':s['api_calls']}
     drawing_results=[s['journal'][x['id']]['result'] for x in successful if x['function']['name'] in ('propose_drawing_edit','resolve_drawn_structure')]
     if drawing_results:
      s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'report':drawing_results[-1].get('explanation'),'completion_required':drawing_results[-1].get('completion_required',[])}
