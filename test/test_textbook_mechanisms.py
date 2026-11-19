@@ -226,39 +226,38 @@ def test_base_acyl_substitution_covers_ester_amide_carbonate_and_urethane():
                    for event in _mapped_events("CC(O)(N)C"))
 
 
-def test_pla_chain_end_lactate_smarts_is_reached_with_hydroxide():
-    """The chain-end lactate query used for aqueous base hydrolysis, not only a bare carboxylate."""
+def test_released_lactate_accepts_the_chain_end_without_a_free_molecule():
+    """'Releases lactic acid or lactate' is the chain end, unless detached is set."""
+    shared = dict(
+        polymer={"id": "pla", "minimum_repeats": 3, "atom_budget": 180,
+                 "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
+        reactants=[{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
+                   {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
+        conditions={"allow_thermal": False, "max_photons": 0, "enable_ionic": True,
+                    "policy": "restricted_ions"},
+        search={"depth": 8, "budget": 24, "atom_limit": 180, "stop_after_paths": 1,
+                "beam": 8, "family_cap": 32, "local": 16},
+    )
+    lactate = {"smiles": "CC(O)C(=O)[O-]", "scope": "molecule"}
     result = run_job(_job(
-        {"id": "pla", "minimum_repeats": 3, "atom_budget": 180,
-         "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
-        [{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
-         {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
-        {"smarts": "[CH1](C)(O[#6])C(=[O])[O;H1,-1]", "scope": "polymer_fragment"},
-        {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
-        {"depth": 8, "budget": 24, "atom_limit": 180, "stop_after_paths": 1,
-         "beam": 8, "family_cap": 32, "local": 16},
+        shared["polymer"], shared["reactants"], lactate, shared["conditions"], shared["search"],
     ))
     _assert_verified(result)
     assert result["expanded"] <= 8
-
-
-def _node(photons, distance):
-    return {
-        "photons": photons, "photo_reactions": photons, "prephoto_steps": 0,
-        "endpoint_closure_ready": False, "target_distance": distance, "endpoint_distance": 0,
-        "participation": {"ionic": False, "oxygen": False}, "expansions": 0,
-        "charge_separation": 0, "same_family_run": 1, "continuity": 0, "depth": 1,
-        "unknown_energy": False, "root": "start", "photo_family": "none",
-        "last_family": "start", "last_kind": "start", "electronic_phase": "ground",
-    }
-
-
-def test_closer_dark_prefix_outranks_a_distant_excitation():
-    """A light question still requires a photon in the hit, but queue order follows the target."""
-    from disk_backend.src.mechanism_search import _candidate_rank
-    session = {"job": {"search": {"min_photons": 1}}, "nodes": {
-        "near": _node(0, 0.25), "far": _node(1, 4.0)}}
-    assert _candidate_rank(session, "near") < _candidate_rank(session, "far")
+    ended = run_job({
+        **_job(shared["polymer"], shared["reactants"],
+               {"smarts": "[CH1](C)(O[#6])C(=[O])[O;H1,-1]", "scope": "polymer_fragment"},
+               shared["conditions"], shared["search"]),
+        "endpoint": {"level": "products", "product_states": [lactate,
+                     {"smarts": "[O;H1]-[#6]", "scope": "polymer_fragment"}]},
+    })
+    _assert_verified(ended)
+    assert ended["paths"][0]["endpoint"]["complete"]
+    held = run_job(_job(
+        shared["polymer"], shared["reactants"], {**lactate, "detached": True},
+        shared["conditions"], {**shared["search"], "budget": 12},
+    ))
+    assert not held["paths"]
 
 
 def _absorbs(path):

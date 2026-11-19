@@ -260,7 +260,11 @@ class Selector:
         if spec['scope'] == 'polymer_fragment' and not (token.startswith('C|') and ports):
             return False
         if spec['scope'] == 'molecule' and (ports or any(a.GetSymbol() == '*' for a in mol.GetAtoms())):
-            return False
+            from .mechanism_dependency import chain_end_molecule_maps
+            result = (not spec.get('detached') and 'smiles' in spec
+                      and bool(chain_end_molecule_maps(mol, spec['smiles'])))
+            self.cache[key] = result
+            return result
         if 'smiles' in spec and spec['scope'] == 'molecule':
             result = same_molecule(mol, spec['smiles'])
         else:
@@ -565,13 +569,11 @@ def _candidate_rank(session, node_id):
     """Best-candidate order. With a light budget, absorbed states come first."""
     limits = session['job']['search']
     node = session['nodes'][node_id]
-    # Distance to the requested structure comes first. A light question still
-    # refuses a photon-free hit, but bookkeeping must not make every early
-    # excitation outrank a closer route that absorbs later.
-    return (-node.get('endpoint_closure_ready', False),
-            node['target_distance'] + 2*node.get('endpoint_distance', 0) + (node.get('expansions', 0) if node['participation']['ionic'] else 0) + 0.25*node.get('charge_separation', 0) + 0.05*max(0, node.get('same_family_run', 0)-1),
-            max(0, limits['min_photons'] - node['photons']),
+    return (max(0, limits['min_photons'] - node['photons']),
             -min(limits['min_photons'], node.get('photo_reactions', 0)),
+            node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+            -node.get('endpoint_closure_ready', False),
+            node['target_distance'] + 2*node.get('endpoint_distance', 0) + (node.get('expansions', 0) if node['participation']['ionic'] else 0) + 0.25*node.get('charge_separation', 0) + 0.05*max(0, node.get('same_family_run', 0)-1),
             -node.get('continuity', 0),
             node_activation_rank(node), node['depth'], _adaptive_priority(session, node_id), node_id)
 
@@ -603,11 +605,12 @@ def _select(session, candidates, network, limits):
         strata[key][family].append(node_id)
     def rank(node_id):
         n = session['nodes'][node_id]
-        return (-n.get('endpoint_closure_ready', False),
-                n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
-                max(0, limits['min_photons'] - n['photons']),
+        return (max(0, limits['min_photons'] - n['photons']),
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
+                n.get('prephoto_steps', 0) if limits['min_photons'] else 0,
                 -n['progress'][1], -n['progress'][0].bit_count(),
+                -n.get('endpoint_closure_ready', False),
+                n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
                 -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
                 node_activation_rank(n), n['uphill'], n['depth'], node_id)
     def fair_rank(node_id):
@@ -779,11 +782,11 @@ def _reselect_saved(session, network, *, resumed=True):
             -session['nodes'][groups[k][0]].get('continuity', 0),
             session['nodes'][groups[k][0]]['target_distance'], k))
         chosen = groups[channel][0]
-        # Candidate-first most turns, including light questions. Photon
-        # admission is separate from this order: an absorbed state wins when
-        # it is at least as close to the target, and does not evict a closer
-        # prefix that can still absorb.
-        if session['job'].get('target') and (_light_required(session['job']) or session['expanded'] % 4):
+        # Light-driven questions expand the best saved candidate first, so an
+        # absorbed state is not left behind a queue of dark branches.
+        if _light_required(session['job']) and selected:
+            chosen = min(selected, key=lambda node_id: _candidate_rank(session, node_id))
+        elif session['job'].get('target') and session['expanded'] % 4:
             chosen = min(selected, key=lambda node_id: _candidate_rank(session, node_id))
         if limits['strategy'] == 'goal_directed' and session['expanded'] % 4:
             chosen = _select_goal_branch(session, network, selected, deferred)
@@ -1155,6 +1158,17 @@ def _atomic_write(output, write):
         raise
     finally:
         _restore_sigint(state)
+
+
+def _checkpoint_if_due(session, network, path, due, interval=60):
+    """Full checkpoints are for crash and stop recovery, not every reactant batch."""
+    if path is None:
+        return
+    now = time.monotonic()
+    if now - due['at'] < interval:
+        return
+    _write_checkpoint(session, network, path)
+    due['at'] = now
 
 
 def _write_checkpoint(session, network, path):
@@ -1673,6 +1687,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     completed_here = 0
     combinations_here = 0
     begun = time.monotonic()
+    due = {'at': begun}
     if include_checkpoint is None:
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:
@@ -1899,8 +1914,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 _write_checkpoint(session, network, checkpoint_path)
                 return _export(session, network, include_checkpoint=include_checkpoint,
                                checkpoint_path=checkpoint_path)
-            # A full checkpoint records the combination cursor, but rewriting it
-            # on every small batch stalls the search between expanded states.
+            _checkpoint_if_due(session, network, checkpoint_path, due)
         session['work'] = None
         session['expanded_ids'].append(node_id)
         session['expanded'] += 1
@@ -1936,8 +1950,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             _reselect_saved(session, network)
         if hasattr(session, 'disk_checkpoint'):
             session.disk_checkpoint('node_complete')
-        if session['expanded'] % limits['checkpoint_every'] == 0:
-            _write_checkpoint(session, network, checkpoint_path)
+        _checkpoint_if_due(session, network, checkpoint_path, due)
     _write_checkpoint(session, network, checkpoint_path)
     _notify_observer(session, force=True)
     return _export(session, network, include_checkpoint=include_checkpoint,
