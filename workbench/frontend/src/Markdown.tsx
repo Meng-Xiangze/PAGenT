@@ -5,7 +5,7 @@ import rehypeKatex from 'rehype-katex';
 import 'katex/contrib/mhchem';
 
 const SUB='₀₁₂₃₄₅₆₇₈₉';
-const COMMANDS=new Set(['ce','mathrm','text','mathbf','left','right','overset','equiv','cdots','bullet','rightarrow','longrightarrow','to','frac','langle','rangle','allowbreak']);
+const COMMANDS=new Set(['ce','mathrm','text','mathbf','left','right','overset','equiv','cdots','bullet','rightarrow','longrightarrow','to','frac','langle','rangle','allowbreak','pi','sigma','delta','Delta','nu','alpha','beta','gamma','ast','star','times','cdot','pm']);
 function subDigits(value:string){return [...value].map(ch=>SUB[Number(ch)]??ch).join('')}
 export function plainChem(src:string){
  return src.replace(/\\ce\{([^{}]*)\}/g,'$1').replace(/\\cc\s*/g,'').replace(/\\(?:mathrm|text|mathbf)\{([^{}]*)\}/g,'$1').replace(/\\[a-zA-Z]+/g,'').replace(/[—–−]/g,'-').replace(/_\{(\d+)\}/g,(_,n)=>subDigits(n)).replace(/_(\d+)/g,(_,n)=>subDigits(n)).replace(/\^\{([^}]+)\}/g,'$1').replace(/[{}\\$]/g,'').replace(/\s+/g,' ').trim()
@@ -24,6 +24,9 @@ export function prepareMarkdown(text:string){
  const rewritten=parts.map((part,index)=>{
   if(index%2===0){
    let plain=part.replace(/\b([A-Z][a-z]?)_\{?(\d+)\}?\b/g,(_,el,n)=>el+subDigits(n));
+   const orbital=(label:string)=>label==='π'?'\\pi':label==='σ'?'\\sigma':label;
+   plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*(?:→|->)\s*([πσn])\s*\*/g,(_,lead,a,b)=>`${lead}$${orbital(a)} \\to ${orbital(b)}^{\\ast}$`);
+   plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*\^\s*\*/g,(_,lead,a)=>`${lead}$${orbital(a)}^{\\ast}$`);
    plain=plain.replace(/(^|[\s,;])([A-Za-z0-9@+\-\[\]()=#$:\\/%.]{28,})(?=$|[\s,;])/g,(all,lead,token)=>lead+'`'+token+'`');
    return plain;
   }

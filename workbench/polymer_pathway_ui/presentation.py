@@ -22,6 +22,22 @@ RULE_TITLES.update({
  'singlet O2 radical capture':'单线态氧捕获自由基',
  'sulfide peroxide oxygen transfer':'过氧化物向硫醚转氧',
  'triplet O2 H abstraction':'三重态氧夺氢',
+ 'product electronic relaxation':'产物电子弛豫',
+ 'conditional electronic deactivation':'条件电子失活',
+ 'conditional internal conversion':'条件内转换',
+ 'conditional intersystem crossing':'条件系间窜越',
+ 'conditional triplet energy transfer':'条件三线态能量转移',
+ 'O2 electronic representation normalization':'氧气电子态表示整理',
+ 'fragment correlation release':'关联碎片释放',
+ 'closed-shell six-center elimination':'闭壳层六中心消除',
+ 'peroxide photodissociation':'过氧化物光解',
+ 'excited peroxide O-O cleavage':'激发态过氧键断裂',
+ 'carbonyl diradical excitation':'羰基双自由基激发',
+ 'peroxy radical addition to CO':'过氧自由基对一氧化碳加成',
+ 'base-assisted siloxane substitution':'碱促进硅氧键取代',
+ 'sulfoxide peroxide oxygen transfer':'过氧化物向亚砜转氧',
+ 'atom abstraction':'原子夺取',
+ 'acyl radical decarbonylation':'酰基自由基脱羰',
 })
 def event_title(edge):
  family=edge.get('family') or edge['rule_id'].split('.')[-1].replace('_',' ')

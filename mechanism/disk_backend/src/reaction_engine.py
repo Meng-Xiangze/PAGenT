@@ -529,16 +529,17 @@ class UnifiedReactionNetwork:
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
-        if ordinary and self.enable_ionic:
+        from search_observer import cancelled as _search_cancelled
+        if ordinary and self.enable_ionic and not _search_cancelled():
             for edge in ionic_events(graphs, policy=self.policy,
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 out.append(self._wrap_local(reactants, edge))
-        if ordinary and self.allow_thermal:
+        if ordinary and self.allow_thermal and not _search_cancelled():
             for spec in ros_continuation_specs([parse_molecule(g) for g in graphs], policy=self.policy):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
-        if ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
+        if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
             ionic_silicon = ('silicon_nucleophilic_substitution',
                              'acid_assisted_silicon_substitution',
@@ -548,7 +549,7 @@ class UnifiedReactionNetwork:
                 if (self.allow_thermal or edge.get('rule_id') in ionic_silicon) and (
                         self.enable_ionic or not edge.get('charge_edits')):
                     out.append(self._wrap_local(reactants, edge))
-        if len(reactants) == 2 and all(t.startswith(('G|', 'O|')) for t in reactants):
+        if not _search_cancelled() and len(reactants) == 2 and all(t.startswith(('G|', 'O|')) for t in reactants):
             oxygen = [t for t in reactants if t.startswith('O|')]
             if len(oxygen) == 1 and self.descriptor(oxygen[0]).get('term') == 'a1Delta_g':
                 for spec in singlet_oxygen_specs([parse_molecule(g) for g in graphs],
@@ -616,6 +617,9 @@ class UnifiedReactionNetwork:
             'discarded_families': sorted(set(e['family'] for e in valid.values()) -
                                          set(e['family'] for e in kept)),
             'limit': self.limit})
+        from search_observer import cancelled as _search_cancelled
+        if _search_cancelled():
+            return kept
         self.cache[reactants] = kept
         return kept
 
