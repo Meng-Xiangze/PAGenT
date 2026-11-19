@@ -25,4 +25,10 @@ class Scope(unittest.TestCase):
    self.assertEqual(result['status'],'waiting_user');self.assertEqual(result['question']['question'],arguments['question'])
    self.assertEqual(state['api_calls'],1);invoke.assert_called_once()
    self.assertNotIn('job_path',state);self.assertNotIn('result_path',state)
+ def test_model_calls_do_not_time_out_while_reading(self):
+  from polymer_mechanism_agent.provider import model_client_kwargs
+  options=model_client_kwargs()
+  self.assertIsNone(options['timeout'].read)
+  self.assertEqual(options['timeout'].connect,5.0)
+  self.assertGreater(options['max_retries'],0)
 if __name__=='__main__':unittest.main()

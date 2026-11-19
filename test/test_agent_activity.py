@@ -117,8 +117,8 @@ class InteractionTests(unittest.TestCase):
               'type':'function','function':{'name':'inspect_paths','arguments':json.dumps(args)}}]}, {})
     return ({'role':'assistant','content':'已查看该步骤的局部结构。'}, {})
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=invoke):
-    first=session.ask('第一条路径第一步的改键是什么？',root,max_api_calls=2,language='zh')
-    second=session.ask('质子 47 之前和之后分别连着谁？',root,max_api_calls=2,language='zh')
+    first=session.ask('第一条路径第一步的改键是什么？',root,language='zh')
+    second=session.ask('质子 47 之前和之后分别连着谁？',root,language='zh')
    self.assertEqual(first['status'],'reported');self.assertEqual(second['status'],'reported')
    self.assertEqual(len(seen),4)
    for i in (1,3):
@@ -149,7 +149,7 @@ class InteractionTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    path=Path(tmp)/'session.json';write(path,state)
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})) as invoke:
-    result=session.ask('每个碳有几个氢？',tmp,max_api_calls=1,language='zh')
+    result=session.ask('每个碳有几个氢？',tmp,language='zh')
    saved=read(path);invoke.assert_called_once()
    self.assertEqual(result['status'],'reported');self.assertTrue(result['read_only'])
    self.assertIn('连接氢 3',result['report']);self.assertEqual(saved['drawing_working_document'],doc)

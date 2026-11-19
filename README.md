@@ -49,7 +49,7 @@ python test/run_scenarios.py --only S3,S12 --effort max
 python test/run_scenarios.py --skip-done --effort max
 ```
 
-`--out DIR` chooses another result directory. Search checkpoints stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. Each scenario is one new session of the existing agent, including that loop's 30-call ceiling and its 180-second HTTP client timeout. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later. Earlier live cases remain in [test/deepseek-cases.md](test/deepseek-cases.md).
+`--out DIR` chooses another result directory. Search checkpoints stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later. Earlier live cases remain in [test/deepseek-cases.md](test/deepseek-cases.md).
 
 ## Research and reproduction
 

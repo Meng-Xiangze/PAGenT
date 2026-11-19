@@ -845,7 +845,7 @@ def provider_messages(s):
  return [{'role':'system','content':system_prompt(s.get('language','zh'))},*messages,{'role':'user','internal':True,'content':instruction('snapshot',s.get('language','zh'))+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
 
 
-def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None):
+def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -854,7 +854,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
  root=Path(session_directory).resolve();root.mkdir(parents=True,exist_ok=True)
  with lock(root):
   state_path=root/'session.json'
-  s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':max_api_calls or 30}}
+  s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready'}
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   detected=question_language(text) if text else None
   if detected:s['language']=detected
@@ -915,10 +915,10 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
      s['messages'].append({'role':'assistant','content':s['report'],'public_content':s['report'],'public_format':2,'created_at':time.time()})
      write(state_path,s);return {'status':s['status'],'report':s['report'],'continued_from_checkpoint':str(checkpoint)}
 
-  calls_at_start=s['api_calls'];failed_batches=0
-  limit=min(s['limits']['max_api_calls'],max_api_calls) if max_api_calls is not None else s['limits']['max_api_calls']
+  failed_batches=0
   write(state_path,s)
-  c,key=api_settings();client=OpenAI(api_key=key,base_url=c['base_url'],timeout=180,max_retries=0)
+  from .provider import model_client_kwargs
+  c,key=api_settings();client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs())
   if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
   s['api_format']=c['api_format'];s['status']='running';s.pop('error',None)
   write(state_path,s)
@@ -972,7 +972,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     restored.extend(s['journal'][call['id']]['result'] for call in pending if call['function']['name']=='use_drawn_structure' and not s['journal'].get(call['id'],{}).get('result',{}).get('error'))
    if not text and restored and restored[-1].get('after_save','proceed' if restored[-1].get('continue_research') else 'finish')=='finish':
     s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'receipt':restored[-1],'reused':True}
-   while s['api_calls']-calls_at_start<limit:
+   while True:
     if stop_requested and stop_requested():return paused()
     s['api_calls']+=1;write(state_path,s)
     try:message,metadata=invoke(client,{**c,'_defer_public_reply':True},provider_messages(s),tool_definitions(s))
@@ -1024,6 +1024,5 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
     if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':return paused()
     if any(x['function']['name']=='review_paths' for x in successful):
      s['status']='network_explored' if s.get('result_path') and read(s['result_path'])['job']['mode']=='network' else 'generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}
-   s['status']='api_limit_reached';write(state_path,s);return {'status':s['status'],'api_calls':s['api_calls'],'note':'No automatic limit expansion'}
   except ModelStopped:return paused()
   finally:stop_check.reset(token)

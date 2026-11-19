@@ -6,6 +6,11 @@ from contextvars import ContextVar
 progress_sink=ContextVar('agent_progress_sink',default=None)
 stop_check=ContextVar('agent_stop_check',default=None)
 
+def model_client_kwargs():
+ """Connect timeout only. A long reasoning reply is not cut off, and a dropped connection is retried."""
+ from openai import Timeout
+ return {'timeout':Timeout(None,connect=5.0),'max_retries':2}
+
 def emit(kind,**data):
  sink=progress_sink.get()
  if sink:sink({'kind':kind,**data})
