@@ -167,7 +167,12 @@
 .katex-error{color:#243831 !important}
 .markdown-body,.markdown-body p,.markdown-body li,.agent-report,.model-activity,.research-dialogue{overflow-wrap:anywhere;max-width:100%}
 .markdown-body pre,.markdown-body code{white-space:pre-wrap;overflow-wrap:anywhere}
-.tool-args,.tool-failure,.tool-heartbeat{font-size:13px;color:#2c4036;margin:4px 0 0;overflow-wrap:anywhere}
+.tool-content>p.tool-args,.tool-args,.tool-failure,.tool-heartbeat{font-size:14px;color:#243831;margin:4px 0 0;overflow-wrap:anywhere;line-height:1.55}
+.conversation-label>span:last-child,.agent-conversation .conversation-label>span:last-child{font-size:13px;color:#243831;letter-spacing:0}
+.composer-hint{display:block;margin-top:8px;font-size:13px;line-height:1.5;color:#243831}
+.target-structure{display:inline-block;margin-left:6px;font-size:13px;color:#243831}
+.target-structure summary{cursor:pointer;font-size:13px;color:#345246}
+.target-structure code{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:#243831;white-space:pre-wrap}
 .tool-failure{white-space:pre-wrap}
 .tool-io{margin-top:6px}
 .tool-io summary{font-size:12px}

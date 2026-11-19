@@ -167,7 +167,7 @@ def tool_definitions(s):
  build['parameters']['properties']['stop_mode']['description']=('“最多 K 步，找到 N 条就停”使用 min_paths，并填 depth=K、path_count=N。仅明确要求遍历到指定深度时使用 fixed_depth。' if s.get('language','zh')=='zh' else 'For N paths within K steps, use min_paths, depth=K and path_count=N. Use fixed_depth for a request to explore to a depth even after finding hits.')
  build['parameters']['properties']['max_expanded_states']={'type':['integer','null'],'minimum':1,'description':'Maximum states to expand, when explicitly requested by the user. Leave null for the existing default.'}
  build['parameters']['properties']['search_strategy']={'type':'string','enum':['adaptive','goal_directed'],'description':('仅在用户明确选择目标导向搜索时使用goal_directed；其他情况使用adaptive。' if s.get('language','zh')=='zh' else 'Use goal_directed only when the user explicitly requests goal-directed search; otherwise use adaptive.')}
- build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':4,'description':'Minimum photon-absorption events required in each accepted path. A light-driven question (photons at least 1) rejects paths that never absorb a photon.'}
+ build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':24,'description':'Minimum photon-absorption events required in each accepted path. A light-driven question (photons at least 1) rejects paths that never absorb a photon.'}
  selector={'type':'object','properties':{'smiles':S,'smarts':S,'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'count':{'type':'integer','minimum':1}},'additionalProperties':False}
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
@@ -402,9 +402,12 @@ def execute(root,s,name,a,call_id):
     if not current_draft and s.get('material_draft') is not None:s['material_draft']={**s['material_draft'],'repeat_smiles':corrected,'assumptions':source_draft['assumptions']}
     a['assumptions']=[*list(a.get('assumptions') or []),note]
   from .search_policy import search_limits
+  if a['photons']<0 or not 0<=oxygen_molecules<=10 or a['photons']>24 or not 0<=a['min_photons']<=a['photons']:raise ValueError('Invalid task bounds')
+  # A light-driven question with no explicit depth needs room for a multi-absorption
+  # sequence. The engine accepts any positive depth; 24 is this task builder's ceiling.
+  if a['photons']>=1 and a.get('depth') is None:a['depth']=24
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',False),timeout_seconds=a.get('timeout_seconds'))
   effective_depth=policy['depth']
-  if a['photons']<0 or not 0<=oxygen_molecules<=10 or a['photons']>4 or not 0<=a['min_photons']<=a['photons']:raise ValueError('Invalid task bounds')
   prior=s.get('intent');previous_depth=(prior.get('depth') or 12) if prior else None
   s.pop('search_resume_source',None);s.pop('search_resume_depth',None);s.pop('search_resume_paths',None)
   if prior and effective_depth>previous_depth:

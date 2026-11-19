@@ -168,7 +168,8 @@ def normalize_job(job):
     result.setdefault('reactants', [])
     result.setdefault('contexts', [])
     if result.get('polymer'):
-        from .polymer_context import context_from_repeat_smiles, serialize_provider
+        from .polymer_context import (
+            _cap_one_heteroatom_chain_end, context_from_repeat_smiles, serialize_provider)
         definition = result.pop('polymer')
         models = definition if isinstance(definition, list) else [definition]
         reserved = {x['map'] for c in result['contexts'] for x in c['snapshot']['nodes']}
@@ -185,6 +186,15 @@ def normalize_job(job):
             context = context_from_repeat_smiles(template, sequence=model.get('sequence'),
                 minimum_repeats=model.get('minimum_repeats', 3),
                 atom_budget=model.get('atom_budget', limits['atom_limit']), reserved_maps=reserved)
+            # A repeat window keeps both continuations. The oligomer that is
+            # actually searched closes one heteroatom end so cleavage can
+            # release a free molecule instead of two still-continued fragments.
+            _cap_one_heteroatom_chain_end(context)
+            from .chemical_state import validate_context_molecule
+            from .polymer_context import graph_to_mol
+            validate_context_molecule(
+                graph_to_mol(context, include_boundary_stubs=True),
+                list(context.open_ports.values()), state_scope='representation')
             # A high-level repeat input supplies an already known real window.
             # Treat that window as one reactive region, avoiding combinatorial
             # choices of activation subsets. Its exterior stays in the true
@@ -260,6 +270,7 @@ class Selector:
         if spec['scope'] == 'polymer_fragment' and not (token.startswith('C|') and ports):
             return False
         if spec['scope'] == 'molecule' and (ports or any(a.GetSymbol() == '*' for a in mol.GetAtoms())):
+            self.cache[key] = False
             return False
         if 'smiles' in spec and spec['scope'] == 'molecule':
             result = same_molecule(mol, spec['smiles'])
@@ -1156,6 +1167,17 @@ def _atomic_write(output, write):
         _restore_sigint(state)
 
 
+def _checkpoint_if_due(session, network, path, due, interval=60):
+    """Full checkpoints are for crash and stop recovery, not every reactant batch."""
+    if path is None:
+        return
+    now = time.monotonic()
+    if now - due['at'] < interval:
+        return
+    _write_checkpoint(session, network, path)
+    due['at'] = now
+
+
 def _write_checkpoint(session, network, path):
     if hasattr(session, 'disk_checkpoint'):
         session.disk_checkpoint('explicit_checkpoint')
@@ -1407,21 +1429,16 @@ def _trace(session, **info):
     session['path_storage_trace'].append(info)
 
 
-def _producing_steps(steps, target):
-    return [i for i, edge in enumerate(steps) if target in _new_products(edge)]
-
-
 def _resolve_dependency(dependency, steps, target):
-    """Count a generated target whose feature slice is empty; reject a pure carry-over."""
+    """A motif already present before every recorded event is not a new product.
+
+    An empty feature slice means no event wrote the matched atoms. A later
+    reaction can still mint a new polymer token that carries the old end
+    group; that carry-over is not a hit.
+    """
     if not steps or dependency.get('event_indices'):
         return dependency, None
-    produced = _producing_steps(steps, target)
-    if not produced:
-        return None, 'carried from initial state'
-    return {**dependency, 'event_indices': produced,
-            'side_branch_event_indices': [i for i in range(len(steps)) if i not in set(produced)],
-            'photons': sum(steps[i].get('photons', 0) for i in produced),
-            'admission': 'produced by an event; feature slice was empty'}, None
+    return None, 'carried from initial state'
 
 
 def _admit_target(session, node_id, selector, network, target, steps, record):
@@ -1672,6 +1689,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     completed_here = 0
     combinations_here = 0
     begun = time.monotonic()
+    due = {'at': begun}
     if include_checkpoint is None:
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:
@@ -1898,8 +1916,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 _write_checkpoint(session, network, checkpoint_path)
                 return _export(session, network, include_checkpoint=include_checkpoint,
                                checkpoint_path=checkpoint_path)
-            if checkpoint_path and combinations_here % limits['checkpoint_every'] == 0:
-                _write_checkpoint(session, network, checkpoint_path)
+            _checkpoint_if_due(session, network, checkpoint_path, due)
         session['work'] = None
         session['expanded_ids'].append(node_id)
         session['expanded'] += 1
@@ -1935,8 +1952,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             _reselect_saved(session, network)
         if hasattr(session, 'disk_checkpoint'):
             session.disk_checkpoint('node_complete')
-        if session['expanded'] % limits['checkpoint_every'] == 0:
-            _write_checkpoint(session, network, checkpoint_path)
+        _checkpoint_if_due(session, network, checkpoint_path, due)
     _write_checkpoint(session, network, checkpoint_path)
     _notify_observer(session, force=True)
     return _export(session, network, include_checkpoint=include_checkpoint,

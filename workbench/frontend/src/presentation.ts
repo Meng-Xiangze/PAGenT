@@ -29,9 +29,11 @@ export function targetPrimary(job:any,lang:Language){
 }
 export function targetSecondary(job:any){
  const target=job?.target;if(!target)return '';
+ const parts:string[]=[];
+ if(target.name&&target.formula)parts.push(String(target.formula));
  const raw=String(target.smiles||target.smarts||'');
- if(!raw||raw===target.name)return '';
- return raw;
+ if(raw&&raw!==target.name&&raw!==target.formula)parts.push(raw);
+ return parts.join(' · ');
 }
 
 /** Render the documented photon fields for readers while preserving code blocks. */
