@@ -19,7 +19,7 @@ from .acid_base_reference import proton_transfer_reference
 from .stereo_policy import apply_bond_stereo_edits, stereo_edits_for
 
 
-RULE_VERSION = 'ionic_local_events_v7'
+RULE_VERSION = 'ionic_local_events_v8'
 HETERO = {'N', 'O', 'S'}
 HALOGEN = {'F', 'Cl', 'Br'}
 BASE_ATOMS = HETERO | HALOGEN
@@ -148,7 +148,13 @@ def _organic_leaving_site(atom, center):
 
 
 def _tetra_leaving_site(atom, center):
-    """Heteroatom leaving C during carbonyl formation, not a bare H or C."""
+    """Heteroatom leaving C during carbonyl formation, not a bare H or C.
+
+    Neutral nitrogen is included so an anionic tetrahedral intermediate can
+    expel an amide, carbamate or urea anion. That is the same collapse as
+    alkoxide departure, not a named-polymer shortcut. Protonated nitrogen
+    remains the acid-catalyzed leaving group.
+    """
     e, q = atom.GetSymbol(), atom.GetFormalCharge()
     if atom.GetNumRadicalElectrons() or atom.GetIsAromatic():
         return False
@@ -158,8 +164,6 @@ def _tetra_leaving_site(atom, center):
     if e in HALOGEN:
         return q == 0 and atom.GetDegree() == 1
     if e not in HETERO or q not in (0, 1):
-        return False
-    if e == 'N' and q != 1:
         return False
     val = _sum_bonds(atom)
     return (e == 'O' and val == 2 + q or e == 'N' and val == 3 + q or
@@ -395,13 +399,13 @@ def _carbonyl_eliminations(mol):
             for leave in neighbors:
                 if leave.GetIdx() == oxo.GetIdx() or not _tetra_leaving_site(leave, center):
                     continue
-                # Unassisted departure of a poor O/S leaving group is not
+                # Unassisted departure of a poor O/S/N leaving group is not
                 # granted merely by formal valence. Keep ordinary anionic
-                # tetrahedral collapse (base hydrolysis), protonated neutral
-                # departure, and locally conjugated leaving-group candidates.
-                # An oxonium elsewhere at this center must first be handled
-                # by explicit proton transfer, not left as an acid/alkoxide pair.
-                if (leave.GetSymbol() in ('O', 'S') and leave.GetFormalCharge() == 0 and
+                # tetrahedral collapse (base hydrolysis and alcoholysis),
+                # protonated departure, and locally conjugated candidates.
+                # An oxonium or ammonium elsewhere at this center must first
+                # be handled by explicit proton transfer.
+                if (leave.GetSymbol() in ('O', 'S', 'N') and leave.GetFormalCharge() == 0 and
                         not _stabilized_hetero_leaving(leave, center) and
                         (oxo.GetFormalCharge() != -1 or
                          any(a.GetFormalCharge() > 0 for a in neighbors))):

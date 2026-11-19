@@ -543,12 +543,12 @@ def export(task_id:str,body:dict):
 
 @app.get('/api/tasks/{task_id}/figure')
 def figure(task_id:str,kind:str='path',rank:int=1,language:str='zh',width_mm:int=180,font_size:int=9,orientation:str='vertical',mono:bool=False,maps:bool=False,label_offset:int=0,family:str='',phase:str='',network_limit:int=24,max_depth:int=100):
- from .exporter import path_svg,history_svg,network_svg,energy_svg
+ from .exporter import path_svg,history_svg,network_svg
  if language not in ('zh','en') or width_mm not in (85,180) or not 6<=font_size<=18 or not -30<=label_offset<=30 or not 10<=network_limit<=1000:raise HTTPException(422)
  v=result_view(task_id,maps,mono);options={'width_mm':width_mm,'font_size':font_size,'orientation':orientation,'label_offset':label_offset,'family':family,'phase':phase,'network_limit':network_limit,'max_depth':max_depth}
- if kind in ('path','energy'):
+ if kind=='path':
   if not 1<=rank<=len(v['paths']):raise HTTPException(404)
-  svg=(path_svg if kind=='path' else energy_svg)(v['paths'][rank-1],language,options)
+  svg=path_svg(v['paths'][rank-1],language,options)
  elif kind=='history':svg=history_svg(v['trace'],language,options,v['history'])
  elif kind=='network':svg=network_svg(v['network'],language,options)
  else:raise HTTPException(404)

@@ -58,7 +58,7 @@ class Workflow(unittest.TestCase):
   from polymer_mechanism_agent.session import public_report
   for text in ('no_DFT=true','min_paths=1','radical.sigma_homolysis'):
    self.assertEqual(public_report(text),text)  # Presentation never forces an extra model request.
-  self.assertEqual(public_report('C—C均裂，能量粗估 +348 kJ/mol。'), 'C—C均裂，能量粗估 +348 kJ/mol。')
+  self.assertEqual(public_report('C—C均裂，能量粗估 +348 kJ/mol。'), 'C—C均裂。')
   public_report('pH=7，alpha=0.5；来源 https://polymer.example.org/paper。')
  def test_discussion_cannot_change_saved_scientific_intent(self):
   self.s['research_intent']={'material':'custom polyester','target':'CO2','conditions':'dark'}

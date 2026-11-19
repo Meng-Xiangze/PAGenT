@@ -20,7 +20,8 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError)
 from .generic_radical_rules import generate_context_specs
 from .event_policy import atomic_radical_policy_context
-from .ionic_event_rules import (_proton_transfers, _carbonyl_additions,
+from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
+    _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import singlet_oxygen_specs
@@ -1032,7 +1033,7 @@ class ContextEventBridge:
                 charges = [{'atom': i, 'map': maps[i],
                             'before': source.GetAtomWithIdx(i).GetFormalCharge(), 'after': after}
                            for i, after in raw['charge_changes']]
-                yield annotate_superoxide(source, {'rule_id': raw['rule_id'], 'rule_version': 'ionic_local_events_v7',
+                yield annotate_superoxide(source, {'rule_id': raw['rule_id'], 'rule_version': IONIC_RULE_VERSION,
                     'family': raw['family'], 'event_kind': 'chemical_reaction',
                     'proton_transfer_assessment': raw.get('proton_transfer_assessment'),
                     'substitution_readiness':raw.get('substitution_readiness'),

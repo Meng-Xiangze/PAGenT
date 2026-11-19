@@ -5,8 +5,8 @@ from .common import digest,read,load_result,rows,KERNEL
 from .presentation import view
 
 LABELS={
- 'zh':{'title':'反应机理候选','step':'步骤','representation':'表示展开','reactants':'反应物','products':'剩余链 / 参与物','released':'游离产物','pending':'待定','energy':'平均键能粗估','photons':'吸光次数','history':'搜索历程','network':'混合物状态与事件','missing':'未记录时间轨迹','source':'来源','conditions':'任务条件','stop':'停止原因','verify':'回放检查'},
- 'en':{'title':'Reaction mechanism candidates','step':'Step','representation':'Representation change','reactants':'Reactants','products':'Remaining chain / participants','released':'Released products','pending':'Pending','energy':'Average-bond-energy estimate','photons':'Photons','history':'Search history','network':'Mixture states and events','missing':'Time history not recorded','source':'Source','conditions':'Task conditions','stop':'Stop reason','verify':'Replay verification'}}
+ 'zh':{'title':'反应机理候选','step':'步骤','representation':'表示展开','reactants':'反应物','products':'剩余链 / 参与物','released':'游离产物','pending':'待定','energy':'不显示能量数值','photons':'吸光次数','history':'搜索历程','network':'混合物状态与事件','missing':'未记录时间轨迹','source':'来源','conditions':'任务条件','stop':'停止原因','verify':'回放检查'},
+ 'en':{'title':'Reaction mechanism candidates','step':'Step','representation':'Representation change','reactants':'Reactants','products':'Remaining chain / participants','released':'Released products','pending':'Pending','energy':'Energy numbers are not shown','photons':'Photons','history':'Search history','network':'Mixture states and events','missing':'Time history not recorded','source':'Source','conditions':'Task conditions','stop':'Stop reason','verify':'Replay verification'}}
 
 def text(x,y,value,size=18,color='#243634'):
  original=str(value);value=original.replace('⋯','···')
@@ -44,7 +44,6 @@ def step_svg(step,language='zh',settings=None):
   line+=char;units+=advance
  if line:lines.append(line)
  body=''.join(text(38,60+offset+i*fontsize*1.25,line,fontsize) for i,line in enumerate(lines));top=110+(len(lines)-1)*fontsize*1.25
- energy=step['energy'].get('dH_state_aware_kJ_mol')
  left=step['reactants'];right=step['products'];single=width==85
  roles=(l['reactants'],l['products']) if step['physical'] else (('展开前','展开后') if language=='zh' else ('Before expansion','After expansion'))
  def caption(d,column):
@@ -175,13 +174,8 @@ def network_svg(graph,language='zh',settings=None):
  return canvas(body,w=w,h=h,width_mm=settings.get('width_mm',180))
 
 def energy_svg(path,language='zh',settings=None):
- values=[0]+[s['cumulative_energy'] for s in path['steps'] if s['physical']];known=[v for v in values if v is not None];lo=min(known);hi=max(known);span=max(30,hi-lo)
- body=text(30,40,LABELS[language]['energy']+' / kJ mol⁻¹',22)
- for i,v in enumerate(values):
-  x=80+i*190
-  if v is None:body+=text(x,250,LABELS[language]['pending'],17);continue
-  y=390-(v-lo)/span*285;body+=f'<path d="M{x} {y} h95" stroke="#275e55" stroke-width="2"/>'+text(x,y-12,f'{v:.1f}',16)
- return canvas(body,w=max(1000,160+190*len(values)),h=470,width_mm=(settings or {}).get('width_mm',180))
+ note='不显示键能或反应焓数值。' if language!='en' else 'Bond-energy and reaction-enthalpy numbers are not shown.'
+ return canvas(text(40,80,note,22),w=900,h=160,width_mm=(settings or {}).get('width_mm',180))
 
 def selector_label(value,language='zh'):
  if isinstance(value,str):return value
@@ -227,13 +221,12 @@ def report(v,verification,language,settings):
   for step in path['steps']:
    title=step.get('title',{}).get(language,step['rule'].split('.')[-1].replace('_',' '))
    if step['physical']:
-    number=step.get('chemical_index') or step['index']+1;energy=step['energy'].get('dH_state_aware_kJ_mol')
-    value=l['pending'] if energy is None else f'{energy:+.1f} kJ mol⁻¹'
-    md.extend([f'### {l["step"]} {number} · {title}',f'{l["energy"]}：{value}；{l["photons"]}：{step["photons"]}'])
-   else:md.extend([f'### {l["representation"]}',('真实结构的表示展开，不计化学步骤或能量台阶。' if zh else 'Real-context representation change; not a chemical step or energy level.')])
+    number=step.get('chemical_index') or step['index']+1
+    md.extend([f'### {l["step"]} {number} · {title}',f'{l["photons"]}：{step["photons"]}'])
+   else:md.extend([f'### {l["representation"]}',('真实结构的表示展开，不计化学步骤。' if zh else 'Real-context representation change; not a chemical step.')])
    if step.get('equation'):
     eq=step['equation'];md.extend([eq['description'][language],'$$\n'+eq['latex']+'\n$$',eq['legend'][language]])
-   md.extend(['<details><summary>'+('技术记录' if zh else 'Technical record')+'</summary>','', '```json',json.dumps({'event':step['event_id'],'rule':step['rule'],'edits':step['edits'],'evidence':step['evidence'],'pending':step['energy'].get('state_energy_pending',[]),'inventory':step['inventory']},ensure_ascii=False,indent=2),'```','</details>'])
+   md.extend(['<details><summary>'+('技术记录' if zh else 'Technical record')+'</summary>','', '```json',json.dumps({'event':step['event_id'],'rule':step['rule'],'edits':step['edits'],'evidence':step['evidence'],'inventory':step['inventory']},ensure_ascii=False,indent=2),'```','</details>'])
    eq=step.get('equation')
    figures.append('<section>'+step_svg(step,language,settings)+(('<details><summary>LaTeX</summary><pre>'+html.escape(eq['latex'])+'</pre></details>') if eq else '')+'</section>')
  markdown='\n\n'.join(md)
@@ -260,11 +253,11 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
   md,document=report(v,verification,language,settings);put(f'report.{language}.md',md);put(f'report.{language}.html',document)
   put(f'figures/search-history.{language}.svg',history_svg(trace,language,settings,v['history']));put(f'figures/search-network.{language}.svg',network_svg(v['network'],language,settings))
   for path in v['paths']:
-   put(f'figures/path-{path["rank"]}.{language}.svg',path_svg(path,language,settings));put(f'figures/energy-{path["rank"]}.{language}.svg',energy_svg(path,language,settings))
+   put(f'figures/path-{path["rank"]}.{language}.svg',path_svg(path,language,settings))
    for step in path['steps']:put(f'figures/path-{path["rank"]}-step-{step["index"]+1}.{language}.svg',step_svg(step,language,settings))
  for path in v['paths']:
   for step in path['steps']:
-   event_ids.append(step['event_id']);csvrows.append({'path':path['rank'],'step':step['index']+1,'event_id':step['event_id'],'rule':step['rule'],'physical':step['physical'],'energy_kJ_mol':step['energy'].get('dH_state_aware_kJ_mol'),'photons':step['photons'],'pending':json.dumps(step['energy'].get('state_energy_pending',[]),ensure_ascii=False),'inventory':json.dumps(step['inventory'],ensure_ascii=False),'evidence':json.dumps(step['evidence'],ensure_ascii=False)})
+   event_ids.append(step['event_id']);csvrows.append({'path':path['rank'],'step':step['index']+1,'event_id':step['event_id'],'rule':step['rule'],'physical':step['physical'],'photons':step['photons'],'inventory':json.dumps(step['inventory'],ensure_ascii=False),'evidence':json.dumps(step['evidence'],ensure_ascii=False)})
  def csvfile(name,data):
   if not data:return
   stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=list(data[0]),extrasaction='ignore');writer.writeheader();writer.writerows(data);put(name,'\ufeff'+stream.getvalue())
@@ -272,7 +265,7 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
  putjson('equations.json',[{'path':p['rank'],'steps':[{'event_id':s['event_id'],'equation':s.get('equation')} for s in p['steps'] if s.get('equation')]} for p in v['paths']]);putjson('result.json',result);putjson('selected_paths.json',display_result['paths']);putjson('task.json',result['job']);putjson('verification.json',verification);putjson('layout.json',layout);putjson('figure_settings.json',settings);putjson('trace.json',trace)
  if result['job']['mode']=='network':
   event_ids=list(result['network']['events'])
-  csvfile('tables/network-events.csv',[{'event_id':eid,'rule':e['rule_id'],'photons':e.get('photons',0),'energy_kJ_mol':(e.get('energy') or {}).get('dH_state_aware_kJ_mol'),'reactants':json.dumps(e['reactant_tokens']),'products':json.dumps(e['product_tokens'])} for eid,e in result['network']['events'].items()])
+  csvfile('tables/network-events.csv',[{'event_id':eid,'rule':e['rule_id'],'photons':e.get('photons',0),'reactants':json.dumps(e['reactant_tokens']),'products':json.dumps(e['product_tokens'])} for eid,e in result['network']['events'].items()])
  # Existing QM adapter exports actual event and context records; never run it.
  import tempfile
  with tempfile.TemporaryDirectory() as td:
