@@ -167,7 +167,7 @@ def tool_definitions(s):
  build['parameters']['properties']['stop_mode']['description']=('“最多 K 步，找到 N 条就停”使用 min_paths，并填 depth=K、path_count=N。仅明确要求遍历到指定深度时使用 fixed_depth。' if s.get('language','zh')=='zh' else 'For N paths within K steps, use min_paths, depth=K and path_count=N. Use fixed_depth for a request to explore to a depth even after finding hits.')
  build['parameters']['properties']['max_expanded_states']={'type':['integer','null'],'minimum':1,'description':'Maximum states to expand, when explicitly requested by the user. Leave null for the existing default.'}
  build['parameters']['properties']['search_strategy']={'type':'string','enum':['adaptive','goal_directed'],'description':('仅在用户明确选择目标导向搜索时使用goal_directed；其他情况使用adaptive。' if s.get('language','zh')=='zh' else 'Use goal_directed only when the user explicitly requests goal-directed search; otherwise use adaptive.')}
- build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':4,'description':'Minimum number of actual photon absorption events required in each path. Use 0 when illumination is merely allowed; use at least 1 only when the user asks for a pathway involving absorption.'}
+ build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':4,'description':'Minimum photon-absorption events required in each accepted path. A light-driven question (photons at least 1) rejects paths that never absorb a photon.'}
  selector={'type':'object','properties':{'smiles':S,'smarts':S,'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'count':{'type':'integer','minimum':1}},'additionalProperties':False}
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
@@ -188,7 +188,9 @@ def activity_result(name,result):
 
 
 def public_report(text):
- # Presentation style is prompted, never a reason to call the model again.
+ # Bond-energy estimates stay inside the search ranker. Do not show them.
+ text=re.sub(r'[，,；;]?\s*(?:能量粗估|反应焓粗估|反应焓|焓变|bond-energy estimate|reaction enthalpy)[^。.\n]*', '', text, flags=re.I)
+ text=re.sub(r'[，,；; ]*[+-]?\d+(?:\.\d+)?\s*kJ(?:\s*/\s*mol|\s*mol(?:⁻¹|-1))?', '', text, flags=re.I)
  return text
 
 
@@ -663,7 +665,7 @@ def compact_network(result):
  samples=[]
  for index,key,event in selected:
   transition=transitions.get(key,{})
-  samples.append({**{k:event.get(k) for k in ('rule_id','family','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','energy','evidence','photons')},'recorded_index':index,'event_id':key,**reader.event(event),'reactants':compact_species(network,event.get('reactant_tokens',[])),'products':compact_species(network,event.get('product_tokens',[])),'source_mixture':transition.get('source'),'target_mixture':transition.get('target')})
+  samples.append({**{k:event.get(k) for k in ('rule_id','family','event_kind','physical_edits','radical_edits','charge_edits','source_atom_maps','evidence','photons')},'recorded_index':index,'event_id':key,**reader.event(event),'reactants':compact_species(network,event.get('reactant_tokens',[])),'products':compact_species(network,event.get('product_tokens',[])),'source_mixture':transition.get('source'),'target_mixture':transition.get('target')})
  summary={'mode':result['job']['mode'],'mixtures':len(data['mixtures']),'events':len(data['events']),'chemical_events':len(events),'rule_families':sorted(set(e.get('family',e['rule_id']) for e in data['events'].values())),'sample_events':samples,'sampled':len(events)>len(samples),'sampling':'round_robin_reaction_families'}
  if summary['mode']=='network':
   from .oxygen_flow import oxygen_flow
@@ -684,7 +686,7 @@ def compact_paths(result):
   origins={str(m):result.get('atom_provenance',{}).get(str(m)) for m in target_maps}
   steps=[];number=0
   for e in path['steps']:
-   item={k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','energy','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')}
+   item={k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')}
    item.update(reactants=compact_species(network,e.get('reactant_tokens',[])),products=compact_species(network,e.get('product_tokens',[])),
                mapped_bond_changes=[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])])
    if e.get('physical_event',True):
@@ -766,7 +768,7 @@ def model_tool_result(name,result,language='zh'):
     steps=[]
     for e in path.get('steps',[]):
      step={k:e[k] for k in ('event_id','step_number','center','electronic_changes') if k in e}
-     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),energy=e.get('energy'),evidence=e.get('evidence'),atom_roles=e.get('atom_roles') or [])
+     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),evidence=e.get('evidence'),atom_roles=e.get('atom_roles') or [])
      steps.append(step)
     rows.append({**path,'steps':steps})
    return rows

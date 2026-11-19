@@ -134,6 +134,10 @@ def normalize_job(job):
         raise ValueError('This module does not execute quantum calculations or nonbonded solvation')
     if isinstance(limits['min_photons'], bool) or not isinstance(limits['min_photons'], int) or not 0 <= limits['min_photons'] <= conditions['max_photons']:
         raise ValueError('min_photons must be an integer within the photon budget')
+    # A parsed light budget means the question is about a light-driven process.
+    # Dark routes may still be generated, but they are not accepted hits.
+    if conditions['max_photons'] > 0 and limits['min_photons'] < 1:
+        limits['min_photons'] = 1
     if conditions['acid_base_reference'] not in ('none', 'aqueous_qualitative'):
         raise ValueError('acid_base_reference must be none or aqueous_qualitative')
     result['conditions'] = conditions
@@ -547,6 +551,29 @@ def _adaptive_keys(node):
     return root, state, _adaptive_channel(node)
 
 
+def _light_required(job):
+    """The parsed task allows photons, so an accepted path must absorb one."""
+    return job.get('conditions', {}).get('max_photons', 0) > 0
+
+
+def _has_photon_absorption(steps):
+    return any(step.get('event_kind') == 'photon_absorption' and step.get('photons', 0) > 0
+               for step in steps)
+
+
+def _candidate_rank(session, node_id):
+    """Best-candidate order. With a light budget, absorbed states come first."""
+    limits = session['job']['search']
+    node = session['nodes'][node_id]
+    return (max(0, limits['min_photons'] - node['photons']),
+            -min(limits['min_photons'], node.get('photo_reactions', 0)),
+            node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+            -node.get('endpoint_closure_ready', False),
+            node['target_distance'] + 2*node.get('endpoint_distance', 0) + (node.get('expansions', 0) if node['participation']['ionic'] else 0) + 0.25*node.get('charge_separation', 0) + 0.05*max(0, node.get('same_family_run', 0)-1),
+            -node.get('continuity', 0),
+            node_activation_rank(node), node['depth'], _adaptive_priority(session, node_id), node_id)
+
+
 def _adaptive_priority(session, node_id):
     node = session['nodes'][node_id]
     keys = _adaptive_keys(node)
@@ -751,15 +778,12 @@ def _reselect_saved(session, network, *, resumed=True):
             -session['nodes'][groups[k][0]].get('continuity', 0),
             session['nodes'][groups[k][0]]['target_distance'], k))
         chosen = groups[channel][0]
-        if session['job'].get('target') and session['expanded'] % 4:
-            chosen = min(selected, key=lambda x: (
-                max(0, limits['min_photons'] - session['nodes'][x]['photons']),
-                -min(limits['min_photons'], session['nodes'][x].get('photo_reactions', 0)),
-                session['nodes'][x].get('prephoto_steps', 0) if limits['min_photons'] else 0,
-                -session['nodes'][x].get('endpoint_closure_ready', False),
-                session['nodes'][x]['target_distance'] + 2*session['nodes'][x].get('endpoint_distance', 0) + (session['nodes'][x].get('expansions', 0) if session['nodes'][x]['participation']['ionic'] else 0) + 0.25*session['nodes'][x].get('charge_separation', 0) + 0.05*max(0,session['nodes'][x].get('same_family_run',0)-1),
-                -session['nodes'][x].get('continuity', 0),
-                node_activation_rank(session['nodes'][x]), session['nodes'][x]['depth'], _adaptive_priority(session, x), x))
+        # Light-driven questions expand the best saved candidate first, so an
+        # absorbed state is not left behind a queue of dark branches.
+        if _light_required(session['job']) and selected:
+            chosen = min(selected, key=lambda node_id: _candidate_rank(session, node_id))
+        elif session['job'].get('target') and session['expanded'] % 4:
+            chosen = min(selected, key=lambda node_id: _candidate_rank(session, node_id))
         if limits['strategy'] == 'goal_directed' and session['expanded'] % 4:
             chosen = _select_goal_branch(session, network, selected, deferred)
         if limits['strategy'] == 'goal_directed':
@@ -1507,6 +1531,10 @@ def _register_path(session, node_id, selector, network):
             signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
             if signature in session['path_keys']:
                 _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
+                continue
+            if _light_required(job) and not _has_photon_absorption(steps):
+                _trace(session, reason='light-driven question requires a photon absorption step',
+                       node_id=node_id, target_token=target)
                 continue
             if job['mode'] == 'paths':
                 def route_mechanism(path):
