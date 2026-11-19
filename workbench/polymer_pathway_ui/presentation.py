@@ -19,6 +19,7 @@ RULE_TITLES.update({
  'radical disproportionation':'自由基歧化',
  'radical recombination':'自由基复合',
  'siloxane substitution':'硅氧键取代',
+ 'singlet O2 radical capture':'单线态氧捕获自由基',
  'sulfide peroxide oxygen transfer':'过氧化物向硫醚转氧',
  'triplet O2 H abstraction':'三重态氧夺氢',
 })

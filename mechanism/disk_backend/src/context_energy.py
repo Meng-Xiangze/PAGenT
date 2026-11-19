@@ -147,7 +147,8 @@ def _model(mol, ports):
 
 
 def reaction(source_typed_mol, product_typed_mol, *, reactant_tokens,
-             product_tokens, bridge, photons=0, source_ports=None, product_ports=None):
+             product_tokens, bridge, photons=0, source_ports=None, product_ports=None,
+             product_surface_pending=None):
     def ports(tokens):
         return [p for token in tokens if token.startswith('C|')
                 for p in bridge.context(token).open_ports.values()]
@@ -162,6 +163,8 @@ def reaction(source_typed_mol, product_typed_mol, *, reactant_tokens,
         reasons.append('uncancelled unknown real-bond terms: '+str(unknown))
     formal = None if reasons else -sum(TABLE[k]*v for k, v in delta.items())
     offsets, state_pending = 0.0, []
+    if product_surface_pending:
+        state_pending.append({'side': 'product', 'reason': product_surface_pending})
     for side, tokens, sign in [('reactant', reactant_tokens, -1), ('product', product_tokens, 1)]:
         for token in tokens:
             state = bridge.descriptor(token)

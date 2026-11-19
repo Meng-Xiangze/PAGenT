@@ -2,6 +2,20 @@
   "schema": "pagen-rule-library-v1",
   "checked_on": "2026-11-17",
   "references": {
+    "10.1016/j.combustflame.2012.11.020": {
+      "doi": "10.1016/j.combustflame.2012.11.020",
+      "title": "Effect of O₂(a¹Δg) on the low-temperature mechanism of CH₄ oxidation",
+      "authors": "Lebedev, A. V.; Deminsky, M. A.; Zaitzevsky, A. V.; Potapkin, B. V.",
+      "year": 2013,
+      "journal": "Combustion and Flame",
+      "volume": "160",
+      "pages": "530-538",
+      "url": "https://doi.org/10.1016/j.combustflame.2012.11.020",
+      "metadata_source": "https://api.crossref.org/works/10.1016/j.combustflame.2012.11.020",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-19",
+      "review_level": "primary_research"
+    },
     "10.1002/9780470084960.ch10": {
       "doi": "10.1002/9780470084960.ch10",
       "title": "Aliphatic Substitution: Nucleophilic and Organometallic",
@@ -985,6 +999,50 @@
       },
       "scheme": {
         "reactants": "R· + ³O₂",
+        "products": "R—O—O·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "aliases": [
+        "singlet O2 radical capture",
+        "ros.singlet_O2_radical_capture"
+      ],
+      "source_module": "singlet_oxygen_rules",
+      "human": {
+        "zh": {
+          "name": "单线态氧捕获自由基",
+          "summary": "单线态氧与已有分子自由基结合，形成过氧自由基。",
+          "applicability": "反应体系须显式含有 a¹Δg 单线态氧和带一个形式未成对电子的中性分子自由基。自由基中心与一个氧原子成键，另一氧原子保留未成对电子。",
+          "notes": "氧分子的同位素标记随对应氧原子进入产物。加合产物的具体电子态随底物另行确定。"
+        },
+        "en": {
+          "name": "Singlet-oxygen radical capture",
+          "summary": "Singlet oxygen combines with an existing molecular radical to form a peroxy radical.",
+          "applicability": "Requires explicit a¹Δg singlet oxygen and a neutral molecular radical with one formally unpaired electron. The radical centre bonds to one oxygen atom, leaving the unpaired electron on the other oxygen.",
+          "notes": "Oxygen isotope labels follow their respective atoms into the product. The specific electronic state of the adduct depends on the substrate."
+        }
+      },
+      "sources": [
+        "10.1016/j.combustflame.2012.11.020"
+      ],
+      "reference_support": {
+        "zh": "研究了气相甲基自由基与 O₂(a¹Δg) 加成形成激发态甲基过氧自由基的通道，并报告该模型反应的阈值。",
+        "en": "Studies gas-phase methyl-radical addition to O₂(a¹Δg), forming an excited methylperoxy radical, and reports the threshold for that model reaction."
+      },
+      "evidence_scope": {
+        "zh": "气相甲基自由基模型；高分子局部自由基的产物电子态和势垒随结构确定。",
+        "en": "Gas-phase methyl-radical model; adduct electronic states and barriers depend on the polymer radical structure."
+      },
+      "scheme": {
+        "reactants": "R· + ¹O₂ (a¹Δg)",
         "products": "R—O—O·",
         "condition": {
           "zh": "",

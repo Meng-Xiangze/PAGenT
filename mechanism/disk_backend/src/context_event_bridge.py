@@ -1239,6 +1239,7 @@ class ContextEventBridge:
         value['energy'] = context_energy(source, product, reactant_tokens=reactants,
                                          product_tokens=products, bridge=self,
                                          photons=spec.get('photons', 0),
+                                         product_surface_pending=spec.get('product_surface_pending'),
                                          source_ports=ports,
                                          product_ports=list(after.open_ports.values()))
         if self.inventory(reactants) != self.inventory(products):

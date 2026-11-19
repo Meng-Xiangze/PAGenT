@@ -1,4 +1,4 @@
-"""State-gated ¹O₂(a¹Δg) ene and conjugated-diene candidate topologies.
+"""State-gated reactions of ¹O₂(a¹Δg) with radicals, alkenes, dienes and sulfides.
 
 These are mapped graph hypotheses. In particular, experimental/computational
 model literature reports different surfaces and sometimes multiple transition
@@ -67,6 +67,26 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
             'process_classification': 'net_transformation',
             'elementary_status': 'two-transition-state no-intermediate net ene process; not a single elementary step',
             'evidence': {'grade': 'model_experiment_and_quantum', 'doi': [doi], 'scope': scope}})
+
+    # R· + ¹O₂ → R–O–O·. Only the oxygen attached to R pairs with its
+    # electron. Keep both orientations so labelled oxygen can be traced.
+    neutral_substrate = Chem.GetFormalCharge(sub) == 0
+    for atom in sub.GetAtoms():
+        if (not neutral_substrate or not _real(atom) or atom.GetFormalCharge()
+                or atom.GetNumRadicalElectrons() != 1):
+            continue
+        center = offset_sub + atom.GetIdx()
+        for near, far in (oxy, oxy[::-1]):
+            spec = event_spec(source, 'singlet O2 radical capture',
+                [(center, near, 1), (near, far, 1)], radicals=[(center, 0), (far, 1)],
+                doi='10.1016/j.combustflame.2012.11.020',
+                scope='Gas-phase methyl + O2(a1Delta_g): excited methylperoxy adduct '
+                      '(2A-prime). Other radical sites are local-valence candidates.')
+            spec['oxygen_required_term'] = oxygen_term
+            spec['product_state_policy'] = 'ordinary_products_spin_unresolved'
+            spec['product_surface_pending'] = 'Electronic energy of the radical adduct from O2(a1Delta_g) is unassigned.'
+            spec['event_operations'].append('oxygen_capture')
+            events.append(spec)
 
     carbons = [i for i in sub_indices if kekule.GetAtomWithIdx(i).GetSymbol() == 'C']
     for a in carbons:

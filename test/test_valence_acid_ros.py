@@ -101,20 +101,29 @@ def test_dioxygen_states_remain_distinct_for_ene_reaction():
         assert not any('ene hydroperoxide' in event['family'] for event in triplet_events)
 
 
-def test_triplet_capture_accepts_both_oxygen_drawings_with_term_and_isotopes():
+def test_radical_capture_keeps_oxygen_term_and_isotopes():
+    for term, family in [('X3Sigma_g-', 'triplet O2 radical capture'),
+                         ('a1Delta_g', 'singlet O2 radical capture')]:
+        _check_capture_drawings(term, family)
+
+
+def _check_capture_drawings(term, family):
     for drawing in ('[18O]=[16O]', '[18O][16O]'):
         network = UnifiedReactionNetwork(limit=512)
         radical = network.initial('[CH3]')
-        oxygen = network.initial(drawing, oxygen_term='X3Sigma_g-')
-        assert network.descriptor(oxygen)['term'] == 'X3Sigma_g-'
+        oxygen = network.initial(drawing, oxygen_term=term)
+        assert network.descriptor(oxygen)['term'] == term
         oxygen_maps = {atom.GetAtomMapNum() for atom in
                        Chem.MolFromSmiles(network.graph(oxygen)).GetAtoms()}
         events = network.candidates((radical, oxygen))
         assert events
-        assert all(event['family'] == 'triplet O2 radical capture' for event in events)
+        assert all(event['family'] == family for event in events)
         for event in events:
             network.validate_event(event)
-            assert event['oxygen_required_term'] == 'X3Sigma_g-'
+            assert event['oxygen_required_term'] == term
+            if term == 'a1Delta_g':
+                assert event['photons'] == 0
+                assert event['energy']['dH_state_aware_kJ_mol'] is None
             product = Chem.MolFromSmiles(event['products'][0])
             oxygen_atoms = [atom for atom in product.GetAtoms() if atom.GetSymbol() == 'O']
             assert {atom.GetIsotope() for atom in oxygen_atoms} == {16, 18}
@@ -124,7 +133,7 @@ def test_triplet_capture_accepts_both_oxygen_drawings_with_term_and_isotopes():
             assert network.descriptor(oxygen)['input_oxygen_representation']['change'] == 'oxygen_Lewis_drawing'
 
 
-def test_triplet_h_abstraction_and_unknown_or_singlet_do_not_leak():
+def test_triplet_h_abstraction_and_oxygen_state_gates():
     for drawing in ('[18O]=[16O]', '[18O][16O]'):
         network = UnifiedReactionNetwork(limit=512)
         methane = network.initial('C')
@@ -135,7 +144,9 @@ def test_triplet_h_abstraction_and_unknown_or_singlet_do_not_leak():
         for event in events:
             network.validate_event(event)
         radical = network.initial('[CH3]')
-        for term in ('unknown', 'a1Delta_g', 'b1Sigma_g+'):
+        singlet = network.initial(drawing, oxygen_term='a1Delta_g')
+        assert not network.candidates((methane, singlet))
+        for term in ('unknown', 'b1Sigma_g+'):
             oxygen = network.initial(drawing, oxygen_term=term)
             assert network.descriptor(oxygen)['term'] == term
             assert not network.candidates((radical, oxygen))

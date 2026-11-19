@@ -260,13 +260,18 @@ class UnifiedReactionNetwork:
     def _record_state_event(self, reactants, products, edge):
         rr = tuple(self.graph(t) for t in reactants)
         pp = tuple(self.graph(t) for t in products)
+        product_models = [self.potential_model(t) for t in products]
+        if edge.get('product_surface_pending'):
+            product_models = [{**m, 'state_offset_kJ_mol': None,
+                               'state_energy_pending_reason': edge['product_surface_pending']}
+                              for m in product_models]
         event = {**edge, 'reactants': rr, 'products': pp,
                  'reactant_tokens': tuple(reactants), 'product_tokens': tuple(products),
                  'reactant_states': [self.descriptor(t) for t in reactants],
                  'product_states': [self.descriptor(t) for t in products],
                  'energy': self.energy.reaction(rr, pp, edge.get('photons', 0),
                      [self.potential_model(t) for t in reactants],
-                     [self.potential_model(t) for t in products])}
+                     product_models)}
         event.setdefault('physical_edits', [])
         event.setdefault('electronic_representation_edits', [])
         event.setdefault('resonance_edits', [])
