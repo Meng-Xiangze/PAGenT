@@ -57,12 +57,30 @@ def directory(task_id):
  if not (p/'task.json').exists():raise HTTPException(404,'Unknown task')
  return p
 
+def _same_worker(proc, record):
+ """A live worker matches its launch token, or a create_time that JSON may have rounded."""
+ import psutil
+ try:
+  if not proc.is_running() or proc.status()==psutil.STATUS_ZOMBIE:return False
+ except psutil.Error:return False
+ token=record.get('token')
+ if token:
+  try:command=proc.cmdline()
+  except (psutil.Error,OSError):command=[]
+  if token in command:return True
+ created=record.get('created')
+ if isinstance(created,(int,float)) and not isinstance(created,bool):
+  try:started=proc.create_time()
+  except psutil.Error:return False
+  # worker.json has been observed with a whole-second create_time.
+  if abs(started-float(created))<1 or int(started)==int(created):return True
+ return False
+
 def alive(p):
  import psutil
  worker=read(p/'worker.json',{})
  try:
-  proc=psutil.Process(worker['pid'])
-  if proc.is_running() and proc.status()!=psutil.STATUS_ZOMBIE and abs(proc.create_time()-worker['created'])<.05:return True
+  if _same_worker(psutil.Process(worker['pid']), worker):return True
  except (psutil.Error,KeyError,TypeError):pass
  # A launch is claimed before Popen.  This also covers a server crash between
  # creating the child and the child recording its own identity.
@@ -212,7 +230,7 @@ def launch(p,action,request):
   worker=read(p/'worker.json',{})
   try:
    old=psutil.Process(worker['pid'])
-   if old.is_running() and old.status()!=psutil.STATUS_ZOMBIE and abs(old.create_time()-worker['created'])<.05:raise HTTPException(409,'Task is already running')
+   if _same_worker(old, worker):raise HTTPException(409,'Task is already running')
   except (psutil.Error,KeyError,TypeError):pass
   if (p/'stop.request').exists():(p/'stop.request').unlink()
   stage='agent' if action in ('ask','prepare') else 'search'
@@ -429,6 +447,15 @@ def archive_task(task_id:str,body:dict):
  write(p/'archive.json',meta)
  return state(p)
 
+@app.delete('/api/tasks/{task_id}')
+@serialized
+def delete_task(task_id:str):
+ import shutil
+ p=directory(task_id)
+ if alive(p):raise HTTPException(409,'Stop the running task before deleting it' if read(p/'task.json',{}).get('language')=='en' else '请先停止正在运行的任务，再删除')
+ shutil.rmtree(p)
+ return {'deleted':task_id}
+
 @app.post('/api/tasks/{task_id}/message')
 def message(task_id:str,body:dict):
  text=body.get('text')
@@ -529,8 +556,10 @@ async def import_result(request:Request):
  return save_import(r,verification)
 
 def save_import(r,verification):
+ from .common import save_search_result
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id;p.mkdir(parents=True)
- write(p/'result.json',r);write(p/'verification.json',verification);write(p/'session.json',{'result_path':str(p/'result.json')});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
+ target=save_search_result(r,p)
+ write(p/'verification.json',verification);write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
  return {'id':task_id}
 
 def historical_verification(r):
@@ -630,6 +659,8 @@ def main():
  global DATA
  DATA=configure_data(a.data if a.data else DATA)
  try:
+  from .common import note_legacy_data_once
+  note_legacy_data_once()
   DATA.mkdir(parents=True,exist_ok=True)
   with tempfile.TemporaryFile(dir=DATA):pass
  except OSError as exc:

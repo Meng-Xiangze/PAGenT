@@ -75,22 +75,22 @@ def run(directory,action):
    s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
    phase('search',stage='search')
    search_started=time.time()
-   checkpoint=Path(s['search_directory'])/'checkpoint.json.gz';target=Path(s['search_directory'])/'result.json'
+   from .common import load_result, save_search_result, stored_result_path
+   checkpoint=Path(s['search_directory'])/'checkpoint.json.gz';target=stored_result_path(s['search_directory'])
    changes=request.get('changes',{})
    job=read(s['job_path'])
    selection={}
    if job.get('search',{}).get('strategy')=='goal_directed':
     from polymer_mechanism_agent.goal_selector import make_branch_selector
     selection['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=s.get('language') or meta.get('language','zh'))
-   if action=='search' and target.exists() and read(target).get('stop_reason')!='user_stopped':
-    from .common import load_result
+   if action=='search' and target.exists() and load_result(target).get('stop_reason')!='user_stopped':
     result=load_result(target)
    elif action=='resume' and checkpoint.exists():
     allowed={'depth','budget','beam','family_cap','stop_after_paths'}
     if set(changes)-allowed:raise ValueError('Unsupported continuation change')
     result=api.resume_task(str(checkpoint),storage='memory',**changes,**selection)
    else:result=api.run_task(job,storage='memory',db_path=str(checkpoint),**selection)
-   api.export_result(result,str(target),storage='memory')
+   target=save_search_result(result,s['search_directory'])
    final_progress=read(root/'progress.json',{})
    progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']},final=True)
    s['job_path']=str(Path(s['search_directory'])/'job.json');write(s['job_path'],result['job'])
@@ -101,7 +101,7 @@ def run(directory,action):
    s['result_path']=str(target);s['search_summary']={'path_count':len(result['paths']),'stop_reason':result['stop_reason'],'checkpoint_exists':checkpoint.exists(),'result_path':str(target)}
    if result['stop_reason']=='user_stopped':
     s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
-   else:session.verified_paths(root,s,api,read(target))
+   else:session.verified_paths(root,s,api,load_result(target))
    write(root/'session.json',s)
    if result['stop_reason']=='user_stopped':response={'status':'paused'}
    elif result['job']['mode']=='network':

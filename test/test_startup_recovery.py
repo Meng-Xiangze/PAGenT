@@ -66,7 +66,8 @@ class StartupRecovery(unittest.TestCase):
                 [sys.executable, '-c', 'from polymer_pathway_ui.common import DATA; print(DATA)'],
                 cwd=cwd, env=env, text=True,
             ) for cwd in (tmp, other)]
-        self.assertEqual([Path(value.strip()) for value in results], [ROOT / 'work' / 'polymer_ui'] * 2)
+        from polymer_pathway_ui.common import default_data_dir
+        self.assertEqual([Path(value.strip()) for value in results], [default_data_dir(ROOT)] * 2)
 
     def test_printed_reopen_command_keeps_custom_data_across_directories(self):
         if os.name == 'nt':

@@ -22,6 +22,74 @@ from .mechanism_dependency import analyze_target_dependencies
 from .mechanism_conditions import summarize_participation
 
 
+def slim_stored_result(result):
+    """Drop the embedded checkpoint and, for a path result, the unexplored graph.
+
+    Resume keeps using the checkpoint. The result view only needs the path
+    chain, its species, and the task. A network-mode result keeps its graph.
+    """
+    stored = {key: value for key, value in result.items()
+              if key not in ('checkpoint', 'generation_trace', 'deferred')}
+    network = stored.get('network') or {}
+    mixtures = network.get('mixtures') or {}
+    events = network.get('events') or {}
+    if stored.get('job', {}).get('mode') == 'network' or not stored.get('paths') or not mixtures:
+        return stored
+    keep_nodes = set()
+    for path in stored['paths']:
+        cursor = path.get('node_id')
+        while cursor and cursor in mixtures and cursor not in keep_nodes:
+            keep_nodes.add(cursor)
+            cursor = mixtures[cursor].get('parent')
+    keep_events = set()
+    for node_id in keep_nodes:
+        event_id = mixtures[node_id].get('event')
+        if event_id:
+            keep_events.add(event_id)
+    transitions = [item for item in network.get('transitions') or []
+                   if item.get('source') in keep_nodes and item.get('target') in keep_nodes]
+    for item in transitions:
+        if item.get('event'):
+            keep_events.add(item['event'])
+    tokens = {token for node_id in keep_nodes for token in mixtures[node_id]['tokens']}
+    for event_id in keep_events:
+        edge = events.get(event_id) or {}
+        tokens.update(edge.get('reactant_tokens') or [])
+        tokens.update(edge.get('product_tokens') or [])
+    groups = {}
+    for key, values in (network.get('chemical_state_groups') or {}).items():
+        kept = [item for item in values if item in keep_nodes]
+        if kept:
+            groups[key] = kept
+    stored['network'] = {
+        'species': {token: network['species'][token] for token in tokens if token in network.get('species', {})},
+        'events': {event_id: events[event_id] for event_id in keep_events if event_id in events},
+        'mixtures': {node_id: mixtures[node_id] for node_id in keep_nodes},
+        'transitions': transitions,
+        'chemical_state_groups': groups}
+    if 'electronic_states' in stored:
+        stored['electronic_states'] = {token: stored['electronic_states'][token]
+                                       for token in tokens if token in stored['electronic_states']}
+    stored['atom_provenance'] = recorded_provenance(stored)
+    return stored
+
+
+def recorded_provenance(result, network=None):
+    """Atom origins implied by the mixtures actually stored in a result."""
+    network = network or _network(result)
+    for node in result['network']['mixtures'].values():
+        for token in node['tokens']:
+            _fingerprint(network, token)
+    job = normalize_job(result['job'])
+    supplied, ledger = _source_roles(job, _make_network(job))
+    provenance = {str(atom_map): {'source_id': item['source_id'], 'role': item['role']}
+                  for item in ledger for atom_map in item['atom_maps']}
+    provenance = _grow_provenance(network, supplied, provenance)
+    for node in result['network']['mixtures'].values():
+        provenance = _grow_provenance(network, node['tokens'], provenance)
+    return provenance
+
+
 def capabilities():
     return UnifiedReactionNetwork().capability_report()
 
@@ -106,11 +174,7 @@ def verify_result(result):
     if set(result['network']['species']) != used_tokens or any(
             not same_public_descriptor(token) for token in used_tokens):
         raise ValueError('Public species table differs from the executable mixture descriptors')
-    provenance = {str(m): {'source_id': item['source_id'], 'role': item['role']}
-                  for item in ledger for m in item['atom_maps']}
-    provenance = _grow_provenance(network, supplied, provenance)
-    for node in mixtures.values():
-        provenance = _grow_provenance(network, node['tokens'], provenance)
+    provenance = recorded_provenance(result, network)
     if _json(result.get('atom_provenance')) != _json(provenance):
         raise ValueError('Saved atom origins differ from supplied material and context expansions')
     outgoing, referenced_events = defaultdict(list), set()

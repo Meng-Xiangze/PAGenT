@@ -31,5 +31,13 @@ class Archive(unittest.TestCase):
   for body in ({'title':' '},{'title':'x'*201},{'archived':'true'}):
    with self.assertRaises(HTTPException):server.archive_task('abcdef123456',body)
   self.assertFalse((self.p/'archive.json').exists())
+ def test_delete_removes_the_task_and_refuses_a_running_one(self):
+  with patch.object(server,'alive',return_value=True):
+   with self.assertRaises(HTTPException) as e:server.delete_task('abcdef123456')
+   self.assertEqual(e.exception.status_code,409)
+  self.assertTrue((self.p/'task.json').exists())
+  with patch.object(server,'alive',return_value=False):
+   self.assertEqual(server.delete_task('abcdef123456'),{'deleted':'abcdef123456'})
+  self.assertFalse(self.p.exists())
 
 if __name__=='__main__':unittest.main()

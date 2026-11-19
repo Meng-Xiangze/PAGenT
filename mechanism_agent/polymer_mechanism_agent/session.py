@@ -144,7 +144,9 @@ def tool_definitions(s):
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
  schema('build_search_task','Build a task from a catalog polymer, current drawing, described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smarts for a substructure; use target_smiles for a complete molecule.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
- schema('search_paths','Execute the current prepared task or resume its checkpoint when the user requests a search. A task digest identifies the prepared version. Each step includes the bonds and sites it changes. For photo-oxidation, use those changes to judge whether light and O2 take part in forming the target; a side branch is not the answer.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
+ schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null']},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
+ schema('search_gap','Bounded search from the current verified mixture to one target. It does not restart from the original polymer. Any steps it applies have already passed the same event check.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
+ schema('search_paths','Fallback whole-space search of the prepared task, or resume its checkpoint. Use this when the user asks for a network or an exhaustive search, or when you have no candidate steps. Each step includes the bonds and sites it changes.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
  schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
@@ -181,6 +183,7 @@ def activity_result(name,result):
  """Small public result facets, excluding arguments, paths and API context."""
  out={k:result[k] for k in ('status','path_count','stop_reason','requires_confirmation','validated','confirmed','review_saved') if k in result}
  if name=='catalog':out['model_count']=len(result.get('materials',[]))
+ if name in ('verify_step','search_gap'):out['status']=result.get('status')
  if name=='inspect_paths':out['verification_status']=result.get('verification',{}).get('status')
  if isinstance(result.get('name'),str):out['material']=result['name'][:100]
  if result.get('question'):out['question']=True
@@ -466,7 +469,7 @@ def execute(root,s,name,a,call_id):
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {'task_digest':key,'validated':True,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用户明确要求搜索时，使用这个task_digest执行；若用户要求先准备则停下。' if s.get('language','zh')=='zh' else 'For an explicit search request, execute with this digest. Stop if the user requested preparation only.')}
+  return {'task_digest':key,'validated':True,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用 verify_step 从起始状态逐步核对候选步骤；只有用户要求穷举或网络展开时才用 search_paths。' if s.get('language','zh')=='zh' else 'Check candidate steps with verify_step from the start state. Use search_paths only for an exhaustive or network request.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
@@ -485,12 +488,39 @@ def execute(root,s,name,a,call_id):
   s['search_resume_depth']=a['depth'];s['search_resume_source']=str(checkpoint);s['search_force_resume']=True
   s['task_review_pending']=False
   return execute(root,s,'search_paths',{},call_id+'_search')
+ if name in ('verify_step','search_gap'):
+  if not s.get('job_path'):raise ValueError('Build a task before checking steps')
+  from .step_check import check_step, ledger_for, run_gap
+  ledger=ledger_for(s['search_directory'], read(s['job_path']), s.get('verified_signatures') or [])
+  if name=='verify_step' and a.get('state_id')=='start':
+   from .step_check import _LEDGERS
+   _LEDGERS.pop(s['search_directory'], None)
+   s['verified_signatures']=[]
+   ledger=ledger_for(s['search_directory'], read(s['job_path']), [])
+  outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth'), a.get('budget'))
+  if name=='verify_step' and outcome.get('status')=='accepted':
+   s.setdefault('verified_signatures', []).append(outcome.pop('signature'))
+  if name=='search_gap':
+   s.setdefault('verified_signatures', []).extend(outcome.pop('signatures', []))
+  recorded=outcome.pop('result', None)
+  if recorded and recorded.get('paths'):
+   from polymer_pathway_ui.common import load_result, save_search_result
+   directory=Path(s['search_directory']);target=save_search_result(recorded, directory)
+   s['result_path']=str(target)
+   s['search_summary']={'path_count':len(recorded['paths']),'stop_reason':recorded.get('stop_reason'),'depth_limit':recorded['job']['search']['depth'],'requested_path_count':len(recorded['paths']),'checkpoint_exists':False,'result_path':str(target),'source':'verified_steps'}
+   saved=load_result(target)
+   verification=verified_paths(root, s, api, saved)
+   outcome['recorded_path']=True
+   outcome['candidates']=compact_paths(saved)
+   outcome['verification']={k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}
+  return outcome
  if name=='search_paths':
   if s.get('task_review_pending'):
    confirm_task(s,a.get('task_digest') or s.get('task_digest'),source='user_search_request')
   if not s.get('job_path'):raise ValueError('Build a validated task first')
-  directory=Path(s['search_directory']);target=directory/'result.json';checkpoint=directory/'checkpoint.json.gz'
-  cached=read(target) if target.exists() else None
+  from polymer_pathway_ui.common import load_result, save_search_result, stored_result_path
+  directory=Path(s['search_directory']);target=stored_result_path(directory);checkpoint=directory/'checkpoint.json.gz'
+  cached=load_result(target) if target.exists() else None
   if cached and cached.get('stop_reason')!='user_stopped' and not s.get('search_force_resume'):result=cached;reused=True
   else:
    from .provider import stop_check,emit
@@ -506,11 +536,11 @@ def execute(root,s,name,a,call_id):
     s['search_resume_source']=str(checkpoint)
     result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
    else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
-   api.export_result(result,str(target),storage='memory');reused=False
+   target=save_search_result(result, directory);reused=False
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
   s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':bool(s['intent'].get('timeout_enabled',False)),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
-  data=read(target)
+  data=load_result(target)
   from .provider import stop_check
   check=stop_check.get()
   if result.get('stop_reason')=='user_stopped' or (check and check()):
@@ -915,7 +945,7 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
       working=deepcopy(s)
       interrupted_search=(historical and text and entry.get('status')=='started' and name in ('search_paths','continue_search') and working.get('search_directory'))
       directory=Path(working['search_directory']) if interrupted_search else None
-      if directory is not None and not (directory/'result.json').is_file():
+      if directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
        # A new user turn can review earlier hits or request resumption from this checkpoint.
        result={'status':'interrupted','checkpoint_exists':(directory/'checkpoint.json.gz').is_file()}
       else:result=execute(root,working,name,arguments,cid)
@@ -964,9 +994,6 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
        ranks=list(range(1,min(s.get('search_summary',{}).get('path_count',0),s.get('intent',{}).get('path_count',2))+1))
        s['review']={'selected_ranks':ranks,'excluded':[],'report':pathway_report(data,ranks,s.get('language','zh'),assessment=message['content']),'raw_report':message['content'],'origin':'assistant_final'}
        s['status']='generation_reviewed';s['report']=s['review']['report']
-     elif s.get('job_path') and not s.get('result_path') and any(e.get('tool')=='build_search_task' and e.get('completed_at',0)>=s.get('turn_started',0) and not e.get('result',{}).get('error') for e in s.get('journal',{}).values()):
-      from .reporting import task_report
-      s['report']=task_report(read(s['job_path']),s.get('language','zh'))
      message['public_content']=s['report']
      write(state_path,s)
      emit('model_text',turn=metadata.get('turn',metadata.get('response_id')),text=s['report'])

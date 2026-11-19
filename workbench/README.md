@@ -87,9 +87,9 @@ This article motivates the research direction; individual chemical rules retain 
 
 ## Conversation archive
 
-Task history separates active and archived conversations, with title search and rename. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped and saved before archiving; restore before continuing an archived session. Metadata is stored separately in each task directory as `archive.json`.
+Task history separates active and archived conversations, with title search, rename, and delete. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped before archiving or deleting. Delete asks for confirmation and removes that task folder. Metadata is stored separately in each task directory as `archive.json`.
 
-The task history switches between current and archived conversations. Titles can be searched and renamed, and a task can be archived or restored. Archiving does not delete the research data.
+Saved search results are gzip-compressed and keep the reported paths plus the mixtures those paths use. The full explored graph stays in the checkpoint, which continue and resume still read. An older plain `result.json` still opens.
 
 
 ### Bilingual rule library
