@@ -1230,7 +1230,7 @@ class ContextEventBridge:
             'physical_event': spec.get('physical_event', True), 'reactant_tokens': tuple(reactants),
             'product_tokens': products, 'reactants': tuple(reactants), 'products': products,
             'source_atom_maps': source_maps, 'edits': deepcopy(spec.get('physical_edits', [])),
-            'context_before': old_context.snapshot(), 'context_after': after.snapshot(),
+            'context_before': self._cached_snapshot(old_context), 'context_after': after.snapshot(),
             'atomic_radical_policy': decision, 'energy': _state_energy(),
             'source_excitation_consumed': bool(spec.get('source_excitation_consumed'))}
         if prepared.get('aliases'):
@@ -1398,13 +1398,51 @@ class ContextEventBridge:
             groups[spec['family']][category][site].append((spec, needs_activation))
 
         # Round-robin both potential class and site inside each reaction family.
-        # Actual energy is evaluated only after a proposal passes support and
-        # valence checks; the class above is just a conservative scheduling hint.
+        # Within a family, sites nearest an existing radical or excitation are
+        # visited first. The local cap still bounds how many are built; this
+        # only chooses which valid sites fit in that cap.
+        neighbor_maps = {}
+        centers = []
+        for atom in source.GetAtoms():
+            mapping = atom.GetAtomMapNum()
+            if not mapping:
+                continue
+            neighbor_maps[mapping] = [n.GetAtomMapNum() for n in atom.GetNeighbors() if n.GetAtomMapNum()]
+            if atom.GetNumRadicalElectrons():
+                centers.append(mapping)
+        for token in context_tokens:
+            electronic = self.descriptor(token).get('electronic') or {}
+            centers.extend(m for m in (electronic.get('site_maps') or []) if m)
+        distance = {}
+        wave = deque()
+        for center in centers:
+            if center in neighbor_maps and center not in distance:
+                distance[center] = 0
+                wave.append(center)
+        while wave:
+            current = wave.popleft()
+            for neighbor in neighbor_maps.get(current, ()):
+                if neighbor not in distance:
+                    distance[neighbor] = distance[current] + 1
+                    wave.append(neighbor)
+
+        def site_order(site):
+            # How far the event reaches beyond the radical or excited atom.
+            # The minimum is always zero when the event includes that atom,
+            # so the local cap uses the farthest participating heavy atom.
+            heavy = site[0]
+            if not distance or not heavy:
+                return (0, site)
+            known = [distance[atom] for atom in heavy if atom in distance]
+            reach = max(known) if known else 10**6
+            return (reach + 1000 * (len(heavy) - len(known)), site)
+
         family_queues = {}
         for family, classes in sorted(groups.items()):
             class_queues = deque()
             for category, sites in sorted(classes.items()):
-                class_queues.append((category, deque(sites[key] for key in sorted(sites))))
+                ordered = sorted(sites, key=site_order)
+                class_queues.append((category, deque(sites[key] for key in ordered)))
             family_queues[family] = class_queues
         eligible_by_family = Counter({family: sum(len(queue) for sites in classes.values()
                                                  for queue in sites.values())
@@ -1416,6 +1454,7 @@ class ContextEventBridge:
         # into unbounded context copies or energy computations.
         attempt_limit = max(32, 4 * self.network.limit)
         support_cache = {'hits': 0}
+        self._snapshot_cache = {}
         from search_observer import cancelled as _search_cancelled
         while family_queues and len(results) < self.network.limit and attempted < attempt_limit:
             if _search_cancelled():
@@ -1482,7 +1521,18 @@ class ContextEventBridge:
             'proposal_attempt_limit': attempt_limit, 'support_cache_hits': support_cache['hits'],
             'hydrogen_variants': 'same site scheduled together; distinct mapped/isotopic atoms retained',
             'limit': self.network.limit, 'backend': 'typed_polymer_context'})
+        self._snapshot_cache = None
         return results
+
+    def _cached_snapshot(self, context):
+        """Reuse one reactant snapshot across every candidate built from it."""
+        cache = getattr(self, '_snapshot_cache', None)
+        if cache is None:
+            return context.snapshot()
+        key = id(context)
+        if key not in cache:
+            cache[key] = context.snapshot()
+        return cache[key]
 
     def candidate_combinations(self, state):
         """All unary/binary and sparse silicon relay combinations, including C."""

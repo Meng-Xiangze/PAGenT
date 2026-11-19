@@ -14,7 +14,7 @@ from rdkit import Chem
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanism"))
 
 from mechanism_api import verify_result
-from disk_backend.src.mechanism_search import run_job
+from disk_backend.src.mechanism_search import _candidate_rank, normalize_job, run_job
 from disk_backend.src import ionic_event_rules as ionic_rules
 
 
@@ -319,6 +319,48 @@ def test_photo_oxidation_requires_a_photon_and_consumed_oxygen():
         assert with_oxygen["paths"][0]["oxygen_involved"] or any(
             step.get("oxygen_required_term") or "O2" in (step.get("family") or "")
             for step in steps)
+
+
+def test_light_oxygen_rank_follows_satisfied_constraints():
+    """A finished photon-and-O2 prefix outranks a shallower prefix that still lacks O2.
+
+    Empty-focus bookkeeping also stays behind a real edit at the same score.
+    The comparison is the search order, not a polymer-specific rule.
+    """
+    job = normalize_job(_job(
+        {"id": "substrate", "minimum_repeats": 1, "atom_budget": 40,
+         "repeat_smiles": "[*:1]CC[*:2]", "initial_active": "local"},
+        [{"smiles": "O=O", "count": 1, "role": "oxygen", "oxygen_term": "X3Sigma_g-"}],
+        {"smiles": "C", "scope": "molecule"},
+        {"allow_thermal": True, "max_photons": 1, "enable_ionic": False,
+         "policy": "restricted_ions"},
+        {"depth": 8, "budget": 2, "stop_after_paths": 1}))
+
+    def make(**overrides):
+        oxygen = overrides.pop("oxygen", False)
+        node = {
+            "photons": 0, "participation": {"oxygen": oxygen, "ionic": False},
+            "target_distance": 2.0, "endpoint_distance": 0, "expansions": 0,
+            "charge_separation": 0, "same_family_run": 0, "continuity": 0.0,
+            "endpoint_closure_ready": False, "photo_reactions": 0, "prephoto_steps": 0,
+            "depth": 1, "activation_pending": True, "activation_screening_class": None,
+            "activation_quantity": None, "activation_reference_state": None,
+            "activation_value_kJ_mol": None, "progress": [0, 0], "uphill": 0.0,
+            "unknown_energy": False, "root": "start", "photo_family": "none",
+            "last_family": "start", "last_kind": "chemical_reaction",
+        }
+        node.update(overrides)
+        return node
+
+    session = {"job": job, "nodes": {
+        "photon_only": make(photons=1, depth=1, continuity=1.0),
+        "both": make(photons=1, oxygen=True, depth=6, prephoto_steps=2, continuity=0.5),
+        "window": make(photons=1, oxygen=True, depth=3, continuity=1.0,
+                       last_kind="context_expansion"),
+        "reaction": make(photons=1, oxygen=True, depth=4, continuity=0.5),
+    }, "adaptive_discovery": {}}
+    assert _candidate_rank(session, "both") < _candidate_rank(session, "photon_only")
+    assert _candidate_rank(session, "reaction") < _candidate_rank(session, "window")
 
 
 def test_stop_aborts_event_enumeration_before_the_proposal_budget():

@@ -31,10 +31,29 @@ def _id_order(value):
     return (type(value).__name__, repr(value))
 
 
+def _copy_value(value):
+    """Copy JSON-like node and bond attributes without deepcopy's memo walk."""
+    if isinstance(value, list):
+        return [_copy_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_copy_value(item) for item in value)
+    if isinstance(value, dict):
+        return {key: _copy_value(item) for key, item in value.items()}
+    if isinstance(value, set):
+        return {_copy_value(item) for item in value}
+    return value
+
+
 def _copy_graph(graph):
     if not isinstance(graph, nx.Graph) or graph.is_directed() or graph.is_multigraph():
         raise PolymerContextError('A simple undirected NetworkX graph is required')
-    return deepcopy(graph)
+    copied = nx.Graph()
+    copied.graph.update(_copy_value(graph.graph))
+    for node, attrs in graph.nodes(data=True):
+        copied.add_node(node, **_copy_value(attrs))
+    for a, b, attrs in graph.edges(data=True):
+        copied.add_edge(a, b, **_copy_value(attrs))
+    return copied
 
 
 def _local_id(value):
@@ -103,12 +122,19 @@ def _provider_hash(content):
 def serialize_provider(provider):
     """Return a content-addressed, lossless built-in provider definition.
 
+    Built-in providers are immutable after construction, so the serialized
+    record is cached on the instance. Context copies were rehashing the same
+    template on every candidate.
+
     External providers may expose ``to_provider_content()`` for inspection,
     but automatic checkpoint restoration requires a registered built-in kind.
     A provider identifier by itself is never a content identity.
     """
     if provider is None:
         return None
+    cached = getattr(provider, '_serialized_provider', None)
+    if cached is not None:
+        return cached
     if isinstance(provider, StaticBlockProvider):
         blocks = []
         for external, definition in sorted(provider.blocks.items()):
@@ -138,8 +164,11 @@ def serialize_provider(provider):
             raise PolymerContextError('Custom provider content must identify its provider')
     else:
         raise PolymerContextError('Provider has no serializable content; checkpoint unavailable')
-    return {'version': 'polymer-provider-v1', 'content': content,
-            'sha256': _provider_hash(content)}
+    record = {'version': 'polymer-provider-v1', 'content': content,
+              'sha256': _provider_hash(content)}
+    if isinstance(provider, (StaticBlockProvider, RepeatingChainProvider)):
+        provider._serialized_provider = record
+    return record
 
 
 def deserialize_provider(record):
@@ -407,9 +436,11 @@ class PolymerContext:
         self.instances = deepcopy(instances or {})
         self.ledger = deepcopy(list(ledger))
         self._validate_instances()
-        # Snapshot/metadata are intended for reproducible JSON search states.
+        # The graph is built from typed attributes. Metadata, the ledger and
+        # continuation ports are the caller-supplied JSON fields.
         try:
-            json.dumps(self.snapshot(), ensure_ascii=False)
+            json.dumps({'metadata': self.metadata, 'ledger': self.ledger,
+                        'open_ports': list(self.open_ports.values())}, ensure_ascii=False)
         except (TypeError, ValueError) as exc:
             raise PolymerContextError('Context metadata must be JSON serializable') from exc
 
@@ -427,9 +458,9 @@ class PolymerContext:
     def snapshot(self):
         """JSON-compatible complete current graph and port state."""
         return {'version': 'polymer-context-v1',
-                'nodes': [{'map': node, 'attrs': deepcopy(attrs)}
+                'nodes': [{'map': node, 'attrs': _copy_value(attrs)}
                           for node, attrs in sorted(self.graph.nodes(data=True))],
-                'bonds': [{'a': min(a, b), 'b': max(a, b), 'attrs': deepcopy(attrs)}
+                'bonds': [{'a': min(a, b), 'b': max(a, b), 'attrs': _copy_value(attrs)}
                           for a, b, attrs in sorted(self.graph.edges(data=True),
                               key=lambda e: (min(e[0], e[1]), max(e[0], e[1])))],
                 'graph_attrs': deepcopy(self.graph.graph),
@@ -452,11 +483,11 @@ class PolymerContext:
         for item in snapshot['nodes']:
             if item['map'] in graph:
                 raise PolymerContextError('Duplicate atom map in snapshot')
-            graph.add_node(item['map'], **deepcopy(item['attrs']))
+            graph.add_node(item['map'], **_copy_value(item['attrs']))
         for item in snapshot['bonds']:
             if item['a'] not in graph or item['b'] not in graph or graph.has_edge(item['a'], item['b']):
                 raise PolymerContextError('Invalid or duplicated snapshot bond')
-            graph.add_edge(item['a'], item['b'], **deepcopy(item['attrs']))
+            graph.add_edge(item['a'], item['b'], **_copy_value(item['attrs']))
         instances = {}
         for instance in snapshot.get('instances', []):
             if instance['external_id'] in instances:
