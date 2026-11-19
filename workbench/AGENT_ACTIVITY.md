@@ -1,8 +1,8 @@
 # Agent activity
 
-The conversation shows real model and tool events: waiting for a connection, thinking, streaming text, and a tool being prepared, run and returned. Calls that share an id are merged. Each card shows the name in the selected language, the status, the elapsed time and a short result. An error or a request for confirmation is not drawn as success. A call that never finished because the process stopped is marked interrupted.
+The conversation shows real model and tool events: waiting for a connection, thinking, streaming text, and each tool call as one row. The row uses the tool's real name, a short argument summary, the status and the duration. Expand it to read the input and the returned output. Calls that share an id are merged. A failed call is shown as failed, with the error, and a later retry is the next row. A call that never finished because the process stopped is marked interrupted. Consecutive thinking blocks with the same text are shown once.
 
-Thinking text returned by the model sits in its own disclosure: open while it streams, closed when it finishes, and left as you set it. Ordinary replies stream as written. Missing historical thinking text and timestamps are not invented. Raw tool arguments, storage paths and API context stay off the tool card.
+Thinking text returned by the model sits in its own disclosure: open while it streams, closed when it finishes, and left as you set it. Ordinary replies stream as written. Missing historical thinking text and timestamps are not invented. API keys and filesystem paths are not copied into the expandable record. During a long search with no new expanded state, the row and the status strip keep an elapsed heartbeat.
 
 Status uses a small spinner and a streaming cursor. Elapsed time updates each second. A preference for reduced motion turns the animation off. Scrolling up pauses following and offers a return to the latest output. Search shows the real expansion count, candidate count and recorded depth, not a fake percent.
 

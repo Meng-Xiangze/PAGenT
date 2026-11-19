@@ -105,6 +105,33 @@ def public_messages(s):
   messages.append({'role':role,'content':content,'id':key[:12]+'-'+str(occurrence),'legacy':legacy and role=='assistant','created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)})
  return messages
 
+def public_tool_value(value):
+ """Scientific tool input and output. Credentials and filesystem paths stay out of the page."""
+ if isinstance(value,dict):
+  return {k:public_tool_value(v) for k,v in value.items() if k not in ('api_key','result_path','job_path','search_directory')}
+ if isinstance(value,list):return [public_tool_value(v) for v in value]
+ if isinstance(value,str) and (value.startswith(('/','\\')) or (len(value)>3 and value[1:3]==':\\')):return '[path]'
+ return value
+
+def attach_tool_io(events,journal):
+ out=[]
+ for event in events:
+  event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}
+  if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(entry.get('arguments'))
+  if event.get('kind')=='tool_end' and entry.get('result') is not None:event['result']=public_tool_value(entry.get('result'))
+  if event.get('kind')=='tool_error' and not event.get('error'):event['error']=(entry.get('result') or {}).get('error')
+  out.append(event)
+ return out
+
+def annotate_job(job):
+ if not isinstance(job,dict) or not isinstance(job.get('target'),dict):return job
+ target=job['target']
+ if target.get('smiles') and not target.get('formula'):
+  from polymer_mechanism_agent.session import molecular_formula
+  formula=molecular_formula(target.get('smiles'))
+  if formula:target['formula']=formula
+ return job
+
 def state(p):
  meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
  if meta['status']=='running' and not meta['live']:
@@ -129,7 +156,9 @@ def state(p):
  if not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('drawing_proposal'):meta['status']='drawing_working' if s['drawing_proposal'].get('pending') else 'drawing_proposed'
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending'):meta['status']='task_ready'
- meta['model_events']=rows(p/'model_events.jsonl')
+ meta['reply_language']=s.get('language')
+ meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
+ if meta.get('job'):annotate_job(meta['job'])
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
  meta['drawing_working_document']=s.get('drawing_working_document');meta['drawing_assistance_document']=s.get('drawing_assistance_document');meta['drawing_assistance_issues']=s.get('drawing_assistance_issues',[]);meta['drawing_document']=s.get('drawing_document');meta['drawing_pending']=bool(s.get('drawing_pending'));meta['drawing_proposal']=s.get('drawing_proposal')
@@ -577,7 +606,21 @@ def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_
 @app.get('/')
 def home():return FileResponse(STATIC/'index.html')
 
-if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets');app.mount('/fonts',StaticFiles(directory=STATIC/'fonts',check_dir=False),name='fonts')
+@app.get('/favicon.ico',include_in_schema=False)
+def favicon():
+ file=STATIC/'favicon.ico'
+ if not file.is_file():raise HTTPException(404)
+ return FileResponse(file,media_type='image/x-icon')
+
+@app.get('/fonts/{name}',include_in_schema=False)
+def font_file(name:str):
+ if not re.fullmatch(r'[A-Za-z0-9._-]+',name):raise HTTPException(404)
+ file=STATIC/'fonts'/name
+ if not file.is_file():raise HTTPException(404)
+ media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
+ return FileResponse(file,media_type=media)
+
+if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
  from .common import configure_data,connection_path

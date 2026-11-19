@@ -22,9 +22,9 @@ class ActivityTests(unittest.TestCase):
   records=[];token=progress_sink.set(records.append)
   try:message,metadata=invoke(client,config,[{'role':'user','content':'test','created_at':123}],[])
   finally:progress_sink.reset(token)
-  return message,records,stream,client
+  return message,records,stream,client,metadata
  def test_reasoning_text_and_tool_events_are_real_and_ordered(self):
-  message,events,stream,client=self.run_stream([chunk(reasoning='检查结构。'),chunk(reasoning='核对条件。'),chunk(name='catalog'),chunk(finish='tool_calls')])
+  message,events,stream,client,metadata=self.run_stream([chunk(reasoning='检查结构。'),chunk(reasoning='核对条件。'),chunk(name='catalog'),chunk(finish='tool_calls')])
   self.assertEqual(message['reasoning_content'],'检查结构。核对条件。')
   self.assertEqual(''.join(e['text'] for e in events if e['kind']=='model_reasoning'),message['reasoning_content'])
   kinds=[e['kind'] for e in events]
@@ -32,14 +32,16 @@ class ActivityTests(unittest.TestCase):
   self.assertLess(kinds.index('model_reasoning'),kinds.index('model_tool_preparing'))
   self.assertEqual(kinds[-1],'model_end');self.assertTrue(stream.closed)
   self.assertNotIn('created_at',client.chat.completions.create.call_args.kwargs['messages'][0])
+  self.assertEqual(metadata['model'],'configured-test-model')
+  self.assertEqual(metadata['response_model'],'configured-test-model')
  def test_reasoning_is_flushed_before_response_text(self):
-  message,events,_,_=self.run_stream([chunk(reasoning='正在分析'),chunk(text='结果'),chunk(text='已保存',finish='stop')])
+  message,events,_,_,_=self.run_stream([chunk(reasoning='正在分析'),chunk(text='结果'),chunk(text='已保存',finish='stop')])
   self.assertEqual(message['content'],'结果已保存')
   self.assertEqual(''.join(e['text'] for e in events if e['kind']=='model_text'),'结果已保存')
   self.assertLess([e['kind'] for e in events].index('model_reasoning'),[e['kind'] for e in events].index('model_text'))
  def test_tool_call_preamble_is_not_streamed_or_public(self):
   from polymer_pathway_ui.server import public_messages
-  message,events,stream,_=self.run_stream([chunk(text='Internal retry guess.'),chunk(name='catalog'),chunk(finish='tool_calls')])
+  message,events,stream,_,_=self.run_stream([chunk(text='Internal retry guess.'),chunk(name='catalog'),chunk(finish='tool_calls')])
   self.assertEqual(message['content'],'Internal retry guess.')
   self.assertTrue(message.get('tool_calls'))
   self.assertIn('model_reply_preparing',[e['kind'] for e in events])
@@ -54,6 +56,24 @@ class ActivityTests(unittest.TestCase):
   finally:progress_sink.reset(token)
   self.assertEqual(records[-1]['kind'],'model_error');self.assertTrue(stream.closed)
   self.assertNotIn('model_end',[x['kind'] for x in records])
+ def test_question_language_follows_the_wording(self):
+  from polymer_mechanism_agent.session import question_language
+  self.assertEqual(question_language('聚乙烯在阳光下怎么老化？'),'zh')
+  self.assertEqual(question_language('How does PET turn into terephthalic acid under sunlight in air? No time limit.'),'en')
+  self.assertIsNone(question_language('PMMA'))
+ def test_saved_task_keeps_the_users_target_name_and_drops_unused_oxygen_count(self):
+  from polymer_mechanism_agent.session import execute
+  s={'language':'en','last_user_text':'Find MMA'}
+  with tempfile.TemporaryDirectory() as temp:
+   execute(temp,s,'build_search_task',{'material':'PMMA','target_smiles':'CC(=C)C(=O)OC','target_name':'MMA','thermal':True,'photons':0,'reactants':[{'smiles':'O=O','count':1,'role':'oxidant','oxygen_term':'X3Sigma_g-'}],'oxygen_molecules':0,'assumptions':['The user asked for MMA.']},'build')
+   job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
+  self.assertNotIn('oxygen_molecules',s['intent'])
+  self.assertEqual(job['target']['name'],'MMA')
+  self.assertEqual(job['search']['stop_after_paths'],1)
+  self.assertIsNone(job['search']['time_budget_seconds'])
+  self.assertTrue(job['target'].get('formula'))
+  self.assertEqual(job['assumptions'],['The user asked for MMA.'])
+  self.assertEqual(job['reactants'][0]['smiles'],'O=O')
  def test_public_tool_result_omits_internal_payload(self):
   result=activity_result('search_paths',{'path_count':2,'stop_reason':'depth_limit','result_path':'secret/path','api_key':'secret','candidates':[{'raw':'data'}]})
   self.assertEqual(result,{'path_count':2,'stop_reason':'depth_limit'})

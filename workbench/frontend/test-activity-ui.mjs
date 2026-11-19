@@ -63,8 +63,8 @@ try{
  assert.equal((dedup.match(/未吸光/g)||[]).length,1);assert.doesNotMatch(dedup,/photons/);
  const userInput=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,model_events:[],messages:[{role:'user',content:'输入 photons=0',created_at:1}]},lang:'zh',clock:now}));
  assert.match(userInput,/输入 photons=0/);
- assert.equal(presentReply('`photons=0`、photons=2、max_photons=0、max_photons=3','zh'),'未吸光、吸光2次、不允许吸光、最多允许吸光3次');
- assert.equal(presentReply('photons=0; photons=2; max_photons=0; max_photons=3','en'),'No photon absorbed; 2 photon absorption(s); No photon absorption allowed; At most 3 photon absorption(s) allowed');
+ assert.equal(presentReply('`photons=0`、photons=2、max_photons=0、max_photons=3','zh'),'未吸光、吸光2次、不涉及光照、最多 3 个光子');
+ assert.equal(presentReply('photons=0; photons=2; max_photons=0; max_photons=3','en'),'No photon absorbed; 2 photon absorption(s); no light; up to 3 photons');
  const code='文字 `photons=0`\n```python\nphotons=0\n```\n    max_photons=2\n``photons=1``';
  assert.equal(presentReply(code,'zh'),'文字 未吸光\n```python\nphotons=0\n```\n    max_photons=2\n``photons=1``');
  const proposalTask={...task,status:'drawing_proposed',started:1,turn_started:1,model_events:[],drawing_proposal:{explanation:'建议 `photons=0`'},messages:[{role:'assistant',content:'建议 未吸光',created_at:2}]};
@@ -72,7 +72,13 @@ try{
  assert.equal((proposalHtml.match(/建议 未吸光/g)||[]).length,1);assert.doesNotMatch(proposalHtml,/结构修改草稿已生成/);
  const proposalFallback=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...proposalTask,messages:[]},lang:'zh',clock:now,compact:true}));
  assert.match(proposalFallback,/结构修改草稿已生成/);assert.match(proposalFallback,/建议 未吸光/);
- assert.equal(toolName('inspect_structure',true),'核对当前结构');assert.equal(toolName('use_drawn_structure',false),'Use structure');
+ assert.equal(toolName('inspect_structure',true),'inspect_structure');assert.equal(toolName('use_drawn_structure',false),'use_drawn_structure');
+ const failedTool=activityRecords([{kind:'tool_start',time:30,tool:'build_search_task',call_id:'bad',arguments:{material:'PET',path_count:1}},{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',error:'missing target'},{kind:'tool_start',time:32,tool:'build_search_task',call_id:'retry',arguments:{material:'PET',target_smiles:'O=C(O)c1ccc(C(=O)O)cc1'}},{kind:'tool_end',time:33,tool:'build_search_task',call_id:'retry',result:{validated:true}}]);
+ assert.equal(failedTool[0].state,'error');assert.equal(failedTool[0].error,'missing target');assert.equal(failedTool[1].state,'complete');assert.equal(failedTool[0].tool,'build_search_task');
+ const duplicateThinking=activityRecords([{kind:'model_start',turn:'a',time:40,thinking:true},{kind:'model_reasoning',turn:'a',time:41,text:'same thought'},{kind:'model_end',turn:'a',time:42,tools:[]},{kind:'model_start',turn:'b',time:43,thinking:true},{kind:'model_reasoning',turn:'b',time:44,text:'same thought'},{kind:'model_end',turn:'b',time:45,tools:[]}]);
+ assert.equal(duplicateThinking.filter(row=>row.type==='model').length,1);
+ const failedRow=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:30,turn_started:30,model_events:[{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',arguments:{material:'PET'},error:'missing target'}],messages:[]},lang:'en',clock:now,compact:true}));
+ assert.match(failedRow,/build_search_task/);assert.match(failedRow,/missing target/);assert.match(failedRow,/Failed/);
  assert.deepEqual(taskTiming({live:true,phase:'model_reply',started:90,progress:{total_elapsed_seconds:800,time:10}},100),{kind:'turn',seconds:10});
  assert.deepEqual(taskTiming({live:true,phase:'model_reply',started:90,progress:{total_elapsed_seconds:800,time:10}},103),{kind:'turn',seconds:13});
  assert.deepEqual(taskTiming({live:true,phase:'search',started:90,phase_since:94,progress:{total_elapsed_seconds:42,time:98}},100),{kind:'search',seconds:44});

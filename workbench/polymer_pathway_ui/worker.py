@@ -1,5 +1,5 @@
 """Independent local worker. No remote compute or quantum execution."""
-import os,sys,time,traceback
+import os,sys,threading,time,traceback
 from pathlib import Path
 from .common import read,write,append
 
@@ -27,11 +27,28 @@ def run(directory,action):
  started=time.time();previous=read(root/'progress.json',{});offset=previous.get('total_elapsed_seconds',0)
  append(root/'trace.jsonl',{'kind':action,'time':started,'expanded':previous.get('expanded'),'elapsed_seconds':offset})
  meta.update(status='running',started=started,error=None);write(root/'task.json',meta)
+ progress_lock=threading.Lock();latest={};stop_beat=threading.Event()
  def progress(p,final=False):
-  phase('search',stage='search')
-  p={**p,'time':time.time(),'total_elapsed_seconds':offset+p['elapsed_seconds']}
-  if not final:p['stop_reason']='running'
-  write(root/'progress.json',p);append(root/'trace.jsonl',{'kind':'progress',**p})
+  with progress_lock:
+   phase('search',stage='search')
+   now=time.time();signature=(p.get('expanded'),p.get('candidate_paths'),p.get('depth'))
+   if signature!=latest.get('signature') or 'changed_at' not in latest:latest['changed_at']=now
+   latest.update(signature=signature,elapsed_base=p.get('elapsed_seconds') or 0,elapsed_marked=now)
+   payload={**p,'time':now,'total_elapsed_seconds':offset+(p.get('elapsed_seconds') or 0),'changed_at':latest['changed_at'],'silent_seconds':max(0,now-latest['changed_at'])}
+   if not final:payload['stop_reason']='running'
+   latest['payload']=payload
+   write(root/'progress.json',payload);append(root/'trace.jsonl',{'kind':'progress',**payload})
+ def beat():
+  while not stop_beat.wait(2):
+   with progress_lock:
+    payload,marked,base=latest.get('payload'),latest.get('elapsed_marked'),latest.get('elapsed_base')
+    if payload is None or marked is None or base is None:continue
+    if read(root/'phase.json',{}).get('phase')!='search':continue
+    now=time.time();extra=max(0,now-marked)
+    refreshed={**payload,'time':now,'elapsed_seconds':base+extra,'total_elapsed_seconds':offset+base+extra,'changed_at':latest.get('changed_at',now),'silent_seconds':max(0,now-latest.get('changed_at',now)),'heartbeat':True}
+    latest['payload']=refreshed
+    write(root/'progress.json',refreshed)
+ threading.Thread(target=beat,daemon=True).start()
  def stopped():return (root/'stop.request').exists()
  original_run,original_resume=api.run_task,api.resume_task
  def chain(original):
@@ -53,7 +70,7 @@ def run(directory,action):
    state=read(root/'session.json',{})
    if state:state['custom_rules']=activated();write(root/'session.json',state)
    phase('model_waiting',stage='agent')
-   response=session.ask(request.get('text',''),root,language=request.get('language','zh'),require_task_review=True,stop_requested=stopped,custom_rules=activated())
+   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=activated())
   elif action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
    phase('search',stage='search')
@@ -64,7 +81,7 @@ def run(directory,action):
    selection={}
    if job.get('search',{}).get('strategy')=='goal_directed':
     from polymer_mechanism_agent.goal_selector import make_branch_selector
-    selection['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=meta.get('language','zh'))
+    selection['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=s.get('language') or meta.get('language','zh'))
    if action=='search' and target.exists() and read(target).get('stop_reason')!='user_stopped':
     from .common import load_result
     result=load_result(target)
@@ -88,13 +105,14 @@ def run(directory,action):
    write(root/'session.json',s)
    if result['stop_reason']=='user_stopped':response={'status':'paused'}
    elif result['job']['mode']=='network':
-    response={'status':'network_explored','report':('网络展开已保存。' if meta.get('language','zh')=='zh' else 'Reaction network saved.')}
+    reply_language=s.get('language') or meta.get('language','zh')
+    response={'status':'network_explored','report':('网络展开已保存。' if reply_language!='en' else 'Reaction network saved.')}
    elif not result['paths']:
     response={'status':'no_hit','stop_reason':result['stop_reason']}
    else:
     # The model reviews the genuine result through the existing read/replay tools.
     phase('review',stage='review')
-    response=session.ask('',root,language=meta.get('language','zh'),stop_requested=stopped)
+    response=session.ask('',root,stop_requested=stopped)
   else:raise ValueError('Unknown worker action')
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']
@@ -104,6 +122,7 @@ def run(directory,action):
   meta.update(status='error',error=str(exc),finished=time.time())
   (root/'worker_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
  finally:
+  stop_beat.set()
   api.run_task,api.resume_task=original_run,original_resume
   progress_sink.reset(sink_token)
   meta['stage']=read(root/'phase.json',{}).get('stage')

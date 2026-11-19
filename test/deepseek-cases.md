@@ -2,7 +2,7 @@
 
 Across 107 cases, 32 met the requested target, 9 controls behaved as expected, 15 returned candidates requiring chemical review, and 51 explored reaction networks. Each case started with a natural-language request in a new session. DeepSeek selected the tools and the generator supplied the structures and events.
 
-The [case records](deepseek-cases.jsonl.gz) contain one JSON object per case, including the original user language, model calls, actual feed, mapped bond edits, search settings and results. The series began at commit `b6ec90d` with `deepseek-flash`. It used 154 sessions and 678 recorded model calls. In 69 cases the first request produced the reported outcome. The other cases include clarifications, retries and readings of saved results.
+The [case records](deepseek-cases.jsonl.gz) contain one JSON object per case, including the original user language, model calls, actual feed, mapped bond edits, search settings and results. The series began at commit `b6ec90d`. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. It used 154 sessions and 678 recorded model calls. In 69 cases the first request produced the reported outcome. The other cases include clarifications, retries and readings of saved results.
 
 To try case 4 in a new session with a configured model:
 
