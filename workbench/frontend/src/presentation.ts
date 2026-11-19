@@ -17,7 +17,7 @@ export function stopLabel(job:any,lang:Language){
  if(job.mode==='network')return lang==='zh'?'按深度与预算展开':'Depth and budget';
  const time=search.time_budget_seconds==null?(lang==='zh'?'不限时':'no time limit'):`${search.time_budget_seconds} s`;
  const count=search.stop_after_paths;
- const paths=count==null||count>=2147483647?(lang==='zh'?`固定深度 ${search.depth??''}`:`fixed depth ${search.depth??''}`):(lang==='zh'?`命中 ${count} 条路径`:`find ${count} path${count===1?'':'s'}`);
+ const paths=count==null||count>=2147483647?(lang==='zh'?`固定深度 ${search.depth??''}`:`fixed depth ${search.depth??''}`):(lang==='zh'?`目标：命中 ${count} 条即停`:`stop at ${count} path${count===1?'':'s'}`);
  return `${paths} · ${time}`;
 }
 export function targetPrimary(job:any,lang:Language){

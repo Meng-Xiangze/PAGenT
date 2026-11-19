@@ -1416,7 +1416,13 @@ class ContextEventBridge:
         # into unbounded context copies or energy computations.
         attempt_limit = max(32, 4 * self.network.limit)
         support_cache = {'hits': 0}
+        from search_observer import cancelled as _search_cancelled
         while family_queues and len(results) < self.network.limit and attempted < attempt_limit:
+            if _search_cancelled():
+                self.deferred.append({'status': 'cancelled',
+                    'reason': 'stop requested during event enumeration',
+                    'reactants': reactants, 'proposals_persisted': False})
+                break
             family = next(iter(family_queues))
             classes = family_queues.pop(family)
             category, sites = classes.popleft()

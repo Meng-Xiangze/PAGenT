@@ -220,13 +220,21 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             'evidence': {'grade': 'structural_template',
                          'scope': 'Parameterized radical topology; no substrate-specific TS or rate is asserted.'}}
 
+    def _halt():
+        from search_observer import cancelled
+        return cancelled()
+
     for bond in source.GetBonds():
+        if _halt():
+            break
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         if bond.GetBondTypeAsDouble() == 1:
             emit('sigma homolysis', [(a, b, 0)], {a: 1, b: 1},
                  operations=['bond_cleavage', 'radical_pair_formation'])
     radical_sites = [i for i, r in enumerate(radicals) if r == 1 and neutral[i]]
     for p, a in enumerate(radical_sites):
+        if _halt():
+            break
         for b in radical_sites[p + 1:]:
             if order(a, b) < 3:
                 emit('radical recombination', [(a, b, order(a, b) + 1)], {a: -1, b: -1},
@@ -244,6 +252,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                  {center: -1, leaving: 1}, co_pair=(center, oxygen),
                  operations=['bond_cleavage', 'bond_order_change', 'CO_Lewis_representation'])
     for accept in radical_sites:
+        if _halt():
+            break
         for transferred, atom in enumerate(atoms):
             if len(neighbors[transferred]) != 1 or accept == transferred:
                 continue

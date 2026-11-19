@@ -162,11 +162,19 @@ def equation(step):
  def side(drawings,key):
   return ' + '.join(entries(drawings,key))
  left=side(step['reactants'],'latex');right=side(step['products'],'latex')
- source=[Chem.MolFromSmiles(d['mapped_smiles']) for d in step['reactants']]
- symbols={a.GetAtomMapNum():a.GetSymbol() for mol in source if mol is not None for a in mol.GetAtoms()}
+ params=Chem.SmilesParserParams();params.removeHs=False
+ symbols={}
+ for drawing in step['reactants']+step['products']:
+  mol=Chem.MolFromSmiles(drawing['mapped_smiles'],params)
+  if mol is None:continue
+  for atom in mol.GetAtoms():
+   if atom.GetAtomMapNum() and atom.GetSymbol()!='*':
+    symbols.setdefault(atom.GetAtomMapNum(),atom.GetSymbol())
  zh=[];en=[]
  for edit in step['edits']:
-  pair='—'.join(symbols.get(m,'?') for m in edit['maps']);before=edit['before'];after=edit['after']
+  names=[symbols.get(m) for m in edit['maps']]
+  if not names or any(name is None for name in names):continue
+  pair='—'.join(names);before=edit['before'];after=edit['after']
   if after==0:zh.append('断开 '+pair+' 键');en.append('break '+pair+' bond')
   elif before==0:zh.append('形成 '+pair+' 键');en.append('form '+pair+' bond')
   else:

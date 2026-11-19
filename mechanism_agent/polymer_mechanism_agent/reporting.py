@@ -79,6 +79,7 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
 
 def pathway_report(result, ranks, language='zh', *, assessment=''):
  from .session import load_kernel,present_report
+ from polymer_pathway_ui.presentation import event_title
  assessment=present_report(assessment,language)
  zh=language!='en';paths=result.get('paths') or [];shown=[rank for rank in ranks if 1<=rank<=len(paths)]
  if not shown:
@@ -110,8 +111,11 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
      mapping=edit.get('map',event['source_atom_maps'][edit['atom']])
      changes.append(f"${atom_label(mapping)}$ {title} {edit['before']} → {edit['after']}")
    family=event.get('family',event['rule_id']);entry=next((r for r in entries if family in r.get('aliases',[]) or event['rule_id']==r.get('id')), {})
-   label=entry.get('human',{}).get(language,{}).get('name',family)
-   lines.append(f'{number}. **{label}**'+('：' if zh else ': ')+('；' if zh else '; ').join(changes)+('。' if zh else '.'))
+   label=entry.get('human',{}).get(language,{}).get('name') or event_title(event).get(language) or family
+   body=('；' if zh else '; ').join(part.strip() for part in changes if part and part.strip())
+   # A blank line keeps each step its own paragraph. An event with no bond
+   # change still has a name, and does not get an empty colon.
+   lines.extend(['', f'{number}. **{label}**'+((('：' if zh else ': ')+body+('。' if zh else '.')) if body else '')])
   photons=path.get('photons',sum(e.get('photons',0) for e in physical))
   lines.extend(['',('吸光次数：' if zh else 'Photon absorptions: ')+str(photons)+('。' if zh else '.')])
   reagents={}

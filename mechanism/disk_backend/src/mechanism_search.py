@@ -20,7 +20,7 @@ import re
 import signal
 import threading
 import time
-from search_observer import notify as _notify_observer
+from search_observer import notify as _notify_observer, reported_expanded as _reported_expanded
 
 from rdkit import Chem, rdBase
 
@@ -562,9 +562,35 @@ def _adaptive_keys(node):
     return root, state, _adaptive_channel(node)
 
 
+def _job_supplies_dioxygen(reactants):
+    """Triplet or singlet O2 in the initial inventory, not water or superoxide."""
+    for item in reactants:
+        if isinstance(item, str):
+            smiles, term = item, None
+        elif isinstance(item, dict):
+            smiles, term = item.get('smiles'), item.get('oxygen_term')
+        else:
+            continue
+        if term in ('X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+'):
+            return True
+        if smiles in ('O=O', '[O][O]') and term is None:
+            return True
+    return False
+
+
 def _light_required(job):
     """The parsed task allows photons, so an accepted path must absorb one."""
     return job.get('conditions', {}).get('max_photons', 0) > 0
+
+
+def _photo_oxidation(job):
+    """Light together with supplied O2, derived from the parsed task.
+
+    The task builder sets this by putting photons and a dioxygen reactant on
+    the job. Photodegradation without O2 stays photon-only. The flag is not
+    stored, so previously saved jobs stay normalized.
+    """
+    return _light_required(job) and _job_supplies_dioxygen(job.get('reactants') or [])
 
 
 def _has_photon_absorption(steps):
@@ -572,13 +598,43 @@ def _has_photon_absorption(steps):
                for step in steps)
 
 
+def _step_consumes_dioxygen(step, network):
+    """O2 is a reactant and one of its atoms is in the recorded edit."""
+    if step.get('physical_event') is False or step.get('event_kind') == 'context_expansion':
+        return False
+    tokens = [token for token in step.get('reactant_tokens', [])
+              if network.descriptor(token).get('kind') == 'oxygen_electronic_state'
+              or network.descriptor(token).get('term') in ('X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+')]
+    if not tokens:
+        return False
+    maps = step.get('source_atom_maps') or []
+    touched = set()
+    for edit in step.get('physical_edits', []) + step.get('resonance_edits', []):
+        for index in edit.get('atoms', []):
+            if isinstance(index, int) and 0 <= index < len(maps):
+                touched.add(maps[index])
+    for edit in step.get('charge_edits', []) + step.get('radical_edits', []):
+        if edit.get('map'):
+            touched.add(edit['map'])
+        elif isinstance(edit.get('atom'), int) and edit['atom'] < len(maps):
+            touched.add(maps[edit['atom']])
+    for token in tokens:
+        molecule = _mol(network, token)
+        oxygen_maps = {atom.GetAtomMapNum() for atom in molecule.GetAtoms() if atom.GetAtomicNum()}
+        if oxygen_maps & touched:
+            return True
+    return False
+
+
 def _candidate_rank(session, node_id):
     """Best-candidate order. With a light budget, absorbed states come first."""
     limits = session['job']['search']
     node = session['nodes'][node_id]
+    oxygen_needed = _photo_oxidation(session['job'])
     return (max(0, limits['min_photons'] - node['photons']),
             -min(limits['min_photons'], node.get('photo_reactions', 0)),
             node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+            0 if not oxygen_needed or node['participation']['oxygen'] else 1,
             -node.get('endpoint_closure_ready', False),
             node['target_distance'] + 2*node.get('endpoint_distance', 0) + (node.get('expansions', 0) if node['participation']['ionic'] else 0) + 0.25*node.get('charge_separation', 0) + 0.05*max(0, node.get('same_family_run', 0)-1),
             -node.get('continuity', 0),
@@ -612,9 +668,11 @@ def _select(session, candidates, network, limits):
         strata[key][family].append(node_id)
     def rank(node_id):
         n = session['nodes'][node_id]
+        oxygen_needed = _photo_oxidation(session['job'])
         return (max(0, limits['min_photons'] - n['photons']),
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
                 n.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+                0 if not oxygen_needed or n['participation']['oxygen'] else 1,
                 -n['progress'][1], -n['progress'][0].bit_count(),
                 -n.get('endpoint_closure_ready', False),
                 n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
@@ -1553,6 +1611,10 @@ def _register_path(session, node_id, selector, network):
                 _trace(session, reason='light-driven question requires a photon absorption step',
                        node_id=node_id, target_token=target)
                 continue
+            if _photo_oxidation(job) and not any(_step_consumes_dioxygen(step, network) for step in steps):
+                _trace(session, reason='photo-oxidation requires a step that consumes O2',
+                       node_id=node_id, target_token=target)
+                continue
             if job['mode'] == 'paths':
                 def route_mechanism(path):
                     return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
@@ -1633,7 +1695,7 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
         'initial_tokens': session['start'], 'input_ledger': session['ledger'],
         'atom_provenance': session.get('atom_provenance', {}),
         'initial_ion_pairs': session['initial_ion_pairs'],
-        'paths': session['paths'], 'expanded': session['expanded'],
+        'paths': session['paths'], 'expanded': _reported_expanded(session),
         'stop_reason': session['stop_reason'], 'history': session['history'],
         'network': {'species': species, 'events': session['events'],
                     'mixtures': session['nodes'], 'transitions': session['transitions'],

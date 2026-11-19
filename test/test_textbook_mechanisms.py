@@ -245,7 +245,7 @@ def test_base_hydrolysis_releases_free_lactate_from_three_repeat_pla():
          "beam": 8, "family_cap": 32, "local": 16},
     ))
     _assert_verified(result)
-    assert result["expanded"] <= 8
+    assert 1 <= result["expanded"] <= 8
 
 
 def _absorbs(path):
@@ -275,3 +275,75 @@ def test_light_question_rejects_a_photon_free_path():
     assert light["paths"] and all(_absorbs(path) for path in light["paths"])
     assert any(step.get("family") == "peroxide photodissociation" for path in light["paths"]
                for step in path["steps"])
+
+
+def test_photo_oxidation_requires_a_photon_and_consumed_oxygen():
+    """Light plus O2 rejects a photon-only path; light alone does not ask for O2."""
+    from disk_backend.src.mechanism_search import _photo_oxidation, normalize_job
+    light = normalize_job({
+        "reactants": [{"smiles": "CCOO", "count": 1}],
+        "target": {"smiles": "C=O", "scope": "molecule"},
+        "conditions": {"allow_thermal": True, "max_photons": 1, "enable_ionic": False},
+    })
+    oxidation = normalize_job({
+        "reactants": [{"smiles": "CCOO", "count": 1},
+                      {"smiles": "O=O", "count": 1, "role": "oxygen", "oxygen_term": "X3Sigma_g-"}],
+        "target": {"smiles": "C=O", "scope": "molecule"},
+        "conditions": {"allow_thermal": True, "max_photons": 1, "enable_ionic": False},
+    })
+    assert _photo_oxidation(light) is False
+    assert _photo_oxidation(oxidation) is True
+    shared = {
+        "mode": "paths",
+        "target": {"smiles": "C=O", "scope": "molecule"},
+        "constraints": {"via": [], "ordered": [], "scope": "target_dependency"},
+        "search": {"depth": 4, "budget": 12, "beam": 8, "family_cap": 16, "local": 16,
+                   "atom_limit": 40, "max_paths": 4, "stop_after_paths": 1,
+                   "time_budget_seconds": None, "checkpoint_every": 1000000,
+                   "strategy": "adaptive"},
+    }
+    peroxide = run_job({**shared, "reactants": [{"smiles": "CCOO", "count": 1}],
+                        "conditions": {"allow_thermal": True, "max_photons": 1,
+                                       "enable_ionic": False, "policy": "restricted_ions"}})
+    _assert_verified(peroxide)
+    assert _absorbs(peroxide["paths"][0])
+    with_oxygen = run_job({**shared, "reactants": [
+        {"smiles": "CCOO", "count": 1},
+        {"smiles": "O=O", "count": 1, "role": "oxygen", "oxygen_term": "X3Sigma_g-"}],
+        "conditions": {"allow_thermal": True, "max_photons": 1, "enable_ionic": False,
+                       "policy": "restricted_ions"}})
+    if with_oxygen["paths"]:
+        _assert_verified(with_oxygen)
+        steps = with_oxygen["paths"][0]["steps"]
+        assert _absorbs(with_oxygen["paths"][0])
+        assert with_oxygen["paths"][0]["oxygen_involved"] or any(
+            step.get("oxygen_required_term") or "O2" in (step.get("family") or "")
+            for step in steps)
+
+
+def test_stop_aborts_event_enumeration_before_the_proposal_budget():
+    """A stop during candidate enumeration must not wait out the local budget."""
+    from rdkit import Chem
+
+    from search_observer import observe
+    from disk_backend.src.context_event_bridge import ContextEventBridge
+    from disk_backend.src.polymer_context import context_from_repeat_smiles
+    from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+
+    bridge = ContextEventBridge(UnifiedReactionNetwork(
+        limit=16, atom_limit=180, allow_thermal=True, enable_ionic=False))
+    oxygen = bridge.initial("O=O", oxygen_term="X3Sigma_g-")
+    graph = bridge.graph(oxygen)
+    molecule = graph if hasattr(graph, "GetAtoms") else Chem.MolFromSmiles(graph)
+    reserved = {atom.GetAtomMapNum() for atom in molecule.GetAtoms() if atom.GetAtomMapNum()}
+    context = context_from_repeat_smiles(
+        "[*:1][Si](C)(C)O[*:2]", minimum_repeats=3, atom_budget=180,
+        reserved_maps=reserved or set(range(1, 30)))
+    context.active = set(context.graph)
+    polymer = bridge.initial(context)
+    with observe(stop_requested=lambda: True):
+        bridge.candidates((polymer, oxygen))
+    trace = bridge.generation_trace[-1]
+    attempted = sum(trace["proposals_attempted_by_family"].values())
+    assert attempted <= 1
+    assert any(item.get("status") == "cancelled" for item in bridge.deferred)
