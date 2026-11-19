@@ -37,6 +37,20 @@ uses the local queue. Both use the same reaction rules and product checks.
 - If the page says the connection was lost, run `python PAGenT.py` again and leave the page open.
 - Task data goes to the per-user PAGenT folder (`%LOCALAPPDATA%\PAGenT` on Windows, `~/Library/Application Support/PAGenT` on macOS, `$XDG_DATA_HOME/PAGenT` or `~/.local/share/PAGenT` on Linux). `--data` and `POLYMER_UI_DATA` override that. If this repository already has `work/polymer_ui`, that folder is kept and the terminal says so once. A relative `--data` path is resolved from the current terminal.
 
+## Scenario suite
+
+`test/scenarios.json` is the fixed list of 26 questions (S1–S26). `test/scenarios.md` is the same list as a table. Every round runs those questions through the same agent loop as the workbench and the command-line agent. One presentable result set is written to `test/scenario_results/`: the model's answer, path figures, and a gzip result that keeps the reported paths. The summary in that folder records the model settings, the date, the commit, and what each run reported. It does not grade the chemistry.
+
+The recorded configuration is DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The runner does not add a time limit. `--effort` overrides reasoning effort for that process; omit it to keep the saved default. The key is read only from `DEEPSEEK_API_KEY`.
+
+```sh
+DEEPSEEK_API_KEY=... python test/run_scenarios.py --model deepseek-flash --effort max
+python test/run_scenarios.py --only S3,S12 --effort max
+python test/run_scenarios.py --skip-done --effort max
+```
+
+`--out DIR` chooses another result directory. Search checkpoints stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later. Earlier live cases remain in [test/deepseek-cases.md](test/deepseek-cases.md).
+
 ## Research and reproduction
 
 - [Workbench guide](workbench/README.md)

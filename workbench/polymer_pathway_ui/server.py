@@ -321,7 +321,7 @@ def assist_structure(body:dict):
   p=directory(body['task_id']);editable(p);s=read(p/'session.json',{})
  else:
   task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
-  s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':30}}
+  s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   if isinstance(body.get('research_text'),str) and body['research_text'].strip():s['messages'].append({'role':'user','content':body['research_text'][:12000]})
   write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
  try:stage_assistance(s,body['document'])
@@ -416,7 +416,7 @@ def create(body:dict):
  if body.get('drawing_document'):
   from polymer_mechanism_agent.drawing import save_drawing
   from polymer_mechanism_agent.session import confirm_material
-  drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':30}}
+  drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   try:
    staged=stage_conversation_sketch(drawing_state,body['drawing_document'])
    if not staged:
@@ -550,7 +550,7 @@ async def import_result(request:Request):
   import json;r=json.loads(raw)
   if r.get('schema_version')=='mechanism-job-v1':
    from disk_backend.src.mechanism_search import normalize_job
-   j=normalize_job(r);tid=uuid.uuid4().hex[:12];p=DATA/'tasks'/tid;search=p/'searches'/digest(j)[:16];write(search/'job.json',j);write(p/'session.json',{'job_path':str(search/'job.json'),'search_directory':str(search),'messages':[],'journal':{},'api_calls':0,'limits':{'max_api_calls':30},'intent':{},'task_review_pending':True});write(p/'task.json',{'id':tid,'title':'Imported task','created':time.time(),'status':'task_ready','language':'zh'});return {'id':tid}
+   j=normalize_job(r);tid=uuid.uuid4().hex[:12];p=DATA/'tasks'/tid;search=p/'searches'/digest(j)[:16];write(search/'job.json',j);write(p/'session.json',{'job_path':str(search/'job.json'),'search_directory':str(search),'messages':[],'journal':{},'api_calls':0,'limits':{},'intent':{},'task_review_pending':True});write(p/'task.json',{'id':tid,'title':'Imported task','created':time.time(),'status':'task_ready','language':'zh'});return {'id':tid}
   verification=historical_verification(r)
  except Exception as exc:raise HTTPException(422,str(exc))
  return save_import(r,verification)

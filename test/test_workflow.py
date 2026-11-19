@@ -81,7 +81,8 @@ class AgentLoop(unittest.TestCase):
    message={'role':'assistant','content':'','tool_calls':[{'id':'bad_review','type':'function','function':{'name':'review_paths','arguments':json.dumps({'selected_ranks':[2],'excluded':[],'report':'Selected a nonexistent second path'})}}]}
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','model':'test','base_url':'https://api.deepseek.com'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(message,{})):
     response=ask('',root)
-   self.assertEqual(response['status'],'api_limit_reached')
+   self.assertEqual(response['status'],'needs_attention')
+   self.assertIn('工具连续调用失败',response['error'])
    self.assertIn('error',read(root/'session.json')['journal']['bad_review']['result'])
  def test_request_limit_does_not_permanently_exhaust_conversation(self):
   from polymer_mechanism_agent.session import ask

@@ -62,9 +62,9 @@ class GoalBranchSelector:
             return []
         if self.client is None:
             from openai import OpenAI
+            from .provider import model_client_kwargs
             self.config, key = api_settings()
-            self.client = OpenAI(api_key=key, base_url=self.config['base_url'],
-                                 timeout=180, max_retries=0)
+            self.client = OpenAI(api_key=key, base_url=self.config['base_url'], **model_client_kwargs())
         numbered = [{**row, 'id': number} for number, row in enumerate(candidates, 1)]
         request = {'goal': goal, 'candidates': numbered}
         if self.goal_text:
