@@ -144,7 +144,7 @@ def tool_definitions(s):
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
  schema('build_search_task','Build a task from a catalog polymer, current drawing, described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smarts for a substructure; use target_smiles for a complete molecule.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
- schema('search_paths','Execute the current prepared task or resume its checkpoint when the user requests a search. A task digest identifies the prepared version.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
+ schema('search_paths','Execute the current prepared task or resume its checkpoint when the user requests a search. A task digest identifies the prepared version. Each step includes the bonds and sites it changes. For photo-oxidation, use those changes to judge whether light and O2 take part in forming the target; a side branch is not the answer.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
  schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
@@ -689,7 +689,7 @@ def compact_paths(result):
   origins={str(m):result.get('atom_provenance',{}).get(str(m)) for m in target_maps}
   steps=[];number=0
   for e in path['steps']:
-   item={k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence')}
+   item={k:e.get(k) for k in ('rule_id','family','event_kind','physical_event','radical_edits','charge_edits','source_atom_maps','reactant_tokens','product_tokens','evidence','photons','oxygen_required_term','site_maps')}
    item.update(reactants=compact_species(network,e.get('reactant_tokens',[])),products=compact_species(network,e.get('product_tokens',[])),
                mapped_bond_changes=[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])])
    if e.get('physical_event',True):
@@ -765,13 +765,24 @@ def model_tool_result(name,result,language='zh'):
     entry=next((x for x in docs['entries'] if family in x.get('aliases',[])),{})
     return entry.get('human',{}).get(language,{}).get('name') or family
    except (FileNotFoundError,KeyError):return family
+  def site_changes(step):
+   parts=[]
+   for bond in step.get('center') or []:
+    atoms=bond.get('atoms') or []
+    labels=[f"{atom.get('element')}{atom.get('map')}" for atom in atoms if isinstance(atom,dict)]
+    if len(labels)==2:
+     parts.append(f"{labels[0]}—{labels[1]} {bond.get('before')}→{bond.get('after')}")
+   for change in step.get('electronic_changes') or []:
+    atom=change.get('atom') or {}
+    parts.append(f"{atom.get('element')}{atom.get('map')} {change.get('kind')} {change.get('before')}→{change.get('after')}")
+   return parts
   def paths(items):
    rows=[]
    for path in items:
     steps=[]
     for e in path.get('steps',[]):
-     step={k:e[k] for k in ('event_id','step_number','center','electronic_changes') if k in e}
-     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),evidence=e.get('evidence'),atom_roles=e.get('atom_roles') or [])
+     step={k:e[k] for k in ('event_id','step_number','center','electronic_changes','photons','oxygen_required_term') if k in e and e[k] is not None}
+     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),changes=site_changes(e),evidence=e.get('evidence'),atom_roles=e.get('atom_roles') or [])
      steps.append(step)
     rows.append({**path,'steps':steps})
    return rows

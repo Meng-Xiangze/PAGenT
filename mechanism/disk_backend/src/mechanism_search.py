@@ -742,7 +742,8 @@ def _select(session, candidates, network, limits):
             groups[family] = [node_id for row in itertools.zip_longest(*buckets.values())
                               for node_id in row if node_id is not None]
         keys = sorted(groups, key=lambda f: (fair_rank(groups[f][0]), str(f)))
-        width = min(limits['family_cap'], max(limits['beam'], len(keys)))
+        # Beam and family width order the frontier; they do not drop a legal state.
+        width = sum(len(values) for values in groups.values())
         local = []
         for row in itertools.zip_longest(*(groups[k] for k in keys)):
             for node_id in row:
@@ -752,10 +753,10 @@ def _select(session, candidates, network, limits):
         selected_by_stratum.append(local)
         kept = {session['nodes'][x]['last_family'] for x in local}
         trace.append({'stratum': list(stratum), 'families': len(keys), 'soft_beam': limits['beam'],
-                      'actual_width': len(local), 'hard_cap': limits['family_cap'],
+                      'actual_width': len(local), 'hard_cap': None,
                       'scheduling_groups': diversity_groups,
                       'mapped_candidate_states': sum(len(v) for v in groups.values()),
-                      'queue_policy': 'round-robin strata and families; scheduling representatives before ordinary-H variants',
+                      'queue_policy': 'round-robin order only; every legal candidate stays in the frontier',
                       'unrepresented_families': sorted({f[2] for f in keys}-kept)})
     # Giving each stratum slots is insufficient if its entire block queues
     # behind every dark/known-energy state. Interleave actual expansion too.
