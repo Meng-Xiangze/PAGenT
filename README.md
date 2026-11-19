@@ -25,6 +25,11 @@ The command-line agent takes the same choice:
 polymer-mechanism-agent ask "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen." --language en --session work/demo
 ```
 
+For a target-product search, add “use goal-directed search” to your request or pass
+`--strategy goal_directed` to the agent. With this option, your configured DeepSeek
+model chooses which generated branches to explore next. The default adaptive search
+uses the local queue. Both use the same reaction rules and product checks.
+
 ### Reopening your research
 
 - Closing the browser leaves the search running. Reopen the address shown in the terminal and use the task history.

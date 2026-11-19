@@ -110,8 +110,10 @@ def normalize_job(job):
     result['search'] = limits
     limits.setdefault('time_budget_seconds', 120)
     limits.setdefault('strategy', 'adaptive')
-    if limits['strategy'] not in ('adaptive', 'layered'):
-        raise ValueError('Search strategy must be adaptive or layered')
+    if limits['strategy'] not in ('adaptive', 'layered', 'goal_directed'):
+        raise ValueError('Search strategy must be adaptive, layered or goal_directed')
+    if limits['strategy'] == 'goal_directed' and (result['mode'] != 'paths' or not result.get('target')):
+        raise ValueError('Goal-directed search requires a target in path mode')
     if limits.get('time_budget_seconds') is not None and limits['time_budget_seconds'] <= 0:
         raise ValueError('time_budget_seconds must be positive when supplied')
     conditions = {'policy': 'restricted_ions', 'max_photons': 0,
@@ -575,10 +577,10 @@ def _select(session, candidates, network, limits):
                 -n['progress'][1], -n['progress'][0].bit_count(),
                 -n.get('endpoint_closure_ready', False),
                 n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
-                -n.get('continuity', 0) if limits.get('strategy') == 'adaptive' else 0,
+                -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
                 node_activation_rank(n), n['uphill'], n['depth'], node_id)
     def fair_rank(node_id):
-        hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') == 'adaptive' else ())
+        hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') in ('adaptive', 'goal_directed') else ())
         node = session['nodes'][node_id]
         distance = node['target_distance']
         # Do not let root/family fairness evict a nearly completed chemical
@@ -630,6 +632,102 @@ def _select(session, candidates, network, limits):
     return selected, deferred, trace
 
 
+def _goal_event(edge):
+    maps = edge.get('source_atom_maps', [])
+    edits = [{'atoms': [maps[i] for i in edit['atoms']],
+              'before': edit['before'], 'after': edit['after']}
+             for edit in edge.get('physical_edits', [])]
+    def atom_edits(name):
+        return [{'map': edit['map'] if 'map' in edit else maps[edit['atom']],
+                 'before': edit['before'], 'after': edit['after']}
+                for edit in edge.get(name, [])]
+    return {'rule': edge.get('rule_id'), 'kind': edge.get('event_kind'),
+            'photons': edge.get('photons', 0), 'edits': edits,
+            'charge_edits': atom_edits('charge_edits'),
+            'radical_edits': atom_edits('radical_edits')}
+
+
+def _goal_species(network, token):
+    cache = getattr(network, '_goal_species_cache', None)
+    if cache is None:
+        cache = network._goal_species_cache = {}
+    if token in cache:
+        return cache[token]
+    mol = _mol(network, token)
+    descriptor = network.descriptor(token)
+    with rdBase.BlockLogs():
+        smiles = Chem.MolToSmiles(Chem.RemoveHs(mol), isomericSmiles=True)
+    state = {'smiles': smiles, 'kind': descriptor.get('kind'),
+             'term': descriptor.get('term'), 'spin': descriptor.get('spin'),
+             'manifold': descriptor.get('manifold'),
+             'site_maps': descriptor.get('site_maps', [])}
+    if token.startswith('C|'):
+        snapshot = descriptor['snapshot']
+        state['open_ports'] = [
+            {'anchor_map': port['anchor_map'], 'bond_order': port.get('bond_order'),
+             'external_id': port.get('external_id')}
+            for port in snapshot.get('open_ports', []) if port.get('status') == 'open']
+        state['active_atom_maps'] = snapshot.get('active', [])
+    cache[token] = state
+    return state
+
+
+def _goal_candidate(session, network, node_id):
+    node = session['nodes'][node_id]
+    events = [_goal_event(edge) for edge in _path(session, node_id)]
+    last = events[-1] if events else {}
+    return {'id': node_id, 'depth': node['depth'], 'photons': node['photons'],
+            'oxygen_involved': node['participation']['oxygen'],
+            'target_distance': node['target_distance'], 'last_rule': last.get('rule'),
+            'last_kind': last.get('kind'), 'edits': last.get('edits', []),
+            'last_charge_edits': last.get('charge_edits', []),
+            'last_radical_edits': last.get('radical_edits', []),
+            'events': events[:-1], 'species': [_goal_species(network, token) for token in node['tokens']]}
+
+
+def _select_goal_branch(session, network, selected, deferred):
+    ranked = selected+deferred
+    pending = [x for x in session.get('goal_pending', ()) if x in ranked]
+    if pending:
+        session['goal_pending'] = pending[1:]
+        return pending[0]
+    if len(ranked) == 1:
+        return ranked[0]
+
+    last = session['expanded_ids'][-1] if session['expanded_ids'] else None
+    fresh = [x for x in ranked if last is not None and session['nodes'][x]['parent'] == last]
+    offered = fresh[:8]
+    for node_id in ranked:
+        if len(offered) == 16:
+            break
+        if node_id not in offered:
+            offered.append(node_id)
+    goal = {'target': session['job']['target'], 'conditions': session['job']['conditions'],
+            'constraints': session['job']['constraints'], 'endpoint': session['job']['endpoint'],
+            'min_photons': session['job']['search']['min_photons'],
+            'feed': [{k: item[k] for k in ('role', 'smiles', 'oxygen_term', 'mapped_smiles')
+                      if k in item} for item in session['ledger']]}
+    candidates = [_goal_candidate(session, network, node_id) for node_id in offered]
+    chosen = network._branch_selector(goal, candidates)
+    if (not isinstance(chosen, list) or not chosen or len(chosen) > 4
+            or any(not isinstance(x, str) or x not in offered for x in chosen)
+            or len(set(chosen)) != len(chosen)):
+        raise ValueError('Branch selector must return one to four distinct offered candidate IDs')
+    session['goal_pending'] = chosen[1:]
+    decision = {'goal_selection': True, 'expanded': session['expanded'],
+                'offered': offered, 'chosen': chosen}
+    details = getattr(network._branch_selector, 'selections', [])
+    if details and isinstance(details[-1], dict):
+        reasons = [{'id': item['id'], 'reason': item['reason'][:320]}
+                   for item in details[-1].get('selected', [])
+                   if isinstance(item, dict) and item.get('id') in chosen
+                   and isinstance(item.get('reason'), str)]
+        if reasons:
+            decision['reasons'] = reasons
+    session['history'].append(decision)
+    return chosen[0]
+
+
 def _reselect_saved(session, network, *, resumed=True):
     """An increased width reuses actual saved candidates, including old layers."""
     limits = session['job']['search']
@@ -640,7 +738,7 @@ def _reselect_saved(session, network, *, resumed=True):
     depth_deferred = [x for x in pool if x not in session['expanded_ids']
                       and session['nodes'][x]['depth'] >= limits['depth']]
     selected, deferred, trace = _select(session, eligible, network, limits)
-    if limits['strategy'] == 'adaptive' and selected:
+    if limits['strategy'] in ('adaptive', 'goal_directed') and selected:
         # Fair turns go to root/family/electronic channels, rather than
         # enumerating every shallow sibling before a local continuation.
         groups = defaultdict(list)
@@ -659,13 +757,17 @@ def _reselect_saved(session, network, *, resumed=True):
                 session['nodes'][x]['target_distance'] + 2*session['nodes'][x].get('endpoint_distance', 0) + (session['nodes'][x].get('expansions', 0) if session['nodes'][x]['participation']['ionic'] else 0) + 0.25*session['nodes'][x].get('charge_separation', 0) + 0.05*max(0,session['nodes'][x].get('same_family_run',0)-1),
                 -session['nodes'][x].get('continuity', 0),
                 node_activation_rank(session['nodes'][x]), session['nodes'][x]['depth'], _adaptive_priority(session, x), x))
-        deferred = [node_id for node_id in selected if node_id != chosen]+deferred
+        if limits['strategy'] == 'goal_directed' and session['expanded'] % 4:
+            chosen = _select_goal_branch(session, network, selected, deferred)
+        if limits['strategy'] == 'goal_directed':
+            session['goal_pending'] = [x for x in session.get('goal_pending', ()) if x != chosen]
+        deferred = [node_id for node_id in selected+deferred if node_id != chosen]
         selected = [chosen]
         session['adaptive_next_channel'] = channel
     session['frontier'], session['cursor'], session['next_candidates'] = selected, 0, []
     session['backlog'] = deferred+depth_deferred
     session['history'].append({'resume_reselection': resumed,
-        'adaptive_reselection': limits['strategy'] == 'adaptive',
+        'adaptive_reselection': limits['strategy'] in ('adaptive', 'goal_directed'),
         'strata': trace, 'saved_eligible_states': len(eligible), 'kept': len(selected)})
 
 
@@ -1498,6 +1600,10 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         if _notify_observer(session):
             session['stop_reason'] = 'user_stopped'
             break
+        if (limits['strategy'] == 'goal_directed' and limits.get('time_budget_seconds') is not None
+                and time.monotonic()-begun >= limits['time_budget_seconds']):
+            session['stop_reason'] = 'wall_time_budget'
+            break
         if job['mode'] == 'paths' and _path_count(session, network) >= limits['stop_after_paths']:
             session['stop_reason'] = 'path_limit'
             break
@@ -1660,7 +1766,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     session.disk_fault('after_event')
                 record['event'] = event_id
                 child_id = _node_key(network, record)
-                if limits['strategy'] == 'adaptive':
+                if limits['strategy'] in ('adaptive', 'goal_directed'):
                     reused = _ancestor_state(session, record, node_id)
                     if reused is not None:
                         child_id = reused
@@ -1676,7 +1782,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                         # Adaptive traversal can discover a shorter prefix
                         # later. Reopen it so the remaining depth is usable.
                         session['nodes'][child_id] = record
-                        if limits['strategy'] == 'adaptive':
+                        if limits['strategy'] in ('adaptive', 'goal_directed'):
                             _adaptive_priority(session, child_id)
                         if child_id in session['expanded_ids']:
                             session['expanded_ids'].remove(child_id)
@@ -1687,7 +1793,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                             session['next_candidates'].append(child_id)
                     continue
                 session['nodes'][child_id] = record
-                if limits['strategy'] == 'adaptive':
+                if limits['strategy'] in ('adaptive', 'goal_directed'):
                     _adaptive_priority(session, child_id)
                 if hasattr(session, 'disk_checkpoint'):
                     group = list(session['state_groups'].get(record['chemical_state_id'], []))
@@ -1720,12 +1826,31 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         completed_here += 1
         session['cursor'] += 1
         requested_reselection = session.pop('reselect_after_work', False)
-        if limits['strategy'] == 'adaptive':
+        if limits['strategy'] in ('adaptive', 'goal_directed'):
             for key, field in zip(_adaptive_keys(node),
                     ('adaptive_root_counts', 'adaptive_state_counts', 'adaptive_counts')):
                 counts = session.setdefault(field, {})
                 counts[key] = counts.get(key, 0)+1
-            _reselect_saved(session, network, resumed=requested_reselection)
+            if (limits['strategy'] == 'goal_directed' and
+                    (_notify_observer(session) or session['expanded'] >= limits['budget']
+                     or (stop_after is not None and completed_here >= stop_after)
+                     or (job['mode'] == 'paths' and
+                         _path_count(session, network) >= limits['stop_after_paths'])
+                     or (limits.get('time_budget_seconds') is not None and
+                         time.monotonic()-begun >= limits['time_budget_seconds']))):
+                session['goal_reselection_pending'] = True
+                continue
+            try:
+                _reselect_saved(session, network, resumed=requested_reselection)
+            except Exception:
+                if limits['strategy'] == 'goal_directed':
+                    session['goal_reselection_pending'] = True
+                    if _notify_observer(session):
+                        session['stop_reason'] = 'user_stopped'
+                        break
+                    session['stop_reason'] = 'branch_selector_error'
+                    _write_checkpoint(session, network, checkpoint_path)
+                raise
         elif requested_reselection:
             _reselect_saved(session, network)
         if hasattr(session, 'disk_checkpoint'):
@@ -1739,13 +1864,16 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
 
 
 def run_job(job, *, checkpoint_path=None, stop_after=None, stop_after_combinations=None,
-            include_checkpoint=None, path_acceptor=None):
+            include_checkpoint=None, path_acceptor=None, branch_selector=None):
     for name, limit in [('stop_after', stop_after), ('stop_after_combinations', stop_after_combinations)]:
         if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
             raise ValueError(name+' must be positive')
     job = normalize_job(job)
+    if job['search']['strategy'] == 'goal_directed' and not callable(branch_selector):
+        raise ValueError('Goal-directed search requires a branch selector')
     network = _make_network(job)
     network._path_acceptor = path_acceptor
+    network._branch_selector = branch_selector
     session = _initial_session(job, network)
     return _execute(session, network, checkpoint_path=checkpoint_path, stop_after=stop_after,
                     stop_after_combinations=stop_after_combinations, include_checkpoint=include_checkpoint)
@@ -1753,7 +1881,7 @@ def run_job(job, *, checkpoint_path=None, stop_after=None, stop_after_combinatio
 
 def resume_job(checkpoint, *, budget=None, depth=None, beam=None, family_cap=None,
                checkpoint_path=None, stop_after=None, stop_after_combinations=None,
-               include_checkpoint=None, path_acceptor=None):
+               include_checkpoint=None, path_acceptor=None, branch_selector=None):
     for name, limit in [('stop_after', stop_after), ('stop_after_combinations', stop_after_combinations)]:
         if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
             raise ValueError(name+' must be positive')
@@ -1776,9 +1904,12 @@ def resume_job(checkpoint, *, budget=None, depth=None, beam=None, family_cap=Non
                 raise ValueError('Resume limits may only increase: '+key)
             session['job']['search'][key] = value
     session['job'] = normalize_job(session['job'])
+    if session['job']['search']['strategy'] == 'goal_directed' and not callable(branch_selector):
+        raise ValueError('Goal-directed search requires a branch selector')
     session['search_sha256'] = _digest(session['job']['search'])
     network = _make_network(session['job'])
     network._path_acceptor = path_acceptor
+    network._branch_selector = branch_selector
     # _restore already owns its data (or copied the caller's dict). Reusing
     # these immutable snapshots avoids a second full content pool on resume.
     network.descriptors.update(session['descriptors'])
@@ -1801,5 +1932,7 @@ def resume_job(checkpoint, *, budget=None, depth=None, beam=None, family_cap=Non
             _reselect_saved(session, network)
         else:
             session['reselect_after_work'] = True
+    elif session.pop('goal_reselection_pending', False):
+        _reselect_saved(session, network)
     return _execute(session, network, checkpoint_path=checkpoint_path, stop_after=stop_after,
                     stop_after_combinations=stop_after_combinations, include_checkpoint=include_checkpoint)

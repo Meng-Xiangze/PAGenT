@@ -209,4 +209,12 @@ class HarnessWorkflow(unittest.TestCase):
    job=read(s['job_path']);self.assertEqual(job['reactants'],reactants);self.assertEqual(result['reactants'],reactants);self.assertTrue(job['conditions']['enable_ionic']);self.assertEqual(job['conditions']['max_photons'],0)
    self.assertEqual(job['constraints']['via'],[]);self.assertEqual(job['constraints']['ordered'],[])
    self.assertNotIn('result_path',s)
+ def test_opt_in_strategy_is_saved_with_actual_request(self):
+  request='用目标导向搜索 PE 热解生成乙烯。'
+  args=dict(mode='paths',material='PE',target_smiles='C=C',thermal=True,photons=0,reactants=[],search_strategy='goal_directed')
+  with tempfile.TemporaryDirectory() as tmp:
+   s=initial();s['last_user_text']=request
+   session.execute(tmp,s,'build_search_task',args,'build')
+   self.assertEqual(read(s['job_path'])['search']['strategy'],'goal_directed')
+   self.assertEqual(s['search_goal_text'],request)
 if __name__=='__main__':unittest.main(verbosity=2)

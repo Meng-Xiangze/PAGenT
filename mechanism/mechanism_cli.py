@@ -31,6 +31,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run')
     run.add_argument('--config', required=True)
+    run.add_argument('--strategy', choices=('adaptive', 'layered', 'goal_directed'),
+                     help='Override the search strategy in the task configuration')
     run.add_argument('--storage', choices=('sqlite', 'memory'), default='memory')
     run.add_argument('--db')
     run.add_argument('--cache-mib', type=int, default=8)
@@ -88,7 +90,10 @@ def main(argv=None):
         _emit(result, args.out)
         return 0 if result['all_workers_completed_execution'] else 2
     elif args.command == 'run':
-        result = api.run_task(_read_job(args.config), storage=args.storage, db_path=args.db,
+        job = _read_job(args.config)
+        if args.strategy:
+            job.setdefault('search', {})['strategy'] = args.strategy
+        result = api.run_task(job, storage=args.storage, db_path=args.db,
             cache_bytes=args.cache_mib * 1024**2, stop_after=args.stop_after,
             stop_after_combinations=args.stop_after_combinations)
     elif args.command == 'resume':

@@ -5,7 +5,7 @@ from .common import read,write,append
 
 def run(directory,action):
  from polymer_mechanism_agent import session
- from polymer_mechanism_agent.provider import progress_sink
+ from polymer_mechanism_agent.provider import progress_sink,stop_check
  import mechanism_api as api
  root=Path(directory);meta=read(root/'task.json');request=read(root/'request.json',{})
  def phase(value,stage=None,**extra):
@@ -41,7 +41,10 @@ def run(directory,action):
     if inner_progress:inner_progress(p)
     progress(p)
    def halt():return stopped() or bool(inner_stop and inner_stop())
-   return original(*a,progress_callback=report,stop_requested=halt,**kw)
+   token=stop_check.set(stopped) if kw.get('branch_selector') is not None and stop_check.get() is None else None
+   try:return original(*a,progress_callback=report,stop_requested=halt,**kw)
+   finally:
+    if token is not None:stop_check.reset(token)
   return wrapped
  api.run_task,api.resume_task=chain(original_run),chain(original_resume)
  try:
@@ -57,14 +60,19 @@ def run(directory,action):
    search_started=time.time()
    checkpoint=Path(s['search_directory'])/'checkpoint.json.gz';target=Path(s['search_directory'])/'result.json'
    changes=request.get('changes',{})
+   job=read(s['job_path'])
+   selection={}
+   if job.get('search',{}).get('strategy')=='goal_directed':
+    from polymer_mechanism_agent.goal_selector import make_branch_selector
+    selection['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=meta.get('language','zh'))
    if action=='search' and target.exists() and read(target).get('stop_reason')!='user_stopped':
     from .common import load_result
     result=load_result(target)
    elif action=='resume' and checkpoint.exists():
     allowed={'depth','budget','beam','family_cap','stop_after_paths'}
     if set(changes)-allowed:raise ValueError('Unsupported continuation change')
-    result=api.resume_task(str(checkpoint),storage='memory',**changes)
-   else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint))
+    result=api.resume_task(str(checkpoint),storage='memory',**changes,**selection)
+   else:result=api.run_task(job,storage='memory',db_path=str(checkpoint),**selection)
    api.export_result(result,str(target),storage='memory')
    final_progress=read(root/'progress.json',{})
    progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']},final=True)

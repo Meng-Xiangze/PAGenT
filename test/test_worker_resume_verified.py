@@ -55,6 +55,18 @@ class WorkerVerifiedResume(unittest.TestCase):
   self.assertEqual(read(self.root/'verification.json')['status'],'pending')
   self.assertNotIn('inspection',read(self.root/'session.json'))
 
+ def test_goal_search_uses_the_saved_request_and_workbench_language(self):
+  job=read(self.directory/'job.json')
+  job['search']['strategy']='goal_directed'
+  write(self.directory/'job.json',job)
+  self.state['search_goal_text']='Find free MMA in the dark'
+  write(self.root/'session.json',self.state)
+  partial={**self.result,'stop_reason':'user_stopped'}
+  with patch('polymer_mechanism_agent.goal_selector.make_branch_selector') as selector,patch.object(self.api,'run_task',return_value=partial) as search:
+   worker.run(self.root,'search')
+  selector.assert_called_once_with(goal_text='Find free MMA in the dark',language='zh')
+  self.assertIs(search.call_args.kwargs['branch_selector'],selector.return_value)
+
  def test_unmatched_or_failed_inspection_is_not_given_to_model(self):
   target=self.directory/'result.json';write(target,self.result)
   self.state.update(result_path=str(target),inspection={'result_sha256':'wrong','verification':{'status':'passed'},'verified_at':1})

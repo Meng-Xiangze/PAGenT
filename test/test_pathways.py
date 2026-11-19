@@ -28,6 +28,53 @@ def unmapped_smiles(smiles):
     return Chem.MolToSmiles(Chem.RemoveHs(molecule))
 
 
+def test_goal_directed_choice_is_saved_and_resumed(tmp_path):
+    from disk_backend.src.mechanism_search import run_job, resume_job
+    from search_observer import observe
+
+    job = {
+        "reactants": [{"smiles": "CCC"}],
+        "target": {"smiles": "O=O"},
+        "search": {"strategy": "goal_directed", "depth": 3, "budget": 4,
+                   "beam": 4, "local": 16, "time_budget_seconds": None},
+    }
+    offered = []
+
+    def choose(goal, candidates):
+        assert goal["target"]["smiles"] == "O=O"
+        assert goal["feed"][0]["smiles"] == "CCC"
+        assert all(item["species"] and item["last_rule"] for item in candidates)
+        assert all("smiles" in part for item in candidates for part in item["species"])
+        offered.append(candidates)
+        return [candidates[-1]["id"]]
+
+    uninterrupted = run_job(job, branch_selector=choose)
+    paused = run_job(job, branch_selector=choose, stop_after=1)
+    assert paused["checkpoint"]["goal_reselection_pending"]
+    resumed = resume_job(paused["checkpoint"], branch_selector=choose)
+    assert offered
+    assert resumed["checkpoint"]["expanded_ids"] == uninterrupted["checkpoint"]["expanded_ids"]
+
+    checkpoint = tmp_path / "selection.json.gz"
+    with pytest.raises(ValueError, match="offered candidate IDs"):
+        run_job(job, checkpoint_path=checkpoint,
+                branch_selector=lambda goal, candidates: ["not-an-offered-node"])
+    recovered = resume_job(checkpoint, branch_selector=choose)
+    assert recovered["checkpoint"]["expanded_ids"] == uninterrupted["checkpoint"]["expanded_ids"]
+
+    stopping = [False]
+
+    def stop_during_choice(goal, candidates):
+        stopping[0] = True
+        raise RuntimeError("Model call interrupted")
+
+    with observe(stop_requested=lambda: stopping[0]):
+        stopped = run_job(job, branch_selector=stop_during_choice)
+    assert stopped["stop_reason"] == "user_stopped"
+    continued = resume_job(stopped["checkpoint"], branch_selector=choose)
+    assert continued["checkpoint"]["expanded_ids"] == uninterrupted["checkpoint"]["expanded_ids"]
+
+
 def test_mapped_free_product_matches_despite_atom_order():
     from disk_backend.src.context_event_bridge import ContextEventBridge
     from disk_backend.src.mechanism_dependency import matched_atom_sets, same_molecule

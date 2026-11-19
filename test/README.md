@@ -12,6 +12,13 @@ python test/check_kernel.py
 
 Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source.
 
+To compare local queue ordering with DeepSeek branch selection on PET, PMMA and
+PLA, configure the model in the workbench, then run
+`python test/compare_goal_search.py`. Each search starts from its own feed and
+gets 120 node expansions. The first-hit time includes model calls. Use
+`--case PMMA` to run one pair and `--out results.json` to retain its paths and
+branch selections.
+
 | Question | Expected observation |
 | --- | --- |
 | Which bonds can cleave directly? | Ethane and a PE backbone give single-bond homolysis. Ethane's estimated reaction enthalpy is +348 kJ/mol; the numerical barrier is unknown. Ethene, ethyne and aromatic ring bonds have no ordinary direct cleavage. |

@@ -129,6 +129,7 @@ def tool_definitions(s):
  build['parameters']['properties']['enable_ionic']={'type':'boolean','description':('根据实际提供的酸、碱或其他试剂启用离子反应；中性酸碱也可经质子转移形成离子。明确带电的物料会自动启用。' if s.get('language','zh')=='zh' else 'Enable ionic reactions when justified by the supplied acid, base or other reagents. Neutral acids and bases can form ions by proton transfer. Explicitly charged material enables this automatically.')}
  build['parameters']['properties']['stop_mode']['description']=('“最多 K 步，找到 N 条就停”使用 min_paths，并填 depth=K、path_count=N。仅明确要求遍历到指定深度时使用 fixed_depth。' if s.get('language','zh')=='zh' else 'For N paths within K steps, use min_paths, depth=K and path_count=N. Use fixed_depth for a request to explore to a depth even after finding hits.')
  build['parameters']['properties']['max_expanded_states']={'type':['integer','null'],'minimum':1,'description':'Maximum states to expand, when explicitly requested by the user. Leave null for the existing default.'}
+ build['parameters']['properties']['search_strategy']={'type':'string','enum':['adaptive','goal_directed'],'description':('仅在用户明确选择目标导向搜索时使用goal_directed；其他情况使用adaptive。' if s.get('language','zh')=='zh' else 'Use goal_directed only when the user explicitly requests goal-directed search; otherwise use adaptive.')}
  build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':4,'description':'Minimum number of actual photon absorption events required in each path. Use 0 when illumination is merely allowed; use at least 1 only when the user asks for a pathway involving absorption.'}
  selector={'type':'object','properties':{'smiles':S,'smarts':S,'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'count':{'type':'integer','minimum':1}},'additionalProperties':False}
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
@@ -337,7 +338,8 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':2,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
-  a={'mode':'paths','target_scope':'molecule','target_smarts':None,'path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'oxygen_molecules':0,'min_photons':0,**a}
+  a={'mode':'paths','target_scope':'molecule','target_smarts':None,'path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'oxygen_molecules':0,'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
+  if s.get('preferred_search_strategy'):a['search_strategy']=s['preferred_search_strategy']
   material=(a.get('material') or '').strip().upper()
   molecular_only=not material
   current_draft=None;current=None
@@ -372,6 +374,7 @@ def execute(root,s,name,a,call_id):
    raise ValueError('A path search needs a target. For an explicitly untargeted network use mode=network with target_smiles=null.')
   target=({'smarts':a['target_smarts'],'scope':a['target_scope']} if a.get('target_smarts') else {'smiles':a.get('target_smiles'),'scope':a['target_scope']})
   template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
   if job['mode']=='network':job.pop('target',None)
   for key in ('polymer','contexts'):
@@ -407,7 +410,7 @@ def execute(root,s,name,a,call_id):
   else:s.pop('search_structure',None)
   s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
   s.pop('result_path',None);s.pop('confirmed_task_digest',None)
-  s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False)
+  s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
   return {'task_digest':key,'validated':True,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用户明确要求搜索时，使用这个task_digest执行；若用户要求先准备则停下。' if s.get('language','zh')=='zh' else 'For an explicit search request, execute with this digest. Stop if the user requested preparation only.')}
@@ -443,6 +446,9 @@ def execute(root,s,name,a,call_id):
    def progress(info):
     emit('search_progress',elapsed_seconds=info.get('elapsed_seconds'),expanded=info.get('expanded'),candidate_paths=info.get('candidate_paths'),depth=info.get('depth'),stop_reason=info.get('stop_reason'))
    watch={'progress_callback':progress,'stop_requested':halt}
+   if read(s['job_path'])['search'].get('strategy')=='goal_directed':
+    from .goal_selector import make_branch_selector
+    watch['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=s.get('language','zh'))
    if checkpoint.exists():
     s['search_resume_source']=str(checkpoint)
     result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
@@ -744,7 +750,7 @@ def provider_messages(s):
  return [{'role':'system','content':system_prompt(s.get('language','zh'))},*messages,{'role':'user','internal':True,'content':instruction('snapshot',s.get('language','zh'))+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
 
 
-def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None,custom_rules=None):
+def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -757,6 +763,9 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
   if language is not None:
    if language not in ('zh','en'):raise ValueError('language must be zh or en')
    s['language']=language
+  if search_strategy is not None:
+   if search_strategy not in ('adaptive','goal_directed'):raise ValueError('search_strategy must be adaptive or goal_directed')
+   s['preferred_search_strategy']=search_strategy
   s['require_task_review']=require_task_review
   if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
   if text:

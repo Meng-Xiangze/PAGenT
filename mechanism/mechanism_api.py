@@ -105,16 +105,36 @@ def _write_atomic_json(output_path, value, *, indent=None):
     return output
 
 
+def _saved_branch_selector():
+    # A resumed checkpoint carries its own strategy. Load the optional agent
+    # only if that strategy actually asks for a branch decision.
+    selector = None
+
+    def choose(goal, candidates):
+        nonlocal selector
+        if selector is None:
+            from polymer_mechanism_agent.goal_selector import make_branch_selector
+            selector = make_branch_selector()
+            choose.selections = selector.selections
+        return selector(goal, candidates)
+    return choose
+
+
 def _run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
-             stop_after=None, stop_after_combinations=None):
+             stop_after=None, stop_after_combinations=None, branch_selector=None):
     """Run a task, using disk storage or the explicit memory compatibility API."""
     _validate_slice(stop_after, stop_after_combinations)
     if type(cache_bytes) is not int or cache_bytes < 0:
         raise ValueError('cache_bytes must be a nonnegative integer')
     module = _backend(storage)
     if storage == 'memory':
+        if branch_selector is None and job.get('search', {}).get('strategy') == 'goal_directed':
+            branch_selector = _saved_branch_selector()
         return module.run_job(job, checkpoint_path=db_path, stop_after=stop_after,
-                              stop_after_combinations=stop_after_combinations)
+                              stop_after_combinations=stop_after_combinations,
+                              branch_selector=branch_selector)
+    if branch_selector is not None or job.get('search', {}).get('strategy') == 'goal_directed':
+        raise ValueError('Goal-directed search requires memory storage')
     if db_path is None:
         scratch = Path.cwd() / 'work'
         scratch.mkdir(parents=True, exist_ok=True)
@@ -126,7 +146,7 @@ def _run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
 
 def _resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
                 depth=None, beam=None, family_cap=None, stop_after_paths=None, cache_bytes=None, stop_after=None,
-                stop_after_combinations=None):
+                stop_after_combinations=None, branch_selector=None):
     """Resume a stored frontier; width changes only reuse actually saved states."""
     _validate_slice(stop_after, stop_after_combinations)
     chosen = _storage_for(checkpoint, storage)
@@ -139,6 +159,8 @@ def _resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
         if value is not None:
             options[key] = value
     if chosen == 'sqlite':
+        if branch_selector is not None:
+            raise ValueError('Goal-directed search requires memory storage')
         if stop_after_paths is not None:
             raise ValueError('stop_after_paths is supported for memory checkpoints')
         if cache_bytes is not None:
@@ -166,27 +188,32 @@ def _resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
         checkpoint = state
     if resume_path is not None:
         options['checkpoint_path'] = resume_path
-    return module.resume_job(checkpoint, **options)
+    return module.resume_job(checkpoint, branch_selector=(
+        branch_selector if branch_selector is not None else _saved_branch_selector()), **options)
 
 
 def run_task(job, *, storage='memory', db_path=None, cache_bytes=8*1024**2,
-             stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None):
+             stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None,
+             branch_selector=None):
     """Run with optional observational progress and cooperative stop hooks."""
     from search_observer import observe
     with observe(progress_callback, stop_requested):
         return _run_task(job, storage=storage, db_path=db_path, cache_bytes=cache_bytes,
-                         stop_after=stop_after, stop_after_combinations=stop_after_combinations)
+                         stop_after=stop_after, stop_after_combinations=stop_after_combinations,
+                         branch_selector=branch_selector)
 
 
 def resume_task(checkpoint, *, storage='auto', expected_job=None, budget=None,
                 depth=None, beam=None, family_cap=None, stop_after_paths=None, cache_bytes=None,
-                stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None):
+                stop_after=None, stop_after_combinations=None, progress_callback=None, stop_requested=None,
+                branch_selector=None):
     """Continue the saved search; observation never changes chemical ranking."""
     from search_observer import observe
     with observe(progress_callback, stop_requested):
         return _resume_task(checkpoint, storage=storage, expected_job=expected_job, budget=budget,
             depth=depth, beam=beam, family_cap=family_cap, stop_after_paths=stop_after_paths,
-            cache_bytes=cache_bytes, stop_after=stop_after, stop_after_combinations=stop_after_combinations)
+            cache_bytes=cache_bytes, stop_after=stop_after, stop_after_combinations=stop_after_combinations,
+            branch_selector=branch_selector)
 
 
 def inspect_checkpoint(checkpoint, *, storage='auto'):
