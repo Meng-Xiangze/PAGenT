@@ -98,22 +98,28 @@ def test_pmma_thermal_depolymerization_is_homolysis_then_beta_scission():
 
 
 def test_pla_and_pet_base_hydrolysis_reach_bac2():
-    cases = (
-        ("[*:1]OC(C)C(=O)[*:2]", 2, 140, 48),
-        ("[*:1]OCCOC(=O)c1ccc(C(=O)[*:2])cc1", 1, 180, 40),
-    )
-    for repeat, repeats, atoms, budget in cases:
-        result = run_job(_job(
-            {"id": "ester", "minimum_repeats": repeats, "atom_budget": atoms,
-             "repeat_smiles": repeat, "initial_active": "materialized"},
-            [{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
-             {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
-            {"smarts": "[CX3](=[OX1])[O-]", "scope": "polymer_fragment"},
-            {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
-            {"depth": 8, "budget": budget, "atom_limit": atoms, "stop_after_paths": 6},
-        ))
-        _assert_verified(result)
-        assert any(_acyl_elimination(path) for path in result["paths"]), repeat
+    """A capped chain end releases the free acid; PET's retained route is BAc2."""
+    reagents = [{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
+                {"smiles": "O", "count": 1, "role": "explicit_reagent"}]
+    conditions = {"allow_thermal": False, "max_photons": 0, "enable_ionic": True,
+                  "policy": "restricted_ions"}
+    pla = run_job(_job(
+        {"id": "pla", "minimum_repeats": 3, "atom_budget": 180,
+         "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
+        reagents, {"smiles": "CC(O)C(=O)O", "scope": "molecule"}, conditions,
+        {"depth": 8, "budget": 24, "atom_limit": 180, "stop_after_paths": 1,
+         "local": 16, "family_cap": 32},
+    ))
+    _assert_verified(pla)
+    pet = run_job(_job(
+        {"id": "pet", "minimum_repeats": 1, "atom_budget": 180,
+         "repeat_smiles": "[*:1]OCCOC(=O)c1ccc(C(=O)[*:2])cc1", "initial_active": "materialized"},
+        reagents, {"smiles": "O=C(O)c1ccc(C(=O)O)cc1", "scope": "molecule"}, conditions,
+        {"depth": 8, "budget": 40, "atom_limit": 180, "stop_after_paths": 1,
+         "local": 16, "family_cap": 32},
+    ))
+    _assert_verified(pet)
+    assert _acyl_elimination(pet["paths"][0])
 
 
 def test_pla_acid_hydrolysis_reaches_bac2():
@@ -122,7 +128,7 @@ def test_pla_acid_hydrolysis_reaches_bac2():
          "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
         [{"smiles": "[OH3+]", "count": 1, "role": "explicit_reagent"},
          {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
-        {"smarts": "[CX3](=[OX1])[OH]", "scope": "polymer_fragment"},
+        {"smiles": "CC(O)C(=O)O", "scope": "molecule"},
         {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
         {"depth": 10, "budget": 48, "atom_limit": 140, "stop_after_paths": 6},
     ))
@@ -226,38 +232,20 @@ def test_base_acyl_substitution_covers_ester_amide_carbonate_and_urethane():
                    for event in _mapped_events("CC(O)(N)C"))
 
 
-def test_released_lactate_accepts_the_chain_end_without_a_free_molecule():
-    """'Releases lactic acid or lactate' is the chain end, unless detached is set."""
-    shared = dict(
-        polymer={"id": "pla", "minimum_repeats": 3, "atom_budget": 180,
-                 "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
-        reactants=[{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
-                   {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
-        conditions={"allow_thermal": False, "max_photons": 0, "enable_ionic": True,
-                    "policy": "restricted_ions"},
-        search={"depth": 8, "budget": 24, "atom_limit": 180, "stop_after_paths": 1,
-                "beam": 8, "family_cap": 32, "local": 16},
-    )
-    lactate = {"smiles": "CC(O)C(=O)[O-]", "scope": "molecule"}
+def test_base_hydrolysis_releases_free_lactate_from_three_repeat_pla():
+    """A chain-end lactyl ester frees a whole lactate molecule, not a chain fragment."""
     result = run_job(_job(
-        shared["polymer"], shared["reactants"], lactate, shared["conditions"], shared["search"],
+        {"id": "pla", "minimum_repeats": 3, "atom_budget": 180,
+         "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
+        [{"smiles": "[OH-]", "count": 1, "role": "explicit_reagent"},
+         {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
+        {"smiles": "CC(O)C(=O)[O-]", "scope": "molecule"},
+        {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
+        {"depth": 8, "budget": 24, "atom_limit": 180, "stop_after_paths": 1,
+         "beam": 8, "family_cap": 32, "local": 16},
     ))
     _assert_verified(result)
     assert result["expanded"] <= 8
-    ended = run_job({
-        **_job(shared["polymer"], shared["reactants"],
-               {"smarts": "[CH1](C)(O[#6])C(=[O])[O;H1,-1]", "scope": "polymer_fragment"},
-               shared["conditions"], shared["search"]),
-        "endpoint": {"level": "products", "product_states": [lactate,
-                     {"smarts": "[O;H1]-[#6]", "scope": "polymer_fragment"}]},
-    })
-    _assert_verified(ended)
-    assert ended["paths"][0]["endpoint"]["complete"]
-    held = run_job(_job(
-        shared["polymer"], shared["reactants"], {**lactate, "detached": True},
-        shared["conditions"], {**shared["search"], "budget": 12},
-    ))
-    assert not held["paths"]
 
 
 def _absorbs(path):

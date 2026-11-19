@@ -34,55 +34,6 @@ def same_molecule(mol, smiles):
     return canonical_key(mol)['key'] == _target_graph_key(smiles, True)
 
 
-def chain_end_molecule_maps(mol, smiles):
-    """Maps of a chain end that is the molecule with one X–H replaced by the chain.
-
-    Hydrolysis and similar cleavage leave the released unit attached through
-    the bond that was not cut. That end satisfies "releases M" unless the
-    selector sets detached=True. The intact chain, which would need two such
-    replacements, does not match. A free molecule is handled separately.
-    """
-    if isinstance(mol, str):
-        mol = parse_molecule(mol)
-    target = Chem.RemoveHs(parse_molecule(smiles))
-    if target is None:
-        return []
-    sites = [atom.GetIdx() for atom in target.GetAtoms()
-             if atom.GetAtomicNum() in (7, 8, 16) and atom.GetTotalNumHs() >= 1]
-    if not sites:
-        return []
-    found = []
-    for site in sites:
-        query = Chem.RWMol()
-        placed = {}
-        for atom in target.GetAtoms():
-            hydrogens = atom.GetTotalNumHs() - (atom.GetIdx() == site)
-            symbol = atom.GetSymbol()
-            if atom.GetIsAromatic() and symbol in ('C', 'N', 'O', 'S'):
-                symbol = symbol.lower()
-            charge = atom.GetFormalCharge()
-            charge_text = '' if charge == 0 else ('+' if charge == 1 else '-' if charge == -1 else f'{charge:+d}')
-            placed[atom.GetIdx()] = query.AddAtom(Chem.AtomFromSmarts(f'[{symbol}H{hydrogens}{charge_text}]'))
-        for bond in target.GetBonds():
-            order = bond.GetBondType()
-            if order == Chem.BondType.AROMATIC:
-                order = Chem.BondType.UNSPECIFIED
-            query.AddBond(placed[bond.GetBeginAtomIdx()], placed[bond.GetEndAtomIdx()], order)
-        qmol = query.GetMol()
-        site_query = placed[site]
-        for match in mol.GetSubstructMatches(qmol, uniquify=True, maxMatches=32):
-            if any(mol.GetAtomWithIdx(i).GetAtomicNum() == 0 for i in match):
-                continue
-            attached = mol.GetAtomWithIdx(match[site_query])
-            outside = [neighbor for neighbor in attached.GetNeighbors() if neighbor.GetIdx() not in match]
-            if len(outside) != 1:
-                continue
-            maps = tuple(sorted(mol.GetAtomWithIdx(i).GetAtomMapNum() for i in match))
-            if maps and all(maps) and maps not in found:
-                found.append(maps)
-    return found
-
-
 def _mol(network, token):
     graph = network.graph(token)
     return Chem.Mol(graph) if isinstance(graph, Chem.Mol) else parse_molecule(graph)
@@ -144,10 +95,7 @@ def _matched_details(network, token, spec):
     if scope == 'polymer_fragment' and not (token.startswith('C|') and ports):
         return [], False
     if scope == 'molecule' and (ports or any(not a.GetAtomicNum() for a in mol.GetAtoms())):
-        if spec.get('detached') or 'smiles' not in spec:
-            return [], False
-        maps = chain_end_molecule_maps(mol, spec['smiles'])
-        return ([(item, item) for item in maps], False)
+        return [], False
     if 'smiles' in spec and scope == 'molecule':
         if not same_molecule(mol, spec['smiles']):
             return [], False
