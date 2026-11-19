@@ -17,7 +17,7 @@ PLA, configure the model in the workbench, then run
 `python test/compare_goal_search.py`. Each search starts from its own feed and
 gets 120 node expansions. The first-hit time includes model calls. Use
 `--case PMMA` to run one pair and `--out results.json` to retain its paths and
-branch selections.
+branch selections. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on.
 
 | Question | Expected observation |
 | --- | --- |

@@ -101,8 +101,11 @@ class GoalBranchSelector:
             seen.add(number)
             selected.append({'id': candidates[number - 1]['id'],
                              'reason': str(item.get('reason', ''))})
-        self.selections.append({'selected': selected, 'model': metadata.get('model'),
-                                'usage': metadata.get('usage')})
+        saved = {'selected': selected, 'model': metadata.get('model'),
+                 'usage': metadata.get('usage')}
+        if metadata.get('response_model'):
+            saved['response_model'] = metadata['response_model']
+        self.selections.append(saved)
         return [item['id'] for item in selected]
 
 

@@ -77,7 +77,7 @@ def invoke(client,c,messages,tools):
    import uuid
    turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=bool(c['thinking']))
    stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
-   content='';reasoning='';reasoning_buffer='';calls={};response_id=None;model=c['model'];usage=None;finished=False;connected=False
+   content='';reasoning='';reasoning_buffer='';calls={};response_id=None;response_model=None;usage=None;finished=False;connected=False
    import time
    reasoning_flushed=time.monotonic()
    def flush_reasoning(force=False):
@@ -87,7 +87,8 @@ def invoke(client,c,messages,tools):
    try:
     for chunk in stream:
      if not connected:emit('model_connected',turn=turn,thinking=bool(c['thinking']));connected=True
-     response_id=chunk.id;model=chunk.model
+     response_id=chunk.id
+     if getattr(chunk,'model',None):response_model=chunk.model
      if chunk.usage:usage=chunk.usage
      if not chunk.choices:continue
      choice=chunk.choices[0];delta=choice.delta
@@ -113,7 +114,9 @@ def invoke(client,c,messages,tools):
     if calls:msg['tool_calls']=[calls[k] for k in sorted(calls)]
     elif content and not c.get('_defer_public_reply'):emit('model_text',turn=turn,text=content)
     emit('model_end',turn=turn,tools=[v['function']['name'] for v in calls.values()])
-    return msg,{'turn':turn,'response_id':response_id,'model':model,'api_format':'chat','reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':usage.model_dump() if usage else None}
+    receipt={'turn':turn,'response_id':response_id,'model':c['model'],'api_format':'chat','reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':usage.model_dump() if usage else None}
+    if response_model:receipt['response_model']=response_model
+    return msg,receipt
    except ModelStopped:
     flush_reasoning(True);emit('model_interrupted',turn=turn);raise
    except Exception:
@@ -140,4 +143,6 @@ def invoke(client,c,messages,tools):
   msg={'role':'assistant','content':response.output_text,'provider_output':output}
   if calls:msg['tool_calls']=calls
  emit('model_complete',**({'turn':response_turn} if c['api_format']!='chat' else {}),text='' if msg.get('tool_calls') or c.get('_defer_public_reply') else msg.get('content',''),summaries=[part.get('text','') for item in msg.get('provider_output',[]) if item.get('type')=='reasoning' for part in item.get('summary',[]) if part.get('text')],tools=[v['function']['name'] for v in msg.get('tool_calls',[])])
- return msg,{'response_id':response.id,'model':response.model,'api_format':c['api_format'],'reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':response.usage.model_dump() if response.usage else None}
+ receipt={'response_id':response.id,'model':c['model'],'api_format':c['api_format'],'reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':response.usage.model_dump() if response.usage else None}
+ if getattr(response,'model',None):receipt['response_model']=response.model
+ return msg,receipt

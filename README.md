@@ -13,7 +13,7 @@ python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./wo
 python PAGenT.py
 ```
 
-Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek. The project standard is `deepseek-flash` with reasoning effort `max` and thinking on. On Windows the API key can be saved encrypted with DPAPI. That encryption is Windows-only: on Linux and macOS the key must come from the `DEEPSEEK_API_KEY` environment variable, and the form should be saved without typing the key. Then enter a request such as:
+Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek. On Windows the API key can be saved encrypted with DPAPI. That encryption is Windows-only: on Linux and macOS the key must come from the `DEEPSEEK_API_KEY` environment variable, and the form should be saved without typing the key. Then enter a request such as:
 
 > Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.
 
