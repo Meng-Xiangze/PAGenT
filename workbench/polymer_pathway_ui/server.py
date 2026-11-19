@@ -642,6 +642,7 @@ def main():
  listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
  try:
   if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):listener.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+  else:listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
   listener.bind(('127.0.0.1',a.port));listener.listen(2048)
  except OSError as exc:
   listener.close()

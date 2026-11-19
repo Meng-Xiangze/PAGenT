@@ -40,7 +40,7 @@ class WorkerVerifiedResume(unittest.TestCase):
   self.assertEqual(saved['review']['report'],expected)
   visible=[m['content'] for m in server.public_messages(saved) if m['role']=='assistant']
   self.assertEqual(visible[-1],expected)
-  self.assertTrue(visible[-1].startswith(facts+'\n\n**DeepSeek 解读**\n\n'))
+  self.assertTrue(visible[-1].startswith(facts+'\n\n**解读**\n\n'))
   self.assertEqual(visible[-1].count(answer['content']),1)
   snapshot=invoke.call_args.args[2][-1]['content'];context=json.loads(snapshot[snapshot.index('{'):])
   self.assertEqual(context['已回放的路径事实'],facts)
