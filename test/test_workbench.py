@@ -44,7 +44,7 @@ class Workbench(unittest.TestCase):
    self.assertIn('未记录',z.read('figures/search-history.zh.svg').decode())
  def test_representation_not_energy_step(self):
   p=self.view['paths'][0];reps=[s for s in p['steps'] if not s['physical']];self.assertTrue(reps)
-  self.assertEqual(reps[0]['cumulative_energy'],p['steps'][0]['cumulative_energy'])
+  self.assertTrue(all('energy' not in s and 'cumulative_energy' not in s for s in p['steps']))
   self.assertIn('data-mixture',network_svg(self.view['network']));self.assertIn('data-event',network_svg(self.view['network']))
  def test_history_does_not_invent_times(self):
   self.assertIn('未记录时间轨迹',history_svg([]));self.assertNotIn('data-series',history_svg([]))

@@ -137,7 +137,7 @@ def test_polyolefin_hydroperoxide_propagation_and_peroxide_photolysis():
              "repeat_smiles": repeat, "initial_active": "materialized"},
             [{"smiles": "O=O", "count": 1, "role": "oxygen", "oxygen_term": "X3Sigma_g-"}],
             {"smarts": "[#6]-[O]-[O;H1]", "scope": "polymer_fragment"},
-            {"allow_thermal": True, "max_photons": 1, "enable_ionic": False, "policy": "restricted_ions"},
+            {"allow_thermal": True, "max_photons": 0, "enable_ionic": False, "policy": "restricted_ions"},
             {"depth": 8, "budget": 40, "atom_limit": 120, "stop_after_paths": 2},
         ))
         _assert_verified(result)
@@ -224,3 +224,32 @@ def test_base_acyl_substitution_covers_ester_amide_carbonate_and_urethane():
     # A neutral hemiaminal is not a carbonyl-collapse substrate.
     assert not any(event["family"] == "tetrahedral carbonyl elimination"
                    for event in _mapped_events("CC(O)(N)C"))
+
+
+def _absorbs(path):
+    return any(step.get("event_kind") == "photon_absorption" and step.get("photons", 0) > 0
+               for step in path["steps"])
+
+
+def test_light_question_rejects_a_photon_free_path():
+    """Ethyl hydroperoxide can reach formaldehyde with or without light."""
+    shared = {
+        "mode": "paths",
+        "reactants": [{"smiles": "CCOO", "count": 1}],
+        "target": {"smiles": "C=O", "scope": "molecule"},
+        "constraints": {"via": [], "ordered": [], "scope": "target_dependency"},
+        "search": {"depth": 4, "budget": 12, "beam": 8, "family_cap": 16, "local": 16,
+                   "atom_limit": 40, "max_paths": 4, "stop_after_paths": 2,
+                   "time_budget_seconds": None, "checkpoint_every": 1000000,
+                   "strategy": "adaptive"},
+    }
+    dark = run_job({**shared, "conditions": {"allow_thermal": True, "max_photons": 0,
+                                             "enable_ionic": False, "policy": "restricted_ions"}})
+    _assert_verified(dark)
+    assert dark["paths"] and all(not _absorbs(path) for path in dark["paths"])
+    light = run_job({**shared, "conditions": {"allow_thermal": True, "max_photons": 1,
+                                              "enable_ionic": False, "policy": "restricted_ions"}})
+    _assert_verified(light)
+    assert light["paths"] and all(_absorbs(path) for path in light["paths"])
+    assert any(step.get("family") == "peroxide photodissociation" for path in light["paths"]
+               for step in path["steps"])

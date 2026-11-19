@@ -181,18 +181,17 @@ def view(result,trace=(),settings=None):
     m=atom.GetAtomMapNum();p=conf.GetAtomPosition(atom.GetIdx())
     if m and m not in anchors:anchors[m]=(p.x,p.y)
   drawings={t:draw(network,t,anchors,(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True)) for t in all_tokens}
-  steps=[];inventory=Counter(result['initial_tokens']);cumulative=0.;chemical_index=0
+  steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0
   for index,edge in enumerate(path['steps']):
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
-   energy=edge.get('energy') or {};value=energy.get('dH_state_aware_kJ_mol')
    physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
    if physical:chemical_index+=1
-   if physical:cumulative=cumulative+value if cumulative is not None and value is not None else None
    spectators=inventory-Counter(edge['reactant_tokens'])
    local_edits=mapped_edits(edge);local_focus={m for edit in local_edits for m in edit['maps'] if m}
    local_drawings={t:draw(network,t,anchors,local_focus,settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),edits=local_edits,side='reactant' if t in edge['reactant_tokens'] else 'product') for t in dict.fromkeys(edge['reactant_tokens']+edge['product_tokens'])}
    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
-   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'energy':energy,'cumulative_energy':cumulative,'edits':mapped_edits(edge),'evidence':edge.get('evidence'),'reactants':[local_drawings[t] for t in edge['reactant_tokens']],'products':[local_drawings[t] for t in edge['product_tokens']],'spectators':[{'drawing':drawings[t],'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':edge})
+   shown_event={k:v for k,v in edge.items() if k!='energy'}
+   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':mapped_edits(edge),'evidence':edge.get('evidence'),'reactants':[local_drawings[t] for t in edge['reactant_tokens']],'products':[local_drawings[t] for t in edge['product_tokens']],'spectators':[{'drawing':drawings[t],'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
   for step in steps:
    step['equation']=equation(step) if step['physical'] else None
   paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[drawings[t] for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})
