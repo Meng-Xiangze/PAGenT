@@ -600,11 +600,11 @@ class UnifiedReactionNetwork:
             group.sort(key=rank)
         kept = []
         level = 0
-        while len(kept) < self.limit:
+        while True:
             row = [groups[k][level] for k in sorted(groups) if level < len(groups[k])]
             if not row:
                 break
-            kept.extend(row[:self.limit - len(kept)])
+            kept.extend(row)
             level += 1
         self.generation_trace.append({'reactants': reactants,
             'generated': len(valid), 'kept': len(kept),

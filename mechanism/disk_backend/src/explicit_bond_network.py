@@ -153,5 +153,5 @@ class ExplicitBondNetwork:
         family_streams={}
         for fam,subtypes in families.items():
             family_streams[fam]=subtype_site_stream(subtypes,rank)
-        keep=interleave(family_streams,rank)[:self.limit]
+        keep=interleave(family_streams,rank)
         self.generated+=len(ranked);self.cache[reactants]=keep;return keep

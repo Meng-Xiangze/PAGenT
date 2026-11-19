@@ -369,19 +369,16 @@ class ContextEventBridgeChecks(unittest.TestCase):
         forms = context_resonance_forms(b.graph(alternative), list(polar.open_ports.values()))
         self.assertFalse(forms['truncated'])
 
-    def test_proposal_limit_is_early_fair_and_traceable(self):
+    def test_every_eligible_proposal_is_attempted(self):
         b = ContextEventBridge(UnifiedReactionNetwork(limit=2, atom_limit=200))
-        token = b.initial(context_from_repeat_smiles('[*:1]OC(=O)CC[*:2]', minimum_repeats=3))
+        token = b.initial(context_from_repeat_smiles('[*:1]OC(=O)CC[*:2]', minimum_repeats=2))
         events = b.candidates((token,))
-        self.assertLessEqual(len(events), 2)
         trace = b.generation_trace[-1]
-        self.assertGreater(trace['proposals_raw'], trace['kept'])
-        self.assertTrue(trace['proposals_not_attempted_by_family'])
+        self.assertEqual(len(events), trace['kept'])
+        self.assertFalse(trace['proposals_not_attempted_by_family'])
         self.assertEqual(sum(trace['proposals_eligible_by_family'].values()),
-                         sum(trace['proposals_attempted_by_family'].values()) +
-                         sum(trace['proposals_not_attempted_by_family'].values()))
-        self.assertTrue(any(x['status'] == 'local_proposal_limit' and not x['proposals_persisted']
-                            for x in b.deferred))
+                         sum(trace['proposals_attempted_by_family'].values()))
+        self.assertFalse(any(x.get('status') == 'local_proposal_limit' for x in b.deferred))
 
     def test_singlet_oxygen_chemistry_requires_explicit_term(self):
         b = bridge(allow_thermal=False)

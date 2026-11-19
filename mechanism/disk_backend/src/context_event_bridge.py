@@ -1450,13 +1450,12 @@ class ContextEventBridge:
         results, seen = [], set()
         attempted, attempted_by_family = 0, Counter()
         activation_attempts, activation_events = 0, 0
-        # Invalid proposals may be backfilled, but must not turn a local limit
-        # into unbounded context copies or energy computations.
-        attempt_limit = max(32, 4 * self.network.limit)
+        # Every eligible proposal is built. Invalid ones are skipped; exact
+        # duplicate signatures are one event. Nothing legal is dropped for width.
         support_cache = {'hits': 0}
         self._snapshot_cache = {}
         from search_observer import cancelled as _search_cancelled
-        while family_queues and len(results) < self.network.limit and attempted < attempt_limit:
+        while family_queues:
             if _search_cancelled():
                 self.deferred.append({'status': 'cancelled',
                     'reason': 'stop requested during event enumeration',
@@ -1498,8 +1497,6 @@ class ContextEventBridge:
                 seen.add(key)
                 results.append(edge)
                 activation_events += bool(needs_activation and edge['event_kind'] == 'context_expansion')
-                if len(results) >= self.network.limit:
-                    break
         omitted = eligible_by_family - attempted_by_family
         if omitted:
             self.deferred.append({'status': 'local_proposal_limit',
@@ -1518,9 +1515,9 @@ class ContextEventBridge:
             'activation_proposals_attempted': activation_attempts,
             'activation_representation_events_kept': activation_events,
             'inactive_proposal_policy': 'Generate a nonchemical window activation first; re-enumerate before reaction.',
-            'proposal_attempt_limit': attempt_limit, 'support_cache_hits': support_cache['hits'],
+            'proposal_attempt_limit': None, 'support_cache_hits': support_cache['hits'],
             'hydrogen_variants': 'same site scheduled together; distinct mapped/isotopic atoms retained',
-            'limit': self.network.limit, 'backend': 'typed_polymer_context'})
+            'limit': None, 'backend': 'typed_polymer_context'})
         self._snapshot_cache = None
         return results
 
@@ -1573,9 +1570,8 @@ class ContextEventBridge:
                             for family, classes in families.items()})
         results, seen = [], set()
         attempted, by_family, activation_attempts, activation_events = 0, Counter(), 0, 0
-        attempt_limit = max(32, 4 * self.network.limit)
         support_cache = {'hits': 0}
-        while groups and len(results) < self.network.limit and attempted < attempt_limit:
+        while groups:
             family = next(iter(groups))
             classes = groups.pop(family)
             category, queue = classes.popleft()
@@ -1611,8 +1607,8 @@ class ContextEventBridge:
             'proposals_not_attempted_by_family': dict(omitted), 'ineligible_photo_sites': ineligible,
             'activation_proposals_attempted': activation_attempts,
             'activation_representation_events_kept': activation_events,
-            'proposal_attempt_limit': attempt_limit, 'support_cache_hits': support_cache['hits'],
-            'limit': self.network.limit, 'backend': 'typed_polymer_context'})
+            'proposal_attempt_limit': None, 'support_cache_hits': support_cache['hits'],
+            'limit': None, 'backend': 'typed_polymer_context'})
         return results
 
     def _electronic_edge(self, reactants, products, family, kind, **details):
