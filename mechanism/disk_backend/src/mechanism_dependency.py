@@ -6,6 +6,7 @@ does not delete/rebase steps: a side branch can remain necessary to replay an
 exact whole-polymer token even when its edits are not local target inputs.
 """
 from collections import Counter
+from functools import lru_cache
 
 from rdkit import Chem, rdBase
 
@@ -19,6 +20,18 @@ KNOWN_ATOM_QUERY_TYPES = ('AtomAnd', 'AtomOr', 'AtomAtomicNum', 'AtomType', 'Ato
     'AtomTotalValence', 'AtomValence', 'AtomImplicitValence', 'AtomIsotope',
     'AtomInNRings', 'AtomInRing', 'AtomMinRingSize', 'AtomRingBondCount',
     'AtomIsAromatic', 'AtomIsAliphatic', 'AtomHybridization', 'AtomNull')
+
+
+@lru_cache(maxsize=256)
+def _target_graph_key(smiles, resonance):
+    return canonical_key(smiles, resonance=resonance)['key']
+
+
+def same_molecule(mol, smiles):
+    """Compare the actual mapped graph first, then allow resonance equivalence."""
+    if canonical_key(mol, resonance=False)['key'] == _target_graph_key(smiles, False):
+        return True
+    return canonical_key(mol)['key'] == _target_graph_key(smiles, True)
 
 
 def _mol(network, token):
@@ -84,7 +97,7 @@ def _matched_details(network, token, spec):
     if scope == 'molecule' and (ports or any(not a.GetAtomicNum() for a in mol.GetAtoms())):
         return [], False
     if 'smiles' in spec and scope == 'molecule':
-        if canonical_key(mol)['key'] != canonical_key(spec['smiles'])['key']:
+        if not same_molecule(mol, spec['smiles']):
             return [], False
         maps = tuple(sorted(a.GetAtomMapNum() for a in real))
         return ([(maps, maps)] if maps and all(maps) else []), False

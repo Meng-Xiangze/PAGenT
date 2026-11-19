@@ -25,7 +25,7 @@ from .chemical_state import (assign_global_maps, atom_inventory, canonical_key,
     ion_pair_metadata, parse_molecule, validate_molecule)
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import (analyze_target_dependencies, matched_atom_sets,
-                                  query_pending_reasons)
+                                  query_pending_reasons, same_molecule)
 from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unpack_checkpoint
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
@@ -253,7 +253,7 @@ class Selector:
         if spec['scope'] == 'molecule' and (ports or any(a.GetSymbol() == '*' for a in mol.GetAtoms())):
             return False
         if 'smiles' in spec and spec['scope'] == 'molecule':
-            result = canonical_key(mol)['key'] == canonical_key(spec['smiles'])['key']
+            result = same_molecule(mol, spec['smiles'])
         else:
             query = (Chem.MolFromSmarts(spec['smarts']) if 'smarts' in spec else
                      Chem.RemoveHs(parse_molecule(spec['smiles'])))

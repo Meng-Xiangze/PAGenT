@@ -11,7 +11,6 @@ Install the mechanism kernel dependencies, then `pip install -e ./mechanism_agen
 ```sh
 polymer-mechanism-agent setup
 polymer-mechanism-agent ask "Find one PMMA pyrolysis pathway to MMA without light or oxygen." --language en --session work/demo
-polymer-mechanism-agent ask "研究PMMA无光无氧热解生成MMA的机理，找一条" --language zh --session work/demo-zh
 polymer-mechanism-agent resume --session work/demo
 ```
 

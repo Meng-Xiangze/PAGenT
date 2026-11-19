@@ -12,8 +12,8 @@ The PC example allows both OH and O− at the aryloxy end and does not force the
 
 ```bash
 python search_reaction_paths.py run --config examples/pc_hydrolysis_aqueous_prior.json --db work/pc.reference.checkpoint.json.gz --out work/pc.reference.result.json
-python tests/check_acid_base_reference.py
-python tests/check_acid_base_endpoint_policy.py
+python ../test/check_acid_base_reference.py
+python ../test/check_acid_base_endpoint_policy.py
 ```
 
 The PC path, atom maps, sources and the limits of the structural extrapolation are in `reports/pc_acid_base_fix`. An old checkpoint still has to match its original source. The historical 22-case table is not automatically reissued under the new reference.

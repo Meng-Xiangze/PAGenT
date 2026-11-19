@@ -13,10 +13,10 @@ Current commands (from mechanism/):
 
 ```bash
 python search_reaction_paths.py verify reports/agent_release_20261117/publication/pmma_dark_mma.result.json.gz
-python tests/check_kernel.py
+python ../test/check_kernel.py
 ```
 
-The [current release report](reports/agent_release_20261117/README.md) records that run. Current checks are `python -m pytest tests` and `python tests/check_kernel.py` from `mechanism/`.
+The [current release report](reports/agent_release_20261117/README.md) records that run. Current checks are `python -m pytest ../test` and `python ../test/check_kernel.py` from `mechanism/`.
 
 ---
 
@@ -70,16 +70,16 @@ Each original job retains 120 seconds, depth/beam/local limits and one-accepted-
 
 | Script | Result |
 |---|---|
-| [check_kernel.py](tests/check_kernel.py) | passed |
-| [check_acid_base_reference.py](tests/check_acid_base_reference.py) | passed |
-| [check_acid_base_endpoint_policy.py](tests/check_acid_base_endpoint_policy.py) | passed |
-| [check_acyl_departure_fix.py](tests/check_acyl_departure_fix.py) | passed |
-| [check_radical_photo_scission_fix.py](tests/check_radical_photo_scission_fix.py) | passed |
-| [check_alpha_direct_products.py](tests/check_alpha_direct_products.py) | passed |
-| [check_net_hydrolysis_acceptance.py](tests/check_net_hydrolysis_acceptance.py) | passed |
-| [check_local_rule_revision.py](tests/check_local_rule_revision.py) | passed |
+| [check_kernel.py](../test/check_kernel.py) | passed |
+| [check_acid_base_reference.py](../test/check_acid_base_reference.py) | passed |
+| [check_acid_base_endpoint_policy.py](../test/check_acid_base_endpoint_policy.py) | passed |
+| [check_acyl_departure_fix.py](../test/check_acyl_departure_fix.py) | passed |
+| [check_radical_photo_scission_fix.py](../test/check_radical_photo_scission_fix.py) | passed |
+| [check_alpha_direct_products.py](../test/check_alpha_direct_products.py) | passed |
+| [check_net_hydrolysis_acceptance.py](../test/check_net_hydrolysis_acceptance.py) | passed |
+| [check_local_rule_revision.py](../test/check_local_rule_revision.py) | passed |
 
-The core script contains 18 context unit tests and additional condition/query/ranking/restart checks; the eight entries above are scripts, not a claim of eight unit tests. They live in `tests/`.
+The core script contains 18 context unit tests and additional condition/query/ranking/restart checks; the eight entries above are scripts, not a claim of eight unit tests. They live in the repository-root `test/` directory.
 
 The first hydrolysis regression run failed while replaying a historical PET fixture against newer event metadata. The archived record was not overwritten or counted as a current result. The test was bound to ten current same-source representatives and rerun successfully; it still checks isotope incorporation, missing reagent, wrong endpoint, reverse addition and spectator rejection, and requires examples of both acyl and alkyl families. The initial failure log is retained. No chemistry rule, sweep acceptance or budget was changed to obtain the pass.
 
@@ -90,8 +90,8 @@ From `mechanism/`, install `requirements.txt`, then run:
 Current checks, from `mechanism/`:
 
 ```bash
-python -m pytest tests
-python tests/check_kernel.py
+python -m pytest ../test
+python ../test/check_kernel.py
 ```
 
 The recorded tables below belong to the commits that produced them.

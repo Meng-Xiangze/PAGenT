@@ -1,133 +1,72 @@
-# DeepSeek 研究案例
+# DeepSeek research cases
 
-**107 案** · 命中 32 案，对照符合预期 9 案，有疑点 15 案，网络已展开 51 案。
+Across 107 cases, 32 met the requested target, 9 controls behaved as expected, 15 returned candidates requiring chemical review, and 51 explored reaction networks. Each case started with a natural-language request in a new session. DeepSeek selected the tools and the generator supplied the structures and events.
 
-每个问题从空会话开始，由已配置的 DeepSeek 自选工具建模和搜索。第 1–24 案为目标产物，第 25–49 案为 ROS、醇解、同位素及结构对照，第 50–55 案检验中间体约束。逐案保留最终采用会话的结果。
+The [case records](deepseek-cases.jsonl.gz) contain one JSON object per case, including the original user language, model calls, actual feed, mapped bond edits, search settings and results. The series began at commit `b6ec90d` with `deepseek-flash`. It used 154 sessions and 678 recorded model calls. In 69 cases the first request produced the reported outcome. The other cases include clarifications, retries and readings of saved results.
 
-第 56–106 案从各自的初始混合物出发，最多两步、展开六个混合物状态。每行展示一个分支事件；总事件数包括不同位置和分支，`*` 表示真实续链连接。最后一案用两种氧同位素追踪乙酸甲酯光解。目标产物和中间体约束案例按步骤阅读。提问全文、模型调用回执、实际投料、映射改键和候选路径收在同一份[逐案数据](deepseek-cases.jsonl.gz)。
+To try case 4 in a new session with a configured model:
 
-使用已保存的 `deepseek-flash` 配置，从 main 提交 `b6ec90d` 开始运行。107 案共 154 个会话、678 次有回执的模型调用。69 案一次提问便取得表中结果，其余案例经过修复后重提、澄清或重读已有结果。逐案数据保留了每次尝试的回执、最后记录的状态，以及各搜索实际使用的内核版本摘要。
+```sh
+polymer-mechanism-agent ask "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen." --language en --session ./pmma-example
+```
 
-在已配置模型的仓库环境中，运行下例可用新会话重做 PMMA 案。其他案例可将引号内文字换成逐案数据的原始提问。
+## Target products and controls
 
-~~~sh
-polymer-mechanism-agent ask "研究PMMA无光无氧热解生成游离甲基丙烯酸甲酯的机理，找一条路径。" --session ./pmma-example
-~~~
+| Case | Material and question | Recorded outcome |
+| ---: | --- | --- |
+| 1 | PE, thermal formation of a backbone double bond | Homolysis followed by radical disproportionation. An initial run included a cleavage–recombination loop. |
+| 2 | PE, thermal oxidation to a chain hydroperoxide | Homolysis, ³O₂ capture and H abstraction formed ROOH. |
+| 3 | PP, anoxic thermal formation of a backbone double bond | C–C homolysis and H transfer between radicals. |
+| 4 | PMMA, anoxic thermal release of MMA | Backbone homolysis and β-scission released MMA. |
+| 5 | PMMA, release of MMA after light absorption | One photon. The selected route included π addition to form a three-membered ring; this detour needs review. |
+| 6 | PS, anoxic thermal release of styrene | Backbone homolysis and β-scission released styrene. |
+| 7–10 | PET and PBAT AA, AT and TT, alkaline cleavage | Alkyl-side substitution formed carboxylate ends in PET, AA and TT. The AT candidate underwent elimination and produced an alkene end in place of the requested alcohol. |
+| 11 | PLA, acidic hydrolysis | Protonation and substitution gave an acid end and a protonated alcohol end. |
+| 12 | Bisphenol-A PC, alkaline cleavage | Hydroxide addition and tetrahedral elimination gave phenoxide. |
+| 13 | PA6, acidic hydrolysis | Protonation, water addition, proton transfer and C–N cleavage gave carboxylic acid and ammonium ends. |
+| 14 | PU, acidic cleavage to a hydroxyl end | A four-membered oxonium intermediate and transfer of the carbonyl oxygen into the alcohol make this route questionable. |
+| 15–17 | PVC elimination, PTFE depolymerization and brominated side-chain substitution | PVC released HCl; PTFE released tetrafluoroethylene; methoxide displaced bromide on the side chain. |
+| 18–19 | PDMS cleavage and poly(phenylene sulfide) oxidation | Acid-assisted Si–O substitution gave a silanol end. H₂O₂ transferred oxygen to a sulfide to give a sulfoxide. |
+| 20 | Thermal cleavage of a chain disulfide | The S–S bond did break. The model also introduced an unrequested thioformaldehyde target. |
+| 21–22 | PBT under alkaline conditions and PA66 under acidic conditions | PBT eliminated to an alkene end. The PA66 cleavage product retained an extra proton on the carbonyl oxygen. |
+| 23–24 | Mixed siloxane and a ring with a shared exterior segment | Siloxane cleavage regenerated H₃O⁺. Opening the six-carbon ring and β-scission released ethylene. |
+| 25–27 | Singlet versus triplet oxygen with polybutadiene; tetrafluoroethylene control | ¹O₂ gave an allylic hydroperoxide. The ³O₂ route used homolysis, capture and H abstraction. The substrate without allylic H gave no C–OOH hit. |
+| 28–29 | Conjugated and nonconjugated dienes with ¹O₂ | Addition and closure formed a cyclic endoperoxide on the conjugated chain. The one-step nonconjugated control showed an ene reaction. |
+| 30–31 | Polythioether oxidation with water or methanol | Both routes passed through a persulfoxide and transferred oxygen to a second sulfur. The added water and methanol remained spectators in the selected routes. |
+| 32–33 | O₂·⁻ with ester and carbonate chains | Carbonyl addition gave a tetrahedral radical anion in each case. Neither selected event cleaved the chain by alkyl-side substitution. |
+| 34–37 | Small-molecule ROS controls | H₃O⁺ protonated O₂·⁻ to HOO·; ether gave no C–O–O hit. The amide admitted carbonyl addition. HOO· added to ethyl acetate through radical addition. |
+| 38–40 | Substituted alkene, sulfide and carbonate chains | The alkene formed an allylic hydroperoxide. Sulfide oxidation left water unused. The carbonate gave a carbonyl adduct without alkyl-side cleavage. |
+| 41–43 | PBAT methanolysis, AA / AT / TT | AA reached a protonated methyl ester. In AT, only the methyl carbon came from methanol. In TT, both methoxy atoms came from the polymer and methanol remained unused. |
+| 44–45 | Matched branched chains with one ¹O₂ or ³O₂ | Both formed –OOH. Singlet oxygen reacted at an allylic site; triplet oxygen entered a chain end after homolysis. |
+| 46–47 | Acidic polyester cleavage with H₂¹⁶O or H₂¹⁸O | The alcohol-end oxygen originated in the initial hydronium in both cases. Case 46 included an addition–elimination loop; case 47 relied on hydroxide formation under acidic conditions. |
+| 48–49 | Cycloheptane and heptane with four active carbon atoms | Both released ethylene. The ring had one shared exterior block; the linear chain had two independent blocks. |
+| 50–53 | CO to formaldehyde with intermediate constraints | Ordered and unordered runs passed through CH₃OOC·=O and CH₃O·. Reversing the order or requiring N₂ gave no hit within three steps. |
+| 54–55 | Dimethyl disulfide to CH₃S· with two oxygen-containing intermediates | Requiring both intermediates on the product dependency chain gave no hit. Requiring their appearance anywhere in the mixture allowed an independent S–S cleavage. |
 
-| # | 研究问题 | 搜到了什么 | 结果与判断 |
-| ---: | --- | --- | --- |
-| 1 | 研究聚乙烯在无光无氧热解时主链形成碳碳双键的机理，找一条最短路径，最多两步。 | 均裂后自由基歧化，形成链上 C=C。 | 命中。无光无氧；首轮出现均裂—复合—再均裂回环，补充最多两步后得到该路线。 |
-| 2 | 研究聚乙烯在无光有氧加热条件下生成链上氢过氧化物的机理，找一条路径。 | 主链均裂 → 三重态 O₂ 捕获 → 夺氢，形成链上 ROOH。 | 命中。实际消耗氧气，无吸光。 |
-| 3 | 研究聚丙烯在无光无氧热解条件下形成碳碳双键的机理，找一条路径。 | C—C 均裂 → 两自由基间转氢，形成链上 C=C。 | 命中。无光无氧，目标是局部链上双键。 |
-| 4 | 研究PMMA无光无氧热解生成游离甲基丙烯酸甲酯的机理，找一条路径。 | 主链 C—C 均裂 → β 裂解，释放游离 MMA。 | 命中。无光无氧，实际吸光 0 次。 |
-| 5 | 研究PMMA无氧光照时经吸光生成游离甲基丙烯酸甲酯的机理，找一条路径。 | 羰基吸光 → β 裂解 → π 加成 → β 裂解，释放游离 MMA。 | 有疑点。实际吸光 1 次；π 加成形成三元环的步骤需审阅。 |
-| 6 | 研究聚苯乙烯在无光无氧热解时生成游离苯乙烯的机理，找一条路径。 | 主链均裂 → β 裂解，释放游离苯乙烯。 | 命中。无光无氧。 |
-| 7 | 研究聚对苯二甲酸乙二醇酯PET在水和氢氧根参与下碱性水解，链上形成羧酸根端基的机理，找一条路径。 | OH⁻ 烷基侧 SN2 断酯键，形成链上羧酸根。 | 命中。氢氧根实际参与，水在库存。 |
-| 8 | PBAT AA 碱性水解，同时寻找羧酸根端和醇端 | OH⁻ 在丁二醇侧取代酯氧，一步断链，同时形成己二酸羧酸根与丁二醇羟基端。 | 命中。新羟基的氧来自 OH⁻，两份水均未参与。早期只指定羧酸根时，消除形成烯端也会被选中。 |
-| 9 | 研究PBAT中己二酸丁二醇酯和对苯二甲酸丁二醇酯相邻的AT链段在水和氢氧根参与下碱性水解并形成羧酸根端基的机理，找一条路径。 | OH⁻ 促 E2，形成羧酸根和烯端。 | 有疑点。这是消除，未得到所要求的水解醇端；重跑仍得到同一类型。 |
-| 10 | 研究PBAT中相邻两个对苯二甲酸丁二醇酯单元的TT链段在水和氢氧根参与下碱性水解并形成羧酸根端基的机理，找一条路径。 | OH⁻ 进攻烷基碳、SN2 断酯键，形成羧酸根及羟基端。 | 命中。氢氧根实际参与；连续 T 链段模型。 |
-| 11 | 研究聚乳酸PLA在水和酸参与下水解形成羧酸端基的机理，找一条路径。 | 羰基质子化 → 水在烷基侧 SN2，断酯键形成链上羧酸端。 | 命中。水和酸实际参与；另一端为醇氧鎓，后续去质子化未展开。 |
-| 12 | 研究双酚A聚碳酸酯在水和氢氧根参与下碱性水解生成酚或酚盐端基的机理，找一条路径。 | OH⁻ 羰基加成 → 四面体中间体消除，形成酚氧负离子端基。 | 命中。碱性水相，无光。 |
-| 13 | 研究尼龙6在水和酸参与下水解形成羧酸端基的机理，找一条路径。 | 质子化 → 水加成 → 质子转移 → C—N 消除 → 质子转移，得到羧酸与铵端。 | 命中。水合氢离子和水实际参与；逐步氧和质子来源已记录。 |
-| 14 | 研究由丁二醇与乙二胺组成的聚氨酯在水和酸参与下水解并形成羟基端基的机理，找一条路径。 | 质子化 → 分子内 SN2 → 水加成、质子转移、消除，形成羟基端。 | 有疑点。经过四元环氧鎓；羰基氧变成醇端氧，路径可疑。 |
-| 15 | 研究聚氯乙烯在无光无氧加热时释放氯化氢的机理，找一条路径。 | 脱 HCl，链上形成 C=C，并释放游离 HCl。 | 命中。无光无氧，实际单步消除。 |
-| 16 | 研究聚四氟乙烯在无光无氧热解时释放四氟乙烯的机理，找一条路径。 | C—C 均裂 → β 裂解，释放游离四氟乙烯。 | 命中。无光无氧。 |
-| 17 | 研究重复结构为—CH2—CH(CH2Br)—的溴代聚合物与甲氧根在无光条件下发生取代形成醚键的机理，找一条路径。 | 甲氧根在溴代侧链碳上 SN2，形成链上 C—O—C，释放 Br⁻。 | 命中。甲氧根实际参与。 |
-| 18 | 研究聚二甲基硅氧烷在水和酸参与下断裂硅氧键并形成硅醇端基的机理，找一条路径。 | 酸辅助 Si—O 取代断链，生成硅醇与质子化硅醇两端。 | 命中。水和 H₃O⁺ 实际参与；另一端仍需去质子化。 |
-| 19 | 研究聚苯硫醚与过氧化氢在无光条件下反应生成链上亚砜的机理，找一条路径。 | H₂O₂ 向聚苯硫醚的硫转移氧，形成链上亚砜。 | 命中。过氧化氢实际参与，模型按一步局部氧转移生成。 |
-| 20 | 研究主链含—CH2—S—S—CH2—的聚合物在无光无氧加热条件下二硫键断裂的机理，找一条路径。 | S—S 均裂，随后 β 裂解得到游离 C=S。 | 有疑点。第 1 步确实断 S—S；模型自行增加用户未要求的硫代甲醛目标。 |
-| 21 | 研究聚对苯二甲酸丁二醇酯PBT在水和氢氧根参与下碱性水解并形成羧酸根端基的机理，找一条路径。 | OH⁻ 促 E2，形成链上羧酸根及烯端。 | 有疑点。这是消除，未得到所要求的水解醇端；重跑仍得到同一类型。 |
-| 22 | 研究尼龙66在水和酸参与下水解形成羧酸端基的机理，找一条路径。 | 羰基质子化 → 水加成 → 质子转移 → C—N 消除。 | 有疑点。末端为质子化羧酸，羰基氧仍带质子。 |
-| 23 | 研究二甲基硅氧烷与甲基苯基硅氧烷交替共聚物在水和酸参与下断裂硅氧键形成硅醇端基的机理，找一条路径。 | 酸辅助 Si—O 断裂 → 去质子化，交替共聚链两侧形成硅醇。 | 命中。水实际参加，H₃O⁺ 再生；首次错误命中桥氧质子化已纠正。 |
-| 24 | 研究材料库中由4个连续亚甲基和共享两端的外部2个亚甲基组成的六碳环，在无光无氧加热时释放游离乙烯的机理，找一条路径。 | 共享六碳环内 C—C 均裂 → β 裂解，释放游离乙烯。 | 命中。外部两亚甲基共同连接可见链段两端；按该共享环模型计算。 |
-| 25 | 研究重复单元为 –CH₂–CH=CH–CH₂– 的聚丁二烯链，在无光、存在单线态氧时如何生成链上氢过氧化物，找一条路径。 | ¹O₂ 与聚丁二烯烯丙位反应，形成链上 –OOH；未释放小分子。 | 命中。单线态氧烯反应，双键移位与烯丙氢转移；0 次吸光。 |
-| 26 | 研究重复单元为 –CH₂–CH=CH–CH₂– 的聚丁二烯链，在无光、存在基态三重态氧时如何生成链上氢过氧化物，搜索深度不超过6步，找一条路径。 | ³O₂ 参与的聚丁二烯链段经均裂、氧捕获、夺氢生成链上 –OOH。 | 对照符合预期。与¹O₂组的直接烯反应不同；模型先将目标写宽，随后自主收窄并重搜。 |
-| 27 | 研究四氟乙烯与单线态氧在无光条件下能否生成带 C–O–OH 结构的产物，搜索深度不超过6步，找一条路径。 | 四氟乙烯与¹O₂在搜索范围内未生成 C–O–OH。 | 对照符合预期。无烯丙位氢的对照，搜索前沿耗尽。 |
-| 28 | 研究主链局部结构为 …–CH₂–CH=CH–CH=CH–CH₂–… 的共轭二烯聚合物与单线态氧在无光时形成六元内过氧环的机理，搜索深度不超过6步，找一条路径。 | 共轭二烯与¹O₂加成形成过氧双自由基，再闭合成链上六元内过氧环。 | 命中。实际两步，0 次吸光；产物仍连链。 |
-| 29 | 非共轭二烯长链＋¹O₂，一步能否直接形成六元内过氧环？ | 非共轭二烯与¹O₂在初始局部状态未直接生成六元内过氧环，实际枚举到烯反应。 | 对照符合预期。重复单元 [*:1]CC=CCC=CC[*:2]；只展开初始状态一步，根部有 12 个单线态氧烯反应事件、无二烯成环事件；原尝试结构少画 CH₂，保留并按原结构重问。 |
-| 30 | 研究重复单元为 –CH₂–CH₂–S–CH₂–CH₂– 的聚硫醚在无光、单线态氧和水存在下生成链上亚砜的路径，搜索深度不超过6步，找一条。 | 聚硫醚与¹O₂生成过硫氧化物，再向链上另一硫转氧形成两个亚砜。 | 命中。水在库存中，未参加所选步骤。 |
-| 31 | 研究重复单元为 –CH₂–CH₂–S–CH₂–CH₂– 的聚硫醚在无光、允许热反应、单线态氧和甲醇存在下生成链上亚砜的路径，找到一条就停，最多六步。 | 聚硫醚与¹O₂生成过硫氧化物并向另一硫转氧，形成链上亚砜。 | 命中。甲醇在库存中，未参加所选步骤；首轮误将无光解释为关闭普通反应，修正后重问。 |
-| 32 | 研究链段为 …–CH₂–CH₂–CH₂–CH₂–C(=O)–O–CH₂–CH₂–CH₂–CH₂–O–C(=O)–CH₂–… 的聚酯与超氧阴离子自由基在无光下反应生成链上 C–O–O 结构，搜索深度不超过6步，找一条路径。 | 超氧阴离子在聚酯羰基加成，得到带 C–O–O 的链上四面体自由基阴离子。 | 有疑点。所选步骤未断链；原参考重点为烷基侧取代，本次选中羰基加成。 |
-| 33 | 研究链段为 …–CH₂–CH₂–O–C(=O)–O–CH₂–CH₂–… 的脂肪族聚碳酸酯与超氧阴离子自由基在无光下反应生成链上 C–O–O 结构，搜索深度不超过6步，找一条路径。 | 超氧阴离子在聚碳酸酯羰基加成，得到带 C–O–O 的链上四面体自由基阴离子。 | 有疑点。所选步骤未断链；原参考重点为烷基侧取代，本次选中羰基加成。 |
-| 34 | 请研究超氧阴离子自由基 O₂·⁻ 与水合氢离子 H₃O⁺ 反应生成过氧氢自由基 HOO· 的机理，无光，找一条路径。 | O₂·⁻ + H₃O⁺ → HOO· + H₂O。 | 命中。真实模型选择小分子任务并调用搜索；首轮被旧建任务逻辑引到画板，修复后重跑。 |
-| 35 | 研究乙醚与超氧阴离子自由基在无光下能否反应生成 C–O–O 结构，搜索深度不超过6步，找一条路径。 | 乙醚与 O₂·⁻ 未找到 C–O–O 目标路径。 | 对照符合预期。指定深度内搜索前沿耗尽。 |
-| 36 | 研究 N,N-二甲基乙酰胺与超氧阴离子自由基在无光下能否反应生成 C–O–O 结构，搜索深度不超过6步，找一条路径。 | O₂·⁻ 加成 N,N-二甲基乙酰胺羰基，生成带 C–O–O 的四面体自由基阴离子。 | 对照符合预期。未触发烷基侧超氧取代；羰基加成为候选。 |
-| 37 | 研究乙酸乙酯与过氧氢自由基 HOO· 在无光下能否反应生成 C–O–O 结构，搜索深度不超过6步，找一条路径。 | HOO· 对乙酸乙酯羰基加成，生成带 C–O–O 的加成自由基。 | 对照符合预期。调用一般自由基加成规则，未误用 O₂·⁻ 取代规则。 |
-| 38 | 研究重复单元为 –CH₂–C(CH₃)=CH–CH₂–CH₂– 的支化烯烃链在无光、存在单线态氧时生成链上氢过氧化物的路径，找一条。 | 支化烯烃链与¹O₂经烯反应形成链上 –OOH。 | 命中。链上目标，0 次吸光。 |
-| 39 | 研究重复单元为 –CH₂–CH(CH₂–S–CH₂–CH₃)–S–CH₂–CH₂– 的支化含硫链在无光、存在单线态氧和水时生成链上亚砜的机理，找一条路径。 | 支化硫醚与¹O₂生成过硫氧化物，再将氧转移给另一硫中心，生成链上亚砜。 | 命中。水存在于库存但未参与所选路径；首轮将无光误解成禁止普通反应，提示修正后重问。 |
-| 40 | 研究链段为 …–CH₂–CH(CH₃)–O–C(=O)–O–CH₂–CH₂–… 的取代聚碳酸酯与超氧阴离子自由基在无光下反应生成链上 C–O–O 结构，找一条路径。 | O₂·⁻ 加成取代聚碳酸酯羰基，生成链上 C–O–O 四面体自由基阴离子。 | 有疑点。未断链；该候选不同于烷基侧取代。 |
-| 41 | 研究 PBAT 的 AA 链段，即己二酸酯相邻的两段，以甲醇、酸及水参与的无光甲醇解生成链上甲酯的机理，找一条路径。 | 羰基质子化→甲醇加成→质子转移→消除；生成质子化甲酯链端和羟基链端。 | 有疑点。甲氧基来自甲醇；羰基仍带质子，酸催化循环未结束，水库存未参加所选步骤。 |
-| 42 | 研究 PBAT 的 AT 链段，即己二酸酯与对苯二甲酸酯相邻的两段，以甲醇、酸及水参与的无光甲醇解生成链上甲酯的机理，找一条路径。 | 硫酸质子化→甲醇羰基加成→消除→羧酸盐攻击甲基，形成链上甲酯；甲基来自甲醇，甲酯氧来自原聚酯。 | 有疑点。模型自行指出甲醇的氧未进入甲酯，路径未满足甲氧基整体来自甲醇的要求；消除及后续甲基转移路线较绕，列为可疑候选。首次误关离子通道，修复后同一会话继续。 |
-| 43 | 研究 PBAT 的 TT 链段，即对苯二甲酸酯相邻的两段，以甲醇、酸及水参与的无光甲醇解生成链上甲酯的机理，找一条路径。 | 链段 σ 均裂→歧化生成芳香甲酯链端；甲氧基的碳、氧和氢均来自 PBAT，甲醇、水和酸未参加。 | 有疑点。DeepSeek 回看实际候选后指出该路径是热断链，未满足甲醇解；修后续搜已按要求停止并保留检查点。 |
-| 44 | 研究链段 …–CH₂–CH=CH–CH(CH₃)–CH₂–… 与单线态氧在无光条件下生成链上氢过氧化物的机理，找一条。 | ¹O₂ 与含甲基取代的烯烃链发生烯反应形成链上 –OOH。 | 命中。链结构及¹O₂身份正确，初始氧气数量为 1。 |
-| 45 | 研究链段 …–CH₂–CH=CH–CH(CH₃)–CH₂–… 与一个基态三重态氧分子在无光条件下生成链上氢过氧化物的机理；初始氧气数量为 1，找一条路径。 | 主链 C–C 均裂→单个³O₂捕获自由基→夺氢，形成断链后的 –CH₂OOH 端基。 | 命中。与¹O₂配对案例均为同一重复单元及 1 分子 O₂；³O₂案的过氧基在断链端。首轮模型擅自投 2 个氧，已保留并按 1 个重问。 |
-| 46 | 聚(2-羟基丁酸酯)酸性水解，3 H₂¹⁶O＋1 H₃O⁺，追踪两个断链端 | 羰基质子化后，初始 H₃O⁺ 变成的水进攻烷基侧断链，形成羧酸和羟基端；3 个 H₂¹⁶O 未参与。 | 有疑点。实际含一次水加成后立即消除的往返，最后质子转至另一酯氧，保留链上正电荷；DeepSeek 已回看并指出往返，列为可疑候选。进羟基端的氧来自初始 H₃O⁺，其余标记水未参与。 |
-| 47 | 聚(2-羟基丁酸酯)酸性水解，3 H₂¹⁸O＋1 H₃O⁺，追踪两个断链端 | 酸质子化后产生 OH⁻，烷基侧 SN2 断链生成羧酸与羟基端。 | 有疑点。精确投料 3×H₂¹⁸O + H₃O⁺；标记氧进入 H₃¹⁸O⁺，链端羟基氧来自初始 H₃O⁺。路径依靠两分子水质子转移生成 OH⁻，在酸性条件下值得商榷；模型有一句质子方向口述反了，已按改键纠正。 |
-| 48 | 环庚烷释放乙烯，四碳活性区两端共享同一三碳外部链段 | 共享三碳外部块、四碳活性区的 C7 环经开环均裂→β裂解，得到游离乙烯及五碳双自由基。 | 命中。模型自行建真实上下文；单外部块同时接两个端口，乙烯碳来自活性区。 |
-| 49 | 正庚烷释放乙烯，四碳活性区两端分别接乙基和甲基 | 四碳活性区两端分别接乙基和甲基，C7 直链经均裂→歧化生成游离乙烯和戊烷。 | 命中。两个独立外部块；仅乙基块展开，乙烯两碳来自该外部块。 |
-| 50 | CO → 甲醛，指定中间体顺序 | 分三步生成游离甲醛。CH₃OO· 加成至 CO → CH₃OO–C·=O 断裂成 CO₂ 和 CH₃O· → ³O₂ 从 CH₃O· 夺氢，生成 HCHO 和 HOO·。 | 命中。两个指定自由基依序出现在甲醛的生成支路。 |
-| 51 | CO → 甲醛，只指定两个中间体 | 首条为 CH₃OO· + CO → CH₃OO–C·=O → CH₃O· + CO₂，继而 CH₃O· + ³O₂ → HCHO + HOO·。 | 命中。甲醛的生成支路实际经过两种自由基。 |
-| 52 | CO → 甲醛，颠倒中间体顺序 | 三步内没有先经过 CH₃O·、再经过 CH₃OO–C·=O 而生成甲醛的路径。 | 对照符合预期。与正序案使用相同的物料和两种自由基。 |
-| 53 | CO → 甲醛，要求经过 N₂ | 三步内没有经过 N₂ 的甲醛路径。 | 对照符合预期。初始库存只有 CO、CH₃OO· 和 ³O₂，三者均不含氮。 |
-| 54 | 二甲基二硫醚 → CH₃S·，约束目标支路 | 三步内没有既经过两种指定含氧自由基又生成 CH₃S· 的目标支路。 | 对照符合预期。相同物料下，含氧中间体与断 S–S 属于两条独立支路。 |
-| 55 | 二甲基二硫醚 → CH₃S·，约束整个体系 | CH₃OO· 加成 CO 后裂解出 CH₃O· 和 CO₂；同一体系中 CH₃SSCH₃ 的 S–S 键均裂，生成两个 CH₃S·。 | 命中。生成 CH₃S· 只需断 S–S。前两个事件满足“体系出现过”的条件。 |
-| 56 | PA6 · 酸性水解 | H₃O⁺ 将质子给酰胺氮，形成链上 –CO–NH₂⁺– 和 H₂O。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；记录到 88 个化学事件 |
-| 57 | PA6 · 碱性水解 | OH⁻ 加成到酰胺羰基，形成链上 –C(OH)(O⁻)–NH– 四面体中间体。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 36 个化学事件 |
-| 58 | PA6 · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 228 个化学事件 |
-| 59 | PA6 · 无光无氧热解 | 链上 N–CH₂ 键均裂，产生一个酰胺氮自由基端和一个碳自由基端。 | 网络已展开。记录到 115 个化学事件 |
-| 60 | PA6 · 无光热氧 | ³O₂ 从酰胺 N–H 夺氢，生成 HOO· 和氮中心自由基。 | 网络已展开。氧气参与所选事件；记录到 234 个化学事件 |
-| 61 | PBAT AA · 酸性水解 | 水取代已质子化酯的烷基侧，断链生成羧酸端和 –CH₂OH₂⁺ 端。（分支第 2 步） | 网络已展开。水参与所选事件；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 101 个化学事件 |
-| 62 | PBAT AA · 碱性水解 | H₂O 与 OH⁻ 交换一个质子，物种组成不变；这个事件没有使聚酯断链。 | 网络已展开。水参与所选事件；记录到 6 个化学事件 |
-| 63 | PBAT AA · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 127 个化学事件 |
-| 64 | PBAT AA · 无光无氧热解 | 丁二醇侧 C–O 键均裂，得到烷基自由基端和酰氧自由基端。 | 网络已展开。记录到 73 个化学事件 |
-| 65 | PBAT AA · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 141 个化学事件 |
-| 66 | PC · 酸性水解 | H₃O⁺ 将质子给碳酸酯的单键氧，形成链上氧鎓离子和水。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；记录到 30 个化学事件 |
-| 67 | PC · 碱性水解 | 四面体中间体消除，断链生成酚氧负离子端和 –O–C(=O)OH 端。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 19 个化学事件 |
-| 68 | PC · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 175 个化学事件 |
-| 69 | PC · 无光无氧热解 | 芳环与双酚 A 桥碳之间的 C–C 键均裂，产生芳基和碳中心自由基。 | 网络已展开。记录到 64 个化学事件 |
-| 70 | PC · 无光热氧 | ³O₂ 从苯环夺氢，生成 HOO· 和芳基自由基。 | 网络已展开。氧气参与所选事件；芳环 C–H 直接被 O₂ 抽取的能垒值得核查；记录到 172 个化学事件 |
-| 71 | PDMS · 光氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；所见分支均未吸光；记录到 89 个化学事件 |
-| 72 | PDMS · 无光无氧热解 | Si–CH₃ 均裂，释放 CH₃·，链上留下硅自由基。 | 网络已展开。记录到 47 个化学事件 |
-| 73 | PDMS · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 89 个化学事件 |
-| 74 | PET · 酸性水解 | 水在乙二醇侧取代，形成芳香羧酸端和 –CH₂OH₂⁺ 端。（分支第 2 步） | 网络已展开。水参与所选事件；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 66 个化学事件 |
-| 75 | PET · 碱性水解 | OH⁻ 在乙二醇侧取代，断链形成苯甲酸根型端基和 –CH₂OH 端。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 27 个化学事件 |
-| 76 | PET · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 104 个化学事件 |
-| 77 | PET · 无光无氧热解 | 乙二醇侧 C–O 键均裂，产生烷基自由基端和芳香酰氧自由基端。 | 网络已展开。记录到 40 个化学事件 |
-| 78 | PET · 无光热氧 | ³O₂ 从苯环夺氢，生成 HOO· 和芳基自由基。 | 网络已展开。氧气参与所选事件；芳环 C–H 直接被 O₂ 抽取的能垒值得核查；记录到 128 个化学事件 |
-| 79 | PE · 光氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；所见分支均未吸光；记录到 54 个化学事件 |
-| 80 | PE · 无光无氧热解 | 主链 C–C 均裂，产生两个 –CH₂· 链端。 | 网络已展开。记录到 21 个化学事件 |
-| 81 | PE · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 54 个化学事件 |
-| 82 | PLA · 酸性水解 | H₃O⁺ 将质子给链内酯的单键氧，形成氧鎓离子和水。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；记录到 88 个化学事件 |
-| 83 | PLA · 碱性水解 | OH⁻ 在乳酸单元的饱和碳上取代，生成羧酸根端和 –CH(CH₃)OH 端。（分支第 2 步） | 网络已展开。水未参与所选事件，另有分支出现其参与；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 44 个化学事件 |
-| 84 | PLA · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 148 个化学事件 |
-| 85 | PLA · 无光无氧热解 | 酯的酰基–氧键均裂，形成酰基自由基端和烷氧自由基端。 | 网络已展开。记录到 72 个化学事件 |
-| 86 | PLA · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 160 个化学事件 |
-| 87 | PMMA · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 166 个化学事件 |
-| 88 | PMMA · 无光无氧热解 | 侧链甲酯的 O–CH₃ 均裂，释放 CH₃·，侧基变为 –C(=O)O·。 | 网络已展开。记录到 92 个化学事件 |
-| 89 | PMMA · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 177 个化学事件 |
-| 90 | PP · 光氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；所见分支均未吸光；记录到 70 个化学事件 |
-| 91 | PP · 无光无氧热解 | 主链 C–C 均裂，产生一级、二级碳自由基链端。 | 网络已展开。记录到 42 个化学事件 |
-| 92 | PP · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 70 个化学事件 |
-| 93 | PS · 光氧 | ³O₂ 从苯环夺氢，生成 HOO· 和芳基自由基。 | 网络已展开。氧气参与所选事件；所见分支均未吸光；芳环 C–H 直接被 O₂ 抽取的能垒值得核查；记录到 102 个化学事件 |
-| 94 | PS · 无光无氧热解 | 主链 C–C 均裂，形成苄基自由基端和 –CH₂· 端。 | 网络已展开。记录到 39 个化学事件 |
-| 95 | PS · 无光热氧 | ³O₂ 从苯环夺氢，生成 HOO· 和芳基自由基。 | 网络已展开。氧气参与所选事件；芳环 C–H 直接被 O₂ 抽取的能垒值得核查；记录到 102 个化学事件 |
-| 96 | PTFE · 光氧 | 已有的含氟链自由基捕获 ³O₂，生成链端 –CF₂OO·。（分支第 2 步） | 网络已展开。氧气参与所选事件；所见分支均未吸光；记录到 23 个化学事件 |
-| 97 | PTFE · 无光无氧热解 | 主链 C–C 均裂，得到两个 –CF₂· 链端。 | 网络已展开。记录到 15 个化学事件 |
-| 98 | PTFE · 无光热氧 | 已有的含氟链自由基捕获 ³O₂，生成链端 –CF₂OO·。（分支第 2 步） | 网络已展开。氧气参与所选事件；记录到 23 个化学事件 |
-| 99 | PU · 酸性水解 | 水在丁二醇侧取代，形成氨基甲酸端与 –CH₂OH₂⁺ 端。（分支第 2 步） | 网络已展开。水参与所选事件；其他显式试剂来源的原子未参与所选事件，另有分支出现其参与；记录到 77 个化学事件 |
-| 100 | PU · 碱性水解 | OH⁻ 在丁二醇侧取代，形成氨基甲酸根端与 –CH₂OH 端。 | 网络已展开。水未参与所选事件，另有分支出现其参与；记录到 41 个化学事件 |
-| 101 | PU · 光氧 | 链上羰基吸收一个光子，C=O 转为 C·–O·。 | 网络已展开。氧气未参与所选事件，另有分支出现其参与；所选事件吸光；记录到 180 个化学事件 |
-| 102 | PU · 无光无氧热解 | 两个氮之间的 –CH₂–CH₂– 键均裂，生成两个 –NH–CH₂· 端。 | 网络已展开。记录到 79 个化学事件 |
-| 103 | PU · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 188 个化学事件 |
-| 104 | PVC · 光氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；所见分支均未吸光；记录到 38 个化学事件 |
-| 105 | PVC · 无光无氧热解 | 主链 C–C 均裂，形成 –CH₂· 和带氯的碳自由基端。 | 网络已展开。记录到 16 个化学事件 |
-| 106 | PVC · 无光热氧 | ³O₂ 从链段夺氢，生成 HOO· 和碳中心自由基。 | 网络已展开。氧气参与所选事件；记录到 38 个化学事件 |
-| 107 | ¹⁸O 标在羰基、¹⁷O 标在酯单键氧的乙酸甲酯，吸光后断哪根键？ | 从同一激发态出发有三支。① CH₃· + ·C(=¹⁸O)–¹⁷OCH₃；② CH₃C·=¹⁸O + ·¹⁷OCH₃；③ CH₃C(=¹⁷O)–¹⁸O· + ·CH₃。 | 有疑点。两步网络；3 条断裂是同一激发态的独立分支。模型首轮写错乙酰基 SMILES 并误述末通道氧的位置；追问后正确读出 ¹⁷O 双键和 ¹⁸O 自由基，仍误把价键画法变化说成同位素标记矛盾。 |
+## Two-step network searches
 
-### 从已有结果追问反应中心
+Cases 56–106 requested up to two steps and six expanded mixture states. The entries give representative events on separate branches. Oxidation cases started with triplet oxygen unless specified otherwise.
 
-以下读数来自三案已保存的网络，原子编号沿用各案的映射。
+| Cases | Material | Representative events in the series |
+| --- | --- | --- |
+| 56–60 | PA6 | Amide protonation or hydroxide addition; carbonyl excitation; N–CH₂ homolysis; abstraction of amide H by O₂. |
+| 61–65 | PBAT AA | Acidic alkyl-side substitution; water/hydroxide proton exchange; carbonyl excitation; alkyl–oxygen homolysis; H abstraction by O₂. |
+| 66–70 | PC | Carbonate protonation or phenoxide release; carbonyl excitation; aryl–bridge cleavage; abstraction of aromatic H by O₂. The barrier for the last step warrants review. |
+| 71–73 | PDMS | O₂ abstraction from a methyl group and Si–CH₃ homolysis. The selected oxidation branches did not absorb light. |
+| 74–78 | PET | Water or hydroxide attacked on the glycol side; carbonyl excitation; alkyl–oxygen cleavage to an acyloxy radical; aromatic H abstraction by O₂. These runs explored local events. |
+| 79–81 | PE | H abstraction by O₂; thermal C–C homolysis. |
+| 82–86 | PLA | Acidic substitution; alkaline substitution; carbonyl excitation; acyl–oxygen homolysis; O₂ abstraction from the chain. |
+| 87–89 | PMMA | Carbonyl excitation; O–CH₃ cleavage to an acyloxy radical and CH₃·; H abstraction by O₂. |
+| 90–92 | PP | H abstraction at the chain and C–C homolysis giving primary and secondary radical ends. |
+| 93–95 | PS | Benzylic radical formation by homolysis. The oxidation example uses O₂ abstraction from aromatic C–H, with the barrier unresolved. |
+| 96–98 | PTFE | Backbone C–C homolysis formed –CF₂· ends. Chain radicals captured O₂ to give –CF₂OO·. |
+| 99–103 | PU | Water or hydroxide substituted on the butylene side, giving a carbamic acid or carbamate end; carbonyl excitation; C–C scission between amino groups; H abstraction by O₂. |
+| 104–106 | PVC | Backbone C–C homolysis formed carbon-centered radicals. H abstraction by O₂ formed HOO·. |
 
-- **63 · PBAT AA。** 在六中心消除分支，断开的是 O1–C7。C28–O1 升为双键，原羰基氧 O29 接过 C8 上的 H2，另一侧形成 C7=C8。映射编号可区分产物羧酸端的两个氧。
-- **70 · PC。** HOO· 加到同一羰基的两端时，生成的键分别为 O34–C6 和 O34–O7，自由基分别落在 O7 和 C6。DeepSeek 在两轮对话中查询了这两个事件，并在追问中读出了第二个事件里 O34 的两个产物邻居 O7 和 O35。
-- **70 · PC 与 103 · PU。** 两案均投入一分子 ³O₂。沿 HOO· 分支追踪同一对氧原子，每案各有四个转移重新生成游离 O₂，抽氢和歧化各两个。四个转移的产物电子态都记录为未定。
+**Case 107** tracked both ester oxygens in methyl acetate. After carbonyl excitation the network admitted three cleavage branches. Alkyl–oxygen cleavage gave CH₃C(=¹⁷O)–¹⁸O· + ·CH₃. The original model answer confused a change in the localized bonding representation with a change of isotope identity.
+
+### Reading an individual reaction center
+
+- **PBAT AA, case 63.** In the six-center elimination, O1–C7 broke, C28–O1 became a double bond, O29 accepted H2 from C8 and C7=C8 formed.
+- **PC, case 70.** HOO· addition at either end of C6=O7 gave O34–C6 or O34–O7, leaving the unpaired electron on O7 or C6, respectively. A follow-up query on the second event recovered O7 and O35 as the product neighbors of O34.
+- **PC and PU, cases 70 and 103.** Each feed contained one ³O₂. In each network four recorded transitions regenerated free O₂ from an HOO· branch, two by abstraction and two by disproportionation. All four product states were unassigned.

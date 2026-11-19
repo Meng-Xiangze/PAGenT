@@ -17,15 +17,12 @@ Leave the terminal open. In the browser, open **Model settings** and configure D
 
 > Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.
 
-> 研究 PMMA 无光无氧热解生成游离 MMA 的机理，找一条路径。
-
 Click a step to see the bond edits and products. In the same conversation you can ask “Which atoms gained or lost a bond in step 2?” or “Where did the oxygen go on that branch?” PAGenT reads the saved structures. **Export** saves the figure, data, or a report in the selected language. The home page also opens saved examples.
 
 The command-line agent takes the same choice:
 
 ```sh
 polymer-mechanism-agent ask "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen." --language en --session work/demo
-polymer-mechanism-agent ask "研究 PMMA 无光无氧热解生成游离 MMA 的机理，找一条路径。" --language zh --session work/demo-zh
 ```
 
 ### Reopening your research
@@ -40,7 +37,7 @@ polymer-mechanism-agent ask "研究 PMMA 无光无氧热解生成游离 MMA 的�
 - [Workbench guide](workbench/README.md)
 - [Mechanism kernel](mechanism/README.md)
 - [Mechanism agent](mechanism_agent/README.md)
-- [DeepSeek research cases · 逐案结果](test/deepseek-cases.md)
+- [DeepSeek research cases](test/deepseek-cases.md)
 - [Chemistry tests](test/README.md)
 
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”

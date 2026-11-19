@@ -5,5 +5,5 @@ The current frozen-source results are in [reports/agent_release_20261117](report
 The [academic-review snapshot](reports/academic_review/coverage.json), with 76 independently replayed representative events, and the older `reports/current_typical_sweep` 21/24 family-filtered comparison are historical. Their counts are not pooled into the current release.
 
 ```bash
-python -m pytest tests
+python -m pytest ../test
 ```

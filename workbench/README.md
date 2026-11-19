@@ -18,7 +18,7 @@ Leave the terminal open while you work. Closing the browser keeps your search ru
 ## Research workflow
 
 1. Choose Chinese or English with the language button. The choice is stored in the browser and sent with each request, including the agent turn. Open model settings and configure the existing DeepSeek API. Windows keys are encrypted with DPAPI and shown as saved, never returned by the API. On other platforms set `DEEPSEEK_API_KEY` in the environment and save public settings without entering the key in the form.
-2. Ask in either language, for example: **Find one pathway for PMMA pyrolysis to free MMA, without light or oxygen.** The same request in Chinese is **研究PMMA无光无氧热解生成MMA的机理，找一条路径。**
+2. Ask in English or Chinese. For example, **find one pathway for PMMA pyrolysis to free MMA without light or oxygen.**
 3. The agent chooses tools to inspect available structures and build a task. Missing material, target or qualitative conditions cause a question. An explicit search request runs after the task is constructed; a prepare-only request leaves the settings available for review. Targets, materials, reagent counts, conditions, intermediates and stopping limits remain editable. Structure conditions retain their exact SMILES/SMARTS expression and separate-molecule, polymer-fragment or unrestricted local-match scope. Intermediate requirements distinguish system-wide appearance from membership in the target dependency chain.
 4. Stop and save at candidate boundaries. Continue from the actual checkpoint; increased limits require explicit confirmation. A single expensive enumeration or in-flight model response must return before a cooperative stop can take effect.
 5. Inspect mapped structures, actual edits, evidence, complete inventory and replay verification. Representation expansion is visually distinct from chemistry. Molecules with open continuation remain attached polymer objects.
@@ -59,14 +59,13 @@ npm run build
 
 ```sh
 # Repository root
-python -m unittest discover -s workbench/tests -v
-python -m unittest discover -s mechanism_agent/tests -v
-python mechanism/tests/check_kernel.py
+python -m pytest test/
+python test/check_kernel.py
 ```
 
 The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
 
-Automated checks are `python -m unittest discover -s workbench/tests`. No new polymer chemistry rule was added for this workbench.
+The repository's chemistry, agent and workbench tests are in `test/`.
 
 Earlier delivery runs recorded 154 workbench tests and 8 agent tests. Live model sessions are not part of the automated suite.
 

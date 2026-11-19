@@ -1,15 +1,16 @@
-# Chemistry tests
+# Tests
 
 The examples run the in-memory reaction generator on supplied molecular structures and real polymer continuations. No API key or DFT engine is required.
 
 With Python 3.14, run from the repository root:
 
 ```sh
-python -m pip install -r mechanism/requirements.txt pytest
+python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench pytest
 pytest test/
+python test/check_kernel.py
 ```
 
-Pytest prints a passed count. Depth and state budgets bound the polymer searches. Each run uses the working source.
+Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source.
 
 | Question | Expected observation |
 | --- | --- |

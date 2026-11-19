@@ -13,7 +13,7 @@ Reproduction:
 ```bash
 python search_reaction_paths.py run --config examples/pla_acid_lactic_acid_cycle.json --db work/pla.endpoint.gz --out work/pla.endpoint.json
 python search_reaction_paths.py run --config examples/pu_acid_carbamic_fragment_products.json --db work/pu.endpoint.gz --out work/pu.endpoint.json
-python tests/check_endpoint_revision.py
+python ../test/check_endpoint_revision.py
 ```
 
 Both the product and cycle endpoints found a five-step PLA route. The PU product endpoint found a three-step route with the acid as a spectator. That record is the previous version: the strict PU cycle was corrected later and, on the same budget, finished in about 4.6 seconds and 5 expanded states. See `reports/pu_cycle_fix`. The paths are in `reports/endpoint_revision`.
