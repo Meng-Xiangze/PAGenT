@@ -122,6 +122,8 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
   for used,caption in [(True,'参与目标形成' if zh else 'Participated in target formation'),(False,'未参与目标形成' if zh else 'Did not participate in target formation')]:
    names=[f"`{name}`" for name,active in reagents.items() if active==used]
    if names:lines.append(caption+' · '+', '.join(names))
+ assumptions=[item for item in (result.get('job') or {}).get('assumptions') or [] if isinstance(item,str) and item.strip()]
+ if assumptions:lines.extend(['',('本题采用的假设：' if zh else 'Assumption used for this question: ')+('；' if zh else '; ').join(assumptions)])
  lines.extend(['', '原子下标对应结构图中的映射编号。' if zh else 'Atom subscripts match the map numbers in the structure diagram.'])
  if assessment.strip():lines.extend(['','**DeepSeek 解读**' if zh else '**DeepSeek interpretation**','',assessment.strip()])
  return '\n'.join(lines)
@@ -135,13 +137,21 @@ def task_report(job,language='zh'):
   neutral_o2=mol.GetNumAtoms()==2 and all(atom.GetAtomicNum()==8 and atom.GetFormalCharge()==0 for atom in mol.GetAtoms())
   smiles=Chem.MolToSmiles(Chem.RemoveHs(mol));term=({'a1Delta_g':'¹O₂ (a¹Δg)','X3Sigma_g-':'³O₂ (X³Σg⁻)','b1Sigma_g+':'¹O₂ (b¹Σg⁺)','unknown':('O₂，电子态待定' if zh else 'O₂, state unassigned')}.get(r.get('oxygen_term')) if neutral_o2 else None)
   return term or '`'+smiles+'`'
+ target=job.get('target') or {}
+ def photon_budget(n):
+  n=int(n or 0)
+  if zh:return '不涉及光照' if n==0 else f'最多 {n} 个光子'
+  return 'no light' if n==0 else f'up to {n} photon'+('' if n==1 else 's')
+ named=target.get('name') or target.get('formula') or target.get('smiles') or target.get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
-  ('目标：' if zh else 'Target: ')+str((job.get('target') or {}).get('smiles') or (job.get('target') or {}).get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')),
+  ('目标：' if zh else 'Target: ')+str(named),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),
-  ('允许吸光次数上限：' if zh else 'Photon absorption limit: ')+str(c.get('max_photons',0)),
+  ('光照：' if zh else 'Light: ')+photon_budget(c.get('max_photons',0)),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),
   ('搜索时间上限：' if zh else 'Search time limit: ')+(str(search['time_budget_seconds'])+' s' if search.get('time_budget_seconds') is not None else ('未设置' if zh else 'None')) ]
  lines.append(('显式物料：' if zh else 'Explicit inventory: ')+('；' if zh else '; ').join(f"{r['count']} × {structure(r)}" for r in job.get('reactants',[])) if job.get('reactants') else ('无额外试剂。' if zh else 'No additional reactants.'))
  for key,caption in (('via',('无序必经结构：' if zh else 'Unordered required structures: ')),('ordered',('有序必经结构：' if zh else 'Ordered required structures: '))):
-  if constraints.get(key):lines.append(caption+' → '.join('`'+(x if isinstance(x,str) else x['smiles'])+'`' for x in constraints[key]))
+  if constraints.get(key):lines.append(caption+' → '.join('`'+(x if isinstance(x,str) else x.get('name') or x.get('smiles') or x.get('smarts') or '')+'`' for x in constraints[key]))
+ assumptions=[item for item in job.get('assumptions') or [] if isinstance(item,str) and item.strip()]
+ if assumptions:lines.append(('假设：' if zh else 'Assumptions: ')+('；' if zh else '; ').join(assumptions))
  return '\n\n'.join(lines)

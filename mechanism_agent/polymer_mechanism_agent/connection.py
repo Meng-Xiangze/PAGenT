@@ -2,7 +2,7 @@
 import ctypes,json,os
 from pathlib import Path
 from urllib.parse import urlparse
-DEFAULTS={'base_url':'https://api.deepseek.com','api_format':'chat','model':'deepseek-flash','reasoning_effort':'high','thinking':True}
+DEFAULTS={'base_url':'https://api.deepseek.com','api_format':'chat','model':'deepseek-flash','reasoning_effort':'max','thinking':True}
 def settings_path():
  if os.environ.get('POLYMER_MECHANISM_CONNECTION'):return Path(os.environ['POLYMER_MECHANISM_CONNECTION']).resolve()
  return Path.cwd()/'work'/'mechanism_agent_private'/'connection.json'

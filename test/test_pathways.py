@@ -1,6 +1,8 @@
 """Chemical outcomes from PAGenT's mechanism kernel, starting from reactants."""
 
 import json
+import os
+import signal
 import sys
 from pathlib import Path
 
@@ -13,6 +15,32 @@ sys.path.insert(0, str(KERNEL))
 from mechanism_api import run_task
 from disk_backend.src.chemical_state import assign_global_maps
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+
+
+def test_checkpoint_write_finishes_after_a_second_interrupt(tmp_path):
+    from disk_backend.src.mechanism_search import _atomic_write
+    target = tmp_path / "checkpoint.json"
+    target.write_bytes(b"previous")
+    def write(raw):
+        os.kill(os.getpid(), signal.SIGINT)
+        raw.write(b'{"complete":true}')
+    with pytest.raises(KeyboardInterrupt):
+        _atomic_write(target, write)
+    assert target.read_bytes() == b'{"complete":true}'
+    assert not (tmp_path / "checkpoint.json.tmp").exists()
+
+
+def test_failed_checkpoint_write_keeps_the_previous_file(tmp_path):
+    from disk_backend.src.mechanism_search import _atomic_write
+    target = tmp_path / "checkpoint.json"
+    target.write_bytes(b"previous")
+    def write(raw):
+        raw.write(b"partial")
+        raise RuntimeError("disk")
+    with pytest.raises(RuntimeError):
+        _atomic_write(target, write)
+    assert target.read_bytes() == b"previous"
+    assert not (tmp_path / "checkpoint.json.tmp").exists()
 
 
 def example(name):

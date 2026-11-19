@@ -59,6 +59,43 @@ def align_named_repeat(name,smiles,language='zh'):
  else:note=f'提交的{name}重复单元与目录中的重复单元不一致，已改用目录单元。提交：{smiles}。目录：{canonical}。'
  return canonical,note
 
+def question_language(text):
+ """Reply language follows the question, not the interface language."""
+ if not text:return None
+ cjk=len(re.findall(r'[\u4e00-\u9fff]',text))
+ latin=len(re.findall(r'[A-Za-z]',text))
+ if cjk>=2 and cjk>=latin:return 'zh'
+ if cjk>=6:return 'zh'
+ words=re.findall(r'[A-Za-z]{2,}',text)
+ if cjk==0 and len(words)>=3 and latin>=8:return 'en'
+ return None
+
+def molecular_formula(smiles):
+ if not smiles:return None
+ from rdkit import Chem
+ from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+ mol=Chem.MolFromSmiles(smiles)
+ if mol is None:return None
+ for atom in mol.GetAtoms():atom.SetAtomMapNum(0)
+ return CalcMolFormula(mol)
+
+def _atom_roles(atoms):
+ """Plain roles from the mapped graph: element, hydrogens and neighbors."""
+ lines=[]
+ for atom in atoms or []:
+  before=atom.get('before') or {}
+  element=atom.get('element') or before.get('element') or '?'
+  hydrogens=before.get('hydrogens') or 0
+  if element=='C':formula={0:'C',1:'CH',2:'CH2',3:'CH3',4:'CH4'}.get(hydrogens,f'C with {hydrogens} H')
+  else:formula=element+(str(hydrogens) if hydrogens else '')
+  bits=[f"map {atom.get('map')} {formula}"]
+  if before.get('charge'):bits.append(f"charge {before['charge']}")
+  if before.get('radical'):bits.append(f"unpaired electrons {before['radical']}")
+  heavy=[n for n in (before.get('neighbors') or []) if n.get('element')!='H']
+  if heavy:bits.append('bonded to '+', '.join(f"{n.get('element')}{n.get('map')} order {n.get('order')}" for n in heavy))
+  lines.append('; '.join(bits))
+ return lines
+
 def stopped_search_payload(s):
  """User stop returns the pathways already found, including an empty list."""
  payload={'status':'paused'}
@@ -134,6 +171,7 @@ def tool_definitions(s):
  selector={'type':'object','properties':{'smiles':S,'smarts':S,'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'count':{'type':'integer','minimum':1}},'additionalProperties':False}
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
+ build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants']
  next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
  return localized_tools(tools,s.get('language','zh'))
@@ -157,8 +195,8 @@ def public_report(text):
 def present_report(text,language='zh'):
  def photons(match):
   key,n=match.group(1),int(match.group(2))
-  if language=='en':return ('No photon absorption allowed' if n==0 else f'At most {n} photon absorption(s) allowed') if key=='max_photons' else ('No photon absorbed' if n==0 else f'{n} photon absorption(s)')
-  return ('不允许吸光' if n==0 else f'最多允许吸光{n}次') if key=='max_photons' else ('未吸光' if n==0 else f'吸光{n}次')
+  if language=='en':return ('no light' if n==0 else f'up to {n} photon{"" if n==1 else "s"}') if key=='max_photons' else ('No photon absorbed' if n==0 else f'{n} photon absorption(s)')
+  return ('不涉及光照' if n==0 else f'最多 {n} 个光子') if key=='max_photons' else ('未吸光' if n==0 else f'吸光{n}次')
  return re.sub(r'`?\b(max_photons|photons)\s*=\s*(\d+)\b`?',photons,text)
 
 
@@ -336,9 +374,10 @@ def execute(root,s,name,a,call_id):
     if material in CATALOG_DESCRIPTIONS:entry['description']=CATALOG_DESCRIPTIONS[material]
     materials.append(entry)
   caps=api.query_capabilities()
-  return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':2,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
+  return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
-  a={'mode':'paths','target_scope':'molecule','target_smarts':None,'path_count':2,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'oxygen_molecules':0,'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
+  a={'mode':'paths','target_scope':'molecule','target_smarts':None,'target_name':None,'path_count':1,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
+  oxygen_molecules=int(a.pop('oxygen_molecules',0) or 0)
   if s.get('preferred_search_strategy'):a['search_strategy']=s['preferred_search_strategy']
   material=(a.get('material') or '').strip().upper()
   molecular_only=not material
@@ -363,7 +402,7 @@ def execute(root,s,name,a,call_id):
   from .search_policy import search_limits
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',False),timeout_seconds=a.get('timeout_seconds'))
   effective_depth=policy['depth']
-  if a['photons']<0 or not 0<=a['oxygen_molecules']<=10 or a['photons']>4 or not 0<=a['min_photons']<=a['photons']:raise ValueError('Invalid task bounds')
+  if a['photons']<0 or not 0<=oxygen_molecules<=10 or a['photons']>4 or not 0<=a['min_photons']<=a['photons']:raise ValueError('Invalid task bounds')
   prior=s.get('intent');previous_depth=(prior.get('depth') or 12) if prior else None
   s.pop('search_resume_source',None);s.pop('search_resume_depth',None);s.pop('search_resume_paths',None)
   if prior and effective_depth>previous_depth:
@@ -373,6 +412,13 @@ def execute(root,s,name,a,call_id):
   if a.get('mode')=='paths' and not (a.get('target_smiles') or a.get('target_smarts')):
    raise ValueError('A path search needs a target. For an explicitly untargeted network use mode=network with target_smiles=null.')
   target=({'smarts':a['target_smarts'],'scope':a['target_scope']} if a.get('target_smarts') else {'smiles':a.get('target_smiles'),'scope':a['target_scope']})
+  spoken=(a.get('target_name') or '').strip()
+  if not spoken:
+   remembered=(s.get('research_intent') or {}).get('target')
+   if isinstance(remembered,str) and remembered.strip() and remembered.strip() not in {a.get('target_smiles'),a.get('target_smarts')}:spoken=remembered.strip()
+  if spoken:target['name']=spoken
+  formula=molecular_formula(a.get('target_smiles'))
+  if formula:target['formula']=formula
   template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
@@ -382,8 +428,10 @@ def execute(root,s,name,a,call_id):
   if drawn:
    job['reactants']=deepcopy(template.get('reactants',[]))
    job['conditions']['enable_ionic']|=any(atom.get('charge') for atom in source_draft.get('atom_states',[]))
-  if a['oxygen_molecules'] and any(r.get('oxygen_term') or r.get('smiles') in ('O=O','[O][O]') for r in a.get('reactants',[])):raise ValueError('Oxygen was supplied twice; use the explicit reactant inventory once')
-  if a['oxygen_molecules']:job['reactants'].append({'smiles':'[O][O]','count':a['oxygen_molecules'],'role':'oxidant'})
+  if oxygen_molecules and any(r.get('oxygen_term') or r.get('smiles') in ('O=O','[O][O]') for r in a.get('reactants',[])):raise ValueError('Oxygen was supplied twice; use the explicit reactant inventory once')
+  if oxygen_molecules:job['reactants'].append({'smiles':'[O][O]','count':oxygen_molecules,'role':'oxidant'})
+  assumptions=[item.strip() for item in a.get('assumptions') or [] if isinstance(item,str) and item.strip()]
+  if assumptions:job['assumptions']=assumptions
   explicit=[{k:v for k,v in r.items() if v is not None} for r in a.get('reactants',[])]
   job['reactants'].extend(explicit)
   from rdkit import Chem
@@ -641,7 +689,8 @@ def compact_paths(result):
                mapped_bond_changes=[{'atom_maps':[e['source_atom_maps'][x] for x in edit['atoms']],'before':edit['before'],'after':edit['after']} for edit in e.get('physical_edits',[])])
    if e.get('physical_event',True):
     number+=1
-    item.update(event_id=recorded_event_id(events,e),step_number=number,**reader.event(e))
+    detail=reader.event(e,details=True)
+    item.update(event_id=recorded_event_id(events,e),step_number=number,**detail,atom_roles=_atom_roles(detail.get('atoms')))
    steps.append(item)
   paths.append({'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'target_smarts':result['job'].get('target',{}).get('smarts'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':steps})
  return paths
@@ -717,7 +766,7 @@ def model_tool_result(name,result,language='zh'):
     steps=[]
     for e in path.get('steps',[]):
      step={k:e[k] for k in ('event_id','step_number','center','electronic_changes') if k in e}
-     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),energy=e.get('energy'),evidence=e.get('evidence'))
+     step.update(reaction=label(e),physical=e.get('physical_event',True),reactants=e.get('reactants',[]),products=e.get('products',[]),bond_changes=e.get('mapped_bond_changes',[]),energy=e.get('energy'),evidence=e.get('evidence'),atom_roles=e.get('atom_roles') or [])
      steps.append(step)
     rows.append({**path,'steps':steps})
    return rows
@@ -760,9 +809,10 @@ def ask(text,session_directory,*,max_api_calls=None,language=None,require_task_r
  with lock(root):
   state_path=root/'session.json'
   s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{'max_api_calls':max_api_calls or 30}}
-  if language is not None:
-   if language not in ('zh','en'):raise ValueError('language must be zh or en')
-   s['language']=language
+  if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
+  detected=question_language(text) if text else None
+  if detected:s['language']=detected
+  elif language is not None and (bool(text) or not s.get('language')):s['language']=language
   if search_strategy is not None:
    if search_strategy not in ('adaptive','goal_directed'):raise ValueError('search_strategy must be adaptive or goal_directed')
    s['preferred_search_strategy']=search_strategy

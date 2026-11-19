@@ -54,6 +54,24 @@ class ActivityTests(unittest.TestCase):
   finally:progress_sink.reset(token)
   self.assertEqual(records[-1]['kind'],'model_error');self.assertTrue(stream.closed)
   self.assertNotIn('model_end',[x['kind'] for x in records])
+ def test_question_language_follows_the_wording(self):
+  from polymer_mechanism_agent.session import question_language
+  self.assertEqual(question_language('聚乙烯在阳光下怎么老化？'),'zh')
+  self.assertEqual(question_language('How does PET turn into terephthalic acid under sunlight in air? No time limit.'),'en')
+  self.assertIsNone(question_language('PMMA'))
+ def test_saved_task_keeps_the_users_target_name_and_drops_unused_oxygen_count(self):
+  from polymer_mechanism_agent.session import execute
+  s={'language':'en','last_user_text':'Find MMA'}
+  with tempfile.TemporaryDirectory() as temp:
+   execute(temp,s,'build_search_task',{'material':'PMMA','target_smiles':'CC(=C)C(=O)OC','target_name':'MMA','thermal':True,'photons':0,'reactants':[{'smiles':'O=O','count':1,'role':'oxidant','oxygen_term':'X3Sigma_g-'}],'oxygen_molecules':0,'assumptions':['The user asked for MMA.']},'build')
+   job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
+  self.assertNotIn('oxygen_molecules',s['intent'])
+  self.assertEqual(job['target']['name'],'MMA')
+  self.assertEqual(job['search']['stop_after_paths'],1)
+  self.assertIsNone(job['search']['time_budget_seconds'])
+  self.assertTrue(job['target'].get('formula'))
+  self.assertEqual(job['assumptions'],['The user asked for MMA.'])
+  self.assertEqual(job['reactants'][0]['smiles'],'O=O')
  def test_public_tool_result_omits_internal_payload(self):
   result=activity_result('search_paths',{'path_count':2,'stop_reason':'depth_limit','result_path':'secret/path','api_key':'secret','candidates':[{'raw':'data'}]})
   self.assertEqual(result,{'path_count':2,'stop_reason':'depth_limit'})

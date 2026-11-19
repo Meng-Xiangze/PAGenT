@@ -1,6 +1,17 @@
-export type ActivityRecord={type:'model'|'tool'|'message',id:string,time:number,end?:number,state?:string,text?:string,reasoning?:string,summaries?:string[],thinking?:boolean,replyPreparing?:boolean,tool?:string,pendingTool?:string,result?:Record<string,any>,error?:string,message?:any};
-export const toolNames:Record<string,[string,string]>={interpret_request:['理解研究需求','Understand request'],catalog:['查询结构与能力','Inspect models'],define_material:['建立结构草稿','Build structure draft'],inspect_structure:['核对当前结构','Inspect current structure'],use_drawn_structure:['使用结构','Use structure'],resolve_drawn_structure:['核对续链连接','Resolve continuation'],propose_drawing_edit:['绘制结构','Draw structure'],confirm_material:['确认材料结构','Confirm structure'],confirm_task:['确认研究任务','Confirm task'],build_search_task:['准备搜索任务','Prepare search'],search_paths:['搜索反应路径','Search pathways'],continue_search:['继续搜索','Continue search'],inspect_paths:['核对路径与物料','Check pathways'],review_paths:['整理研究结果','Review results'],request_user_decision:['需要你补充信息','Needs your input']};
-export function toolName(name:string|undefined,zh:boolean){return toolNames[name||'']?.[zh?0:1]||(zh?'执行研究工具':'Run research tool')}
+export type ActivityRecord={type:'model'|'tool'|'message',id:string,time:number,end?:number,state?:string,text?:string,reasoning?:string,summaries?:string[],thinking?:boolean,replyPreparing?:boolean,tool?:string,pendingTool?:string,arguments?:any,result?:Record<string,any>,error?:string,message?:any};
+export function toolName(name:string|undefined,_zh?:boolean){return name||'tool'}
+export function argumentSummary(args:any){
+ if(!args||typeof args!=='object'||Array.isArray(args))return '';
+ const parts:string[]=[];
+ for(const [key,value] of Object.entries(args)){
+  if(value==null||value===''||(Array.isArray(value)&&value.length===0))continue;
+  let text=typeof value==='string'?value:typeof value==='number'||typeof value==='boolean'?String(value):Array.isArray(value)?String(value.length):'…';
+  if(text.length>48)text=text.slice(0,45)+'…';
+  parts.push(key+'='+text);
+  if(parts.length>=4)break;
+ }
+ return parts.join('  ');
+}
 export function activityRecords(events:any[]):ActivityRecord[]{
  const models=new Map<string,ActivityRecord>(),tools=new Map<string,ActivityRecord>();
  for(const e of events){if(!e.time)continue;
@@ -18,10 +29,27 @@ export function activityRecords(events:any[]):ActivityRecord[]{
   }else if(e.kind.startsWith('tool_')){
    const id=e.call_id||'legacy:'+e.tool+':'+e.time;let row=tools.get(id);
    if(!row){row={type:'tool',id,time:e.time,tool:e.tool,state:'running'};tools.set(id,row)}
+   if(e.arguments!==undefined)row.arguments=e.arguments;
    if(e.kind==='tool_end'){row.end=e.time;row.state=e.awaiting_user&&e.tool!=='propose_drawing_edit'?'waiting':'complete';row.result=e.result}
    if(e.kind==='tool_error'){row.end=e.time;row.state='error';row.error=e.error}
   }
  }
- return [...models.values(),...tools.values()].sort((a,b)=>a.time-b.time);
+ return mergeThinking([...models.values(),...tools.values()].sort((a,b)=>a.time-b.time));
+}
+function mergeThinking(rows:ActivityRecord[]){
+ const out:ActivityRecord[]=[];
+ for(const row of rows){
+  const prev=out[out.length-1];
+  if(prev?.type==='model'&&row.type==='model'&&!prev.text&&!row.text&&!prev.pendingTool&&!row.pendingTool){
+   const a=(prev.reasoning||'').trim(),b=(row.reasoning||'').trim();
+   if(a&&b&&(a===b||a.includes(b)||b.includes(a))){
+    if(b.length>a.length)prev.reasoning=row.reasoning;
+    if(row.summaries?.length)prev.summaries=row.summaries;
+    prev.end=row.end??prev.end;prev.state=row.state||prev.state;continue;
+   }
+  }
+  out.push(row);
+ }
+ return out;
 }
 export function liveRecordState(row:ActivityRecord,live:boolean){return row.state==='running'&&!live?'interrupted':row.state}

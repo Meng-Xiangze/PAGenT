@@ -4,7 +4,7 @@
 
 A single DeepSeek agent selects tools to build, run, inspect and review tasks on the polymer mechanism kernel. This package handles candidate generation only.
 
-Requests and replies are either Chinese or English. Pass `language` to the Python API, or `--language zh` / `--language en` on the command line. The workbench language button sends the same choice. Omitting it keeps the language already stored in the session; a new session starts in Chinese until you choose English.
+Requests and replies are either Chinese or English. The reply follows the language of the question. `--language zh` / `--language en`, and the `language` argument, apply when the question does not show a clear language, and they do not override a language already chosen from the question on a later review turn. The workbench language button changes only the interface.
 
 Install the mechanism kernel dependencies, then `pip install -e ./mechanism_agent` from the repository root.
 
@@ -16,7 +16,7 @@ polymer-mechanism-agent resume --session work/demo
 
 Python API: `from polymer_mechanism_agent import ask`, then `ask(text, session_directory, language="en")`.
 
-Configure the model API with `setup` or `ConfigureModel.pyw`. Saved Windows API keys stay encrypted and are shown masked. `DEEPSEEK_API_KEY` also works. Private settings and session logs are not repository content.
+Configure the model API with `setup` or `ConfigureModel.pyw`. The default model is `deepseek-flash` with reasoning effort `max` and thinking on. Saved-key encryption is Windows-only (DPAPI); the key is shown masked and is never written into session files. On Linux and macOS the key must be provided as `DEEPSEEK_API_KEY`. Private settings and session logs are not repository content. Session intent no longer stores a leftover `oxygen_molecules` count; supplied oxygen is only the explicit reactant inventory.
 
 For a target search, add `--strategy goal_directed` to let the configured model prioritize generated branches. Omitting the option keeps the default search. The Python interface accepts `search_strategy="goal_directed"`; an existing checkpoint resumes with its saved strategy.
 

@@ -2,7 +2,7 @@
 
 **Polymer Ageing Genome / Generation Toolkits**
 
-Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. The workbench and the research conversation work in Chinese or English. Use the language control in the top bar; the choice is remembered and sent with each request.
+Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. The workbench is in Chinese or English. The language control in the top bar changes the interface and is remembered in the browser. The written answer follows the language of the question.
 
 ## Quick start
 
@@ -13,7 +13,7 @@ python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./wo
 python PAGenT.py
 ```
 
-Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek, then enter a request such as:
+Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek. The project standard is `deepseek-flash` with reasoning effort `max` and thinking on. On Windows the API key can be saved encrypted with DPAPI. That encryption is Windows-only: on Linux and macOS the key must come from the `DEEPSEEK_API_KEY` environment variable, and the form should be saved without typing the key. Then enter a request such as:
 
 > Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.
 

@@ -2,8 +2,36 @@ import type {Language} from './i18n';
 
 function photonText(key:string,digits:string,lang:Language){
  const n=Number(digits);
- if(lang==='en')return key==='max_photons'?(n===0?'No photon absorption allowed':`At most ${n} photon absorption(s) allowed`):(n===0?'No photon absorbed':`${n} photon absorption(s)`);
- return key==='max_photons'?(n===0?'不允许吸光':`最多允许吸光${n}次`):(n===0?'未吸光':`吸光${n}次`);
+ if(lang==='en')return key==='max_photons'?(n===0?'no light':`up to ${n} photon${n===1?'':'s'}`):(n===0?'No photon absorbed':`${n} photon absorption(s)`);
+ return key==='max_photons'?(n===0?'不涉及光照':`最多 ${n} 个光子`):(n===0?'未吸光':`吸光${n}次`);
+}
+
+export function photonBudget(n:number,lang:Language){
+ const value=Number(n)||0;
+ if(lang==='zh')return value<=0?'不涉及光照':`最多 ${value} 个光子`;
+ return value<=0?'no light':`up to ${value} photon${value===1?'':'s'}`;
+}
+export function stopLabel(job:any,lang:Language){
+ if(!job)return '';
+ const search=job.search||{};
+ if(job.mode==='network')return lang==='zh'?'按深度与预算展开':'Depth and budget';
+ const time=search.time_budget_seconds==null?(lang==='zh'?'不限时':'no time limit'):`${search.time_budget_seconds} s`;
+ const count=search.stop_after_paths;
+ const paths=count==null||count>=2147483647?(lang==='zh'?`固定深度 ${search.depth??''}`:`fixed depth ${search.depth??''}`):(lang==='zh'?`命中 ${count} 条路径`:`find ${count} path${count===1?'':'s'}`);
+ return `${paths} · ${time}`;
+}
+export function targetPrimary(job:any,lang:Language){
+ const target=job?.target;
+ if(!target)return lang==='zh'?'无目标网络展开':'Untargeted network';
+ if(target.name)return String(target.name);
+ if(target.formula)return String(target.formula);
+ return lang==='zh'?'目标结构':'Target structure';
+}
+export function targetSecondary(job:any){
+ const target=job?.target;if(!target)return '';
+ const raw=String(target.smiles||target.smarts||'');
+ if(!raw||raw===target.name)return '';
+ return raw;
 }
 
 /** Render the documented photon fields for readers while preserving code blocks. */
@@ -37,5 +65,6 @@ export function taskTiming(task:any,clock:number):{kind:'search'|'turn',seconds:
   return {kind:'search',seconds:Math.max(0,elapsed)+(anchor?Math.max(0,clock-anchor):0)};
  }
  if(task?.live){const started=Number(task.started)||0;return {kind:'turn',seconds:started?Math.max(0,clock-started):0}}
+ if(task?.progress&&(task.progress.expanded!=null||task.progress.changed_at!=null)&&['paused','interrupted','no_hit','generation_reviewed','reported','error','needs_attention'].includes(task.status))return {kind:'search',seconds:Math.max(0,Number(task.progress.total_elapsed_seconds)||0)}
  return {kind:'turn',seconds:Math.max(0,Number(task?.elapsed_seconds)||0)};
 }

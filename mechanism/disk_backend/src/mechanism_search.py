@@ -13,9 +13,12 @@ import hashlib
 import itertools
 import io
 import json
+import os
 from pathlib import Path
 import platform
 import re
+import signal
+import threading
 import time
 from search_observer import notify as _notify_observer
 
@@ -1070,6 +1073,65 @@ def _pair_annotations(network, state, pairs, strict=False):
     return results
 
 
+def _defer_sigint():
+    """Hold SIGINT until the caller finishes a checkpoint replace."""
+    if threading.current_thread() is not threading.main_thread():
+        return None
+    state = {'hit': False}
+    try:
+        state['previous'] = signal.getsignal(signal.SIGINT)
+        def handler(signum, frame):
+            state['hit'] = True
+        signal.signal(signal.SIGINT, handler)
+    except (ValueError, OSError):
+        return None
+    return state
+
+
+def _restore_sigint(state):
+    if not state:
+        return
+    try:
+        signal.signal(signal.SIGINT, state['previous'])
+    except (ValueError, OSError):
+        state = None
+    if state and state.get('hit'):
+        raise KeyboardInterrupt
+
+
+def _atomic_write(output, write):
+    """Replace output only after write() finishes. A SIGINT during the write is deferred."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_suffix(output.suffix+'.tmp')
+    state = _defer_sigint()
+    committed = False
+    try:
+        with temp.open('wb') as raw:
+            write(raw)
+            raw.flush()
+            os.fsync(raw.fileno())
+        deadline = time.monotonic()+2
+        while True:
+            try:
+                os.replace(temp, output)
+                committed = True
+                break
+            except PermissionError as error:
+                if getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
+    except BaseException:
+        if not committed:
+            try:
+                temp.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
+    finally:
+        _restore_sigint(state)
+
+
 def _write_checkpoint(session, network, path):
     if hasattr(session, 'disk_checkpoint'):
         session.disk_checkpoint('explicit_checkpoint')
@@ -1103,30 +1165,20 @@ def _write_checkpoint(session, network, path):
     if path is None:
         return
     output = Path(path)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    temp = output.with_suffix(output.suffix+'.tmp')
+    payload = pack_checkpoint(session, pool=_content_pool(network))
     # Stream the large state table instead of materializing JSON str, UTF-8
     # bytes and compressed bytes concurrently (three large temporary copies).
-    with temp.open('wb') as raw:
+    def dump(raw):
         if output.suffix == '.gz':
             with gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as packed:
-                with io.TextIOWrapper(packed, encoding='utf-8') as stream:
-                    json.dump(pack_checkpoint(session, pool=_content_pool(network)), stream,
-                              ensure_ascii=False, separators=(',', ':'))
+                with io.TextIOWrapper(packed, encoding='utf-8', write_through=True) as stream:
+                    json.dump(payload, stream, ensure_ascii=False, separators=(',', ':'))
+                    stream.flush()
         else:
-            with io.TextIOWrapper(raw, encoding='utf-8') as stream:
-                json.dump(pack_checkpoint(session, pool=_content_pool(network)), stream,
-                          ensure_ascii=False, separators=(',', ':'))
-    # On Windows a reader may briefly hold the previous checkpoint open.
-    deadline = time.monotonic() + 2
-    while True:
-        try:
-            temp.replace(output)
-            break
-        except PermissionError as error:
-            if getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
-                raise
-            time.sleep(0.05)
+            with io.TextIOWrapper(raw, encoding='utf-8', write_through=True) as stream:
+                json.dump(payload, stream, ensure_ascii=False, separators=(',', ':'))
+                stream.flush()
+    _atomic_write(output, dump)
 
 
 def _restore(checkpoint):
