@@ -136,7 +136,9 @@ def _run_task(job, *, storage='memory', db_path=None, cache_bytes=8 * 1024**2,
     if branch_selector is not None or job.get('search', {}).get('strategy') == 'goal_directed':
         raise ValueError('Goal-directed search requires memory storage')
     if db_path is None:
-        scratch = Path.cwd() / 'work'
+        from data_home import default_data_dir
+        scratch = Path(os.environ['POLYMER_UI_DATA']) if os.environ.get('POLYMER_UI_DATA') else default_data_dir(Path(__file__).resolve().parents[1])
+        scratch = scratch / 'scratch'
         scratch.mkdir(parents=True, exist_ok=True)
         db_path = Path(tempfile.mkdtemp(prefix='mechanism-', dir=scratch)) / 'search.sqlite'
     return module.run_disk_job(job, db_path, cache_bytes=cache_bytes,

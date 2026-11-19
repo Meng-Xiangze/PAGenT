@@ -7,7 +7,7 @@ from polymer_mechanism_agent import session
 from polymer_mechanism_agent.reporting import pathway_report
 from polymer_mechanism_agent.store import digest,read,write
 from polymer_pathway_ui import server,worker
-from polymer_pathway_ui.common import load_result
+from polymer_pathway_ui.common import load_result, stored_result_path
 
 
 class WorkerVerifiedResume(unittest.TestCase):
@@ -34,9 +34,10 @@ class WorkerVerifiedResume(unittest.TestCase):
   self.assertEqual(verify.call_count,1);self.assertEqual(invoke.call_count,1)
   self.assertEqual(read(self.root/'task.json')['status'],'generation_reviewed')
   saved=read(self.root/'session.json');self.assertEqual(saved['inspection']['verification']['status'],'passed')
-  self.assertEqual(saved['inspection']['result_sha256'],digest(read(target)))
-  facts=pathway_report(read(target),[1],'zh')
-  expected=pathway_report(read(target),[1],'zh',assessment=answer['content'])
+  stored=stored_result_path(self.directory)
+  self.assertEqual(saved['inspection']['result_sha256'],digest(load_result(stored)))
+  facts=pathway_report(load_result(stored),[1],'zh')
+  expected=pathway_report(load_result(stored),[1],'zh',assessment=answer['content'])
   self.assertEqual(saved['review']['report'],expected)
   visible=[m['content'] for m in server.public_messages(saved) if m['role']=='assistant']
   self.assertEqual(visible[-1],expected)

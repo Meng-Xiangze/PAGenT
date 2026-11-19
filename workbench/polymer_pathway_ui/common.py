@@ -5,7 +5,8 @@ ROOT=Path(__file__).resolve().parents[2]
 KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/('mechanism' if (ROOT/'mechanism').exists() else 'mechanism_kernel')))
 AGENT=ROOT/'mechanism_agent'
 sys.path[:0]=[str(KERNEL),str(AGENT)]
-DATA=Path(os.environ.get('POLYMER_UI_DATA',ROOT/'work'/'polymer_ui')).resolve()
+from data_home import default_data_dir
+DATA=Path(os.environ['POLYMER_UI_DATA']).resolve() if os.environ.get('POLYMER_UI_DATA') else default_data_dir(ROOT)
 
 
 def configure_data(path):
@@ -52,8 +53,44 @@ def rows(p):
 
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode()).hexdigest()
 
+def stored_result_path(directory):
+ """Prefer the compact gzip result, and still open an older plain result.json."""
+ directory=Path(directory)
+ gzipped=directory/'result.json.gz'
+ plain=directory/'result.json'
+ if gzipped.exists():return gzipped
+ if plain.exists():return plain
+ return gzipped
+
+def save_search_result(result,directory):
+ """Write a compact gzip result and drop a previous uncompressed copy."""
+ import gzip
+ from disk_backend.src.mechanism_io import slim_stored_result
+ directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
+ target=directory/'result.json.gz'
+ payload=json.dumps(slim_stored_result(result),ensure_ascii=False,allow_nan=False).encode()
+ tmp=target.with_name(target.name+'.'+uuid.uuid4().hex+'.tmp')
+ with open(tmp,'wb') as raw, gzip.GzipFile(fileobj=raw,mode='wb',mtime=0) as stream:stream.write(payload)
+ os.replace(tmp,target)
+ plain=directory/'result.json'
+ if plain.exists():plain.unlink()
+ return target
+
 def load_result(path):
- if str(path).endswith('.gz'):
+ path=Path(path)
+ if not path.exists() and path.name=='result.json' and path.with_name('result.json.gz').exists():
+  path=path.with_name('result.json.gz')
+ if str(path).endswith('.gz') or (path.exists() and path.read_bytes()[:2]==b'\x1f\x8b'):
   import gzip
   with gzip.open(path,'rt',encoding='utf-8') as f:return json.load(f)
  return read(path)
+
+def note_legacy_data_once():
+ """Say once when an older repository data folder is still in use."""
+ legacy=(ROOT/'work'/'polymer_ui').resolve()
+ if DATA!=legacy:return
+ flag=legacy/'.using_legacy_data'
+ if flag.exists():return
+ legacy.mkdir(parents=True,exist_ok=True)
+ flag.write_text('This install keeps work/polymer_ui so existing tasks remain available.\n',encoding='utf-8')
+ print('PAGenT is keeping the existing data directory at '+str(legacy)+'. New installs use the per-user PAGenT folder.',file=sys.stderr,flush=True)

@@ -35,7 +35,7 @@ uses the local queue. Both use the same reaction rules and product checks.
 - Closing the browser leaves the search running. Reopen the address shown in the terminal and use the task history.
 - Press **Ctrl+C** in the terminal to save and stop. The next launch continues the same task.
 - If the page says the connection was lost, run `python PAGenT.py` again and leave the page open.
-- Prefer an absolute data directory, for example `--data "C:/Users/you/Documents/PAGenT Research"` on Windows. A relative directory is resolved from the current terminal. The terminal prints a full restart command you can copy.
+- Task data goes to the per-user PAGenT folder (`%LOCALAPPDATA%\PAGenT` on Windows, `~/Library/Application Support/PAGenT` on macOS, `$XDG_DATA_HOME/PAGenT` or `~/.local/share/PAGenT` on Linux). `--data` and `POLYMER_UI_DATA` override that. If this repository already has `work/polymer_ui`, that folder is kept and the terminal says so once. A relative `--data` path is resolved from the current terminal.
 
 ## Research and reproduction
 

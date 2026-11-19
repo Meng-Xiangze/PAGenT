@@ -2055,6 +2055,140 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                    checkpoint_path=checkpoint_path)
 
 
+def enumerate_legal_events(network, job, tokens, photons):
+    """Every event the search would admit from this mixture.
+
+    Same enumeration as the search loop: combinations, candidates, state
+    channels, and absorption while the photon budget allows. Invalid engine
+    results are already omitted by those calls.
+    """
+    state = tuple(tokens)
+    if hasattr(network, 'candidate_combinations'):
+        combinations = [tuple(item) for item in network.candidate_combinations(state)]
+    else:
+        orders = getattr(network, 'reaction_orders', (1, 2, 3))
+        unique = sorted(set(state))
+        combinations = [tuple(item) for size in orders
+                        for item in itertools.combinations_with_replacement(unique, size)
+                        if not (Counter(item) - Counter(state))]
+    edges = []
+    max_photons = job['conditions']['max_photons']
+    for reactants in combinations:
+        with rdBase.BlockLogs():
+            found = list(network.candidates(reactants)) + list(network.state_channels(reactants))
+            if len(reactants) == 1 and photons < max_photons:
+                found += list(network.excitation(reactants[0]))
+        for edge in found:
+            if photons + edge.get('photons', 0) > max_photons:
+                continue
+            edges.append(edge)
+    return edges
+
+
+def follow_edge(session, network, selector, node_id, edge):
+    """Apply one already-enumerated event and register a path if the target appears."""
+    job = session['job']
+    node = session['nodes'][node_id]
+    state = tuple(node['tokens'])
+    edge = _intern_edge(network, edge)
+    expansion = edge.get('event_kind') == 'context_expansion'
+    photons = node['photons'] + edge.get('photons', 0)
+    consumed = Counter(edge['reactant_tokens'])
+    if consumed - Counter(state):
+        raise ValueError('Event consumes material that is not in this state')
+    after = Counter(state) - consumed
+    after.update(edge['product_tokens'])
+    after_tokens = sorted(after.elements())
+    participation = _participation(edge, network, _node_provenance(session, node))
+    enthalpy = edge.get('energy', {}).get('dH_bond_kJ_mol')
+    unknown = edge.get('energy', {}).get('dH_state_aware_kJ_mol') is None and not expansion
+    physical = edge.get('physical_event') is not False and edge.get('event_kind') not in (
+        'photon_absorption', 'electronic_transition', 'fragment_separation', 'energy_transfer')
+    record = {'tokens': after_tokens, 'parent': node_id, 'event': None,
+        'depth': node['depth'] + (not expansion), 'photons': photons,
+        'expansions': node['expansions'] + expansion,
+        'progress': _advance(node['progress'], edge, job['constraints'], selector),
+        'participation': {'oxygen': node['participation']['oxygen'] or participation['oxygen'],
+                          'ionic': node['participation']['ionic'] or participation['ionic']},
+        'root': edge['family'] if node['root'] == 'start' and not expansion else node['root'],
+        'photo_family': edge['family'] if physical and node['photons'] and node['photo_family'] == 'none' else node['photo_family'],
+        'last_family': edge['family'], 'last_kind': edge.get('event_kind'),
+        'same_family_run': (node.get('same_family_run', 0) + 1 if edge['family'] == node['last_family'] else 1),
+        'photo_reactions': node.get('photo_reactions', 0) + bool(physical and edge.get('source_excitation_consumed')),
+        'prephoto_steps': node.get('prephoto_steps', 0) + bool(physical and not node['photons'] and not expansion),
+        'unknown_energy': node['unknown_energy'] or unknown,
+        'uphill': node['uphill'] + (max(0, enthalpy) if enthalpy is not None and not expansion else 0),
+        'target_distance': _target_distance(network, after_tokens, job.get('target')),
+        'endpoint_distance': _endpoint_distance(network, after_tokens, job),
+        'endpoint_local_hit': _endpoint_local_hit(network, after_tokens, job),
+        'charge_separation': _charge_separation(network, after_tokens)}
+    if physical and not expansion and edge.get('activation'):
+        activation = edge['activation']
+        record.update(activation_pending=activation.get('value_kJ_mol') is None,
+            activation_screening_class=activation.get('screening_class'),
+            activation_quantity=activation.get('quantity'),
+            activation_reference_state=activation.get('reference_state'),
+            activation_value_kJ_mol=activation.get('value_kJ_mol'))
+    else:
+        for key, default in (('activation_pending', True), ('activation_screening_class', None),
+                             ('activation_quantity', None), ('activation_reference_state', None),
+                             ('activation_value_kJ_mol', None)):
+            record[key] = node.get(key, default)
+    focus = _focus_maps(edge)
+    previous_focus = set(node.get('focus_maps', ()))
+    record['focus_maps'] = focus or sorted(previous_focus)
+    record['continuity'] = (len(previous_focus & set(focus)) / len(focus) if focus else
+                            1.0 if previous_focus else 0.0)
+    record['electronic_phase'] = _electronic_phase(network, after_tokens)
+    session['atom_provenance'] = _grow_provenance(network, after_tokens, _node_provenance(session, node))
+    record['ion_pairs'] = _pair_annotations(network, after_tokens, session['initial_ion_pairs'])
+    record['chemical_state_id'] = _digest(sorted((_fingerprint(network, token) for token in after_tokens), key=str))
+    event_id = _digest(edge)
+    session['events'].setdefault(event_id, edge)
+    record['event'] = event_id
+    child_id = _node_key(network, record)
+    transition = {'source': node_id, 'event': event_id, 'target': child_id}
+    if transition not in session['transitions']:
+        session['transitions'].append(transition)
+    if child_id not in session['nodes']:
+        session['nodes'][child_id] = record
+        session['state_groups'].setdefault(record['chemical_state_id'], []).append(child_id)
+    _register_path(session, child_id, selector, network)
+    return child_id
+
+
+def event_signature(edge):
+    """Identity of one enumerated event, stable across a rebuilt network."""
+    maps = edge.get('source_atom_maps') or []
+    bonds = []
+    for edit in edge.get('physical_edits') or []:
+        pair = tuple(sorted(maps[index] for index in edit.get('atoms') or [] if index < len(maps)))
+        bonds.append((pair, edit.get('before'), edit.get('after')))
+    radicals = tuple(sorted((edit.get('map'), edit.get('before'), edit.get('after'))
+                            for edit in edge.get('radical_edits') or []))
+    return (edge.get('family'), edge.get('event_kind'), int(edge.get('photons') or 0),
+            tuple(sorted(bonds, key=str)), radicals)
+
+
+def publish_chain(job, edges):
+    """Replay a sequence of enumerated events into a normal, verifiable result."""
+    job = normalize_job(job)
+    network = _make_network(job)
+    session = _initial_session(job, network)
+    selector = Selector(network)
+    node_id = session['root_id']
+    for edge in edges:
+        node_id = follow_edge(session, network, selector, node_id, edge)
+    session['expanded'] = len(edges)
+    session['stop_reason'] = 'verified_chain' if session['paths'] else 'chain_open'
+    needed = {token for node in session['nodes'].values() for token in node['tokens']}
+    needed.update(token for event in session['events'].values()
+                  for token in event['reactant_tokens'] + event['product_tokens'])
+    session['descriptors'] = {token: network.descriptors[token] for token in sorted(needed)
+                              if token in network.descriptors}
+    return _export(session, network, include_checkpoint=False)
+
+
 def run_job(job, *, checkpoint_path=None, stop_after=None, stop_after_combinations=None,
             include_checkpoint=None, path_acceptor=None, branch_selector=None):
     for name, limit in [('stop_after', stop_after), ('stop_after_combinations', stop_after_combinations)]:
