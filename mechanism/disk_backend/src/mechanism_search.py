@@ -626,19 +626,54 @@ def _step_consumes_dioxygen(step, network):
     return False
 
 
+def _constraint_deficit(node, limits, job):
+    """How many required events are still missing.
+
+    A photon and, when the task supplies dioxygen, one O2-consuming step each
+    need at least one event. Steps already taken are not charged: the photon
+    may be the event that cleaves a bond those steps prepared. The two
+    deficits are added so neither one hides the other.
+    """
+    photon = max(0, limits['min_photons'] - node['photons'])
+    oxygen = 0 if not _photo_oxidation(job) or node['participation']['oxygen'] else 1
+    return photon + oxygen
+
+
+def _progress_score(node):
+    """Target-substructure penalty plus the existing endpoint and run terms."""
+    return (node['target_distance'] + 2 * node.get('endpoint_distance', 0)
+            + (node.get('expansions', 0) if node['participation']['ionic'] else 0)
+            + 0.25 * node.get('charge_separation', 0)
+            + 0.05 * max(0, node.get('same_family_run', 0) - 1))
+
+
+def _bookkeeping_penalty(node, job):
+    """On a light task, a window move is not a chemical continuation.
+
+    Thermal searches keep the historical order: the penalty is zero there.
+    """
+    if not _light_required(job):
+        return 0
+    return 1 if node.get('last_kind') == 'context_expansion' else 0
+
+
 def _candidate_rank(session, node_id):
-    """Best-candidate order. With a light budget, absorbed states come first."""
+    """Best-candidate order.
+
+    The leading key is an admissible sum of missing constraints and the
+    target penalty. A state that already absorbed and consumed O2 therefore
+    outranks a shallower state that still lacks one of them.
+    """
     limits = session['job']['search']
     node = session['nodes'][node_id]
-    oxygen_needed = _photo_oxidation(session['job'])
-    return (max(0, limits['min_photons'] - node['photons']),
-            -min(limits['min_photons'], node.get('photo_reactions', 0)),
-            node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
-            0 if not oxygen_needed or node['participation']['oxygen'] else 1,
+    return (_constraint_deficit(node, limits, session['job']) + _progress_score(node),
             -node.get('endpoint_closure_ready', False),
-            node['target_distance'] + 2*node.get('endpoint_distance', 0) + (node.get('expansions', 0) if node['participation']['ionic'] else 0) + 0.25*node.get('charge_separation', 0) + 0.05*max(0, node.get('same_family_run', 0)-1),
+            _bookkeeping_penalty(node, session['job']),
             -node.get('continuity', 0),
-            node_activation_rank(node), node['depth'], _adaptive_priority(session, node_id), node_id)
+            -min(limits['min_photons'], node.get('photo_reactions', 0)),
+            node_activation_rank(node), node['depth'],
+            node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+            _adaptive_priority(session, node_id), node_id)
 
 
 def _adaptive_priority(session, node_id):
@@ -668,16 +703,14 @@ def _select(session, candidates, network, limits):
         strata[key][family].append(node_id)
     def rank(node_id):
         n = session['nodes'][node_id]
-        oxygen_needed = _photo_oxidation(session['job'])
-        return (max(0, limits['min_photons'] - n['photons']),
-                -min(limits['min_photons'], n.get('photo_reactions', 0)),
-                n.get('prephoto_steps', 0) if limits['min_photons'] else 0,
-                0 if not oxygen_needed or n['participation']['oxygen'] else 1,
-                -n['progress'][1], -n['progress'][0].bit_count(),
+        return (-n['progress'][1], -n['progress'][0].bit_count(),
+                _constraint_deficit(n, limits, session['job']) + _progress_score(n),
                 -n.get('endpoint_closure_ready', False),
-                n['target_distance'] + 2*n.get('endpoint_distance', 0) + (n.get('expansions', 0) if n['participation']['ionic'] else 0) + 0.25*n.get('charge_separation', 0) + 0.05*max(0,n.get('same_family_run',0)-1),
+                _bookkeeping_penalty(n, session['job']),
                 -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
-                node_activation_rank(n), n['uphill'], n['depth'], node_id)
+                -min(limits['min_photons'], n.get('photo_reactions', 0)),
+                node_activation_rank(n), n['uphill'], n['depth'],
+                n.get('prephoto_steps', 0) if limits['min_photons'] else 0, node_id)
     def fair_rank(node_id):
         hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') in ('adaptive', 'goal_directed') else ())
         node = session['nodes'][node_id]
