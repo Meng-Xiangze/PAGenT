@@ -1,5 +1,5 @@
 """Loopback-only API and prebuilt research workbench."""
-import asyncio,threading
+import asyncio,logging,threading
 from contextlib import asynccontextmanager
 from functools import wraps
 import argparse,base64,io,json,os,re,shlex,socket,subprocess,sys,tempfile,time,uuid,webbrowser
@@ -183,14 +183,29 @@ def state(p):
  last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
  meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
  if s.get('material_draft') and not s.get('drawing_pending'):
-  from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
-  from .presentation import draw,RENDERER_SHA256
-  d=s['material_draft'];cached=read(p/'material_preview.json',{})
-  if cached.get('structure_sha256')==d['structure_sha256'] and cached.get('renderer_sha256')==RENDERER_SHA256:meta['material_preview']=cached['drawings']
-  else:
-   job=normalize_job({'mode':'network','reactants':[],**(d['model_inputs'] if d.get('source')=='hand_drawing' else {'polymer':{'id':d['name'],'repeat_smiles':d['repeat_smiles'],'minimum_repeats':3}})});network=_make_network(job);tokens,_=_source_roles(job,network)
-   meta['material_preview']=[draw(network,t,{},compact=False) for t in tokens];write(p/'material_preview.json',{'structure_sha256':d['structure_sha256'],'renderer_sha256':RENDERER_SHA256,'drawings':meta['material_preview']})
+  try:meta['material_preview']=material_preview(p,s['material_draft'])
+  except Exception as exc:
+   # The preview is optional; polling must still return status and messages.
+   logging.getLogger(__name__).debug('Material preview unavailable (%s)',type(exc).__name__)
  return meta
+
+def material_preview(p,draft):
+ from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
+ from .presentation import draw,RENDERER_SHA256
+ cache=p/'material_preview.json';structure=draft.get('structure_sha256')
+ try:cached=read(cache,{}) or {}
+ except (OSError,ValueError):cached={}
+ if structure and isinstance(cached,dict) and cached.get('structure_sha256')==structure and cached.get('renderer_sha256')==RENDERER_SHA256 and isinstance(cached.get('drawings'),list):
+  return cached['drawings']
+ inputs=draft.get('model_inputs')
+ if not inputs:
+  inputs={'polymer':{'id':draft['name'],'repeat_smiles':draft['repeat_smiles'],'minimum_repeats':3}}
+ job=normalize_job({'mode':'network','reactants':[],**inputs});network=_make_network(job);tokens,_=_source_roles(job,network)
+ drawings=[draw(network,token,{},compact=False) for token in tokens]
+ if structure:
+  try:write(cache,{'structure_sha256':structure,'renderer_sha256':RENDERER_SHA256,'drawings':drawings})
+  except (OSError,ValueError):pass  # A cache failure must not hide a rendered preview.
+ return drawings
 
 def finish_structure_action(p,status,receipt):
  # Button receipts are local state changes, never a new model turn.
