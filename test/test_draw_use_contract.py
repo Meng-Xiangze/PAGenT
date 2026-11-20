@@ -51,7 +51,7 @@ class DrawingUseContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); state = initial(); write(root / 'session.json', state)
             save = call('save', 'use_drawn_structure', {'reference': digest(drawing()), 'after_save': 'prepare'})
-            build = call('build', 'build_search_task', {'material': 'CURRENT', 'target_smiles': 'O=C=O',
+            build = call('build', 'build_search_task', {'material': 'CURRENT', 'target_smiles': 'O=C=O', 'research_scope': 'other',
                 'thermal': True, 'photons': 0, 'reactants': [{'smiles': 'O=O', 'count': 2,
                 'role': 'oxidant', 'oxygen_term': 'a1Delta_g'}]})
             final = {'role': 'assistant', 'content': '任务已准备。'}

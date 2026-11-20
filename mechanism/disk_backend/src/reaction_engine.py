@@ -19,7 +19,7 @@ from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
 from .screening_energy import ScreeningEnergy
-from .event_policy import atomic_radical_policy, validate_event as replay_event
+from .event_policy import atomic_radical_policy, oxygen_component_policy, validate_event as replay_event
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import singlet_oxygen_specs
@@ -564,6 +564,11 @@ class UnifiedReactionNetwork:
                 event=self._local_chemical_event(reactants,spec)
                 if event is not None:out.append(event)
         for edge in out:
+            oxygen_decision = oxygen_component_policy(edge['products'])
+            if not oxygen_decision['allowed']:
+                self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge['family'],
+                    'status': oxygen_decision['status'], 'reason': oxygen_decision['reason']})
+                continue
             dedicated_photo = (edge.get('documented_photo_atomic_channel', False) or
                 (edge['family'] == 'excited carbonyl alpha cleavage' and
                  any(t.startswith('E|') for t in reactants)))

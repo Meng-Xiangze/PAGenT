@@ -119,6 +119,8 @@ Archived results retain their original event IDs and rule versions. Use the orig
 
 Supported graph elements are C/H/O/N/S/F/Cl/Br/Si. The local rules cover radical, ionic, photochemical, oxidation and heteroatom reactions. Solvents are explicit reacting molecules only. Existing radicals and O2 are not directly photoexcited. O2 electronic terms are tracked separately from its graph notation.
 
+The default candidate policy skips generated products containing more than two oxygen atoms in one directly O–O-connected component, including rings and independent of bond order. Separate O–O groups are allowed. This topology filter is a modeling default, not a general claim about chemical stability or a ban on representing explicitly supplied structures.
+
 
 
 Reaction enthalpies are estimated from average bond energies. Barriers are recorded separately. Ionic and excited-state contributions without a reference are marked as unknown. The historical holdout cases were inspected during development and test rule transfer. The shared-exterior example tests two ports connected to one external fragment.

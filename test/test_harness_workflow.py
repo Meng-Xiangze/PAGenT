@@ -204,7 +204,7 @@ class HarnessWorkflow(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    s=initial();s['require_task_review']=True
    from jsonschema import validate
-   spec=next(x['function'] for x in session.tool_definitions(s) if x['function']['name']=='build_search_task');validate(args,spec['parameters'])
+   spec=next(x['function'] for x in session.tool_definitions(s) if x['function']['name']=='build_search_task');validate({**args,'research_scope':'other'},spec['parameters'])
    result=session.execute(tmp,s,'build_search_task',args,'build')
    job=read(s['job_path']);self.assertEqual(job['reactants'],reactants);self.assertEqual(result['reactants'],reactants);self.assertTrue(job['conditions']['enable_ionic']);self.assertEqual(job['conditions']['max_photons'],0)
    self.assertEqual(job['constraints']['via'],[]);self.assertEqual(job['constraints']['ordered'],[])

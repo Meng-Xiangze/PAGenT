@@ -19,7 +19,7 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     context_charge_inventory, context_electron_inventory, parse_molecule,
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError)
 from .generic_radical_rules import generate_context_specs
-from .event_policy import atomic_radical_policy_context
+from .event_policy import atomic_radical_policy_context, oxygen_component_policy
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
@@ -1176,6 +1176,11 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
+        oxygen_decision = oxygen_component_policy([product])
+        if not oxygen_decision['allowed']:
+            self.deferred.append({'status': oxygen_decision['status'],
+                                  'reason': oxygen_decision['reason'], 'family': spec['family']})
+            return None
         decision = atomic_radical_policy_context([source], [product], reactant_ports=[ports],
             product_ports=[ports], policy=self.policy,
             allow_atomic=self.network.allow_atomic_radical_dissociation,

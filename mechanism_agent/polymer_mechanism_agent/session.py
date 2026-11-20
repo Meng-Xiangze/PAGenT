@@ -240,7 +240,9 @@ def tool_definitions(s):
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
- build['parameters']['required']=['material','target_smiles','thermal','photons','reactants']
+ build['parameters']['properties']['research_scope']={'type':'string','enum':['aging_mechanism','other'],'description':'Use aging_mechanism for any aging-mechanism request, even without a target, including photoaging, photo-oxidation and thermo-oxidative aging. Use other only for a genuinely different research goal.'}
+ build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'For aging, quote the exact words the user used to specify the target product or newly formed chain-bound structure in this conversation. A starting material or group, process, assistant suggestion, or literature guess is not a target.'}
+ build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
  next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
  from .web_sources import configured
  if configured():
@@ -466,6 +468,16 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
+  if a.get('research_scope')=='aging_mechanism':
+   quote=(a.get('target_quote') or '').strip()
+   user_texts=[m.get('content') for m in s.get('messages',[]) if m.get('role')=='user' and not m.get('internal') and not m.get('ui_action')]
+   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or not quote or not any(isinstance(text,str) and quote in text for text in user_texts):
+    zh=s.get('language','zh')=='zh'
+    question={'id':'q_'+digest([call_id,'aging_target_required'])[:12],
+     'question':('老化机理的目标产物还不明确。你想追踪哪个游离产物，或链上哪个新生成的结构？' if zh else 'The target product for this aging study is not clear. Which free product or newly formed chain-bound structure should I track?'),
+     'options':[],'reason':'aging_target_required','proposed_changes':{}}
+    s.update(question=question,status='waiting_user')
+    return {'status':'waiting_user','question':question,'reason':'aging_target_required','validated':False}
   a={'mode':'paths','target_scope':'molecule','target_smarts':None,'target_name':None,'path_count':1,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
   oxygen_molecules=int(a.pop('oxygen_molecules',0) or 0)
   if s.get('preferred_search_strategy'):a['search_strategy']=s['preferred_search_strategy']
@@ -1034,6 +1046,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       arguments=json.loads(call['function']['arguments'])
       if historical and name=='use_drawn_structure' and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
+      if historical and name=='build_search_task' and 'research_scope' not in arguments:
+       definition=deepcopy(definition);definition['parameters']['required'].remove('research_scope')
       validate(arguments,definition['parameters'])
       if not historical and not prepares_task and name=='search_paths':
        expected=s.get('task_digest')
@@ -1046,7 +1060,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       blocked=prepares_task and name in ('verify_step','search_gap','search_paths','continue_search')
       interrupted_search=(historical and text and entry.get('status')=='started' and name in ('search_paths','continue_search') and working.get('search_directory'))
       directory=Path(working['search_directory']) if interrupted_search else None
-      if blocked:result={'status':'deferred','reason':'task_reference_not_observed','task_changed':False}
+      if working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
+       result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
+      elif blocked:result={'status':'deferred','reason':'task_reference_not_observed','task_changed':False}
       elif directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
        # A new user turn can review earlier hits or request resumption from this checkpoint.
        result={'status':'interrupted','checkpoint_exists':(directory/'checkpoint.json.gz').is_file()}
