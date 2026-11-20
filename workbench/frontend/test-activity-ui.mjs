@@ -108,5 +108,32 @@ try{
  const proposalEvent={kind:'tool_start',time:20,tool:'verify_step',call_id:'proposal',arguments:{route_hypothesis:candidate}};
  const planHtml=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,live:true,started:20,turn_started:20,phase:'tool',model_events:[proposalEvent],messages:[]},lang:'en',clock:25,compact:true}));
  assert.match(planHtml,/<strong>Candidate route: <\/strong>Oxidation first, then chain cleavage\./);
- console.log('PASS reply projection and deduplication, tool labels, timers, proposal history, interrupted output, status, and localized errors');
+ const attemptEvents=[
+  {kind:'tool_start',time:111,tool:'verify_step',call_id:'accepted',arguments:{products:['untrusted guess']}},
+  {kind:'tool_end',time:112,tool:'verify_step',call_id:'accepted',result:{status:'accepted',reaction_view:{before:['CC','O'],after:['CCO']},event:{family:'radical recombination',bond_changes:[{atom_maps:[1,3],before:0,after:1}]}}},
+  {kind:'tool_start',time:113,tool:'verify_step',call_id:'rejected',arguments:{family:'beta scission',products:['C=C','O']}},
+  {kind:'tool_end',time:114,tool:'verify_step',call_id:'rejected',result:{status:'rejected',reason:'No enumerated event has those bond changes or products',nearby_legal_events:[{products:['nearby but not selected']}]}},
+  {kind:'tool_start',time:115,tool:'verify_step',call_id:'ambiguous',arguments:{family:'beta scission'}},
+  {kind:'tool_end',time:116,tool:'verify_step',call_id:'ambiguous',result:{status:'ambiguous',matching_event_count:2,reason:'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',reaction_view:{before:['CC','O=O','O=O'],after:[],before_kind:'mixture'}}},
+  {kind:'tool_start',time:117,tool:'verify_step',call_id:'error'},
+  {kind:'tool_error',time:118,tool:'verify_step',call_id:'error',error:'Missing polymer state descriptor: identifier',result:{reaction_view:{before:['[OH]'],after:[]}}},
+  {kind:'tool_start',time:119,tool:'verify_step',call_id:'legacy'},
+  {kind:'tool_end',time:120,tool:'verify_step',call_id:'legacy',result:{status:'accepted',event:{products:['legacy accepted product']}}},
+  {kind:'tool_start',time:121,tool:'verify_step',call_id:'stopped',arguments:{products:['C']}},
+ ];
+ const verificationTask={...task,started:110,turn_started:110,model_events:attemptEvents};
+ for(const [lang,words] of [['zh',/已通过.*未通过.*当前状态下，没有合法反应.*待选定位点.*验证前混合物.*匹配 2 个候选反应.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*Rejected.*No enumerated event.*Site selection needed.*Mixture before check.*2 event matches.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
+  const markup=renderToStaticMarkup(React.createElement(ModelActivity,{task:verificationTask,lang,clock:now}));
+  assert.match(markup,words);
+  assert.equal((markup.match(/class="verify-equation"/g)||[]).length,6);
+  assert.equal((markup.match(/class="tool-io"/g)||[]).length,6);
+  assert.equal((markup.match(/data-verify-outcome="rejected"/g)||[]).length,1);
+  assert.match(markup,/species\.svg\?smiles=CC".*species\.svg\?smiles=CCO"/s);
+  assert.match(markup,/species\.svg\?smiles=O%3DO"[^>]*><span class="verify-species-count"> × 2<\/span>/);
+  assert.match(markup,/species\.svg\?smiles=C%3DC"/);
+  assert.match(markup,/species\.svg\?smiles=%5BOH%5D"/);
+  assert.match(markup,/species\.svg\?smiles=legacy%20accepted%20product"/);
+  assert.doesNotMatch(markup,/species\.svg\?smiles=untrusted%20guess|species\.svg\?smiles=nearby%20but%20not%20selected/);
+ }
+ console.log('PASS activity rendering, including bilingual verification status, authoritative and proposed chemistry, no unselected products, and raw I/O');
 }finally{await vite.close()}

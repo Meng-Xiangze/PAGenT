@@ -31,7 +31,7 @@ export function activityRecords(events:any[]):ActivityRecord[]{
    if(!row){row={type:'tool',id,time:e.time,tool:e.tool,state:'running'};tools.set(id,row)}
    if(e.arguments!==undefined)row.arguments=e.arguments;
    if(e.kind==='tool_end'){row.end=e.time;row.state=e.awaiting_user&&e.tool!=='propose_drawing_edit'?'waiting':'complete';row.result=e.result}
-   if(e.kind==='tool_error'){row.end=e.time;row.state='error';row.error=e.error}
+   if(e.kind==='tool_error'){row.end=e.time;row.state='error';row.error=e.error;row.result=e.result}
   }
  }
  return mergeThinking([...models.values(),...tools.values()].sort((a,b)=>a.time-b.time));

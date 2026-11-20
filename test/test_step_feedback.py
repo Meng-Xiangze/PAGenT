@@ -54,6 +54,8 @@ class StepFeedback(unittest.TestCase):
         selected = step_check.check_step(ledger, chopping_proposal())['matching_legal_events'][1]
         accepted = step_check.check_step(ledger, {'event_id': selected['event_id']})
         self.assertEqual(accepted['event']['bond_changes'], selected['bond_changes'])
+        self.assertEqual(accepted['reaction_view']['before'], ['CCC'])
+        self.assertEqual(accepted['reaction_view']['after'], accepted['event']['products'])
         saved = step_check.ledger_for('second', job(), [accepted['signature']])
         self.assertEqual(saved['node_id'], ledger['node_id'])
         self.assertEqual(step_check.describe_event(saved['network'], saved['edges'][0])['event_id'],
@@ -69,6 +71,7 @@ class StepFeedback(unittest.TestCase):
                   'family': 'sigma homolysis', 'photons': 0, 'consumes_oxygen': False}
         outcome = step_check.check_step(ledger, wanted)
         self.assertEqual(outcome['status'], 'rejected')
+        self.assertEqual(outcome['reaction_view'], {'before': ['CCC'], 'after': []})
         self.assertTrue(outcome['nearby_legal_events'])
         self.assertTrue(all(e['family'] == wanted['family'] and e['photons'] == 0
                             and not e['consumes_oxygen'] for e in outcome['nearby_legal_events']))

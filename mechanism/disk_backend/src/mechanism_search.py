@@ -2177,11 +2177,11 @@ def event_signature(edge):
             tuple(sorted(bonds, key=str)), radicals)
 
 
-def publish_chain(job, edges):
-    """Replay a sequence of enumerated events into a normal, verifiable result."""
-    job = normalize_job(job)
-    network = _make_network(job)
-    session = _initial_session(job, network)
+def publish_chain(network, initial_session, edges):
+    """Replay verified edges with their original descriptor registry and a clean ledger."""
+    # Context/electronic tokens are opaque keys, unlike graph tokens. Their
+    # descriptors exist only in the network that enumerated these edges.
+    session = deepcopy(initial_session)
     selector = Selector(network)
     node_id = session['root_id']
     for edge in edges:
@@ -2193,6 +2193,8 @@ def publish_chain(job, edges):
                   for token in event['reactant_tokens'] + event['product_tokens'])
     session['descriptors'] = {token: network.descriptors[token] for token in sorted(needed)
                               if token in network.descriptors}
+    if hasattr(network, 'export_runtime_state'):
+        session['network_runtime_state'] = network.export_runtime_state()
     return _export(session, network, include_checkpoint=False)
 
 

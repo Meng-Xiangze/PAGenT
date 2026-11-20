@@ -214,6 +214,18 @@ def mixture_job(base, network, tokens, target_smiles, depth, budget):
     return job
 
 
+def proposal_reaction_view(network, tokens, proposal):
+    """Use the submitted bond sites to identify the reactants, without inventing products."""
+    sites = {site for edit in proposal.get('bond_changes') or [] for site in edit.get('atom_maps', [])}
+    before = []
+    if sites:
+        for token in tokens:
+            mol = _mol(network, token)
+            if any(atom.GetAtomMapNum() in sites for atom in mol.GetAtoms()):
+                before.append(_plain_smiles(mol))
+    return {'before': before, 'after': list(proposal.get('products') or [])}
+
+
 def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
@@ -226,7 +238,8 @@ def check_step(ledger, proposal):
         feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
         problem = target_element_problem(feed, '.'.join(products), facts=facts)
         if problem:
-            return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
+            return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem,
+                    'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
     event_id = proposal.get('event_id')
     if not changes and not products and not event_id:
         raise ValueError('Give bond_changes, products, or a returned event_id for the step')
@@ -270,7 +283,8 @@ def check_step(ledger, proposal):
     if len(matches) != 1:
         facts = {**facts, 'legal_event_count': len(events), 'filtered_event_count': len(filtered),
                  'families': dict(Counter(edge.get('family') for edge in events.values())),
-                 'state_id': proposal.get('state_id') or 'current'}
+                 'state_id': proposal.get('state_id') or 'current',
+                 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
         if matches:
             return {**facts, 'status': 'ambiguous',
                     'reason': 'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',
@@ -288,14 +302,19 @@ def check_step(ledger, proposal):
                                          for identity, edge in sorted(relevant, key=order)[:12]]}
 
     identity, edge = matches[0]
+    # Validate the exact mapped atom and charge inventory, not the model's proposed products.
+    network.validate_event(edge)
     signature = _exact_signature(edge, identity)
     child = follow_edge(session, network, ledger['selector'], node_id, edge)
     ledger['node_id'] = child
     ledger['edges'].append(edge)
     ledger['saved_signatures'].append(signature)
     reached = bool(session['paths'])
-    result = publish_chain(ledger['job'], ledger['edges']) if reached else None
+    result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
+    reaction_view = {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
+                     'after': list(_product_key(network, edge))}
     return {**facts, 'status': 'accepted', 'event': describe_event(network, edge, identity),
+            'reaction_view': reaction_view,
             'signature': signature,
             'state': species_view(network, session['nodes'][child]['tokens']),
             'photons': session['nodes'][child]['photons'],
@@ -346,7 +365,7 @@ def run_gap(ledger, target_smiles, depth, budget):
             ledger['saved_signatures'].append(saved)
             applied.append({'signature': saved, **describe_event(ledger['network'], edge)})
     reached = bool(ledger['session']['paths'])
-    result = publish_chain(ledger['job'], ledger['edges']) if reached else None
+    result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
     return {**facts, 'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),
             'expanded': found.get('expanded'), 'applied_steps': applied,
             'unapplied_families': pending, 'target_reached': reached, 'result': result,

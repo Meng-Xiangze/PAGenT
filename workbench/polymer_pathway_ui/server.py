@@ -132,12 +132,33 @@ def public_tool_value(value):
  return value
 
 def attach_tool_io(events,journal):
- out=[]
+ out=[];initial=[];mixture=[]
  for event in events:
   event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}
-  if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(entry.get('arguments'))
-  if event.get('kind')=='tool_end' and entry.get('result') is not None:event['result']=public_tool_value(entry.get('result'))
-  if event.get('kind')=='tool_error' and not event.get('error'):event['error']=(entry.get('result') or {}).get('error')
+  name=entry.get('tool') or event.get('tool')
+  args=entry.get('arguments') or {}
+  if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(args)
+  record=entry.get('result') or {}
+  if event.get('kind')=='tool_end' and entry.get('result') is not None:
+   if name=='build_search_task' and record.get('validated'):
+    initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
+   elif name=='search_gap' and record.get('applied_steps'):
+    mixture=record.get('state') or []
+   if name=='verify_step':
+    if args.get('state_id')=='start':mixture=initial
+    # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
+    if not record.get('reaction_view'):
+     after=[item['smiles'] for item in (record.get('state') or []) if item.get('smiles')] if record.get('status')=='accepted' else args.get('products')
+     record={**record,'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
+                                      'before_kind':'mixture','after':list(after or [])}}
+    if record.get('status')=='accepted':mixture=record.get('state') or []
+   event['result']=public_tool_value(record)
+  if event.get('kind')=='tool_error':
+   if not event.get('error'):event['error']=record.get('error')
+   if name=='verify_step':
+    if args.get('state_id')=='start':mixture=initial
+    event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
+                                     'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
  return out
 
@@ -378,6 +399,14 @@ def undo_drawing(task_id:str,body:dict):
  finish_structure_action(p,receipt['status'],receipt)
  return {'receipt':receipt,'document':receipt['document']}
 
+@app.get('/api/structures/species.svg')
+def draw_species(smiles:str):
+ from .species_svg import species_svg
+ try:svg=species_svg(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
+ return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
+
+
 @app.post('/api/structures/preview')
 def preview_structure(body:dict):
  from polymer_mechanism_agent.drawing import prepare_document
@@ -560,6 +589,23 @@ def result_view(task_id:str,maps:bool=False,mono:bool=False,compact:bool=True):
  if v['verification'].get('result_sha256') and v['verification']['result_sha256']!=digest(r):v['verification']={'status':'pending'}
  return v
 
+@app.get('/api/tasks/{task_id}/written-mechanism')
+def written_mechanism(task_id:str,rank:int=1,language:str='zh',result_sha256:str=''):
+ if language not in ('zh','en') or rank<1:raise HTTPException(422,'Invalid mechanism report selection')
+ p=directory(task_id);s=read(p/'session.json',{})
+ if not s.get('result_path') or not Path(s['result_path']).is_file():return {'status':'no_path'}
+ result=load_result(s['result_path']);paths=result.get('paths') or []
+ if not paths or result['job'].get('mode')=='network':return {'status':'no_path'}
+ verification=read(p/'verification.json',{})
+ fingerprint=digest(result)
+ if (verification.get('status')!='passed' or verification.get('result_sha256')!=fingerprint or
+     verification.get('paths_replayed')!=len(paths) or (result_sha256 and result_sha256!=fingerprint)):
+  return {'status':'not_verified'}
+ if rank>len(paths):raise HTTPException(404,'Path not found in the saved result')
+ from polymer_mechanism_agent.reporting import pathway_report
+ return {'status':'verified','rank':rank,'language':language,'result_sha256':fingerprint,
+         'markdown':pathway_report(result,[rank],language)}
+
 @app.put('/api/tasks/{task_id}/layout')
 def layout(task_id:str,body:dict):
  p=directory(task_id);write(p/'layout.json',body);return body
@@ -588,7 +634,7 @@ def save_import(r,verification):
  from .common import save_search_result
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id;p.mkdir(parents=True)
  target=save_search_result(r,p)
- write(p/'verification.json',verification);write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
+ write(p/'verification.json',{**verification,'result_sha256':digest(load_result(target))});write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
  return {'id':task_id}
 
 def historical_verification(r):
@@ -652,10 +698,29 @@ def test_model_connection():
 
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):
- from .exporter import bundle
- p=directory(task_id);s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
+ from .exporter import bundle,standalone_html
+ p=directory(task_id)
  if body.get('language','zh') not in ('zh','en','both') or body.get('width_mm',180) not in (85,180):raise HTTPException(422,'Unsupported export settings')
- out=bundle(current_result(p),read(p/'verification.json',{}),rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)
+ result=current_result(p)
+ verification=read(p/'verification.json',{})
+ if body.get('format')=='html':
+  paths=result.get('paths') or []
+  if not paths:raise HTTPException(409,'No saved pathway to export')
+  ranks=body.get('ranks')
+  if ranks is not None and (not isinstance(ranks,list) or not ranks or any(type(x) is not int or not 1<=x<=len(paths) for x in ranks)):
+   raise HTTPException(422,'Requested pathway is not in the saved result')
+  font_size,label_offset=body.get('font_size',9),body.get('label_offset',0)
+  if (type(font_size) not in (int,float) or not 6<=font_size<=18 or
+      type(label_offset) not in (int,float) or not -30<=label_offset<=30):
+   raise HTTPException(422,'Unsupported export settings')
+  fingerprint=digest(result)
+  if (verification.get('result_sha256')!=fingerprint or
+      (verification.get('status')=='passed' and verification.get('paths_replayed')!=len(paths))):
+   verification={'status':'pending'}
+  out=standalone_html(result,verification,body)
+  return Response(out,media_type='text/html',headers={'Content-Disposition':f'attachment; filename="PAGenT-{task_id}.html"','X-Content-Type-Options':'nosniff'})
+ s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
+ out=bundle(result,verification,rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)
  return Response(out,media_type='application/zip',headers={'Content-Disposition':f'attachment; filename="polymer-{task_id}.zip"'})
 
 @app.get('/api/tasks/{task_id}/figure')
