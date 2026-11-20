@@ -242,6 +242,12 @@ def tool_definitions(s):
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants']
  next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
+ from .web_sources import configured
+ if configured():
+  tools.extend([
+   schema('web_search','Search the public web for a public chemical name, synonym, article title, DOI or similar minimal terms. Results are leads, not source evidence. Do not submit private material or the full user conversation.',{'query':{'type':'string','maxLength':240}}),
+   schema('read_source','Read the public source text at a URL. Supply a short focus such as an intermediate label or figure number, or null. Readable text is not verification of a structure figure.',{'url':{'type':'string','maxLength':2000},'focus':{'type':['string','null'],'maxLength':240}})
+  ])
  return localized_tools(tools,s.get('language','zh'))
 
 
@@ -309,6 +315,9 @@ def verified_paths(root,s,api,data):
 
 def execute(root,s,name,a,call_id):
  root=Path(root)
+ if name in ('web_search','read_source'):
+  from .web_sources import read_public_source,search_public_web
+  return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):

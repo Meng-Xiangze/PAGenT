@@ -37,6 +37,18 @@ uses the local queue. Both use the same reaction rules and product checks.
 - If the page says the connection was lost, run `python PAGenT.py` again and leave the page open.
 - Task data goes to the per-user PAGenT folder (`%LOCALAPPDATA%\PAGenT` on Windows, `~/Library/Application Support/PAGenT` on macOS, `$XDG_DATA_HOME/PAGenT` or `~/.local/share/PAGenT` on Linux). `--data` and `POLYMER_UI_DATA` override that. If this repository already has `work/polymer_ui`, that folder is kept and the terminal says so once. A relative `--data` path is resolved from the current terminal.
 
+## Optional public-web sources
+
+Start PAGenT with `TAVILY_API_KEY` in its environment to enable the read-only
+`web_search` and `read_source` tools. The key is separate from the DeepSeek key;
+it is never placed in task records or sent to the model. Public search terms
+and requested public URLs go to Tavily; the source focus is applied locally.
+Do not use the tools for unpublished or private research details. Search
+snippets are leads, not evidence. Source failures or suspicious bodies are
+reported separately. The first version reads source text only: figures and
+image-only PDFs are not inspected. Returned image links are unverified leads. Use an accessible primary source or ask
+for the missing figure instead of inferring a structure from its caption.
+
 ## Scenario suite
 
 `test/scenarios.json` is the fixed list of 26 questions (S1–S26). `test/scenarios.md` is the same list as a table. Every round runs those questions through the same agent loop as the workbench and the command-line agent. One presentable result set is written to `test/scenario_results/`: the model's answer, path figures, and a gzip result that keeps the reported paths. The summary in that folder records the model settings, the date, the commit, and what each run reported. It does not grade the chemistry.
