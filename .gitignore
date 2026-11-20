@@ -12,3 +12,16 @@ node_modules/
 *.egg-info/
 workbench/build/
 workbench/dist/
+
+# Local credentials and private workbench state. Never commit these.
+.env.*
+!.env.example
+!.env.sample
+connection.json
+mechanism_agent_private/
+polymer_ui/
+local_run/
+/PAGenT/
+session.json
+model_events.jsonl
+**/tasks/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/
