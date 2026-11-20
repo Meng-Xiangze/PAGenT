@@ -212,7 +212,7 @@ def tool_definitions(s):
  schema('build_search_task','Build a task from a catalog polymer, current drawing, described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smarts for a substructure; use target_smiles for a complete molecule.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Bounded search from the current verified mixture to one target. It does not restart from the original polymer. Any steps it applies have already passed the same event check.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
- schema('search_paths','Fallback whole-space search of the prepared task, or resume its checkpoint. Use this when the user asks for a network or an exhaustive search, or when you have no candidate steps. Each step includes the bonds and sites it changes.',{'task_digest':{'type':['string','null']},'authorization_quote':{'type':['string','null']}}),
+ schema('search_paths','Fallback whole-space search of the prepared task, or reuse saved verified results. Check a candidate route first. For explicit exhaustive or network exploration, prepare the task for the user to run directly.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','Continue the saved checkpoint at explicitly approved limits. Reuse the current depth/path count unless the user asks to change them.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
@@ -245,8 +245,11 @@ def tool_definitions(s):
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Normally leave null. Only quote the user’s explicit request to examine three or more directly linked oxygen atoms or a named long O–O intermediate. This is not a reaction rule; all actual steps still need separate validation.'}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
+ step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
  step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
- next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
+ next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
+ search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
+ search_parameters['required']=[]
  from .web_sources import configured
  if configured():
   tools.extend([
@@ -316,6 +319,50 @@ def verified_paths(root,s,api,data):
   if verification.get('status')!='passed':raise ValueError('The saved search result failed replay; inspect its verification record')
  if not (root/'verification.json').exists():write(root/'verification.json',{**verification,'result_sha256':key})
  return verification
+
+
+def _route_fallback(s,name,a):
+ """Gate only new model search requests; historical and explicit UI work is unchanged."""
+ if name not in ('search_paths','search_gap','continue_search') or not s.get('job_path'):return None
+ if name=='search_paths':
+  if s.get('result_path') and s.get('search_directory') and not s.get('search_force_resume'):
+   from polymer_pathway_ui.common import load_result, stored_result_path
+   stored=stored_result_path(Path(s['search_directory']))
+   if stored.is_file() and Path(s['result_path'])==stored and load_result(stored).get('stop_reason')!='user_stopped':
+    return None
+ route=s.get('route_check') or {}
+ zh=s.get('language','zh')=='zh'
+ def defer(reason,en,cn):
+  return {'status':'deferred','reason':reason,'next_action':cn if zh else en,'task_changed':False}
+ if route.get('task_digest')!=s.get('task_digest') or not route.get('call_id'):
+  return defer('candidate_route_not_checked',
+   'Use verify_step with a brief route_hypothesis and a concrete first step. If no supported candidate exists, explain instead of inventing one.',
+   '先用 verify_step 提交简短的 route_hypothesis 和具体第一步。如果没有有依据的候选，请说明原因，不要编造。')
+ if name!='search_gap' and s.get('verified_signatures') and route.get('gap_miss_prefix')!=digest(s['verified_signatures']):
+  return defer('verified_prefix_available',
+   'Continue verifying the route or use a bounded search_gap from this accepted state instead of restarting.',
+   '继续核对路线，或从当前已通过的状态用 search_gap 有界补缺，不要从头搜索。')
+ return None
+
+
+def _record_route_check(s,name,a,result,call_id):
+ if not s.get('task_digest') or not s.get('job_path'):return
+ route=s.get('route_check') or {}
+ if name=='verify_step':
+  hypothesis=' '.join((a.get('route_hypothesis') or '').split())
+  concrete=bool(a.get('bond_changes') or a.get('products') or a.get('event_id'))
+  checked=result.get('status')=='accepted' or 'legal_event_count' in result
+  if hypothesis and concrete and checked:
+   if route.get('task_digest')!=s['task_digest']:route={}
+   route.update(task_digest=s['task_digest'],call_id=call_id,hypothesis=hypothesis)
+   result['route_hypothesis']=hypothesis
+  if result.get('status')=='accepted' or a.get('state_id')=='start':route.pop('gap_miss_prefix',None)
+ elif name=='search_gap' and result.get('status')=='no_hit' and route.get('task_digest')==s['task_digest']:
+  # A search to a different proposed intermediate is not exhaustion of the original target gap.
+  target=(read(s['job_path']).get('target') or {}).get('smiles')
+  if target and a.get('target_smiles') in (None,target):
+   route['gap_miss_prefix']=digest(s.get('verified_signatures') or [])
+ if route:s['route_check']=route
 
 
 def execute(root,s,name,a,call_id):
@@ -576,11 +623,11 @@ def execute(root,s,name,a,call_id):
   if current_draft:s['search_structure']={'reference':digest(current),'structure_sha256':current_draft['structure_sha256'],'drawing_document':deepcopy(current)}
   else:s.pop('search_structure',None)
   s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
-  s.pop('result_path',None);s.pop('confirmed_task_digest',None);s.pop('verified_signatures',None);s.pop('verified_job_digest',None)
+  s.pop('result_path',None);s.pop('confirmed_task_digest',None);s.pop('verified_signatures',None);s.pop('verified_job_digest',None);s.pop('route_check',None)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用 verify_step 从起始状态逐步核对候选步骤；只有用户要求穷举或网络展开时才用 search_paths。' if s.get('language','zh')=='zh' else 'Check candidate steps with verify_step from the start state. Use search_paths only for an exhaustive or network request.')}
+  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('先用 verify_step 提交简短路线假设并核对第一步。' if s.get('language','zh')=='zh' else 'Give a brief route hypothesis and check its first step with verify_step.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
@@ -926,7 +973,7 @@ def model_tool_result(name,result,language='zh'):
      steps.append(step)
     rows.append({**path,'steps':steps})
    return rows
-  view={k:v for k,v in result.items() if k in ('path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists','oxygen_flow','local_structure','reply','task_used','reason','task_changed')}
+  view={k:v for k,v in result.items() if k in ('next_action','path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists','oxygen_flow','local_structure','reply','task_used','reason','task_changed')}
   if 'candidates' in result:view['paths']=paths(result['candidates'])
   if 'paths' in result:view['paths']=paths(result['paths'])
   if 'verification' in result:view['replay_status']=result['verification'].get('status')
@@ -1048,6 +1095,15 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   def drain(calls,historical=False):
    # A concurrent read is fine; a task consumer cannot silently use a task being prepared in this batch.
    prepares_task=any(call['function']['name']=='build_search_task' for call in calls)
+   # The model cannot consume a verification or gap receipt it has not seen yet.
+   route_deferred={}
+   if not historical and not prepares_task:
+    for pending in calls:
+     fn=pending['function']
+     if fn['name'] not in ('search_paths','search_gap','continue_search'):continue
+     try:args=json.loads(fn['arguments'])
+     except (ValueError,TypeError):continue
+     if isinstance(args,dict):route_deferred[pending['id']]=_route_fallback(s,fn['name'],args)
    for call in calls:
     cid=call['id'];name=call['function']['name']
     if any(m.get('tool_call_id')==cid for m in s['messages']):continue
@@ -1081,7 +1137,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        # A new user turn can review earlier hits or request resumption from this checkpoint.
        result={'status':'interrupted','checkpoint_exists':(directory/'checkpoint.json.gz').is_file()}
       else:
-       result=execute(root,working,name,arguments,cid)
+       deferred=route_deferred.get(cid)
+       # The second check also protects a batch that creates a new accepted prefix.
+       if not historical and not deferred:deferred=_route_fallback(working,name,arguments)
+       if deferred:result=deferred
+       else:
+        result=execute(root,working,name,arguments,cid)
+        _record_route_check(working,name,arguments,result,cid)
        if s.get('task_digest') is not None and name in ('verify_step','search_gap','search_paths','continue_search'):
         result={**result,'task_used':s['task_digest']}
       s.clear();s.update(working)

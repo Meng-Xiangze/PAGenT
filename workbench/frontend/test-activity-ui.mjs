@@ -104,5 +104,9 @@ try{
  assert.match(friendlyError('Unsupported element: R',true),/续链端点未能正确读取/);
  assert.match(friendlyError('Editor atom records differ from the drawing at a10',false),/canvas and saved structure are out of sync/);
  assert.match(friendlyError('Invalid continuation ports: a10',true),/续链连接引用了已移除的端点/);
+ const candidate='Oxidation first, then chain cleavage.';
+ const proposalEvent={kind:'tool_start',time:20,tool:'verify_step',call_id:'proposal',arguments:{route_hypothesis:candidate}};
+ const planHtml=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,live:true,started:20,turn_started:20,phase:'tool',model_events:[proposalEvent],messages:[]},lang:'en',clock:25,compact:true}));
+ assert.match(planHtml,/<strong>Candidate route: <\/strong>Oxidation first, then chain cleavage\./);
  console.log('PASS reply projection and deduplication, tool labels, timers, proposal history, interrupted output, status, and localized errors');
 }finally{await vite.close()}

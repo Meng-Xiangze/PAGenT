@@ -40,6 +40,7 @@ function ToolActivity({row,task,clock,zh,connectionLost}:{row:ActivityRecord,tas
  return <article className={'agent-tool-row '+state} aria-label={row.tool||'tool'}>
   <span className="activity-node">{active?<LoaderCircle size={14} className="agent-spinner"/>:state==='complete'?<Check size={14}/>:state==='waiting'?<Wrench size={13}/>:<span className="tool-mark">{state==='error'?'×':'·'}</span>}</span>
   <div className="tool-content"><div className="tool-title"><strong>{row.tool||'tool'}</strong><span className="tool-state">{labels[state||'complete']}</span><span className="activity-duration">{row.end||active?elapsed((row.end||clock)-row.time):'—'}</span></div>
+   {row.tool==='verify_step'&&typeof row.arguments?.route_hypothesis==='string'&&row.arguments.route_hypothesis.trim()&&<p className="tool-args"><strong>{zh?'候选路线：':'Candidate route: '}</strong>{row.arguments.route_hypothesis}</p>}
    {summary&&<p className="tool-args">{summary}</p>}{search&&active&&<div className="tool-search-progress"><span>{zh?'已展开':'Expanded'} <b>{Number(search.expanded||0).toLocaleString()}</b></span><span>{zh?'候选路径':'Candidates'} <b>{search.candidate_paths??0}</b></span>{search.depth!==undefined&&<span>{zh?'当前深度':'Depth'} <b>{search.depth}</b></span>}</div>}
    {silent&&<p className="tool-heartbeat">{zh?`仍在搜索，${elapsed(task.progress.silent_seconds)} 没有新的展开状态`:`Still searching. No new expanded state for ${elapsed(task.progress.silent_seconds)}`}</p>}
    {row.error&&<p className="tool-failure">{row.error}</p>}
