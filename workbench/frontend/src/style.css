@@ -184,3 +184,17 @@
 .task-page.work-in-main .research-dialogue{position:static !important;border-left:0 !important;padding-left:0 !important;top:auto !important}
 .task-page.work-in-main .model-activity{max-height:none !important}
 @media(min-width:1250px){.research-layout{grid-template-columns:minmax(0,1.05fr) minmax(440px,.92fr) !important}}
+
+/* Archive is a separate action, not a clickable region inside the title button. */
+.recent-row{display:flex;align-items:center;border-radius:7px}
+.recent-row.selected{background:#e5eade}.recent-row.selected .recent-open{color:#294f3d}
+.recent-tasks .recent-open{min-width:0;flex:1}
+.recent-tasks .recent-archive{width:36px;min-height:36px;padding:0;flex:0 0 36px;display:flex;justify-content:center;color:#52695f;opacity:0}
+.recent-row:hover .recent-archive,.recent-row:focus-within .recent-archive,.recent-archive:focus-visible{opacity:1}
+.recent-tasks .recent-archive:hover:not(:disabled){background:#dce7dc;color:#23473a}
+.recent-tasks .recent-archive:disabled{color:#89948e;cursor:not-allowed}
+@media (hover:none),(pointer:coarse){.recent-tasks .recent-archive{opacity:1}}
+.chat-list-row{display:flex;align-items:center;gap:14px}
+.chat-list-row .archive-open{min-width:0;flex:1}
+.chat-list-row .archive-actions,.restore-chat{flex-shrink:0}
+@media(max-width:740px){.chat-list-row{flex-wrap:wrap;gap:0}.chat-list-row .archive-open{flex-basis:100%}.chat-list-row .archive-actions,.restore-chat{margin-left:auto}}
