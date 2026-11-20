@@ -14,7 +14,8 @@ FACTS = {
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count',
-                    'invalid_product_indices', 'reason_code', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+                    'invalid_product_indices', 'reason_code', 'policy_rejections', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+    'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
@@ -87,6 +88,12 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'Report the miss within the actual bounds and why the run stopped. Do not resume, widen bounds, or claim impossibility.',
                     required=('stop_reason',) if 'stop_reason' in visible else ())
 
+    if (tool == 'verify_step' and result.get('reason_code') == 'connected_radical_limit') or (
+            tool == 'inspect_current_mixture' and result.get('candidate_status') == 'rejected_by_policy'):
+        return give('report_product_state_limit',
+                    '说明反应提案已匹配，但有连通产物片段超过形式未成对电子上限。用回执中的实际数量说明；不要说反应规则被禁用，也不要重试相同状态。',
+                    'Explain that a proposal matched but a connected product fragment exceeds the formal unpaired-electron limit. Use the recorded counts; do not call this a disabled rule or retry the same state.',
+                    required=('policy_rejections',))
     if status == 'waiting_user' or (tool == 'request_user_decision' and result.get('question')):
         return wait()
     if status == 'interrupted' or result.get('stop_reason') == 'user_stopped':

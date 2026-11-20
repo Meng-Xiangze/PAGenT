@@ -176,5 +176,32 @@ try{
   assert.match(markup,/species\.svg\?smiles=legacy%20accepted%20product"/);
   assert.doesNotMatch(markup,/species\.svg\?smiles=untrusted%20guess|species\.svg\?smiles=nearby%20but%20not%20selected/);
  }
+ const chemEvents=[
+  {kind:'tool_start',time:25,tool:'draw_chemistry',call_id:'diagram'},
+  {kind:'tool_end',time:26,tool:'draw_chemistry',call_id:'diagram',result:{chemical_drawing:{kind:'reaction',
+   reactants:['CC(=O)OCC'],products:['CC(=O)O[CH2]','[CH3]'],caption:'断开这根键会得到两个自由基。'}}},
+  {kind:'tool_start',time:27,tool:'draw_chemistry',call_id:'molecule'},
+  {kind:'tool_end',time:28,tool:'draw_chemistry',call_id:'molecule',result:{chemical_drawing:{kind:'structure',reactants:['[CH3]'],products:[]}}},
+ ];
+ const pending={...task,started:24,turn_started:24,status:'waiting_user',model_events:chemEvents,
+  messages:[{role:'user',content:'这里怎么断裂？',created_at:24},{role:'assistant',content:'你想看的是这根键吗？',created_at:29}]};
+ const newReply={...pending,started:38,turn_started:38,status:'reported',
+  model_events:JSON.parse(JSON.stringify(chemEvents)),messages:[...pending.messages,{role:'user',content:'是这根。',created_at:38}]};
+ const latestMarkup=renderToStaticMarkup(React.createElement(ModelActivity,{task:pending,lang:'zh',clock:33}));
+ const historicalMarkup=renderToStaticMarkup(React.createElement(ModelActivity,{task:newReply,lang:'en',clock:42}));
+ for(const markup of [latestMarkup,historicalMarkup]){
+  assert.equal((markup.match(/<figure class="chat-chemistry"/g)||[]).length,2);
+  assert.equal((markup.match(/class="lucide lucide-arrow-right chat-chemistry-arrow"/g)||[]).length,1);
+  assert.match(markup,/断开这根键会得到两个自由基。.*species\.svg\?smiles=CC\(\%3DO\)OCC.*species\.svg\?smiles=CC\(\%3DO\)O\%5BCH2\%5D.*species\.svg\?smiles=\%5BCH3\%5D.*你想看的是这根键吗？/s);
+  assert.doesNotMatch(markup,/draw_chemistry|data-verify-outcome|class="tool-io"/);
+ }
+ assert.match(latestMarkup,/反应前.*反应后/s);
+ assert.match(historicalMarkup,/Before reaction.*After reaction/s);
+ const badDiagram=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...pending,model_events:[
+  {kind:'tool_end',time:26,tool:'draw_chemistry',call_id:'bad-shape',result:{chemical_drawing:{kind:'reaction',reactants:['C'],products:[]}}},
+  {kind:'tool_error',time:27,tool:'draw_chemistry',call_id:'failed-draw',error:'bad drawing'},
+ ]},lang:'en',clock:33}));
+ assert.match(badDiagram,/Could not draw this chemical structure/);
+ assert.doesNotMatch(badDiagram,/chat-chemistry-body|draw_chemistry|bad drawing/);
  console.log('PASS activity rendering, including bilingual verification status, authoritative and proposed chemistry, no unselected products, and raw I/O');
 }finally{await vite.close()}

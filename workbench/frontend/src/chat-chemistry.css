@@ -1,0 +1,14 @@
+.chat-chemistry{margin:9px 0 14px;padding:11px 12px;border-radius:8px;border:1px solid #dce5dd;background:#fff;min-width:0}
+.chat-chemistry figcaption{margin:0 0 8px;color:#354a3f;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-chemistry-body.is-reaction{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(5px,1.2vw,12px)}
+.chat-chemistry-side{min-width:0}
+.chat-chemistry-side small{display:block;color:#536a5a;font-size:10px;margin:0 0 4px}
+.chat-chemistry-species{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
+.chat-chemistry-species img{display:block;width:auto;height:clamp(72px,10vw,130px);max-width:100%;object-fit:contain}
+.chat-chemistry-species code{max-width:100%;overflow-wrap:anywhere}
+.chat-chemistry-arrow,.chat-chemistry-species>span{color:#52635a}
+.chat-chemistry-issue{font-size:12px;margin:6px 0;color:#745d38}
+@media(max-width:560px){
+ .chat-chemistry-body.is-reaction{grid-template-columns:minmax(0,1fr)}
+ .chat-chemistry-arrow{transform:rotate(90deg)}
+}
