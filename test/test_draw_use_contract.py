@@ -35,6 +35,64 @@ def call(identifier, name, arguments):
 
 
 class DrawingUseContract(unittest.TestCase):
+    def test_drawing_entry_reaches_model_and_updates_canvas_on_first_turn(self):
+        from polymer_pathway_ui import server, worker
+
+        for lang, text, label in (
+            ('en', 'Ethene', 'This turn came from the Drawing Assistant'),
+            ('zh', '乙烯', '本轮来自绘图助手'),
+        ):
+            with self.subTest(language=lang), tempfile.TemporaryDirectory() as tmp:
+                def local_launch(root, action, request):
+                    write(root / 'request.json', request)
+                    worker.run(root, action)
+                    return root
+
+                blank = {**drawing(), 'atoms': [], 'bonds': []}
+                proposal = call('edit', 'propose_drawing_edit', {
+                    'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'C=C',
+                    'explanation': 'Ethene.'})
+                reply = {'role': 'assistant', 'content': 'Plain answer.'}
+                with (patch.object(server, 'DATA', Path(tmp)),
+                      patch.object(server, 'launch', side_effect=local_launch),
+                      patch('polymer_mechanism_agent.connection.api_settings', return_value=(
+                          {'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
+                      patch('openai.OpenAI'),
+                      patch('polymer_mechanism_agent.provider.invoke', side_effect=[(proposal, {}), (reply, {})]) as invoke):
+                    root = server.assist_structure({'text': text, 'language': lang, 'document': blank})
+                    first_request = invoke.call_args.args[2]
+                    self.assertIn(label, first_request[0]['content'])
+                    self.assertEqual(first_request[1]['content'], text)
+                    self.assertEqual(invoke.call_count, 1)
+                    result = read(root / 'response.json')
+                    self.assertEqual(result['status'], 'drawing_working')
+                    self.assertEqual(len(result['document']['atoms']), 2)
+                    self.assertEqual(result['document']['bonds'][0]['order'], 2)
+                    self.assertEqual(read(root / 'session.json')['drawing_working_document'], result['document'])
+                    server.message(root.name, {'text': 'What is ethene?', 'language': 'en'})
+                    self.assertNotIn('This turn came from the Drawing Assistant', invoke.call_args.args[2][0]['content'])
+                    self.assertEqual(read(root / 'response.json')['status'], 'reported')
+
+    def test_drawing_turn_can_ask_for_missing_connectivity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root / 'session.json', initial())
+            question = call('clarify', 'request_user_decision', {
+                'question': 'Which curing agent links the epoxy groups?',
+                'reason': 'The curing agent determines the network connectivity.',
+                'proposed_changes': {},
+                'options': [],
+            })
+            with (patch('polymer_mechanism_agent.connection.api_settings', return_value=(
+                      {'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
+                  patch('openai.OpenAI'),
+                  patch('polymer_mechanism_agent.provider.invoke', return_value=(question, {})) as invoke):
+                result = session.ask('Epoxy segment in resin network', root, origin='drawing')
+            self.assertEqual(result['status'], 'waiting_user')
+            self.assertIn('actual connectivity', invoke.call_args.args[2][0]['content'])
+            self.assertEqual(read(root / 'session.json')['drawing_working_document'], drawing())
+            invoke.assert_called_once()
+
     def test_natural_save_only_finishes_after_one_model_request(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); state = initial(); write(root / 'session.json', state)

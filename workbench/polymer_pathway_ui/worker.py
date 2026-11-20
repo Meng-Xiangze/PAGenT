@@ -73,7 +73,7 @@ def run(directory,action):
     job=read(state['job_path'],{}) if state.get('job_path') else None
     pinned_rules=job.get('custom_rules',[]) if job is not None else activated()
    phase('model_waiting',stage='agent')
-   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=pinned_rules)
+   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' else 'research')
   elif action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
    phase('search',stage='search')
@@ -115,7 +115,7 @@ def run(directory,action):
    else:
     # The model reviews the genuine result through the existing read/replay tools.
     phase('review',stage='review')
-    response=session.ask('',root,stop_requested=stopped)
+    response=session.ask('',root,stop_requested=stopped,origin='research')
   else:raise ValueError('Unknown worker action')
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']

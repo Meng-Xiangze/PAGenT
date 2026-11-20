@@ -1009,10 +1009,17 @@ def provider_messages(s):
  from .rule_cards import prompt_rule_cards
  cards=prompt_rule_cards(language,s.get('custom_rules'))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
- return [{'role':'system','content':system_prompt(language)+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
+ drawing_turn=''
+ if s.get('turn_origin')=='drawing':
+  drawing_turn=(
+   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 propose_drawing_edit 产出可见结构，不要只给文字解释。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
+   if language=='zh' else
+   'This turn came from the Drawing Assistant. Treat a structure name, a fragment description or an edit description as a request to draw or edit the current canvas. Use propose_drawing_edit to produce a visible structure, not prose alone. If information that would change the actual connectivity is missing, ask one focused question using request_user_decision; do not substitute an unreacted monomer or a different structure for a requested network fragment. Handle explicit inspection, explanation and save requests as usual.')
+  drawing_turn='\n\n'+drawing_turn
+ return [{'role':'system','content':system_prompt(language)+drawing_turn+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
 
 
-def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None):
+def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -1031,6 +1038,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
    s['preferred_search_strategy']=search_strategy
   s['require_task_review']=require_task_review
   if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
+  if text or origin is not None:
+   s['turn_origin']='drawing' if origin=='drawing' else 'research'
   if text:
    s['turn_started']=time.time();s['approved_search_change']={}
    if s.get('question'):
