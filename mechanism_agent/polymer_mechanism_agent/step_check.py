@@ -53,7 +53,7 @@ def describe_event(network, edge):
     for edit in edge.get('physical_edits') or []:
         pair = [maps[index] for index in edit.get('atoms') or [] if isinstance(index, int) and index < len(maps)]
         changes.append({'atom_maps': pair, 'before': edit.get('before'), 'after': edit.get('after')})
-    return {'family': edge.get('family'), 'event_kind': edge.get('event_kind'),
+    return {'family': edge.get('family'), 'rule_id': edge.get('rule_id'), 'event_kind': edge.get('event_kind'),
             'photons': int(edge.get('photons') or 0),
             'consumes_oxygen': bool(_step_consumes_dioxygen(edge, network)),
             'bond_changes': changes,
@@ -175,7 +175,7 @@ def check_step(ledger, proposal):
     oxygen = proposal.get('consumes_oxygen')
     matches = []
     for edge in events:
-        if family and edge.get('family') != family:
+        if family and family not in (edge.get('family'),edge.get('rule_id')):
             continue
         if photons is not None and int(edge.get('photons') or 0) != int(photons):
             continue

@@ -752,6 +752,10 @@
   },
   "entries": [
     {
+      "model_prompt": {
+        "zh": "分子吸收一个光子后，C–X 单键可均裂，两个原子各保留一个成键电子。",
+        "en": "Absorption of one photon can lead to cleavage of a C–X single bond, giving a radical on each side."
+      },
       "aliases": [
         "C–halogen photohomolysis",
         "photo.absorption.carbon_halogen"
@@ -790,6 +794,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "卤素分子吸收一个光子后可断开 X–X 或 X–Y 单键，形成两个中性的原子自由基。",
+        "en": "Absorption of one photon by a halogen molecule can lead to X–X or X–Y homolysis and two neutral atomic radicals."
+      },
       "aliases": [
         "halogen–halogen photohomolysis",
         "photo.absorption.halogen_halogen"
@@ -828,6 +836,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "常见老化搜索默认跳过由 O–O 键连成一组的三个或更多氧；链与环都计入。",
+        "en": "Routine searches skip candidates with three or more oxygens in one directly O–O-connected component, including rings."
+      },
       "aliases": [
         "oxygen connectivity search policy"
       ],
@@ -855,6 +867,10 @@
       ]
     },
     {
+      "model_prompt": {
+        "zh": "σ键断裂，两端各保留一个成键电子，生成两个自由基。",
+        "en": "A single bond breaks and each end retains one electron, forming radicals."
+      },
       "aliases": [
         "sigma homolysis"
       ],
@@ -893,6 +909,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "自由基从供体夺取一个氢原子，供体成为新的自由基。",
+        "en": "A radical takes a hydrogen atom from a donor, leaving a radical on the donor."
+      },
       "aliases": [
         "H atom abstraction"
       ],
@@ -942,6 +962,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。",
+        "en": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor."
+      },
       "aliases": [
         "atom abstraction",
         "radical.atom_abstraction"
@@ -972,6 +996,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
+        "en": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment."
+      },
       "aliases": [
         "beta scission",
         "photo.local_beta_scission"
@@ -1023,6 +1051,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "自由基与多重键的一端成键，键级降低一，另一端形成自由基；包括C=O的加成。",
+        "en": "A radical bonds to one end of a multiple bond, reduces its order and leaves a radical at the other end, including eligible carbonyl sites."
+      },
       "aliases": [
         "radical addition to pi bond"
       ],
@@ -1072,6 +1104,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "两个自由基中心成键并配对电子。",
+        "en": "Two radical centres form a bond and pair their electrons."
+      },
       "aliases": [
         "radical recombination"
       ],
@@ -1120,6 +1156,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "一个自由基夺取另一个自由基中心的邻位氢，生成饱和与不饱和产物。",
+        "en": "One radical takes a neighbouring hydrogen from another fragment, forming saturated and unsaturated products."
+      },
       "aliases": [
         "radical disproportionation"
       ],
@@ -1158,6 +1198,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "酰基自由基断裂羰基碳与取代基之间的键，释放CO并生成碳自由基。",
+        "en": "An acyl radical releases carbon monoxide and leaves a carbon-centred radical."
+      },
       "aliases": [
         "acyl radical decarbonylation"
       ],
@@ -1196,6 +1240,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "基态三重态O₂与已有自由基结合：有机自由基R·生成有机过氧自由基ROO·，氢原子自由基H·生成氢过氧自由基HOO·。",
+        "en": "State-specific rules form peroxy or hydroperoxyl radicals while tracking the actual hydrogen source."
+      },
       "aliases": [
         "triplet O2 radical capture"
       ],
@@ -1235,6 +1283,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "单线态氧与已有分子自由基结合，形成过氧自由基。",
+        "en": "Singlet oxygen combines with an existing molecular radical to form a peroxy radical."
+      },
       "aliases": [
         "singlet O2 radical capture",
         "ros.singlet_O2_radical_capture"
@@ -1279,6 +1331,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "基态三重态O₂从X—H键夺取氢原子，生成氢过氧自由基HOO·和供体自由基X·。",
+        "en": "State-specific rules form peroxy or hydroperoxyl radicals while tracking the actual hydrogen source."
+      },
       "aliases": [
         "triplet O2 H abstraction"
       ],
@@ -1317,6 +1373,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "供体把一个质子转移给受体，供体电荷减一，受体电荷加一。",
+        "en": "A proton moves from donor to acceptor. The donor charge decreases by one and the acceptor charge increases by one."
+      },
       "aliases": [
         "proton transfer",
         "proton_transfer_hetero"
@@ -1356,6 +1416,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "亲核试剂在饱和碳上成键，同时离去基断开；须满足离去能力与电荷条件。",
+        "en": "A nucleophile forms a bond to saturated carbon as the leaving group departs, subject to leaving-group and charge constraints."
+      },
       "aliases": [
         "nucleophilic substitution",
         "sp3_nucleophilic_substitution"
@@ -1395,6 +1459,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中间体。",
+        "en": "A nucleophile bonds to carbonyl carbon and reduces the C–O double bond to a single bond, forming a tetrahedral centre."
+      },
       "aliases": [
         "nucleophilic carbonyl addition",
         "carbonyl_nucleophilic_addition"
@@ -1434,6 +1502,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "四面体中心重新形成羰基并断开离去基；需核对质子位置与离去基形态。",
+        "en": "The tetrahedral centre reforms a carbonyl and releases a leaving group; proton location and leaving-group state are checked separately."
+      },
       "aliases": [
         "tetrahedral carbonyl elimination",
         "tetrahedral_carbonyl_elimination"
@@ -1473,6 +1545,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "碱夺取β氢，α碳与离去基之间的键断裂，同时在α、β碳之间形成双键。",
+        "en": "An actual beta hydrogen and a carbon–halogen bond are removed while a C=C bond forms. Base-assisted and neutral concerted channels retain distinct conditions."
+      },
       "aliases": [
         "beta_elimination_e2",
         "E2 elimination"
@@ -1512,6 +1588,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "亲核试剂在硅上成键，原Si—O键断开；明确记录水、质子或碱的参与。",
+        "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
+      },
       "aliases": [
         "silicon_nucleophilic_substitution",
         "siloxane substitution"
@@ -1556,6 +1636,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "水或醇在硅上成键，原Si—O键在酸辅助下断裂；质子转移给离去氧。",
+        "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
+      },
       "aliases": [
         "acid-assisted siloxane substitution",
         "acid_assisted_silicon_substitution"
@@ -1600,6 +1684,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "水或醇在硅上成键，原Si—O键在碱辅助下断裂；碱接受质子。",
+        "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
+      },
       "aliases": [
         "base_assisted_silicon_substitution",
         "base-assisted siloxane substitution"
@@ -1648,6 +1736,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向硫醚或二硫键中的硫转移氧原子，形成含S=O的产物。",
+        "en": "A peroxide transfers oxygen to sulfur, increasing its oxidation state while tracking the remaining atoms."
+      },
       "aliases": [
         "sulfide peroxide oxygen transfer",
         "sulfide_peroxide_oxygen_transfer"
@@ -1696,6 +1788,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "有机过氧自由基ROO·与CO加成，生成RO–O–C·=O；氢过氧自由基HOO·相应生成HO–O–C·=O。这一步保留O—O键。",
+        "en": "ROO· + CO → RO–O–C·=O. Terminal oxygen bonds to the carbon of CO, forming a peroxycarbonyl radical while retaining the O–O bond."
+      },
       "aliases": [
         "peroxy radical addition to CO",
         "radical.CO_peroxy_addition"
@@ -1737,6 +1833,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
+        "en": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately."
+      },
       "aliases": [
         "carbonyl electronic excitation",
         "carbonyl diradical excitation",
@@ -1938,6 +2038,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "中性闭壳层过氧化物吸收一个光子，O—O单键断裂，两端各形成一个氧自由基。",
+        "en": "A neutral closed-shell peroxide absorbs one photon; its O–O single bond breaks, forming two oxygen-centred radicals."
+      },
       "aliases": [
         "peroxide photodissociation",
         "photo.absorption.peroxide"
@@ -2014,6 +2118,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "单重态氧与带烯丙位氢的烯烃反应，伴随氢迁移和双键移位，生成有机氢过氧化物（ROOH）。",
+        "en": "Singlet oxygen reacts with an alkene bearing an allylic hydrogen, shifting hydrogen and the double bond to form a hydroperoxide."
+      },
       "aliases": [
         "singlet O2 ene hydroperoxide candidate"
       ],
@@ -2052,6 +2160,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
+        "en": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene."
+      },
       "aliases": [
         "thermal 6pi electrocyclic closure"
       ],
@@ -2090,6 +2202,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "环二烯的一根环单键断裂，π键重排，生成共轭三烯。",
+        "en": "A ring bond of a cyclic diene opens and pi bonds rearrange to form a conjugated triene."
+      },
       "aliases": [
         "thermal 6pi electrocyclic ring opening"
       ],
@@ -2128,6 +2244,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "氢沿连续共轭骨架从一端迁移到另一端，并伴随双键重排，属于σ迁移而非远程质子转移。",
+        "en": "Hydrogen shifts between the ends of a continuous conjugated framework as double bonds rearrange; this is not arbitrary remote proton transfer."
+      },
       "aliases": [
         "thermal 1,5 hydrogen sigmatropic shift"
       ],
@@ -2171,6 +2291,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "1,4-环己二烯型六元碳环消除H₂并芳构化。",
+        "en": "A 1,4-cyclohexadiene-type six-membered carbon ring loses H₂ and aromatizes."
+      },
       "aliases": [
         "thermal 1,4 molecular H2 elimination"
       ],
@@ -2209,6 +2333,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "含氢过氧基（—OOH）的碳自由基通过分子内成环，形成环醚并释放羟基自由基（OH·）。",
+        "en": "A hydroperoxyalkyl carbon radical bonds to peroxide oxygen as the O–O bond breaks, forming a cyclic ether and a hydroxyl radical."
+      },
       "aliases": [
         "QOOH cyclic ether / OH concerted"
       ],
@@ -2248,6 +2376,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "γ-氢过氧基向羰基中心成环，并发生局部氢转移，形成环状过氧中间体。",
+        "en": "A gamma hydroperoxide cyclises onto a carbonyl with local hydrogen transfer, forming a cyclic peroxide intermediate."
+      },
       "aliases": [
         "Korcek gamma-ketohydroperoxide cyclization"
       ],
@@ -2286,6 +2418,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "匹配的环状过氧中间体断裂O—O键及相关碳骨架键，经协同重排生成羧酸和羰基片段。",
+        "en": "An eligible cyclic peroxide fragments its peroxide and carbon-framework bonds, rearranging to a carboxylic acid and a carbonyl fragment."
+      },
       "aliases": [
         "Korcek cyclic peroxide concerted fragmentation"
       ],
@@ -2324,6 +2460,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "展开结构中已定义的外部高分子链段，或将其纳入可反应范围；这是结构表示的变化，不是化学反应，也不带来能量变化。",
+        "en": "Reveals known external polymer structure or makes it reactive. This is a representation change, not a chemical reaction or an energy step."
+      },
       "aliases": [
         "real polymer continuation expansion",
         "polymer reaction window activation"
@@ -2361,6 +2501,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向亚砜硫原子转移氧原子，生成砜。",
+        "en": "A peroxide transfers another oxygen to sulfoxide sulfur, forming a sulfone connection."
+      },
       "aliases": [
         "sulfoxide_peroxide_oxygen_transfer"
       ],
@@ -2403,6 +2547,10 @@
       }
     },
     {
+      "model_prompt": {
+        "zh": "相邻碳上的C—Cl与C—H键断裂，形成C=C并释放HCl。",
+        "en": "Neighbouring C–Cl and C–H bonds break to form C=C and release HCl."
+      },
       "aliases": [
         "neutral beta-HCl elimination",
         "concerted.neutral_beta-HCl_elimination"
@@ -2443,6 +2591,10 @@
     },
     {
       "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "¹O₂先与共轭二烯的一端成键，形成含碳、氧两个自由基中心的过氧加合物。",
+        "en": "¹O₂ forms the first C–O bond, producing a carbon/oxygen diradical peroxide adduct."
+      },
       "aliases": [
         "singlet O2 diene diradical addition"
       ],
@@ -2478,6 +2630,10 @@
     },
     {
       "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "过氧端与二烯另一端形成C—O键，同时双键移位并配对两个自由基电子。",
+        "en": "Ring closure forms the second C–O bond, shifts the pi bond and pairs the two radical electrons."
+      },
       "aliases": [
         "diene peroxide diradical ring closure"
       ],
@@ -2513,6 +2669,10 @@
     },
     {
       "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "¹O₂与硫醚形成过硫氧化物R₂S⁺—O—O⁻。",
+        "en": "¹O₂ forms the persulfoxide R₂S⁺–O–O⁻."
+      },
       "aliases": [
         "singlet O2 sulfide persulfoxide addition"
       ],
@@ -2548,6 +2708,10 @@
     },
     {
       "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "水／醇的氧与硫成键，其氢转移至过氧末端，形成硫烷结构。",
+        "en": "Water or alcohol forms an S–O bond and transfers its proton to the peroxide terminus, forming a sulfurane."
+      },
       "aliases": [
         "persulfoxide protic solvent addition"
       ],
@@ -2588,6 +2752,10 @@
     },
     {
       "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "过硫氧化物的末端氧转移至另一硫醚或亚砜中心，伴随O—O断裂。",
+        "en": "The terminal oxygen is transferred to another sulfide/sulfoxide as O–O breaks."
+      },
       "aliases": [
         "persulfoxide outer oxygen transfer"
       ],
@@ -2623,6 +2791,10 @@
     },
     {
       "source_module": "ionic_event_rules",
+      "model_prompt": {
+        "zh": "O₂·⁻进攻连氧的饱和烷基碳，释放羧酸根或碳酸酯阴离子并生成有机过氧自由基。",
+        "en": "O₂·⁻ attacks a saturated O-alkyl carbon, releasing a carboxylate/carbonate anion and an organic peroxyl radical."
+      },
       "aliases": [
         "superoxide O-alkyl substitution"
       ],
@@ -2658,6 +2830,10 @@
     },
     {
       "source_module": "ionic_event_rules",
+      "model_prompt": {
+        "zh": "质子供体向O₂·⁻供氢，生成氢过氧自由基HOO·，保留供体剩余结构。",
+        "en": "An explicit proton donor converts O₂·⁻ to hydroperoxyl HOO·, retaining the donor residue."
+      },
       "aliases": [
         "superoxide protonation"
       ],
@@ -2693,6 +2869,10 @@
     },
     {
       "source_module": "ester_rules",
+      "model_prompt": {
+        "zh": "酯的烷氧基侧转移β位氢，断开烷基—氧键，生成羧酸与烯烃。",
+        "en": "Alkoxy-side beta-H transfer and alkyl–oxygen cleavage produce a carboxylic acid and alkene."
+      },
       "aliases": [
         "closed-shell six-center elimination"
       ],

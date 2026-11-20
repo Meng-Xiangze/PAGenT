@@ -68,9 +68,12 @@ def run(directory,action):
   if action in ('ask','prepare'):
    from .rules import activated
    state=read(root/'session.json',{})
-   if state:state['custom_rules']=activated();write(root/'session.json',state)
+   pinned_rules=state.get('custom_rules')
+   if pinned_rules is None:
+    job=read(state['job_path'],{}) if state.get('job_path') else None
+    pinned_rules=job.get('custom_rules',[]) if job is not None else activated()
    phase('model_waiting',stage='agent')
-   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=activated())
+   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=pinned_rules)
   elif action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
    phase('search',stage='search')
