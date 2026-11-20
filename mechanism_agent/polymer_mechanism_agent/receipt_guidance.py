@@ -12,7 +12,7 @@ FACTS = {
                           'structure_source', 'search', 'reason', 'message'),
     'verify_step': ('event', 'state', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
-                    'target_structure', 'element_inventory', 'continuation_options', 'continuation_required',
+                    'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'step_kind', 'chemical_step'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
@@ -150,6 +150,10 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
 
     if tool == 'verify_step':
         if result.get('continuation_required') and result.get('continuation_options') and status != 'accepted':
+            if result.get('continuation_reason') == 'exact_edit_needs_window_support':
+                return give('use_explicit_continuation', '这组改键需要先展开回执指向的真实链段。若继续这条路线，只用返回的 event_id 提交展开，不附加改键；再用新映射复核原步骤。当前化学步骤还未验证。',
+                            'These exact bond edits need the chain segment listed in the receipt. If pursuing this route, submit its returned event_id without bond edits, then recheck the original step on the new mapped state. The chemical step is not yet verified.',
+                            'verify_step', ('continuation_options',))
             return give('use_explicit_continuation', '此位点须先明确接续。只从工具返回的实际接续选项中选择；未选前不要将反应记为已通过。',
                         'This site needs a continuation first. Select only an actual continuation returned by the tool; do not count the reaction as accepted yet.',
                         'verify_step', ('continuation_options',))

@@ -14,42 +14,68 @@ export function argumentSummary(args:any){
 }
 export function activityRecords(events:any[]):ActivityRecord[]{
  const models=new Map<string,ActivityRecord>(),tools=new Map<string,ActivityRecord>();
- for(const e of events){if(!e.time)continue;
+ const order:ActivityRecord[]=[];
+ for(const e of events){
+  if(!Number.isFinite(e.time)||typeof e.kind!=='string')continue;
   if(e.kind.startsWith('model_')){
    const id=e.turn||'legacy:'+String(e.time);let row=models.get(id);
-   if(!row){row={type:'model',id,time:e.time,state:'running',text:'',reasoning:'',summaries:[]};models.set(id,row)}
-   if(e.kind==='model_start'){row.time=e.time;row.thinking=e.thinking}
+   if(!row){row={type:'model',id,time:e.time,state:'running',text:'',reasoning:'',summaries:[]};models.set(id,row);order.push(row)}
+   if(e.kind==='model_start')row.thinking=e.thinking;
    if(e.kind==='model_text'){row.text+=e.text||'';row.replyPreparing=false}
    if(e.kind==='model_reasoning'){row.reasoning+=e.text||'';row.replyPreparing=false}
    if(e.kind==='model_reply_preparing')row.replyPreparing=true;
    if(e.kind==='model_tool_preparing'){row.pendingTool=e.tool||'unknown';row.replyPreparing=false}
-   if(e.kind==='model_complete'){row.text=e.text||'';row.summaries=e.summaries||[]}
+   if(e.kind==='model_complete'){row.text=e.text||row.text;row.summaries=e.summaries||[]}
    if(['model_complete','model_end'].includes(e.kind)&&Array.isArray(e.tools)&&e.tools.length){row.text='';row.pendingTool=e.tools[0]||'unknown';row.replyPreparing=false}
    if(['model_complete','model_end','model_error','model_interrupted'].includes(e.kind)){row.end=e.time;row.replyPreparing=false;row.state=e.kind==='model_interrupted'?'interrupted':e.kind==='model_error'?'error':'complete'}
   }else if(e.kind.startsWith('tool_')){
    const id=e.call_id||'legacy:'+e.tool+':'+e.time;let row=tools.get(id);
-   if(!row){row={type:'tool',id,time:e.time,tool:e.tool,state:'running'};tools.set(id,row)}
+   if(!row){row={type:'tool',id,time:e.time,tool:e.tool,state:'running'};tools.set(id,row);order.push(row)}
    if(e.arguments!==undefined)row.arguments=e.arguments;
    if(e.kind==='tool_end'){row.end=e.time;row.state=e.awaiting_user&&e.tool!=='propose_drawing_edit'?'waiting':'complete';row.result=e.result}
    if(e.kind==='tool_error'){row.end=e.time;row.state='error';row.error=e.error;row.result=e.result}
   }
  }
- return mergeThinking([...models.values(),...tools.values()].sort((a,b)=>a.time-b.time));
+ return order.sort((a,b)=>a.time-b.time);
 }
-function mergeThinking(rows:ActivityRecord[]){
- const out:ActivityRecord[]=[];
- for(const row of rows){
-  const prev=out[out.length-1];
-  if(prev?.type==='model'&&row.type==='model'&&!prev.text&&!row.text&&!prev.pendingTool&&!row.pendingTool){
-   const a=(prev.reasoning||'').trim(),b=(row.reasoning||'').trim();
-   if(a&&b&&(a===b||a.includes(b)||b.includes(a))){
-    if(b.length>a.length)prev.reasoning=row.reasoning;
-    if(row.summaries?.length)prev.summaries=row.summaries;
-    prev.end=row.end??prev.end;prev.state=row.state||prev.state;continue;
+
+export function activityTimeline(records:ActivityRecord[],messages:any[],normalize:(text:string)=>string):ActivityRecord[]{
+ // Use the first observed event as the stable anchor. A persisted reply enriches
+ // that same row instead of replacing it and reparenting its open details.
+ const merged=records.map(row=>({...row}));
+ const models=merged.filter(row=>row.type==='model'&&!row.pendingTool);
+ const modelsByTurn=new Map(models.map(row=>[row.id,row]));
+ const matched=new Set<string>(),persisted:ActivityRecord[]=[];
+ let precedingUser=-Infinity,precedingTime=0;
+ for(const [index,message] of messages.entries()){
+  const dated=Number.isFinite(message.created_at)&&message.created_at>0;
+  const time=dated?message.created_at:precedingTime;
+  precedingTime=time;
+  if(message.role==='user')precedingUser=time;
+  if(message.role==='assistant'&&!message.activity_call_id){
+   let model=message.activity_turn?modelsByTurn.get(message.activity_turn):undefined;
+   if(!message.activity_turn&&dated){
+    const text=normalize(message.content||'');
+    // Older saves lack a turn ID: match at most one preceding reply in the
+    // same user turn, never an identical answer from an earlier turn.
+    for(let i=models.length-1;i>=0;i--){
+     const row=models[i];
+     if(row.time<precedingUser)break;
+     if(!matched.has(row.id)&&row.time<=time&&!!row.text&&normalize(row.text)===text){model=row;break;}
+    }
+   }
+   if(model&&!matched.has(model.id)){
+    matched.add(model.id);model.text=message.content;continue;
    }
   }
-  out.push(row);
+  persisted.push({type:'message',id:message.id||'persisted-'+index,time,message});
  }
- return out;
+ // At an exact timestamp the user message starts the turn; tool/model records
+ // otherwise retain their first log appearance order before a same-time reply.
+ return [...merged,...persisted].sort((a,b)=>a.time-b.time||
+  (a.type==='message'&&b.type==='message'?0:
+   Number(b.type==='message'&&b.message?.role==='user')-Number(a.type==='message'&&a.message?.role==='user')));
 }
+
+export function activityKey(row:ActivityRecord){return row.type+':'+row.id}
 export function liveRecordState(row:ActivityRecord,live:boolean){return row.state==='running'&&!live?'interrupted':row.state}

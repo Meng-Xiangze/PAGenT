@@ -3,9 +3,11 @@ import {AlertCircle,ArrowRight,Check,HelpCircle,LoaderCircle,Minus,X} from 'luci
 import type {ActivityRecord} from './activity';
 import './verifyStepActivity.css';
 
+const enumerationMissReasons=new Set([
+ 'No enumerated event has those bond changes or products',
+ 'No enumerated event matches that returned event_id and the supplied filters',
+]);
 const reasonZh:Record<string,string>={
- 'No enumerated event has those bond changes or products':'当前状态下，没有合法反应与提交的键变化或产物完全匹配。',
- 'No enumerated event matches that returned event_id and the supplied filters':'当前状态下，没有合法反应同时匹配指定的事件编号和筛选条件。',
  'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.':'有多个合法反应符合这次提交，需选定原子位点再验证。',
 };
 const toolErrorZh:Record<string,string>={
@@ -24,13 +26,17 @@ function statusOf(row:ActivityRecord,state:string|undefined,connectionLost:boole
  if(state==='interrupted')return 'interrupted';
  if(state==='running')return connectionLost?'offline':'running';
  if(row.result?.status==='accepted')return 'accepted';
- if(row.result?.status==='rejected')return 'rejected';
+ if(row.result?.status==='rejected'){
+  if(row.result?.continuation_required)return 'needs-context';
+  return enumerationMissReasons.has(row.result?.reason)?'unmatched':'rejected';
+ }
  if(row.result?.status==='ambiguous')return 'ambiguous';
  if(row.result?.status==='deferred')return 'deferred';
  return 'unknown';
 }
 const labels={
- accepted:['已通过','Accepted'],rejected:['未通过','Rejected'],ambiguous:['待选定位点','Site selection needed'],
+ accepted:['已通过','Accepted'],rejected:['未通过','Rejected'],
+ unmatched:['规则未匹配','No rule match'],'needs-context':['待展开链段','Chain expansion needed'],ambiguous:['待选定位点','Site selection needed'],
  'tool-error':['工具错误','Tool error'],interrupted:['已中断','Interrupted'],running:['验证中','Checking'],
  offline:['状态待更新','Status unavailable'],deferred:['未执行','Not run'],unknown:['暂无验证结论','No verification outcome'],
 };
@@ -52,7 +58,7 @@ function Species({values,fallback,zh}:{values:string[],fallback:string,zh:boolea
 }
 export default function VerifyStepActivity({row,state,zh,duration,connectionLost,attempt}:{row:ActivityRecord,state?:string,zh:boolean,duration:string,connectionLost:boolean,attempt?:number}){
  const status=statusOf(row,state,connectionLost);
- const isAccepted=status==='accepted',isRejected=status==='rejected',isAmbiguous=status==='ambiguous';
+ const isAccepted=status==='accepted',isRejected=status==='rejected',isAmbiguous=status==='ambiguous',isUnmatched=status==='unmatched';
  const r=row.result||{},a=row.arguments||{},view=r.reaction_view;
  const isMixture=view?.before_kind==='mixture';
  const before=strings(view?.before),after=isAccepted?strings(isMixture?view?.after:view?.after??r.event?.products):strings(view?.after??a.products);
@@ -63,9 +69,11 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const proposal=typeof a.route_hypothesis==='string'&&a.route_hypothesis.trim()?a.route_hypothesis:'';
  const changes=isAccepted?r.event?.bond_changes:a.bond_changes;
  const edits=Array.isArray(changes)?changes.filter(x=>Array.isArray(x?.atom_maps)&&x.atom_maps.length===2&&x.atom_maps.every(Number.isInteger)&&Number.isFinite(x.before)&&Number.isFinite(x.after)):[];
- const Icon=isAccepted?Check:isRejected?X:isAmbiguous?HelpCircle:status==='tool-error'?AlertCircle:status==='running'?LoaderCircle:Minus;
+ const Icon=isAccepted?Check:isRejected?X:isAmbiguous||isUnmatched||status==='needs-context'?HelpCircle:status==='tool-error'?AlertCircle:status==='running'?LoaderCircle:Minus;
  const count=Number(r.matching_event_count);
- const outcome=isRejected||isAmbiguous?(reason&&(zh?reasonZh[reason]||reason:reason)):
+ const outcome=status==='needs-context'?(zh?'当前链段需要先展开，再核对这一步。':'Expand the chain segment before checking this step.'):
+  isUnmatched?(zh?'当前规则和状态下没有枚举到这一步，未能验证。':'No event matched under the current rules and state. This step was not verified.'):
+  isRejected||isAmbiguous?(reason&&(zh?reasonZh[reason]||reason:reason)):
   status==='tool-error'&&row.error?errorText(row.error,zh):status==='deferred'&&typeof r.next_action==='string'?r.next_action:'';
  const io={input:row.arguments??null,output:row.error?{...row.result,error:row.error}:(row.result??null)};
  const productLabel=isAccepted?(zh?'反应后':'Verified products'):(zh?'拟议产物（未验证）':'Proposed products (unverified)');

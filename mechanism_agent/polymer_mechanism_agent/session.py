@@ -1016,6 +1016,7 @@ def provider_messages(s):
  for original in s['messages']:
   if original.get('internal') or original.get('ui_action'):continue
   m=deepcopy(original)
+  m.pop('activity_turn',None)
   if m.get('public_content') is not None:m['content']=m.pop('public_content')
   if m.get('role')=='system':continue
   if m.get('tool_calls'):
@@ -1225,7 +1226,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     except ModelStopped:return paused()
     except Exception as exc:
      s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}
-    message['public_format']=2;message['created_at']=time.time();s['messages'].append(message);record(root,'research_api',metadata);write(state_path,s)
+    message['public_format']=2;message['created_at']=time.time()
+    if metadata.get('turn'):message['activity_turn']=metadata['turn']
+    s['messages'].append(message);record(root,'research_api',metadata);write(state_path,s)
     calls=message.get('tool_calls',[])
     if not calls:
      if not message.get('content','').strip():

@@ -102,8 +102,8 @@ def alive(p):
  return False
 
 def public_messages(s):
- messages=[];seen={}
- for m in s.get('messages',[]):
+ messages=[]
+ for sequence,m in enumerate(s.get('messages',[])):
   if m.get('internal') or m.get('ui_action') or m.get('tool_calls'):continue
   content=m.get('public_content',m.get('content')) or '';role=m.get('role');legacy=m.get('public_format')!=2
   if role=='tool':
@@ -119,8 +119,11 @@ def public_messages(s):
   if role not in ('user','assistant') or not isinstance(content,str) or not content:continue
   if role=='user' and content.startswith(('Current persisted session snapshot (data): ','Task interpretation is complete.')):continue
   if role=='assistant' and content==(s.get('review') or {}).get('raw_report'):content=s['review']['report']
-  key=digest([role,content]);occurrence=seen.get(key,0);seen[key]=occurrence+1
-  messages.append({'role':role,'content':content,'id':key[:12]+'-'+str(occurrence),'legacy':legacy and role=='assistant','created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)})
+  row={'role':role,'content':content,'id':f'message-{sequence}','legacy':legacy and role=='assistant',
+       'created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)}
+  if m.get('activity_turn'):row['activity_turn']=m['activity_turn']
+  if m.get('role')=='tool':row['activity_call_id']=m.get('tool_call_id')
+  messages.append(row)
  return messages
 
 def public_tool_value(value):

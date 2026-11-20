@@ -234,3 +234,10 @@
 .app:has(.modal-backdrop,.inspector) .conversation-dock{visibility:hidden}
 @media(max-width:1100px){.conversation-dock{left:195px;padding-inline:24px}}
 @media(max-width:700px){.conversation-dock{left:0;padding-inline:15px}}
+
+/* One conversation, one page scrollbar, with the composer outside the reading flow. */
+.task-conversation .model-activity{margin-inline:auto}
+.task-conversation .conversation-label{position:static}
+.conversation-content{display:flow-root}
+.conversation-end{height:1px}
+.agent-live-status{overflow-anchor:none}

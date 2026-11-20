@@ -98,6 +98,35 @@ class ActivityTests(unittest.TestCase):
    with patch.object(server,'alive',return_value=False),patch.object(server.subprocess,'Popen',side_effect=started),patch('psutil.Process',return_value=NS(create_time=lambda:1)):
     server.launch(p,'ask',{'text':'test','language':'zh'})
    phase=read(p/'phase.json');self.assertEqual(phase['phase'],'model_waiting');self.assertEqual(phase['since'],read(p/'task.json')['started']);self.assertNotIn('tool',phase)
+ def test_public_message_identity_survives_saved_text_revision(self):
+  from polymer_pathway_ui.server import public_messages
+  first={'role':'user','content':'Same question','created_at':1}
+  hidden={'role':'assistant','content':'internal','internal':True}
+  response={'role':'assistant','content':'Original','created_at':3,'activity_turn':'same-model-row'}
+  raw={'messages':[first,hidden,response]}
+  before=public_messages(raw)
+  response['public_content']='Updated display'
+  raw['messages'].append({**first,'created_at':4})
+  after=public_messages(raw)
+  self.assertEqual([m['id'] for m in before],[m['id'] for m in after[:2]])
+  self.assertNotEqual(after[0]['id'],after[2]['id'])
+  self.assertEqual(after[1]['activity_turn'],'same-model-row')
+  self.assertEqual(after[1]['content'],'Updated display')
+ def test_activity_turn_links_saved_model_reply_but_stays_local(self):
+  from polymer_mechanism_agent import session
+  from polymer_mechanism_agent.store import read
+  from polymer_pathway_ui.server import public_messages
+  settings=({'api_format':'chat','base_url':'http://unused'},'test-key')
+  emitted=[]
+  token=progress_sink.set(emitted.append)
+  try:
+   with tempfile.TemporaryDirectory() as temp, patch('polymer_mechanism_agent.connection.api_settings',return_value=settings), patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke',return_value=({'role':'assistant','content':'Answer'},{'turn':'saved-turn'})):
+    session.ask('Question',temp,language='en')
+    state=read(Path(temp)/'session.json')
+   self.assertEqual(public_messages(state)[-1]['activity_turn'],'saved-turn')
+   self.assertEqual(next(e for e in emitted if e['kind']=='model_text')['turn'],'saved-turn')
+   self.assertTrue(all('activity_turn' not in message for message in session.provider_messages(state)))
+  finally:progress_sink.reset(token)
  def test_public_message_timestamps_are_preserved(self):
   from polymer_pathway_ui.server import public_messages
   messages=public_messages({'messages':[{'role':'user','content':'hello','created_at':12},{'role':'assistant','content':'answer','created_at':14,'public_format':2}]})
@@ -133,9 +162,9 @@ class InteractionTests(unittest.TestCase):
    self.assertEqual(len(seen),4)
    for i in (1,3):
     tool=next(m for m in reversed(seen[i]) if m['role']=='tool')
-    payload=json.loads(tool['content'].split('\n',1)[1])
+    payload=json.loads(tool['content'])['evidence']
     self.assertIn('center',payload['local_structure'])
-   detail=json.loads(next(m for m in reversed(seen[3]) if m['role']=='tool')['content'].split('\n',1)[1])['local_structure']
+   detail=json.loads(next(m for m in reversed(seen[3]) if m['role']=='tool')['content'])['evidence']['local_structure']
    proton=next(a for a in detail['atoms'] if a['map']==47)
    self.assertIn(48,{n['map'] for n in proton['before']['neighbors']})
    self.assertIn(1,{n['map'] for n in proton['after']['neighbors']})

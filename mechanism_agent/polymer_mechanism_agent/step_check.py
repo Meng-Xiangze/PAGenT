@@ -83,6 +83,12 @@ def _model_stop_requested():
     return bool(stop and stop())
 
 
+class _EventSet(dict):
+    def __init__(self):
+        super().__init__()
+        self.support_causes = {}
+
+
 def _events_for(ledger):
     """Share one bounded list for each exact mapped mixture/photon count."""
     from search_observer import cancelled
@@ -95,13 +101,27 @@ def _events_for(ledger):
     if key in cache:
         cache.move_to_end(key)
         return cache[key]
-    raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
+    from disk_backend.src.context_event_bridge import support_cause_sink
+    causes_by_object = {}
+    def observe(edge, spec):
+        bonds = _bond_key(spec)
+        if bonds and spec.get('event_kind') == 'chemical_reaction' and not spec.get('photons'):
+            causes_by_object.setdefault(id(edge), set()).add((bonds, spec['family'], spec.get('rule_id')))
+    observer = support_cause_sink.set(observe)
+    try:
+        raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
+    finally:
+        support_cause_sink.reset(observer)
     if cancelled() or _model_stop_requested():
         raise ModelStopped('Stopped by user')
     # This is exact identity, not the older family/bonds-only replay signature.
-    events = {}
+    events = _EventSet()
     for edge in raw:
-        events.setdefault(_digest(edge), edge)
+        identity = _digest(edge)
+        events.setdefault(identity, edge)
+        if id(edge) in causes_by_object:
+            for cause in causes_by_object[id(edge)]:
+                events.support_causes.setdefault(cause, set()).add(identity)
     cache[key] = events
     if len(cache) > _STATE_CACHE_LIMIT:
         cache.popitem(last=False)
@@ -226,11 +246,23 @@ def proposal_reaction_view(network, tokens, proposal):
     return {'before': before, 'after': list(proposal.get('products') or [])}
 
 
-def _continuation_feedback(events, proposal_bonds):
+def _continuation_feedback(events, proposal_bonds, proposal):
     """List only legal preparatory transitions when the window cannot react yet."""
     expansions = [(identity, edge) for identity, edge in events.items()
                   if edge.get('event_kind') == 'context_expansion']
-    if not expansions or len(expansions) != len(events):
+    if not expansions:
+        return {}
+    family = proposal.get('family')
+    exact_ids = set()
+    if (proposal_bonds and not proposal.get('event_id') and
+            proposal.get('photons') in (None, 0) and proposal.get('consumes_oxygen') in (None, False)):
+        for (bonds, cause_family, rule_id), identities in getattr(events, 'support_causes', {}).items():
+            if bonds == proposal_bonds and (not family or family in (cause_family, rule_id)):
+                exact_ids.update(identities)
+    targeted = len(exact_ids) == 1
+    if targeted:
+        expansions = [(identity, edge) for identity, edge in expansions if identity in exact_ids]
+    elif len(expansions) != len(events):
         return {}
     sites = {atom for pair, _, _ in proposal_bonds or () for atom in pair}
     def preference(item):
@@ -238,6 +270,7 @@ def _continuation_feedback(events, proposal_bonds):
         maps = set(edge.get('required_maps') or [])
         return (-len(sites & maps), len(edge.get('expansion_delta') or []), identity)
     return {'continuation_required': True,
+            'continuation_reason': ('exact_edit_needs_window_support' if targeted else 'only_expansion_events'),
             'continuation_options': [
                 {'event_id': identity, 'family': edge.get('family'),
                  'required_atom_maps': edge.get('required_maps') or [],
@@ -245,7 +278,9 @@ def _continuation_feedback(events, proposal_bonds):
                  'activated_atom_maps': edge.get('activated_atom_maps') or []}
                 for identity, edge in sorted(expansions, key=preference)[:3]],
             'next_action': ('Use verify_step with one listed continuation event_id and no chemical edits. '
-                            'It changes only the represented window; propose the next chemical step from its mapped state.')}
+                            'It changes only the represented window; '
+                            + ('retry this exact proposed edit from its mapped state; the chemistry has not yet passed.'
+                               if targeted else 'propose the next chemical step from its mapped state.'))}
 
 
 def _bond_edit_feedback(wanted, related):
@@ -347,7 +382,7 @@ def check_step(ledger, proposal):
         relevant = [(identity, edge) for identity, edge in filtered
                     if _overlap(wanted_bonds, edge)[1] or family or
                     (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
-        return {**facts, **_continuation_feedback(events, wanted_bonds),
+        return {**facts, **_continuation_feedback(events, wanted_bonds, proposal),
                 **_bond_edit_feedback(wanted_bonds, relevant), 'status': 'rejected',
                 'reason': ('No enumerated event matches that returned event_id and the supplied filters'
                            if event_id else 'No enumerated event has those bond changes or products'),

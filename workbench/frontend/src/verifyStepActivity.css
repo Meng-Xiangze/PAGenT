@@ -5,7 +5,7 @@
 }
 .verify-step-card[data-verify-outcome=accepted]{--verify-color:#176748;--verify-tint:#e6f4eb;--verify-border:#d6e8dc}
 .verify-step-card[data-verify-outcome=rejected]{--verify-color:#a33236;--verify-tint:#faebeb;--verify-border:#ead5d5}
-.verify-step-card[data-verify-outcome=ambiguous],.verify-step-card[data-verify-outcome=tool-error]{--verify-color:#825c2a;--verify-tint:#f7f0e3;--verify-border:#e9dfcf}
+.verify-step-card[data-verify-outcome=unmatched],.verify-step-card[data-verify-outcome=needs-context],.verify-step-card[data-verify-outcome=ambiguous],.verify-step-card[data-verify-outcome=tool-error]{--verify-color:#825c2a;--verify-tint:#f7f0e3;--verify-border:#e9dfcf}
 .verify-step-head {display:flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:12px}
 .verify-step-head>strong {flex:1; min-width:8ch; font-weight:650}
 .verify-attempt,.verify-duration {color:#607269; font-variant-numeric:tabular-nums; font-size:10px; white-space:nowrap}

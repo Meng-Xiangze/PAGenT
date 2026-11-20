@@ -8,6 +8,7 @@ event; the caller must enqueue the expanded state and re-enumerate chemistry.
 """
 from collections import Counter, defaultdict, deque, OrderedDict
 from copy import deepcopy
+from contextvars import ContextVar
 import hashlib
 import json
 from itertools import combinations_with_replacement
@@ -537,6 +538,9 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
             'truncated': truncated, 'forms_count': len(seen),
             'carbonyl_polar_forms': 'collapsed to neutral, locally validated representative'}
 
+
+# Optional verifier-only observation; never stored on events or in checkpoints.
+support_cause_sink = ContextVar("pagent_support_cause_sink", default=None)
 
 class ContextEventBridge:
     """Augment an ordinary UnifiedReactionNetwork with polymer states."""
@@ -1453,7 +1457,8 @@ class ContextEventBridge:
         eligible_by_family = Counter({family: sum(len(queue) for sites in classes.values()
                                                  for queue in sites.values())
                                       for family, classes in groups.items()})
-        results, seen = [], set()
+        results, seen = [], {}
+        support_observer = support_cause_sink.get() if not any(t.startswith('O|') for t in reactants) else None
         attempted, attempted_by_family = 0, Counter()
         activation_attempts, activation_events = 0, 0
         # Every eligible proposal is built. Invalid ones are skipped; exact
@@ -1498,9 +1503,12 @@ class ContextEventBridge:
             for edge in generated:
                 key = (edge['family'], tuple(edge['reactant_tokens']), tuple(edge['product_tokens']),
                        _stable(edge.get('physical_edits', [])))
-                if key in seen:
+                representative = seen.get(key)
+                if support_observer and len(expansions) == 1:
+                    support_observer(representative if representative is not None else edge, spec)
+                if representative is not None:
                     continue
-                seen.add(key)
+                seen[key] = edge
                 results.append(edge)
                 activation_events += bool(needs_activation and edge['event_kind'] == 'context_expansion')
         omitted = eligible_by_family - attempted_by_family
