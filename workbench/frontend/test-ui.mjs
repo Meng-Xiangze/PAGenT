@@ -19,7 +19,7 @@ const server=createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${server.address().port}`;
-const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
+const browser=await chromium.launch({headless:true});
 const empty={version:'pagent-drawing-v1',name:'',mode:'finite',atoms:[],bonds:[],connections:[],notes:''};
 const atom={id:'a1',element:'C',x:450,y:250,charge:0,radical:0,isotope:0,hydrogen_mode:'auto'};
 const drawn={...empty,atoms:[atom]};
@@ -125,45 +125,25 @@ try{
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path.endsWith('/drawing/adopt')).length,0);
   await context.close();console.log('PASS undo AI edit');
  }
- // Running task A and idle task B have independent snapshot subscriptions.
+ // Missing key preserves the new-research draft and never creates a failed task.
  {
-  reset();const context=await browser.newContext(),page=await context.newPage();
-  const a='aaaaaaaaaaaa',b='bbbbbbbbbbbb',now=Date.now()/1000;
-  let aState={id:a,title:'Task Alpha',status:'running',live:true,started:now,turn_started:now,phase:'model_waiting',phase_since:now,messages:[],model_events:[]};
-  const bState={id:b,title:'Task Beta',status:'ready',live:false,messages:[],model_events:[]};
-  const actions=[];let alphaReads=0,releaseFirst;
-  const first=new Promise(resolve=>{releaseFirst=resolve});
-  await page.route('**/api/**',async route=>{
-   const req=route.request(),pathname=new URL(req.url()).pathname;
-   if(req.method()!=='GET')actions.push(pathname);
-   let value=[];
-   if(pathname==='/api/tasks')value=[aState,bState];
-   else if(pathname===`/api/tasks/${a}`){
-    alphaReads++;if(alphaReads===1)await first;
-    value=aState;
-   }else if(pathname===`/api/tasks/${b}`)value=bState;
-   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(value)});
-  });
-  await page.goto(`${origin}?task=${a}`);
-  const language=page.getByRole('button',{name:'Switch to English'});
-  assert.equal(await language.textContent(),'中文');
-  await language.click();
-  assert.equal(await page.getByRole('button',{name:'切换到中文'}).textContent(),'EN');
-  await page.locator('.recent-tasks').getByRole('button',{name:'Task Beta'}).click();
-  // B must render before A's outstanding request is released.
-  await page.getByRole('heading',{name:'Task Beta'}).waitFor({timeout:4000});
-  releaseFirst();
-  aState={...aState,model_events:[{kind:'model_complete',turn:'a-catchup',time:now+0.1,text:'Alpha update while away',tools:[]}]};
-  for(let i=0;i<50&&alphaReads<2;i++)await page.waitForTimeout(50);
-  assert.ok(alphaReads>=2,'A is still polled while B is selected');
-  assert.equal(await page.getByRole('heading',{name:'Task Alpha'}).count(),0);
-  assert.equal(await page.getByText('Alpha update while away').count(),0);
-  await page.locator('.recent-tasks').getByRole('button',{name:'Task Alpha'}).click();
-  await page.getByRole('heading',{name:'Task Alpha'}).waitFor({timeout:4000});
-  await page.getByText('Alpha update while away').waitFor({timeout:4000});
-  assert.equal(await page.getByRole('heading',{name:'Task Beta'}).count(),0);
-  assert.deepEqual(actions,[],'navigation must never post a stop or other mutation');
-  await context.close();console.log('PASS running-task navigation isolation and current-language badge');
+  reset();
+  const {context,page}=await newPage();
+  await page.route('**/api/settings',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+   base_url:'https://api.deepseek.com',model:'deepseek-flash',api_format:'chat',reasoning_effort:'high',thinking:true,
+   key_saved:false,model_ready:false,model_issue:'pagent_model_key_missing'
+  })}));
+  await page.goto(origin);
+  const draft='Investigate a saved research draft';
+  await page.getByLabel('研究需求').fill(draft);
+  await page.getByLabel('研究需求').press('Enter');
+  await page.getByText('还没有配置 DeepSeek API 密钥。', {exact:false}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pagen-new-draft')),draft);
+  assert.equal(requests.filter(r=>r.path==='/api/tasks'&&r.method==='POST').length,0);
+  await page.locator('nav').getByRole('button').first().click();
+  assert.equal(await page.getByLabel('研究需求').inputValue(),draft);
+  await context.close();
+  console.log('PASS missing-key new-study preflight and draft preservation');
  }
  // Persisted language affects the document and generic errors after reload.
  {

@@ -420,12 +420,26 @@ def save_structure_drawing(task_id:str,body:dict):
  return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
 
 
+def model_connection_issue():
+ # Only resolve validated local configuration. Do not call the provider.
+ from polymer_mechanism_agent.connection import api_settings
+ try:api_settings()
+ except RuntimeError as exc:
+  if str(exc).startswith('Missing DeepSeek API key.'):return 'pagent_model_key_missing'
+  return 'pagent_model_config_unreadable'
+ except (OSError,ValueError,TypeError,KeyError):
+  return 'pagent_model_config_unreadable'
+ return None
+
 @app.post('/api/tasks')
 def create(body:dict):
  raw_text=body.get('text','')
  if not isinstance(raw_text,str):raise HTTPException(422,'Provide a research request')
  text=raw_text.strip()
  if (not text and not body.get('drawing_document')) or len(text)>12000:raise HTTPException(422,'Provide a research request or a drawn structure')
+ if text:
+  issue=model_connection_issue()
+  if issue:raise HTTPException(428,issue)
  drawing_state=None
  staged=None
  if body.get('drawing_document'):
@@ -594,17 +608,47 @@ def sample(example_id:str):
  if not file.exists():raise HTTPException(404)
  r=load_result(file);receipt=save_import(r,historical_verification(r));p=directory(receipt['id']);meta=read(p/'task.json');meta['title']=example_id.replace('_',' · ');write(p/'task.json',meta);return receipt
 
+def editable_model_settings():
+ from polymer_mechanism_agent.connection import DEFAULTS,public_settings
+ try:c=public_settings()
+ except (OSError,ValueError,TypeError):c=DEFAULTS
+ return {name:c.get(name,default) for name,default in DEFAULTS.items()}
+
 @app.get('/api/settings')
 def settings():
- from polymer_mechanism_agent.connection import public_settings,settings_path
- c=public_settings();return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY'))}
+ from polymer_mechanism_agent.connection import settings_path
+ c=editable_model_settings();issue=model_connection_issue()
+ return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY')),
+         'model_ready':issue is None,'model_issue':issue}
 
 @app.put('/api/settings')
 def set_settings(body:dict):
- from polymer_mechanism_agent.connection import save,public_settings
- try:save({**public_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
+ from polymer_mechanism_agent.connection import save
+ try:save({**editable_model_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
  except Exception as exc:raise HTTPException(422,str(exc))
  return settings()
+
+@app.post('/api/settings/test')
+def test_model_connection():
+ # Explicit, read-only model-list request. This does not test inference, quota,
+ # or balance. Never return provider errors that might echo credential data.
+ from polymer_mechanism_agent.connection import api_settings
+ from openai import OpenAI,APIConnectionError,APITimeoutError,APIStatusError
+ try:c,key=api_settings()
+ except RuntimeError as exc:
+  issue='pagent_model_key_missing' if str(exc).startswith('Missing DeepSeek API key.') else 'pagent_model_config_unreadable'
+  raise HTTPException(428,issue) from None
+ except (OSError,ValueError,TypeError,KeyError):
+  raise HTTPException(428,'pagent_model_config_unreadable') from None
+ try:
+  with OpenAI(api_key=key,base_url=c['base_url'],timeout=8.0,max_retries=0) as client:
+   result=client.models.list()
+  return {'model_list_reachable':True,'configured_model_listed':any(m.id==c['model'] for m in result.data)}
+ except APITimeoutError:raise HTTPException(504,'pagent_provider_timeout') from None
+ except APIConnectionError:raise HTTPException(502,'pagent_provider_network') from None
+ except APIStatusError as exc:
+  code={401:'pagent_provider_authentication',402:'pagent_provider_balance',429:'pagent_provider_rate_limit'}.get(exc.status_code)
+  raise HTTPException(exc.status_code if code else 502,code or 'pagent_provider_unavailable') from None
 
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):
@@ -667,7 +711,7 @@ def font_file(name:str):
 if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
- from .common import configure_data,connection_path
+ from .common import configure_data
  p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
  if not 0<=a.port<=65535:p.error('port must be between 0 and 65535')
  custom_start=bool(a.data or os.environ.get('POLYMER_UI_DATA') or a.port!=8765)
@@ -681,6 +725,25 @@ def main():
  except OSError as exc:
   print(f'无法写入数据目录 {DATA}：{exc}\n请用 --data 指定可写目录。\nData directory is not writable. Choose another with --data.',file=sys.stderr,flush=True)
   raise SystemExit(1)
+ from .instance import WorkspaceAlreadyRunning, workspace_instance
+ try:
+  with workspace_instance(DATA) as lease:
+   serve(a,custom_start,lease)
+ except WorkspaceAlreadyRunning as exc:
+  message='此工作区的 PAGenT 已在运行。/ PAGenT is already running for this workspace.'
+  if exc.port:
+   url=f'http://127.0.0.1:{exc.port}'
+   message+=' '+url
+   if not a.no_browser:
+    try:webbrowser.open(url)
+    except webbrowser.Error:pass
+  print(message,flush=True)
+  if a.no_browser:raise SystemExit(1)
+
+
+def serve(a,custom_start,lease):
+ from .common import connection_path
+ from .instance import announce_port
  # Reuse a workspace's settings or the repository default regardless of cwd.
  # An explicit environment setting always takes priority.
  os.environ.setdefault('POLYMER_MECHANISM_CONNECTION',str(connection_path(DATA)))
@@ -695,7 +758,9 @@ def main():
   alternate=8767 if a.port==8766 else 8766
   print(f'无法使用端口 {a.port}：{exc}\n可运行 python PAGenT.py --port {alternate} 后重试。\nPort {a.port} is unavailable. Try python PAGenT.py --port {alternate}.',file=sys.stderr,flush=True)
   raise SystemExit(1)
- url=f'http://127.0.0.1:{listener.getsockname()[1]}'
+ bound_port=listener.getsockname()[1]
+ announce_port(lease,bound_port)
+ url=f'http://127.0.0.1:{bound_port}'
  class WorkbenchServer(uvicorn.Server):
   async def shutdown(self,sockets=None):
    await stop_workers_on_shutdown()
