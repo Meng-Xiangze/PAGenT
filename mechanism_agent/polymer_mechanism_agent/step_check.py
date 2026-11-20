@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from rdkit import Chem
+from disk_backend.src.oxygen_reservoir import KIND as OXYGEN_SUPPLY, supply_edge
 
 _kernel = Path(__file__).resolve().parents[2] / 'mechanism'
 if (_kernel / 'disk_backend').is_dir() and str(_kernel) not in sys.path:
@@ -176,8 +177,19 @@ def species_view(network, tokens):
     for token in tokens:
         mol = _mol(network, token)
         mapped = Chem.MolToSmiles(mol)
-        rows.append({'token_kind': token.split('|', 1)[0], 'smiles': _plain_smiles(mol), 'mapped_smiles': mapped})
+        row = {'token_kind': token.split('|', 1)[0], 'smiles': _plain_smiles(mol), 'mapped_smiles': mapped}
+        if token.startswith('O|'):
+            row['oxygen_term'] = network.descriptor(token).get('term', 'unknown')
+        rows.append(row)
     return rows
+
+
+def available_oxygen_supply(ledger):
+    node = ledger['session']['nodes'][ledger['node_id']]
+    edge = supply_edge(ledger['job'], ledger['network'], node['tokens'])
+    if edge is None:
+        return None
+    return {'event_id': _digest(edge), **edge['reservoir']}
 
 
 def signature_text(edge):
@@ -388,7 +400,9 @@ def check_step(ledger, proposal):
     event_id = proposal.get('event_id')
     if not changes and not products and not event_id:
         raise ValueError('Give bond_changes, products, or a returned event_id for the step')
-    events = _events_for(ledger)
+    supply = supply_edge(ledger['job'], network, node['tokens'])
+    supply_id = _digest(supply) if supply else None
+    events = {supply_id: supply} if event_id and event_id == supply_id else _events_for(ledger)
     wanted_bonds = _proposal_key(changes) if changes else None
 
     wanted_products = tuple(sorted(map(_plain_smiles, parsed_products))) if products else None
@@ -422,7 +436,7 @@ def check_step(ledger, proposal):
     filtered = [(identity, edge) for identity, edge in events.items() if fits_filters(edge)]
     matches = []
     for identity, edge in filtered:
-        if edge.get('event_kind') == 'context_expansion' and (not event_id or wanted_bonds or wanted_products):
+        if edge.get('event_kind') in ('context_expansion', OXYGEN_SUPPLY) and (not event_id or wanted_bonds or wanted_products):
             continue  # Only an explicit returned continuation ID can select a representation change.
         if event_id and identity != event_id:
             continue
@@ -442,6 +456,8 @@ def check_step(ledger, proposal):
                  'families': dict(Counter(edge.get('family') for edge in events.values())),
                  'state_id': proposal.get('state_id') or 'current',
                  'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        if supply:
+            facts['available_oxygen_supply']={'event_id':supply_id, **supply['reservoir']}
         if matches:
             return {**facts, 'status': 'ambiguous',
                     'reason': 'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',
@@ -505,21 +521,27 @@ def check_step(ledger, proposal):
 
     identity, edge = matches[0]
     # Validate the exact mapped atom and charge inventory, not the model's proposed products.
-    network.validate_event(edge)
+    ambient = edge.get('event_kind') == OXYGEN_SUPPLY
+    if not ambient:
+        network.validate_event(edge)
     signature = _exact_signature(edge, identity)
     child = follow_edge(session, network, ledger['selector'], node_id, edge)
     ledger['node_id'] = child
     ledger['edges'].append(edge)
     ledger['saved_signatures'].append(signature)
     representation = edge.get('event_kind') == 'context_expansion'
-    chemical = not representation and (bool(edge.get('physical_edits'))
+    chemical = not (representation or ambient) and (bool(edge.get('physical_edits'))
                                         or edge.get('event_kind') == 'chemical_reaction')
-    reached = not representation and bool(session['paths'])
+    reached = not (representation or ambient) and bool(session['paths'])
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
     reaction_view = {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
                      'after': list(_product_key(network, edge))}
-    return {**facts, 'status': 'accepted', 'event': describe_event(network, edge, identity),
-            'step_kind': 'representation' if representation else 'chemical' if chemical else 'electronic',
+    record=describe_event(network, edge, identity)
+    if ambient:
+        record['reservoir']=edge['reservoir']
+    return {**facts, 'status': 'accepted', 'event': record,
+            'available_oxygen_supply': available_oxygen_supply(ledger),
+            'step_kind': 'supply' if ambient else 'representation' if representation else 'chemical' if chemical else 'electronic',
             'chemical_step': chemical, 'reaction_view': reaction_view,
             'signature': signature,
             'state': species_view(network, session['nodes'][child]['tokens']),
@@ -534,6 +556,10 @@ def run_gap(ledger, target_smiles, depth, budget):
     from mechanism_api import run_task
     from .provider import emit
     node = ledger['session']['nodes'][ledger['node_id']]
+    if ledger['job']['conditions'].get('oxygen_reservoir'):
+        return {'status': 'deferred', 'reason': 'gap_requires_open_source_replay',
+                'state': species_view(ledger['network'], node['tokens']),
+                'next_action': 'Use focused candidate inspection or verify_step on the current exact state. The gap projection cannot preserve an open oxygen source ledger.'}
     smiles = target_smiles or (ledger['job'].get('target') or {}).get('smiles')
     if not smiles:
         raise ValueError('A gap search needs target_smiles or a task target')

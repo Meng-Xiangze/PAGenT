@@ -205,7 +205,10 @@ def run_disk_job(job,db_path,*,stop_after=None,stop_after_combinations=None,
 def _run_disk_job(job,db_path,*,stop_after=None,stop_after_combinations=None,
                   cache_bytes=8*1024**2,fault_hook=None):
     _check_limits(stop_after,stop_after_combinations)
-    normalized=search.normalize_job(job);network=search._make_network(normalized)
+    normalized=search.normalize_job(job)
+    if normalized['mode']=='paths' and normalized['conditions'].get('oxygen_reservoir'):
+        raise ValueError('Targeted ambient dioxygen search currently requires in-memory storage')
+    network=search._make_network(normalized)
     initial=search._initial_session(normalized,network)
     store=SQLiteStore(db_path,cache_bytes=cache_bytes,create=True)
     try:
@@ -260,6 +263,8 @@ def _resume_disk_job(db_path,*,expected_job=None,budget=None,depth=None,beam=Non
                 if value<old[name]:raise ValueError('Resume limits may only increase: '+name)
                 metadata['job']['search'][name]=value
         metadata['job']=search.normalize_job(metadata['job'])
+        if metadata['job']['mode']=='paths' and metadata['job']['conditions'].get('oxygen_reservoir'):
+            raise ValueError('Targeted ambient dioxygen search currently requires in-memory storage')
         metadata['search_sha256']=search._digest(metadata['job']['search'])
         _prepare_resume(store)
         metadata['disk_initial_maps']=[]

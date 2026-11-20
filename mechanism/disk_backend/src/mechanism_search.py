@@ -34,6 +34,8 @@ from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
 from .acid_base_reference import pending_acid_base_pairs
 from .activation_reference import annotate_activation, node_activation_rank
+from .oxygen_reservoir import (KIND as OXYGEN_SUPPLY, MAP_FLOOR as OXYGEN_MAP_FLOOR,
+    grow_provenance as _grow_oxygen_provenance, supply_edge as _oxygen_supply, validate_config as _validate_oxygen_config)
 
 HERE = Path(__file__).resolve().parent
 VERSION = 'mechanism-search-v3'
@@ -125,8 +127,9 @@ def normalize_job(job):
                   **result.get('conditions', {})}
     if conditions['policy'] not in ('restricted_ions', 'neutral_only'):
         raise ValueError('Invalid chemical-state policy')
-    if isinstance(conditions['max_photons'], bool) or not isinstance(conditions['max_photons'], int) or conditions['max_photons'] < 0:
-        raise ValueError('Photon budget must be nonnegative')
+    photon_limit = conditions['max_photons']
+    if photon_limit is not None and (type(photon_limit) is not int or photon_limit < 0):
+        raise ValueError('Photon limit must be null (open light supply) or a nonnegative integer')
     for name in ('allow_thermal', 'enable_ionic', 'allow_atomic_radical_dissociation'):
         if not isinstance(conditions[name], bool):
             raise ValueError(name+' must be a boolean')
@@ -138,14 +141,16 @@ def normalize_job(job):
         conditions.pop('allow_extended_oxygen', None)
     if conditions.get('include_nonbonded_solvation') or result.get('run_dft') or conditions.get('run_dft'):
         raise ValueError('This module does not execute quantum calculations or nonbonded solvation')
-    if isinstance(limits['min_photons'], bool) or not isinstance(limits['min_photons'], int) or not 0 <= limits['min_photons'] <= conditions['max_photons']:
+    if (type(limits['min_photons']) is not int or limits['min_photons'] < 0
+            or (photon_limit is not None and limits['min_photons'] > photon_limit)):
         raise ValueError('min_photons must be an integer within the photon budget')
     # A parsed light budget means the question is about a light-driven process.
     # Dark routes may still be generated, but they are not accepted hits.
-    if conditions['max_photons'] > 0 and limits['min_photons'] < 1:
+    if photon_limit != 0 and limits['min_photons'] < 1:
         limits['min_photons'] = 1
     if conditions['acid_base_reference'] not in ('none', 'aqueous_qualitative'):
         raise ValueError('acid_base_reference must be none or aqueous_qualitative')
+    _validate_oxygen_config(conditions)
     result['conditions'] = conditions
     constraints = {'via': [], 'ordered': [], 'scope': 'target_dependency',
                    **result.get('constraints', {})}
@@ -228,7 +233,7 @@ def _make_network(job):
     network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):
         from .context_event_bridge import ContextEventBridge
-        return ContextEventBridge(network)
+        return ContextEventBridge(network, oxygen_reservoir=bool(c.get('oxygen_reservoir')))
     return network
 
 
@@ -422,6 +427,9 @@ def _source_roles(job, network):
             state.append(token)
             ledger.append({'source_id': item.get('id', 'polymer_'+str(i)), 'role': 'polymer',
                            'token': token, 'atom_maps': sorted(own)})
+    if job['conditions'].get('oxygen_reservoir') and any(atom_map >= OXYGEN_MAP_FLOOR
+            for item in ledger for atom_map in item['atom_maps']):
+        raise ValueError('Initial atom maps overlap the reserved ambient dioxygen namespace')
     return tuple(sorted(state)), ledger
 
 
@@ -587,7 +595,7 @@ def _job_supplies_dioxygen(reactants):
 
 def _light_required(job):
     """The parsed task allows photons, so an accepted path must absorb one."""
-    return job.get('conditions', {}).get('max_photons', 0) > 0
+    return job.get('conditions', {}).get('max_photons', 0) != 0
 
 
 def _photo_oxidation(job):
@@ -597,7 +605,8 @@ def _photo_oxidation(job):
     the job. Photodegradation without O2 stays photon-only. The flag is not
     stored, so previously saved jobs stay normalized.
     """
-    return _light_required(job) and _job_supplies_dioxygen(job.get('reactants') or [])
+    return _light_required(job) and (bool(job.get('conditions', {}).get('oxygen_reservoir'))
+                                     or _job_supplies_dioxygen(job.get('reactants') or []))
 
 
 def _has_photon_absorption(steps):
@@ -1643,7 +1652,7 @@ def _register_path(session, node_id, selector, network):
                                for m in touched), key=str)
             target_heavy = dependency['target_atom_maps']
             mechanism = [(e['family'], e.get('rule_id')) for e in dependent_steps
-                         if e.get('event_kind') != 'context_expansion']
+                         if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
             signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
             if signature in session['path_keys']:
                 _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
@@ -1660,7 +1669,7 @@ def _register_path(session, node_id, selector, network):
                 def route_mechanism(path):
                     return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
                             for i in path['target_dependency']['event_indices']
-                            if path['steps'][i].get('event_kind') != 'context_expansion']
+                            if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
                 if any(route_mechanism(path) == mechanism for path in session['paths']):
                     _trace(session, reason='duplicate route', node_id=node_id, target_token=target, mechanism=mechanism)
                     continue
@@ -1672,7 +1681,7 @@ def _register_path(session, node_id, selector, network):
                 def mechanism_of(path):
                     return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
                             for i in path['target_dependency']['event_indices']
-                            if path['steps'][i].get('event_kind') != 'context_expansion']
+                            if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
                 counts = Counter(_json(mechanism_of(p)) for p in same_category)
                 if _json(mechanism) not in counts and max(counts.values()) > 1:
                     most = max(counts, key=lambda k: (counts[k], k))
@@ -1687,9 +1696,9 @@ def _register_path(session, node_id, selector, network):
                         'reason': 'output path quota', 'mechanism': mechanism})
                     continue
             energies = [e.get('energy', {}).get('dH_bond_kJ_mol') for e in steps
-                        if e.get('event_kind') != 'context_expansion']
+                        if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
             state_energies = [e.get('energy', {}).get('dH_state_aware_kJ_mol') for e in steps
-                              if e.get('event_kind') != 'context_expansion']
+                              if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
             condition_participation = {
                 'full': summarize_participation(network, steps, session['ledger'], sorted(final.elements())),
                 'target_dependency': summarize_participation(network, steps, session['ledger'],
@@ -1850,6 +1859,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             combinations = [list(rs) for size in orders
                             for rs in itertools.combinations_with_replacement(unique, size)
                             if not (Counter(rs)-Counter(state))]
+        if _oxygen_supply(job, network, state) is not None:
+            combinations.insert(0, [])  # An explicit boundary addition, not a chemical reactant tuple.
         if session['work'] is None:
             session['work'] = {'node_id': node_id, 'combinations': combinations, 'cursor': 0}
         elif session['work']['node_id'] != node_id:
@@ -1863,8 +1874,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
             reactants = combinations[combo_index]
             with rdBase.BlockLogs():
-                edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
-                if len(reactants) == 1 and node['photons'] < job['conditions']['max_photons']:
+                if reactants:
+                    edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
+                else:
+                    supply = _oxygen_supply(job, network, state)
+                    edges = [supply] if supply else []
+                if len(reactants) == 1 and (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
                     edges += network.excitation(reactants[0])
                 elif len(reactants) == 1:
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
@@ -1892,13 +1907,15 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     continue
                 edge = _intern_edge(network, edge)
                 expansion = edge.get('event_kind') == 'context_expansion'
+                supply = edge.get('event_kind') == OXYGEN_SUPPLY
+                boundary = expansion or supply
                 if expansion and node['expansions'] >= limits['max_context_expansions']:
                     _record_truncation(session, 'context_expansion_limit', node_id,
                         limit=limits['max_context_expansions'], rule_id=edge.get('rule_id'),
                         required_maps=edge.get('required_maps', []), proposal_saved=False)
                     continue
                 photons = node['photons']+edge.get('photons', 0)
-                if photons > job['conditions']['max_photons']:
+                if job['conditions']['max_photons'] is not None and photons > job['conditions']['max_photons']:
                     _record_truncation(session, 'photon_limit', node_id,
                         limit=job['conditions']['max_photons'], rule_id=edge.get('rule_id'),
                         proposed_total_photons=photons, proposal_saved=False)
@@ -1909,20 +1926,19 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 after = Counter(state)-consumed
                 after.update(edge['product_tokens'])
                 after_tokens = sorted(after.elements())
-                if not expansion and _inventory(network, state) != _inventory(network, after_tokens):
-                    raise AssertionError('Mixture inventory changed in a chemical/state event')
+                _verify_inventory_transition(network, state, after_tokens, edge)
                 p = _participation(edge, network, _node_provenance(session, node))
                 h = edge.get('energy', {}).get('dH_bond_kJ_mol')
-                unknown = edge.get('energy', {}).get('dH_state_aware_kJ_mol') is None and not expansion
+                unknown = edge.get('energy', {}).get('dH_state_aware_kJ_mol') is None and not boundary
                 physical = edge.get('physical_event') is not False and edge.get('event_kind') not in (
                     'photon_absorption', 'electronic_transition', 'fragment_separation', 'energy_transfer')
                 record = {'tokens': after_tokens, 'parent': node_id, 'event': None,
-                    'depth': node['depth']+(not expansion), 'photons': photons,
+                    'depth': node['depth']+(not boundary), 'photons': photons,
                     'expansions': node['expansions']+expansion,
                     'progress': _advance(node['progress'], edge, job['constraints'], selector),
                     'participation': {'oxygen': node['participation']['oxygen'] or p['oxygen'],
                                       'ionic': node['participation']['ionic'] or p['ionic']},
-                    'root': edge['family'] if node['root'] == 'start' and not expansion else node['root'],
+                    'root': edge['family'] if node['root'] == 'start' and not boundary else node['root'],
                     'photo_family': edge['family'] if physical and node['photons'] and node['photo_family'] == 'none' else node['photo_family'],
                     'last_family': edge['family'], 'last_kind': edge.get('event_kind'),
                     'same_family_run': (node.get('same_family_run', 0)+1 if edge['family'] == node['last_family'] else 1),
@@ -1952,7 +1968,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                                         1.0 if previous_focus else 0.0)
                 record['electronic_phase'] = _electronic_phase(network, after_tokens)
                 session['atom_provenance'] = _grow_provenance(network, after_tokens,
-                    _node_provenance(session, node))
+                    _grow_oxygen_provenance(edge, _node_provenance(session, node)))
                 if job['constraints']['via'] or job['constraints']['ordered']:
                     query = evaluate_constraint_history(network, _path(session, node_id)+[edge],
                                                         job['constraints'], selector)
@@ -2078,18 +2094,31 @@ def enumerate_legal_events(network, job, tokens, photons):
         combinations = [tuple(item) for size in orders
                         for item in itertools.combinations_with_replacement(unique, size)
                         if not (Counter(item) - Counter(state))]
-    edges = []
+    supply = _oxygen_supply(job, network, state)
+    edges = [supply] if supply else []
     max_photons = job['conditions']['max_photons']
     for reactants in combinations:
         with rdBase.BlockLogs():
             found = list(network.candidates(reactants)) + list(network.state_channels(reactants))
-            if len(reactants) == 1 and photons < max_photons:
+            if len(reactants) == 1 and (max_photons is None or photons < max_photons):
                 found += list(network.excitation(reactants[0]))
         for edge in found:
-            if photons + edge.get('photons', 0) > max_photons:
+            if max_photons is not None and photons + edge.get('photons', 0) > max_photons:
                 continue
             edges.append(edge)
     return edges
+
+
+def _verify_inventory_transition(network, before, after, edge):
+    if edge.get('event_kind') == 'context_expansion':
+        return
+    initial, final = _inventory(network, before), _inventory(network, after)
+    if edge.get('event_kind') == OXYGEN_SUPPLY:
+        expected = Counter({('O', 0, m): 1 for m in edge['reservoir']['atom_maps']})
+        if initial != final-expected or final != initial+expected:
+            raise ValueError('Ambient supply did not add exactly the recorded two O atoms')
+    elif initial != final:
+        raise ValueError('Chemical/state event changes atom inventory')
 
 
 def follow_edge(session, network, selector, node_id, edge):
@@ -2099,6 +2128,12 @@ def follow_edge(session, network, selector, node_id, edge):
     state = tuple(node['tokens'])
     edge = _intern_edge(network, edge)
     expansion = edge.get('event_kind') == 'context_expansion'
+    supply = edge.get('event_kind') == OXYGEN_SUPPLY
+    boundary = expansion or supply
+    if supply:
+        expected = _oxygen_supply(job, network, state)
+        if expected is None or _json(_intern_edge(network, expected)) != _json(edge):
+            raise ValueError('Ambient supply differs from the authorized reservoir transition')
     photons = node['photons'] + edge.get('photons', 0)
     consumed = Counter(edge['reactant_tokens'])
     if consumed - Counter(state):
@@ -2106,18 +2141,20 @@ def follow_edge(session, network, selector, node_id, edge):
     after = Counter(state) - consumed
     after.update(edge['product_tokens'])
     after_tokens = sorted(after.elements())
+    if supply:
+        _verify_inventory_transition(network, state, after_tokens, edge)
     participation = _participation(edge, network, _node_provenance(session, node))
     enthalpy = edge.get('energy', {}).get('dH_bond_kJ_mol')
-    unknown = edge.get('energy', {}).get('dH_state_aware_kJ_mol') is None and not expansion
+    unknown = edge.get('energy', {}).get('dH_state_aware_kJ_mol') is None and not boundary
     physical = edge.get('physical_event') is not False and edge.get('event_kind') not in (
         'photon_absorption', 'electronic_transition', 'fragment_separation', 'energy_transfer')
     record = {'tokens': after_tokens, 'parent': node_id, 'event': None,
-        'depth': node['depth'] + (not expansion), 'photons': photons,
+        'depth': node['depth'] + (not boundary), 'photons': photons,
         'expansions': node['expansions'] + expansion,
         'progress': _advance(node['progress'], edge, job['constraints'], selector),
         'participation': {'oxygen': node['participation']['oxygen'] or participation['oxygen'],
                           'ionic': node['participation']['ionic'] or participation['ionic']},
-        'root': edge['family'] if node['root'] == 'start' and not expansion else node['root'],
+        'root': edge['family'] if node['root'] == 'start' and not boundary else node['root'],
         'photo_family': edge['family'] if physical and node['photons'] and node['photo_family'] == 'none' else node['photo_family'],
         'last_family': edge['family'], 'last_kind': edge.get('event_kind'),
         'same_family_run': (node.get('same_family_run', 0) + 1 if edge['family'] == node['last_family'] else 1),
@@ -2147,7 +2184,8 @@ def follow_edge(session, network, selector, node_id, edge):
     record['continuity'] = (len(previous_focus & set(focus)) / len(focus) if focus else
                             1.0 if previous_focus else 0.0)
     record['electronic_phase'] = _electronic_phase(network, after_tokens)
-    session['atom_provenance'] = _grow_provenance(network, after_tokens, _node_provenance(session, node))
+    session['atom_provenance'] = _grow_provenance(network, after_tokens,
+        _grow_oxygen_provenance(edge, _node_provenance(session, node)))
     record['ion_pairs'] = _pair_annotations(network, after_tokens, session['initial_ion_pairs'])
     record['chemical_state_id'] = _digest(sorted((_fingerprint(network, token) for token in after_tokens), key=str))
     event_id = _digest(edge)

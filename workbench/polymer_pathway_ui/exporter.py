@@ -191,7 +191,7 @@ def report(v,verification,language,settings,*,fragment=False):
  fields=[(('目标产物' if zh else 'Target product'),target.get('smiles') or target.get('smarts') or (('无目标网络展开' if zh else 'Untargeted network expansion') if job.get('mode')=='network' else ('目标条件见任务数据' if zh else 'See task data for the target condition'))),
          (('结构范围' if zh else 'Target scope'),('网络探索' if zh else 'Network exploration') if job.get('mode')=='network' else ('游离分子' if zh else 'Released molecule') if target.get('scope')=='molecule' else ('任意组分中的局部结构' if zh else 'Local motif in any component') if target.get('scope')=='fragment' else ('高分子局部结构' if zh else 'Polymer motif')),
          (('热反应' if zh else 'Thermal reactions'),('允许' if zh else 'Allowed') if conditions.get('allow_thermal') else ('不启用' if zh else 'Disabled')),
-         (('吸光上限' if zh else 'Photon limit'),str(conditions.get('max_photons',0))),
+         (('吸光上限' if zh else 'Photon limit'),('不限' if zh else 'Open supply') if conditions.get('max_photons',0) is None else str(conditions.get('max_photons',0))),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
          (('显式试剂' if zh else 'Explicit reagents'),' ; '.join(str(r.get('smiles',''))+' × '+str(r.get('count',1)) for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
          (('重复结构' if zh else 'Repeat structure'),material.get('repeat_smiles') or ('真实续链上下文，见结构数据' if zh else 'Real continuation context; see structure data')),

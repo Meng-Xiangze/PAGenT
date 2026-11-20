@@ -37,6 +37,12 @@ class TargetedContinuation(unittest.TestCase):
         self.assertEqual(pending['continuation_reason'], 'exact_edit_needs_window_support')
         self.assertFalse(ledger['edges'])
         [action] = pending['continuation_options']
+        from polymer_mechanism_agent.candidate_lookup import inspect_candidates
+        focused = inspect_candidates(ledger, atom_maps=[anchor, carbon, 202], family='beta scission')
+        self.assertEqual(focused['candidate_status'], 'deferred')
+        [deferred] = focused['deferred_candidates']
+        self.assertEqual(deferred['continuation_event_id'], action['event_id'])
+        self.assertFalse(ledger['edges'])
         self.assertEqual(set(action['required_atom_maps']), {anchor, carbon, 202})
         self.assertTrue(action['materialized_atom_maps'])
         wrong = check_step(ledger, {**proposal, 'family': 'H atom abstraction'})

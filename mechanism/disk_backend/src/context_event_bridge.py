@@ -21,6 +21,7 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError)
 from .generic_radical_rules import generate_context_specs
 from .event_policy import atomic_radical_policy_context, oxygen_component_policy
+from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
@@ -545,7 +546,7 @@ support_cause_sink = ContextVar("pagent_support_cause_sink", default=None)
 class ContextEventBridge:
     """Augment an ordinary UnifiedReactionNetwork with polymer states."""
 
-    def __init__(self, network, *, support_radius=1):
+    def __init__(self, network, *, support_radius=1, oxygen_reservoir=False):
         if isinstance(support_radius, bool) or not isinstance(support_radius, int) or support_radius < 0:
             raise ValueError('support_radius must be a nonnegative integer')
         self.network = network
@@ -562,6 +563,12 @@ class ContextEventBridge:
         self._occupied_maps = set()
         self._feed_maps = set()
         self._next_map = 1
+        self._oxygen_reservoir = oxygen_reservoir
+
+    def _polymer_map_max(self, maps):
+        if self._oxygen_reservoir:
+            return max((m for m in maps if m < OXYGEN_MAP_FLOOR), default=0)
+        return max(maps, default=0)
 
     @staticmethod
     def _instance_identity(ctx, external):
@@ -612,9 +619,9 @@ class ContextEventBridge:
         self._occupied_maps.update(ctx.reserved_maps)
         if hasattr(self, '_disk_store'):
             local = set(ctx.graph) | set(ctx.reserved_maps)
-            self._next_map = max(self._next_map, max(local, default=0) + 1)
+            self._next_map = max(self._next_map, self._polymer_map_max(local) + 1)
         else:
-            self._next_map = max(self._next_map, max(self._occupied_maps, default=0) + 1)
+            self._next_map = max(self._next_map, self._polymer_map_max(self._occupied_maps) + 1)
 
     def export_runtime_state(self):
         """Persist map identities used by every explored branch."""
@@ -649,14 +656,14 @@ class ContextEventBridge:
                 self._map_owners[mapping] = (owner[0], owner[1], key)
         if (not set(self._map_owners) <= self._occupied_maps or
                 not self._feed_maps <= self._occupied_maps or
-                self._next_map <= max(self._occupied_maps, default=0)):
+                self._next_map <= self._polymer_map_max(self._occupied_maps)):
             raise PolymerContextError('Invalid occupied-map ledger in checkpoint')
 
     def _allocator_transaction(self, ctx):
         if hasattr(self, '_disk_store'):
             instances, owners = {}, {}
             occupied = set(ctx.graph) | set(ctx.reserved_maps)
-            cursor = [max(self._next_map, max(occupied, default=0) + 1)]
+            cursor = [max(self._next_map, self._polymer_map_max(occupied) + 1)]
             def allocate(external, local_nodes, used):
                 owner = self._instance_identity(ctx, external)
                 existing = instances.get(owner, self._instance_maps.get(owner))
@@ -672,6 +679,8 @@ class ContextEventBridge:
                 for local in local_nodes:
                     while cursor[0] in self._occupied_maps or cursor[0] in occupied or cursor[0] in used:
                         cursor[0] += 1
+                    if self._oxygen_reservoir and cursor[0] >= OXYGEN_MAP_FLOOR:
+                        raise WindowInsufficient('Polymer atom map namespace exhausted')
                     mapping = cursor[0]; cursor[0] += 1
                     key = _stable({'type': type(local).__name__, 'value': local})
                     entry[key] = {'local_id': local, 'map': mapping}
@@ -683,12 +692,12 @@ class ContextEventBridge:
                 for owner,entry in instances.items():self._instance_maps[owner] = entry
                 for mapping,owner in owners.items():self._map_owners[mapping] = owner
                 self._occupied_maps.update(occupied)
-                self._next_map = max(cursor[0], max(occupied, default=0) + 1)
+                self._next_map = max(cursor[0], self._polymer_map_max(occupied) + 1)
             return allocate, commit
         instances = deepcopy(self._instance_maps)
         owners = dict(self._map_owners)
         occupied = set(self._occupied_maps) | set(ctx.graph) | set(ctx.reserved_maps)
-        cursor = [max(self._next_map, max(occupied, default=0) + 1)]
+        cursor = [max(self._next_map, self._polymer_map_max(occupied) + 1)]
         def allocate(external, local_nodes, used):
             owner = self._instance_identity(ctx, external)
             existing = instances.get(owner)
@@ -704,6 +713,8 @@ class ContextEventBridge:
             for local in local_nodes:
                 while cursor[0] in occupied or cursor[0] in used:
                     cursor[0] += 1
+                if self._oxygen_reservoir and cursor[0] >= OXYGEN_MAP_FLOOR:
+                    raise WindowInsufficient('Polymer atom map namespace exhausted')
                 mapping = cursor[0]; cursor[0] += 1
                 key = _stable({'type': type(local).__name__, 'value': local})
                 entry[key] = {'local_id': local, 'map': mapping}
@@ -714,7 +725,7 @@ class ContextEventBridge:
         def commit():
             self._instance_maps, self._map_owners = instances, owners
             self._occupied_maps = occupied
-            self._next_map = max(cursor[0], max(occupied, default=0) + 1)
+            self._next_map = max(cursor[0], self._polymer_map_max(occupied) + 1)
         return allocate, commit
 
     def initial(self, value, oxygen_term='X3Sigma_g-', *, electronic=None):

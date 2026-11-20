@@ -6,7 +6,8 @@ function photonText(key:string,digits:string,lang:Language){
  return key==='max_photons'?(n===0?'不涉及光照':`最多 ${n} 个光子`):(n===0?'未吸光':`吸光${n}次`);
 }
 
-export function photonBudget(n:number,lang:Language){
+export function photonBudget(n:number|null|undefined,lang:Language){
+ if(n===null)return lang==='zh'?'持续光照':'Continuous illumination';
  const value=Number(n)||0;
  if(lang==='zh')return value<=0?'不涉及光照':`最多 ${value} 个光子`;
  return value<=0?'no light':`up to ${value} photon${value===1?'':'s'}`;

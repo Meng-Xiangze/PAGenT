@@ -73,7 +73,8 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const before=strings(view?.before),after=isAccepted?strings(isMixture?view?.after:view?.after??r.event?.products):strings(view?.after??a.products);
  const family=isAccepted?r.event?.family:a.family;
  const stepSummary=typeof a.step_summary==='string'&&a.step_summary.trim()?a.step_summary:'';
- const title=zh?'反应验证':'Reaction check';
+ const supply=isAccepted&&r.step_kind==='supply';
+ const title=supply?(zh?'补入氧气':'Oxygen supplied'):(zh?'反应验证':'Reaction check');
  const reason=typeof r.reason==='string'?r.reason:'';
  const proposal=typeof a.route_hypothesis==='string'&&a.route_hypothesis.trim()?a.route_hypothesis:'';
  const changes=isAccepted?r.event?.bond_changes:a.bond_changes;
@@ -98,11 +99,11 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  return <article className="verify-step-card" data-verify-outcome={status} aria-label="verify_step">
   <div className="verify-step-head">
    {attempt!==undefined&&<span className="verify-attempt">{String(attempt).padStart(2,'0')}</span>}
-   <strong>{title}</strong><span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{labels[status][zh?0:1]}</span>
+   <strong>{title}</strong><span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{supply?(zh?'已补入':'Supplied'):labels[status][zh?0:1]}</span>
    <span className="verify-duration">{duration}</span>
   </div>
   {stepSummary&&<p className="verify-step-summary" dir="auto">{stepSummary}</p>}
-  {!isMixture?equation:actualOrProposedProducts.length>0&&<div className="verify-equation verify-products-only">
+  {supply?<div className="verify-equation verify-products-only"><Species zh={zh} values={after} fallback={zh?'氧气':'Dioxygen'}/></div>:!isMixture?equation:actualOrProposedProducts.length>0&&<div className="verify-equation verify-products-only">
    <div><small>{productLabel}</small><Species zh={zh} values={actualOrProposedProducts} fallback={productFallback}/></div>
   </div>}
   {outcome&&<p className="verify-outcome-note">{outcome}</p>}

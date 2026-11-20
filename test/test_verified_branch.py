@@ -44,7 +44,7 @@ class VerifiedBranchTests(unittest.TestCase):
             job = ledger['job']
             write(directory/'job.json', job)
             state = {'language': 'en', 'intent': {'path_count': 1}, 'job_path': str(directory/'job.json'),
-                     'search_directory': str(directory), 'task_digest': digest(job),
+                     'search_directory': str(directory), 'task_digest': digest(job), 'task_review_pending':True,
                      'verified_job_digest': digest(job), 'verified_signatures': ledger['saved_signatures'],
                      'last_user_text': 'Look a bit further from here.'}
             original = deepcopy(state)
@@ -58,3 +58,10 @@ class VerifiedBranchTests(unittest.TestCase):
             self.assertEqual(state['job_path'], original['job_path'])
             self.assertEqual(state['verified_signatures'], original['verified_signatures'])
             self.assertTrue(Path(state['result_path']).is_relative_to(root/'branches'))
+            state['turn_started']=10
+            state['journal']={'branch':{'tool':'continue_search','status':'complete','completed_at':11,
+                                       'result':{**outcome,'task_used':state['task_digest']}}}
+            second=execute(root,state,'continue_search',args,'duplicate')
+            self.assertTrue(second['reused'])
+            self.assertFalse(second['executed'])
+            self.assertEqual(len(list((root/'branches').iterdir())),1)

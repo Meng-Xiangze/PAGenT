@@ -95,6 +95,7 @@ def target_element_problem(job, structure=None, *, facts=None):
   # Project the parsed representation, not the H-expanded counting copy.
   facts['target_structure']=target_facts(spec,parsed)
  possible,finite=set(),Counter()
+ if (job.get('conditions') or {}).get('oxygen_reservoir'):possible.add('O')
  unknown_exterior=False
  def elements(nodes):
   return [node['attrs']['element'] for node in nodes
@@ -198,7 +199,7 @@ def confirmed_research_canvas(s):
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
- schema('inspect_current_mixture','Read the mapped current mixture for the prepared task or its accepted reaction prefix. No search, no rewind. Use this to continue from a prior turn when atom maps are needed.',{'species_offset':{'type':'integer','minimum':0}}),
+ schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family if you need actual legal events at those sites before proposing a step. The result neither searches a path nor changes the mixture.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6}}),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
  schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
@@ -208,7 +209,7 @@ def tool_definitions(s):
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
- schema('build_search_task','Build a task from a catalog polymer, current drawing, described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smarts for a substructure; use target_smiles for a complete molecule.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':number,'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
+ schema('build_search_task','Build a task from a catalog polymer, current drawing, described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smarts for a substructure; use target_smiles for a complete molecule.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination, 0 for dark, or an explicitly specified finite cap.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
@@ -234,10 +235,11 @@ def tool_definitions(s):
  build['parameters']['properties']['stop_mode']['description']=('“最多 K 步，找到 N 条就停”使用 min_paths，并填 depth=K、path_count=N。仅明确要求遍历到指定深度时使用 fixed_depth。' if s.get('language','zh')=='zh' else 'For N paths within K steps, use min_paths, depth=K and path_count=N. Use fixed_depth for a request to explore to a depth even after finding hits.')
  build['parameters']['properties']['max_expanded_states']={'type':['integer','null'],'minimum':1,'description':'Maximum states to expand, when explicitly requested by the user. Leave null for the existing default.'}
  build['parameters']['properties']['search_strategy']={'type':'string','enum':['adaptive','goal_directed'],'description':('仅在用户明确选择目标导向搜索时使用goal_directed；其他情况使用adaptive。' if s.get('language','zh')=='zh' else 'Use goal_directed only when the user explicitly requests goal-directed search; otherwise use adaptive.')}
- build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'maximum':24,'description':'Minimum photon-absorption events required in each accepted path. A light-driven question (photons at least 1) rejects paths that never absorb a photon.'}
+ build['parameters']['properties']['min_photons']={'type':'integer','minimum':0,'description':'Minimum photon absorptions in a pathway. A light-driven question requires at least one, even with open illumination.'}
  selector={'type':'object','properties':{'smiles':S,'smarts':S,'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'count':{'type':'integer','minimum':1}},'additionalProperties':False}
  build['parameters']['properties']['endpoint']={'type':'object','properties':{'level':{'type':'string','enum':['local','products','cycle']},'product_states':{'type':'array','items':selector},'forbidden_product_states':{'type':'array','items':selector},'catalysts':{'type':'array','items':selector}},'additionalProperties':False,'description':'Optional final product-state or catalyst-cycle requirements. Selectors describe final structures, not mandatory intermediates.'}
  build['parameters']['properties']['reactants']={'type':'array','description':'Explicit additional reactants, including reactive solvents and ROS. Preserve species, inventory and oxygen state.','items':{'type':'object','properties':{'smiles':S,'count':{'type':'integer','minimum':1},'role':{'type':'string','enum':['reactant','oxidant','solvent','reactive_solvent','explicit_reagent','catalyst']},'oxygen_term':{'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g','b1Sigma_g+','unknown',None]}},'required':['smiles','count','role'],'additionalProperties':False}}
+ build['parameters']['properties']['oxygen_reservoir']={'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g',None],'description':'Open oxygen supply for aging in air/O₂ or photo-oxidation without a finite dose. Use X3Sigma_g- for ambient oxygen, a1Delta_g for a stated singlet supply; leave null for explicitly finite inventory or anoxic conditions. Do not invent a finite O₂ count for an open supply.'}
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['properties']['research_scope']={'type':'string','enum':['aging_mechanism','other'],'description':'Use aging_mechanism for any aging-mechanism request, even without a target, including photoaging, photo-oxidation and thermo-oxidative aging. Use other only for a genuinely different research goal.'}
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'For aging, quote the exact words the user used to specify the target product or newly formed chain-bound structure in this conversation. A starting material or group, process, assistant suggestion, or literature guess is not a target.'}
@@ -385,7 +387,7 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
           count=options.get('path_count') or job['search']['stop_after_paths'],progress=progress,stop=stop)
  reason=result.get('stop_reason')
  rows=result.get('paths') or []
- base={'from_verified_state':True,'prefix_transitions':len(signatures),'task_changed':False,
+ base={'from_verified_state':True,'prefix_transitions':len(signatures),'task_changed':False,'executed':True,
        'path_count':len(rows),'stop_reason':reason,'expanded':result.get('expanded'),
        'search_limits':result['job']['search']}
  if reason=='user_stopped':return {**base,'status':'interrupted'}
@@ -421,12 +423,13 @@ def authored_summary(s, data, text):
  return {'model_summary':text,'summary_language':s.get('language','zh'),'result_sha256':digest(data)}
 
 
-def _save_current_mixture(s, species, *, photons=0, call_id=None):
+def _save_current_mixture(s, species, *, photons=0, call_id=None, oxygen_supply=None):
  stamp=s.get('task_digest')
  if stamp and species and all(isinstance(row.get('mapped_smiles'),str) and row['mapped_smiles'] for row in species):
   signatures=s.get('verified_signatures') or []
   s['current_mixture']={'task_digest':stamp,'prefix_digest':digest(signatures),
-    'verified_transition_count':len(signatures),'species':species,'photons_used':photons,'source_call_id':call_id}
+    'verified_transition_count':len(signatures),'species':species,'photons_used':photons,'source_call_id':call_id,
+    'available_oxygen_supply':oxygen_supply}
 
 
 def _current_mixture(s):
@@ -479,7 +482,7 @@ def _mixture_view(s, *, offset=0, compact=False):
  rows=current['species']
  shown=[];size=0
  for row in rows[offset:]:
-  value={key:row[key] for key in ('token_kind','mapped_smiles') if key in row}
+  value={key:row[key] for key in ('token_kind','mapped_smiles','oxygen_term') if key in row}
   length=len(value['mapped_smiles'])
   if len(shown)>=(8 if compact else 6) or (size+length>5000 and (compact or shown)):break
   size+=length;shown.append(value)
@@ -487,6 +490,7 @@ def _mixture_view(s, *, offset=0, compact=False):
  return {**{key:current[key] for key in ('task_digest','verified_transition_count','photons_used','source_call_id')},
          'state_id':'current' if current['verified_transition_count'] else 'start',
          'species_count':len(rows),'species':shown,'species_offset':offset,
+         **({'available_oxygen_supply':current['available_oxygen_supply']} if current.get('available_oxygen_supply') else {}),
          'next_species_offset':next_offset if next_offset<len(rows) else None}
 
 
@@ -497,8 +501,18 @@ def execute(root,s,name,a,call_id):
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
  if name=='inspect_current_mixture':
   view=_mixture_view(s,offset=a.get('species_offset',0))
-  return {'status':'recorded',**view} if view else {'status':'no_recorded_mixture',
+  if not view:return {'status':'no_recorded_mixture',
    'reason':'No recorded mapped mixture matches the current task and accepted prefix.'}
+  if not (a.get('atom_maps') or a.get('family')):return {'status':'recorded',**view}
+  job=read(s['job_path']) if s.get('job_path') and Path(s['job_path']).is_file() else None
+  if not job or digest(job)!=s.get('task_digest'):
+   return {'status':'recorded',**view,'candidate_status':'task_not_available'}
+  from .step_check import ledger_for
+  from .candidate_lookup import inspect_candidates
+  ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent),
+                    job,s.get('verified_signatures') or [])
+  return {'status':'recorded',**view,**inspect_candidates(ledger,atom_maps=a.get('atom_maps') or (),
+           family=a.get('family'),limit=a.get('candidate_limit',4))}
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):
@@ -634,7 +648,6 @@ def execute(root,s,name,a,call_id):
   s['material_draft']={'name':a['name'],'kind':'explicit_context','mapped_smiles':Chem.MolToSmiles(mol),'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'pending':[],'atom_states':[{'charge':atom.GetFormalCharge()} for atom in mol.GetAtoms()],'model_inputs':{'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}]}}
   s['structure_pending']=False
   return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions']}
- if s.get('task_review_pending') and name=='continue_search':raise ValueError('This task has not started; execute the prepared task first')
  api=load_kernel()
  if name=='catalog':
   materials=[]
@@ -683,10 +696,12 @@ def execute(root,s,name,a,call_id):
     if not current_draft and s.get('material_draft') is not None:s['material_draft']={**s['material_draft'],'repeat_smiles':corrected,'assumptions':source_draft['assumptions']}
     a['assumptions']=[*list(a.get('assumptions') or []),note]
   from .search_policy import search_limits
-  if a['photons']<0 or not 0<=oxygen_molecules<=10 or a['photons']>24 or not 0<=a['min_photons']<=a['photons']:raise ValueError('Invalid task bounds')
+  light_limit=a['photons']
+  if (not 0<=oxygen_molecules<=10 or a['min_photons']<0 or
+      (light_limit is not None and not 0<=a['min_photons']<=light_limit)):raise ValueError('Invalid task bounds')
   # A light-driven question with no explicit depth needs room for a multi-absorption
   # sequence. The engine accepts any positive depth; 24 is this task builder's ceiling.
-  if a['photons']>=1 and a.get('depth') is None:a['depth']=24
+  if light_limit!=0 and a.get('depth') is None:a['depth']=24
   policy=search_limits(mode=a.get('stop_mode','min_paths'),path_count=a['path_count'],depth=a.get('depth'),timeout_enabled=a.get('timeout_enabled',False),timeout_seconds=a.get('timeout_seconds'))
   effective_depth=policy['depth']
   prior=s.get('intent');previous_depth=(prior.get('depth') or 12) if prior else None
@@ -706,6 +721,8 @@ def execute(root,s,name,a,call_id):
   formula=molecular_formula(a.get('target_smiles'))
   if formula:target['formula']=formula
   template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  if a.get('oxygen_reservoir'):
+   job['conditions']['oxygen_reservoir']={'oxygen_term':a['oxygen_reservoir']}
   if a.get('extended_oxygen_quote'):
    if not user_quoted(a['extended_oxygen_quote']):raise ValueError('Extended O–O connectivity requires the user’s explicit request, quoted verbatim')
    job['conditions']['allow_extended_oxygen']=True
@@ -731,7 +748,7 @@ def execute(root,s,name,a,call_id):
    if any(atom.GetFormalCharge() for atom in mol.GetAtoms()):job['conditions']['enable_ionic']=True
   if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
   from disk_backend.src.mechanism_search import normalize_job
-  from .step_check import open_ledger, species_view
+  from .step_check import open_ledger, species_view, available_oxygen_supply
   normalized=normalize_job(job)
   facts={}
   problem=target_element_problem(normalized,facts=facts)
@@ -739,6 +756,7 @@ def execute(root,s,name,a,call_id):
   initial=open_ledger(normalized)
   start_tokens=initial['session']['nodes'][initial['node_id']]['tokens']
   start_state={'state_id':'start','species':species_view(initial['network'],start_tokens)}
+  if oxygen_supply:=available_oxygen_supply(initial):start_state['available_oxygen_supply']=oxygen_supply
   job=normalized;key=digest(job);directory=root/'searches'/key[:16];directory.mkdir(parents=True,exist_ok=True)
   if prior and effective_depth>previous_depth and s.get('job_path'):
    previous_job=read(s['job_path']);old_compare=deepcopy(normalize_job(previous_job));new_compare=deepcopy(normalized)
@@ -756,11 +774,18 @@ def execute(root,s,name,a,call_id):
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
   s.pop('current_mixture',None)
-  _save_current_mixture(s,start_state['species'],call_id=call_id)
+  _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
   return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('先用 verify_step 提交简短路线假设并核对第一步。' if s.get('language','zh')=='zh' else 'Give a brief route hypothesis and check its first step with verify_step.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
+  prior_attempt=next((entry.get('result') for entry in reversed(list(s.get('journal',{}).values()))
+   if entry.get('tool')=='continue_search' and entry.get('status')=='complete'
+   and entry.get('completed_at',0)>=s.get('turn_started',0)
+   and (entry.get('result') or {}).get('task_used')==s.get('task_digest')
+   and not (entry.get('result') or {}).get('error')),None)
+  if prior_attempt is not None:
+   return {**prior_attempt,'reused':True,'executed':False,'task_changed':False}
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
   if not isinstance(approved,dict):approved={}
   quote=a.get('approval_quote')
@@ -785,7 +810,7 @@ def execute(root,s,name,a,call_id):
   return execute(root,s,'search_paths',{},call_id+'_search')
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):raise ValueError('Build a task before checking steps')
-  from .step_check import check_step, ledger_for, run_gap
+  from .step_check import check_step, ledger_for, run_gap, available_oxygen_supply
   start=name=='verify_step' and a.get('state_id')=='start'
   job=read(s['job_path']);job_digest=digest(job)
   if start or s.get('verified_job_digest') not in (None,job_digest):s['verified_signatures']=[]
@@ -798,10 +823,10 @@ def execute(root,s,name,a,call_id):
    s.setdefault('verified_signatures', []).extend(outcome.pop('signatures', []))
   node=ledger['session']['nodes'][ledger['node_id']]
   if outcome.get('state'):
-   _save_current_mixture(s,outcome['state'],photons=node['photons'],call_id=call_id)
+   _save_current_mixture(s,outcome['state'],photons=node['photons'],call_id=call_id,oxygen_supply=available_oxygen_supply(ledger))
   elif start:
    from .step_check import species_view
-   _save_current_mixture(s,species_view(ledger['network'],node['tokens']),photons=node['photons'],call_id=call_id)
+   _save_current_mixture(s,species_view(ledger['network'],node['tokens']),photons=node['photons'],call_id=call_id,oxygen_supply=available_oxygen_supply(ledger))
   recorded=outcome.pop('result', None)
   if recorded and recorded.get('paths'):
    from polymer_pathway_ui.common import load_result, save_search_result
@@ -1057,7 +1082,7 @@ def model_state(s):
              for row in (job.get('reactants') or []) if isinstance(row,dict)],
    'target':job.get('target'),'endpoint':job.get('endpoint'),
    'conditions':{k:v for k,v in (job.get('conditions') or {}).items()
-                 if k in ('allow_thermal','max_photons','enable_ionic')},
+                 if k in ('allow_thermal','max_photons','enable_ionic','oxygen_reservoir')},
    'search_limits':{k:v for k,v in (job.get('search') or {}).items()
                     if k in ('depth','budget','min_photons','stop_after_paths','time_budget_seconds')}}
   recorded=s.get('search_structure') or {};recorded_structure=document(recorded.get('drawing_document'))

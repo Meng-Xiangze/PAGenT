@@ -19,7 +19,7 @@ def annotate_activation(edge):
     if 'activation' in result:
         return result
     nonchemical = (edge.get('event_kind') in (
-        'context_expansion', 'photon_absorption', 'electronic_transition', 'energy_transfer')
+        'context_expansion', 'oxygen_reservoir_supply', 'photon_absorption', 'electronic_transition', 'energy_transfer')
         and not edge.get('physical_edits'))
     activation = {'status': 'not_applicable' if nonchemical else 'pending',
         'value_kJ_mol': None, 'quantity': None, 'uncertainty_kJ_mol': None,

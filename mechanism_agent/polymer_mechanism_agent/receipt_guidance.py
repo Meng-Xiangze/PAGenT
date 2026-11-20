@@ -14,7 +14,7 @@ FACTS = {
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count',
-                    'invalid_product_indices', 'reason_code', 'step_kind', 'chemical_step'),
+                    'invalid_product_indices', 'reason_code', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
@@ -204,6 +204,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                           action('report_no_supported_step', '没有适用事件就明确说明，不把邻近事件当通过。',
                                  'If none fits, report the unsupported step; do not treat nearby events as accepted.'))
         if status == 'accepted':
+            if result.get('step_kind') == 'supply':
+                return give('use_supplied_oxygen', '已补入新鲜氧气。用新状态的实际编号核对反应；补氧不计作反应。', 'Fresh oxygen was supplied. Use the mapped state for chemistry; supply is not a reaction.', 'verify_step', ('state',))
             if result.get('step_kind') in ('representation', 'context_expansion', 'continuation'):
                 return give('use_expanded_representation', '接续展开只更新结构表示，不是化学反应。根据新映射核对下一步。',
                             'Continuation expansion changes the representation, not the chemistry. Verify the next reaction using the new mapping.',

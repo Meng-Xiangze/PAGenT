@@ -8,6 +8,7 @@ This module neither changes a search nor invents a required intermediate.
 from rdkit import Chem, rdBase
 
 from .chemical_state import parse_molecule
+from .oxygen_reservoir import KIND as OXYGEN_SUPPLY
 
 CHEMICAL_KINDS = frozenset(('chemical_reaction', 'bond_reaction',
                             'hydrogen_transfer', 'chemical'))
@@ -229,7 +230,10 @@ def summarize_participation(network, steps, ledger, final_tokens, event_indices=
         if form is None:unresolved_final=True
         else:final_forms.append(form)
     records=[]
-    for item in ledger:
+    supplied=[{**edge['reservoir'], 'token':edge['product_tokens'][0], 'smiles':'O=O',
+               'supply_event_index':i}
+              for i,edge in enumerate(steps) if edge.get('event_kind')==OXYGEN_SUPPLY]
+    for item in [*ledger,*supplied]:
         role=_role(item.get('role'))
         if role=='polymer':continue
         token=item.get('token')
@@ -254,7 +258,9 @@ def summarize_participation(network, steps, ledger, final_tokens, event_indices=
             if unresolved_final:
                 if not same_heavy:same_heavy=None
                 if not same_species:same_species=None
-        records.append({'source_id':item.get('source_id'),'role':item.get('role'),
+        records.append({**({'supply_event_index':item['supply_event_index'],
+                             'oxygen_term':item['oxygen_term']} if 'supply_event_index' in item else {}),
+            'source_id':item.get('source_id'),'role':item.get('role'),
             'initial_smiles':item.get('smiles'),'occurrence':item.get('occurrence'),
             'input_token':token,'input_atom_maps':sorted(atom_maps),
             'participated_in_recorded_edits':bool(event_hits),

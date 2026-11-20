@@ -155,6 +155,7 @@ def task_report(job,language='zh'):
   return term or '`'+smiles+'`'
  target=job.get('target') or {}
  def photon_budget(n):
+  if n is None:return '持续光照，不限吸光次数' if zh else 'Continuous light; no absorption cap'
   n=int(n or 0)
   if zh:return '不涉及光照' if n==0 else f'最多 {n} 个光子'
   return 'no light' if n==0 else f'up to {n} photon'+('' if n==1 else 's')
@@ -165,6 +166,9 @@ def task_report(job,language='zh'):
   ('光照：' if zh else 'Light: ')+photon_budget(c.get('max_photons',0)),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),
   ('搜索时间上限：' if zh else 'Search time limit: ')+(str(search['time_budget_seconds'])+' s' if search.get('time_budget_seconds') is not None else ('未设置' if zh else 'None')) ]
+ if c.get('oxygen_reservoir'):
+  label=c['oxygen_reservoir']['oxygen_term']
+  lines.append(('氧气：按需供给（' if zh else 'Oxygen: available on demand (')+str(label)+('）' if zh else ')'))
  lines.append(('显式物料：' if zh else 'Explicit inventory: ')+('；' if zh else '; ').join(f"{r['count']} × {structure(r)}" for r in job.get('reactants',[])) if job.get('reactants') else ('无额外试剂。' if zh else 'No additional reactants.'))
  for key,caption in (('via',('无序必经结构：' if zh else 'Unordered required structures: ')),('ordered',('有序必经结构：' if zh else 'Ordered required structures: '))):
   if constraints.get(key):lines.append(caption+' → '.join('`'+(x if isinstance(x,str) else x.get('name') or x.get('smiles') or x.get('smarts') or '')+'`' for x in constraints[key]))
