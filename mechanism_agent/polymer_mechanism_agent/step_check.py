@@ -226,6 +226,56 @@ def proposal_reaction_view(network, tokens, proposal):
     return {'before': before, 'after': list(proposal.get('products') or [])}
 
 
+def _continuation_feedback(events, proposal_bonds):
+    """List only legal preparatory transitions when the window cannot react yet."""
+    expansions = [(identity, edge) for identity, edge in events.items()
+                  if edge.get('event_kind') == 'context_expansion']
+    if not expansions or len(expansions) != len(events):
+        return {}
+    sites = {atom for pair, _, _ in proposal_bonds or () for atom in pair}
+    def preference(item):
+        identity, edge = item
+        maps = set(edge.get('required_maps') or [])
+        return (-len(sites & maps), len(edge.get('expansion_delta') or []), identity)
+    return {'continuation_required': True,
+            'continuation_options': [
+                {'event_id': identity, 'family': edge.get('family'),
+                 'required_atom_maps': edge.get('required_maps') or [],
+                 'materialized_atom_maps': sorted(row['map'] for row in edge.get('expansion_delta') or []),
+                 'activated_atom_maps': edge.get('activated_atom_maps') or []}
+                for identity, edge in sorted(expansions, key=preference)[:3]],
+            'next_action': ('Use verify_step with one listed continuation event_id and no chemical edits. '
+                            'It changes only the represented window; propose the next chemical step from its mapped state.')}
+
+
+def _bond_edit_feedback(wanted, related):
+    if not wanted:
+        return {}
+    scores = []
+    proposed = Counter(wanted)
+    for identity, edge in related:
+        if edge.get('event_kind') == 'context_expansion':
+            continue
+        pairs, sites = _overlap(wanted, edge)
+        if not sites:
+            continue
+        actual = Counter(_bond_key(edge))
+        missing, extra = actual - proposed, proposed - actual
+        scores.append(((pairs, sites, sum((actual & proposed).values()),
+                        -sum(missing.values())-sum(extra.values())), identity, missing, extra))
+    scores.sort(key=lambda item: item[0], reverse=True)
+    if not scores or (len(scores) > 1 and scores[0][0] == scores[1][0]):
+        return {}
+    _, identity, missing, extra = scores[0]
+    if not missing and not extra:
+        return {}
+    def describe(changes):
+        return [{'atom_maps': list(pair), 'before': before, 'after': after}
+                for pair, before, after in sorted(changes.elements(), key=str)]
+    return {'bond_edit_feedback': {'event_id': identity, 'missing_bond_changes': describe(missing),
+                                   'extra_bond_changes': describe(extra)}}
+
+
 def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
@@ -263,6 +313,8 @@ def check_step(ledger, proposal):
     filtered = [(identity, edge) for identity, edge in events.items() if fits_filters(edge)]
     matches = []
     for identity, edge in filtered:
+        if edge.get('event_kind') == 'context_expansion' and (not event_id or wanted_bonds or wanted_products):
+            continue  # Only an explicit returned continuation ID can select a representation change.
         if event_id and identity != event_id:
             continue
         if wanted_bonds is not None and _bond_key(edge) != wanted_bonds:
@@ -295,7 +347,8 @@ def check_step(ledger, proposal):
         relevant = [(identity, edge) for identity, edge in filtered
                     if _overlap(wanted_bonds, edge)[1] or family or
                     (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
-        return {**facts, 'status': 'rejected',
+        return {**facts, **_continuation_feedback(events, wanted_bonds),
+                **_bond_edit_feedback(wanted_bonds, relevant), 'status': 'rejected',
                 'reason': ('No enumerated event matches that returned event_id and the supplied filters'
                            if event_id else 'No enumerated event has those bond changes or products'),
                 'nearby_legal_events': [describe_event(network, edge, identity)
@@ -309,16 +362,20 @@ def check_step(ledger, proposal):
     ledger['node_id'] = child
     ledger['edges'].append(edge)
     ledger['saved_signatures'].append(signature)
-    reached = bool(session['paths'])
+    representation = edge.get('event_kind') == 'context_expansion'
+    chemical = not representation and (bool(edge.get('physical_edits'))
+                                        or edge.get('event_kind') == 'chemical_reaction')
+    reached = not representation and bool(session['paths'])
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
     reaction_view = {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
                      'after': list(_product_key(network, edge))}
     return {**facts, 'status': 'accepted', 'event': describe_event(network, edge, identity),
-            'reaction_view': reaction_view,
+            'step_kind': 'representation' if representation else 'chemical' if chemical else 'electronic',
+            'chemical_step': chemical, 'reaction_view': reaction_view,
             'signature': signature,
             'state': species_view(network, session['nodes'][child]['tokens']),
             'photons': session['nodes'][child]['photons'],
-            'steps': len(ledger['edges']),
+            'steps': session['nodes'][child]['depth'],
             'target_reached': reached,
             'result': result}
 
@@ -352,11 +409,11 @@ def run_gap(ledger, target_smiles, depth, budget):
     applied, pending = [], []
     path = (found.get('paths') or [None])[0]
     if path:
-        for step in path['steps']:
+        for index, step in enumerate(path['steps']):
             signature = signature_text(step)
             edge = _find_signature(ledger, signature)
             if edge is None:
-                pending.append(step.get('family'))
+                pending.extend(remaining.get('family') for remaining in path['steps'][index:])
                 break
             ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
                                             ledger['node_id'], edge)
@@ -364,9 +421,16 @@ def run_gap(ledger, target_smiles, depth, budget):
             saved = _exact_signature(edge)
             ledger['saved_signatures'].append(saved)
             applied.append({'signature': saved, **describe_event(ledger['network'], edge)})
-    reached = bool(ledger['session']['paths'])
+    final_node = ledger['session']['nodes'][ledger['node_id']]
+    gap_reached = bool(applied and not pending and
+                       any(ledger['selector'].matches(token, gap['target']) for token in final_node['tokens']))
+    reached = bool(applied and any(candidate.get('node_id') == ledger['node_id']
+                                   for candidate in ledger['session']['paths']))
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
-    return {**facts, 'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),
+    status = 'hit' if gap_reached else 'partial' if applied else 'unreplayed' if path else 'no_hit'
+    return {**facts, 'status': status, 'stop_reason': found.get('stop_reason'),
             'expanded': found.get('expanded'), 'applied_steps': applied,
-            'unapplied_families': pending, 'target_reached': reached, 'result': result,
+            'unapplied_families': pending, 'gap_target_reached': gap_reached,
+            'target_reached': reached, 'result': result,
+            'state': species_view(ledger['network'], final_node['tokens']),
             'signatures': [step['signature'] for step in applied]}

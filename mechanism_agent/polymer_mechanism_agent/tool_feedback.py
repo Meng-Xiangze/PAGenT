@@ -16,10 +16,13 @@ def outcome(result):
     return 'returned'
 
 
-def feedback(entry, call_id, evidence=None):
+def feedback(entry, call_id, evidence=None, *, language='zh'):
+    from .receipt_guidance import receipt_guidance
     result = entry['result']
+    visible = result if evidence is None else evidence
     return {'schema': RECEIPT_SCHEMA, 'call_id': call_id, 'tool': entry.get('tool'),
-            'outcome': outcome(result), 'evidence': result if evidence is None else evidence}
+            'outcome': outcome(result), 'evidence': visible,
+            **receipt_guidance(entry.get('tool'), result, language, evidence=visible)}
 
 
 def molecule_facts(mol, *, scope='molecule'):
