@@ -1,0 +1,127 @@
+"""Offline verification feedback, precise replay, cache and cooperative stop."""
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from polymer_mechanism_agent import step_check
+from polymer_mechanism_agent.provider import progress_sink, stop_check
+from polymer_mechanism_agent.session import execute, tool_definitions
+from polymer_pathway_ui.common import write
+
+from test.test_model_led_steps import _job
+
+
+def job():
+    value = _job()
+    value['reactants'][0]['smiles'] = 'CCC'
+    return value
+
+
+def chopping_proposal():
+    return {'products': ['[CH3]', '[CH2]C'], 'family': 'sigma homolysis', 'photons': 0}
+
+
+class StepFeedback(unittest.TestCase):
+    def setUp(self):
+        step_check._LEDGERS.clear()
+        self.addCleanup(step_check._LEDGERS.clear)
+
+    def test_ambiguity_reports_actual_sites_not_the_neighborhood(self):
+        ledger = step_check.open_ledger(job())
+        raw = step_check.enumerate_legal_events
+        def duplicates(*args):
+            events = raw(*args)
+            return events + [copy.deepcopy(events[0])]
+        with patch.object(step_check, 'enumerate_legal_events', side_effect=duplicates):
+            outcome = step_check.check_step(ledger, chopping_proposal())
+        self.assertEqual(outcome['status'], 'ambiguous')
+        self.assertEqual(outcome['matching_event_count'], 2)
+        self.assertNotIn('nearby_legal_events', outcome)
+        candidates = outcome['matching_legal_events']
+        self.assertEqual(len(candidates), 2)
+        self.assertTrue(all(e['family'] == 'sigma homolysis' and e['bond_changes'] for e in candidates))
+        self.assertEqual(len({tuple(e['bond_changes'][0]['atom_maps']) for e in candidates}), 2)
+        self.assertEqual(len({e['event_id'] for e in candidates}), 2)
+        self.assertFalse(ledger['edges'])
+        site = step_check.check_step(ledger, {'bond_changes': candidates[0]['bond_changes']})
+        self.assertEqual(site['status'], 'accepted')
+        self.assertEqual(site['event']['event_id'], candidates[0]['event_id'])
+
+    def test_exact_id_and_snapshot_replay(self):
+        ledger = step_check.open_ledger(job())
+        selected = step_check.check_step(ledger, chopping_proposal())['matching_legal_events'][1]
+        accepted = step_check.check_step(ledger, {'event_id': selected['event_id']})
+        self.assertEqual(accepted['event']['bond_changes'], selected['bond_changes'])
+        saved = step_check.ledger_for('second', job(), [accepted['signature']])
+        self.assertEqual(saved['node_id'], ledger['node_id'])
+        self.assertEqual(step_check.describe_event(saved['network'], saved['edges'][0])['event_id'],
+                         accepted['event']['event_id'])
+        schema = next(t['function']['parameters'] for t in tool_definitions({})
+                      if t['function']['name'] == 'verify_step')
+        self.assertIn('event_id', schema['properties'])
+        self.assertNotIn('event_id', schema['required'])
+
+    def test_rejected_suggestions_use_requested_family_and_other_filters(self):
+        ledger = step_check.open_ledger(job())
+        wanted = {'bond_changes': [{'atom_maps': [1, 2], 'before': 9, 'after': 0}],
+                  'family': 'sigma homolysis', 'photons': 0, 'consumes_oxygen': False}
+        outcome = step_check.check_step(ledger, wanted)
+        self.assertEqual(outcome['status'], 'rejected')
+        self.assertTrue(outcome['nearby_legal_events'])
+        self.assertTrue(all(e['family'] == wanted['family'] and e['photons'] == 0
+                            and not e['consumes_oxygen'] for e in outcome['nearby_legal_events']))
+        unrelated = step_check.check_step(ledger, {'family': 'not_a_rule', 'event_id': 'never-returned'})
+        self.assertFalse(unrelated['nearby_legal_events'])
+
+    def test_repeat_start_rewinds_without_enumeration_and_new_job_invalidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root / 'job.json', job())
+            state = {'job_path': str(root / 'job.json'), 'search_directory': tmp}
+            with patch.object(step_check, 'enumerate_legal_events', wraps=step_check.enumerate_legal_events) as enum:
+                first = execute(root, state, 'verify_step', {'state_id': 'start', **chopping_proposal()}, 'a')
+                second = execute(root, state, 'verify_step', {'state_id': 'start', **chopping_proposal()}, 'b')
+                self.assertEqual(first['matching_legal_events'], second['matching_legal_events'])
+                self.assertEqual(enum.call_count, 1)
+                selected = first['matching_legal_events'][1]['event_id']
+                accepted = execute(root, state, 'verify_step', {'state_id': 'start', 'event_id': selected}, 'c')
+                self.assertEqual(enum.call_count, 1)
+                self.assertEqual(accepted['steps'], 1)
+                self.assertEqual(len(state['verified_signatures']), 1)
+                retry = execute(root, state, 'verify_step', {'state_id': 'start', **chopping_proposal()}, 'd')
+                self.assertEqual(retry['status'], 'ambiguous')
+                self.assertEqual(enum.call_count, 1)
+                self.assertFalse(state['verified_signatures'])
+                changed = copy.deepcopy(job())
+                changed['search']['local'] += 1
+                write(root / 'job.json', changed)
+                execute(root, state, 'verify_step', chopping_proposal(), 'e')
+                self.assertEqual(enum.call_count, 2)
+
+    def test_gap_progress_and_stop_do_not_apply_partial_candidate(self):
+        ledger = step_check.open_ledger(job())
+        events = []
+        sink = progress_sink.set(events.append)
+        stop = stop_check.set(lambda: True)
+        def fake_run(gap, *, progress_callback, stop_requested):
+            progress_callback({'expanded': 2, 'depth': 1, 'candidate_paths': 0})
+            self.assertTrue(stop_requested())
+            return {'expanded': 2, 'stop_reason':'user_stopped', 'paths':[{'steps': [{}]}]}
+        try:
+            with patch('mechanism_api.run_task', side_effect=fake_run):
+                outcome = step_check.run_gap(ledger, 'C', 2, 3)
+        finally:
+            stop_check.reset(stop)
+            progress_sink.reset(sink)
+        self.assertEqual(outcome['status'], 'interrupted')
+        self.assertEqual(outcome['stop_reason'], 'user_stopped')
+        self.assertFalse(outcome['signatures'])
+        self.assertFalse(ledger['edges'])
+        self.assertEqual(events[0]['kind'], 'search_progress')
+        self.assertEqual(events[0]['expanded'], 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

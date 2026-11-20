@@ -244,6 +244,8 @@ def tool_definitions(s):
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'For aging, quote the exact words the user used to specify the target product or newly formed chain-bound structure in this conversation. A starting material or group, process, assistant suggestion, or literature guess is not a target.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Normally leave null. Only quote the user’s explicit request to examine three or more directly linked oxygen atoms or a named long O–O intermediate. This is not a reaction rule; all actual steps still need separate validation.'}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
+ step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
+ step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
  next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
  from .web_sources import configured
  if configured():
@@ -552,12 +554,15 @@ def execute(root,s,name,a,call_id):
    if r.get('oxygen_term') is not None and not (mol.GetNumAtoms()==2 and all(atom.GetAtomicNum()==8 and atom.GetFormalCharge()==0 for atom in mol.GetAtoms())):raise ValueError('oxygen_term is a neutral O2 term only. Omit it for superoxide [O-][O] and other reactants; their charge and radicals already define their identity.')
    if any(atom.GetFormalCharge() for atom in mol.GetAtoms()):job['conditions']['enable_ionic']=True
   if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
-  from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
+  from disk_backend.src.mechanism_search import normalize_job
+  from .step_check import open_ledger, species_view
   normalized=normalize_job(job)
   facts={}
   problem=target_element_problem(normalized,facts=facts)
   if problem:return {**facts,'validated':False,'formula':(normalized.get('target') or {}).get('formula') or molecular_formula((normalized.get('target') or {}).get('smiles')),'message':problem,'target':normalized.get('target')}
-  _source_roles(normalized,_make_network(normalized))
+  initial=open_ledger(normalized)
+  start_tokens=initial['session']['nodes'][initial['node_id']]['tokens']
+  start_state={'state_id':'start','species':species_view(initial['network'],start_tokens)}
   job=normalized;key=digest(job);directory=root/'searches'/key[:16];directory.mkdir(parents=True,exist_ok=True)
   if prior and effective_depth>previous_depth and s.get('job_path'):
    previous_job=read(s['job_path']);old_compare=deepcopy(normalize_job(previous_job));new_compare=deepcopy(normalized)
@@ -571,11 +576,11 @@ def execute(root,s,name,a,call_id):
   if current_draft:s['search_structure']={'reference':digest(current),'structure_sha256':current_draft['structure_sha256'],'drawing_document':deepcopy(current)}
   else:s.pop('search_structure',None)
   s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
-  s.pop('result_path',None);s.pop('confirmed_task_digest',None)
+  s.pop('result_path',None);s.pop('confirmed_task_digest',None);s.pop('verified_signatures',None);s.pop('verified_job_digest',None)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {**facts,'task_digest':key,'validated':True,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用 verify_step 从起始状态逐步核对候选步骤；只有用户要求穷举或网络展开时才用 search_paths。' if s.get('language','zh')=='zh' else 'Check candidate steps with verify_step from the start state. Use search_paths only for an exhaustive or network request.')}
+  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('用 verify_step 从起始状态逐步核对候选步骤；只有用户要求穷举或网络展开时才用 search_paths。' if s.get('language','zh')=='zh' else 'Check candidate steps with verify_step from the start state. Use search_paths only for an exhaustive or network request.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
@@ -597,12 +602,11 @@ def execute(root,s,name,a,call_id):
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):raise ValueError('Build a task before checking steps')
   from .step_check import check_step, ledger_for, run_gap
-  ledger=ledger_for(s['search_directory'], read(s['job_path']), s.get('verified_signatures') or [])
-  if name=='verify_step' and a.get('state_id')=='start':
-   from .step_check import _LEDGERS
-   _LEDGERS.pop(s['search_directory'], None)
-   s['verified_signatures']=[]
-   ledger=ledger_for(s['search_directory'], read(s['job_path']), [])
+  start=name=='verify_step' and a.get('state_id')=='start'
+  job=read(s['job_path']);job_digest=digest(job)
+  if start or s.get('verified_job_digest') not in (None,job_digest):s['verified_signatures']=[]
+  ledger=ledger_for(s['search_directory'], job, s.get('verified_signatures') or [], start=start)
+  s['verified_job_digest']=job_digest
   outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth'), a.get('budget'))
   if name=='verify_step' and outcome.get('status')=='accepted':
    s.setdefault('verified_signatures', []).append(outcome.pop('signature'))

@@ -3,7 +3,9 @@
 The model names the bonds or the product. This module does not invent a
 second rule set: a step is legal only when the search enumeration returns it.
 """
-from collections import Counter
+from collections import Counter, OrderedDict
+from copy import deepcopy
+import json
 import sys
 from pathlib import Path
 
@@ -14,7 +16,7 @@ if (_kernel / 'disk_backend').is_dir() and str(_kernel) not in sys.path:
     sys.path.insert(0, str(_kernel))
 
 from disk_backend.src.mechanism_search import (
-    Selector, _initial_session, _make_network, _mol, _step_consumes_dioxygen,
+    Selector, _digest, _initial_session, _make_network, _mol, _step_consumes_dioxygen,
     enumerate_legal_events, event_signature, follow_edge, normalize_job, publish_chain)
 
 
@@ -46,14 +48,14 @@ def _product_key(network, edge):
     return tuple(sorted(_plain_smiles(_mol(network, token)) for token in edge.get('product_tokens') or []))
 
 
-def describe_event(network, edge):
+def describe_event(network, edge, identity=None):
     """Readable bond and site record for one legal event."""
     maps = edge.get('source_atom_maps') or []
     changes = []
     for edit in edge.get('physical_edits') or []:
         pair = [maps[index] for index in edit.get('atoms') or [] if isinstance(index, int) and index < len(maps)]
         changes.append({'atom_maps': pair, 'before': edit.get('before'), 'after': edit.get('after')})
-    return {'family': edge.get('family'), 'rule_id': edge.get('rule_id'), 'event_kind': edge.get('event_kind'),
+    return {'event_id': identity or _digest(edge), 'family': edge.get('family'), 'rule_id': edge.get('rule_id'), 'event_kind': edge.get('event_kind'),
             'photons': int(edge.get('photons') or 0),
             'consumes_oxygen': bool(_step_consumes_dioxygen(edge, network)),
             'bond_changes': changes,
@@ -62,26 +64,78 @@ def describe_event(network, edge):
 
 def _overlap(proposal, edge):
     if not proposal:
-        return 0
+        return 0, 0
     wanted = {bond[0] for bond in proposal}
     seen = {bond[0] for bond in _bond_key(edge)}
-    return len(wanted & seen)
+    wanted_sites = {site for pair in wanted for site in pair}
+    seen_sites = {site for pair in seen for site in pair}
+    return len(wanted & seen), len(wanted_sites & seen_sites)
 
 
-_LEDGERS = {}
+_LEDGERS = OrderedDict()
+_LEDGER_LIMIT = 8
+_STATE_CACHE_LIMIT = 12
 
 
-def ledger_for(directory, job, signatures):
-    """Reuse the in-process chain, or rebuild it from the saved signatures."""
-    from disk_backend.src.mechanism_search import _digest
+def _model_stop_requested():
+    from .provider import stop_check
+    stop = stop_check.get()
+    return bool(stop and stop())
+
+
+def _events_for(ledger):
+    """Share one bounded list for each exact mapped mixture/photon count."""
+    from search_observer import cancelled
+    from .provider import ModelStopped
+    node = ledger['session']['nodes'][ledger['node_id']]
+    if cancelled() or _model_stop_requested():
+        raise ModelStopped('Stopped by user')
+    cache = ledger['event_cache']
+    key = tuple(node['tokens']), node['photons']
+    if key in cache:
+        cache.move_to_end(key)
+        return cache[key]
+    raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
+    if cancelled() or _model_stop_requested():
+        raise ModelStopped('Stopped by user')
+    # This is exact identity, not the older family/bonds-only replay signature.
+    events = {}
+    for edge in raw:
+        events.setdefault(_digest(edge), edge)
+    cache[key] = events
+    if len(cache) > _STATE_CACHE_LIMIT:
+        cache.popitem(last=False)
+    return events
+
+
+def rewind_ledger(ledger):
+    """Start a clean path while preserving legal-event/descriptor caches."""
+    ledger['session'] = deepcopy(ledger['initial_session'])
+    ledger['node_id'] = ledger['session']['root_id']
+    ledger['edges'] = []
+    ledger['saved_signatures'] = []
+
+
+def ledger_for(directory, job, signatures, *, start=False):
+    """Reuse exact known job state or rebuild the selected chain from disk."""
     prepared = normalize_job(job)
-    stamp = _digest({key: value for key, value in prepared.items() if key != 'search'})
+    stamp = _digest(prepared)
     live = _LEDGERS.get(directory)
     if live and live['stamp'] == stamp:
-        return live['ledger']
+        ledger = live['ledger']
+        _LEDGERS.move_to_end(directory)
+        if start or list(signatures or ()) != ledger['saved_signatures']:
+            rewind_ledger(ledger)
+            if not start:
+                replay(ledger, signatures or [])
+        return ledger
     ledger = open_ledger(prepared)
-    replay(ledger, signatures or [])
+    if not start:
+        replay(ledger, signatures or [])
     _LEDGERS[directory] = {'stamp': stamp, 'ledger': ledger}
+    _LEDGERS.move_to_end(directory)
+    if len(_LEDGERS) > _LEDGER_LIMIT:
+        _LEDGERS.popitem(last=False)
     return ledger
 
 
@@ -91,7 +145,9 @@ def open_ledger(job):
     network = _make_network(job)
     session = _initial_session(job, network)
     return {'job': job, 'network': network, 'session': session,
-            'selector': Selector(network), 'node_id': session['root_id'], 'edges': []}
+            'initial_session': deepcopy(session), 'selector': Selector(network),
+            'node_id': session['root_id'], 'edges': [], 'saved_signatures': [],
+            'event_cache': OrderedDict()}
 
 
 def species_view(network, tokens):
@@ -104,26 +160,35 @@ def species_view(network, tokens):
 
 
 def signature_text(edge):
-    import json
+    """Legacy portable signature used to map gap search steps."""
     return json.dumps(event_signature(edge))
 
 
+def _exact_signature(edge, identity=None):
+    return json.dumps({'event_id': identity or _digest(edge)})
+
+
 def _find_signature(ledger, signature):
-    network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
-    node = session['nodes'][node_id]
-    for edge in enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons']):
-        if signature_text(edge) == signature:
-            return edge
-    return None
+    events = _events_for(ledger)
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(decoded, dict):
+        return events.get(decoded.get('event_id'))
+    candidates = [edge for edge in events.values() if signature_text(edge) == signature]
+    # A less-detailed legacy signature cannot choose between distinct events.
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def replay(ledger, signatures):
     for signature in signatures:
         edge = _find_signature(ledger, signature)
         if edge is None:
-            raise ValueError('A saved step is no longer a legal event of its state')
+            raise ValueError('A saved step is no longer a uniquely identifiable legal event')
         ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'], ledger['node_id'], edge)
         ledger['edges'].append(edge)
+        ledger['saved_signatures'].append(signature)
 
 
 def mixture_job(base, network, tokens, target_smiles, depth, budget):
@@ -162,24 +227,30 @@ def check_step(ledger, proposal):
         problem = target_element_problem(feed, '.'.join(products), facts=facts)
         if problem:
             return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
-    events = enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons'])
-    if not changes and not products:
-        raise ValueError('Give bond_changes or products for the step you want checked')
+    event_id = proposal.get('event_id')
+    if not changes and not products and not event_id:
+        raise ValueError('Give bond_changes, products, or a returned event_id for the step')
+    events = _events_for(ledger)
     wanted_bonds = _proposal_key(changes) if changes else None
+
     def canon(text):
         parsed = Chem.MolFromSmiles(text)
         return _plain_smiles(parsed) if parsed is not None else text
+
     wanted_products = tuple(sorted(canon(item) for item in products)) if products else None
     family = proposal.get('family')
     photons = proposal.get('photons')
     oxygen = proposal.get('consumes_oxygen')
+
+    def fits_filters(edge):
+        return ((not family or family in (edge.get('family'), edge.get('rule_id'))) and
+                (photons is None or int(edge.get('photons') or 0) == int(photons)) and
+                (oxygen is None or bool(_step_consumes_dioxygen(edge, network)) == bool(oxygen)))
+
+    filtered = [(identity, edge) for identity, edge in events.items() if fits_filters(edge)]
     matches = []
-    for edge in events:
-        if family and family not in (edge.get('family'),edge.get('rule_id')):
-            continue
-        if photons is not None and int(edge.get('photons') or 0) != int(photons):
-            continue
-        if oxygen is not None and bool(_step_consumes_dioxygen(edge, network)) != bool(oxygen):
+    for identity, edge in filtered:
+        if event_id and identity != event_id:
             continue
         if wanted_bonds is not None and _bond_key(edge) != wanted_bonds:
             continue
@@ -189,34 +260,43 @@ def check_step(ledger, proposal):
             mixture = tuple(sorted(_plain_smiles(_mol(network, token)) for token in after.elements()))
             if wanted_products not in (_product_key(network, edge), mixture):
                 continue
-        matches.append(edge)
+        matches.append((identity, edge))
+
+    def order(item):
+        identity, edge = item
+        pair_overlap, atom_overlap = _overlap(wanted_bonds, edge)
+        return -pair_overlap, -atom_overlap, edge.get('family') or '', identity
+
     if len(matches) != 1:
-        ranked = sorted(events, key=lambda edge: (-_overlap(wanted_bonds, edge), edge.get('family') or ''))
-        seen, nearby = set(), []
-        for edge in ranked:
-            key = event_signature(edge)
-            if key in seen:
-                continue
-            seen.add(key)
-            nearby.append(describe_event(network, edge))
-            if len(nearby) >= 12:
-                break
-        families = Counter(edge.get('family') for edge in events)
-        return {**facts, 'status': 'rejected' if not matches else 'ambiguous',
-                'reason': ('No enumerated event has those bond changes or products'
-                           if not matches else 'More than one legal event matches; name the family or the bonds'),
-                'legal_event_count': len(events),
-                'families': dict(families),
-                'nearby_legal_events': nearby,
-                'state_id': proposal.get('state_id') or 'current'}
-    edge = matches[0]
+        facts = {**facts, 'legal_event_count': len(events), 'filtered_event_count': len(filtered),
+                 'families': dict(Counter(edge.get('family') for edge in events.values())),
+                 'state_id': proposal.get('state_id') or 'current'}
+        if matches:
+            return {**facts, 'status': 'ambiguous',
+                    'reason': 'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',
+                    'matching_event_count': len(matches),
+                    'matching_legal_events': [describe_event(network, edge, identity)
+                                              for identity, edge in sorted(matches, key=order)[:12]]}
+        # No fallback to unrelated families, photon/O2 channels or sites.
+        relevant = [(identity, edge) for identity, edge in filtered
+                    if _overlap(wanted_bonds, edge)[1] or family or
+                    (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
+        return {**facts, 'status': 'rejected',
+                'reason': ('No enumerated event matches that returned event_id and the supplied filters'
+                           if event_id else 'No enumerated event has those bond changes or products'),
+                'nearby_legal_events': [describe_event(network, edge, identity)
+                                         for identity, edge in sorted(relevant, key=order)[:12]]}
+
+    identity, edge = matches[0]
+    signature = _exact_signature(edge, identity)
     child = follow_edge(session, network, ledger['selector'], node_id, edge)
     ledger['node_id'] = child
     ledger['edges'].append(edge)
+    ledger['saved_signatures'].append(signature)
     reached = bool(session['paths'])
     result = publish_chain(ledger['job'], ledger['edges']) if reached else None
-    return {**facts, 'status': 'accepted', 'event': describe_event(network, edge),
-            'signature': signature_text(edge),
+    return {**facts, 'status': 'accepted', 'event': describe_event(network, edge, identity),
+            'signature': signature,
             'state': species_view(network, session['nodes'][child]['tokens']),
             'photons': session['nodes'][child]['photons'],
             'steps': len(ledger['edges']),
@@ -226,7 +306,8 @@ def check_step(ledger, proposal):
 
 def run_gap(ledger, target_smiles, depth, budget):
     """Search only from the current mixture toward one target, then verify each step."""
-    from disk_backend.src.mechanism_search import run_job
+    from mechanism_api import run_task
+    from .provider import emit
     node = ledger['session']['nodes'][ledger['node_id']]
     smiles = target_smiles or (ledger['job'].get('target') or {}).get('smiles')
     if not smiles:
@@ -241,7 +322,14 @@ def run_gap(ledger, target_smiles, depth, budget):
     problem = target_element_problem(gap, facts=facts)
     if problem:
         return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
-    found = run_job(gap)
+    def progress(info):
+        emit('search_progress', **{key: info.get(key) for key in
+             ('elapsed_seconds', 'expanded', 'candidate_paths', 'depth', 'stop_reason')})
+
+    found = run_task(gap, progress_callback=progress, stop_requested=_model_stop_requested)
+    if found.get('stop_reason') == 'user_stopped' or _model_stop_requested():
+        return {**facts, 'status': 'interrupted', 'stop_reason': 'user_stopped',
+                'expanded': found.get('expanded'), 'applied_steps': [], 'signatures': []}
     applied, pending = [], []
     path = (found.get('paths') or [None])[0]
     if path:
@@ -254,7 +342,9 @@ def run_gap(ledger, target_smiles, depth, budget):
             ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
                                             ledger['node_id'], edge)
             ledger['edges'].append(edge)
-            applied.append({'signature': signature, **describe_event(ledger['network'], edge)})
+            saved = _exact_signature(edge)
+            ledger['saved_signatures'].append(saved)
+            applied.append({'signature': saved, **describe_event(ledger['network'], edge)})
     reached = bool(ledger['session']['paths'])
     result = publish_chain(ledger['job'], ledger['edges']) if reached else None
     return {**facts, 'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),

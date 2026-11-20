@@ -38,7 +38,7 @@ class ModelLedSteps(unittest.TestCase):
         rejected = check_step(ledger, {'bond_changes': [{'atom_maps': [1, 2], 'before': 9, 'after': 0}],
                                        'family': 'sigma homolysis'})
         self.assertEqual(rejected['status'], 'rejected')
-        self.assertTrue(rejected['nearby_legal_events'])
+        self.assertFalse(rejected['nearby_legal_events'])  # no matching family in the new state
 
     def test_worker_with_a_whole_second_timestamp_is_still_alive(self):
         token = 'worker-token-model-led'
