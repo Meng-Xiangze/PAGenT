@@ -9,6 +9,7 @@ from rdkit import Chem
 from disk_backend.src.chemical_state import assign_global_maps, parse_molecule
 from disk_backend.src.context_event_bridge import ContextEventBridge
 from disk_backend.src.event_policy import oxygen_component_policy
+from disk_backend.src.mechanism_search import normalize_job, _make_network
 from disk_backend.src.polymer_context import PolymerContext, graph_from_mol
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 
@@ -57,6 +58,32 @@ class OxygenComponentPolicy(unittest.TestCase):
         network = UnifiedReactionNetwork()
         token = network.initial('COOOC')
         self.assertFalse(oxygen_component_policy([network.graph(token)])['allowed'])
+
+
+    def test_extended_oxygen_condition_delivers_candidates_in_both_engines(self):
+        base = {'mode': 'network', 'reactants': [{'smiles': 'C[O]'}]}
+        default = normalize_job(base)
+        self.assertEqual(default, normalize_job({**base, 'conditions': {'allow_extended_oxygen': False}}))
+        with self.assertRaisesRegex(ValueError, 'boolean'):
+            normalize_job({**base, 'conditions': {'allow_extended_oxygen': 'true'}})
+        extended = normalize_job({**base, 'conditions': {'allow_extended_oxygen': True}})
+        self.assertTrue(extended['conditions']['allow_extended_oxygen'])
+        network = _make_network(extended)
+        methoxy, oxygen = (network.initial(graph) for graph in ('C[O]', 'O=O'))
+        captures = lambda engine, reactants: [edge for edge in engine.candidates(reactants)
+                                              if edge['family'] == 'triplet O2 radical capture']
+        events = captures(network, (methoxy, oxygen))
+        self.assertTrue(events)
+        self.assertFalse(oxygen_component_policy(events[0]['products'])['allowed'])
+
+        # Give the actual search factory a context so it wires the same condition
+        # into the typed bridge, not just the ordinary reaction network.
+        bridge = _make_network({**extended, 'contexts': [{}]})
+        mapped = assign_global_maps(['C[O]'])[0]
+        graph = graph_from_mol(parse_molecule(mapped))
+        material = bridge.initial(PolymerContext(graph, set(graph), atom_budget=64))
+        bridge.network.initial_maps.update(graph)
+        self.assertTrue(captures(bridge, (material, bridge.network.initial('O=O'))))
 
 
 if __name__ == '__main__':

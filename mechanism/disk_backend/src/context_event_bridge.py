@@ -1166,7 +1166,7 @@ class ContextEventBridge:
         before_inv, before_q, before_e = _inventory(source), _charge(source), _electrons(source)
         product = apply_spec(source, spec)
         try:
-            ordinary_product = (spec.get('kind') == 'localized_peroxide_excited' or
+            ordinary_product = (spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis') or
                 (not spec.get('photons') and (not spec.get('source_excitation_consumed') or
                  spec.get('product_state_policy') == 'ordinary_products_spin_unresolved')))
             validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
@@ -1176,11 +1176,12 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
-        oxygen_decision = oxygen_component_policy([product])
-        if not oxygen_decision['allowed']:
-            self.deferred.append({'status': oxygen_decision['status'],
-                                  'reason': oxygen_decision['reason'], 'family': spec['family']})
-            return None
+        if not self.network.allow_extended_oxygen:
+            oxygen_decision = oxygen_component_policy([product])
+            if not oxygen_decision['allowed']:
+                self.deferred.append({'status': oxygen_decision['status'],
+                                      'reason': oxygen_decision['reason'], 'family': spec['family']})
+                return None
         decision = atomic_radical_policy_context([source], [product], reactant_ports=[ports],
             product_ports=[ports], policy=self.policy,
             allow_atomic=self.network.allow_atomic_radical_dissociation,
@@ -1205,7 +1206,7 @@ class ContextEventBridge:
             return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
         after.active.update(touched & set(after.graph))
-        if spec.get('photons', 0) and spec.get('kind') == 'localized_peroxide_excited':
+        if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis'):
             products = self._split(after, product)
         elif spec.get('photons', 0):
             estate = {'kind': spec['kind'], 'spin': 'singlet', 'manifold': 'Sn_unresolved',

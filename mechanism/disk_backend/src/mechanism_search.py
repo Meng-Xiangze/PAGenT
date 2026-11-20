@@ -130,6 +130,12 @@ def normalize_job(job):
     for name in ('allow_thermal', 'enable_ionic', 'allow_atomic_radical_dissociation'):
         if not isinstance(conditions[name], bool):
             raise ValueError(name+' must be a boolean')
+    # Omission and explicit false have identical semantics and job identity.
+    extended_oxygen = conditions.get('allow_extended_oxygen', False)
+    if not isinstance(extended_oxygen, bool):
+        raise ValueError('allow_extended_oxygen must be a boolean')
+    if not extended_oxygen:
+        conditions.pop('allow_extended_oxygen', None)
     if conditions.get('include_nonbonded_solvation') or result.get('run_dft') or conditions.get('run_dft'):
         raise ValueError('This module does not execute quantum calculations or nonbonded solvation')
     if isinstance(limits['min_photons'], bool) or not isinstance(limits['min_photons'], int) or not 0 <= limits['min_photons'] <= conditions['max_photons']:
@@ -217,7 +223,8 @@ def _make_network(job):
     limits, c = job['search'], job['conditions']
     network = UnifiedReactionNetwork(limits['local'], limits['atom_limit'],
         policy=c['policy'], allow_thermal=c['allow_thermal'], enable_ionic=c['enable_ionic'],
-        allow_atomic_radical_dissociation=c['allow_atomic_radical_dissociation'])
+        allow_atomic_radical_dissociation=c['allow_atomic_radical_dissociation'],
+        allow_extended_oxygen=c.get('allow_extended_oxygen', False))
     network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):
         from .context_event_bridge import ContextEventBridge

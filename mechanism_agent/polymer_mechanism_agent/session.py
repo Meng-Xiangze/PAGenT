@@ -242,6 +242,7 @@ def tool_definitions(s):
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['properties']['research_scope']={'type':'string','enum':['aging_mechanism','other'],'description':'Use aging_mechanism for any aging-mechanism request, even without a target, including photoaging, photo-oxidation and thermo-oxidative aging. Use other only for a genuinely different research goal.'}
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'For aging, quote the exact words the user used to specify the target product or newly formed chain-bound structure in this conversation. A starting material or group, process, assistant suggestion, or literature guess is not a target.'}
+ build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Normally leave null. Only quote the user’s explicit request to examine three or more directly linked oxygen atoms or a named long O–O intermediate. This is not a reaction rule; all actual steps still need separate validation.'}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
  next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']['required']=[]
  from .web_sources import configured
@@ -468,10 +469,12 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
+  user_texts=[m.get('content') for m in s.get('messages',[]) if m.get('role')=='user' and not m.get('internal') and not m.get('ui_action')]
+  def user_quoted(value):
+   quote=(value or '').strip()
+   return bool(quote) and any(isinstance(text,str) and quote in text for text in user_texts)
   if a.get('research_scope')=='aging_mechanism':
-   quote=(a.get('target_quote') or '').strip()
-   user_texts=[m.get('content') for m in s.get('messages',[]) if m.get('role')=='user' and not m.get('internal') and not m.get('ui_action')]
-   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or not quote or not any(isinstance(text,str) and quote in text for text in user_texts):
+   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or not user_quoted(a.get('target_quote')):
     zh=s.get('language','zh')=='zh'
     question={'id':'q_'+digest([call_id,'aging_target_required'])[:12],
      'question':('老化机理的目标产物还不明确。你想追踪哪个游离产物，或链上哪个新生成的结构？' if zh else 'The target product for this aging study is not clear. Which free product or newly formed chain-bound structure should I track?'),
@@ -525,6 +528,9 @@ def execute(root,s,name,a,call_id):
   formula=molecular_formula(a.get('target_smiles'))
   if formula:target['formula']=formula
   template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  if a.get('extended_oxygen_quote'):
+   if not user_quoted(a['extended_oxygen_quote']):raise ValueError('Extended O–O connectivity requires the user’s explicit request, quoted verbatim')
+   job['conditions']['allow_extended_oxygen']=True
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
   if job['mode']=='network':job.pop('target',None)

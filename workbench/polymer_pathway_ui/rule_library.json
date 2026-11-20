@@ -2,6 +2,127 @@
   "schema": "pagen-rule-library-v1",
   "checked_on": "2026-11-17",
   "references": {
+    "10.1002/app.43287": {
+      "doi": "10.1002/app.43287",
+      "title": "Thermo-oxidative degradation of additive free polyethylene. Part I. Analysis of chemical modifications at molecular and macromolecular scales",
+      "authors": "Da Cruz, M.; Van Schoors, L.; Benzarti, K.; Colin, X.",
+      "year": 2016,
+      "journal": "Journal of Applied Polymer Science",
+      "url": "https://doi.org/10.1002/app.43287",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1016/j.polymdegradstab.2007.03.019": {
+      "doi": "10.1016/j.polymdegradstab.2007.03.019",
+      "title": "Thermal oxidation of polybutadiene. Part 2: Mechanistic and kinetic schemes for additive-free non-crosslinked polybutadiene",
+      "authors": "Coquillat, M.; et al.",
+      "year": 2007,
+      "journal": "Polymer Degradation and Stability",
+      "url": "https://doi.org/10.1016/j.polymdegradstab.2007.03.019",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1021/jp807682y": {
+      "doi": "10.1021/jp807682y",
+      "title": "The Kinetics of Tetramethylethene Ozonolysis: Decomposition of the Primary Ozonide and Subsequent Product Formation in the Condensed Phase",
+      "authors": "Epstein, S. A.; Donahue, N. M.",
+      "year": 2008,
+      "journal": "The Journal of Physical Chemistry A",
+      "url": "https://doi.org/10.1021/jp807682y",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1126/science.abn6012": {
+      "doi": "10.1126/science.abn6012",
+      "title": "Hydrotrioxide (ROOOH) formation in the atmosphere",
+      "authors": "Berndt, T.; et al.",
+      "year": 2022,
+      "journal": "Science",
+      "url": "https://doi.org/10.1126/science.abn6012",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1126/sciadv.aeb6495": {
+      "doi": "10.1126/sciadv.aeb6495",
+      "title": "Observing elusive tetroxides in gas-phase radical reactions supports the Russell mechanism",
+      "authors": "",
+      "year": 2026,
+      "journal": "Science Advances",
+      "url": "https://doi.org/10.1126/sciadv.aeb6495",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1021/acs.jpca.0c02800": {
+      "doi": "10.1021/acs.jpca.0c02800",
+      "title": "UV Photodissociation of Halothane in a Focused Molecular Beam: Space-Speed Slice Imaging of Competitive Bond Breaking into Spin–Orbit-Selected Chlorine and Bromine Atoms",
+      "authors": "",
+      "year": 2020,
+      "journal": "The Journal of Physical Chemistry A",
+      "url": "https://doi.org/10.1021/acs.jpca.0c02800",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1021/jp970846y": {
+      "doi": "10.1021/jp970846y",
+      "title": "The 193 nm Photodissociation of 1,1- and 1,2-Difluoroethylene",
+      "authors": "",
+      "year": 1997,
+      "journal": "The Journal of Physical Chemistry A",
+      "url": "https://doi.org/10.1021/jp970846y",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1063/1.463285": {
+      "doi": "10.1063/1.463285",
+      "title": "Fine-structure branching ratios and Doppler profiles of Cl(²Pⱼ) photofragments from photodissociation of the chlorine molecule near and in the ultraviolet region",
+      "authors": "",
+      "year": 1992,
+      "journal": "The Journal of Chemical Physics",
+      "url": "https://doi.org/10.1063/1.463285",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1063/1.1410977": {
+      "doi": "10.1063/1.1410977",
+      "title": "Photodissociation of Br₂ at 234 and 265 nm: Imaging studies of one and two photon excitation",
+      "authors": "",
+      "year": 2001,
+      "journal": "The Journal of Chemical Physics",
+      "url": "https://doi.org/10.1063/1.1410977",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1063/1.1615951": {
+      "doi": "10.1063/1.1615951",
+      "title": "High resolution ion imaging study of BrCl photolysis in the wavelength range 330–570 nm",
+      "authors": "",
+      "year": 2003,
+      "journal": "The Journal of Chemical Physics",
+      "url": "https://doi.org/10.1063/1.1615951",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
+    "10.1126/science.adr1637": {
+      "doi": "10.1126/science.adr1637",
+      "title": "Visible light-triggered depolymerization of commercial polymethacrylates",
+      "authors": "Wang et al.",
+      "year": 2025,
+      "journal": "Science",
+      "url": "https://doi.org/10.1126/science.adr1637",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-20",
+      "review_level": "primary_research"
+    },
     "10.1016/j.combustflame.2012.11.020": {
       "doi": "10.1016/j.combustflame.2012.11.020",
       "title": "Effect of O₂(a¹Δg) on the low-temperature mechanism of CH₄ oxidation",
@@ -630,6 +751,109 @@
     }
   },
   "entries": [
+    {
+      "aliases": [
+        "C–halogen photohomolysis",
+        "photo.absorption.carbon_halogen"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "碳–卤键的单光子均裂",
+          "summary": "分子吸收一个光子后，C–X 单键可均裂，两个原子各保留一个成键电子。",
+          "applicability": "适用于程序支持的 F、Cl、Br 单键候选，吸光组分中性、闭壳层；需要允许光照。",
+          "notes": "模型分子有光碎片证据。卤代溶剂光生自由基引发聚合物断链，并不等于聚合物本身直接断键。"
+        },
+        "en": {
+          "name": "Carbon–halogen photohomolysis",
+          "summary": "Absorption of one photon can lead to cleavage of a C–X single bond, giving a radical on each side.",
+          "applicability": "Candidate for neutral closed-shell absorbers with a supported F, Cl or Br bond; illumination must be allowed.",
+          "notes": "Model substrates give fragment evidence. Photogenerated solvent radicals causing polymer scission do not prove direct photolysis of the polymer."
+        }
+      },
+      "sources": [
+        "10.1021/acs.jpca.0c02800",
+        "10.1021/jp970846y",
+        "10.1126/science.adr1637"
+      ],
+      "scheme": {
+        "reactants": "R—X",
+        "products": "R· + X·",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "aliases": [
+        "halogen–halogen photohomolysis",
+        "photo.absorption.halogen_halogen"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "卤–卤键的单光子均裂",
+          "summary": "卤素分子吸收一个光子后可断开 X–X 或 X–Y 单键，形成两个中性的原子自由基。",
+          "applicability": "限程序支持的 F、Cl、Br，且任务允许光照。",
+          "notes": "模型不指定吸收波长或量子产率。"
+        },
+        "en": {
+          "name": "Halogen–halogen photohomolysis",
+          "summary": "Absorption of one photon by a halogen molecule can lead to X–X or X–Y homolysis and two neutral atomic radicals.",
+          "applicability": "Supported elements are F, Cl and Br; illumination must be allowed.",
+          "notes": "The rule does not assign an absorption wavelength or quantum yield."
+        }
+      },
+      "sources": [
+        "10.1063/1.463285",
+        "10.1063/1.1410977",
+        "10.1063/1.1615951"
+      ],
+      "scheme": {
+        "reactants": "X—Y",
+        "products": "X· + Y·",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "aliases": [
+        "oxygen connectivity search policy"
+      ],
+      "source_module": "event_policy",
+      "human": {
+        "zh": {
+          "name": "连续氧的默认搜索裁剪（非反应规则）",
+          "summary": "常见老化搜索默认跳过由 O–O 键连成一组的三个或更多氧；链与环都计入。",
+          "applicability": "一次只数直接 O–O 连通的一组，不数全分子氧总数。明确研究长 O–O 中间体时可放宽，个别反应仍需规则验证。",
+          "notes": "PE/HTPB 研究支持常见氢过氧化物路径。初级臭氧化物、氢三氧化物和 Russell 四氧中间体是有独立证据的例外，不代表在固体老化中普遍存在。"
+        },
+        "en": {
+          "name": "Oxygen-connectivity search pruning (not a reaction)",
+          "summary": "Routine searches skip candidates with three or more oxygens in one directly O–O-connected component, including rings.",
+          "applicability": "Count connected oxygen components, not total molecular oxygen. Explicit study of a longer O–O intermediate may relax pruning, but each elementary step still needs a valid rule.",
+          "notes": "PE and HTPB work supports ordinary hydroperoxides. Primary ozonides, hydrotrioxides and Russell tetroxides are documented exceptions, not evidence of prevalence in solid aging."
+        }
+      },
+      "sources": [
+        "10.1002/app.43287",
+        "10.1016/j.polymdegradstab.2007.03.019",
+        "10.1021/jp807682y",
+        "10.1126/science.abn6012",
+        "10.1126/sciadv.aeb6495"
+      ]
+    },
     {
       "aliases": [
         "sigma homolysis"

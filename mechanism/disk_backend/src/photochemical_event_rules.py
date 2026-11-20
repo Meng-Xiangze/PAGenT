@@ -13,10 +13,16 @@ from .generic_radical_rules import generate_context_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
 
+SUPPORTED_HALOGENS = frozenset(('F', 'Cl', 'Br'))
+
 SOURCES = {
     'carbonyl': {'url': ['https://pubmed.ncbi.nlm.nih.gov/18154378/',
                          'https://pubmed.ncbi.nlm.nih.gov/27539710/'],
                  'scope': 'Formamide and ester model photophysics; polymer site and alpha-cleavage surface remain pending.'},
+    'carbon_halogen': {'doi': ['10.1063/5.0282223', '10.1021/acs.jpca.0c02800', '10.1021/jp970846y'],
+        'scope': 'Model substrates exhibit C–Cl/C–Br photofragments and F loss in selected fluorinated molecules. This does not establish spectral access or a direct channel in another substrate.'},
+    'halogen_halogen': {'doi': ['10.1016/S0009-2614(99)00393-0', '10.1063/1.463285', '10.1063/1.1410977', '10.1063/1.1615951'],
+        'scope': 'Model photofragment experiments cover F2, Cl2, Br2 and BrCl, not universal spectral access or yields for other halogen pairs.'},
     'peroxide': {'doi': ['10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
                  'scope': 'Selected hydroperoxide model excited surfaces; polymer wavelength and spin surface remain pending.'},
 }
@@ -87,6 +93,13 @@ def _photo_absorption_form_specs(mol):
             representation = []
             physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
             radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
+        elif value == 1 and (('C' in pair and bool(pair & SUPPORTED_HALOGENS))
+                             or pair <= SUPPORTED_HALOGENS):
+            chromophore = 'carbon_halogen' if 'C' in pair else 'halogen_halogen'
+            kind = 'direct_halogen_photohomolysis'
+            representation = []
+            physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
+            radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
         elif value == 2 and pair == {'C', 'O'}:
             chromophore, kind = 'carbonyl', 'localized_carbonyl_excited'
             representation = [{'atoms': [a, b], 'before': 2, 'after': 1}]
@@ -97,12 +110,15 @@ def _photo_absorption_form_specs(mol):
         # Only include Kekule alignment from the actually excited component.
         align = [x for x in resonance if component_of[x['atoms'][0]] == component_of[a]]
         result.append({'rule_id': 'photo.absorption.' + chromophore, 'rule_version': 2,
-            'family': ('peroxide photodissociation' if chromophore == 'peroxide' else
-                       'carbonyl electronic excitation'), 'event_kind': 'photon_absorption',
+            'family': ({'peroxide': 'peroxide photodissociation',
+                        'carbon_halogen': 'C–halogen photohomolysis',
+                        'halogen_halogen': 'halogen–halogen photohomolysis'}.get(chromophore,
+                        'carbonyl electronic excitation')), 'event_kind': 'photon_absorption',
             'kind': kind, 'site_maps': [maps[a], maps[b]], 'excitation_bond_maps': [maps[a], maps[b]],
             'source_atom_maps': maps, 'physical_edits': physical, 'resonance_edits': align,
             'electronic_representation_edits': representation, 'radical_edits': radicals,
             'charge_edits': [], 'photons': 1, 'physical_event': True,
+            **({'documented_photo_atomic_channel': True} if kind == 'direct_halogen_photohomolysis' else {}),
             'event_operations': (['photon_absorption', 'bond_cleavage'] if physical else
                                  ['photon_absorption', 'electronic_representation_change']),
             'elementary_status': 'conditional absorption; excitation energy and surface pending',
