@@ -16,7 +16,8 @@ from .chemical_state import atom_inventory, parse_molecule
 from .mechanism_search import (_make_network, _inventory, _json, _digest,
                               _constraints_satisfied, Selector, _source_roles,
                               _fingerprint, normalize_job, _grow_provenance, _endpoint_status,
-                              RESULT_VERSION, _pair_annotations)
+                              RESULT_VERSION, _pair_annotations, _intern_edge, _verify_inventory_transition)
+from .oxygen_reservoir import KIND as OXYGEN_SUPPLY, grow_provenance as _grow_oxygen_provenance, supply_edge as _oxygen_supply
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import analyze_target_dependencies
 from .mechanism_conditions import summarize_participation
@@ -85,6 +86,8 @@ def recorded_provenance(result, network=None):
     provenance = {str(atom_map): {'source_id': item['source_id'], 'role': item['role']}
                   for item in ledger for atom_map in item['atom_maps']}
     provenance = _grow_provenance(network, supplied, provenance)
+    for edge in result['network']['events'].values():
+        provenance = _grow_oxygen_provenance(edge, provenance)
     for node in result['network']['mixtures'].values():
         provenance = _grow_provenance(network, node['tokens'], provenance)
     return provenance
@@ -140,6 +143,10 @@ def verify_result(result):
     events = result['network']['events']
     checked = []
     for event_id, edge in events.items():
+        if edge.get('event_kind') == OXYGEN_SUPPLY:
+            if event_id != _digest(edge):
+                raise ValueError('Stored ambient supply identifier differs from event digest')
+            continue  # independently regenerated from every referenced source mixture below
         if hasattr(network, 'validate_event'):
             network.validate_event(edge)
         else:
@@ -153,8 +160,9 @@ def verify_result(result):
         raise ValueError('Missing or inconsistent initial mixture identity')
     if mixtures[initial_id].get('photons') != 0:
         raise ValueError('Initial mixture cannot contain unrecorded absorbed photons')
+    photon_limit = job['conditions']['max_photons']
     if any(isinstance(node.get('photons'), bool) or not isinstance(node.get('photons'), int) or node['photons'] < 0
-           or node['photons'] > job['conditions']['max_photons'] for node in mixtures.values()):
+           or (photon_limit is not None and node['photons'] > photon_limit) for node in mixtures.values()):
         raise ValueError('Mixture photon history is missing or outside the supplied budget')
     used_tokens = {token for node in mixtures.values() for token in node['tokens']}
     # Derive cached resonance diagnostics independently, including states that
@@ -198,8 +206,13 @@ def verify_result(result):
         expected.update(edge['product_tokens'])
         if expected != Counter(after):
             raise ValueError('Stored mixture transition differs from event products')
-        if edge.get('event_kind') != 'context_expansion' and _inventory(network, before) != _inventory(network, after):
-            raise ValueError('Stored chemical transition changes atom inventory')
+        if edge.get('event_kind') == OXYGEN_SUPPLY:
+            candidate = _oxygen_supply(job, network, before)
+            if candidate is None or _json(_intern_edge(network, candidate)) != _json(edge):
+                raise ValueError('Stored ambient supply differs from the declared reservoir')
+            if transition['event'] not in checked:
+                checked.append(transition['event'])
+        _verify_inventory_transition(network, before, after, edge)
     if referenced_events != set(events):
         raise ValueError('Stored event has no executable mixture transition')
     reachable, todo = {initial_id}, deque([initial_id])
@@ -241,7 +254,7 @@ def verify_result(result):
             raise ValueError('Selected path atom origins differ from actual final material')
         if sum(e.get('photons', 0) for e in path['steps']) != path['photons']:
             raise ValueError('Selected path photon count differs')
-        if path['photons'] > job['conditions']['max_photons']:
+        if photon_limit is not None and path['photons'] > photon_limit:
             raise ValueError('Selected path exceeds the supplied photon budget')
         analyses = analyze_target_dependencies(network, path['steps'], path['target_token'],
                                                 result['job']['target'])

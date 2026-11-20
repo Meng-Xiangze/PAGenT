@@ -8,6 +8,7 @@ event; the caller must enqueue the expanded state and re-enumerate chemistry.
 """
 from collections import Counter, defaultdict, deque, OrderedDict
 from copy import deepcopy
+from contextvars import ContextVar
 import hashlib
 import json
 from itertools import combinations_with_replacement
@@ -19,7 +20,8 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     context_charge_inventory, context_electron_inventory, parse_molecule,
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError)
 from .generic_radical_rules import generate_context_specs
-from .event_policy import atomic_radical_policy_context
+from .event_policy import atomic_radical_policy_context, oxygen_component_policy
+from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
@@ -538,10 +540,13 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
             'carbonyl_polar_forms': 'collapsed to neutral, locally validated representative'}
 
 
+# Optional verifier-only observation; never stored on events or in checkpoints.
+support_cause_sink = ContextVar("pagent_support_cause_sink", default=None)
+
 class ContextEventBridge:
     """Augment an ordinary UnifiedReactionNetwork with polymer states."""
 
-    def __init__(self, network, *, support_radius=1):
+    def __init__(self, network, *, support_radius=1, oxygen_reservoir=False):
         if isinstance(support_radius, bool) or not isinstance(support_radius, int) or support_radius < 0:
             raise ValueError('support_radius must be a nonnegative integer')
         self.network = network
@@ -558,6 +563,12 @@ class ContextEventBridge:
         self._occupied_maps = set()
         self._feed_maps = set()
         self._next_map = 1
+        self._oxygen_reservoir = oxygen_reservoir
+
+    def _polymer_map_max(self, maps):
+        if self._oxygen_reservoir:
+            return max((m for m in maps if m < OXYGEN_MAP_FLOOR), default=0)
+        return max(maps, default=0)
 
     @staticmethod
     def _instance_identity(ctx, external):
@@ -608,9 +619,9 @@ class ContextEventBridge:
         self._occupied_maps.update(ctx.reserved_maps)
         if hasattr(self, '_disk_store'):
             local = set(ctx.graph) | set(ctx.reserved_maps)
-            self._next_map = max(self._next_map, max(local, default=0) + 1)
+            self._next_map = max(self._next_map, self._polymer_map_max(local) + 1)
         else:
-            self._next_map = max(self._next_map, max(self._occupied_maps, default=0) + 1)
+            self._next_map = max(self._next_map, self._polymer_map_max(self._occupied_maps) + 1)
 
     def export_runtime_state(self):
         """Persist map identities used by every explored branch."""
@@ -645,14 +656,14 @@ class ContextEventBridge:
                 self._map_owners[mapping] = (owner[0], owner[1], key)
         if (not set(self._map_owners) <= self._occupied_maps or
                 not self._feed_maps <= self._occupied_maps or
-                self._next_map <= max(self._occupied_maps, default=0)):
+                self._next_map <= self._polymer_map_max(self._occupied_maps)):
             raise PolymerContextError('Invalid occupied-map ledger in checkpoint')
 
     def _allocator_transaction(self, ctx):
         if hasattr(self, '_disk_store'):
             instances, owners = {}, {}
             occupied = set(ctx.graph) | set(ctx.reserved_maps)
-            cursor = [max(self._next_map, max(occupied, default=0) + 1)]
+            cursor = [max(self._next_map, self._polymer_map_max(occupied) + 1)]
             def allocate(external, local_nodes, used):
                 owner = self._instance_identity(ctx, external)
                 existing = instances.get(owner, self._instance_maps.get(owner))
@@ -668,6 +679,8 @@ class ContextEventBridge:
                 for local in local_nodes:
                     while cursor[0] in self._occupied_maps or cursor[0] in occupied or cursor[0] in used:
                         cursor[0] += 1
+                    if self._oxygen_reservoir and cursor[0] >= OXYGEN_MAP_FLOOR:
+                        raise WindowInsufficient('Polymer atom map namespace exhausted')
                     mapping = cursor[0]; cursor[0] += 1
                     key = _stable({'type': type(local).__name__, 'value': local})
                     entry[key] = {'local_id': local, 'map': mapping}
@@ -679,12 +692,12 @@ class ContextEventBridge:
                 for owner,entry in instances.items():self._instance_maps[owner] = entry
                 for mapping,owner in owners.items():self._map_owners[mapping] = owner
                 self._occupied_maps.update(occupied)
-                self._next_map = max(cursor[0], max(occupied, default=0) + 1)
+                self._next_map = max(cursor[0], self._polymer_map_max(occupied) + 1)
             return allocate, commit
         instances = deepcopy(self._instance_maps)
         owners = dict(self._map_owners)
         occupied = set(self._occupied_maps) | set(ctx.graph) | set(ctx.reserved_maps)
-        cursor = [max(self._next_map, max(occupied, default=0) + 1)]
+        cursor = [max(self._next_map, self._polymer_map_max(occupied) + 1)]
         def allocate(external, local_nodes, used):
             owner = self._instance_identity(ctx, external)
             existing = instances.get(owner)
@@ -700,6 +713,8 @@ class ContextEventBridge:
             for local in local_nodes:
                 while cursor[0] in occupied or cursor[0] in used:
                     cursor[0] += 1
+                if self._oxygen_reservoir and cursor[0] >= OXYGEN_MAP_FLOOR:
+                    raise WindowInsufficient('Polymer atom map namespace exhausted')
                 mapping = cursor[0]; cursor[0] += 1
                 key = _stable({'type': type(local).__name__, 'value': local})
                 entry[key] = {'local_id': local, 'map': mapping}
@@ -710,7 +725,7 @@ class ContextEventBridge:
         def commit():
             self._instance_maps, self._map_owners = instances, owners
             self._occupied_maps = occupied
-            self._next_map = max(cursor[0], max(occupied, default=0) + 1)
+            self._next_map = max(cursor[0], self._polymer_map_max(occupied) + 1)
         return allocate, commit
 
     def initial(self, value, oxygen_term='X3Sigma_g-', *, electronic=None):
@@ -1166,7 +1181,7 @@ class ContextEventBridge:
         before_inv, before_q, before_e = _inventory(source), _charge(source), _electrons(source)
         product = apply_spec(source, spec)
         try:
-            ordinary_product = (spec.get('kind') == 'localized_peroxide_excited' or
+            ordinary_product = (spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis') or
                 (not spec.get('photons') and (not spec.get('source_excitation_consumed') or
                  spec.get('product_state_policy') == 'ordinary_products_spin_unresolved')))
             validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
@@ -1176,6 +1191,12 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
+        if not self.network.allow_extended_oxygen:
+            oxygen_decision = oxygen_component_policy([product])
+            if not oxygen_decision['allowed']:
+                self.deferred.append({'status': oxygen_decision['status'],
+                                      'reason': oxygen_decision['reason'], 'family': spec['family']})
+                return None
         decision = atomic_radical_policy_context([source], [product], reactant_ports=[ports],
             product_ports=[ports], policy=self.policy,
             allow_atomic=self.network.allow_atomic_radical_dissociation,
@@ -1200,7 +1221,7 @@ class ContextEventBridge:
             return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
         after.active.update(touched & set(after.graph))
-        if spec.get('photons', 0) and spec.get('kind') == 'localized_peroxide_excited':
+        if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis'):
             products = self._split(after, product)
         elif spec.get('photons', 0):
             estate = {'kind': spec['kind'], 'spin': 'singlet', 'manifold': 'Sn_unresolved',
@@ -1447,7 +1468,8 @@ class ContextEventBridge:
         eligible_by_family = Counter({family: sum(len(queue) for sites in classes.values()
                                                  for queue in sites.values())
                                       for family, classes in groups.items()})
-        results, seen = [], set()
+        results, seen = [], {}
+        support_observer = support_cause_sink.get() if not any(t.startswith('O|') for t in reactants) else None
         attempted, attempted_by_family = 0, Counter()
         activation_attempts, activation_events = 0, 0
         # Every eligible proposal is built. Invalid ones are skipped; exact
@@ -1492,9 +1514,12 @@ class ContextEventBridge:
             for edge in generated:
                 key = (edge['family'], tuple(edge['reactant_tokens']), tuple(edge['product_tokens']),
                        _stable(edge.get('physical_edits', [])))
-                if key in seen:
+                representative = seen.get(key)
+                if support_observer and len(expansions) == 1:
+                    support_observer(representative if representative is not None else edge, spec)
+                if representative is not None:
                     continue
-                seen.add(key)
+                seen[key] = edge
                 results.append(edge)
                 activation_events += bool(needs_activation and edge['event_kind'] == 'context_expansion')
         omitted = eligible_by_family - attempted_by_family

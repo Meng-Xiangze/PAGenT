@@ -77,6 +77,18 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
  return '\n\n'.join(lines) if lines else ('没有找到符合条件的事件。' if zh else 'No matching event was found.')
 
 
+def matching_model_summary(review, result_sha256, rank):
+ """Read saved model prose only when its provenance names this result and rank."""
+ if not isinstance(review,dict):return None
+ summary=review.get('model_summary')
+ language=review.get('summary_language')
+ selected=review.get('selected_ranks')
+ if (isinstance(summary,str) and summary.strip() and language in ('zh','en') and
+     review.get('result_sha256')==result_sha256 and isinstance(selected,list) and rank in selected):
+  return summary,language
+ return None
+
+
 def pathway_report(result, ranks, language='zh', *, assessment=''):
  from .session import load_kernel,present_report
  from polymer_pathway_ui.presentation import event_title
@@ -142,17 +154,18 @@ def task_report(job,language='zh'):
   smiles=Chem.MolToSmiles(Chem.RemoveHs(mol));term=({'a1Delta_g':'¹O₂ (a¹Δg)','X3Sigma_g-':'³O₂ (X³Σg⁻)','b1Sigma_g+':'¹O₂ (b¹Σg⁺)','unknown':('O₂，电子态待定' if zh else 'O₂, state unassigned')}.get(r.get('oxygen_term')) if neutral_o2 else None)
   return term or '`'+smiles+'`'
  target=job.get('target') or {}
- def photon_budget(n):
-  n=int(n or 0)
-  if zh:return '不涉及光照' if n==0 else f'最多 {n} 个光子'
-  return 'no light' if n==0 else f'up to {n} photon'+('' if n==1 else 's')
+ def light_label(n):
+  return ('无光' if zh else 'Dark') if n==0 else ('光照' if zh else 'Light')
  named=target.get('name') or target.get('formula') or target.get('smiles') or target.get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
   ('目标：' if zh else 'Target: ')+str(named),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),
-  ('光照：' if zh else 'Light: ')+photon_budget(c.get('max_photons',0)),
+  ('光照：' if zh else 'Light: ')+light_label(c.get('max_photons',0)),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),
   ('搜索时间上限：' if zh else 'Search time limit: ')+(str(search['time_budget_seconds'])+' s' if search.get('time_budget_seconds') is not None else ('未设置' if zh else 'None')) ]
+ if c.get('oxygen_reservoir'):
+  label=c['oxygen_reservoir']['oxygen_term']
+  lines.append(('氧气：按需供给（' if zh else 'Oxygen: available on demand (')+str(label)+('）' if zh else ')'))
  lines.append(('显式物料：' if zh else 'Explicit inventory: ')+('；' if zh else '; ').join(f"{r['count']} × {structure(r)}" for r in job.get('reactants',[])) if job.get('reactants') else ('无额外试剂。' if zh else 'No additional reactants.'))
  for key,caption in (('via',('无序必经结构：' if zh else 'Unordered required structures: ')),('ordered',('有序必经结构：' if zh else 'Ordered required structures: '))):
   if constraints.get(key):lines.append(caption+' → '.join('`'+(x if isinstance(x,str) else x.get('name') or x.get('smiles') or x.get('smarts') or '')+'`' for x in constraints[key]))

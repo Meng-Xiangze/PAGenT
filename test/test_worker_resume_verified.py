@@ -26,7 +26,7 @@ class WorkerVerifiedResume(unittest.TestCase):
   write(self.directory/'job.json',self.result['job']);write(self.root/'session.json',self.state)
   write(self.root/'task.json',{'status':'paused','language':'zh'});write(self.root/'request.json',{})
 
- def test_cached_result_replayed_into_context_and_formal_public_report(self):
+ def test_cached_result_replayed_into_context_and_original_model_summary(self):
   target=self.directory/'result.json';write(target,self.result)
   answer={'role':'assistant','content':'Fabricated atom claim'}
   with patch.object(self.api,'verify_result',wraps=self.api.verify_result) as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(answer,{})) as invoke:
@@ -37,15 +37,27 @@ class WorkerVerifiedResume(unittest.TestCase):
   stored=stored_result_path(self.directory)
   self.assertEqual(saved['inspection']['result_sha256'],digest(load_result(stored)))
   facts=pathway_report(load_result(stored),[1],'zh')
-  expected=pathway_report(load_result(stored),[1],'zh',assessment=answer['content'])
-  self.assertEqual(saved['review']['report'],expected)
+  self.assertEqual(saved['review']['report'],answer['content'])
+  self.assertEqual(saved['review']['model_summary'],answer['content'])
+  self.assertEqual(saved['review']['summary_language'],'zh')
+  self.assertEqual(saved['review']['result_sha256'],digest(load_result(stored)))
+  saved['language']='en'
   visible=[m['content'] for m in server.public_messages(saved) if m['role']=='assistant']
-  self.assertEqual(visible[-1],expected)
-  self.assertTrue(visible[-1].startswith(facts+'\n\n**解读**\n\n'))
-  self.assertEqual(visible[-1].count(answer['content']),1)
+  self.assertEqual(visible[-1],answer['content'])
+  self.assertEqual(saved['review']['summary_language'],'zh')
   snapshot=invoke.call_args.args[2][-1]['content'];context=json.loads(snapshot[snapshot.index('{'):])
   self.assertEqual(context['已回放的路径事实'],facts)
   self.assertNotIn(answer['content'],facts)
+
+ def test_workbench_search_review_uses_new_ui_language_not_saved_turn(self):
+  write(self.root/'request.json',{'language':'en'})
+  write(self.directory/'result.json',self.result)
+  answer={'role':'assistant','content':'Reviewed.'}
+  with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(answer,{})) as invoke:
+   worker.run(self.root,'search')
+  self.assertEqual(read(self.root/'session.json')['language'],'en')
+  self.assertIn('Use English',invoke.call_args.args[2][0]['content'])
+  self.assertEqual(read(self.root/'task.json')['status'],'generation_reviewed')
 
  def test_stopped_partial_stays_pending_without_replay_or_model(self):
   partial={**self.result,'stop_reason':'user_stopped'}

@@ -191,7 +191,7 @@ class HarnessWorkflow(unittest.TestCase):
  def test_new_unfinished_sketch_keeps_explicit_message_for_agent(self):
   from polymer_pathway_ui import server
   incomplete=drawing();incomplete['connections']=[]
-  with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DATA',Path(tmp)),patch.object(server,'launch',return_value={'status':'running'}) as launch:
+  with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DATA',Path(tmp)),patch.object(server,'model_connection_issue',return_value=None),patch.object(server,'launch',return_value={'status':'running'}) as launch:
    receipt=server.create({'drawing_document':incomplete})
    self.assertEqual(receipt['status'],'drawing_saved');launch.assert_not_called()
    receipt=server.create({'text':'请解释这个绘图。','drawing_document':incomplete})
@@ -204,7 +204,7 @@ class HarnessWorkflow(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    s=initial();s['require_task_review']=True
    from jsonschema import validate
-   spec=next(x['function'] for x in session.tool_definitions(s) if x['function']['name']=='build_search_task');validate(args,spec['parameters'])
+   spec=next(x['function'] for x in session.tool_definitions(s) if x['function']['name']=='build_search_task');validate({**args,'research_scope':'other'},spec['parameters'])
    result=session.execute(tmp,s,'build_search_task',args,'build')
    job=read(s['job_path']);self.assertEqual(job['reactants'],reactants);self.assertEqual(result['reactants'],reactants);self.assertTrue(job['conditions']['enable_ionic']);self.assertEqual(job['conditions']['max_photons'],0)
    self.assertEqual(job['constraints']['via'],[]);self.assertEqual(job['constraints']['ordered'],[])

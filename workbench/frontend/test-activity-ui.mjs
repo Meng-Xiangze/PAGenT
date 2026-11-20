@@ -7,7 +7,7 @@ import {createServer} from 'vite';
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'error',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
  const {default:ModelActivity}=await vite.ssrLoadModule('/src/ModelActivity.tsx');
- const {activityRecords,toolName}=await vite.ssrLoadModule('/src/activity.ts');
+ const {activityRecords,activityTimeline,activityKey,toolName}=await vite.ssrLoadModule('/src/activity.ts');
  const {friendlyError,disconnectedMessage}=await vite.ssrLoadModule('/src/errors.ts');
  const {presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
  const now=100;
@@ -76,7 +76,7 @@ try{
  const failedTool=activityRecords([{kind:'tool_start',time:30,tool:'build_search_task',call_id:'bad',arguments:{material:'PET',path_count:1}},{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',error:'missing target'},{kind:'tool_start',time:32,tool:'build_search_task',call_id:'retry',arguments:{material:'PET',target_smiles:'O=C(O)c1ccc(C(=O)O)cc1'}},{kind:'tool_end',time:33,tool:'build_search_task',call_id:'retry',result:{validated:true}}]);
  assert.equal(failedTool[0].state,'error');assert.equal(failedTool[0].error,'missing target');assert.equal(failedTool[1].state,'complete');assert.equal(failedTool[0].tool,'build_search_task');
  const duplicateThinking=activityRecords([{kind:'model_start',turn:'a',time:40,thinking:true},{kind:'model_reasoning',turn:'a',time:41,text:'same thought'},{kind:'model_end',turn:'a',time:42,tools:[]},{kind:'model_start',turn:'b',time:43,thinking:true},{kind:'model_reasoning',turn:'b',time:44,text:'same thought'},{kind:'model_end',turn:'b',time:45,tools:[]}]);
- assert.equal(duplicateThinking.filter(row=>row.type==='model').length,1);
+ assert.equal(duplicateThinking.filter(row=>row.type==='model').length,2);
  const failedRow=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:30,turn_started:30,model_events:[{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',arguments:{material:'PET'},error:'missing target'}],messages:[]},lang:'en',clock:now,compact:true}));
  assert.match(failedRow,/build_search_task/);assert.match(failedRow,/missing target/);assert.match(failedRow,/Failed/);
  assert.deepEqual(taskTiming({live:true,phase:'model_reply',started:90,progress:{total_elapsed_seconds:800,time:10}},100),{kind:'turn',seconds:10});
@@ -87,6 +87,42 @@ try{
  const history={...task,turn_started:5,model_events:[],messages:[{role:'user',content:'First request',created_at:1},{role:'assistant',content:'First question',created_at:2},{role:'user',content:'Follow-up',created_at:6}]};
  const conversation=renderToStaticMarkup(React.createElement(ModelActivity,{task:history,lang:'en',clock:now,compact:true}));
  assert.match(conversation,/First request/);assert.match(conversation,/First question/);assert.match(conversation,/Follow-up/);
+ const mixedEvents=[
+  {kind:'model_start',turn:'first-model',time:11,thinking:true},
+  {kind:'model_reasoning',turn:'first-model',time:12,text:'Read evidence'},
+  {kind:'model_end',turn:'first-model',time:13,tools:['lookup_earlier']},
+  {kind:'tool_start',call_id:'earlier',tool:'lookup_earlier',time:14},
+  {kind:'tool_end',call_id:'earlier',tool:'lookup_earlier',time:15},
+  {kind:'model_start',turn:'first-reply',time:16},
+  {kind:'model_text',turn:'first-reply',time:17,text:'Repeated reply'},
+  {kind:'model_end',turn:'first-reply',time:18},
+  {kind:'model_start',turn:'second-model',time:21,thinking:true},
+  {kind:'model_end',turn:'second-model',time:22,tools:['lookup_current']},
+  {kind:'tool_start',call_id:'current',tool:'lookup_current',time:23},
+  {kind:'tool_end',call_id:'current',tool:'lookup_current',time:24},
+  {kind:'model_start',turn:'second-reply',time:25},
+ ];
+ const mixedMessages=[
+  {id:'message-0',role:'user',content:'First query',created_at:10},
+  {id:'message-2',role:'assistant',content:'Repeated reply',created_at:19},
+  {id:'message-3',role:'user',content:'Second query',created_at:20},
+ ];
+ const finalMessage={id:'message-5',role:'assistant',content:'Repeated reply',created_at:27,activity_turn:'second-reply'};
+ const project=(events,messages)=>activityTimeline(activityRecords(events),messages,t=>t);
+ const before=project(mixedEvents,mixedMessages),after=project([...mixedEvents,
+    {kind:'model_end',turn:'second-reply',time:26},
+    {kind:'model_text',turn:'second-reply',time:28,text:'Repeated reply'},
+ ],[...mixedMessages,finalMessage]);
+ assert.deepEqual(before.map(activityKey),after.map(activityKey));
+ assert.equal(after.filter(row=>row.text==='Repeated reply').length,2);
+ assert.equal(after.some(row=>row.id==='message-5'),false);
+ assert.deepEqual(project([],[
+  {role:'user',content:'old query'}, {role:'assistant',content:'old answer'},
+  {role:'user',content:'old query 2'}, {role:'assistant',content:'old answer 2'},
+ ]).map(row=>row.message.content),['old query','old answer','old query 2','old answer 2']);
+ const mixed=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,turn_started:20,started:20,model_events:[...mixedEvents,{kind:'model_end',time:26,turn:'second-reply'},{kind:'model_text',time:28,turn:'second-reply',text:'Repeated reply'}],messages:[...mixedMessages,finalMessage]},lang:'en',clock:now}));
+ assert.match(mixed,/First query.*lookup_earlier.*Repeated reply.*Second query.*lookup_current.*Repeated reply/s);
+ assert.doesNotMatch(mixed,/Earlier activity/);
 
  const waiting={...task,live:true,started:1,turn_started:1,phase:'model_reply',phase_since:1,model_events:events.slice(0,2)};
  const stalled=renderToStaticMarkup(React.createElement(ModelActivity,{task:waiting,lang:'en',clock:now}));
@@ -104,5 +140,41 @@ try{
  assert.match(friendlyError('Unsupported element: R',true),/续链端点未能正确读取/);
  assert.match(friendlyError('Editor atom records differ from the drawing at a10',false),/canvas and saved structure are out of sync/);
  assert.match(friendlyError('Invalid continuation ports: a10',true),/续链连接引用了已移除的端点/);
- console.log('PASS reply projection and deduplication, tool labels, timers, proposal history, interrupted output, status, and localized errors');
+ const candidate='Oxidation first, then chain cleavage.';
+ const proposalEvent={kind:'tool_start',time:20,tool:'verify_step',call_id:'proposal',arguments:{route_hypothesis:candidate}};
+ const planHtml=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,live:true,started:20,turn_started:20,phase:'tool',model_events:[proposalEvent],messages:[]},lang:'en',clock:25,compact:true}));
+ assert.match(planHtml,/<strong>Candidate route: <\/strong>Oxidation first, then chain cleavage\./);
+ const attemptEvents=[
+  {kind:'tool_start',time:111,tool:'verify_step',call_id:'accepted',arguments:{products:['untrusted guess'],step_summary:'本步按原文显示。'}},
+  {kind:'tool_end',time:112,tool:'verify_step',call_id:'accepted',result:{status:'accepted',reaction_view:{before:['CC','O'],after:['CCO']},event:{family:'radical recombination',bond_changes:[{atom_maps:[1,3],before:0,after:1}]}}},
+  {kind:'tool_start',time:113,tool:'verify_step',call_id:'rejected',arguments:{family:'beta scission',products:['C=C','O'],step_summary:'This wording says accepted; the receipt still rejects it.'}},
+  {kind:'tool_end',time:114,tool:'verify_step',call_id:'rejected',result:{status:'rejected',reason:'No enumerated event has those bond changes or products',nearby_legal_events:[{products:['nearby but not selected']}]}},
+  {kind:'tool_start',time:115,tool:'verify_step',call_id:'ambiguous',arguments:{family:'beta scission'}},
+  {kind:'tool_end',time:116,tool:'verify_step',call_id:'ambiguous',result:{status:'ambiguous',matching_event_count:2,reason:'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',reaction_view:{before:['CC','O=O','O=O'],after:[],before_kind:'mixture'}}},
+  {kind:'tool_start',time:117,tool:'verify_step',call_id:'error'},
+  {kind:'tool_error',time:118,tool:'verify_step',call_id:'error',error:'Missing polymer state descriptor: identifier',result:{reaction_view:{before:['[OH]'],after:[]}}},
+  {kind:'tool_start',time:119,tool:'verify_step',call_id:'legacy'},
+  {kind:'tool_end',time:120,tool:'verify_step',call_id:'legacy',result:{status:'accepted',event:{products:['legacy accepted product']}}},
+  {kind:'tool_start',time:121,tool:'verify_step',call_id:'stopped',arguments:{products:['C']}},
+ ];
+ const verificationTask={...task,started:110,turn_started:110,model_events:attemptEvents};
+ for(const [lang,words] of [['zh',/已通过.*规则未匹配.*当前规则和状态下没有枚举到这一步.*待选定位点.*匹配 2 个候选反应.*验证前混合物.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*No rule match.*No event matched.*Site selection needed.*2 event matches.*Mixture before check.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
+  const markup=renderToStaticMarkup(React.createElement(ModelActivity,{task:verificationTask,lang,clock:now}));
+  assert.match(markup,words);
+  assert.match(markup,/<p class="verify-step-summary" dir="auto">本步按原文显示。<\/p>.*species\.svg\?smiles=CC"/s);
+  assert.match(markup,/data-verify-outcome="unmatched"[^>]*>.*This wording says accepted; the receipt still rejects it\./s);
+  assert.match(markup,/<details class="verify-step-details"><summary>.*<p class="verify-edits"><strong>.*#1–#3/s);
+  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*species\.svg\?smiles=O%3DO"/s);
+  assert.doesNotMatch(markup,/<details class="verify-step-details" open/);
+  assert.equal((markup.match(/class="verify-equation"/g)||[]).length,6);
+  assert.equal((markup.match(/class="tool-io"/g)||[]).length,6);
+  assert.equal((markup.match(/data-verify-outcome="unmatched"/g)||[]).length,1);
+  assert.match(markup,/species\.svg\?smiles=CC".*species\.svg\?smiles=CCO"/s);
+  assert.match(markup,/species\.svg\?smiles=O%3DO"[^>]*><span class="verify-species-count"> × 2<\/span>/);
+  assert.match(markup,/species\.svg\?smiles=C%3DC"/);
+  assert.match(markup,/species\.svg\?smiles=%5BOH%5D"/);
+  assert.match(markup,/species\.svg\?smiles=legacy%20accepted%20product"/);
+  assert.doesNotMatch(markup,/species\.svg\?smiles=untrusted%20guess|species\.svg\?smiles=nearby%20but%20not%20selected/);
+ }
+ console.log('PASS activity rendering, including bilingual verification status, authoritative and proposed chemistry, no unselected products, and raw I/O');
 }finally{await vite.close()}

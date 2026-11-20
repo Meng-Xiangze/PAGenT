@@ -54,9 +54,13 @@ def mapped_edits(edge):
  maps=edge.get('source_atom_maps',[])
  return [{**edit,'maps':[maps[i] if 0<=i<len(maps) else None for i in edit['atoms']]} for edit in edge.get('physical_edits',[])]
 
-def molecule(network,token,focus=()):
+def molecule(network,token,focus=(),explicit_h=False):
  from rdkit import Chem
- raw=network.graph(token);mol=Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw)
+ raw=network.graph(token);params=Chem.SmilesParserParams();params.removeHs=False
+ mol=Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw,params)
+ if explicit_h:
+  mol.UpdatePropertyCache(strict=False)
+  return Chem.AddHs(mol)
  rw=Chem.RWMol(mol)
  for atom in reversed(list(mol.GetAtoms())):
   if atom.GetAtomicNum()==1 and atom.GetDegree()==1 and atom.GetNeighbors()[0].GetAtomicNum()!=1 and atom.GetFormalCharge()==0 and atom.GetNumRadicalElectrons()==0 and not atom.GetIsotope() and atom.GetAtomMapNum() not in focus:rw.RemoveAtom(atom.GetIdx())
@@ -76,18 +80,20 @@ def continuation_info(descriptor,port):
  if not content:infinite=str(snapshot.get('provider_id','')).startswith('repeat-chain-v1') or metadata.get('model')=='repeat_smiles'
  return {'infinite':infinite,'label':'J'+digest([namespace,external])[:3].upper()}
 
-def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant'):
+def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False):
  from rdkit import Chem
  from rdkit.Chem import rdDepictor
  from rdkit.Chem.Draw import rdMolDraw2D
  from rdkit.Geometry import Point2D
- mol=molecule(network,token,focus)
+ raw=molecule(network,token,focus,explicit_h=clean);mol=Chem.Mol(raw)
+ if clean:focus=();edits=()
  descriptor=network.descriptor(token);snapshot=descriptor.get('snapshot') or {}
  # Keep surviving polymer atoms fixed: relaxing a few constrained atoms can fold
  # an acyclic backbone into a misleading triangle after bond cleavage.
  coords={a.GetIdx():Point2D(*anchors[a.GetAtomMapNum()]) for a in mol.GetAtoms() if a.GetAtomMapNum() in anchors}
- if side=='product' and not snapshot.get('open_ports'):coords={}
- rdDepictor.Compute2DCoords(mol,coordMap=coords,canonOrient=not bool(coords),nFlipsPerSample=3,nSample=100,sampleSeed=17,permuteDeg4Nodes=True)
+ if (clean or side=='product') and not snapshot.get('open_ports'):coords={}
+ if clean:rdDepictor.Compute2DCoords(mol,canonOrient=True,forceRDKit=True)
+ else:rdDepictor.Compute2DCoords(mol,coordMap=coords,canonOrient=not bool(coords),nFlipsPerSample=3,nSample=100,sampleSeed=17,permuteDeg4Nodes=True)
  ports=snapshot.get('open_ports',[])
  port_info={p['anchor_map']:continuation_info(descriptor,p) for p in ports}
  infinite=bool(ports) and all(info['infinite'] for info in port_info.values())
@@ -106,9 +112,9 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  # Remove default map numbers from atom labels, retain a separate clickable overlay.
  if not maps:
   for a in mol.GetAtoms():a.SetAtomMapNum(0)
- selected=[a.GetIdx() for a in molecule(network,token,focus).GetAtoms() if a.GetAtomMapNum() in focus]
+ selected=[a.GetIdx() for a in raw.GetAtoms() if a.GetAtomMapNum() in focus]
  selected=[i for i in selected if i<mol.GetNumAtoms()]
- bond_colors={};map_index={a.GetAtomMapNum():a.GetIdx() for a in molecule(network,token,focus).GetAtoms()}
+ bond_colors={};map_index={a.GetAtomMapNum():a.GetIdx() for a in raw.GetAtoms()}
  for edit in edits:
   pair=edit.get('maps',[])
   if len(pair)!=2 or any(m not in map_index for m in pair):continue
@@ -117,7 +123,7 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
   color=(.8,.34,.3) if edit['after']==0 else (.17,.58,.46) if edit['before']==0 else (.8,.6,.24)
   bond_colors[bond.GetIdx()]=(.45,.45,.45) if mono else color
  drawer.DrawMolecule(mol,highlightAtoms=selected,highlightAtomColors={i:((.8,.8,.8) if mono else (.83,.9,.85)) for i in selected},highlightBonds=list(bond_colors),highlightBondColors=bond_colors)
- drawer.FinishDrawing();svg=drawer.GetDrawingText();raw=molecule(network,token,focus)
+ drawer.FinishDrawing();svg=drawer.GetDrawingText()
  circles=[];marker_points=[]
  for atom in mol.GetAtoms():
   if atom.GetAtomicNum()==0:
@@ -135,15 +141,16 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
     for k in range(49):
      t=k/48;along=span*t;offset=2.1*math.sin(t*math.pi*6)
      wave.append(('M' if k==0 else 'L')+f'{real.x+dx*along-dy*offset:.2f} {real.y+dy*along+dx*offset:.2f}')
-    circles.append('<g class="infinite-continuation"><path class="infinite-continuation-bond wavy-continuation" data-boundary="true" data-meaning="omitted-polymer-continuation" d="'+" ".join(wave)+'" stroke="#526f62" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
+    circles.append('<g class="infinite-continuation"><path class="infinite-continuation-bond wavy-continuation" data-boundary="true" data-meaning="omitted-polymer-continuation" d="'+" ".join(wave)+'" stroke="#111111" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
     marker_points.append((endx,endy))
    else:
     direction=-1 if p.x<canvas_width/2 else 1;x=p.x+direction*33
-    circles.append(f'<g class="external-continuation"><path d="M{p.x+direction*14:.1f} {p.y:.1f} L{x:.1f} {p.y:.1f}" stroke="#698675" stroke-width="1.2" stroke-dasharray="3 3"/><text x="{x+direction*7:.1f}" y="{p.y+5:.1f}" text-anchor="middle" font-size="19" fill="#456859">↔</text></g>')
+    style='stroke="#111111" stroke-width="1.2"' if clean else 'stroke="#698675" stroke-width="1.2" stroke-dasharray="3 3"'
+    circles.append(f'<g class="external-continuation"><path d="M{p.x+direction*14:.1f} {p.y:.1f} L{x:.1f} {p.y:.1f}" {style}/><text x="{x+direction*7:.1f}" y="{p.y+5:.1f}" text-anchor="middle" font-size="19" fill="#111111">↔</text></g>')
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()
   if m:
-   point=drawer.GetDrawCoords(atom.GetIdx());circles.append(f'<circle class="map-hit map-{m}" data-map="{m}" cx="{point.x:.2f}" cy="{point.y:.2f}" r="9" fill="transparent" stroke="transparent"><title>#{m}</title></circle>')
+   point=drawer.GetDrawCoords(atom.GetIdx());circles.append(f'<circle class="map-hit map-{m}" data-map="{m}" cx="{point.x:.2f}" cy="{point.y:.2f}" r="9" fill="#000000" fill-opacity="0" stroke="none"><title>#{m}</title></circle>')
  svg=svg.replace('</svg>',''.join(circles)+'</svg>')
  points=[drawer.GetDrawCoords(a.GetIdx()) for a in mol.GetAtoms()]
  if points:
@@ -167,47 +174,19 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
 
 def view(result,trace=(),settings=None):
  from disk_backend.src.mechanism_io import _network
- from rdkit.Chem import rdDepictor
  settings=settings or {};network=_network(result);paths=[]
  for rank,path in enumerate(result.get('paths',[]),1):
   all_tokens=list(dict.fromkeys(result['initial_tokens']+[t for e in path['steps'] for t in e['reactant_tokens']+e['product_tokens']]))
-  focus={m for e in path['steps'] for edit in mapped_edits(e) for m in edit['maps'] if m}
-  anchors={}
-  # Use the largest real window as a common 2D reference, never cap it.
-  for token in sorted(all_tokens,key=lambda t:(sum(a.GetAtomicNum()==0 for a in molecule(network,t,focus).GetAtoms())==2,molecule(network,t,focus).GetNumAtoms()),reverse=True):
-   mol=molecule(network,token,focus)
-   from rdkit import Chem
-   from rdkit.Geometry import Point2D
-   ends=[a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum()==0]
-   chain=Chem.GetShortestPath(mol,*ends) if len(ends)==2 else ()
-   descriptor=network.descriptor(token);snapshot=descriptor.get('snapshot') or {}
-   linear=str(snapshot.get('provider_id','')).startswith('repeat-chain-v1') or snapshot.get('metadata',{}).get('model')=='repeat_smiles'
-   overlap={a.GetIdx():Point2D(*anchors[a.GetAtomMapNum()]) for a in mol.GetAtoms() if a.GetAtomMapNum() in anchors}
-   if len(overlap)>=2:
-    rdDepictor.Compute2DCoords(mol,coordMap=overlap,canonOrient=False,nFlipsPerSample=2,nSample=30,sampleSeed=17)
-   elif linear and chain and not any(mol.GetAtomWithIdx(i).IsInRing() for i in chain):
-    rdDepictor.Compute2DCoords(mol,canonOrient=True,nFlipsPerSample=3,nSample=100,sampleSeed=17,permuteDeg4Nodes=True)
-   else:rdDepictor.Compute2DCoords(mol,canonOrient=True)
-   conf=mol.GetConformer()
-   if linear and chain and len(overlap)<2:
-    start=conf.GetAtomPosition(chain[0]);end=conf.GetAtomPosition(chain[-1]);angle=math.atan2(end.y-start.y,end.x-start.x);c=math.cos(angle);sn=math.sin(angle)
-    for idx in range(mol.GetNumAtoms()):
-     pos=conf.GetAtomPosition(idx);x=pos.x-start.x;y=pos.y-start.y;conf.SetAtomPosition(idx,(x*c+y*sn,-x*sn+y*c,0))
-   for atom in mol.GetAtoms():
-    m=atom.GetAtomMapNum();p=conf.GetAtomPosition(atom.GetIdx())
-    if m and m not in anchors:anchors[m]=(p.x,p.y)
-  drawings={t:draw(network,t,anchors,(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True)) for t in all_tokens}
+  drawings={t:draw(network,t,{},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True) for t in all_tokens}
   steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0
   for index,edge in enumerate(path['steps']):
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
    physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
    if physical:chemical_index+=1
    spectators=inventory-Counter(edge['reactant_tokens'])
-   local_edits=mapped_edits(edge);local_focus={m for edit in local_edits for m in edit['maps'] if m}
-   local_drawings={t:draw(network,t,anchors,local_focus,settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),edits=local_edits,side='reactant' if t in edge['reactant_tokens'] else 'product') for t in dict.fromkeys(edge['reactant_tokens']+edge['product_tokens'])}
    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
    shown_event={k:v for k,v in edge.items() if k!='energy'}
-   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':mapped_edits(edge),'evidence':edge.get('evidence'),'reactants':[local_drawings[t] for t in edge['reactant_tokens']],'products':[local_drawings[t] for t in edge['product_tokens']],'spectators':[{'drawing':drawings[t],'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
+   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':mapped_edits(edge),'evidence':edge.get('evidence'),'reactants':[drawings[t] for t in edge['reactant_tokens']],'products':[drawings[t] for t in edge['product_tokens']],'spectators':[{'drawing':drawings[t],'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
   for step in steps:
    step['equation']=equation(step) if step['physical'] else None
   paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[drawings[t] for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})

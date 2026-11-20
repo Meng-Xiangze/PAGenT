@@ -1,3 +1,4 @@
+import json
 """Search replay, current-turn reuse, and cancellation without a model call."""
 import tempfile,threading,unittest
 from pathlib import Path
@@ -54,10 +55,12 @@ class SearchReplayCache(unittest.TestCase):
   stop=threading.Event();partial={**self.data,'stop_reason':'user_stopped'}
   def run(*args,**kwargs):stop.set();return partial
   def export(result,path,**kwargs):write(path,result)
-  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':'{}'}}]}
+  ask_text='Continue after the checked route.'
+  self.state.update(task_digest='fixture',route_check={'task_digest':'fixture','call_id':'initial'})
+  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':json.dumps({'task_digest':'fixture'})}}]}
   write(self.root/'session.json',self.state)
   with patch.object(self.api,'run_task',side_effect=run),patch.object(self.api,'export_result',side_effect=export),patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})):
-   result=session.ask('Search now',self.root,stop_requested=stop.is_set)
+   result=session.ask(ask_text,self.root,stop_requested=stop.is_set)
   self.assertEqual(result['status'],'paused');verify.assert_not_called()
   saved=read(self.root/'session.json');receipt=saved['journal']['search1']
   self.assertEqual(receipt['status'],'complete');self.assertEqual(receipt['result']['verification']['status'],'pending')

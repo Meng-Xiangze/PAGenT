@@ -1,13 +1,16 @@
 """Loopback-only API and prebuilt research workbench."""
-import asyncio,threading
+import asyncio,logging,threading
 from contextlib import asynccontextmanager
 from functools import wraps
 import argparse,base64,io,json,os,re,shlex,socket,subprocess,sys,tempfile,time,uuid,webbrowser
 from pathlib import Path
+# Initialize RDKit native modules before concurrent local GET requests.
+from rdkit.Chem import rdDepictor, rdMolDescriptors  # noqa: F401
+from rdkit.Chem.Draw import rdMolDraw2D  # noqa: F401
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest
+from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
 
 @asynccontextmanager
 async def lifespan(app):
@@ -102,8 +105,8 @@ def alive(p):
  return False
 
 def public_messages(s):
- messages=[];seen={}
- for m in s.get('messages',[]):
+ messages=[]
+ for sequence,m in enumerate(s.get('messages',[])):
   if m.get('internal') or m.get('ui_action') or m.get('tool_calls'):continue
   content=m.get('public_content',m.get('content')) or '';role=m.get('role');legacy=m.get('public_format')!=2
   if role=='tool':
@@ -119,8 +122,11 @@ def public_messages(s):
   if role not in ('user','assistant') or not isinstance(content,str) or not content:continue
   if role=='user' and content.startswith(('Current persisted session snapshot (data): ','Task interpretation is complete.')):continue
   if role=='assistant' and content==(s.get('review') or {}).get('raw_report'):content=s['review']['report']
-  key=digest([role,content]);occurrence=seen.get(key,0);seen[key]=occurrence+1
-  messages.append({'role':role,'content':content,'id':key[:12]+'-'+str(occurrence),'legacy':legacy and role=='assistant','created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)})
+  row={'role':role,'content':content,'id':f'message-{sequence}','legacy':legacy and role=='assistant',
+       'created_at':m.get('created_at') or (entry.get('completed_at') if m.get('role')=='tool' else None)}
+  if m.get('activity_turn'):row['activity_turn']=m['activity_turn']
+  if m.get('role')=='tool':row['activity_call_id']=m.get('tool_call_id')
+  messages.append(row)
  return messages
 
 def public_tool_value(value):
@@ -132,12 +138,33 @@ def public_tool_value(value):
  return value
 
 def attach_tool_io(events,journal):
- out=[]
+ out=[];initial=[];mixture=[]
  for event in events:
   event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}
-  if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(entry.get('arguments'))
-  if event.get('kind')=='tool_end' and entry.get('result') is not None:event['result']=public_tool_value(entry.get('result'))
-  if event.get('kind')=='tool_error' and not event.get('error'):event['error']=(entry.get('result') or {}).get('error')
+  name=entry.get('tool') or event.get('tool')
+  args=entry.get('arguments') or {}
+  if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(args)
+  record=entry.get('result') or {}
+  if event.get('kind')=='tool_end' and entry.get('result') is not None:
+   if name=='build_search_task' and record.get('validated'):
+    initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
+   elif name=='search_gap' and record.get('applied_steps'):
+    mixture=record.get('state') or []
+   if name=='verify_step':
+    if args.get('state_id')=='start':mixture=initial
+    # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
+    if not record.get('reaction_view'):
+     after=[item['smiles'] for item in (record.get('state') or []) if item.get('smiles')] if record.get('status')=='accepted' else args.get('products')
+     record={**record,'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
+                                      'before_kind':'mixture','after':list(after or [])}}
+    if record.get('status')=='accepted':mixture=record.get('state') or []
+   event['result']=public_tool_value(record)
+  if event.get('kind')=='tool_error':
+   if not event.get('error'):event['error']=record.get('error')
+   if name=='verify_step':
+    if args.get('state_id')=='start':mixture=initial
+    event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
+                                     'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
  return out
 
@@ -151,7 +178,7 @@ def annotate_job(job):
  return job
 
 def state(p):
- meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
+ meta=conversation_meta(p);s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
  if meta['status']=='running' and not meta['live']:
   receipt=meta['response'] or {}
   meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
@@ -173,7 +200,7 @@ def state(p):
  meta['task_digest']=digest(meta['job']) if meta['job'] else None
  if not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('drawing_proposal'):meta['status']='drawing_working' if s['drawing_proposal'].get('pending') else 'drawing_proposed'
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
- elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending'):meta['status']='task_ready'
+ elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending') and not meta['has_result']:meta['status']='task_ready'
  meta['reply_language']=s.get('language')
  meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
  if meta.get('job'):annotate_job(meta['job'])
@@ -183,14 +210,29 @@ def state(p):
  last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
  meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
  if s.get('material_draft') and not s.get('drawing_pending'):
-  from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
-  from .presentation import draw,RENDERER_SHA256
-  d=s['material_draft'];cached=read(p/'material_preview.json',{})
-  if cached.get('structure_sha256')==d['structure_sha256'] and cached.get('renderer_sha256')==RENDERER_SHA256:meta['material_preview']=cached['drawings']
-  else:
-   job=normalize_job({'mode':'network','reactants':[],**(d['model_inputs'] if d.get('source')=='hand_drawing' else {'polymer':{'id':d['name'],'repeat_smiles':d['repeat_smiles'],'minimum_repeats':3}})});network=_make_network(job);tokens,_=_source_roles(job,network)
-   meta['material_preview']=[draw(network,t,{},compact=False) for t in tokens];write(p/'material_preview.json',{'structure_sha256':d['structure_sha256'],'renderer_sha256':RENDERER_SHA256,'drawings':meta['material_preview']})
+  try:meta['material_preview']=material_preview(p,s['material_draft'])
+  except Exception as exc:
+   # The preview is optional; polling must still return status and messages.
+   logging.getLogger(__name__).debug('Material preview unavailable (%s)',type(exc).__name__)
  return meta
+
+def material_preview(p,draft):
+ from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
+ from .presentation import draw,RENDERER_SHA256
+ cache=p/'material_preview.json';structure=draft.get('structure_sha256')
+ try:cached=read(cache,{}) or {}
+ except (OSError,ValueError):cached={}
+ if structure and isinstance(cached,dict) and cached.get('structure_sha256')==structure and cached.get('renderer_sha256')==RENDERER_SHA256 and isinstance(cached.get('drawings'),list):
+  return cached['drawings']
+ inputs=draft.get('model_inputs')
+ if not inputs:
+  inputs={'polymer':{'id':draft['name'],'repeat_smiles':draft['repeat_smiles'],'minimum_repeats':3}}
+ job=normalize_job({'mode':'network','reactants':[],**inputs});network=_make_network(job);tokens,_=_source_roles(job,network)
+ drawings=[draw(network,token,{},compact=False) for token in tokens]
+ if structure:
+  try:write(cache,{'structure_sha256':structure,'renderer_sha256':RENDERER_SHA256,'drawings':drawings})
+  except (OSError,ValueError):pass  # A cache failure must not hide a rendered preview.
+ return drawings
 
 def finish_structure_action(p,status,receipt):
  # Button receipts are local state changes, never a new model turn.
@@ -234,7 +276,15 @@ def launch(p,action,request):
   except (psutil.Error,KeyError,TypeError):pass
   if (p/'stop.request').exists():(p/'stop.request').unlink()
   stage='agent' if action in ('ask','prepare') else 'search'
-  write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
+  meta=read(p/'task.json')
+  if action=='ask' and request.get('text'):
+   previous={k:meta[k] for k in ('status','stage','action','interaction','error','started','finished','elapsed_seconds') if k in meta}
+   if previous.get('status')=='running':
+    last_response=read(p/'response.json',{})
+    previous['status']=last_response.get('status','interrupted') if last_response.get('_run_id')==meta.get('run_id') else 'interrupted'
+   request={**request,'_before_ask':previous,'_before_ask_phase':read(p/'phase.json',{})}
+  write(p/'request.json',request)
+  meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
   write(p/'phase.json',{'phase':'model_waiting' if stage=='agent' else 'search','since':meta['started'],'stage':stage})
   if stage=='search' and (p/'progress.json').exists():
    progress=read(p/'progress.json');progress['stop_reason']='running';write(p/'progress.json',progress)
@@ -265,7 +315,7 @@ def tasks(brief:bool=False):
  if brief:
   result=[]
   for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True):
-   meta=read(p);meta.update(read(p.parent/'archive.json',{}));meta['live']=alive(p.parent)
+   meta=conversation_meta(p.parent);meta['live']=alive(p.parent)
    if meta['status']=='running' and not meta['live']:
     receipt=read(p.parent/'response.json',{})
     meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
@@ -323,7 +373,7 @@ def assist_structure(body:dict):
   task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
   s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   if isinstance(body.get('research_text'),str) and body['research_text'].strip():s['messages'].append({'role':'user','content':body['research_text'][:12000]})
-  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':True})
  try:stage_assistance(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  write(p/'session.json',s)
@@ -362,6 +412,14 @@ def undo_drawing(task_id:str,body:dict):
  write(p/'session.json',s)
  finish_structure_action(p,receipt['status'],receipt)
  return {'receipt':receipt,'document':receipt['document']}
+
+@app.get('/api/structures/species.svg')
+def draw_species(smiles:str):
+ from .species_svg import species_svg
+ try:svg=species_svg(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
+ return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
+
 
 @app.post('/api/structures/preview')
 def preview_structure(body:dict):
@@ -405,12 +463,26 @@ def save_structure_drawing(task_id:str,body:dict):
  return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
 
 
+def model_connection_issue():
+ # Only resolve validated local configuration. Do not call the provider.
+ from polymer_mechanism_agent.connection import api_settings
+ try:api_settings()
+ except RuntimeError as exc:
+  if str(exc).startswith('Missing DeepSeek API key.'):return 'pagent_model_key_missing'
+  return 'pagent_model_config_unreadable'
+ except (OSError,ValueError,TypeError,KeyError):
+  return 'pagent_model_config_unreadable'
+ return None
+
 @app.post('/api/tasks')
 def create(body:dict):
  raw_text=body.get('text','')
  if not isinstance(raw_text,str):raise HTTPException(422,'Provide a research request')
  text=raw_text.strip()
  if (not text and not body.get('drawing_document')) or len(text)>12000:raise HTTPException(422,'Provide a research request or a drawn structure')
+ if text:
+  issue=model_connection_issue()
+  if issue:raise HTTPException(428,issue)
  drawing_state=None
  staged=None
  if body.get('drawing_document'):
@@ -425,7 +497,7 @@ def create(body:dict):
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
- write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+ write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':True})
  if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
@@ -439,7 +511,7 @@ def archive_task(task_id:str,body:dict):
  if 'title' in body:
   title=body['title']
   if not isinstance(title,str) or not 1<=len(title.strip())<=200:raise HTTPException(422,'Title must contain 1–200 characters')
-  meta['title']=title.strip()
+  meta.update(title=title.strip(),title_updated_at=time.time())
  if 'archived' in body:
   if type(body['archived']) is not bool:raise HTTPException(422,'archived must be a boolean')
   if body['archived'] and alive(p):raise HTTPException(409,'Stop and save the running task before archiving')
@@ -483,7 +555,7 @@ def search(task_id:str,body:dict):
  try:confirm_task(s,body.get('task_digest'),source='button')
  except ValueError as exc:raise HTTPException(409,str(exc))
  write(p/'session.json',s)
- return launch(p,'search',{})
+ return launch(p,'search',{'language':body.get('language')})
 
 @app.post('/api/tasks/{task_id}/stop')
 @serialized
@@ -506,7 +578,7 @@ def resume(task_id:str,body:dict):
  if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
   return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
  if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{})
+  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{'language':body.get('language')})
   if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
   raise HTTPException(409,'No search checkpoint')
  changes=body.get('changes',{})
@@ -530,6 +602,33 @@ def result_view(task_id:str,maps:bool=False,mono:bool=False,compact:bool=True):
  v['trace']=rows(p/'trace.jsonl');v['verification']=read(p/'verification.json',{'status':'pending'})
  if v['verification'].get('result_sha256') and v['verification']['result_sha256']!=digest(r):v['verification']={'status':'pending'}
  return v
+
+@app.get('/api/tasks/{task_id}/written-mechanism')
+def written_mechanism(task_id:str,rank:int=1,language:str='zh',result_sha256:str=''):
+ if language not in ('zh','en') or rank<1:raise HTTPException(422,'Invalid mechanism report selection')
+ p=directory(task_id);s=read(p/'session.json',{})
+ if not s.get('result_path') or not Path(s['result_path']).is_file():return {'status':'no_path'}
+ result=load_result(s['result_path']);paths=result.get('paths') or []
+ if not paths or result['job'].get('mode')=='network':return {'status':'no_path'}
+ verification=read(p/'verification.json',{})
+ fingerprint=digest(result)
+ if (verification.get('status')!='passed' or verification.get('result_sha256')!=fingerprint or
+     verification.get('paths_replayed')!=len(paths) or (result_sha256 and result_sha256!=fingerprint)):
+  return {'status':'not_verified'}
+ if rank>len(paths):raise HTTPException(404,'Path not found in the saved result')
+ from polymer_mechanism_agent.reporting import matching_model_summary,pathway_report
+ stored=matching_model_summary(s.get('review'),fingerprint,rank)
+ if stored is not None:
+  summary,summary_language=stored
+  return {'status':'verified','source':'model_summary','rank':rank,'language':summary_language,
+          'result_sha256':fingerprint,'markdown':summary}
+ # Legacy results may contain event data but no bound, model-authored summary.
+ # Render replay facts in their saved language, not the current viewer locale.
+ meta=read(p/'task.json',{})
+ saved_language=next((value for value in (s.get('language'),meta.get('language'))
+                      if value in ('zh','en')),'zh')
+ return {'status':'verified','source':'event_fallback','rank':rank,'language':saved_language,
+         'result_sha256':fingerprint,'markdown':pathway_report(result,[rank],saved_language)}
 
 @app.put('/api/tasks/{task_id}/layout')
 def layout(task_id:str,body:dict):
@@ -559,7 +658,7 @@ def save_import(r,verification):
  from .common import save_search_result
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id;p.mkdir(parents=True)
  target=save_search_result(r,p)
- write(p/'verification.json',verification);write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
+ write(p/'verification.json',{**verification,'result_sha256':digest(load_result(target))});write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
  return {'id':task_id}
 
 def historical_verification(r):
@@ -579,24 +678,73 @@ def sample(example_id:str):
  if not file.exists():raise HTTPException(404)
  r=load_result(file);receipt=save_import(r,historical_verification(r));p=directory(receipt['id']);meta=read(p/'task.json');meta['title']=example_id.replace('_',' · ');write(p/'task.json',meta);return receipt
 
+def editable_model_settings():
+ from polymer_mechanism_agent.connection import DEFAULTS,public_settings
+ try:c=public_settings()
+ except (OSError,ValueError,TypeError):c=DEFAULTS
+ return {name:c.get(name,default) for name,default in DEFAULTS.items()}
+
 @app.get('/api/settings')
 def settings():
- from polymer_mechanism_agent.connection import public_settings,settings_path
- c=public_settings();return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY'))}
+ from polymer_mechanism_agent.connection import settings_path
+ c=editable_model_settings();issue=model_connection_issue()
+ return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY')),
+         'model_ready':issue is None,'model_issue':issue}
 
 @app.put('/api/settings')
 def set_settings(body:dict):
- from polymer_mechanism_agent.connection import save,public_settings
- try:save({**public_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
+ from polymer_mechanism_agent.connection import save
+ try:save({**editable_model_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
  except Exception as exc:raise HTTPException(422,str(exc))
  return settings()
 
+@app.post('/api/settings/test')
+def test_model_connection():
+ # Explicit, read-only model-list request. This does not test inference, quota,
+ # or balance. Never return provider errors that might echo credential data.
+ from polymer_mechanism_agent.connection import api_settings
+ from openai import OpenAI,APIConnectionError,APITimeoutError,APIStatusError
+ try:c,key=api_settings()
+ except RuntimeError as exc:
+  issue='pagent_model_key_missing' if str(exc).startswith('Missing DeepSeek API key.') else 'pagent_model_config_unreadable'
+  raise HTTPException(428,issue) from None
+ except (OSError,ValueError,TypeError,KeyError):
+  raise HTTPException(428,'pagent_model_config_unreadable') from None
+ try:
+  with OpenAI(api_key=key,base_url=c['base_url'],timeout=8.0,max_retries=0) as client:
+   result=client.models.list()
+  return {'model_list_reachable':True,'configured_model_listed':any(m.id==c['model'] for m in result.data)}
+ except APITimeoutError:raise HTTPException(504,'pagent_provider_timeout') from None
+ except APIConnectionError:raise HTTPException(502,'pagent_provider_network') from None
+ except APIStatusError as exc:
+  code={401:'pagent_provider_authentication',402:'pagent_provider_balance',429:'pagent_provider_rate_limit'}.get(exc.status_code)
+  raise HTTPException(exc.status_code if code else 502,code or 'pagent_provider_unavailable') from None
+
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):
- from .exporter import bundle
- p=directory(task_id);s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
+ from .exporter import bundle,standalone_html
+ p=directory(task_id)
  if body.get('language','zh') not in ('zh','en','both') or body.get('width_mm',180) not in (85,180):raise HTTPException(422,'Unsupported export settings')
- out=bundle(current_result(p),read(p/'verification.json',{}),rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)
+ result=current_result(p)
+ verification=read(p/'verification.json',{})
+ if body.get('format')=='html':
+  paths=result.get('paths') or []
+  if not paths:raise HTTPException(409,'No saved pathway to export')
+  ranks=body.get('ranks')
+  if ranks is not None and (not isinstance(ranks,list) or not ranks or any(type(x) is not int or not 1<=x<=len(paths) for x in ranks)):
+   raise HTTPException(422,'Requested pathway is not in the saved result')
+  font_size,label_offset=body.get('font_size',9),body.get('label_offset',0)
+  if (type(font_size) not in (int,float) or not 6<=font_size<=18 or
+      type(label_offset) not in (int,float) or not -30<=label_offset<=30):
+   raise HTTPException(422,'Unsupported export settings')
+  fingerprint=digest(result)
+  if (verification.get('result_sha256')!=fingerprint or
+      (verification.get('status')=='passed' and verification.get('paths_replayed')!=len(paths))):
+   verification={'status':'pending'}
+  out=standalone_html(result,verification,body,review=read(p/'session.json',{}).get('review'))
+  return Response(out,media_type='text/html',headers={'Content-Disposition':f'attachment; filename="PAGenT-{task_id}.html"','X-Content-Type-Options':'nosniff'})
+ s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
+ out=bundle(result,verification,rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)
  return Response(out,media_type='application/zip',headers={'Content-Disposition':f'attachment; filename="polymer-{task_id}.zip"'})
 
 @app.get('/api/tasks/{task_id}/figure')
@@ -652,7 +800,7 @@ def font_file(name:str):
 if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
- from .common import configure_data,connection_path
+ from .common import configure_data
  p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
  if not 0<=a.port<=65535:p.error('port must be between 0 and 65535')
  custom_start=bool(a.data or os.environ.get('POLYMER_UI_DATA') or a.port!=8765)
@@ -666,6 +814,25 @@ def main():
  except OSError as exc:
   print(f'无法写入数据目录 {DATA}：{exc}\n请用 --data 指定可写目录。\nData directory is not writable. Choose another with --data.',file=sys.stderr,flush=True)
   raise SystemExit(1)
+ from .instance import WorkspaceAlreadyRunning, workspace_instance
+ try:
+  with workspace_instance(DATA) as lease:
+   serve(a,custom_start,lease)
+ except WorkspaceAlreadyRunning as exc:
+  message='此工作区的 PAGenT 已在运行。/ PAGenT is already running for this workspace.'
+  if exc.port:
+   url=f'http://127.0.0.1:{exc.port}'
+   message+=' '+url
+   if not a.no_browser:
+    try:webbrowser.open(url)
+    except webbrowser.Error:pass
+  print(message,flush=True)
+  if a.no_browser:raise SystemExit(1)
+
+
+def serve(a,custom_start,lease):
+ from .common import connection_path
+ from .instance import announce_port
  # Reuse a workspace's settings or the repository default regardless of cwd.
  # An explicit environment setting always takes priority.
  os.environ.setdefault('POLYMER_MECHANISM_CONNECTION',str(connection_path(DATA)))
@@ -680,7 +847,9 @@ def main():
   alternate=8767 if a.port==8766 else 8766
   print(f'无法使用端口 {a.port}：{exc}\n可运行 python PAGenT.py --port {alternate} 后重试。\nPort {a.port} is unavailable. Try python PAGenT.py --port {alternate}.',file=sys.stderr,flush=True)
   raise SystemExit(1)
- url=f'http://127.0.0.1:{listener.getsockname()[1]}'
+ bound_port=listener.getsockname()[1]
+ announce_port(lease,bound_port)
+ url=f'http://127.0.0.1:{bound_port}'
  class WorkbenchServer(uvicorn.Server):
   async def shutdown(self,sockets=None):
    await stop_workers_on_shutdown()

@@ -162,31 +162,8 @@ def equation(step):
  def side(drawings,key):
   return ' + '.join(entries(drawings,key))
  left=side(step['reactants'],'latex');right=side(step['products'],'latex')
- params=Chem.SmilesParserParams();params.removeHs=False
- symbols={}
- for drawing in step['reactants']+step['products']:
-  mol=Chem.MolFromSmiles(drawing['mapped_smiles'],params)
-  if mol is None:continue
-  for atom in mol.GetAtoms():
-   if atom.GetAtomMapNum() and atom.GetSymbol()!='*':
-    symbols.setdefault(atom.GetAtomMapNum(),atom.GetSymbol())
- zh=[];en=[]
- for edit in step['edits']:
-  names=[symbols.get(m) for m in edit['maps']]
-  if not names or any(name is None for name in names):continue
-  pair='—'.join(names);before=edit['before'];after=edit['after']
-  if after==0:zh.append('断开 '+pair+' 键');en.append('break '+pair+' bond')
-  elif before==0:zh.append('形成 '+pair+' 键');en.append('form '+pair+' bond')
-  else:
-   bond_names={1:'单键',2:'双键',3:'三键'}
-   zh.append(pair+' '+bond_names.get(before,str(before))+'变为'+bond_names.get(after,str(after)));en.append(pair+' bond order '+str(before)+' → '+str(after))
- if step['photons']:
-  zh.insert(0,'吸收 '+str(step['photons'])+' 个光子');en.insert(0,'absorb '+str(step['photons'])+' photon(s)')
- radical_products=[d for d in step['products'] if d['radical_count']]
- if not any(d['radical_count'] for d in step['reactants']) and len(radical_products)==2 and all(d['radical_count']==1 for d in radical_products):
-  zh.append('生成两个单自由基'+('链段' if all(d['polymer'] for d in radical_products) else '组分'));en.append('generate two monoradical '+('polymer fragments' if all(d['polymer'] for d in radical_products) else 'components'))
  label=((str(step['photons']) if step['photons']>1 else '')+r'h\nu') if step['photons'] else ''
  arrow=r'\overset{'+label+r'}{\downarrow}' if label else r'\downarrow'
  lines=[*({'side':'reactant','latex':x,'text':y,'plus':i>0} for i,(x,y) in enumerate(zip(entries(step['reactants'],'latex'),entries(step['reactants'],'text')))),{'side':'arrow','latex':arrow,'text':'↓'},*({'side':'product','latex':x,'text':y,'plus':i>0} for i,(x,y) in enumerate(zip(entries(step['products'],'latex'),entries(step['products'],'text'))))]
  latex=r'\begin{gathered}'+r' \\ '.join(('{}+ ' if row.get('plus') else '')+row['latex'] for row in lines)+r'\end{gathered}'
- return {'latex':latex,'lines':lines,'text':'\n'.join(('+ ' if row.get('plus') else '')+row['text'] for row in lines),'projection':projected,'description':{'zh':'；'.join(zh)+'。' if zh else step['title']['zh']+'。','en':'; '.join(en)+'.' if en else step['title']['en']+'.'},'legend':{'zh':'省略号表示未反应链段，连接关系沿用结构图。反应中心及相关侧基完整展开，自由基和电荷显式保留。','en':'Ellipses abbreviate unchanged polymer segments; connectivity follows the structure diagram. Reaction centres, relevant side groups, radicals and charges remain explicit.'}}
+ return {'latex':latex,'lines':lines,'text':'\n'.join(('+ ' if row.get('plus') else '')+row['text'] for row in lines),'projection':projected,'description':dict(step['title']),'legend':{'zh':'省略号表示未反应链段，连接关系沿用结构图。反应中心及相关侧基完整展开，自由基和电荷显式保留。','en':'Ellipses abbreviate unchanged polymer segments; connectivity follows the structure diagram. Reaction centres, relevant side groups, radicals and charges remain explicit.'}}

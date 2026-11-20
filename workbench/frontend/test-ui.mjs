@@ -125,6 +125,26 @@ try{
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path.endsWith('/drawing/adopt')).length,0);
   await context.close();console.log('PASS undo AI edit');
  }
+ // Missing key preserves the new-research draft and never creates a failed task.
+ {
+  reset();
+  const {context,page}=await newPage();
+  await page.route('**/api/settings',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+   base_url:'https://api.deepseek.com',model:'deepseek-flash',api_format:'chat',reasoning_effort:'high',thinking:true,
+   key_saved:false,model_ready:false,model_issue:'pagent_model_key_missing'
+  })}));
+  await page.goto(origin);
+  const draft='Investigate a saved research draft';
+  await page.getByLabel('研究需求').fill(draft);
+  await page.getByLabel('研究需求').press('Enter');
+  await page.getByText('还没有配置 DeepSeek API 密钥。', {exact:false}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pagen-new-draft')),draft);
+  assert.equal(requests.filter(r=>r.path==='/api/tasks'&&r.method==='POST').length,0);
+  await page.locator('nav').getByRole('button').first().click();
+  assert.equal(await page.getByLabel('研究需求').inputValue(),draft);
+  await context.close();
+  console.log('PASS missing-key new-study preflight and draft preservation');
+ }
  // Persisted language affects the document and generic errors after reload.
  {
   reset();const {context,page}=await newPage();await page.goto(origin);await page.evaluate(()=>localStorage.setItem('polymer-language','en'));await page.reload();

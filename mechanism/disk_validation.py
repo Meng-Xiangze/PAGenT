@@ -250,6 +250,9 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
     source_manifest=services.source_manifest
     analyze_target_dependencies=services.analyze_target_dependencies
     summarize_participation=services.summarize_participation
+    oxygen_supply=services.OXYGEN_SUPPLY
+    _oxygen_supply=services._oxygen_supply;_intern_edge=services._intern_edge
+    _verify_inventory_transition=services._verify_inventory_transition
     meta=view.metadata()
     if meta.get('schema_version')!=RESULT_VERSION:
         raise ValueError('Unsupported mechanism result schema; regenerate through the current or explicit legacy entry point')
@@ -312,8 +315,18 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
             for event_id,edge in view.iter_events():
                 if event_id!=_digest(edge):
                     raise ValueError('Stored event identifier differs from its complete event digest')
-                network.validate_event(edge)
-                _validate_context_event(network,edge)
+                if edge.get('event_kind')==oxygen_supply:
+                    # Subsequent mixture checks require origin from its recorded boundary.
+                    # Validate the event independently from each source mixture below.
+                    for atom,origin in services._grow_oxygen_provenance(edge, {}).items():
+                        try:previous=_provenance_get(db,atom)
+                        except KeyError:previous=None
+                        if previous is not None and previous!=origin:
+                            raise ValueError('Conflicting ambient dioxygen atom origins')
+                        _provenance_put(db,atom,origin)
+                else:
+                    network.validate_event(edge)
+                    _validate_context_event(network,edge)
                 db.execute('INSERT OR IGNORE INTO event_digest(digest) VALUES(?)',(_digest(edge),))
                 event_count+=1
             initial=meta.get('initial_mixture_id')
@@ -326,11 +339,12 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                 for mapping in item['atom_maps']:
                     _provenance_put(db,str(mapping),{'source_id':item['source_id'],'role':item['role']})
             _grow_provenance_disk(db,network,supplied)
+            photon_limit=job['conditions']['max_photons']
             mixture_count=0
             for node_id,node in view.iter_mixtures():
                 photons=node.get('photons')
                 if (isinstance(photons,bool) or not isinstance(photons,int) or photons<0 or
-                        photons>job['conditions']['max_photons']):
+                        (photon_limit is not None and photons>photon_limit)):
                     raise ValueError('Mixture photon history is missing or outside the supplied budget')
                 db.executemany('INSERT OR IGNORE INTO used_token(token) VALUES(?)',
                                ((token,) for token in node['tokens']))
@@ -380,8 +394,11 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                 if consumed-Counter(before):raise ValueError('Stored transition consumes noncoexisting reactants')
                 expected=Counter(before)-consumed;expected.update(edge['product_tokens'])
                 if expected!=Counter(after):raise ValueError('Stored mixture transition differs from event products')
-                if edge.get('event_kind')!='context_expansion' and _inventory(network,before)!=_inventory(network,after):
-                    raise ValueError('Stored chemical transition changes atom inventory')
+                if edge.get('event_kind')==oxygen_supply:
+                    candidate=_oxygen_supply(job,network,before)
+                    if candidate is None or _json(_intern_edge(network,candidate))!=_json(edge):
+                        raise ValueError('Stored ambient supply differs from the declared reservoir')
+                _verify_inventory_transition(network,before,after,edge)
                 db.execute('INSERT OR IGNORE INTO event_ref(id) VALUES(?)',(transition['event'],))
                 db.execute('INSERT OR IGNORE INTO adjacency(source,target) VALUES(?,?)',
                            (transition['source'],transition['target']))
@@ -418,7 +435,7 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                     raise ValueError('Selected path atom origins differ from actual final material')
                 if sum(e.get('photons',0) for e in path['steps'])!=path['photons']:
                     raise ValueError('Selected path photon count differs')
-                if path['photons']>job['conditions']['max_photons']:
+                if photon_limit is not None and path['photons']>photon_limit:
                     raise ValueError('Selected path exceeds the supplied photon budget')
                 analyses=analyze_target_dependencies(network,path['steps'],path['target_token'],job['target'])
                 if _json(path.get('target_dependency')) not in {_json(a) for a in analyses}:

@@ -45,7 +45,14 @@ def catalog():
  active=[item for item in found.values() if item.get('family') not in retired
          and item.get('rule_id') not in retired and item.get('rule_id','').split(':')[-1] not in retired]
  from .rule_documentation import enrich
- return enrich(sorted(active,key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
+ items=enrich(sorted(active,key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
+ by_alias={alias:entry for entry in library['entries'] for alias in entry['aliases']}
+ for item in items:
+  if item.get('builtin'):
+   entry=by_alias.get(item.get('documentation_id'))
+   if entry: item.update(rule_prompt_fields(entry))
+  else:item.update(rule_prompt_fields(item,custom=True))
+ return items
 
 def test_rule(rule):
  from rdkit import Chem
@@ -71,18 +78,40 @@ def test_rule(rule):
   passed=bool(events)==(case['expected']=='match');results.append({'reactants':case['reactants'],'expected':case['expected'],'events':len(events),'passed':passed,'examples':[{'reactants':e['reactants'],'products':e['products'],'physical_edits':e['physical_edits'],'radical_edits':e.get('radical_edits'),'charge_edits':e.get('charge_edits')} for e in events[:2]]})
  return {'status':'passed' if all(r['passed'] for r in results) else 'failed','tests':results}
 
+def model_prompt(rule):
+ explicit=rule.get('model_prompt')
+ if explicit is not None and (not isinstance(explicit,dict) or set(explicit)!={'zh','en'} or
+     any(not isinstance(text,str) or not text.strip() or len(' '.join(text.split()))>500 for text in explicit.values())):
+  raise ValueError('模型注入文本需提供中英文，各 1–500 字符。 / Provide 1–500 characters for each language.')
+ human=rule.get('human_description') or {}
+ if explicit:return {lang:' '.join(explicit[lang].split()) for lang in ('zh','en')}
+ return {lang:' '.join((human.get(lang,{}).get('applicability','')+' '+human.get(lang,{}).get('summary','')).split())[:500]
+         for lang in ('zh','en')}
+
+
+def rule_prompt_fields(rule,custom=False):
+ from polymer_mechanism_agent.rule_cards import rule_prompt_text
+ text=model_prompt(rule) if custom else rule.get('model_prompt')
+ source={**rule,'status':'enabled',**({'model_prompt':text} if text and all(text.values()) else {})} if custom else rule
+ preview={lang:rule_prompt_text(source,lang,custom=custom) for lang in ('zh','en')}
+ return ({'model_prompt':text,'model_prompt_preview':preview} if any(preview.values()) else {})
+
+
 def save_draft(rule):
+ rule={k:v for k,v in rule.items() if k!='model_prompt_preview'}
  if rule.get('human_description') or rule.get('scheme'):validate_display(rule)
  from .bibliography import normalize_reference
  rule={**rule,'references':[{**normalize_reference(ref,resolve=True),'status':'user_provided'} for ref in rule.get('references',[])]}
  validate_rule(rule);key=rule['id'];old=read(DATA/'rules'/(key+'.json'),{})
+ text=model_prompt(rule)
+ if all(text.values()):rule['model_prompt']=text
  if old and rule.get('version')!=old['version']:raise ValueError('This rule has changed. Reopen the latest saved version before editing.')
  rule={**rule,'builtin':False,'status':'draft','version':int(old.get('version',0))+1,'created':time.time()}
  # AI and imported references cannot self-certify their bibliographic accuracy.
  for ref in rule['references']:ref['status']='user_provided'
  rule['validation']=test_rule(rule);rule['content_sha256']=digest({k:v for k,v in rule.items() if k!='content_sha256'})
  if old:write(DATA/'rule_history'/key/(str(old['version'])+'.json'),old)
- write(DATA/'rules'/(key+'.json'),rule);return rule
+ write(DATA/'rules'/(key+'.json'),rule);return {**rule,**rule_prompt_fields(rule,custom=True)}
 
 def ai_draft(description,citations):
  from polymer_mechanism_agent.connection import api_settings
@@ -91,6 +120,7 @@ def ai_draft(description,citations):
  config,key=api_settings();client=OpenAI(api_key=key,base_url=config['base_url'],**model_client_kwargs())
  system='''Prepare ONE declarative ordinary-state elementary local reaction rule for a polymer mechanism generator. Never write executable code. Never invent citations. Use only the supplied references, mark them user_provided. If a requested process cannot be expressed as one thermal or ionic local step, ask for clarification instead of inventing a concerted transformation. All H atoms in tests become explicit. Use one or two connected reactant SMARTS; all query atoms need distinct positive local labels across patterns. No dummy atoms or open ports as reactive sites; no photo or O2-state channels. Bond edits specify before/after orders 0/1/2/3 using labels. Atom edits specify before/after formal charge or radical counts. Products must conserve inventory, total charge and valence, avoid unsupported isolated atomic radicals and ordinary charge separation. Include positive and negative real small-model tests. Return by propose_rule. Schema fields: id user.<snake_case>, name, scope, condition thermal or ionic, reactant_smarts list, bond_edits list {labels:[a,b],before,after}, atom_edits list {label,field:charge|radicals,before,after}, references [{citation,url,status:user_provided}], tests [{reactants:[SMILES],expected:match|no_match}], version integer. If information is missing use clarification and rule=null.'''
  system+=' References must include structured authors, title, journal, year, volume, pages, doi, url and original citation where available. Use only supplied information; missing fields may remain empty. The program resolves DOI metadata and applies the shared bibliography style. Include human_description with zh and en objects, each containing name, summary, applicability, notes in accessible scientific prose. Explain actual bond changes without code or parameter names. In applicability, specify the actual functional groups, connectivity, hydrogen positions, reagents, charge/radical state and light/thermal requirement supported by the proposed template. Avoid generic phrases such as local structure, inventory and electronic-state constraints; do not invent a temperature or claim a reaction is fast. Cite only supplied sources. Use natural Chinese chemistry terminology. Preserve chemical formulae, hydrogen positions and radical dots. Use this Chinese glossary consistently: ROO radical = 有机过氧自由基; HOO radical (HO2 radical) = 氢过氧自由基; ROOH = 有机氢过氧化物; HOOH (H2O2) = 过氧化氢. Never collapse these distinct species into one name. Notes should describe concrete mechanism features rather than verification status, defensive disclaimers or development diagnostics. Keep source-review status in metadata, not user-facing prose.'
+ system+=' Include model_prompt with zh and en strings, each one concise fixed instruction card of up to 500 characters: explain the required species, conditions and exact chemical change. Do not invent constraints absent from the executable rule. This field is maintained with the rule and shown before activation.'
  system+=' Every rule must also include scheme {reactants:string, products:string, condition:{zh:string,en:string}} with a simple human-readable chemical equation. Use Unicode subscripts, superscript charge signs and radical dots; retain all transferred atoms and charges. Keep it to this single elementary step. R and R-prime may abbreviate unchanged substituents. The equation must agree with the actual SMARTS and bond/atom edits. Required public elements: bilingual name, summary, applicability, optional concrete notes, scheme, and references. Do not put code, validation labels or verification disclaimers into those descriptions.'
  tools=[{'type':'function','function':{'name':'propose_rule','description':'Return a reviewable rule draft or concise clarification.','parameters':{'type':'object','properties':{'rule':{'type':['object','null']},'clarification':{'type':['string','null']}},'required':['rule','clarification']}}}]
  try:message,metadata=invoke(client,config,[{'role':'system','content':system},{'role':'user','content':json.dumps({'description':description,'references':citations},ensure_ascii=False)}],tools)
@@ -101,7 +131,7 @@ def ai_draft(description,citations):
  if args.get('clarification'):return {'clarification':args['clarification']}
  if (DATA/'rules'/(args['rule'].get('id','')+'.json')).exists():return {'clarification':'已有相同标识的规则。请从列表打开现有条目修改，或为新规则使用不同标识。 / This rule ID already exists. Open it from the list to edit, or use a new ID.'}
  validate_display(args['rule'])
- rule=save_draft(args['rule']);rule['model_receipt']={k:v for k,v in metadata.items() if k in ('model','response_id','usage')};write(DATA/'rules'/(rule['id']+'.json'),rule);return rule
+ rule=save_draft(args['rule']);preview=rule.pop('model_prompt_preview',None);rule['model_receipt']={k:v for k,v in metadata.items() if k in ('model','response_id','usage')};write(DATA/'rules'/(rule['id']+'.json'),rule);return {**rule,**({'model_prompt_preview':preview} if preview else {})}
 
 def activated():return [r for r in (read(p) for p in (DATA/'rules').glob('*.json')) if r.get('status')=='enabled']
 

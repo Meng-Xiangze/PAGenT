@@ -3,18 +3,22 @@
 The model names the bonds or the product. This module does not invent a
 second rule set: a step is legal only when the search enumeration returns it.
 """
-from collections import Counter
+from collections import Counter, OrderedDict
+from copy import deepcopy
+import json
+import math
 import sys
 from pathlib import Path
 
 from rdkit import Chem
+from disk_backend.src.oxygen_reservoir import KIND as OXYGEN_SUPPLY, supply_edge
 
 _kernel = Path(__file__).resolve().parents[2] / 'mechanism'
 if (_kernel / 'disk_backend').is_dir() and str(_kernel) not in sys.path:
     sys.path.insert(0, str(_kernel))
 
 from disk_backend.src.mechanism_search import (
-    Selector, _initial_session, _make_network, _mol, _step_consumes_dioxygen,
+    Selector, _digest, _initial_session, _make_network, _mol, _step_consumes_dioxygen,
     enumerate_legal_events, event_signature, follow_edge, normalize_job, publish_chain)
 
 
@@ -46,14 +50,14 @@ def _product_key(network, edge):
     return tuple(sorted(_plain_smiles(_mol(network, token)) for token in edge.get('product_tokens') or []))
 
 
-def describe_event(network, edge):
+def describe_event(network, edge, identity=None):
     """Readable bond and site record for one legal event."""
     maps = edge.get('source_atom_maps') or []
     changes = []
     for edit in edge.get('physical_edits') or []:
         pair = [maps[index] for index in edit.get('atoms') or [] if isinstance(index, int) and index < len(maps)]
         changes.append({'atom_maps': pair, 'before': edit.get('before'), 'after': edit.get('after')})
-    return {'family': edge.get('family'), 'event_kind': edge.get('event_kind'),
+    return {'event_id': identity or _digest(edge), 'family': edge.get('family'), 'rule_id': edge.get('rule_id'), 'event_kind': edge.get('event_kind'),
             'photons': int(edge.get('photons') or 0),
             'consumes_oxygen': bool(_step_consumes_dioxygen(edge, network)),
             'bond_changes': changes,
@@ -62,26 +66,98 @@ def describe_event(network, edge):
 
 def _overlap(proposal, edge):
     if not proposal:
-        return 0
+        return 0, 0
     wanted = {bond[0] for bond in proposal}
     seen = {bond[0] for bond in _bond_key(edge)}
-    return len(wanted & seen)
+    wanted_sites = {site for pair in wanted for site in pair}
+    seen_sites = {site for pair in seen for site in pair}
+    return len(wanted & seen), len(wanted_sites & seen_sites)
 
 
-_LEDGERS = {}
+_LEDGERS = OrderedDict()
+_LEDGER_LIMIT = 8
+_STATE_CACHE_LIMIT = 12
 
 
-def ledger_for(directory, job, signatures):
-    """Reuse the in-process chain, or rebuild it from the saved signatures."""
-    from disk_backend.src.mechanism_search import _digest
+def _model_stop_requested():
+    from .provider import stop_check
+    stop = stop_check.get()
+    return bool(stop and stop())
+
+
+class _EventSet(dict):
+    def __init__(self):
+        super().__init__()
+        self.support_causes = {}
+
+
+def _events_for(ledger):
+    """Share one bounded list for each exact mapped mixture/photon count."""
+    from search_observer import cancelled
+    from .provider import ModelStopped
+    node = ledger['session']['nodes'][ledger['node_id']]
+    if cancelled() or _model_stop_requested():
+        raise ModelStopped('Stopped by user')
+    cache = ledger['event_cache']
+    key = tuple(node['tokens']), node['photons']
+    if key in cache:
+        cache.move_to_end(key)
+        return cache[key]
+    from disk_backend.src.context_event_bridge import support_cause_sink
+    causes_by_object = {}
+    def observe(edge, spec):
+        bonds = _bond_key(spec)
+        if bonds and spec.get('event_kind') == 'chemical_reaction' and not spec.get('photons'):
+            causes_by_object.setdefault(id(edge), set()).add((bonds, spec['family'], spec.get('rule_id')))
+    observer = support_cause_sink.set(observe)
+    try:
+        raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
+    finally:
+        support_cause_sink.reset(observer)
+    if cancelled() or _model_stop_requested():
+        raise ModelStopped('Stopped by user')
+    # This is exact identity, not the older family/bonds-only replay signature.
+    events = _EventSet()
+    for edge in raw:
+        identity = _digest(edge)
+        events.setdefault(identity, edge)
+        if id(edge) in causes_by_object:
+            for cause in causes_by_object[id(edge)]:
+                events.support_causes.setdefault(cause, set()).add(identity)
+    cache[key] = events
+    if len(cache) > _STATE_CACHE_LIMIT:
+        cache.popitem(last=False)
+    return events
+
+
+def rewind_ledger(ledger):
+    """Start a clean path while preserving legal-event/descriptor caches."""
+    ledger['session'] = deepcopy(ledger['initial_session'])
+    ledger['node_id'] = ledger['session']['root_id']
+    ledger['edges'] = []
+    ledger['saved_signatures'] = []
+
+
+def ledger_for(directory, job, signatures, *, start=False):
+    """Reuse exact known job state or rebuild the selected chain from disk."""
     prepared = normalize_job(job)
-    stamp = _digest({key: value for key, value in prepared.items() if key != 'search'})
+    stamp = _digest(prepared)
     live = _LEDGERS.get(directory)
     if live and live['stamp'] == stamp:
-        return live['ledger']
+        ledger = live['ledger']
+        _LEDGERS.move_to_end(directory)
+        if start or list(signatures or ()) != ledger['saved_signatures']:
+            rewind_ledger(ledger)
+            if not start:
+                replay(ledger, signatures or [])
+        return ledger
     ledger = open_ledger(prepared)
-    replay(ledger, signatures or [])
+    if not start:
+        replay(ledger, signatures or [])
     _LEDGERS[directory] = {'stamp': stamp, 'ledger': ledger}
+    _LEDGERS.move_to_end(directory)
+    if len(_LEDGERS) > _LEDGER_LIMIT:
+        _LEDGERS.popitem(last=False)
     return ledger
 
 
@@ -91,7 +167,9 @@ def open_ledger(job):
     network = _make_network(job)
     session = _initial_session(job, network)
     return {'job': job, 'network': network, 'session': session,
-            'selector': Selector(network), 'node_id': session['root_id'], 'edges': []}
+            'initial_session': deepcopy(session), 'selector': Selector(network),
+            'node_id': session['root_id'], 'edges': [], 'saved_signatures': [],
+            'event_cache': OrderedDict()}
 
 
 def species_view(network, tokens):
@@ -99,31 +177,51 @@ def species_view(network, tokens):
     for token in tokens:
         mol = _mol(network, token)
         mapped = Chem.MolToSmiles(mol)
-        rows.append({'token_kind': token.split('|', 1)[0], 'smiles': _plain_smiles(mol), 'mapped_smiles': mapped})
+        row = {'token_kind': token.split('|', 1)[0], 'smiles': _plain_smiles(mol), 'mapped_smiles': mapped}
+        if token.startswith('O|'):
+            row['oxygen_term'] = network.descriptor(token).get('term', 'unknown')
+        rows.append(row)
     return rows
 
 
+def available_oxygen_supply(ledger):
+    node = ledger['session']['nodes'][ledger['node_id']]
+    edge = supply_edge(ledger['job'], ledger['network'], node['tokens'])
+    if edge is None:
+        return None
+    return {'event_id': _digest(edge), **edge['reservoir']}
+
+
 def signature_text(edge):
-    import json
+    """Legacy portable signature used to map gap search steps."""
     return json.dumps(event_signature(edge))
 
 
+def _exact_signature(edge, identity=None):
+    return json.dumps({'event_id': identity or _digest(edge)})
+
+
 def _find_signature(ledger, signature):
-    network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
-    node = session['nodes'][node_id]
-    for edge in enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons']):
-        if signature_text(edge) == signature:
-            return edge
-    return None
+    events = _events_for(ledger)
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(decoded, dict):
+        return events.get(decoded.get('event_id'))
+    candidates = [edge for edge in events.values() if signature_text(edge) == signature]
+    # A less-detailed legacy signature cannot choose between distinct events.
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def replay(ledger, signatures):
     for signature in signatures:
         edge = _find_signature(ledger, signature)
         if edge is None:
-            raise ValueError('A saved step is no longer a legal event of its state')
+            raise ValueError('A saved step is no longer a uniquely identifiable legal event')
         ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'], ledger['node_id'], edge)
         ledger['edges'].append(edge)
+        ledger['saved_signatures'].append(signature)
 
 
 def mixture_job(base, network, tokens, target_smiles, depth, budget):
@@ -149,78 +247,319 @@ def mixture_job(base, network, tokens, target_smiles, depth, budget):
     return job
 
 
+def _edit_shape_issues(changes):
+    issues = []
+    seen = set()
+    for i, edit in enumerate(changes or [], 1):
+        pair = edit.get('atom_maps', [])
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2 or
+                any(type(site) is not int or site <= 0 for site in pair) or len(set(pair)) != 2):
+            issues.append({'code': 'invalid_atom_pair', 'edit_number': i, 'atom_maps': pair})
+            continue
+        key = tuple(sorted(pair))
+        if key in seen:
+            issues.append({'code': 'duplicate_atom_pair', 'edit_number': i, 'atom_maps': list(key)})
+        seen.add(key)
+        before, after = edit.get('before'), edit.get('after')
+        if any(type(order) not in (int, float) or not math.isfinite(order) or order < 0
+               for order in (before, after)):
+            issues.append({'code': 'invalid_bond_order', 'edit_number': i, 'atom_maps': list(key)})
+        elif before == after:
+            issues.append({'code': 'unchanged_bond_order', 'edit_number': i, 'atom_maps': list(key)})
+    return issues
+
+
+def _mapped_state_issues(network, tokens, wanted):
+    """Read the actual visible graph; never infer valence or outside connectivity."""
+    sites = {site for pair, _, _ in wanted for site in pair}
+    found = set()
+    orders = {}
+    for token in tokens:
+        mol = _mol(network, token)
+        found.update(atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomicNum())
+        for bond in mol.GetBonds():
+            a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+            pair = tuple(sorted((a.GetAtomMapNum(), b.GetAtomMapNum())))
+            if a.GetAtomicNum() and b.GetAtomicNum() and all(site in sites for site in pair):
+                orders[pair] = bond.GetBondTypeAsDouble()
+    return [
+        ({'code': 'atom_maps_not_in_current_state', 'atom_maps': list(pair), 'unavailable_atom_maps': missing}
+         if (missing := [site for site in pair if site not in found])
+         else {'code': 'before_order_mismatch', 'atom_maps': list(pair),
+               'submitted_before': before, 'actual_before': orders.get(pair, 0.0)})
+        for pair, before, _ in wanted if not set(pair) <= found or orders.get(pair, 0.0) != before
+    ]
+
+
+def proposal_reaction_view(network, tokens, proposal):
+    """Use the submitted bond sites to identify the reactants, without inventing products."""
+    sites = {site for edit in proposal.get('bond_changes') or []
+             if isinstance(edit.get('atom_maps'), (list, tuple)) for site in edit['atom_maps']
+             if type(site) is int and site > 0}
+    before = []
+    if sites:
+        for token in tokens:
+            mol = _mol(network, token)
+            if any(atom.GetAtomMapNum() in sites for atom in mol.GetAtoms()):
+                before.append(_plain_smiles(mol))
+    return {'before': before, 'after': list(proposal.get('products') or [])}
+
+
+def _continuation_feedback(events, proposal_bonds, proposal):
+    """List only legal preparatory transitions when the window cannot react yet."""
+    expansions = [(identity, edge) for identity, edge in events.items()
+                  if edge.get('event_kind') == 'context_expansion']
+    if not expansions:
+        return {}
+    family = proposal.get('family')
+    exact_ids = set()
+    if (proposal_bonds and not proposal.get('event_id') and
+            proposal.get('photons') in (None, 0) and proposal.get('consumes_oxygen') in (None, False)):
+        for (bonds, cause_family, rule_id), identities in getattr(events, 'support_causes', {}).items():
+            if bonds == proposal_bonds and (not family or family in (cause_family, rule_id)):
+                exact_ids.update(identities)
+    targeted = len(exact_ids) == 1
+    if targeted:
+        expansions = [(identity, edge) for identity, edge in expansions if identity in exact_ids]
+    elif len(expansions) != len(events):
+        return {}
+    sites = {atom for pair, _, _ in proposal_bonds or () for atom in pair}
+    def preference(item):
+        identity, edge = item
+        maps = set(edge.get('required_maps') or [])
+        return (-len(sites & maps), len(edge.get('expansion_delta') or []), identity)
+    return {'continuation_required': True,
+            'continuation_reason': ('exact_edit_needs_window_support' if targeted else 'only_expansion_events'),
+            'continuation_options': [
+                {'event_id': identity, 'family': edge.get('family'),
+                 'required_atom_maps': edge.get('required_maps') or [],
+                 'materialized_atom_maps': sorted(row['map'] for row in edge.get('expansion_delta') or []),
+                 'activated_atom_maps': edge.get('activated_atom_maps') or []}
+                for identity, edge in sorted(expansions, key=preference)[:3]],
+            'next_action': ('Use verify_step with one listed continuation event_id and no chemical edits. '
+                            'It changes only the represented window; '
+                            + ('retry this exact proposed edit from its mapped state; the chemistry has not yet passed.'
+                               if targeted else 'propose the next chemical step from its mapped state.'))}
+
+
+def _bond_edit_feedback(wanted, related):
+    if not wanted:
+        return {}
+    scores = []
+    proposed = Counter(wanted)
+    for identity, edge in related:
+        if edge.get('event_kind') == 'context_expansion':
+            continue
+        pairs, sites = _overlap(wanted, edge)
+        if not sites:
+            continue
+        actual = Counter(_bond_key(edge))
+        missing, extra = actual - proposed, proposed - actual
+        scores.append(((pairs, sites, sum((actual & proposed).values()),
+                        -sum(missing.values())-sum(extra.values())), identity, missing, extra))
+    scores.sort(key=lambda item: item[0], reverse=True)
+    if not scores or (len(scores) > 1 and scores[0][0] == scores[1][0]):
+        return {}
+    _, identity, missing, extra = scores[0]
+    if not missing and not extra:
+        return {}
+    def describe(changes):
+        return [{'atom_maps': list(pair), 'before': before, 'after': after}
+                for pair, before, after in sorted(changes.elements(), key=str)]
+    return {'bond_edit_feedback': {'event_id': identity, 'missing_bond_changes': describe(missing),
+                                   'extra_bond_changes': describe(extra)}}
+
+
 def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
     node = session['nodes'][node_id]
-    events = enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons'])
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
-    if not changes and not products:
-        raise ValueError('Give bond_changes or products for the step you want checked')
+    facts = {}
+    if (issues := _edit_shape_issues(changes)):
+        return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_mapped_edits',
+                'reason': 'The submitted edits contain an invalid, duplicate or unchanged mapped bond.',
+                'mapped_edit_issues': issues, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+    if products:
+        from rdkit import rdBase
+        with rdBase.BlockLogs():
+            parsed_products = [Chem.MolFromSmiles(text) if isinstance(text, str) and text.strip() else None
+                               for text in products]
+        if (bad := [i for i, mol in enumerate(parsed_products, 1) if mol is None or not mol.GetNumAtoms()]):
+            return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_product_smiles',
+                    'reason': 'One or more submitted product SMILES cannot be parsed.',
+                    'invalid_product_indices': bad, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        from polymer_mechanism_agent.session import target_element_problem
+        feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
+        problem = target_element_problem(feed, '.'.join(products), facts=facts)
+        if problem:
+            return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem,
+                    'reason_code': 'submitted_products_inventory_mismatch',
+                    'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+    event_id = proposal.get('event_id')
+    if not changes and not products and not event_id:
+        raise ValueError('Give bond_changes, products, or a returned event_id for the step')
+    supply = supply_edge(ledger['job'], network, node['tokens'])
+    supply_id = _digest(supply) if supply else None
+    events = {supply_id: supply} if event_id and event_id == supply_id else _events_for(ledger)
     wanted_bonds = _proposal_key(changes) if changes else None
-    def canon(text):
-        parsed = Chem.MolFromSmiles(text)
-        return _plain_smiles(parsed) if parsed is not None else text
-    wanted_products = tuple(sorted(canon(item) for item in products)) if products else None
+
+    wanted_products = tuple(sorted(map(_plain_smiles, parsed_products))) if products else None
     family = proposal.get('family')
     photons = proposal.get('photons')
     oxygen = proposal.get('consumes_oxygen')
+
+    def option_mismatches(edge):
+        options = {}
+        if family and family not in (edge.get('family'), edge.get('rule_id')):
+            options['family'] = {'submitted': family, 'actual': edge.get('family'), 'rule_id': edge.get('rule_id')}
+        if photons is not None and (actual := int(edge.get('photons') or 0)) != int(photons):
+            options['photons'] = {'submitted': photons, 'actual': actual}
+        if oxygen is not None and (actual := bool(_step_consumes_dioxygen(edge, network))) != bool(oxygen):
+            options['consumes_oxygen'] = {'submitted': oxygen, 'actual': actual}
+        return options
+
+    def matches_products(edge):
+        if wanted_products is None or wanted_products == _product_key(network, edge):
+            return True
+        after = Counter(node['tokens']) - Counter(edge['reactant_tokens'])
+        after.update(edge['product_tokens'])
+        mixture = tuple(sorted(_plain_smiles(_mol(network, token)) for token in after.elements()))
+        return wanted_products == mixture
+
+    def fits_filters(edge):
+        return ((not family or family in (edge.get('family'), edge.get('rule_id'))) and
+                (photons is None or int(edge.get('photons') or 0) == int(photons)) and
+                (oxygen is None or bool(_step_consumes_dioxygen(edge, network)) == bool(oxygen)))
+
+    filtered = [(identity, edge) for identity, edge in events.items() if fits_filters(edge)]
     matches = []
-    for edge in events:
-        if family and edge.get('family') != family:
-            continue
-        if photons is not None and int(edge.get('photons') or 0) != int(photons):
-            continue
-        if oxygen is not None and bool(_step_consumes_dioxygen(edge, network)) != bool(oxygen):
+    for identity, edge in filtered:
+        if edge.get('event_kind') in ('context_expansion', OXYGEN_SUPPLY) and (not event_id or wanted_bonds or wanted_products):
+            continue  # Only an explicit returned continuation ID can select a representation change.
+        if event_id and identity != event_id:
             continue
         if wanted_bonds is not None and _bond_key(edge) != wanted_bonds:
             continue
-        if wanted_products is not None:
-            after = Counter(node['tokens']) - Counter(edge['reactant_tokens'])
-            after.update(edge['product_tokens'])
-            mixture = tuple(sorted(_plain_smiles(_mol(network, token)) for token in after.elements()))
-            if wanted_products not in (_product_key(network, edge), mixture):
-                continue
-        matches.append(edge)
+        if not matches_products(edge):
+            continue
+        matches.append((identity, edge))
+
+    def order(item):
+        identity, edge = item
+        pair_overlap, atom_overlap = _overlap(wanted_bonds, edge)
+        return -pair_overlap, -atom_overlap, edge.get('family') or '', identity
+
     if len(matches) != 1:
-        ranked = sorted(events, key=lambda edge: (-_overlap(wanted_bonds, edge), edge.get('family') or ''))
-        seen, nearby = set(), []
-        for edge in ranked:
-            key = event_signature(edge)
-            if key in seen:
-                continue
-            seen.add(key)
-            nearby.append(describe_event(network, edge))
-            if len(nearby) >= 12:
-                break
-        families = Counter(edge.get('family') for edge in events)
-        return {'status': 'rejected' if not matches else 'ambiguous',
-                'reason': ('No enumerated event has those bond changes or products'
-                           if not matches else 'More than one legal event matches; name the family or the bonds'),
-                'legal_event_count': len(events),
-                'families': dict(families),
-                'nearby_legal_events': nearby,
-                'state_id': proposal.get('state_id') or 'current'}
-    edge = matches[0]
+        facts = {**facts, 'legal_event_count': len(events), 'filtered_event_count': len(filtered),
+                 'families': dict(Counter(edge.get('family') for edge in events.values())),
+                 'state_id': proposal.get('state_id') or 'current',
+                 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        if supply:
+            facts['available_oxygen_supply']={'event_id':supply_id, **supply['reservoir']}
+        if matches:
+            return {**facts, 'status': 'ambiguous',
+                    'reason': 'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',
+                    'matching_event_count': len(matches),
+                    'matching_legal_events': [describe_event(network, edge, identity)
+                                              for identity, edge in sorted(matches, key=order)[:12]]}
+        # No fallback to unrelated families, photon/O2 channels or sites.
+        relevant = [(identity, edge) for identity, edge in filtered
+                    if _overlap(wanted_bonds, edge)[1] or family or
+                    (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
+        continuation = _continuation_feedback(events, wanted_bonds, proposal)
+        mapped_issues = _mapped_state_issues(network, node['tokens'], wanted_bonds) if wanted_bonds else []
+        diagnosis = {}
+        if continuation.get('continuation_reason') == 'exact_edit_needs_window_support':
+            diagnosis = {'reason_code': 'continuation_required',
+                         'reason': 'These exact proposed edits require the listed real continuation before verification.'}
+        else:
+            # An exact bond-edit match under other options is usable evidence,
+            # but is never permission to change the user's requested conditions.
+            exact = [(identity, edge) for identity, edge in events.items()
+                     if edge.get('event_kind') != 'context_expansion'
+                     and (identity == event_id if event_id else wanted_bonds is not None)
+                     and (wanted_bonds is None or _bond_key(edge) == wanted_bonds)]
+            if exact:
+                examples = []
+                has_product_conflict = False
+                for identity, edge in sorted(exact, key=order):
+                    differences = option_mismatches(edge)
+                    if not differences and not matches_products(edge):
+                        has_product_conflict = True
+                        differences['products'] = {'submitted': list(wanted_products),
+                                                   'actual_event_products': list(_product_key(network, edge))}
+                    if differences and len(examples) < 6:
+                        examples.append({'event_id': identity, 'mismatches': differences})
+                if examples:
+                    diagnosis = {'reason_code': ('matching_bond_edits_different_products' if has_product_conflict
+                                                 else 'matching_bond_edits_excluded_by_options'),
+                                 'reason': ('Enumerated events have those mapped edits, but the supplied products do not match.'
+                                            if has_product_conflict else
+                                            'Enumerated events have those mapped edits, but supplied options exclude them.'),
+                                 'matching_edit_count': len(exact), 'matching_edit_conflicts': examples}
+            if not diagnosis and mapped_issues:
+                # Generic window expansions are not a remedy for an incorrect map or bond order.
+                continuation = {}
+                diagnosis = {'reason_code': 'mapped_state_mismatch', 'validated': False,
+                             'reason': 'The submitted atom maps or before bond order do not match the current mapped graph.',
+                             'mapped_edit_issues': mapped_issues}
+            if not diagnosis and event_id:
+                diagnosis = {'reason_code': 'returned_event_does_not_match',
+                             'reason': 'No current event matches the selected event identifier and supplied proposal.'}
+            if not diagnosis and continuation:
+                diagnosis = {'reason_code': 'continuation_required',
+                             'reason': 'Only preparatory continuation events are available from this window.'}
+        if not diagnosis:
+            diagnosis = {'reason_code': 'no_enumerated_event',
+                         'reason': 'No enumerated event has those bond changes or products'}
+        return {**facts, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
+                **diagnosis, 'status': 'rejected',
+                'nearby_legal_events': [describe_event(network, edge, identity)
+                                         for identity, edge in sorted(relevant, key=order)[:12]]}
+
+    identity, edge = matches[0]
+    # Validate the exact mapped atom and charge inventory, not the model's proposed products.
+    ambient = edge.get('event_kind') == OXYGEN_SUPPLY
+    if not ambient:
+        network.validate_event(edge)
+    signature = _exact_signature(edge, identity)
     child = follow_edge(session, network, ledger['selector'], node_id, edge)
     ledger['node_id'] = child
     ledger['edges'].append(edge)
-    reached = bool(session['paths'])
-    result = publish_chain(ledger['job'], ledger['edges']) if reached else None
-    return {'status': 'accepted', 'event': describe_event(network, edge),
-            'signature': signature_text(edge),
+    ledger['saved_signatures'].append(signature)
+    representation = edge.get('event_kind') == 'context_expansion'
+    chemical = not (representation or ambient) and (bool(edge.get('physical_edits'))
+                                        or edge.get('event_kind') == 'chemical_reaction')
+    reached = not (representation or ambient) and bool(session['paths'])
+    result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
+    reaction_view = {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
+                     'after': list(_product_key(network, edge))}
+    record=describe_event(network, edge, identity)
+    if ambient:
+        record['reservoir']=edge['reservoir']
+    return {**facts, 'status': 'accepted', 'event': record,
+            'available_oxygen_supply': available_oxygen_supply(ledger),
+            'step_kind': 'supply' if ambient else 'representation' if representation else 'chemical' if chemical else 'electronic',
+            'chemical_step': chemical, 'reaction_view': reaction_view,
+            'signature': signature,
             'state': species_view(network, session['nodes'][child]['tokens']),
             'photons': session['nodes'][child]['photons'],
-            'steps': len(ledger['edges']),
+            'steps': session['nodes'][child]['depth'],
             'target_reached': reached,
             'result': result}
 
 
 def run_gap(ledger, target_smiles, depth, budget):
     """Search only from the current mixture toward one target, then verify each step."""
-    from disk_backend.src.mechanism_search import run_job
+    from mechanism_api import run_task
+    from .provider import emit
     node = ledger['session']['nodes'][ledger['node_id']]
+    if ledger['job']['conditions'].get('oxygen_reservoir'):
+        return {'status': 'deferred', 'reason': 'gap_requires_open_source_replay',
+                'state': species_view(ledger['network'], node['tokens']),
+                'next_action': 'Use focused candidate inspection or verify_step on the current exact state. The gap projection cannot preserve an open oxygen source ledger.'}
     smiles = target_smiles or (ledger['job'].get('target') or {}).get('smiles')
     if not smiles:
         raise ValueError('A gap search needs target_smiles or a task target')
@@ -228,23 +567,45 @@ def run_gap(ledger, target_smiles, depth, budget):
     budget = 40 if budget is None else int(budget)
     if depth < 1 or budget < 1:
         raise ValueError('Gap depth and budget must be positive')
-    found = run_job(mixture_job(ledger['job'], ledger['network'], node['tokens'], smiles, depth, budget))
+    gap = mixture_job(ledger['job'], ledger['network'], node['tokens'], smiles, depth, budget)
+    from polymer_mechanism_agent.session import target_element_problem
+    facts = {}
+    problem = target_element_problem(gap, facts=facts)
+    if problem:
+        return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
+    def progress(info):
+        emit('search_progress', **{key: info.get(key) for key in
+             ('elapsed_seconds', 'expanded', 'candidate_paths', 'depth', 'stop_reason')})
+
+    found = run_task(gap, progress_callback=progress, stop_requested=_model_stop_requested)
+    if found.get('stop_reason') == 'user_stopped' or _model_stop_requested():
+        return {**facts, 'status': 'interrupted', 'stop_reason': 'user_stopped',
+                'expanded': found.get('expanded'), 'applied_steps': [], 'signatures': []}
     applied, pending = [], []
     path = (found.get('paths') or [None])[0]
     if path:
-        for step in path['steps']:
+        for index, step in enumerate(path['steps']):
             signature = signature_text(step)
             edge = _find_signature(ledger, signature)
             if edge is None:
-                pending.append(step.get('family'))
+                pending.extend(remaining.get('family') for remaining in path['steps'][index:])
                 break
             ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
                                             ledger['node_id'], edge)
             ledger['edges'].append(edge)
-            applied.append({'signature': signature, **describe_event(ledger['network'], edge)})
-    reached = bool(ledger['session']['paths'])
-    result = publish_chain(ledger['job'], ledger['edges']) if reached else None
-    return {'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),
+            saved = _exact_signature(edge)
+            ledger['saved_signatures'].append(saved)
+            applied.append({'signature': saved, **describe_event(ledger['network'], edge)})
+    final_node = ledger['session']['nodes'][ledger['node_id']]
+    gap_reached = bool(applied and not pending and
+                       any(ledger['selector'].matches(token, gap['target']) for token in final_node['tokens']))
+    reached = bool(applied and any(candidate.get('node_id') == ledger['node_id']
+                                   for candidate in ledger['session']['paths']))
+    result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
+    status = 'hit' if gap_reached else 'partial' if applied else 'unreplayed' if path else 'no_hit'
+    return {**facts, 'status': status, 'stop_reason': found.get('stop_reason'),
             'expanded': found.get('expanded'), 'applied_steps': applied,
-            'unapplied_families': pending, 'target_reached': reached, 'result': result,
+            'unapplied_families': pending, 'gap_target_reached': gap_reached,
+            'target_reached': reached, 'result': result,
+            'state': species_view(ledger['network'], final_node['tokens']),
             'signatures': [step['signature'] for step in applied]}

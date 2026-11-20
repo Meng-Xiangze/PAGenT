@@ -149,5 +149,6 @@ def invoke(client,c,messages,tools):
   if calls:msg['tool_calls']=calls
  emit('model_complete',**({'turn':response_turn} if c['api_format']!='chat' else {}),text='' if msg.get('tool_calls') or c.get('_defer_public_reply') else msg.get('content',''),summaries=[part.get('text','') for item in msg.get('provider_output',[]) if item.get('type')=='reasoning' for part in item.get('summary',[]) if part.get('text')],tools=[v['function']['name'] for v in msg.get('tool_calls',[])])
  receipt={'response_id':response.id,'model':c['model'],'api_format':c['api_format'],'reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':response.usage.model_dump() if response.usage else None}
+ if c['api_format']!='chat':receipt['turn']=response_turn
  if getattr(response,'model',None):receipt['response_model']=response.model
  return msg,receipt

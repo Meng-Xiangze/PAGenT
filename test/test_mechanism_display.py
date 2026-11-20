@@ -18,13 +18,15 @@ class MechanismDisplay(unittest.TestCase):
   chemical=[s['chemical_index'] for s in self.path['steps'] if s['physical']]
   self.assertEqual(chemical,list(range(1,len(chemical)+1)))
   self.assertTrue(all(s['chemical_index'] is None for s in self.path['steps'] if not s['physical']))
- def test_highlights_are_local_to_each_step(self):
+ def test_clean_structures_show_each_hydrogen_without_highlights(self):
+  from rdkit import Chem
+  params=Chem.SmilesParserParams();params.removeHs=False
   for step in self.path['steps']:
-   expected=[{'maps':e['maps'],'before':e['before'],'after':e['after']} for e in step['edits']]
-   for drawing in step['reactants']+step['products']:
-    self.assertEqual(drawing['highlighted_bonds'],expected)
-   for spectator in step['spectators']:
-    self.assertEqual(spectator['drawing']['highlighted_bonds'],[])
+   for drawing in step['reactants']+step['products']+[s['drawing'] for s in step['spectators']]:
+    mol=Chem.AddHs(Chem.MolFromSmiles(drawing['mapped_smiles'],params))
+    self.assertEqual(drawing['highlighted_bonds'],[])
+    self.assertEqual(drawing['svg'].count('>H</text>'),sum(a.GetAtomicNum()==1 for a in mol.GetAtoms()))
+    self.assertNotIn('stroke-dasharray',drawing['svg'])
  def test_continuations_and_cropped_coordinates_are_preserved(self):
   for step in self.path['steps']:
    for d in step['reactants']+step['products']:
@@ -40,25 +42,14 @@ class MechanismDisplay(unittest.TestCase):
   svg=path_svg(self.path,'zh',{'width_mm':85,'font_size':9})
   ET.fromstring(svg);self.assertIn('width="85mm"',svg);self.assertIn('<path',svg)
   self.assertLessEqual(svg.count('@font-face'),1)
-  self.assertIn('断键 / 成键 / 键级变化',svg)
- def test_surviving_backbone_does_not_fold_after_cleavage(self):
-  import math,itertools
-  def coordinates(d):
-   return {int(m):(float(x),float(y)) for m,x,y in re.findall(r'class="map-hit map-(\d+)" data-map="\d+" cx="([\d.]+)" cy="([\d.]+)"',d['svg'])}
-  checked=0
-  for step in self.path['steps']:
-   if not step['physical']:continue
-   for product in step['products']:
-    if not product['polymer']:continue
-    p=coordinates(product)
-    reactant=max(step['reactants'],key=lambda d:len(set(d['map_ids'])&set(product['map_ids'])));r=coordinates(reactant)
-    shared=set(r)&set(p);ratios=[]
-    for a,b in itertools.combinations(shared,2):
-     before=math.dist(r[a],r[b]);after=math.dist(p[a],p[b])
-     if before>20 and after>20:ratios.append(after/before)
-    if len(ratios)>=3:
-     self.assertLess(max(ratios)-min(ratios),.005);checked+=1
-  self.assertGreater(checked,0)
+  self.assertNotIn('断键 / 成键 / 键级变化',svg)
+ def test_clean_wide_step_uses_one_row_with_plus_and_no_duplicate_equation(self):
+  step=next(s for s in self.path['steps'] if len(s['products'])>1)
+  svg=step_svg(step,'en')
+  root=ET.fromstring(svg);ns={'s':'http://www.w3.org/2000/svg'}
+  self.assertTrue(any(node.text=='+' for node in root.findall('s:text',ns)))
+  self.assertEqual(len(root.findall('s:svg',ns)),len(step['reactants'])+len(step['products']))
+  self.assertNotIn('Mechanism equation',svg)
  def test_single_column_stacks_structures_and_does_not_number_representation(self):
   svg=step_svg(self.path['steps'][0],'zh',{'width_mm':85})
   root=ET.fromstring(svg);ns={'s':'http://www.w3.org/2000/svg'}
