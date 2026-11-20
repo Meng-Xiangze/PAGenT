@@ -250,13 +250,23 @@ def report(v,verification,language,settings,*,fragment=False):
  document='<!doctype html><html lang="'+language+'"><meta charset="utf-8"><title>PAGenT · '+l['title']+'</title><style>body{max-width:1100px;margin:32px auto;padding:0 20px;color:#243634;font:15px/1.8 sans-serif}svg{max-width:100%;height:auto}section{break-inside:avoid;margin-bottom:25px}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{padding:8px 12px;border:1px solid #dfe5df;text-align:left;overflow-wrap:anywhere}th{width:160px;background:#f3f6f1} @media print{button,.raw{display:none}body{margin:0;padding:0}section>svg{max-height:265mm;max-width:186mm;width:auto;height:auto}@page{size:A4;margin:12mm}}</style><button onclick="print()">'+('打印 / PDF' if zh else 'Print / PDF')+'</button><h1>PAGenT · '+l['title']+'</h1><p>'+html.escape(l['stop']+'：'+stop)+'</p><h2>'+l['conditions']+'</h2>'+table+''.join(figures)+'<h2>'+l['verify']+'</h2><p>'+html.escape(status)+'</p><details class="raw"><summary>'+('原始技术记录' if zh else 'Raw technical records')+'</summary><pre>'+html.escape(json.dumps({'job':job,'verification':verification},ensure_ascii=False,indent=2))+'</pre></details></html>'
  return markdown,document
 
-def standalone_html(result, verification, settings):
+def standalone_html(result, verification, settings, *, review=None):
  """Portable, inert, bilingual-capable result and mapped DFT handoff."""
  from collections import Counter
  from rdkit import Chem
  from disk_backend.src.mechanism_io import _network,_state_record
  paths=result.get('paths') or []
  selected=sorted(set(settings.get('ranks') or range(1,len(paths)+1)))
+ fingerprint=digest(result)
+ model_summary=None
+ if review and (verification.get('status')=='passed' and verification.get('result_sha256')==fingerprint
+                and verification.get('paths_replayed')==len(paths)):
+  from polymer_mechanism_agent.reporting import matching_model_summary
+  matched=next((value for rank in selected if (value:=matching_model_summary(review,fingerprint,rank))),None)
+  if matched:
+   summary,lang=matched
+   covered=[rank for rank in review['selected_ranks'] if type(rank) is int and 1<=rank<=len(paths)]
+   model_summary={'model_summary':summary,'summary_language':lang,'result_sha256':fingerprint,'selected_ranks':covered}
  shown={**result,'paths':[paths[rank-1] for rank in selected]}
  settings={**settings,'embed_font':False}
  projection=view(shown,settings=settings)
@@ -294,16 +304,27 @@ def standalone_html(result, verification, settings):
    sides=step['reactants']+step['products']+[v['drawing'] for v in step['spectators']]
    for drawing in sides:drawing['mapped_smiles']=states[drawing['token']]['mapped_smiles']
  payload={'schema_version':'pagent-html-handoff-v1','source_sha256':result['source_sha256'],
-  'result_sha256':digest(result),'input_sha256':result.get('input_sha256'),
+  'result_sha256':fingerprint,'input_sha256':result.get('input_sha256'),
   'verification':verification,'no_calculation_performed':True,'geometry_status':'not_generated',
   'job':result['job'],'input_ledger':result['input_ledger'],'initial_inventory':dict(Counter(result['initial_tokens'])),
   'paths':data_paths,'states':states}
+ if model_summary:payload['model_summary']=model_summary
  # In application/json script elements HTML still recognizes a closing tag; escape
  # the tag delimiters without changing the values a downstream JSON parser sees.
  escaped=json.dumps(payload,ensure_ascii=False,separators=(',',':')).translate(
   {ord('<'):r'\u003c',ord('>'):r'\u003e',ord('&'):r'\u0026',0x2028:r'\u2028',0x2029:r'\u2029'})
  languages=['zh','en'] if settings.get('language')=='both' else [settings.get('language','zh')]
  fragments=[]
+ if model_summary:
+  text=html.escape(model_summary['model_summary'])
+  generation_language=model_summary['summary_language']
+  label={'zh':'模型撰写的机理说明','en':'Model-written mechanism interpretation'}
+  note={'zh':'按生成时的语言原样保留，与下方引擎核验的反应图分开。',
+        'en':'Preserved in its original generation language, separate from the engine-checked reaction diagrams below.'}
+  ranks=', '.join(map(str,model_summary['selected_ranks']))
+  rank_label={'zh':'说明涵盖路径','en':'Pathways covered by this interpretation'}
+  caption=''.join(f'<div lang="{lang}"><h2>{label[lang]}</h2><p>{note[lang]}</p><small>{rank_label[lang]}: {ranks}</small></div>' for lang in languages)
+  fragments.append(f'<aside class="model-summary">{caption}<div class="summary-text" lang="{generation_language}">{text}</div></aside>')
  for lang in languages:
   zh=lang=='zh'
   title='独立机理报告' if zh else 'Standalone mechanism report'
@@ -311,7 +332,7 @@ def standalone_html(result, verification, settings):
         if zh else 'The embedded JSON (pagent-handoff) contains atom maps, formal charges, radical states, reaction edits and polymer boundaries. Figures are 2D depictions; 3D geometries were not generated and no DFT was run. Replay verifies recorded graph, state and inventory, not the potential energy surface or reaction rate.')
   _,body=report(projection,verification,lang,settings,fragment=True)
   fragments.append(f'<article lang="{lang}"><h1>PAGenT · {title}</h1><p class="note">{note}</p>{body}</article>')
- css=embedded_font()+'body{max-width:1120px;margin:32px auto;padding:0 22px;background:#f8faf7;color:#22362d;font:16px/1.65 Research,"Noto Sans CJK SC",sans-serif}article+article{border-top:2px solid #bdcec1;margin-top:4rem;padding-top:2rem}h1,h2,h3{line-height:1.3}.note{background:#eaf2e8;padding:1rem;border-radius:10px}table{border-collapse:collapse;width:100%}td,th{padding:7px 11px;border:1px solid #d7e2d8;text-align:left;overflow-wrap:anywhere}th{min-width:8em;background:#edf3eb}section{margin:1.25rem 0;border:1px solid #dbe6db;background:white;border-radius:12px;padding:12px;break-inside:avoid}section>svg{max-width:100%;height:auto;display:block;margin:0 auto}.equation{padding:.25rem 1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:.75rem 1rem;color:#426450}@media print{body{max-width:none;background:white;margin:0;padding:0}article+article{break-before:page}section>svg{max-height:230mm;width:auto}@page{size:A4;margin:12mm}}'
+ css=embedded_font()+'body{max-width:1120px;margin:32px auto;padding:0 22px;background:#f8faf7;color:#22362d;font:16px/1.65 Research,"Noto Sans CJK SC",sans-serif}article+article{border-top:2px solid #bdcec1;margin-top:4rem;padding-top:2rem}h1,h2,h3{line-height:1.3}.note{background:#eaf2e8;padding:1rem;border-radius:10px}table{border-collapse:collapse;width:100%}td,th{padding:7px 11px;border:1px solid #d7e2d8;text-align:left;overflow-wrap:anywhere}th{min-width:8em;background:#edf3eb}section{margin:1.25rem 0;border:1px solid #dbe6db;background:white;border-radius:12px;padding:12px;break-inside:avoid}section>svg{max-width:100%;height:auto;display:block;margin:0 auto}.equation{padding:.25rem 1rem}.model-summary{padding:1rem 1.25rem;margin:1.5rem 0;background:white;border:1px solid #dbe6db;border-radius:12px}.summary-text,pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:.75rem 1rem;color:#426450}@media print{body{max-width:none;background:white;margin:0;padding:0}article+article{break-before:page}section>svg{max-height:230mm;width:auto}@page{size:A4;margin:12mm}}'
  csp="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:;"
  return (f'<!doctype html><html lang="{languages[0]}"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width, initial-scale=1">'

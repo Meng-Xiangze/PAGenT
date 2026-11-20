@@ -109,9 +109,9 @@ try{
  const planHtml=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,live:true,started:20,turn_started:20,phase:'tool',model_events:[proposalEvent],messages:[]},lang:'en',clock:25,compact:true}));
  assert.match(planHtml,/<strong>Candidate route: <\/strong>Oxidation first, then chain cleavage\./);
  const attemptEvents=[
-  {kind:'tool_start',time:111,tool:'verify_step',call_id:'accepted',arguments:{products:['untrusted guess']}},
+  {kind:'tool_start',time:111,tool:'verify_step',call_id:'accepted',arguments:{products:['untrusted guess'],step_summary:'本步按原文显示。'}},
   {kind:'tool_end',time:112,tool:'verify_step',call_id:'accepted',result:{status:'accepted',reaction_view:{before:['CC','O'],after:['CCO']},event:{family:'radical recombination',bond_changes:[{atom_maps:[1,3],before:0,after:1}]}}},
-  {kind:'tool_start',time:113,tool:'verify_step',call_id:'rejected',arguments:{family:'beta scission',products:['C=C','O']}},
+  {kind:'tool_start',time:113,tool:'verify_step',call_id:'rejected',arguments:{family:'beta scission',products:['C=C','O'],step_summary:'This wording says accepted; the receipt still rejects it.'}},
   {kind:'tool_end',time:114,tool:'verify_step',call_id:'rejected',result:{status:'rejected',reason:'No enumerated event has those bond changes or products',nearby_legal_events:[{products:['nearby but not selected']}]}},
   {kind:'tool_start',time:115,tool:'verify_step',call_id:'ambiguous',arguments:{family:'beta scission'}},
   {kind:'tool_end',time:116,tool:'verify_step',call_id:'ambiguous',result:{status:'ambiguous',matching_event_count:2,reason:'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',reaction_view:{before:['CC','O=O','O=O'],after:[],before_kind:'mixture'}}},
@@ -122,9 +122,14 @@ try{
   {kind:'tool_start',time:121,tool:'verify_step',call_id:'stopped',arguments:{products:['C']}},
  ];
  const verificationTask={...task,started:110,turn_started:110,model_events:attemptEvents};
- for(const [lang,words] of [['zh',/已通过.*未通过.*当前状态下，没有合法反应.*待选定位点.*验证前混合物.*匹配 2 个候选反应.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*Rejected.*No enumerated event.*Site selection needed.*Mixture before check.*2 event matches.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
+ for(const [lang,words] of [['zh',/已通过.*未通过.*当前状态下，没有合法反应.*待选定位点.*匹配 2 个候选反应.*验证前混合物.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*Rejected.*No enumerated event.*Site selection needed.*2 event matches.*Mixture before check.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
   const markup=renderToStaticMarkup(React.createElement(ModelActivity,{task:verificationTask,lang,clock:now}));
   assert.match(markup,words);
+  assert.match(markup,/<p class="verify-step-summary" dir="auto">本步按原文显示。<\/p>.*species\.svg\?smiles=CC"/s);
+  assert.match(markup,/data-verify-outcome="rejected"[^>]*>.*This wording says accepted; the receipt still rejects it\./s);
+  assert.match(markup,/<details class="verify-step-details"><summary>.*<p class="verify-edits"><strong>.*#1–#3/s);
+  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*species\.svg\?smiles=O%3DO"/s);
+  assert.doesNotMatch(markup,/<details class="verify-step-details" open/);
   assert.equal((markup.match(/class="verify-equation"/g)||[]).length,6);
   assert.equal((markup.match(/class="tool-io"/g)||[]).length,6);
   assert.equal((markup.match(/data-verify-outcome="rejected"/g)||[]).length,1);

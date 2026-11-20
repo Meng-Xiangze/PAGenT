@@ -602,9 +602,19 @@ def written_mechanism(task_id:str,rank:int=1,language:str='zh',result_sha256:str
      verification.get('paths_replayed')!=len(paths) or (result_sha256 and result_sha256!=fingerprint)):
   return {'status':'not_verified'}
  if rank>len(paths):raise HTTPException(404,'Path not found in the saved result')
- from polymer_mechanism_agent.reporting import pathway_report
- return {'status':'verified','rank':rank,'language':language,'result_sha256':fingerprint,
-         'markdown':pathway_report(result,[rank],language)}
+ from polymer_mechanism_agent.reporting import matching_model_summary,pathway_report
+ stored=matching_model_summary(s.get('review'),fingerprint,rank)
+ if stored is not None:
+  summary,summary_language=stored
+  return {'status':'verified','source':'model_summary','rank':rank,'language':summary_language,
+          'result_sha256':fingerprint,'markdown':summary}
+ # Legacy results may contain event data but no bound, model-authored summary.
+ # Render replay facts in their saved language, not the current viewer locale.
+ meta=read(p/'task.json',{})
+ saved_language=next((value for value in (s.get('language'),meta.get('language'))
+                      if value in ('zh','en')),'zh')
+ return {'status':'verified','source':'event_fallback','rank':rank,'language':saved_language,
+         'result_sha256':fingerprint,'markdown':pathway_report(result,[rank],saved_language)}
 
 @app.put('/api/tasks/{task_id}/layout')
 def layout(task_id:str,body:dict):
@@ -717,7 +727,7 @@ def export(task_id:str,body:dict):
   if (verification.get('result_sha256')!=fingerprint or
       (verification.get('status')=='passed' and verification.get('paths_replayed')!=len(paths))):
    verification={'status':'pending'}
-  out=standalone_html(result,verification,body)
+  out=standalone_html(result,verification,body,review=read(p/'session.json',{}).get('review'))
   return Response(out,media_type='text/html',headers={'Content-Disposition':f'attachment; filename="PAGenT-{task_id}.html"','X-Content-Type-Options':'nosniff'})
  s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
  out=bundle(result,verification,rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)

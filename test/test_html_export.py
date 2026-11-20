@@ -84,8 +84,24 @@ class StandaloneHTMLExport(unittest.TestCase):
                 self.assertEqual(handoff(response.body.decode())['verification']['status'], 'pending')
                 write(folder / 'verification.json', {'status': 'passed', 'result_sha256': digest(self.result),
                       'paths_replayed': len(self.result['paths'])})
+                overview = '先夺氢，再捕获氧。\n<script>mustNotRun()</script>'
+                review = {'model_summary': overview, 'summary_language': 'zh',
+                          'result_sha256': digest(self.result), 'selected_ranks': [1],
+                          'raw_report': 'do not export this legacy draft'}
+                write(folder / 'session.json', {'review': review, 'language': 'en'})
                 response = server.export(tid, {'format': 'html', 'language': 'en', 'ranks': [1]})
-                self.assertEqual(handoff(response.body.decode())['verification']['status'], 'passed')
+                document = response.body.decode()
+                data = handoff(document)
+                self.assertEqual(data['verification']['status'], 'passed')
+                self.assertIn('<div class="summary-text" lang="zh">先夺氢，再捕获氧。', document)
+                self.assertIn('Model-written mechanism interpretation', document)
+                self.assertNotIn('<script>mustNotRun()</script>', document)
+                self.assertNotIn('do not export this legacy draft', document)
+                self.assertEqual(data['model_summary']['model_summary'], overview)
+                for stale in ({'result_sha256': 'other result'}, {'selected_ranks': []}):
+                    write(folder / 'session.json', {'review': {**review, **stale}})
+                    response = server.export(tid, {'format': 'html', 'language': 'en', 'ranks': [1]})
+                    self.assertNotIn('model_summary', handoff(response.body.decode()))
                 with self.assertRaises(HTTPException) as bad:
                     server.export(tid, {'format': 'html', 'ranks': [True]})
                 self.assertEqual(bad.exception.status_code, 422)

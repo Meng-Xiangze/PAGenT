@@ -3,18 +3,6 @@ import {AlertCircle,ArrowRight,Check,HelpCircle,LoaderCircle,Minus,X} from 'luci
 import type {ActivityRecord} from './activity';
 import './verifyStepActivity.css';
 
-const familyZh:Record<string,string>={
- 'H atom abstraction':'氢原子夺取','triplet O2 H abstraction':'三重态氧夺氢',
- 'triplet O2 radical capture':'三重态氧捕获自由基','singlet O2 radical capture':'单线态氧捕获自由基',
- 'radical addition to pi bond':'自由基对 π 键加成','intramolecular H migration':'分子内氢迁移',
- 'radical recombination':'自由基复合','radical disproportionation':'自由基歧化',
- 'sigma homolysis':'单键均裂','beta scission':'β 裂解','peroxide photodissociation':'过氧化物光解',
- 'proton transfer':'质子转移','atom abstraction':'原子夺取',
- 'acyl radical decarbonylation':'酰基自由基脱羰','peroxy radical addition to CO':'过氧自由基对一氧化碳加成',
- 'carbonyl electronic excitation':'羰基吸光激发','excited carbonyl alpha cleavage':'激发态羰基 α 断键',
- 'nucleophilic carbonyl addition':'亲核加成羰基','tetrahedral carbonyl elimination':'四面体中间体消除',
- 'sp3 nucleophilic substitution':'亲核取代','E2 elimination':'E2 消除',
-};
 const reasonZh:Record<string,string>={
  'No enumerated event has those bond changes or products':'当前状态下，没有合法反应与提交的键变化或产物完全匹配。',
  'No enumerated event matches that returned event_id and the supplied filters':'当前状态下，没有合法反应同时匹配指定的事件编号和筛选条件。',
@@ -69,7 +57,8 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const isMixture=view?.before_kind==='mixture';
  const before=strings(view?.before),after=isAccepted?strings(isMixture?view?.after:view?.after??r.event?.products):strings(view?.after??a.products);
  const family=isAccepted?r.event?.family:a.family;
- const title=typeof family==='string'&&family.trim()?(zh?(familyZh[family]||'逐步验证'):family):(zh?'逐步验证':'Step verification');
+ const stepSummary=typeof a.step_summary==='string'&&a.step_summary.trim()?a.step_summary:'';
+ const title=zh?'反应验证':'Reaction check';
  const reason=typeof r.reason==='string'?r.reason:'';
  const proposal=typeof a.route_hypothesis==='string'&&a.route_hypothesis.trim()?a.route_hypothesis:'';
  const changes=isAccepted?r.event?.bond_changes:a.bond_changes;
@@ -79,24 +68,36 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const outcome=isRejected||isAmbiguous?(reason&&(zh?reasonZh[reason]||reason:reason)):
   status==='tool-error'&&row.error?errorText(row.error,zh):status==='deferred'&&typeof r.next_action==='string'?r.next_action:'';
  const io={input:row.arguments??null,output:row.error?{...row.result,error:row.error}:(row.result??null)};
+ const productLabel=isAccepted?(zh?'反应后':'Verified products'):(zh?'拟议产物（未验证）':'Proposed products (unverified)');
+ const productFallback=isAccepted?(zh?'未记录产物':'Products not recorded'):(zh?'未提交产物结构':'No product structures supplied');
+ const actualOrProposedProducts=isMixture?strings(isAccepted?r.event?.products:view?.after??a.products):after;
+ const equation=<div className="verify-equation">
+  <div><small>{isMixture?(zh?'验证前混合物':'Mixture before check'):(zh?'反应前':'Reactants')}</small>
+  <Species zh={zh} values={before} fallback={isMixture?(zh?'未记录验证前混合物':'Starting mixture not recorded'):(zh?'未记录反应物':'Reactants not recorded')}/></div>
+  <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
+  <div><small>{isMixture&&isAccepted?(zh?'验证后混合物':'Mixture after check'):productLabel}</small>
+  <Species zh={zh} values={after} fallback={isMixture&&isAccepted?(zh?'未记录验证后混合物':'Resulting mixture not recorded'):productFallback}/></div>
+ </div>;
  return <article className="verify-step-card" data-verify-outcome={status} aria-label="verify_step">
   <div className="verify-step-head">
    {attempt!==undefined&&<span className="verify-attempt">{String(attempt).padStart(2,'0')}</span>}
    <strong>{title}</strong><span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{labels[status][zh?0:1]}</span>
    <span className="verify-duration">{duration}</span>
   </div>
-  <div className="verify-equation">
-   <div><small>{isMixture?(zh?'验证前混合物':'Mixture before check'):(zh?'反应前':'Reactants')}</small>
-   <Species zh={zh} values={before} fallback={isMixture?(zh?'未记录验证前混合物':'Starting mixture not recorded'):(zh?'未记录反应物':'Reactants not recorded')}/></div>
-   <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
-   <div><small>{isAccepted?(isMixture?(zh?'验证后混合物':'Mixture after check'):(zh?'反应后':'Verified products')):(zh?'拟议产物（未验证）':'Proposed products (unverified)')}</small>
-   <Species zh={zh} values={after} fallback={isAccepted?(isMixture?(zh?'未记录验证后混合物':'Resulting mixture not recorded'):(zh?'未记录产物':'Products not recorded')):(zh?'未提交产物结构':'No product structures supplied')}/></div>
-  </div>
-  {edits.length>0&&<p className="verify-edits"><strong>{isAccepted?(zh?'键变化：':'Bond changes: '):(zh?'拟议键变化：':'Proposed bond changes: ')}</strong>
-   {edits.map((e:any)=>`#${e.atom_maps.join('–#')}  ${e.before}→${e.after}`).join(zh?'；':'; ')}</p>}
+  {stepSummary&&<p className="verify-step-summary" dir="auto">{stepSummary}</p>}
+  {!isMixture?equation:actualOrProposedProducts.length>0&&<div className="verify-equation verify-products-only">
+   <div><small>{productLabel}</small><Species zh={zh} values={actualOrProposedProducts} fallback={productFallback}/></div>
+  </div>}
   {outcome&&<p className="verify-outcome-note">{outcome}</p>}
   {isAmbiguous&&Number.isInteger(count)&&count>1&&<p className="verify-outcome-note">{zh?`匹配 ${count} 个候选反应；尚未采用任何一个。`:`${count} event matches; none selected yet.`}</p>}
-  {proposal&&<p className="verify-proposal"><strong>{zh?'候选路线：':'Candidate route: '}</strong>{proposal}</p>}
+  {(isMixture||edits.length>0||proposal||family)&&<details className="verify-step-details">
+   <summary>{zh?'反应核对细节':'Step check details'}</summary>
+   {isMixture&&equation}
+   {family&&<p className="verify-edits"><strong>{zh?'规则类型：':'Rule family: '}</strong>{family}</p>}
+   {edits.length>0&&<p className="verify-edits"><strong>{isAccepted?(zh?'键变化：':'Bond changes: '):(zh?'拟议键变化：':'Proposed bond changes: ')}</strong>
+    {edits.map((e:any)=>`#${e.atom_maps.join('–#')}  ${e.before}→${e.after}`).join(zh?'；':'; ')}</p>}
+   {proposal&&<p className="verify-proposal"><strong>{zh?'候选路线：':'Candidate route: '}</strong>{proposal}</p>}
+  </details>}
   <details className="tool-io"><summary>{zh?'输入与输出':'Input and output'}</summary><pre>{JSON.stringify(io,null,2)}</pre></details>
  </article>;
 }

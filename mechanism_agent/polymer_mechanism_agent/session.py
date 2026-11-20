@@ -244,6 +244,7 @@ def tool_definitions(s):
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
+ step_properties['step_summary']={'type':['string','null'],'maxLength':240,'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
  step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
@@ -366,6 +367,10 @@ def _record_route_check(s,name,a,result,call_id):
   if target and a.get('target_smiles') in (None,target):
    route['gap_miss_prefix']=digest(s.get('verified_signatures') or [])
  if route:s['route_check']=route
+
+
+def authored_summary(s, data, text):
+ return {'model_summary':text,'summary_language':s.get('language','zh'),'result_sha256':digest(data)}
 
 
 def execute(root,s,name,a,call_id):
@@ -747,9 +752,10 @@ def execute(root,s,name,a,call_id):
    return {'review_saved':True,'selected_ranks':[],'report':a['report'],'report_format':2}
   count=s.get('search_summary',{}).get('path_count',0);ranks=a['selected_ranks']
   if sorted(set(ranks))!=ranks or any(x<1 or x>count for x in ranks):raise ValueError('Select actual paths in original rank order')
-  verified_paths(root,s,api,data)
-  from .reporting import pathway_report
-  s['review']={**a,'report':pathway_report(data,ranks,s.get('language','zh'),assessment=a['report']),'raw_report':a['report']};return {'review_saved':True,'selected_ranks':ranks,'report':s['review']['report'],'report_format':2}
+  verification=verified_paths(root,s,api,data)
+  summary=authored_summary(s,data,a['report']) if ranks and verification.get('status')=='passed' else {}
+  s['review']={**a,'report':a['report'],'raw_report':a['report'],**summary}
+  return {'review_saved':True,'selected_ranks':ranks,'report':a['report'],'report_format':2}
  if name=='request_user_decision':
   summary=s.get('search_summary') or {};inspection=s.get('inspection') or {}
   if (summary.get('path_count')==0 and summary.get('stop_reason') not in (None,'user_stopped')
@@ -1209,10 +1215,10 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       data=read(s['result_path'])
       if data['job']['mode']=='network':s['status']='network_explored'
       else:
-       from .reporting import pathway_report
-       ranks=list(range(1,min(s.get('search_summary',{}).get('path_count',0),s.get('intent',{}).get('path_count',2))+1))
-       s['review']={'selected_ranks':ranks,'excluded':[],'report':pathway_report(data,ranks,s.get('language','zh'),assessment=message['content']),'raw_report':message['content'],'origin':'assistant_final'}
-       s['status']='generation_reviewed';s['report']=s['review']['report']
+       ranks=list(range(1,min(len(data.get('paths') or []),s.get('intent',{}).get('path_count',2))+1))
+       if ranks:
+        s['review']={'selected_ranks':ranks,'excluded':[],'report':message['content'],'raw_report':message['content'],'origin':'assistant_final',**authored_summary(s,data,message['content'])}
+        s['status']='generation_reviewed'
      message['public_content']=s['report']
      write(state_path,s)
      emit('model_text',turn=metadata.get('turn',metadata.get('response_id')),text=s['report'])

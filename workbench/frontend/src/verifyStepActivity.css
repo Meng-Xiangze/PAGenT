@@ -16,6 +16,7 @@
  margin-top:10px; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:start;
  gap:9px; padding:8px 9px; background:#f4f7f3; border-radius:7px
 }
+.verify-equation.verify-products-only{grid-template-columns:minmax(0,1fr)}
 .verify-equation small {display:block; margin-bottom:4px; color:#52685b; font-size:10px}
 .verify-equation .verify-arrow {color:var(--verify-color);align-self:center}
 .verify-species {display:flex; align-items:center; gap:4px 5px; flex-wrap:wrap; min-width:0}
@@ -26,6 +27,10 @@
 .verify-species-plus {color:#536b5c; font-size:12px}
 .verify-missing {font-size:11px; color:#596d62}
 .verify-step-card p {font-size:11px; line-height:1.55; margin:7px 0 0}
+.verify-step-card .verify-step-summary {margin:8px 0 0;color:#20372c;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.verify-step-details {margin-top:8px;color:#54685b;font-size:11px}
+.verify-step-details>summary{cursor:pointer;text-underline-offset:2px}
+.verify-step-details>summary:hover{text-decoration:underline}
 .verify-step-card .verify-outcome-note {color:var(--verify-color)}
 .verify-edits,.verify-proposal {color:#54685b}
 .verify-step-card .tool-io {margin-top:7px}

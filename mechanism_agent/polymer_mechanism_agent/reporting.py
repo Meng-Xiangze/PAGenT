@@ -77,6 +77,18 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
  return '\n\n'.join(lines) if lines else ('没有找到符合条件的事件。' if zh else 'No matching event was found.')
 
 
+def matching_model_summary(review, result_sha256, rank):
+ """Read saved model prose only when its provenance names this result and rank."""
+ if not isinstance(review,dict):return None
+ summary=review.get('model_summary')
+ language=review.get('summary_language')
+ selected=review.get('selected_ranks')
+ if (isinstance(summary,str) and summary.strip() and language in ('zh','en') and
+     review.get('result_sha256')==result_sha256 and isinstance(selected,list) and rank in selected):
+  return summary,language
+ return None
+
+
 def pathway_report(result, ranks, language='zh', *, assessment=''):
  from .session import load_kernel,present_report
  from polymer_pathway_ui.presentation import event_title

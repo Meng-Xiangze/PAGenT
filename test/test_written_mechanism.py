@@ -38,19 +38,44 @@ class WrittenMechanism(unittest.TestCase):
             'paths_replayed': len(self.result['paths']), **overrides,
         })
 
-    def test_reports_same_rank_in_either_language_without_model_prose(self):
+    def model_review(self, **changes):
+        write(self.task / 'session.json', {
+            'result_path':str(self.source), 'language':'en',
+            'review':{
+                'report':'Other text from the chat.',
+                'model_summary':'**模型最终机理**：两步形成实际产物。',
+                'summary_language':'zh', 'result_sha256':self.signature,
+                'selected_ranks':[1], **changes,
+            },
+        })
+
+    def test_saved_model_prose_remains_in_generation_language(self):
         self.record()
+        self.model_review()
         en = server.written_mechanism(self.task_id, rank=1, language='en', result_sha256=self.signature)
         zh = server.written_mechanism(self.task_id, rank=1, language='zh', result_sha256=self.signature)
+        self.assertEqual(en, zh)
         self.assertEqual(en['status'], 'verified')
-        self.assertEqual(zh['status'], 'verified')
+        self.assertEqual(en['source'], 'model_summary')
+        self.assertEqual(en['language'], 'zh')
+        self.assertEqual(en['markdown'], '**模型最终机理**：两步形成实际产物。')
         self.assertEqual(en['rank'], 1)
-        self.assertEqual(zh['result_sha256'], self.signature)
-        self.assertIn('Break $C_{38}—C_{31}$', en['markdown'])
-        self.assertIn('断开 $C_{38}—C_{31}$', zh['markdown'])
-        self.assertNotIn('Invented prose', en['markdown'] + zh['markdown'])
+        self.assertEqual(en['result_sha256'], self.signature)
+
+    def test_unbound_or_missing_summary_gets_labeled_replay_in_saved_language(self):
+        self.record()
+        for changes in ({'result_sha256':'wrong'}, {'selected_ranks':[2]},
+                        {'summary_language':'invalid'}, {'model_summary':'   '}):
+            with self.subTest(changes=changes):
+                self.model_review(**changes)
+                report = server.written_mechanism(self.task_id, rank=1, language='zh')
+                self.assertEqual(report['source'], 'event_fallback')
+                self.assertEqual(report['language'], 'en')
+                self.assertIn('Break $C_{38}—C_{31}$', report['markdown'])
+                self.assertNotIn('模型最终机理', report['markdown'])
 
     def test_pending_failed_stale_or_partial_replay_never_produce_formal_report(self):
+        self.model_review()
         for overrides in (
             {'status': 'pending'}, {'status': 'failed'},
             {'result_sha256': 'other-result'}, {'paths_replayed': 0},
