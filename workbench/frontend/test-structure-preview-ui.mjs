@@ -62,6 +62,13 @@ try{
  assert.equal(await header.locator('.material-card').count(),0);
  await page.evaluate(()=>window.scrollTo(0,650));
  await page.waitForFunction(()=>window.scrollY>=640);
+ const dock=page.locator('.conversation-dock');
+ assert.equal(await page.locator('.sidebar-bottom .local').count(),0);
+ assert.equal(await dock.locator('textarea').count(),1);
+ assert.equal(await dock.locator('.conversation-label,.composer-hint').count(),0);
+ const dockBox=await dock.boundingBox();
+ assert.ok(Math.abs(dockBox.y+dockBox.height-820)<1);
+ assert.equal(await dock.evaluate(el=>el.parentElement.style.getPropertyValue('--task-composer-height')),Math.round(dockBox.height)+'px');
  const pinned=await header.boundingBox();
  assert.equal(Math.round(pinned.y),61);
  assert.equal(Math.round((await page.locator('.workspace>.topbar').boundingBox()).y),0);
@@ -70,9 +77,11 @@ try{
  await header.getByRole('button',{name:'重命名',exact:true}).click();
  const modal=page.locator('.modal-backdrop');
  await modal.waitFor({state:'visible'});
+ assert.equal(await dock.isVisible(),false);
  assert.equal(await page.evaluate(()=>!!document.elementFromPoint(750,80)?.closest('.modal-backdrop')),true);
  await page.keyboard.press('Escape');
  await modal.waitFor({state:'hidden'});
+ assert.equal(await dock.isVisible(),true);
 
  await page.setViewportSize({width:1000,height:820});
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -86,5 +95,10 @@ try{
  await page.evaluate(()=>window.scrollTo(0,660));
  assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'static');
  assert.ok((await header.boundingBox()).y<0);
+ const mobileDock=await dock.boundingBox();
+ assert.ok(Math.abs(mobileDock.y+mobileDock.height-780)<1);
+ assert.ok(mobileDock.x>=0 && mobileDock.x+mobileDock.width<=390);
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);
+ assert.equal(await page.locator('.conversation-dock').count(),0);
  console.log('PASS desktop task header stays above results and conversation but below modals; mobile scroll remains unobstructed');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
