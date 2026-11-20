@@ -60,17 +60,6 @@ def align_named_repeat(name,smiles,language='zh'):
  else:note=f'提交的{name}重复单元与目录中的重复单元不一致，已改用目录单元。提交：{smiles}。目录：{canonical}。'
  return canonical,note
 
-def question_language(text):
- """Reply language follows the question, not the interface language."""
- if not text:return None
- cjk=len(re.findall(r'[\u4e00-\u9fff]',text))
- latin=len(re.findall(r'[A-Za-z]',text))
- if cjk>=2 and cjk>=latin:return 'zh'
- if cjk>=6:return 'zh'
- words=re.findall(r'[A-Za-z]{2,}',text)
- if cjk==0 and len(words)>=3 and latin>=8:return 'en'
- return None
-
 def molecular_formula(smiles):
  if not smiles:return None
  from rdkit import Chem
@@ -197,6 +186,15 @@ SEMANTIC=schema('interpret_request','Semantically interpret the latest user mess
 LEGACY_DRAW_USE=schema('use_drawn_structure','Historical drawing acceptance parameters.',{'reference':S,'authorization_quote':S,'continue_research':{'type':'boolean'}})
 
 
+def confirmed_research_canvas(s):
+ """A saved and confirmed hand drawing, separate from a later unsaved sketch."""
+ draft=s.get('material_draft') or {}
+ if (s.get('turn_origin')!='drawing' and draft.get('source')=='hand_drawing'
+     and draft.get('confirmed') and not s.get('drawing_pending') and not s.get('structure_pending')):
+  return s.get('drawing_document')
+ return None
+
+
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
@@ -256,6 +254,11 @@ def tool_definitions(s):
    schema('web_search','Search the public web for a public chemical name, synonym, article title, DOI or similar minimal terms. Results are leads, not source evidence. Do not submit private material or the full user conversation.',{'query':{'type':'string','maxLength':240}}),
    schema('read_source','Read the public source text at a URL. Supply a short focus such as an intermediate label or figure number, or null. Readable text is not verification of a structure figure.',{'url':{'type':'string','maxLength':2000},'focus':{'type':['string','null'],'maxLength':240}})
   ])
+ for tool in tools:
+  f=tool['function']
+  if f['name'] in ('propose_drawing_edit','resolve_drawn_structure'):
+   f['parameters']['properties']['edit_request_quote']={'type':['string','null'],
+    'description':('主对话已有确认画布时，只能引用用户本轮明确要求改图或改续链的原话；绘图助手不需要此字段。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, quote only the current user’s explicit request to edit the drawing or its continuations. Not needed inside the Drawing Assistant.')}
  return localized_tools(tools,s.get('language','zh'))
 
 
@@ -538,7 +541,7 @@ def execute(root,s,name,a,call_id):
   current_draft=None;current=None
   if material=='CURRENT':
    from .drawing import visible_document,prepare_document
-   current=visible_document(s)
+   current=confirmed_research_canvas(s) or visible_document(s)
    if current is None:raise ValueError('There is no current drawing to use as the research structure')
    try:current_draft=prepare_document(current)
    except (ValueError,TypeError,KeyError) as exc:raise ValueError('Current drawing needs repair: '+str(exc)) from exc
@@ -1015,7 +1018,12 @@ def provider_messages(s):
    '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 propose_drawing_edit 产出可见结构，不要只给文字解释。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
    if language=='zh' else
    'This turn came from the Drawing Assistant. Treat a structure name, a fragment description or an edit description as a request to draw or edit the current canvas. Use propose_drawing_edit to produce a visible structure, not prose alone. If information that would change the actual connectivity is missing, ask one focused question using request_user_decision; do not substitute an unreacted monomer or a different structure for a requested network fragment. Handle explicit inspection, explanation and save requests as usual.')
-  drawing_turn='\n\n'+drawing_turn
+ elif confirmed_research_canvas(s) is not None:
+  drawing_turn=(
+   '本轮在主对话，已确认的画布是当前研究材料。用户在此基础上要求研究反应时，直接用 build_search_task，material=CURRENT（采用已确认版本），不重画、不重复保存或确认；旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并在 edit_request_quote 引用本轮明确要求改图的原话。若用户明确指定另一材料，按该材料处理。'
+   if language=='zh' else
+   'This is main chat with a confirmed canvas. For research on that material, call build_search_task with material=CURRENT (the confirmed version); do not redraw, resave or reconfirm. Earlier drawing instructions are not edit instructions for this turn. Only edit the canvas or its continuations when explicitly requested now, quoting that request in edit_request_quote. Follow an explicitly named different material.')
+ if drawing_turn:drawing_turn='\n\n'+drawing_turn
  return [{'role':'system','content':system_prompt(language)+drawing_turn+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
 
 
@@ -1030,9 +1038,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   state_path=root/'session.json'
   s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready'}
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
-  detected=question_language(text) if text else None
-  if detected:s['language']=detected
-  elif language is not None and (bool(text) or not s.get('language')):s['language']=language
+  if language is not None:s['language']=language
   if search_strategy is not None:
    if search_strategy not in ('adaptive','goal_directed'):raise ValueError('search_strategy must be adaptive or goal_directed')
    s['preferred_search_strategy']=search_strategy
@@ -1141,6 +1147,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       directory=Path(working['search_directory']) if interrupted_search else None
       if working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
        result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
+      elif (not historical and name in ('propose_drawing_edit','resolve_drawn_structure')
+            and confirmed_research_canvas(working) is not None
+            and not ((quote:=(arguments.get('edit_request_quote') or '').strip())
+                     and quote in (working.get('last_user_text') or ''))):
+       result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
+        'next_action':('已确认的画布未改动。要研究它，请用 build_search_task，material=CURRENT；不要把研究请求当成改图。'
+          if working.get('language','zh')=='zh' else 'The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
       elif blocked:result={'status':'deferred','reason':'task_reference_not_observed','task_changed':False}
       elif directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
        # A new user turn can review earlier hits or request resumption from this checkpoint.

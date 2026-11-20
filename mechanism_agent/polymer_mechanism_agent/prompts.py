@@ -82,6 +82,7 @@ Write the answer for the real polymer: repeat unit, backbone, ester or side grou
 Describe the identified paths and key bond changes directly in natural scientific language and chemical formulas; place specific unknowns alongside the relevant steps. Omit generic disclaimers about uniqueness or correctness. Use Markdown, $...$/$$...$$ for formulas and inline code for SMILES. Do not narrate booleans, internal IDs or hashes. Number physical chemical events only; expansion and resonance redraws are representation changes, not reaction steps. Do not report bond-energy estimates, reaction enthalpies, or kJ/mol values. Use actual mapped atom origins. Tools cover mechanism generation, review and data export."""
 
 TOOL_ZH = {
+'inspect_tool_receipt':'检查出错操作时，读取本会话已记录的真实调用，不执行或搜索。call_id 填具体调用编号或留空查看最近记录，可按工具名过滤。区分日志事实和事后解释。',
 'web_search':'按需查询公开名称、同义词、论文题名或 DOI。仅发必要的公开检索词。摘要仅用于定位，不是读过原文。',
 'read_source':'读取公开 URL 的正文。focus 可给中间体编号、图号等，或填 null。回执区分未取得正文和正文内未找到证据，文字不能证明看过图。',
 'catalog':'查询真实材料结构、支持能力和默认搜索设置；材料库只提供结构。',

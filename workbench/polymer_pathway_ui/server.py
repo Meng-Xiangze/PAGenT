@@ -512,7 +512,7 @@ def search(task_id:str,body:dict):
  try:confirm_task(s,body.get('task_digest'),source='button')
  except ValueError as exc:raise HTTPException(409,str(exc))
  write(p/'session.json',s)
- return launch(p,'search',{})
+ return launch(p,'search',{'language':body.get('language')})
 
 @app.post('/api/tasks/{task_id}/stop')
 @serialized
@@ -535,7 +535,7 @@ def resume(task_id:str,body:dict):
  if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
   return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
  if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{})
+  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{'language':body.get('language')})
   if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
   raise HTTPException(409,'No search checkpoint')
  changes=body.get('changes',{})

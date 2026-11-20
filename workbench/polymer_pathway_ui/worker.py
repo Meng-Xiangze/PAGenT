@@ -75,7 +75,9 @@ def run(directory,action):
    phase('model_waiting',stage='agent')
    response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' else 'research')
   elif action in ('search','resume'):
-   s=read(root/'session.json');s['task_review_pending']=False;write(root/'session.json',s)
+   s=read(root/'session.json');s['task_review_pending']=False
+   if request.get('language') in ('zh','en'):s['language']=request['language']
+   write(root/'session.json',s)
    phase('search',stage='search')
    search_started=time.time()
    from .common import load_result, save_search_result, stored_result_path

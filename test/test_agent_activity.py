@@ -56,11 +56,21 @@ class ActivityTests(unittest.TestCase):
   finally:progress_sink.reset(token)
   self.assertEqual(records[-1]['kind'],'model_error');self.assertTrue(stream.closed)
   self.assertNotIn('model_end',[x['kind'] for x in records])
- def test_question_language_follows_the_wording(self):
-  from polymer_mechanism_agent.session import question_language
-  self.assertEqual(question_language('聚乙烯在阳光下怎么老化？'),'zh')
-  self.assertEqual(question_language('How does PET turn into terephthalic acid under sunlight in air? No time limit.'),'en')
-  self.assertIsNone(question_language('PMMA'))
+ def test_system_language_drives_the_model_even_for_other_language_input(self):
+  from polymer_mechanism_agent import session
+  messages=[]
+  def fake_invoke(_client,_settings,payload,_tools):
+   messages.append(payload)
+   return {'role':'assistant','content':'Answer'},{}
+  settings=({'api_format':'chat','base_url':'http://unused'},'test-key')
+  with tempfile.TemporaryDirectory() as temp, patch('polymer_mechanism_agent.connection.api_settings',return_value=settings), patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke',side_effect=fake_invoke):
+   session.ask('How does PET break down?',temp,language='zh')
+   session.ask('聚乙烯在阳光下怎么老化？',temp,language='en')
+   session.ask('继续。',temp)
+  self.assertIn('当前使用中文',messages[0][0]['content'])
+  self.assertEqual(messages[0][1]['content'],'How does PET break down?')
+  self.assertIn('Use English',messages[1][0]['content'])
+  self.assertIn('Use English',messages[2][0]['content'])
  def test_saved_task_keeps_the_users_target_name_and_drops_unused_oxygen_count(self):
   from polymer_mechanism_agent.session import execute
   s={'language':'en','last_user_text':'Find MMA'}
@@ -179,7 +189,7 @@ class InteractionTests(unittest.TestCase):
    self.assertEqual(a['function']['parameters'],b['function']['parameters'])
    self.assertNotEqual(a['function']['description'],b['function']['description'])
   self.assertIn('中文',system_prompt('zh'));self.assertIn('English',system_prompt('en'))
-  self.assertIn('中文',instruction('tool_result','zh'))
+  self.assertIn('标准回执',instruction('tool_result','zh'))
 
 class ToolRegistryTests(unittest.TestCase):
  def test_current_tools_never_expose_retired_classifier(self):

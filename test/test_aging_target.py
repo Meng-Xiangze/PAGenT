@@ -28,7 +28,7 @@ class AgingTarget(unittest.TestCase):
                   return_value=({'role': 'assistant', 'content': '', 'tool_calls': [build, search]}, {})),
         ):
             root = Path(directory)
-            result = session.ask('How does PE age under heat, starting from the chain end?', root)
+            result = session.ask('How does PE age under heat, starting from the chain end?', root, language='en')
             state = read(root / 'session.json')
             self.assertEqual(result['status'], 'waiting_user')
             self.assertIn('Which free product', result['question']['question'])

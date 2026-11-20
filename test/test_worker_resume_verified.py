@@ -47,6 +47,16 @@ class WorkerVerifiedResume(unittest.TestCase):
   self.assertEqual(context['已回放的路径事实'],facts)
   self.assertNotIn(answer['content'],facts)
 
+ def test_workbench_search_review_uses_new_ui_language_not_saved_turn(self):
+  write(self.root/'request.json',{'language':'en'})
+  write(self.directory/'result.json',self.result)
+  answer={'role':'assistant','content':'Reviewed.'}
+  with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(answer,{})) as invoke:
+   worker.run(self.root,'search')
+  self.assertEqual(read(self.root/'session.json')['language'],'en')
+  self.assertIn('Use English',invoke.call_args.args[2][0]['content'])
+  self.assertEqual(read(self.root/'task.json')['status'],'generation_reviewed')
+
  def test_stopped_partial_stays_pending_without_replay_or_model(self):
   partial={**self.result,'stop_reason':'user_stopped'}
   with patch.object(self.api,'run_task',return_value=partial),patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.provider.invoke') as invoke:
