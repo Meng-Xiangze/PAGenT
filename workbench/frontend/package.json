@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite --host 127.0.0.1",
-    "test": "node test-drawing-native.mjs && node test-activity-ui.mjs && node test-ui.mjs"
+    "test": "node test-task-streams.mjs && node test-drawing-native.mjs && node test-activity-ui.mjs && node test-ui.mjs"
   },
   "dependencies": {
     "events": "3.3.0",
