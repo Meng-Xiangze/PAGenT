@@ -49,4 +49,42 @@ try{
  assert.equal(await card.count(),1);
  assert.equal(await oldNode.evaluate(node=>node.isConnected),true);
  console.log('PASS one expanded material preview survives preparation, job creation, active search and completion');
+
+ // Tall fixture keeps both the main column and the stacked conversation scrollable.
+ task={...task,material_preview:Array.from({length:22},()=>({...preview[0],svg:preview[0].svg.replace('height="40"','height="120"')}))};
+ await page.setViewportSize({width:1360,height:820});
+ await svg.first().waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.documentElement.scrollHeight>window.innerHeight+600);
+ const header=page.locator('.task-sticky-header');
+ assert.equal(await header.locator('.task-heading').count(),1);
+ assert.equal(await header.locator('.progress-strip').count(),1);
+ assert.equal(await header.getByRole('button',{name:'对话',exact:true}).count(),1);
+ assert.equal(await header.locator('.material-card').count(),0);
+ await page.evaluate(()=>window.scrollTo(0,650));
+ await page.waitForFunction(()=>window.scrollY>=640);
+ const pinned=await header.boundingBox();
+ assert.equal(Math.round(pinned.y),61);
+ assert.equal(Math.round((await page.locator('.workspace>.topbar').boundingBox()).y),0);
+ const dialogue=page.locator('#research-dialogue');
+ assert.ok((await dialogue.boundingBox()).y+1>=pinned.y+pinned.height);
+ await header.getByRole('button',{name:'重命名',exact:true}).click();
+ const modal=page.locator('.modal-backdrop');
+ await modal.waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>!!document.elementFromPoint(750,80)?.closest('.modal-backdrop')),true);
+ await page.keyboard.press('Escape');
+ await modal.waitFor({state:'hidden'});
+
+ await page.setViewportSize({width:1000,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await header.getByRole('button',{name:'对话',exact:true}).click();
+ await page.waitForFunction(()=>{
+   const header=document.querySelector('.task-sticky-header').getBoundingClientRect();
+   const dialogue=document.querySelector('#research-dialogue').getBoundingClientRect();
+   return dialogue.top>=header.bottom && dialogue.top<window.innerHeight;
+ });
+ await page.setViewportSize({width:390,height:780});
+ await page.evaluate(()=>window.scrollTo(0,660));
+ assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'static');
+ assert.ok((await header.boundingBox()).y<0);
+ console.log('PASS desktop task header stays above results and conversation but below modals; mobile scroll remains unobstructed');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}

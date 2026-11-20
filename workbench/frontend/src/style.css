@@ -198,3 +198,16 @@
 .chat-list-row .archive-open{min-width:0;flex:1}
 .chat-list-row .archive-actions,.restore-chat{flex-shrink:0}
 @media(max-width:740px){.chat-list-row{flex-wrap:wrap;gap:0}.chat-list-row .archive-open{flex-basis:100%}.chat-list-row .archive-actions,.restore-chat{margin-left:auto}}
+
+/* Keep the task heading and live controls together; leave research content in the page flow. */
+.task-page{--task-overlay:0px}
+.task-page .research-dialogue{scroll-margin-top:calc(var(--task-overlay) + 12px)}
+@media(max-width:700px){.task-page{--task-overlay:78px}}
+@media (min-width:701px) and (min-height:620px){
+ .workspace:has(.task-page)>.topbar{position:sticky;top:0;z-index:9}
+ .task-page{--task-overlay:calc(61px + var(--task-sticky-height,0px))}
+ .task-sticky-header{position:sticky;top:61px;z-index:8;background:#f5f6f2;max-height:38dvh;overflow-y:auto;display:flow-root;box-shadow:0 -4px #f5f6f2}
+}
+@media (min-width:1250px) and (min-height:620px){
+ .task-page .research-dialogue{top:calc(var(--task-overlay) + 18px)}
+}
