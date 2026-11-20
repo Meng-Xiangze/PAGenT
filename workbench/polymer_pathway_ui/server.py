@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from functools import wraps
 import argparse,base64,io,json,os,re,shlex,socket,subprocess,sys,tempfile,time,uuid,webbrowser
 from pathlib import Path
+# Initialize RDKit native modules before concurrent local GET requests.
+from rdkit.Chem import rdDepictor, rdMolDescriptors  # noqa: F401
+from rdkit.Chem.Draw import rdMolDraw2D  # noqa: F401
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -197,7 +200,7 @@ def state(p):
  meta['task_digest']=digest(meta['job']) if meta['job'] else None
  if not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('drawing_proposal'):meta['status']='drawing_working' if s['drawing_proposal'].get('pending') else 'drawing_proposed'
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
- elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending'):meta['status']='task_ready'
+ elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('task_review_pending') and not meta['has_result']:meta['status']='task_ready'
  meta['reply_language']=s.get('language')
  meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
  if meta.get('job'):annotate_job(meta['job'])

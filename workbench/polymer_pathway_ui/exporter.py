@@ -5,8 +5,8 @@ from .common import digest,read,load_result,rows,KERNEL
 from .presentation import view
 
 LABELS={
- 'zh':{'title':'反应机理候选','step':'步骤','representation':'表示展开','reactants':'反应物','products':'剩余链 / 参与物','released':'游离产物','pending':'待定','energy':'不显示能量数值','photons':'吸光次数','history':'搜索历程','network':'混合物状态与事件','missing':'未记录时间轨迹','source':'来源','conditions':'任务条件','stop':'停止原因','verify':'回放检查'},
- 'en':{'title':'Reaction mechanism candidates','step':'Step','representation':'Representation change','reactants':'Reactants','products':'Remaining chain / participants','released':'Released products','pending':'Pending','energy':'Energy numbers are not shown','photons':'Photons','history':'Search history','network':'Mixture states and events','missing':'Time history not recorded','source':'Source','conditions':'Task conditions','stop':'Stop reason','verify':'Replay verification'}}
+ 'zh':{'title':'反应机理候选','step':'步骤','representation':'表示展开','reactants':'反应物','products':'产物','released':'游离产物','pending':'待定','energy':'不显示能量数值','photons':'吸光次数','history':'搜索历程','network':'混合物状态与事件','missing':'未记录时间轨迹','source':'来源','conditions':'任务条件','stop':'停止原因','verify':'回放检查'},
+ 'en':{'title':'Reaction mechanism candidates','step':'Step','representation':'Representation change','reactants':'Reactants','products':'Products','released':'Released products','pending':'Pending','energy':'Energy numbers are not shown','photons':'Photons','history':'Search history','network':'Mixture states and events','missing':'Time history not recorded','source':'Source','conditions':'Task conditions','stop':'Stop reason','verify':'Replay verification'}}
 
 def text(x,y,value,size=18,color='#243634'):
  original=str(value);value=original.replace('⋯','···')
@@ -47,10 +47,8 @@ def step_svg(step,language='zh',settings=None):
  left=step['reactants'];right=step['products'];single=width==85
  roles=(l['reactants'],l['products']) if step['physical'] else (('展开前','展开后') if language=='zh' else ('Before expansion','After expansion'))
  def caption(d,column):
-  label=l['released'] if step['physical'] and column==1 and not d['polymer'] and d['token'] not in [a['token'] for a in left] else (('～ 未展开续链' if language=='zh' else '~ Unshown continuation') if d['infinite'] else ('↔ 外部网络续接' if language=='zh' else '↔ External network')) if d['polymer'] else ''
+  label=''
   if d.get('electronic_label'):label+=' · '+d['electronic_label'][language]
-  elif d.get('radical_count'):label+=' · '+(('单自由基' if d['radical_count']==1 else '双自由基') if language=='zh' else ('Monoradical' if d['radical_count']==1 else 'Diradical'))
-  if d.get('charge'):label+=' · '+('电荷 ' if language=='zh' else 'Charge ')+f"{d['charge']:+d}"
   return label.strip(' ·')
  def molecule_block(d,x,y,w,h,column):
   content=f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{d.get("view_box","0 0 680 235")}">{inner(d["svg"])}</svg>'
@@ -61,43 +59,37 @@ def step_svg(step,language='zh',settings=None):
   y=top+20
   for column,drawings in enumerate((left,right)):
    body+=text(38,y,roles[column],fontsize*.85);y+=24
-   for d in sorted(drawings,key=lambda x:not x['continuation']):
+   for i,d in enumerate(sorted(drawings,key=lambda x:not x['continuation'])):
+    if i:
+     body+=f'<text x="600" y="{y}" text-anchor="middle" font-size="{fontsize}">+</text>';y+=fontsize*.7
     natural_w=d.get('natural_width',680);natural_h=d.get('natural_height',235)
     w=min(1100,natural_w*3);h=max(150,w*natural_h/natural_w)
     body+=molecule_block(d,(1200-w)/2,y,w,h,column);y+=h+fontsize*1.5
    if column==0:
-    body+=f'<path d="M600 {y+8} v65 m-12 -15 l12 15 l12 -15" fill="none" stroke="#456660" stroke-width="3"/>';y+=125
+    body+=f'<path d="M600 {y+8} v65 m-12 -15 l12 15 l12 -15" fill="none" stroke="#456660" stroke-width="3"/>'
+    if step['photons']:
+     body+=text(630,y+52,(str(step['photons']) if step['photons']>1 else '')+'hν',fontsize*.75)
+    y+=125
   height=y+fontsize*2.5+35
  else:
-  height=max(len(left),len(right),1)*220+top+65
-  body+=text(38,top,roles[0],fontsize*.8)+text(680,top,roles[1],fontsize*.8)
-  body+=f'<path d="M567 {top+90} H633 M622 {top+83} L633 {top+90} L622 {top+97}" fill="none" stroke="#456660" stroke-width="2"/>'
+  height=top+215
+  body+=text(38,top,roles[0],fontsize*.8)+text(665,top,roles[1],fontsize*.8)
+  arrow=f'M567 {top+95} H633 M622 {top+88} L633 {top+95} L622 {top+102}'
+  body+=f'<path d="{arrow}" fill="none" stroke="#243634" stroke-width="2"/>'
+  if step['photons']:
+   body+=f'<text x="600" y="{top+78}" text-anchor="middle" font-size="{fontsize*.75}">{step["photons"] if step["photons"]>1 else ""}hν</text>'
   for column,drawings in enumerate((left,right)):
-   for i,d in enumerate(sorted(drawings,key=lambda x:not x['continuation'])):
-    body+=molecule_block(d,30 if column==0 else 665,top+15+i*220,505,175,column)
- if step['physical']:
-  body+=text(38,height-fontsize*(2.6 if single else 1.55),(('本步改键以灰色高亮示出' if language=='zh' else 'Changed bonds are highlighted in grey') if settings.get('mono') else ('断键 / 成键 / 键级变化：红 / 绿 / 金' if language=='zh' else 'Broken / formed / order changed: red / green / gold')),fontsize*.62)
-  footer=f"{l['photons']}: {step['photons']}"
- else:footer=l['representation']
- body+=text(38,height-18,footer,fontsize*.72)
- eq=step.get('equation')
- if eq:
-  def wrap(value,size):
-   lines=[];line='';units=0
-   for char in value:
-    advance=1 if ord(char)>255 else .58
-    if units+advance>1110/size and line:lines.append(line);line='';units=0
-    line+=char;units+=advance
-   return lines+([line] if line else [])
-  plain=re.sub(r'([A-Z][a-z]?)([0-9]+)',lambda m:m[0] if m[1]=='J' else m[1]+m[2].translate(str.maketrans('0123456789','₀₁₂₃₄₅₆₇₈₉')),eq['text'])
-  plain=re.sub(r'\^([0-9]*)([+−])',lambda m:(m[1]+m[2]).translate(str.maketrans('0123456789+−','⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻')),plain)
-  y=height+fontsize*1.3
-  body+=text(38,y,'文字机理方程式' if language=='zh' else 'Mechanism equation',fontsize*.85);y+=fontsize*1.3
-  for line in wrap(eq['description'][language],fontsize*.75):body+=text(38,y,line,fontsize*.75);y+=fontsize*1.05
-  y+=fontsize*.35
-  for row in plain.splitlines():
-   for line in wrap(row,fontsize*.85):body+=text(38,y,line,fontsize*.85);y+=fontsize*1.25
-  body+='<metadata class="latex-equation">'+html.escape(eq['latex'])+'</metadata>';height=y+30
+   center=282.5 if column==0 else 917.5
+   natural=[max(110,min(d.get('natural_width',680),550)) for d in drawings]
+   gap=min(28,180/max(1,len(drawings)-1));gaps=gap*max(0,len(drawings)-1)
+   factor=min(1.7,(505-gaps)/max(1,sum(natural)))
+   widths=[n*factor for n in natural];x=center-(sum(widths)+gaps)/2
+   for i,(d,w) in enumerate(zip(drawings,widths)):
+    h=min(160,w*d.get('natural_height',235)/d.get('natural_width',680))
+    body+=molecule_block(d,x,top+95-h/2,w,h,column)
+    x+=w
+    if i+1<len(drawings):
+     body+=f'<text x="{x+gap/2}" y="{top+95+fontsize*.27}" text-anchor="middle" font-size="{min(fontsize,gap)}">+</text>';x+=gap
  return canvas(body,h=height,width_mm=width,title=title,embed=settings.get('embed_font',True))
 
 def path_svg(path,language='zh',settings=None):
@@ -191,7 +183,7 @@ def report(v,verification,language,settings,*,fragment=False):
  fields=[(('目标产物' if zh else 'Target product'),target.get('smiles') or target.get('smarts') or (('无目标网络展开' if zh else 'Untargeted network expansion') if job.get('mode')=='network' else ('目标条件见任务数据' if zh else 'See task data for the target condition'))),
          (('结构范围' if zh else 'Target scope'),('网络探索' if zh else 'Network exploration') if job.get('mode')=='network' else ('游离分子' if zh else 'Released molecule') if target.get('scope')=='molecule' else ('任意组分中的局部结构' if zh else 'Local motif in any component') if target.get('scope')=='fragment' else ('高分子局部结构' if zh else 'Polymer motif')),
          (('热反应' if zh else 'Thermal reactions'),('允许' if zh else 'Allowed') if conditions.get('allow_thermal') else ('不启用' if zh else 'Disabled')),
-         (('吸光上限' if zh else 'Photon limit'),('不限' if zh else 'Open supply') if conditions.get('max_photons',0) is None else str(conditions.get('max_photons',0))),
+         (('光照条件' if zh else 'Illumination'),('光照' if zh else 'Light') if conditions.get('max_photons',0)!=0 else ('无光' if zh else 'Dark')),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
          (('显式试剂' if zh else 'Explicit reagents'),' ; '.join(str(r.get('smiles',''))+' × '+str(r.get('count',1)) for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
          (('重复结构' if zh else 'Repeat structure'),material.get('repeat_smiles') or ('真实续链上下文，见结构数据' if zh else 'Real continuation context; see structure data')),
@@ -231,7 +223,7 @@ def report(v,verification,language,settings,*,fragment=False):
    eq=step.get('equation')
    written=''
    if fragment and eq:
-    written='<div class="equation"><h3>'+('机理书写' if zh else 'Written mechanism')+'</h3><p>'+html.escape(eq['description'][language])+'</p><pre>'+html.escape(eq['text'])+'</pre></div>'
+    written='<div class="equation"><h3>'+('机理书写' if zh else 'Written mechanism')+'</h3><pre>'+html.escape(eq['text'])+'</pre></div>'
     def species_rows(items):
      return '<ul>'+''.join('<li>'+str(count)+' × <code>'+html.escape(item['mapped_smiles'])+'</code></li>' for item,count in items)+'</ul>'
     left=species_rows((d,1) for d in step['reactants'])

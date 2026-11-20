@@ -154,16 +154,13 @@ def task_report(job,language='zh'):
   smiles=Chem.MolToSmiles(Chem.RemoveHs(mol));term=({'a1Delta_g':'¹O₂ (a¹Δg)','X3Sigma_g-':'³O₂ (X³Σg⁻)','b1Sigma_g+':'¹O₂ (b¹Σg⁺)','unknown':('O₂，电子态待定' if zh else 'O₂, state unassigned')}.get(r.get('oxygen_term')) if neutral_o2 else None)
   return term or '`'+smiles+'`'
  target=job.get('target') or {}
- def photon_budget(n):
-  if n is None:return '持续光照，不限吸光次数' if zh else 'Continuous light; no absorption cap'
-  n=int(n or 0)
-  if zh:return '不涉及光照' if n==0 else f'最多 {n} 个光子'
-  return 'no light' if n==0 else f'up to {n} photon'+('' if n==1 else 's')
+ def light_label(n):
+  return ('无光' if zh else 'Dark') if n==0 else ('光照' if zh else 'Light')
  named=target.get('name') or target.get('formula') or target.get('smiles') or target.get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
   ('目标：' if zh else 'Target: ')+str(named),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),
-  ('光照：' if zh else 'Light: ')+photon_budget(c.get('max_photons',0)),
+  ('光照：' if zh else 'Light: ')+light_label(c.get('max_photons',0)),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),
   ('搜索时间上限：' if zh else 'Search time limit: ')+(str(search['time_budget_seconds'])+' s' if search.get('time_budget_seconds') is not None else ('未设置' if zh else 'None')) ]
  if c.get('oxygen_reservoir'):
