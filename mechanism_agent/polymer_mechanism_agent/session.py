@@ -3,6 +3,7 @@ import json,sys,time,re
 from pathlib import Path
 from copy import deepcopy
 from .store import read,write,digest,record,lock
+from .tool_feedback import chemical_arguments,feedback,outcome,preview_key,structure_preview
 
 S={'type':'string'};IDS={'type':'array','items':S}
 def schema(name,description,properties):
@@ -173,6 +174,7 @@ LEGACY_DRAW_USE=schema('use_drawn_structure','Historical drawing acceptance para
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
+ schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
  schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
  schema('define_explicit_context','Model a fully specified finite molecular network with a selected active region. Supply mapped_smiles of the entire real connected structure and the atom maps of the active region; connected exterior blocks and boundary ports are derived from the graph. Use the returned material_reference in build_search_task.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':IDS}),
@@ -281,6 +283,22 @@ def verified_paths(root,s,api,data):
 
 def execute(root,s,name,a,call_id):
  root=Path(root)
+ if name=='inspect_tool_receipt':
+  rows=[]
+  for cid,entry in reversed(list(s.get('journal',{}).items())):
+   if entry.get('status')!='complete' or entry.get('tool')==name:continue
+   if (a.get('call_id') and cid!=a['call_id']) or (a.get('tool') and entry.get('tool')!=a['tool']):continue
+   actual=entry['result']
+   row=feedback(entry,cid)
+   if 'chemical_input' in actual:
+    row.update(chemical_input=actual['chemical_input'],preview_source='recorded')
+   else:
+    try:facts=structure_preview(entry.get('tool'),entry.get('arguments') or {})
+    except (AttributeError,TypeError,ValueError):facts=[]
+    if facts:row.update(chemical_input=facts,preview_source='reparsed_from_recorded_arguments')
+   rows.append(row)
+   if a.get('call_id') or len(rows)>=5:break
+  return {'status':'matched' if rows else 'no_receipt','receipts':rows}
  if name=='interpret_request':
   previous=s.get('pending_question')
   if a['search_change_consent']=='approved':
@@ -880,7 +898,11 @@ def provider_messages(s):
   if m.get('role')=='tool':
    if m.get('tool_call_id') in retired:continue
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{})
-   if entry.get('result') is not None:m['content']=instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(model_tool_result(entry.get('tool'),entry['result'],s.get('language','zh')),ensure_ascii=False,default=str)
+   if entry.get('result') is not None:
+    result=entry['result'];view=model_tool_result(entry.get('tool'),result,s.get('language','zh'))
+    if 'chemical_input' in result:view['chemical_input']=result['chemical_input']
+    view={**view,'tool_receipt':feedback(entry,m.get('tool_call_id'))}
+    m['content']=instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(view,ensure_ascii=False,default=str)
   messages.append(m)
  return [{'role':'system','content':system_prompt(s.get('language','zh'))},*messages,{'role':'user','internal':True,'content':instruction('snapshot',s.get('language','zh'))+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
 
@@ -905,7 +927,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   s['require_task_review']=require_task_review
   if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
   if text:
-   s['turn_started']=time.time();s['approved_search_change']={}
+   s['turn_started']=time.time();s['approved_search_change']={};s.pop('pending_target_repair',None)
    if s.get('question'):
     s['pending_question']=s['question'];s.setdefault('answered_questions',[]).append({'question':s['question'],'answer':text})
    else:s.pop('pending_question',None)
@@ -966,7 +988,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   def paused():
    s['status']='paused';write(state_path,s);return stopped_search_payload(s)
   def drain(calls,historical=False):
-   for call in calls:
+   # Snapshot messages before the batch: later calls cannot have seen earlier results.
+   available_receipts={m.get('tool_call_id') for m in s['messages'] if m.get('role')=='tool'}
+   for index,call in enumerate(calls):
     cid=call['id'];name=call['function']['name']
     if any(m.get('tool_call_id')==cid for m in s['messages']):continue
     entry=s['journal'].get(cid,{})
@@ -983,18 +1007,43 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       emit('tool_start',tool=name,call_id=cid)
       if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
       working=deepcopy(s)
+      structure_fields=chemical_arguments(name,arguments)
+      preview=None;blocked=None
+      if index:
+       blocked={'status':'deferred','message':'No action taken. Read the previous tool receipt, then issue one fresh call if still needed.'}
+      elif working.get('pending_target_repair') and name in ('verify_step','search_gap','search_paths','continue_search'):
+       blocked={'status':'deferred','message':'No action taken. The latest target preparation did not succeed. Rebuild it successfully before advancing; do not use the older task.'}
+      elif structure_fields:
+       fingerprint=preview_key(name,arguments)
+       prior=next((item for old_id,item in working['journal'].items()
+                   if old_id in available_receipts and item.get('completed_at',0)>=working.get('turn_started',0)
+                   and item.get('preview_key')==fingerprint and item.get('result',{}).get('status')=='preview_required'),None)
+       if prior is not None:preview=prior['result']['chemical_input']
+       else:
+        preview=structure_preview(name,arguments)
+        invalid=any(row.get('valid') is False for row in preview)
+        working['journal'][cid]['preview_key']=fingerprint
+        blocked={'status':'invalid' if invalid else 'preview_required','chemical_input':preview,
+                 'message':('Invalid chemical syntax; correct the named input before retrying.' if invalid else
+                            'No action taken. Check connectivity, charge, radical and hydrogen counts against the user request. Correct any mismatch, or repeat these exact arguments in your next call to execute. Do not change the requested material or conditions to make a wrong target pass.')}
       interrupted_search=(historical and text and entry.get('status')=='started' and name in ('search_paths','continue_search') and working.get('search_directory'))
       directory=Path(working['search_directory']) if interrupted_search else None
-      if directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
+      if blocked is not None:result=blocked
+      elif directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
        # A new user turn can review earlier hits or request resumption from this checkpoint.
        result={'status':'interrupted','checkpoint_exists':(directory/'checkpoint.json.gz').is_file()}
-      else:result=execute(root,working,name,arguments,cid)
+      else:
+       result=execute(root,working,name,arguments,cid)
+       if preview is not None:result={**result,'chemical_input':preview}
       s.clear();s.update(working)
      except ModelStopped:raise
      except Exception as exc:
       detail=(('/'.join(str(x) for x in exc.absolute_path) or 'arguments')+': '+exc.message) if isinstance(exc,ValidationError) else str(exc)
       result={'error':detail.replace(key,'[redacted]')}
       if 'More than two formal unpaired electrons in one connected component' in detail:result['error_code']='electronic_state_scope'
+     if name=='build_search_task':
+      if result.get('validated') is True:s.pop('pending_target_repair',None)
+      elif result.get('status')!='deferred':s['pending_target_repair']=True
      s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
@@ -1039,11 +1088,12 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      emit('model_text',turn=metadata.get('turn',metadata.get('response_id')),text=s['report'])
      return {'status':s['status'],'report':s['report'],'api_calls':s['api_calls']}
     drain(calls)
-    successful=[x for x in calls if 'error' not in s['journal'].get(x['id'],{}).get('result',{'error':'missing'})]
+    successful=[x for x in calls if outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='returned']
     limited=[s['journal'][x['id']]['result'] for x in calls if s['journal'].get(x['id'],{}).get('result',{}).get('error_code')=='electronic_state_scope']
     if limited:
      s.update(status='needs_attention',error=('同一连通结构（含真实续链）超过两个形式未配对电子，当前模型不能表示。请检查自由基分布或研究窗口。' if s.get('language','zh')=='zh' else 'A connected structure, including real continuation, exceeds two formal unpaired electrons; this model cannot represent that state. Review the radical distribution or window.'));write(state_path,s);return {'status':s['status'],'error':s['error'],'error_code':'electronic_state_scope'}
-    failed_batches=0 if successful else failed_batches+1
+    feedback_only=any(s['journal'].get(x['id'],{}).get('result',{}).get('status') =='preview_required' for x in calls)
+    failed_batches=0 if successful else failed_batches+int(not feedback_only)
     if failed_batches>=3:
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
     if s.get('question'):
