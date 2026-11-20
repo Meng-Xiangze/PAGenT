@@ -14,7 +14,8 @@ import json
 from rdkit import Chem,rdBase
 
 from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
-    connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError)
+    connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError,
+    ConnectedRadicalLimit, electronic_limit_sink, observe_electronic_limit)
 from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
@@ -307,6 +308,9 @@ class UnifiedReactionNetwork:
             result = apply_spec(source, spec)
             Chem.SanitizeMol(result)
             validate_molecule(result, policy=self.policy,state_scope='ordinary' if ordinary_product else 'excited')
+        except ConnectedRadicalLimit as exc:
+            observe_electronic_limit(exc, spec, source)
+            return None
         except (ValueError, RuntimeError):
             return None
         graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
@@ -467,14 +471,16 @@ class UnifiedReactionNetwork:
 
     def candidates(self, reactants):
         reactants = tuple(sorted(reactants))
-        if reactants in self.cache:
+        observing = electronic_limit_sink.get() is not None
+        if not observing and reactants in self.cache:
             return self.cache[reactants]
         graphs = tuple(self.graph(t) for t in reactants)
         size = sum(parse_molecule(g).GetNumAtoms() for g in graphs)
         if size > self.atom_limit:
             self.deferred.append({'reactants': reactants, 'status': 'window_insufficient',
                                   'reason': 'local atom budget', 'atoms': size})
-            self.cache[reactants] = []
+            if not observing:
+                self.cache[reactants] = []
             return []
         ordinary = all(t.startswith('G|') for t in reactants)
         local_excited = [t for t in reactants if t.startswith('E|') and
@@ -627,7 +633,8 @@ class UnifiedReactionNetwork:
         from search_observer import cancelled as _search_cancelled
         if _search_cancelled():
             return kept
-        self.cache[reactants] = kept
+        if not observing:
+            self.cache[reactants] = kept
         return kept
 
     def state_channels(self, reactants):

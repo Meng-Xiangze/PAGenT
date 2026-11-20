@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Sparkles,Wrench} from 'lucide-react';
 import Markdown from './Markdown';
 import VerifyStepActivity from './VerifyStepActivity';
+import ChatChemistry,{chatDrawing} from './ChatChemistry';
 import {activityRecords,activityTimeline,activityKey,argumentSummary,liveRecordState,toolName,ActivityRecord} from './activity';
 import {friendlyError} from './errors';
 import {presentReply} from './presentation';
@@ -27,6 +28,12 @@ function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,cl
 function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean,attempt?:number}){
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={row.end||active?elapsed((row.end||clock)-row.time):'—'} attempt={attempt}/>;
+ if(row.tool==='draw_chemistry'){
+  const drawing=chatDrawing(r.chemical_drawing);
+  if(drawing)return <ChatChemistry drawing={drawing} zh={zh}/>;
+  if(state==='error')return <p className="chat-chemistry-issue">{zh?'这次未能绘制化学结构。':'Could not draw this chemical structure.'}</p>;
+  return null;
+ }
  const labels:any={running:connectionLost?(zh?'状态待更新':'Status unavailable'):(zh?'进行中':'Running'),complete:zh?'完成':'Done',waiting:zh?'等待确认':'Awaiting input',error:zh?'失败':'Failed',interrupted:zh?'已中断':'Interrupted'};
  let summary=argumentSummary(row.arguments);
  if(!summary){
@@ -68,8 +75,8 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
  const reportRow=suppressReport&&reportText?[...timeline].reverse().find(row=>presentReply(assistantText(row)||'',lang)===reportText):undefined;
  const latest=events[events.length-1],sinceUpdate=latest?Math.max(0,clock-latest.time):0;
  const stalled=task.live&&!connectionLost&&!!latest&&sinceUpdate>15&&['model_waiting','model_thinking','model_reply'].includes(phase);
- const hasActive=current.some(r=>(r.type==='tool'&&r.state==='running'&&liveFor(r,task))||(r.type==='model'&&r.state==='running'&&liveFor(r,task)&&!r.pendingTool&&(!!r.text||(phase==='model_thinking'&&(r.thinking||!!r.reasoning)))));
- const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?(zh?'准备':'Preparing ')+toolName(task.active_tool,zh):phase==='tool'?toolName(task.active_tool,zh):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
+ const hasActive=current.some(r=>(r.type==='tool'&&r.tool!=='draw_chemistry'&&r.state==='running'&&liveFor(r,task))||(r.type==='model'&&r.state==='running'&&liveFor(r,task)&&!r.pendingTool&&(!!r.text||(phase==='model_thinking'&&(r.thinking||!!r.reasoning)))));
+ const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?(task.active_tool==='draw_chemistry'?(zh?'正在准备化学结构':'Preparing chemical structures'):(zh?'准备':'Preparing ')+toolName(task.active_tool,zh)):phase==='tool'?(task.active_tool==='draw_chemistry'?(zh?'正在绘制化学结构':'Drawing chemical structures'):toolName(task.active_tool,zh)):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
  function message(m:any,key:string){return <article className={m.role==='user'?'user-message':'model-text legacy-reply'} key={key}><small>{m.role==='user'?(zh?'你':'You'):'PAGenT'}</small>{m.role==='user'?<div>{m.content}</div>:m.legacy?<details className="legacy-transcript"><summary>{zh?'展开历史回复':'Read historical reply'}</summary><Markdown text={presentReply(m.content||'',lang)}/></details>:<Markdown text={presentReply(m.content||'',lang)}/>}</article>}
  function model(row:ActivityRecord){
   const state=liveRecordState(row,liveFor(row,task)),unfinished=state==='interrupted'||state==='error',running=state==='running'&&liveFor(row,task)&&!connectionLost;

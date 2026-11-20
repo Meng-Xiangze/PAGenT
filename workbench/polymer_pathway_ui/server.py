@@ -138,6 +138,17 @@ def public_tool_value(value):
  return value
 
 def attach_tool_io(events,journal):
+ # Chemical diagrams are chat content. Recover a committed diagram if the worker
+ # stopped after writing its journal receipt but before appending the live event.
+ journal=journal or {}
+ completed={event.get('call_id') for event in events if event.get('kind') in ('tool_end','tool_error')}
+ recovered=[]
+ for call_id,entry in journal.items():
+  time=entry.get('completed_at')
+  if (entry.get('tool')=='draw_chemistry' and entry.get('status')=='complete' and call_id not in completed
+      and (entry.get('result') or {}).get('chemical_drawing') and isinstance(time,(int,float)) and time>0):
+   recovered.append({'kind':'tool_end','tool':'draw_chemistry','call_id':call_id,'time':time})
+ if recovered:events=sorted([*events,*recovered],key=lambda event:event.get('time') or 0)
  out=[];initial=[];mixture=[]
  for event in events:
   event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}

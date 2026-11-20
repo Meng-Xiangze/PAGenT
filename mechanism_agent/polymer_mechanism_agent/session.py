@@ -265,6 +265,24 @@ def tool_definitions(s):
    f['parameters']['properties']['edit_request_quote']={'type':['string','null'],
     'description':('主对话已有确认画布时，只能引用用户本轮明确要求改图或改续链的原话；绘图助手不需要此字段。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, quote only the current user’s explicit request to edit the drawing or its continuations. Not needed inside the Drawing Assistant.')}
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
+ drawing_side={'type':'array','maxItems':8,'items':{'type':'string','minLength':1,'maxLength':3500}}
+ drawing_tool=schema('draw_chemistry',
+  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。只负责绘图，不改状态，也不验证反应。'
+   if s.get('language','zh')=='zh' else
+   'Insert a visible structure diagram into this chat: use reactants for individual structures and add products for a reaction. Drawing only; no state change or reaction validation.'),
+  {'reactants':{**drawing_side,'minItems':1},'products':drawing_side,'caption':{'type':'string','maxLength':240}})
+ drawing_tool['function']['parameters']['required']=['reactants']
+ tools.append(drawing_tool)
+ selector_digest={'type':'string','pattern':'^[a-f0-9]{64}$'}
+ branch_tool=schema('select_intermediate',
+  ('从已核验的完整中间状态接着做，不重新建任务，也不自动搜索。给回执中的 prefix_digest；也可给已保存路径的 path_digest 和 1 起算的化学 step_number，选择该步结束后的状态。随后对选中状态用 verify_step；不要传 start。'
+   if s.get('language','zh')=='zh' else
+   'Select a complete, verified intermediate mixture without rebuilding or automatically searching. Give a recorded prefix_digest, or a saved path_digest plus a 1-based chemical step_number to start after that step. Then use verify_step without state_id=start.'),
+  {'prefix_digest':selector_digest,'path_digest':selector_digest,'step_number':{'type':'integer','minimum':1}})
+ branch_tool['function']['parameters'].update(required=[],oneOf=[
+  {'required':['prefix_digest'],'not':{'anyOf':[{'required':['path_digest']},{'required':['step_number']}]}},
+  {'required':['path_digest','step_number'],'not':{'required':['prefix_digest']}}])
+ tools.append(branch_tool)
  if s.get('title_context') is not None:
   title_tool=schema(conversation_title.TOOL,
    ('仅设置当前对话标题。自动起名时不给 request_quote；用户明确要求改对话标题时引用本轮原话。'
@@ -405,6 +423,8 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
  if not rows:
   return {**base,'status':'no_hit','next_action':('此次只从已核验状态向后搜索，没覆盖到目标；原有步骤保留。' if s.get('language','zh')=='zh' else 'This bounded branch did not reach the target. The verified steps remain available.')}
  path=save_search_result(result,Path(root)/'branches'/digest({'call_id':call_id,'prefix':signatures})[:16])
+ from .intermediate_selection import remember_result
+ remember_result(s)
  verification=verified_paths(root,s,load_kernel(),load_result(path))
  s['result_path']=str(path)
  s['search_summary']={**base,'result_path':str(path),'checkpoint_exists':False}
@@ -490,6 +510,7 @@ def _current_mixture(s):
 def _mixture_view(s, *, offset=0, compact=False):
  current=_current_mixture(s)
  if not current:return None
+ from .intermediate_selection import available_intermediates
  rows=current['species']
  shown=[];size=0
  for row in rows[offset:]:
@@ -498,8 +519,9 @@ def _mixture_view(s, *, offset=0, compact=False):
   if len(shown)>=(8 if compact else 6) or (size+length>5000 and (compact or shown)):break
   size+=length;shown.append(value)
  next_offset=offset+len(shown)
- return {**{key:current[key] for key in ('task_digest','verified_transition_count','photons_used','source_call_id')},
+ return {**{key:current[key] for key in ('task_digest','prefix_digest','verified_transition_count','photons_used','source_call_id')},
          'state_id':'current' if current['verified_transition_count'] else 'start',
+         'available_intermediates':available_intermediates(s,limit=8),
          'species_count':len(rows),'species':shown,'species_offset':offset,
          **({'available_oxygen_supply':current['available_oxygen_supply']} if current.get('available_oxygen_supply') else {}),
          'next_species_offset':next_offset if next_offset<len(rows) else None}
@@ -508,6 +530,12 @@ def _mixture_view(s, *, offset=0, compact=False):
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
+ if name=='draw_chemistry':
+  from .chemistry_drawing import draw_chemistry
+  return draw_chemistry(a,s.get('language','zh'))
+ if name=='select_intermediate':
+  from .intermediate_selection import select_intermediate
+  return select_intermediate(s,a,call_id)
  if name in ('web_search','read_source'):
   from .web_sources import read_public_source,search_public_web
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
@@ -785,7 +813,7 @@ def execute(root,s,name,a,call_id):
   s.pop('result_path',None);s.pop('confirmed_task_digest',None);s.pop('verified_signatures',None);s.pop('verified_job_digest',None);s.pop('route_check',None)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
-  s.pop('current_mixture',None)
+  s.pop('current_mixture',None);s.pop('selected_intermediate',None)
   _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
   return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('先用 verify_step 提交简短路线假设并核对第一步。' if s.get('language','zh')=='zh' else 'Give a brief route hypothesis and check its first step with verify_step.')}
@@ -809,7 +837,7 @@ def execute(root,s,name,a,call_id):
   requested_paths=a.get('path_count') or old_search['stop_after_paths']
   if requested_paths>old_search['stop_after_paths'] and requested_paths>approved.get('stop_after_paths',0):raise ValueError('The increased path count must be explicitly requested or approved')
   checkpoint=Path(s['search_directory'])/'checkpoint.json.gz'
-  if not checkpoint.exists():
+  if s.get('selected_intermediate') or not checkpoint.exists():
    signatures=s.get('verified_signatures') or []
    job=read(s['job_path'])
    if not signatures or s.get('verified_job_digest')!=digest(job):
@@ -825,7 +853,9 @@ def execute(root,s,name,a,call_id):
   from .step_check import check_step, ledger_for, run_gap, available_oxygen_supply
   start=name=='verify_step' and a.get('state_id')=='start'
   job=read(s['job_path']);job_digest=digest(job)
-  if start or s.get('verified_job_digest') not in (None,job_digest):s['verified_signatures']=[]
+  if start or s.get('verified_job_digest') not in (None,job_digest):
+   from .intermediate_selection import remember_prefix
+   remember_prefix(s);s.pop('selected_intermediate',None);s['verified_signatures']=[]
   ledger=ledger_for(s['search_directory'], job, s.get('verified_signatures') or [], start=start)
   s['verified_job_digest']=job_digest
   outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth') if a.get('depth') is not None else 2, a.get('budget'))
@@ -839,10 +869,18 @@ def execute(root,s,name,a,call_id):
   elif start:
    from .step_check import species_view
    _save_current_mixture(s,species_view(ledger['network'],node['tokens']),photons=node['photons'],call_id=call_id,oxygen_supply=available_oxygen_supply(ledger))
+  if outcome.get('state') and s.get('verified_signatures'):
+   from .intermediate_selection import remember_prefix
+   outcome['prefix_digest']=remember_prefix(s)
   recorded=outcome.pop('result', None)
   if recorded and recorded.get('paths'):
    from polymer_pathway_ui.common import load_result, save_search_result
-   directory=Path(s['search_directory']);target=save_search_result(recorded, directory)
+   directory=Path(s['search_directory'])
+   if selected:=s.get('selected_intermediate'):
+    from .intermediate_selection import remember_result
+    remember_result(s)
+    directory=Path(root)/'branches'/digest({'selection':selected,'call_id':call_id})[:16]
+   target=save_search_result(recorded, directory)
    s['result_path']=str(target)
    s['search_summary']={'path_count':len(recorded['paths']),'stop_reason':recorded.get('stop_reason'),'depth_limit':recorded['job']['search']['depth'],'requested_path_count':len(recorded['paths']),'checkpoint_exists':False,'result_path':str(target),'source':'verified_steps'}
    saved=load_result(target)
@@ -852,6 +890,10 @@ def execute(root,s,name,a,call_id):
    outcome['verification']={k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}
   return outcome
  if name=='search_paths':
+  if s.get('selected_intermediate'):
+   return {'status':'deferred','reason':'selected_intermediate_active','task_changed':False,
+           'next_action':('保留选中的起点，用 verify_step 核验下一步；只在用户明确要求续搜时用 continue_search。'
+             if s.get('language','zh')=='zh' else 'Keep the selected state. Verify the next step, or use continue_search only if the user asks for a search.')}
   if s.get('task_review_pending'):
    confirm_task(s,a.get('task_digest') or s.get('task_digest'),source='user_search_request')
   if not s.get('job_path'):raise ValueError('Build a validated task first')
@@ -1216,9 +1258,13 @@ def provider_messages(s):
    'This is main chat with a confirmed canvas. For research on that material, call build_search_task with material=CURRENT (the confirmed version); do not redraw, resave or reconfirm. Earlier drawing instructions are not edit instructions for this turn. Only edit the canvas or its continuations when explicitly requested now, quoting that request in edit_request_quote. Follow an explicitly named different material.')
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
+ drawing_policy=(
+  '\n\n任何对话阶段都可用 draw_chemistry 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。'
+  if language=='zh' else
+  '\n\nUse draw_chemistry to show structures at any point in chat, especially for intermediates, proposed bond changes, or when asked. Use accurate recorded structures where available. Label proposed or rejected reactions as such; drawing is not validation. Explain key points in prose without repeating raw SMILES.')
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
- return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+drawing_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
@@ -1311,6 +1357,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   def drain(calls,historical=False):
    # A concurrent read is fine; a task consumer cannot silently use a task being prepared in this batch.
    prepares_task=any(call['function']['name']=='build_search_task' for call in calls)
+   selects_intermediate=any(call['function']['name']=='select_intermediate' for call in calls)
    # The model cannot consume a verification or gap receipt it has not seen yet.
    route_deferred={}
    if not historical and not prepares_task:
@@ -1357,6 +1404,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
         'next_action':('已确认的画布未改动。要研究它，请用 build_search_task，material=CURRENT；不要把研究请求当成改图。'
           if working.get('language','zh')=='zh' else 'The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
+      elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search'):
+       result={'status':'deferred','reason':'intermediate_receipt_not_observed','task_changed':False,
+               'next_action':'Read the select_intermediate receipt before checking any reaction from that mixture.'}
       elif blocked:result={'status':'deferred','reason':'task_reference_not_observed','task_changed':False}
       elif directory is not None and not (directory/'result.json').is_file() and not (directory/'result.json.gz').is_file():
        # A new user turn can review earlier hits or request resumption from this checkpoint.
