@@ -198,6 +198,7 @@ def confirmed_research_canvas(s):
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
+ schema('inspect_current_mixture','Read the mapped current mixture for the prepared task or its accepted reaction prefix. No search, no rewind. Use this to continue from a prior turn when atom maps are needed.',{'species_offset':{'type':'integer','minimum':0}}),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
  schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
@@ -211,7 +212,7 @@ def tool_definitions(s):
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
- schema('continue_search','Resume a stopped search only when explicitly requested by the user. Do not use as a fallback for a local miss. Widen limits only with explicit user approval.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
+ schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Quote the user’s consent; do not use after an unapproved miss.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
@@ -260,6 +261,7 @@ def tool_definitions(s):
   if f['name'] in ('propose_drawing_edit','resolve_drawn_structure'):
    f['parameters']['properties']['edit_request_quote']={'type':['string','null'],
     'description':('主对话已有确认画布时，只能引用用户本轮明确要求改图或改续链的原话；绘图助手不需要此字段。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, quote only the current user’s explicit request to edit the drawing or its continuations. Not needed inside the Drawing Assistant.')}
+ next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
  return localized_tools(tools,s.get('language','zh'))
 
 
@@ -370,6 +372,33 @@ def _route_fallback(s,name,a):
  return None
 
 
+def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
+ from .step_check import ledger_for
+ from .verified_branch import search_verified_prefix
+ from .provider import emit, stop_check
+ from polymer_pathway_ui.common import load_result, save_search_result
+ ledger=ledger_for(s['search_directory'],job,signatures)
+ def progress(info):
+  emit('search_progress',**{k:info.get(k) for k in ('elapsed_seconds','expanded','candidate_paths','depth','stop_reason')})
+ stop=stop_check.get()
+ result=search_verified_prefix(ledger,depth=options['depth'],
+          count=options.get('path_count') or job['search']['stop_after_paths'],progress=progress,stop=stop)
+ reason=result.get('stop_reason')
+ rows=result.get('paths') or []
+ base={'from_verified_state':True,'prefix_transitions':len(signatures),'task_changed':False,
+       'path_count':len(rows),'stop_reason':reason,'expanded':result.get('expanded'),
+       'search_limits':result['job']['search']}
+ if reason=='user_stopped':return {**base,'status':'interrupted'}
+ if not rows:
+  return {**base,'status':'no_hit','next_action':('此次只从已核验状态向后搜索，没覆盖到目标；原有步骤保留。' if s.get('language','zh')=='zh' else 'This bounded branch did not reach the target. The verified steps remain available.')}
+ path=save_search_result(result,Path(root)/'branches'/digest({'call_id':call_id,'prefix':signatures})[:16])
+ verification=verified_paths(root,s,load_kernel(),load_result(path))
+ s['result_path']=str(path)
+ s['search_summary']={**base,'result_path':str(path),'checkpoint_exists':False}
+ return {**base,'status':'hit','candidates':compact_paths(result),
+         'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}}
+
+
 def _record_route_check(s,name,a,result,call_id):
  if not s.get('task_digest') or not s.get('job_path'):return
  route=s.get('route_check') or {}
@@ -392,11 +421,84 @@ def authored_summary(s, data, text):
  return {'model_summary':text,'summary_language':s.get('language','zh'),'result_sha256':digest(data)}
 
 
+def _save_current_mixture(s, species, *, photons=0, call_id=None):
+ stamp=s.get('task_digest')
+ if stamp and species and all(isinstance(row.get('mapped_smiles'),str) and row['mapped_smiles'] for row in species):
+  signatures=s.get('verified_signatures') or []
+  s['current_mixture']={'task_digest':stamp,'prefix_digest':digest(signatures),
+    'verified_transition_count':len(signatures),'species':species,'photons_used':photons,'source_call_id':call_id}
+
+
+def _current_mixture(s):
+ """Read exact saved state without rerunning chemistry or reconstructing structures."""
+ stamp=s.get('task_digest')
+ signatures=s.get('verified_signatures') or []
+ if not stamp or (signatures and s.get('verified_job_digest')!=stamp):return None
+ prefix=digest(signatures)
+ saved=s.get('current_mixture') or {}
+ if saved.get('task_digest')==stamp and saved.get('prefix_digest')==prefix:return saved
+ # Migrate old sessions using completed receipts since the most recent successful
+ # task build. Advance only by the same event IDs present in the saved prefix.
+ active=[]; state=None; photons=0; source=None; initial=(None,None)
+ for cid,entry in s.get('journal',{}).items():
+  if entry.get('status')!='complete':continue
+  args=entry.get('arguments') or {}; result=entry.get('result') or {}; tool=entry.get('tool')
+  if result.get('error'):continue
+  if tool=='build_search_task' and result.get('validated'):
+   active=[];state=None;source=None;photons=0
+   if result.get('task_digest')==stamp:
+    state=(result.get('initial_state') or {}).get('species');source=cid
+   initial=(state,source)
+   continue
+  if tool not in ('verify_step','search_gap') or result.get('task_used')!=stamp:continue
+  if tool=='verify_step':
+   if args.get('state_id')=='start':
+    active=[];state,source=initial;photons=0
+   if result.get('status')!='accepted':continue
+   event_id=(result.get('event') or {}).get('event_id')
+   if not event_id:return None
+   active.append(json.dumps({'event_id':event_id}))
+   photons=result.get('photons')
+  else:
+   if result.get('status') not in ('hit','partial','no_hit','unreplayed'):continue
+   applied=result.get('applied_steps') or []
+   if any(not step.get('signature') for step in applied):return None
+   active.extend(step['signature'] for step in applied)
+   if applied and photons is not None:photons+=sum(int(step.get('photons') or 0) for step in applied)
+  if result.get('state'):state=result['state'];source=cid
+  elif tool=='verify_step' or applied:state=None;source=None
+ if active!=signatures or not state or not all(isinstance(row.get('mapped_smiles'),str) and row['mapped_smiles'] for row in state):
+  return None
+ return {'task_digest':stamp,'prefix_digest':prefix,'verified_transition_count':len(signatures),
+         'species':state,'photons_used':photons,'source_call_id':source}
+
+
+def _mixture_view(s, *, offset=0, compact=False):
+ current=_current_mixture(s)
+ if not current:return None
+ rows=current['species']
+ shown=[];size=0
+ for row in rows[offset:]:
+  value={key:row[key] for key in ('token_kind','mapped_smiles') if key in row}
+  length=len(value['mapped_smiles'])
+  if len(shown)>=(8 if compact else 6) or (size+length>5000 and (compact or shown)):break
+  size+=length;shown.append(value)
+ next_offset=offset+len(shown)
+ return {**{key:current[key] for key in ('task_digest','verified_transition_count','photons_used','source_call_id')},
+         'state_id':'current' if current['verified_transition_count'] else 'start',
+         'species_count':len(rows),'species':shown,'species_offset':offset,
+         'next_species_offset':next_offset if next_offset<len(rows) else None}
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name in ('web_search','read_source'):
   from .web_sources import read_public_source,search_public_web
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
+ if name=='inspect_current_mixture':
+  view=_mixture_view(s,offset=a.get('species_offset',0))
+  return {'status':'recorded',**view} if view else {'status':'no_recorded_mixture',
+   'reason':'No recorded mapped mixture matches the current task and accepted prefix.'}
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):
@@ -653,6 +755,8 @@ def execute(root,s,name,a,call_id):
   s.pop('result_path',None);s.pop('confirmed_task_digest',None);s.pop('verified_signatures',None);s.pop('verified_job_digest',None);s.pop('route_check',None)
   s.update(intent=a,job_path=str(directory/'job.json'),search_directory=str(directory),search_summary=None,review=None,approved_search_change=False,search_goal_text=s.get('last_user_text'))
   s['task_digest']=digest(job)
+  s.pop('current_mixture',None)
+  _save_current_mixture(s,start_state['species'],call_id=call_id)
   if s.get('require_task_review'):s['task_review_pending']=True
   return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('先用 verify_step 提交简短路线假设并核对第一步。' if s.get('language','zh')=='zh' else 'Give a brief route hypothesis and check its first step with verify_step.')}
  if name=='continue_search':
@@ -665,10 +769,16 @@ def execute(root,s,name,a,call_id):
    approved={**approved,'depth':a.get('depth') or old,'stop_after_paths':a.get('path_count') or old_search['stop_after_paths']}
   a={**a,'depth':a.get('depth') or old}
   if a['depth']>old and (not isinstance(approved,dict) or a['depth']>approved.get('depth',0)):raise ValueError('Ask the user to approve this depth before continuation')
-  checkpoint=Path(s['search_directory'])/'checkpoint.json.gz'
-  if not checkpoint.exists():raise ValueError('No saved search checkpoint')
   requested_paths=a.get('path_count') or old_search['stop_after_paths']
   if requested_paths>old_search['stop_after_paths'] and requested_paths>approved.get('stop_after_paths',0):raise ValueError('The increased path count must be explicitly requested or approved')
+  checkpoint=Path(s['search_directory'])/'checkpoint.json.gz'
+  if not checkpoint.exists():
+   signatures=s.get('verified_signatures') or []
+   job=read(s['job_path'])
+   if not signatures or s.get('verified_job_digest')!=digest(job):
+    return {'status':'deferred','reason':'no_resumable_state','task_changed':False,
+            'next_action':('还没有搜索检查点或已核验的步骤。可先核对候选首步；不要重建同一个研究任务。' if s.get('language','zh')=='zh' else 'There is neither a search checkpoint nor a verified prefix. Check a first step without rebuilding this task.')}
+   return _search_from_verified_prefix(root,s,job,signatures,a,call_id)
   s['search_resume_paths']=requested_paths
   s['search_resume_depth']=a['depth'];s['search_resume_source']=str(checkpoint);s['search_force_resume']=True
   s['task_review_pending']=False
@@ -686,6 +796,12 @@ def execute(root,s,name,a,call_id):
    s.setdefault('verified_signatures', []).append(outcome.pop('signature'))
   if name=='search_gap':
    s.setdefault('verified_signatures', []).extend(outcome.pop('signatures', []))
+  node=ledger['session']['nodes'][ledger['node_id']]
+  if outcome.get('state'):
+   _save_current_mixture(s,outcome['state'],photons=node['photons'],call_id=call_id)
+  elif start:
+   from .step_check import species_view
+   _save_current_mixture(s,species_view(ledger['network'],node['tokens']),photons=node['photons'],call_id=call_id)
   recorded=outcome.pop('result', None)
   if recorded and recorded.get('paths'):
    from polymer_pathway_ui.common import load_result, save_search_result
@@ -932,8 +1048,18 @@ def model_state(s):
   return view
  draft=s.get('material_draft') or {};proposal=s.get('drawing_proposal')
  research={'name':draft.get('name'),'confirmed':bool(draft.get('confirmed')),'structure_sha256':draft.get('structure_sha256'),'mapped_smiles':draft.get('mapped_smiles') or draft.get('repeat_smiles'),'structure':document(s.get('drawing_document'))}
+ execution=None
  if s.get('job_path') and Path(s['job_path']).is_file():
   job=read(s['job_path']);polymer=job.get('polymer_definition',job.get('polymer')) or {}
+  execution={'mode':job.get('mode'),
+   'polymer_context_count':len(job.get('contexts') or []),
+   'inputs':[{k:row[k] for k in ('smiles','count','role','oxygen_term') if k in row}
+             for row in (job.get('reactants') or []) if isinstance(row,dict)],
+   'target':job.get('target'),'endpoint':job.get('endpoint'),
+   'conditions':{k:v for k,v in (job.get('conditions') or {}).items()
+                 if k in ('allow_thermal','max_photons','enable_ionic')},
+   'search_limits':{k:v for k,v in (job.get('search') or {}).items()
+                    if k in ('depth','budget','min_photons','stop_after_paths','time_budget_seconds')}}
   recorded=s.get('search_structure') or {};recorded_structure=document(recorded.get('drawing_document'))
   research={'name':(s.get('intent') or {}).get('material') or polymer.get('id'),'confirmed':None,
             'structure_sha256':recorded.get('structure_sha256'),
@@ -957,6 +1083,8 @@ def model_state(s):
          ('当前可见画布' if zh else 'Visible canvas'):current,
          ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
          ('当前研究任务' if zh else 'Current research task'):s.get('intent'),
+         ('实际执行约束' if zh else 'Actual execution constraints'):execution,
+         ('当前已核对混合物' if zh else 'Current verified mixture'):_mixture_view(s,compact=True),
          ('可回看已命中路径的搜索' if zh else 'Earlier searches with recorded hits'):sum(1 for entry in s.get('journal',{}).values() if entry.get('tool') in ('search_paths','continue_search') and (entry.get('result') or {}).get('candidates')),
          ('已回放的路径事实' if zh else 'Replayed pathway facts'):checked_facts,
          'task_digest':s.get('task_digest'),

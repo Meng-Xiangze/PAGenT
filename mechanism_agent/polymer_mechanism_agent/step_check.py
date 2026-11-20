@@ -6,6 +6,7 @@ second rule set: a step is legal only when the search enumeration returns it.
 from collections import Counter, OrderedDict
 from copy import deepcopy
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -234,9 +235,55 @@ def mixture_job(base, network, tokens, target_smiles, depth, budget):
     return job
 
 
+def _edit_shape_issues(changes):
+    issues = []
+    seen = set()
+    for i, edit in enumerate(changes or [], 1):
+        pair = edit.get('atom_maps', [])
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2 or
+                any(type(site) is not int or site <= 0 for site in pair) or len(set(pair)) != 2):
+            issues.append({'code': 'invalid_atom_pair', 'edit_number': i, 'atom_maps': pair})
+            continue
+        key = tuple(sorted(pair))
+        if key in seen:
+            issues.append({'code': 'duplicate_atom_pair', 'edit_number': i, 'atom_maps': list(key)})
+        seen.add(key)
+        before, after = edit.get('before'), edit.get('after')
+        if any(type(order) not in (int, float) or not math.isfinite(order) or order < 0
+               for order in (before, after)):
+            issues.append({'code': 'invalid_bond_order', 'edit_number': i, 'atom_maps': list(key)})
+        elif before == after:
+            issues.append({'code': 'unchanged_bond_order', 'edit_number': i, 'atom_maps': list(key)})
+    return issues
+
+
+def _mapped_state_issues(network, tokens, wanted):
+    """Read the actual visible graph; never infer valence or outside connectivity."""
+    sites = {site for pair, _, _ in wanted for site in pair}
+    found = set()
+    orders = {}
+    for token in tokens:
+        mol = _mol(network, token)
+        found.update(atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomicNum())
+        for bond in mol.GetBonds():
+            a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+            pair = tuple(sorted((a.GetAtomMapNum(), b.GetAtomMapNum())))
+            if a.GetAtomicNum() and b.GetAtomicNum() and all(site in sites for site in pair):
+                orders[pair] = bond.GetBondTypeAsDouble()
+    return [
+        ({'code': 'atom_maps_not_in_current_state', 'atom_maps': list(pair), 'unavailable_atom_maps': missing}
+         if (missing := [site for site in pair if site not in found])
+         else {'code': 'before_order_mismatch', 'atom_maps': list(pair),
+               'submitted_before': before, 'actual_before': orders.get(pair, 0.0)})
+        for pair, before, _ in wanted if not set(pair) <= found or orders.get(pair, 0.0) != before
+    ]
+
+
 def proposal_reaction_view(network, tokens, proposal):
     """Use the submitted bond sites to identify the reactants, without inventing products."""
-    sites = {site for edit in proposal.get('bond_changes') or [] for site in edit.get('atom_maps', [])}
+    sites = {site for edit in proposal.get('bond_changes') or []
+             if isinstance(edit.get('atom_maps'), (list, tuple)) for site in edit['atom_maps']
+             if type(site) is int and site > 0}
     before = []
     if sites:
         for token in tokens:
@@ -318,12 +365,25 @@ def check_step(ledger, proposal):
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
     facts = {}
+    if (issues := _edit_shape_issues(changes)):
+        return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_mapped_edits',
+                'reason': 'The submitted edits contain an invalid, duplicate or unchanged mapped bond.',
+                'mapped_edit_issues': issues, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
     if products:
+        from rdkit import rdBase
+        with rdBase.BlockLogs():
+            parsed_products = [Chem.MolFromSmiles(text) if isinstance(text, str) and text.strip() else None
+                               for text in products]
+        if (bad := [i for i, mol in enumerate(parsed_products, 1) if mol is None or not mol.GetNumAtoms()]):
+            return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_product_smiles',
+                    'reason': 'One or more submitted product SMILES cannot be parsed.',
+                    'invalid_product_indices': bad, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
         from polymer_mechanism_agent.session import target_element_problem
         feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
         problem = target_element_problem(feed, '.'.join(products), facts=facts)
         if problem:
             return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem,
+                    'reason_code': 'submitted_products_inventory_mismatch',
                     'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
     event_id = proposal.get('event_id')
     if not changes and not products and not event_id:
@@ -331,14 +391,28 @@ def check_step(ledger, proposal):
     events = _events_for(ledger)
     wanted_bonds = _proposal_key(changes) if changes else None
 
-    def canon(text):
-        parsed = Chem.MolFromSmiles(text)
-        return _plain_smiles(parsed) if parsed is not None else text
-
-    wanted_products = tuple(sorted(canon(item) for item in products)) if products else None
+    wanted_products = tuple(sorted(map(_plain_smiles, parsed_products))) if products else None
     family = proposal.get('family')
     photons = proposal.get('photons')
     oxygen = proposal.get('consumes_oxygen')
+
+    def option_mismatches(edge):
+        options = {}
+        if family and family not in (edge.get('family'), edge.get('rule_id')):
+            options['family'] = {'submitted': family, 'actual': edge.get('family'), 'rule_id': edge.get('rule_id')}
+        if photons is not None and (actual := int(edge.get('photons') or 0)) != int(photons):
+            options['photons'] = {'submitted': photons, 'actual': actual}
+        if oxygen is not None and (actual := bool(_step_consumes_dioxygen(edge, network))) != bool(oxygen):
+            options['consumes_oxygen'] = {'submitted': oxygen, 'actual': actual}
+        return options
+
+    def matches_products(edge):
+        if wanted_products is None or wanted_products == _product_key(network, edge):
+            return True
+        after = Counter(node['tokens']) - Counter(edge['reactant_tokens'])
+        after.update(edge['product_tokens'])
+        mixture = tuple(sorted(_plain_smiles(_mol(network, token)) for token in after.elements()))
+        return wanted_products == mixture
 
     def fits_filters(edge):
         return ((not family or family in (edge.get('family'), edge.get('rule_id'))) and
@@ -354,12 +428,8 @@ def check_step(ledger, proposal):
             continue
         if wanted_bonds is not None and _bond_key(edge) != wanted_bonds:
             continue
-        if wanted_products is not None:
-            after = Counter(node['tokens']) - Counter(edge['reactant_tokens'])
-            after.update(edge['product_tokens'])
-            mixture = tuple(sorted(_plain_smiles(_mol(network, token)) for token in after.elements()))
-            if wanted_products not in (_product_key(network, edge), mixture):
-                continue
+        if not matches_products(edge):
+            continue
         matches.append((identity, edge))
 
     def order(item):
@@ -382,10 +452,54 @@ def check_step(ledger, proposal):
         relevant = [(identity, edge) for identity, edge in filtered
                     if _overlap(wanted_bonds, edge)[1] or family or
                     (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
-        return {**facts, **_continuation_feedback(events, wanted_bonds, proposal),
-                **_bond_edit_feedback(wanted_bonds, relevant), 'status': 'rejected',
-                'reason': ('No enumerated event matches that returned event_id and the supplied filters'
-                           if event_id else 'No enumerated event has those bond changes or products'),
+        continuation = _continuation_feedback(events, wanted_bonds, proposal)
+        mapped_issues = _mapped_state_issues(network, node['tokens'], wanted_bonds) if wanted_bonds else []
+        diagnosis = {}
+        if continuation.get('continuation_reason') == 'exact_edit_needs_window_support':
+            diagnosis = {'reason_code': 'continuation_required',
+                         'reason': 'These exact proposed edits require the listed real continuation before verification.'}
+        else:
+            # An exact bond-edit match under other options is usable evidence,
+            # but is never permission to change the user's requested conditions.
+            exact = [(identity, edge) for identity, edge in events.items()
+                     if edge.get('event_kind') != 'context_expansion'
+                     and (identity == event_id if event_id else wanted_bonds is not None)
+                     and (wanted_bonds is None or _bond_key(edge) == wanted_bonds)]
+            if exact:
+                examples = []
+                has_product_conflict = False
+                for identity, edge in sorted(exact, key=order):
+                    differences = option_mismatches(edge)
+                    if not differences and not matches_products(edge):
+                        has_product_conflict = True
+                        differences['products'] = {'submitted': list(wanted_products),
+                                                   'actual_event_products': list(_product_key(network, edge))}
+                    if differences and len(examples) < 6:
+                        examples.append({'event_id': identity, 'mismatches': differences})
+                if examples:
+                    diagnosis = {'reason_code': ('matching_bond_edits_different_products' if has_product_conflict
+                                                 else 'matching_bond_edits_excluded_by_options'),
+                                 'reason': ('Enumerated events have those mapped edits, but the supplied products do not match.'
+                                            if has_product_conflict else
+                                            'Enumerated events have those mapped edits, but supplied options exclude them.'),
+                                 'matching_edit_count': len(exact), 'matching_edit_conflicts': examples}
+            if not diagnosis and mapped_issues:
+                # Generic window expansions are not a remedy for an incorrect map or bond order.
+                continuation = {}
+                diagnosis = {'reason_code': 'mapped_state_mismatch', 'validated': False,
+                             'reason': 'The submitted atom maps or before bond order do not match the current mapped graph.',
+                             'mapped_edit_issues': mapped_issues}
+            if not diagnosis and event_id:
+                diagnosis = {'reason_code': 'returned_event_does_not_match',
+                             'reason': 'No current event matches the selected event identifier and supplied proposal.'}
+            if not diagnosis and continuation:
+                diagnosis = {'reason_code': 'continuation_required',
+                             'reason': 'Only preparatory continuation events are available from this window.'}
+        if not diagnosis:
+            diagnosis = {'reason_code': 'no_enumerated_event',
+                         'reason': 'No enumerated event has those bond changes or products'}
+        return {**facts, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
+                **diagnosis, 'status': 'rejected',
                 'nearby_legal_events': [describe_event(network, edge, identity)
                                          for identity, edge in sorted(relevant, key=order)[:12]]}
 

@@ -13,7 +13,8 @@ FACTS = {
     'verify_step': ('event', 'state', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
-                    'bond_edit_feedback', 'step_kind', 'chemical_step'),
+                    'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count',
+                    'invalid_product_indices', 'reason_code', 'step_kind', 'chemical_step'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
@@ -149,6 +150,31 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'The call did not complete. Correct inputs only when the receipt identifies a fixable input issue; a tool error is not a chemical rejection.')
 
     if tool == 'verify_step':
+        reason_code = result.get('reason_code')
+        if reason_code in ('invalid_mapped_edits', 'mapped_state_mismatch'):
+            return give('correct_mapped_input', '按实际当前图核对原子编号和反应前键级；此回执不表示化学规则拒绝了这一步。',
+                        'Check the atom maps and before bond orders against the current graph. This receipt is not a chemical rule rejection.',
+                        'verify_step', ('mapped_edit_issues',))
+        if reason_code == 'invalid_product_smiles':
+            return give('correct_product_notation', '修正回执指出无法解析的产物结构，不凭空改为别的物种。',
+                        'Correct the product notation at the reported positions; do not substitute a different species.',
+                        'verify_step', ('invalid_product_indices',))
+        if reason_code == 'submitted_products_inventory_mismatch':
+            return give('check_product_against_inventory', '检查产物是否写错或是否确实缺少已明确的初始物种；不要凭空补库存。',
+                        'Check for a miswritten product or a genuinely specified missing initial species; do not invent inventory.',
+                        required=('element_inventory',))
+        if reason_code == 'matching_bond_edits_excluded_by_options':
+            return give('review_matching_event_options', '实际枚举有同样的改键，但提交的反应族或条件把它排除了。核对差异；只修正误填字段，不放宽用户条件。',
+                        'The same edits were enumerated but excluded by the submitted family or options. Inspect the differences, correcting only mis-entered fields without relaxing the user’s conditions.',
+                        required=('matching_edit_conflicts',))
+        if reason_code == 'matching_bond_edits_different_products':
+            return give('check_matching_event_products', '引擎有同一组改键，但提交的产物不匹配。核对映射和组分，再判断能否修正。',
+                        'The engine enumerated the same edits, but the submitted products do not match. Check the mapped structures and components before correcting the proposal.',
+                        required=('matching_edit_conflicts',))
+        if reason_code == 'returned_event_does_not_match':
+            return give('use_current_event_or_proposal', '旧或不匹配的事件编号不能在当前状态使用。用当前回执选事件，或提交具体改键。',
+                        'A stale or mismatched event ID cannot be used in this state. Use a current returned event or submit concrete bond changes.',
+                        'verify_step')
         if result.get('continuation_required') and result.get('continuation_options') and status != 'accepted':
             if result.get('continuation_reason') == 'exact_edit_needs_window_support':
                 return give('use_explicit_continuation', '这组改键需要先展开回执指向的真实链段。若继续这条路线，只用返回的 event_id 提交展开，不附加改键；再用新映射复核原步骤。当前化学步骤还未验证。',

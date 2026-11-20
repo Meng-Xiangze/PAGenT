@@ -10,6 +10,15 @@ const enumerationMissReasons=new Set([
 const reasonZh:Record<string,string>={
  'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.':'有多个合法反应符合这次提交，需选定原子位点再验证。',
 };
+const reasonByCode:Record<string,[string,string]>={
+ invalid_mapped_edits:['提交的原子对或键变化格式无效。','The submitted atom pair or bond change is invalid.'],
+ invalid_product_smiles:['有产物结构无法解析。','A submitted product structure could not be parsed.'],
+ submitted_products_inventory_mismatch:['提交的产物与已有的物料记录不符。','The submitted products do not match the recorded inventory.'],
+ mapped_state_mismatch:['原子编号或反应前键级与当前结构不符；这不是规则拒绝。','The atom maps or before bond orders do not match the current structure; this is not a rule rejection.'],
+ matching_bond_edits_excluded_by_options:['引擎有同样的改键，但提交的反应族或条件不匹配。','The engine enumerated the same bond changes, but the submitted rule family or options did not match.'],
+ matching_bond_edits_different_products:['引擎有同样的改键，但生成物与提交的产物不匹配。','The engine enumerated the same bond changes, but not the submitted products.'],
+ returned_event_does_not_match:['事件编号和提交内容与当前状态不匹配。','The selected event and proposal did not match the current state.'],
+};
 const toolErrorZh:Record<string,string>={
  'Give bond_changes, products, or a returned event_id for the step':'没有提交键变化、产物或工具返回的反应事件编号。',
 };
@@ -73,7 +82,7 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const count=Number(r.matching_event_count);
  const outcome=status==='needs-context'?(zh?'当前链段需要先展开，再核对这一步。':'Expand the chain segment before checking this step.'):
   isUnmatched?(zh?'当前规则和状态下没有枚举到这一步，未能验证。':'No event matched under the current rules and state. This step was not verified.'):
-  isRejected||isAmbiguous?(reason&&(zh?reasonZh[reason]||reason:reason)):
+  isRejected||isAmbiguous?(reasonByCode[r.reason_code]?.[zh?0:1]||(reason&&(zh?reasonZh[reason]||reason:reason))):
   status==='tool-error'&&row.error?errorText(row.error,zh):status==='deferred'&&typeof r.next_action==='string'?r.next_action:'';
  const io={input:row.arguments??null,output:row.error?{...row.result,error:row.error}:(row.result??null)};
  const productLabel=isAccepted?(zh?'反应后':'Verified products'):(zh?'拟议产物（未验证）':'Proposed products (unverified)');

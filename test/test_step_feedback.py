@@ -78,6 +78,68 @@ class StepFeedback(unittest.TestCase):
         unrelated = step_check.check_step(ledger, {'family': 'not_a_rule', 'event_id': 'never-returned'})
         self.assertFalse(unrelated['nearby_legal_events'])
 
+    def test_cheap_malformed_mapped_edit_and_product_inputs_are_distinct(self):
+        ledger = step_check.open_ledger(job())
+        seed = ledger['node_id']
+        with patch.object(step_check, '_events_for', side_effect=AssertionError('Do not enumerate invalid input')):
+            for changes in [
+                [{'atom_maps': [1, 1], 'before': 1, 'after': 0}],
+                [{'atom_maps': [1, 2], 'before': 1, 'after': 1}],
+                [{'atom_maps': [1, 2], 'before': 1, 'after': 0},
+                 {'atom_maps': [2, 1], 'before': 1, 'after': 2}],
+            ]:
+                receipt = step_check.check_step(ledger, {'bond_changes': changes})
+                self.assertEqual(receipt['reason_code'], 'invalid_mapped_edits')
+                self.assertFalse(receipt['validated'])
+                self.assertTrue(receipt['mapped_edit_issues'])
+            product = step_check.check_step(ledger, {'products': ['CCC', '[miswritten product']})
+            self.assertEqual(product['reason_code'], 'invalid_product_smiles')
+            self.assertEqual(product['invalid_product_indices'], [2])
+        self.assertEqual(ledger['node_id'], seed)
+        self.assertFalse(ledger['edges'])
+
+    def test_before_mismatch_and_inactive_maps_are_specific(self):
+        ledger = step_check.open_ledger(job())
+        original = ledger['node_id']
+        event_id, event = next((i, e) for i, e in step_check._events_for(ledger).items()
+                               if e['family'] == 'sigma homolysis')
+        bond = step_check.describe_event(ledger['network'], event, event_id)['bond_changes'][0]
+        wrong = step_check.check_step(ledger, {'bond_changes': [{**bond, 'before': 3}]})
+        self.assertEqual(wrong['reason_code'], 'mapped_state_mismatch')
+        self.assertFalse(wrong['validated'])
+        [issue] = wrong['mapped_edit_issues']
+        self.assertEqual(issue['actual_before'], 1)
+        self.assertEqual(issue['submitted_before'], 3)
+        absent = step_check.check_step(ledger, {'bond_changes': [{**bond, 'atom_maps': [1, 98765]}]})
+        self.assertEqual(absent['reason_code'], 'mapped_state_mismatch')
+        [issue] = absent['mapped_edit_issues']
+        self.assertEqual(issue['unavailable_atom_maps'], [98765])
+        self.assertEqual(ledger['node_id'], original)
+
+    def test_exact_mapped_edit_excluded_by_options_or_products(self):
+        ledger = step_check.open_ledger(job())
+        seed = ledger['node_id']
+        event_id, event = next((i, e) for i, e in step_check._events_for(ledger).items()
+                               if e['family'] == 'sigma homolysis')
+        changes = step_check.describe_event(ledger['network'], event, event_id)['bond_changes']
+        base = {'event_id': event_id, 'bond_changes': changes}
+        excluded = step_check.check_step(ledger, {**base, 'family': 'not_a_rule', 'photons': 1})
+        self.assertEqual(excluded['status'], 'rejected')
+        self.assertEqual(excluded['reason_code'], 'matching_bond_edits_excluded_by_options')
+        [conflict] = excluded['matching_edit_conflicts']
+        self.assertEqual(conflict['event_id'], event_id)
+        self.assertEqual(conflict['mismatches']['family']['actual'], event['family'])
+        self.assertEqual(conflict['mismatches']['photons'], {'submitted': 1, 'actual': 0})
+        products = step_check.check_step(ledger, {**base, 'products': ['CC']})
+        self.assertEqual(products['reason_code'], 'matching_bond_edits_different_products')
+        [conflict] = products['matching_edit_conflicts']
+        self.assertEqual(conflict['mismatches']['products']['submitted'], ['CC'])
+        self.assertTrue(conflict['mismatches']['products']['actual_event_products'])
+        supported_shape = step_check.check_step(ledger, {'bond_changes': [{**changes[0], 'after': 2}]})
+        self.assertEqual(supported_shape['reason_code'], 'no_enumerated_event')
+        self.assertFalse(ledger['edges'])
+        self.assertEqual(ledger['node_id'], seed)
+
     def test_repeat_start_rewinds_without_enumeration_and_new_job_invalidates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
