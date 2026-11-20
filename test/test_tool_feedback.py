@@ -137,5 +137,32 @@ class ChemistryAndDispatchTests(unittest.TestCase):
         self.assertEqual(seen['current']['evidence']['task_used'], 'new')
 
 
+    def test_valid_negative_step_receipts_do_not_trip_failure_guard(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from polymer_mechanism_agent import connection, provider, session
+        args = {'state_id': None, 'bond_changes': None, 'products': ['CC'],
+                'family': None, 'photons': None, 'consumes_oxygen': None}
+        statuses = iter(['rejected', 'ambiguous', 'rejected'])
+        seen = []
+        batches = iter(range(3))
+        def invoke(client, cfg, messages, tools):
+            seen[:] = [json.loads(m['content'])['outcome'] for m in messages if m['role'] == 'tool']
+            n = next(batches, None)
+            if n is None:
+                return {'role': 'assistant', 'content': 'handled'}, {}
+            item = call('step'+str(n), 'verify_step')
+            item['function']['arguments'] = json.dumps(args)
+            return {'role': 'assistant', 'tool_calls': [item]}, {}
+        def execute(root, state, name, args, cid):
+            return {'status': next(statuses), 'reason': 'normal chemical feedback'}
+        with TemporaryDirectory() as tmp, patch.object(connection, 'api_settings', return_value=(
+                {'base_url': 'https://example.test', 'api_format': 'chat'}, 'test-key')), patch('openai.OpenAI'), \
+                patch.object(provider, 'invoke', side_effect=invoke), patch.object(session, 'execute', side_effect=execute):
+            result = session.ask('Check candidate steps', tmp)
+        self.assertEqual(result.get('report'), 'handled', result)
+        self.assertEqual(seen, ['rejected', 'ambiguous', 'rejected'])
+
+
 if __name__ == "__main__":
     unittest.main()
