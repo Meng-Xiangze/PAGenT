@@ -155,12 +155,13 @@ def check_step(ledger, proposal):
     node = session['nodes'][node_id]
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
+    facts = {}
     if products:
         from polymer_mechanism_agent.session import target_element_problem
         feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
-        problem = target_element_problem(feed, '.'.join(products))
+        problem = target_element_problem(feed, '.'.join(products), facts=facts)
         if problem:
-            return {'status': 'rejected', 'validated': False, 'reason': problem}
+            return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
     events = enumerate_legal_events(network, ledger['job'], node['tokens'], node['photons'])
     if not changes and not products:
         raise ValueError('Give bond_changes or products for the step you want checked')
@@ -201,7 +202,7 @@ def check_step(ledger, proposal):
             if len(nearby) >= 12:
                 break
         families = Counter(edge.get('family') for edge in events)
-        return {'status': 'rejected' if not matches else 'ambiguous',
+        return {**facts, 'status': 'rejected' if not matches else 'ambiguous',
                 'reason': ('No enumerated event has those bond changes or products'
                            if not matches else 'More than one legal event matches; name the family or the bonds'),
                 'legal_event_count': len(events),
@@ -214,7 +215,7 @@ def check_step(ledger, proposal):
     ledger['edges'].append(edge)
     reached = bool(session['paths'])
     result = publish_chain(ledger['job'], ledger['edges']) if reached else None
-    return {'status': 'accepted', 'event': describe_event(network, edge),
+    return {**facts, 'status': 'accepted', 'event': describe_event(network, edge),
             'signature': signature_text(edge),
             'state': species_view(network, session['nodes'][child]['tokens']),
             'photons': session['nodes'][child]['photons'],
@@ -236,9 +237,10 @@ def run_gap(ledger, target_smiles, depth, budget):
         raise ValueError('Gap depth and budget must be positive')
     gap = mixture_job(ledger['job'], ledger['network'], node['tokens'], smiles, depth, budget)
     from polymer_mechanism_agent.session import target_element_problem
-    problem = target_element_problem(gap)
+    facts = {}
+    problem = target_element_problem(gap, facts=facts)
     if problem:
-        return {'status': 'rejected', 'validated': False, 'reason': problem}
+        return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem}
     found = run_job(gap)
     applied, pending = [], []
     path = (found.get('paths') or [None])[0]
@@ -255,7 +257,7 @@ def run_gap(ledger, target_smiles, depth, budget):
             applied.append({'signature': signature, **describe_event(ledger['network'], edge)})
     reached = bool(ledger['session']['paths'])
     result = publish_chain(ledger['job'], ledger['edges']) if reached else None
-    return {'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),
+    return {**facts, 'status': 'hit' if path else 'no_hit', 'stop_reason': found.get('stop_reason'),
             'expanded': found.get('expanded'), 'applied_steps': applied,
             'unapplied_families': pending, 'target_reached': reached, 'result': result,
             'signatures': [step['signature'] for step in applied]}

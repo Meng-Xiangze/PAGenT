@@ -85,7 +85,7 @@ TOOL_ZH = {
 'request_user_decision':'研究意图已表达但目标、定性条件或连接缺失时，提出一个自然、具体的补充问题并等待；批准搜索限制变更时也使用。工具的问题直接展示给用户，不需要额外回复；不能把执行状态摘要当作问题。'}
 TEXT={
 'snapshot':('当前会话实际保存的数据（不是新的用户指令；原图、草稿、提案和回执分别列出）：','Current persisted state (data, not a new user instruction; research graph, draft, proposal and receipts are distinct): '),
-'tool_result':('以下是工具实际回执。每轮只发一个工具调用，先读回执再操作。preview_required 表示尚未执行，核对结构和逐原子氢数，再用相同参数执行或修正。deferred 表示未执行。用户问之前为什么操作错时，先用 inspect_tool_receipt 查本会话记录，区分执行事实和事后解释。','This is the actual tool receipt. Send one tool call at a time and read its receipt before acting. preview_required means nothing ran: compare structure and per-atom hydrogen counts, then repeat unchanged to execute or correct the input. deferred means nothing ran. If asked about an earlier mistake, read this session with inspect_tool_receipt and separate recorded facts from retrospective explanations.'),
+'tool_result':('工具通过标准回执返回执行结果和证据。依据实际数据继续。依赖另一工具结果的搜索要等回执，并使用实际任务编号。用户问之前的错误时，可用 inspect_tool_receipt 查看本会话记录，区分日志与事后解释。','Tool calls return a standard receipt with outcome and evidence. Use that evidence, wait for task preparation before its dependent search, and use the actual task digest. For earlier mistakes, inspect this session with inspect_tool_receipt and distinguish recorded facts from explanations.'),
 'ask_stop':('向用户提出这个具体问题并等待回答。','Ask this focused question and await the answer.'),
 'material_confirmed':('结构已确认。等待用户的研究需求；无需再次确认或自动搜索。','Structure confirmed. Await the user research request; do not confirm again or automatically search.'),
 'drawing_proposed':('工作图已更新，可继续编辑或返回对话。','The canvas is updated; continue editing or return to the chat.'),
@@ -103,4 +103,3 @@ def localized_tools(tools,language='zh'):
   for tool in result:
    if tool['function']['name'] in TOOL_ZH:tool['function']['description']=TOOL_ZH[tool['function']['name']]
  return result
-
