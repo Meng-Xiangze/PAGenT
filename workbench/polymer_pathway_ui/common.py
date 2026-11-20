@@ -30,6 +30,17 @@ def read(p,default=None):
  p=Path(p)
  return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
 
+def conversation_meta(p):
+ meta=read(p/'task.json')
+ manual=read(p/'archive.json',{})
+ proposed=read(p/'conversation_title.json',{})
+ meta.update(manual)
+ if proposed.get('title') and (
+     not manual.get('title') or
+     (proposed.get('source')=='request' and proposed.get('turn_started',0)>manual.get('title_updated_at',0))):
+  meta['title']=proposed['title']
+ return meta
+
 def write(p,value):
  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_name(p.name+'.'+uuid.uuid4().hex+'.tmp')
  tmp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,indent=2),encoding='utf-8')

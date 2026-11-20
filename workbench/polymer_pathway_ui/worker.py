@@ -1,7 +1,7 @@
 """Independent local worker. No remote compute or quantum execution."""
 import os,sys,threading,time,traceback
 from pathlib import Path
-from .common import read,write,append
+from .common import read,write,append,conversation_meta
 
 def run(directory,action):
  from polymer_mechanism_agent import session
@@ -15,6 +15,8 @@ def run(directory,action):
   if stage:current['stage']=stage
   write(root/'phase.json',current)
  def model_event(event):
+  if event.get('tool')=='set_conversation_title':return
+  if 'tools' in event:event={**event,'tools':[name for name in event['tools'] if name!='set_conversation_title']}
   append(root/'model_events.jsonl',{'time':time.time(),**event})
   if event['kind']=='model_start':phase('model_waiting',stage='review' if read(root/'session.json',{}).get('result_path') else 'agent')
   elif event['kind']=='model_connected':phase('model_thinking' if event.get('thinking') else 'model_reply')
@@ -64,6 +66,7 @@ def run(directory,action):
     if token is not None:stop_check.reset(token)
   return wrapped
  api.run_task,api.resume_task=chain(original_run),chain(original_resume)
+ metadata_only=False
  try:
   if action in ('ask','prepare'):
    from .rules import activated
@@ -73,7 +76,16 @@ def run(directory,action):
     job=read(state['job_path'],{}) if state.get('job_path') else None
     pinned_rules=job.get('custom_rules',[]) if job is not None else activated()
    phase('model_waiting',stage='agent')
-   response=session.ask(request.get('text',''),root,language=request.get('language'),require_task_review=True,stop_requested=stopped,custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' else 'research')
+   raw=request.get('text','')
+   title_context=None
+   if raw.strip():
+    title_context={'current_title':conversation_meta(root)['title'],
+                   'allow_auto':bool(meta.get('model_title_eligible') and not state.get('last_user_text')
+                                     and not read(root/'archive.json',{}).get('title')
+                                     and not (root/'conversation_title.json').exists())}
+   response=session.ask(raw,root,language=request.get('language'),require_task_review=True,stop_requested=stopped,
+                        custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' else 'research',
+                        title_context=title_context)
   elif action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False
    if request.get('language') in ('zh','en'):s['language']=request['language']
@@ -122,6 +134,13 @@ def run(directory,action):
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']
   meta.update(status=response['status'],finished=time.time(),result_path=state.get('result_path'),question=state.get('question'))
+  if response.get('metadata_only') and request.get('_before_ask'):
+   previous=request['_before_ask']
+   if previous.get('status')!='new':
+    meta.update(previous)
+    response['status']=meta['status']
+    write(root/'phase.json',request['_before_ask_phase'])
+    metadata_only=True
   write(root/'response.json',{**response,'_run_id':meta.get('run_id')})
  except Exception as exc:
   meta.update(status='error',error=str(exc),finished=time.time())
@@ -130,8 +149,9 @@ def run(directory,action):
   stop_beat.set()
   api.run_task,api.resume_task=original_run,original_resume
   progress_sink.reset(sink_token)
-  meta['stage']=read(root/'phase.json',{}).get('stage')
-  meta['elapsed_seconds']=time.time()-started
+  if not metadata_only:
+   meta['stage']=read(root/'phase.json',{}).get('stage')
+   meta['elapsed_seconds']=time.time()-started
   write(root/'task.json',meta)
   append(root/'trace.jsonl',{'kind':meta['status'],'time':time.time(),'elapsed_seconds':offset+time.time()-started})
 

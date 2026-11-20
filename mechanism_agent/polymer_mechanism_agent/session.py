@@ -4,6 +4,7 @@ from pathlib import Path
 from copy import deepcopy
 from .store import read,write,digest,record,lock
 from .tool_feedback import feedback,molecule_facts,outcome,target_facts
+from . import conversation_title
 
 S={'type':'string'};IDS={'type':'array','items':S}
 def schema(name,description,properties):
@@ -264,6 +265,16 @@ def tool_definitions(s):
    f['parameters']['properties']['edit_request_quote']={'type':['string','null'],
     'description':('主对话已有确认画布时，只能引用用户本轮明确要求改图或改续链的原话；绘图助手不需要此字段。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, quote only the current user’s explicit request to edit the drawing or its continuations. Not needed inside the Drawing Assistant.')}
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
+ if s.get('title_context') is not None:
+  title_tool=schema(conversation_title.TOOL,
+   ('仅设置当前对话标题。自动起名时不给 request_quote；用户明确要求改对话标题时引用本轮原话。'
+    if s.get('language','zh')=='zh' else
+    'Set only this conversation’s title. Omit request_quote for automatic naming; quote the current explicit rename request otherwise.'),
+   {'title':{'type':'string','minLength':1,'maxLength':200},
+    'request_quote':{'type':['string','null'],'maxLength':12000},
+    'rename_only':{'type':'boolean'}})
+  title_tool['function']['parameters']['required']=['title']
+  tools.append(title_tool)
  return localized_tools(tools,s.get('language','zh'))
 
 
@@ -496,6 +507,7 @@ def _mixture_view(s, *, offset=0, compact=False):
 
 def execute(root,s,name,a,call_id):
  root=Path(root)
+ if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name in ('web_search','read_source'):
   from .web_sources import read_public_source,search_public_web
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
@@ -1203,10 +1215,13 @@ def provider_messages(s):
    if language=='zh' else
    'This is main chat with a confirmed canvas. For research on that material, call build_search_task with material=CURRENT (the confirmed version); do not redraw, resave or reconfirm. Earlier drawing instructions are not edit instructions for this turn. Only edit the canvas or its continuations when explicitly requested now, quoting that request in edit_request_quote. Follow an explicitly named different material.')
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
- return [{'role':'system','content':system_prompt(language)+drawing_turn+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(model_state(s),ensure_ascii=False,default=str)}]
+ title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
+ view=model_state(s)
+ if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
+ return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
-def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None):
+def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -1225,6 +1240,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
   if text or origin is not None:
    s['turn_origin']='drawing' if origin=='drawing' else 'research'
+  # Metadata-only messages must not answer research questions or reset a resumable turn.
+  research_keys=('status','error','question','pending_question','answered_questions',
+                 'turn_started','last_user_text','approved_search_change')
+  previous_research={key:deepcopy(s[key]) for key in research_keys if key in s} if title_context is not None else {}
+  if title_context is not None and s.get('turn_origin')!='drawing':
+   s['title_context']=dict(title_context)
+  elif text or origin is not None:s.pop('title_context',None)
   if text:
    s['turn_started']=time.time();s['approved_search_change']={}
    if s.get('question'):
@@ -1324,7 +1346,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       blocked=prepares_task and name in ('verify_step','search_gap','search_paths','continue_search')
       interrupted_search=(historical and text and entry.get('status')=='started' and name in ('search_paths','continue_search') and working.get('search_directory'))
       directory=Path(working['search_directory']) if interrupted_search else None
-      if working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
+      if historical and text and name==conversation_title.TOOL:
+       result={'status':'unchanged','reason':'previous_title_call_not_replayed'}
+      elif working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
        result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
       elif (not historical and name in ('propose_drawing_edit','resolve_drawn_structure')
             and confirmed_research_canvas(working) is not None
@@ -1402,6 +1426,18 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      return {'status':s['status'],'report':s['report'],'api_calls':s['api_calls']}
     drain(calls)
     successful=[x for x in calls if outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='returned']
+    title_only=[s['journal'][x['id']]['result'] for x in successful
+     if x['function']['name']==conversation_title.TOOL and s['journal'][x['id']]['result'].get('rename_only')]
+    if title_only and all(x['function']['name']==conversation_title.TOOL for x in calls):
+     reply=conversation_title.confirmation(title_only[-1]['title'],s.get('language','zh'))
+     for key in research_keys:
+      if key in previous_research:s[key]=previous_research[key]
+      else:s.pop(key,None)
+     s['status']='waiting_user' if s.get('question') else (
+      previous_research.get('status') if previous_research.get('status') not in (None,'ready','running') else 'reported')
+     s['messages'].append({'role':'assistant','content':reply,'public_format':2,'created_at':time.time()})
+     write(state_path,s)
+     return {'status':s['status'],'report':reply,'api_calls':s['api_calls'],'metadata_only':True}
     limited=[s['journal'][x['id']]['result'] for x in calls if s['journal'].get(x['id'],{}).get('result',{}).get('error_code')=='electronic_state_scope']
     if limited:
      s.update(status='needs_attention',error=('同一连通结构（含真实续链）超过两个形式未配对电子，当前模型不能表示。请检查自由基分布或研究窗口。' if s.get('language','zh')=='zh' else 'A connected structure, including real continuation, exceeds two formal unpaired electrons; this model cannot represent that state. Review the radical distribution or window.'));write(state_path,s);return {'status':s['status'],'error':s['error'],'error_code':'electronic_state_scope'}

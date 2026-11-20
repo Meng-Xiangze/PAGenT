@@ -10,7 +10,7 @@ from rdkit.Chem.Draw import rdMolDraw2D  # noqa: F401
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest
+from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
 
 @asynccontextmanager
 async def lifespan(app):
@@ -178,7 +178,7 @@ def annotate_job(job):
  return job
 
 def state(p):
- meta=read(p/'task.json');meta.update(read(p/'archive.json',{}));s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
+ meta=conversation_meta(p);s=read(p/'session.json',{});meta.update(live=alive(p),progress=read(p/'progress.json'),question=s.get('question'),job=read(s.get('job_path','/no-file')) if s.get('job_path') else None,response=read(p/'response.json'),layout=read(p/'layout.json',{}))
  if meta['status']=='running' and not meta['live']:
   receipt=meta['response'] or {}
   meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
@@ -276,7 +276,15 @@ def launch(p,action,request):
   except (psutil.Error,KeyError,TypeError):pass
   if (p/'stop.request').exists():(p/'stop.request').unlink()
   stage='agent' if action in ('ask','prepare') else 'search'
-  write(p/'request.json',request);meta=read(p/'task.json');meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
+  meta=read(p/'task.json')
+  if action=='ask' and request.get('text'):
+   previous={k:meta[k] for k in ('status','stage','action','interaction','error','started','finished','elapsed_seconds') if k in meta}
+   if previous.get('status')=='running':
+    last_response=read(p/'response.json',{})
+    previous['status']=last_response.get('status','interrupted') if last_response.get('_run_id')==meta.get('run_id') else 'interrupted'
+   request={**request,'_before_ask':previous,'_before_ask_phase':read(p/'phase.json',{})}
+  write(p/'request.json',request)
+  meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
   write(p/'phase.json',{'phase':'model_waiting' if stage=='agent' else 'search','since':meta['started'],'stage':stage})
   if stage=='search' and (p/'progress.json').exists():
    progress=read(p/'progress.json');progress['stop_reason']='running';write(p/'progress.json',progress)
@@ -307,7 +315,7 @@ def tasks(brief:bool=False):
  if brief:
   result=[]
   for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True):
-   meta=read(p);meta.update(read(p.parent/'archive.json',{}));meta['live']=alive(p.parent)
+   meta=conversation_meta(p.parent);meta['live']=alive(p.parent)
    if meta['status']=='running' and not meta['live']:
     receipt=read(p.parent/'response.json',{})
     meta['status']=receipt.get('status','interrupted') if meta.get('run_id') and receipt.get('_run_id')==meta['run_id'] else 'interrupted'
@@ -365,7 +373,7 @@ def assist_structure(body:dict):
   task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
   s={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   if isinstance(body.get('research_text'),str) and body['research_text'].strip():s['messages'].append({'role':'user','content':body['research_text'][:12000]})
-  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':True})
  try:stage_assistance(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  write(p/'session.json',s)
@@ -489,7 +497,7 @@ def create(body:dict):
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
- write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time()})
+ write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':True})
  if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
@@ -503,7 +511,7 @@ def archive_task(task_id:str,body:dict):
  if 'title' in body:
   title=body['title']
   if not isinstance(title,str) or not 1<=len(title.strip())<=200:raise HTTPException(422,'Title must contain 1–200 characters')
-  meta['title']=title.strip()
+  meta.update(title=title.strip(),title_updated_at=time.time())
  if 'archived' in body:
   if type(body['archived']) is not bool:raise HTTPException(422,'archived must be a boolean')
   if body['archived'] and alive(p):raise HTTPException(409,'Stop and save the running task before archiving')
