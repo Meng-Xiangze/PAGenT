@@ -34,12 +34,22 @@ def zip_tree(root, output):
 
 def copy_source(source, out):
     skip = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "Thumbs.db",
-        "work", ".env", "*.tmp", "node_modules", "connection.json", "credentials")
-    for rel in ("mechanism", "mechanism_agent", "workbench/polymer_pathway_ui", "workbench/examples"):
+        "work", ".env", ".env.*", "*.tmp", "*.log", "node_modules", "connection.json", "credentials", "chat_history", ".git")
+    # Package only the runtime and supported sample data, not the repo's reports.
+    runtime_dirs = (
+        "mechanism/disk_backend", "mechanism/examples", "mechanism/legacy_engine_661c",
+        "mechanism_agent/polymer_mechanism_agent",
+        "workbench/polymer_pathway_ui", "workbench/examples",
+    )
+    for rel in runtime_dirs:
         src = source / rel
-        if any(item.is_symlink() for item in src.rglob("*")):
+        if src.is_symlink() or any(item.is_symlink() for item in src.rglob("*")):
             raise ValueError(f"Source must not contain symlinks: {rel}")
         shutil.copytree(src, out / rel, ignore=skip)
+    for src in sorted((source / "mechanism").glob("*.py")):
+        if src.is_symlink():
+            raise ValueError(f"Source must not contain symlinks: {src}")
+        shutil.copy2(src, out / "mechanism" / src.name)
     shutil.copy2(source/"PAGenT.py", out/"PAGenT.py")
     for p in source.glob("LICENSE*"):
         if p.is_file():

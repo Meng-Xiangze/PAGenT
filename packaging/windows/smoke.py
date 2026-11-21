@@ -96,6 +96,11 @@ def run(archive):
         temp = Path(tmp).resolve()
         installation = temp/"中文 发布安装目录"
         with ZipFile(archive) as z:
+            for member in z.namelist():
+                parts = member.casefold().split("/")
+                if parts[1:2] == ["app"]:
+                    assert not set(parts[2:]) & {"reports", "chat_history", ".env", "connection.json", "credentials", ".git"}, member
+                    assert not parts[-1].endswith(".log") and not parts[-1].startswith(".env."), member
             z.extractall(installation)
         (root,) = [p for p in installation.iterdir() if p.is_dir()]
         data = temp/"测试 研究工作区"
