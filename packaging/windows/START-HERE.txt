@@ -1,0 +1,13 @@
+PAGenT 0.7.0 | Windows x64 portable | Windows 10/11
+
+解压整个 ZIP，双击 PAGenT.cmd。程序会在浏览器打开本机工作台。
+请保留运行窗口；按 Ctrl+C 保存并退出。无需单独安装 Python、
+Node.js 或化学绘图组件。模型连接在应用的「模型设置」中配置；
+不配置密钥也可以查看内置示例。
+
+新工作区和模型配置默认保存在 %LOCALAPPDATA%\PAGenT 下，更换解压
+目录不会清除这些数据。请勿把个人设置拷进发布目录。
+
+Extract the whole ZIP, then double-click PAGenT.cmd. Leave the console open;
+Ctrl+C saves/stops the local workbench. No separate Python or Node.js install
+is required. Bundled examples work without a model API key.

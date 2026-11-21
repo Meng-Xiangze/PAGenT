@@ -1,24 +1,341 @@
 """Small cached RDKit renderings of the exact species returned in tool receipts."""
 from functools import lru_cache
+from html import escape
+from math import hypot, isfinite
+import os, sys
+from types import SimpleNamespace
+
+
+def android_depiction():
+    return (sys.platform == 'android' or hasattr(sys, 'getandroidapilevel')
+            or os.environ.get('PAGENT_EMBEDDED_ANDROID') == '1')
+
+
+def mol_svg_drawer(width, height, **kwargs):
+    if android_depiction():
+        return _CoreSVG(width, height)
+    from rdkit.Chem.Draw import rdMolDraw2D
+    return rdMolDraw2D.MolDraw2DSVG(width, height, **kwargs)
+
+
+_SUB = str.maketrans('0123456789', '₀₁₂₃₄₅₆₇₈₉')
+_SUP = str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹')
+
+
+class _CoreSVG:
+    """Mobile SVG for the RDKit conformer and graph; no native Draw module."""
+    def __init__(self, width, height):
+        self.width, self.height = width, height
+        self.options = SimpleNamespace(
+            atomLabels={}, clearBackground=False, padding=.12,
+            bondLineWidth=1.5, fixedBondLength=25, minFontSize=14,
+            maxFontSize=18, useBWAtomPalette=lambda: None,
+        )
+
+    def drawOptions(self):
+        return self.options
+
+    def GetDrawCoords(self, index):
+        return self.points[index]
+
+    def FinishDrawing(self):
+        pass
+
+    def GetDrawingText(self):
+        return self.svg
+
+    @staticmethod
+    def _color(rgb):
+        return '#' + ''.join(f'{round(max(0, min(1, x))*255):02x}' for x in rgb)
+
+    @staticmethod
+    def _label(atom, override, one_atom):
+        if override is not None and not override.strip():
+            return ''
+        charge = atom.GetFormalCharge()
+        radicals = atom.GetNumRadicalElectrons()
+        isotope = atom.GetIsotope()
+        if override is None and atom.GetAtomicNum() == 6 and not (charge or radicals or isotope or one_atom):
+            return ''
+        label = override if override is not None else atom.GetSymbol()
+        if isotope:
+            label = str(isotope).translate(_SUP) + label
+        # Explicit hydrogens are vertices when present; only attached,
+        # non-vertex H counts appear in the symbol.
+        count = atom.GetTotalNumHs(includeNeighbors=False)
+        if count:
+            label += 'H' + (str(count).translate(_SUB) if count > 1 else '')
+        if charge:
+            label += (str(abs(charge)).translate(_SUP) if abs(charge) > 1 else '') + ('⁺' if charge > 0 else '⁻')
+        return label + '•' * radicals
+
+    def DrawMolecule(self, mol, highlightAtoms=(), highlightAtomColors=None,
+                     highlightBonds=(), highlightBondColors=None):
+        from rdkit import Chem
+        conformer = mol.GetConformer()
+        if any(int(atom.GetChiralTag()) for atom in mol.GetAtoms()):
+            # Use RDKit's bond stereo projection, not a guess from SMILES.
+            Chem.WedgeMolBonds(mol, conformer)
+        positions = [conformer.GetAtomPosition(a.GetIdx()) for a in mol.GetAtoms()]
+        if any(not (isfinite(p.x) and isfinite(p.y)) for p in positions):
+            raise ValueError('Nonfinite molecular depiction')
+        width,height = self.width,self.height
+        svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}px" height="{height}px" viewBox="0 0 {width} {height}">']
+        self.points = []
+        opt = self.options
+        forced = short_carbon_labels(mol)
+        if positions:
+            xmin,xmax = min(p.x for p in positions),max(p.x for p in positions)
+            ymin,ymax = min(p.y for p in positions),max(p.y for p in positions)
+            gutter = max(13, min(width,height)*opt.padding)
+            # Leave room for both group labels AND a visible central bond.
+            nominal = max(54,opt.fixedBondLength) if len(forced)>=2 else opt.fixedBondLength
+            scale = min(nominal/1.5,
+                        (width-2*gutter)/max(.01,xmax-xmin),
+                        (height-2*gutter)/max(.01,ymax-ymin))
+            self.points = [SimpleNamespace(x=width/2+(p.x-(xmin+xmax)/2)*scale,
+                                           y=height/2-(p.y-(ymin+ymax)/2)*scale) for p in positions]
+        atoms = list(mol.GetAtoms())
+        labels = [self._label(a, opt.atomLabels.get(a.GetIdx()), a.GetIdx() in forced) for a in atoms]
+        fs = min(opt.maxFontSize, max(opt.minFontSize, 16))
+        ink = '#111111'
+        for i in highlightAtoms:
+            p = self.points[i]
+            color = self._color((highlightAtomColors or {}).get(i,(.83,.9,.85)))
+            svg.append(f'<circle class="atom-highlight atom-{i}" cx="{p.x:.2f}" cy="{p.y:.2f}" r="10" fill="{color}"/>')
+        for b in mol.GetBonds():
+            id_, i, j = b.GetIdx(), b.GetBeginAtomIdx(), b.GetEndAtomIdx()
+            a,c = self.points[i],self.points[j]
+            dx,dy = c.x-a.x,c.y-a.y
+            length = hypot(dx,dy)
+            if not length:
+                continue
+            dx,dy = dx/length,dy/length
+            # Leave room around element and electronic-state labels.
+            def margin(k):
+                return min(length*.36, 2 + fs*.29*len(labels[k])) if labels[k] else 0
+            x,y = a.x+dx*margin(i),a.y+dy*margin(i)
+            z,w = c.x-dx*margin(j),c.y-dy*margin(j)
+            cls = f'bond-{id_} atom-{i} atom-{j}'
+            def path(s, color=ink, stroke=opt.bondLineWidth, dash='', fill='none'):
+                svg.append(f'<path class="{cls}" d="{s}" stroke="{color}" stroke-width="{stroke}"{dash} fill="{fill}"/>')
+            def line(t=0):
+                return f'M{x-dy*t:.2f} {y+dx*t:.2f} L{z-dy*t:.2f} {w+dx*t:.2f}'
+            if id_ in highlightBonds:
+                color = self._color((highlightBondColors or {}).get(id_,(.83,.9,.85)))
+                path(line(),color,7)
+            direction = str(b.GetBondDir())
+            order = b.GetBondTypeAsDouble()
+            if direction == 'BEGINWEDGE':
+                path(f'M{x:.2f} {y:.2f} L{z-dy*3.3:.2f} {w+dx*3.3:.2f} L{z+dy*3.3:.2f} {w-dx*3.3:.2f} Z',stroke=0,fill=ink)
+            elif direction == 'BEGINDASH':
+                for step in range(1,7):
+                    t=step/6
+                    q,r=x+(z-x)*t,y+(w-y)*t
+                    u,v=-dy*3.3*t,dx*3.3*t
+                    path(f'M{q-u:.2f} {r-v:.2f} L{q+u:.2f} {r+v:.2f}')
+            elif order == 3:
+                for offset in (-3.4,0,3.4):path(line(offset))
+            elif order == 2:
+                for offset in (-2.1,2.1):path(line(offset))
+            elif b.GetIsAromatic():
+                path(line(-1.5))
+                path(line(2),dash=' stroke-dasharray="3 2"')
+            else:
+                path(line())
+        for atom,point,label in zip(atoms,self.points,labels):
+            i,m = atom.GetIdx(),atom.GetAtomMapNum()
+            metadata = f' data-map="{m}"' if m else ''
+            symbol = escape(atom.GetSymbol(),quote=True)
+            # Retain atom type and source identity even for skeletal carbons.
+            svg.append(f'<g class="atom-{i}"{metadata} data-element="{symbol}" data-formal-charge="{atom.GetFormalCharge()}" data-formal-radicals="{atom.GetNumRadicalElectrons()}">')
+            if label:
+                svg.append(f'<text x="{point.x:.2f}" y="{point.y+fs*.34:.2f}" font-size="{fs}" font-family="sans-serif" text-anchor="middle" fill="{ink}">{escape(label)}</text>')
+            svg.append('</g>')
+        self.svg = ''.join(svg) + '</svg>'
+
+
+
+def short_carbon_labels(mol):
+    """IUPAC GR-2.1.2: a two-carbon component must not be a stray line."""
+    from rdkit import Chem
+    labelled=set()
+    for component in Chem.GetMolFrags(mol):
+        if len(component)<=2 and all(mol.GetAtomWithIdx(i).GetAtomicNum()==6 for i in component):
+            labelled.update(component)
+    return labelled
+
+
+def apply_short_carbon_labels(mol, drawer):
+    if isinstance(drawer, _CoreSVG):
+        return  # The lightweight vector renderer labels directly from graph data.
+    opt = drawer.drawOptions()
+    required = short_carbon_labels(mol)
+    if len(required)>=2:
+        opt.fixedBondLength=max(48,opt.fixedBondLength)
+    for i in required:
+        atom=mol.GetAtomWithIdx(i)
+        if i in opt.atomLabels or atom.GetIsotope() or atom.GetFormalCharge() or atom.GetNumRadicalElectrons():
+            continue  # Explicit map text or RDKit's native isotope/charge/radical glyphs.
+        h=atom.GetTotalNumHs(includeNeighbors=False)
+        opt.atomLabels[i]='C'+('H'+(f'<sub>{h}</sub>' if h>1 else '') if h else '')
+
+
+def skeletal_mol(mol, show_h_maps=()):
+    """Prepare a display-only copy: hide only ordinary carbon-bound H."""
+    from rdkit import Chem
+    mol = Chem.Mol(mol)
+    mol.UpdatePropertyCache(strict=False)
+    selected = set(show_h_maps)
+    used = {a.GetIsotope() for a in mol.GetAtoms()}
+    marker = next(i for i in range(65535, 0, -1) if i not in used)
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() != 1 or atom.GetIsotope():
+            continue
+        neighbors = list(atom.GetNeighbors())
+        if (atom.GetAtomMapNum() in selected or atom.GetFormalCharge()
+                or atom.GetNumRadicalElectrons() or len(neighbors) != 1
+                or neighbors[0].GetAtomicNum() != 6):
+            # Mark only the private display copy so RDKit removes ordinary H
+            # using its stereo-aware bookkeeping, not a raw atom deletion.
+            atom.SetIsotope(marker)
+    params = Chem.RemoveHsParameters()
+    params.removeMapped = True
+    params.removeIsotopes = False
+    params.removeDefiningBondStereo = False
+    params.removeWithWedgedBond = False
+    params.removeNonimplicit = True
+    mol = Chem.RemoveHs(mol, params, sanitize=False)
+    for atom in mol.GetAtoms():
+        if atom.GetIsotope() == marker:
+            atom.SetIsotope(0)
+    mol.UpdatePropertyCache(strict=False)
+    hetero = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() not in (0, 1, 6)
+              and a.GetTotalNumHs(includeNeighbors=False)]
+    if hetero:
+        mol = Chem.AddHs(mol, onlyOnAtoms=hetero)
+    return mol
+
+
+def _layout_score(mol, points, expose_maps=False):
+    """Lower is clearer. Scores crossings before overlaps/short edges."""
+    bonds = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
+    def cross(a, b, c):
+        return ((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))
+    crossings = 0
+    for k,(i,j) in enumerate(bonds):
+        a,b = points[i],points[j]
+        for p,q in bonds[:k]:
+            if i in (p,q) or j in (p,q):continue
+            c,d = points[p],points[q]
+            if cross(a,b,c)*cross(a,b,d) < -1e-7 and cross(c,d,a)*cross(c,d,b) < -1e-7:
+                crossings += 1
+    overlap = 0.
+    linked = {frozenset(b) for b in bonds}
+    atoms = list(mol.GetAtoms())
+    labelled = [a.GetAtomicNum()!=6 or a.GetFormalCharge()!=0
+                or a.GetNumRadicalElectrons()!=0 or a.GetIsotope()!=0
+                or (expose_maps and a.GetAtomMapNum()!=0) for a in atoms]
+    for i,(ax,ay) in enumerate(points):
+        for j in range(i):
+            if frozenset((i,j)) in linked:continue
+            x,y = points[j]
+            threshold = .64 + .24*(labelled[i]+labelled[j])
+            overlap += max(0., threshold-hypot(ax-x,ay-y))**2
+        # Penalize bonds running through unrelated labels or skeletal vertices.
+        for j,k in bonds:
+            if i in (j,k):continue
+            x,y = points[j]
+            dx,dy = points[k][0]-x,points[k][1]-y
+            length2 = dx*dx+dy*dy
+            if length2 < 1e-8:continue
+            t = ((ax-x)*dx+(ay-y)*dy)/length2
+            if 0 < t < 1:
+                threshold = .48 if labelled[i] else .24
+                overlap += max(0., threshold-hypot(ax-x-dx*t,ay-y-dy*t))**2
+    distortion = sum((hypot(points[i][0]-points[j][0], points[i][1]-points[j][1])-1.5)**2
+                     for i,j in bonds)
+    return crossings, overlap, distortion
+
+
+def depict_coordinates(mol, anchors=None, expose_maps=False):
+    """Try a few reproducible RDKit layouts, then align without reflection."""
+    from math import atan2, cos, sin
+    from rdkit.Chem import rdDepictor
+    from rdkit.Geometry import Point2D
+    anchors = anchors or {}
+    common = {a.GetIdx():anchors[a.GetAtomMapNum()] for a in mol.GetAtoms()
+              if a.GetAtomicNum()>1 and a.GetAtomMapNum() in anchors}
+
+    def align(points):
+        if not common:return points,0.
+        n = len(common)
+        x0,y0 = [sum(points[i][j] for i in common)/n for j in range(2)]
+        x1,y1 = [sum(v[j] for v in common.values())/n for j in range(2)]
+        dot = cross = 0.
+        for i,(a,b) in common.items():
+            x,y=points[i][0]-x0,points[i][1]-y0
+            a,b=a-x1,b-y1
+            dot += x*a+y*b
+            cross += x*b-y*a
+        angle = atan2(cross,dot)
+        c,s = cos(angle),sin(angle)
+        moved=[(x1+c*(x-x0)-s*(y-y0), y1+s*(x-x0)+c*(y-y0)) for x,y in points]
+        drift=sum((moved[i][0]-a)**2+(moved[i][1]-b)**2 for i,(a,b) in common.items())/n
+        return moved,drift
+
+    n = mol.GetNumAtoms()
+    rdDepictor.Compute2DCoords(mol, canonOrient=True, forceRDKit=True)
+    def coords():
+        conf=mol.GetConformer()
+        return [(p.x,p.y) for p in (conf.GetAtomPosition(i) for i in range(n))]
+    base=coords()
+    if n<=1 or n>160:
+        best,_=align(base)
+    else:
+        def candidate(points):
+            points,drift=align(points)
+            crossings,overlap,distortion=_layout_score(mol,points,expose_maps)
+            return (crossings, round(overlap+2*distortion,5), round(drift,5)),points
+        best_score,best=candidate(base)
+        options=[]
+        if n >= 5:
+            options.append(dict(nFlipsPerSample=3,nSample=24,sampleSeed=17,permuteDeg4Nodes=True))
+        if any(b.IsInRing() for b in mol.GetBonds()):
+            options.append(dict(useRingTemplates=True))
+        if 2 <= len(common) < n:
+            options.append(dict(coordMap={i:Point2D(*xy) for i,xy in common.items()}))
+        for kwargs in options:
+            try:
+                rdDepictor.Compute2DCoords(mol, canonOrient='coordMap' not in kwargs,
+                                           forceRDKit=True, **kwargs)
+                score,points=candidate(coords())
+                if score<best_score:best_score,best=score,points
+            except (RuntimeError, ValueError, TypeError):
+                continue
+    conf=mol.GetConformer()
+    for i,(x,y) in enumerate(best):conf.SetAtomPosition(i,(x,y,0.))
 
 
 @lru_cache(maxsize=256)
 def species_svg(smiles):
     from rdkit import Chem, rdBase
-    from rdkit.Chem import rdDepictor
-    from rdkit.Chem.Draw import rdMolDraw2D
 
     if not 0 < len(smiles) <= 4096:
         raise ValueError('Unsupported structure length')
     with rdBase.BlockLogs():
-        mol = Chem.MolFromSmiles(smiles)
+        params = Chem.SmilesParserParams()
+        params.removeHs = False
+        mol = Chem.MolFromSmiles(smiles, params)
     if mol is None or not 0 < mol.GetNumAtoms() <= 200:
         raise ValueError('Cannot draw this molecular structure')
-    for atom in mol.GetAtoms():
-        atom.SetAtomMapNum(0)
-    rdDepictor.Compute2DCoords(mol)
+    mol = skeletal_mol(mol)
+    if not android_depiction():
+        for atom in mol.GetAtoms():
+            atom.SetAtomMapNum(0)
+    depict_coordinates(mol)
     width = min(780, max(120, 25 * mol.GetNumAtoms() + 72))
-    drawer = rdMolDraw2D.MolDraw2DSVG(width, 130)
+    drawer = mol_svg_drawer(width, 130)
     options = drawer.drawOptions()
     options.clearBackground = False
     options.padding = .12
@@ -26,6 +343,7 @@ def species_svg(smiles):
     options.fixedBondLength = 26
     options.maxFontSize = 21
     options.minFontSize = 12
+    apply_short_carbon_labels(mol, drawer)
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     return drawer.GetDrawingText()

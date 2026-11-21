@@ -13,12 +13,12 @@ export default function CleanMechanism({steps,lang,titleFor,onEnlarge}:{steps:St
   return <section className="clean-mechanism-side">
    <h4>{label}</h4>
    <div className="clean-mechanism-species">
-    {species.map((drawing,i)=><React.Fragment key={i}>
+    {species.map((drawing,i)=><div className="clean-mechanism-species-item" key={i}>
      {i>0&&<span className="clean-mechanism-plus" aria-hidden="true">+</span>}
      <button type="button" className="clean-mechanism-molecule" aria-label={zh?`放大${label} ${i+1}`:`Enlarge ${label.toLowerCase()} ${i+1}`} onClick={()=>onEnlarge(drawing)}>
       <img loading="lazy" decoding="async" alt={`${label} ${i+1}`} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing.svg!)}/>
      </button>
-    </React.Fragment>)}
+    </div>)}
     {!species.length&&<span className="clean-mechanism-unavailable">{zh?'结构未记录':'Structure not recorded'}</span>}
    </div>
   </section>;

@@ -1,0 +1,31 @@
+name: Windows x64 portable
+on:
+  push:
+    branches: ['release/v0.7.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-smoke:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Assemble portable ZIP from bundled frontend
+        run: python packaging/windows/build.py --source . --out dist --source-ref "${{ github.sha }}"
+      - name: Start the packaged Windows CLI and execute an offline search
+        run: python packaging/windows/smoke.py dist/PAGenT-0.7.0-Windows-x64.zip
+      - name: Save verified portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PAGenT-0.7.0-Windows-x64
+          path: |
+            dist/PAGenT-0.7.0-Windows-x64.zip
+            dist/PAGenT-0.7.0-Windows-x64.sha256
+          if-no-files-found: error

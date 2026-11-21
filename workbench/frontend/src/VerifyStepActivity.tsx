@@ -60,10 +60,10 @@ function SpeciesStructure({smiles,count,zh}:{smiles:string,count:number,zh:boole
 function Species({values,fallback,zh}:{values:string[],fallback:string,zh:boolean}){
  const counts=new Map<string,number>();
  for(const value of values)counts.set(value,(counts.get(value)||0)+1);
- return values.length?<div className="verify-species">{[...counts].map(([value,count],i)=><React.Fragment key={value}>
+ return values.length?<div className="verify-species">{[...counts].map(([value,count],i)=><div className="verify-species-item" key={value}>
   {i>0&&<span className="verify-species-plus" aria-hidden="true">+</span>}
   <SpeciesStructure smiles={value} count={count} zh={zh}/>
- </React.Fragment>)}</div>:<span className="verify-missing">{fallback}</span>;
+ </div>)}</div>:<span className="verify-missing">{fallback}</span>;
 }
 export default function VerifyStepActivity({row,state,zh,duration,connectionLost,attempt}:{row:ActivityRecord,state?:string,zh:boolean,duration:string,connectionLost:boolean,attempt?:number}){
  const status=statusOf(row,state,connectionLost);

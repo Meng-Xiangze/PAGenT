@@ -3,7 +3,9 @@ from copy import deepcopy
 import html,json,re,hashlib,math
 from pathlib import Path
 from .notation import condensed,equation
-RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()).hexdigest()
+from .species_svg import apply_short_carbon_labels,depict_coordinates,mol_svg_drawer,skeletal_mol
+from statistics import median
+RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()+Path(__file__).with_name('species_svg.py').read_bytes()).hexdigest()
 from collections import Counter
 from .common import digest,rows
 
@@ -54,17 +56,10 @@ def mapped_edits(edge):
  maps=edge.get('source_atom_maps',[])
  return [{**edit,'maps':[maps[i] if 0<=i<len(maps) else None for i in edit['atoms']]} for edit in edge.get('physical_edits',[])]
 
-def molecule(network,token,focus=(),explicit_h=False):
+def molecule(network,token):
  from rdkit import Chem
  raw=network.graph(token);params=Chem.SmilesParserParams();params.removeHs=False
- mol=Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw,params)
- if explicit_h:
-  mol.UpdatePropertyCache(strict=False)
-  return Chem.AddHs(mol)
- rw=Chem.RWMol(mol)
- for atom in reversed(list(mol.GetAtoms())):
-  if atom.GetAtomicNum()==1 and atom.GetDegree()==1 and atom.GetNeighbors()[0].GetAtomicNum()!=1 and atom.GetFormalCharge()==0 and atom.GetNumRadicalElectrons()==0 and not atom.GetIsotope() and atom.GetAtomMapNum() not in focus:rw.RemoveAtom(atom.GetIdx())
- return rw.GetMol()
+ return Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw,params)
 
 def continuation_info(descriptor,port):
  """Resolve composite aliases back to the actual exterior provider identity."""
@@ -80,25 +75,25 @@ def continuation_info(descriptor,port):
  if not content:infinite=str(snapshot.get('provider_id','')).startswith('repeat-chain-v1') or metadata.get('model')=='repeat_smiles'
  return {'infinite':infinite,'label':'J'+digest([namespace,external])[:3].upper()}
 
-def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False):
+def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None):
+ full=molecule(network,token)
+ raw=skeletal_mol(full,set(focus)|set(show_h_maps))
  from rdkit import Chem
- from rdkit.Chem import rdDepictor
- from rdkit.Chem.Draw import rdMolDraw2D
- from rdkit.Geometry import Point2D
- raw=molecule(network,token,focus,explicit_h=clean);mol=Chem.Mol(raw)
+ mol=Chem.Mol(raw)
  if clean:focus=();edits=()
  descriptor=network.descriptor(token);snapshot=descriptor.get('snapshot') or {}
- # Keep surviving polymer atoms fixed: relaxing a few constrained atoms can fold
- # an acyclic backbone into a misleading triangle after bond cleavage.
- coords={a.GetIdx():Point2D(*anchors[a.GetAtomMapNum()]) for a in mol.GetAtoms() if a.GetAtomMapNum() in anchors}
- if (clean or side=='product') and not snapshot.get('open_ports'):coords={}
- if clean:rdDepictor.Compute2DCoords(mol,canonOrient=True,forceRDKit=True)
- else:rdDepictor.Compute2DCoords(mol,coordMap=coords,canonOrient=not bool(coords),nFlipsPerSample=3,nSample=100,sampleSeed=17,permuteDeg4Nodes=True)
+ depict_coordinates(mol,anchors,maps)
+ if anchor_out is not None:
+  conf=mol.GetConformer()
+  for atom in mol.GetAtoms():
+   m=atom.GetAtomMapNum()
+   if m and atom.GetAtomicNum()>1:
+    p=conf.GetAtomPosition(atom.GetIdx());anchor_out[m]=(p.x,p.y)
  ports=snapshot.get('open_ports',[])
  port_info={p['anchor_map']:continuation_info(descriptor,p) for p in ports}
  infinite=bool(ports) and all(info['infinite'] for info in port_info.values())
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
- drawer=rdMolDraw2D.MolDraw2DSVG(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
+ drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()
  labels=[]
  for a in mol.GetAtoms():
@@ -122,6 +117,7 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
   if bond is None:continue
   color=(.8,.34,.3) if edit['after']==0 else (.17,.58,.46) if edit['before']==0 else (.8,.6,.24)
   bond_colors[bond.GetIdx()]=(.45,.45,.45) if mono else color
+ apply_short_carbon_labels(mol,drawer)
  drawer.DrawMolecule(mol,highlightAtoms=selected,highlightAtomColors={i:((.8,.8,.8) if mono else (.83,.9,.85)) for i in selected},highlightBonds=list(bond_colors),highlightBondColors=bond_colors)
  drawer.FinishDrawing();svg=drawer.GetDrawingText()
  circles=[];marker_points=[]
@@ -166,30 +162,64 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  electronic={'X3Sigma_g-':{'zh':'³O₂ · 基态三重态','en':'³O₂ · Ground triplet'},'a1Delta_g':{'zh':'¹O₂ · 单重态 Δ','en':'¹O₂ · Singlet Δ'},'b1Sigma_g+':{'zh':'¹O₂ · 单重态 Σ','en':'¹O₂ · Singlet Σ'}}.get(descriptor.get('term'))
  if not electronic and descriptor.get('kind')=='oxygen_electronic_state':electronic={'zh':'O₂ · 电子态待定','en':'O₂ · Electronic state pending'}
  if not electronic and descriptor.get('manifold') in ('S1_model','T1_model','Sn_unresolved','Tn_unresolved'):electronic={'zh':'激发态模型','en':'Excited-state model'}
- full=network.graph(token);full=Chem.Mol(full) if isinstance(full,Chem.Mol) else Chem.MolFromSmiles(full)
+ heavy_bonds=[];all_bonds=[]
+ for bond in mol.GetBonds():
+  a,b=bond.GetBeginAtom(),bond.GetEndAtom()
+  if not a.GetAtomicNum() or not b.GetAtomicNum():continue
+  p,q=points[a.GetIdx()],points[b.GetIdx()];length=math.hypot(p.x-q.x,p.y-q.y)
+  if length>0:
+   all_bonds.append(length)
+   if a.GetAtomicNum()>1 and b.GetAtomicNum()>1:heavy_bonds.append(length)
+ scale={'bond_px':median(heavy_bonds or all_bonds)} if all_bonds else {}
  formula=condensed(raw,full,port_info)
  if descriptor.get('kind')=='oxygen_electronic_state' and descriptor.get('term') in ('X3Sigma_g-','a1Delta_g','b1Sigma_g+'):
   spin='3' if descriptor['term']=='X3Sigma_g-' else '1';formula={'latex':'{}^{'+spin+r'}\mathrm{O}_{2}','text':('³' if spin=='3' else '¹')+'O₂'}
- return {'token':token,'svg':svg,'condensed':formula,'mapped_smiles':Chem.MolToSmiles(full),'charge':charge,'radical_count':radicals,'electronic_label':electronic,'view_box':box,'natural_width':dimensions[2],'natural_height':dimensions[3],'highlighted_bonds':[{'maps':e.get('maps'),'before':e['before'],'after':e['after']} for e in edits],'polymer':bool(snapshot.get('open_ports')),'infinite':infinite and bool(ports),'continuation':bool(snapshot),'connections':labels,'open_ports':ports,'descriptor_kind':descriptor.get('kind'),'map_ids':[a.GetAtomMapNum() for a in raw.GetAtoms() if a.GetAtomMapNum()]}
+ return {**scale,'token':token,'svg':svg,'condensed':formula,'mapped_smiles':Chem.MolToSmiles(full),'charge':charge,'radical_count':radicals,'electronic_label':electronic,'view_box':box,'natural_width':dimensions[2],'natural_height':dimensions[3],'highlighted_bonds':[{'maps':e.get('maps'),'before':e['before'],'after':e['after']} for e in edits],'polymer':bool(snapshot.get('open_ports')),'infinite':infinite and bool(ports),'continuation':bool(snapshot),'connections':labels,'open_ports':ports,'descriptor_kind':descriptor.get('kind'),'map_ids':[a.GetAtomMapNum() for a in full.GetAtoms() if a.GetAtomMapNum()], 'visible_map_ids':[a.GetAtomMapNum() for a in raw.GetAtoms() if a.GetAtomMapNum()]}
 
 def view(result,trace=(),settings=None):
  from disk_backend.src.mechanism_io import _network
  settings=settings or {};network=_network(result);paths=[]
  for rank,path in enumerate(result.get('paths',[]),1):
-  all_tokens=list(dict.fromkeys(result['initial_tokens']+[t for e in path['steps'] for t in e['reactant_tokens']+e['product_tokens']]))
-  drawings={t:draw(network,t,{},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True) for t in all_tokens}
+  def render(t, anchors=None, show_h_maps=(), anchor_out=None):
+   return draw(network,t,anchors or {},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True,show_h_maps=show_h_maps,anchor_out=anchor_out)
+  drawings={}; layout={}
+  def default(t):
+   if t not in drawings:
+    anchors=dict(layout.get(t,{}))
+    layout[t]={}
+    drawings[t]=render(t,anchors,anchor_out=layout[t])
+   return drawings[t]
   steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0
   for index,edge in enumerate(path['steps']):
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
    physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
    if physical:chemical_index+=1
+   edits=mapped_edits(edge)
+   changed={m for edit in edits if edit['before']!=edit['after'] for m in (edit.get('maps') or ()) if m}
+   # Verified physical edit maps are the source of truth for exposed H.
+   reactants=[];reactant_anchors=[]
+   for t in edge['reactant_tokens']:
+    default(t)
+    anchors={}
+    reactants.append(render(t,layout[t],changed,anchors) if changed else default(t))
+    reactant_anchors.append(anchors or layout[t])
+   products=[]
+   for t in edge['product_tokens']:
+    if not physical:
+     products.append(default(t));continue
+    product_maps={a.GetAtomMapNum() for a in molecule(network,t).GetAtoms() if a.GetAtomicNum()>1}
+    anchors=max(reactant_anchors,key=lambda xy:len(product_maps & xy.keys()),default={})
+    out={}
+    products.append(render(t,anchors,changed,out))
+    # Reuse the shared orientation when this newly generated token reacts next.
+    if t not in drawings:layout[t]=out
    spectators=inventory-Counter(edge['reactant_tokens'])
    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
    shown_event={k:v for k,v in edge.items() if k!='energy'}
-   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':mapped_edits(edge),'evidence':edge.get('evidence'),'reactants':[drawings[t] for t in edge['reactant_tokens']],'products':[drawings[t] for t in edge['product_tokens']],'spectators':[{'drawing':drawings[t],'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
+   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':edits,'evidence':edge.get('evidence'),'reactants':reactants,'products':products,'spectators':[{'drawing':default(t),'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
   for step in steps:
    step['equation']=equation(step) if step['physical'] else None
-  paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[drawings[t] for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})
+  paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[default(t) for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})
  return {'paths':paths,'network_counts':{'mixtures':len(result['network']['mixtures']),'events':len(result['network']['events'])},'job':result['job'],'expanded':result['expanded'],'stop_reason':result['stop_reason'],'history':result.get('history',[]),'trace':list(trace),'truncation':result.get('truncation_diagnostics'),'input_ledger':result['input_ledger'],'network':search_graph(result),'source_sha256':result['source_sha256']}
 
 def search_graph(result):

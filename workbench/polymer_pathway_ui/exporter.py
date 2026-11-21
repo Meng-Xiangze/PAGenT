@@ -31,66 +31,131 @@ def inner(svg):
  body=re.sub(r'^.*?<svg[^>]*>','',svg,flags=re.S).rsplit('</svg>',1)[0]
  return re.sub(r'<style>[^<]*@font-face.*?</style>','',body,flags=re.S)
 
-def step_svg(step,language='zh',settings=None):
- settings=settings or {};l=LABELS[language];width=settings.get('width_mm',180)
- fontsize=settings.get('font_size',9)*1200/(width*72/25.4)
- offset=settings.get('label_offset',0)
+def _event_kind(step):
+ if step.get('kind')=='oxygen_reservoir_supply' or step.get('raw_event',{}).get('event_kind')=='oxygen_reservoir_supply':return 'supply'
+ return 'reaction' if step['physical'] else 'representation'
+
+def _event_heading(step,language):
+ l=LABELS[language];zh=language=='zh';kind=_event_kind(step)
  title=step.get('title',{}).get(language,step['rule'].split('.')[-1].replace('_',' '))
- heading=f"{l['step']} {(step.get('chemical_index') or step['index']+1):02d} · {title}" if step['physical'] else l['representation']+' · '+title
+ if kind=='supply':
+  return ('外部氧气供给' if zh else 'External oxygen supply','从外部储库加入氧分子，不计入化学反应步骤。' if zh else 'Dioxygen enters from an external reservoir. This is not a chemical step.',('', '加入体系' if zh else 'Added to system'))
+ if kind=='representation':
+  return (l['representation']+' · '+title,'表示发生变化，不计入化学反应步骤。' if zh else 'The representation changes, not the chemistry.',('展开前','展开后') if zh else ('Before expansion','After expansion'))
+ return (f"{l['step']} {step.get('chemical_index') or step['index']+1} · {title}",'',(l['reactants'],l['products']))
+
+def _drawing_size(d,bond=31):
+ # Both sides use one bond-scale. Fallback preserves older stored drawings.
+ try:current=float(d.get('bond_px') or 25)
+ except (TypeError,ValueError):current=25
+ if not 0<current<1000:current=25
+ factor=bond/current
+ return (float(d.get('natural_width') or 680)*factor,float(d.get('natural_height') or 235)*factor)
+
+def _ordered(drawings):
+ return sorted(drawings,key=lambda d:not d.get('continuation'))
+
+def _light(step):
+ count=step.get('photons',0)
+ return (str(count) if count>1 else '')+'hν' if count else ''
+
+def step_svg(step,language='zh',settings=None):
+ settings=settings or {};width=settings.get('width_mm',180);kind=_event_kind(step)
+ fontsize=settings.get('font_size',9)*1200/(width*72/25.4)
+ offset=settings.get('label_offset',0);heading,note,roles=_event_heading(step,language)
  lines=[];line='';units=0
  for char in heading:
   advance=1 if ord(char)>255 else .58
   if units+advance>1120/fontsize and line:lines.append(line);line='';units=0
   line+=char;units+=advance
  if line:lines.append(line)
- body=''.join(text(38,60+offset+i*fontsize*1.25,line,fontsize) for i,line in enumerate(lines));top=110+(len(lines)-1)*fontsize*1.25
- left=step['reactants'];right=step['products'];single=width==85
- roles=(l['reactants'],l['products']) if step['physical'] else (('展开前','展开后') if language=='zh' else ('Before expansion','After expansion'))
- def caption(d,column):
-  label=''
-  if d.get('electronic_label'):label+=' · '+d['electronic_label'][language]
-  return label.strip(' ·')
- def molecule_block(d,x,y,w,h,column):
-  content=f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{d.get("view_box","0 0 680 235")}">{inner(d["svg"])}</svg>'
-  label=caption(d,column)
-  if label:content+=text(x+12,y+h+fontsize*.75,label,fontsize*.72)
-  return content
- if single:
-  y=top+20
-  for column,drawings in enumerate((left,right)):
-   body+=text(38,y,roles[column],fontsize*.85);y+=24
-   for i,d in enumerate(sorted(drawings,key=lambda x:not x['continuation'])):
-    if i:
-     body+=f'<text x="600" y="{y}" text-anchor="middle" font-size="{fontsize}">+</text>';y+=fontsize*.7
-    natural_w=d.get('natural_width',680);natural_h=d.get('natural_height',235)
-    w=min(1100,natural_w*3);h=max(150,w*natural_h/natural_w)
-    body+=molecule_block(d,(1200-w)/2,y,w,h,column);y+=h+fontsize*1.5
-   if column==0:
-    body+=f'<path d="M600 {y+8} v65 m-12 -15 l12 15 l12 -15" fill="none" stroke="#456660" stroke-width="3"/>'
-    if step['photons']:
-     body+=text(630,y+52,(str(step['photons']) if step['photons']>1 else '')+'hν',fontsize*.75)
-    y+=125
-  height=y+fontsize*2.5+35
+ y=max(fontsize+5,35+offset,fontsize+12+offset)
+ body=''.join(text(32,y+i*fontsize*1.25,line,fontsize) for i,line in enumerate(lines))
+ y+=len(lines)*fontsize*1.25
+ if note:body+=text(32,y,note,fontsize*.72);y+=fontsize*1.15
+ sides=tuple(_ordered(drawings) for drawings in (step['reactants'],step['products']))
+ vertical=width==85
+ groups=(sides[1],) if kind=='supply' else sides
+ capacity=1136 if vertical or kind=='supply' else 500
+ gap=28; max_height=180 if not vertical else 235
+ raw=[[_drawing_size(d,48 if vertical else 37) for d in g] for g in groups]
+ scale=min([1]+[(capacity-min(gap*max(0,len(row)-1),capacity*.32))/sum(w for w,h in row) for row in raw if row]+[max_height/h for row in raw for w,h in row])
+ def row(drawings,sizes,center,top):
+  gap_size=min(gap,capacity*.32/max(1,len(sizes)-1))
+  sizes=[(w*scale,h*scale) for w,h in sizes]
+  width_total=sum(w for w,h in sizes)+gap_size*max(0,len(sizes)-1)
+  height=max((h for w,h in sizes),default=36);x=center-width_total/2;content=''
+  has_state=False
+  for i,(d,(w,h)) in enumerate(zip(drawings,sizes)):
+   yy=top+(height-h)/2
+   content+=f'<svg x="{x:.2f}" y="{yy:.2f}" width="{w:.2f}" height="{h:.2f}" viewBox="{d.get("view_box","0 0 680 235")}">{inner(d["svg"])}</svg>'
+   label=(d.get('electronic_label') or {}).get(language)
+   if label:content+=text(x,top+height+fontsize*.65,label,fontsize*.65);has_state=True
+   x+=w
+   if i+1<len(sizes):
+    content+=f'<text x="{x+gap_size/2:.2f}" y="{top+height/2+fontsize*.3:.2f}" text-anchor="middle" font-size="{min(fontsize,gap_size):.2f}">+</text>'
+    x+=gap_size
+  return content,height+(fontsize if has_state else 0)
+ if vertical or kind=='supply':
+  for j,group in enumerate(groups):
+   label=roles[1] if kind=='supply' else roles[j]
+   body+=text(32,y,label,fontsize*.8);y+=fontsize*.4
+   part,h=row(group,raw[j],600,y);body+=part;y+=h+fontsize*.85
+   if j==0 and kind=='reaction':
+    body+=f'<path class="reaction-direction" d="M600 {y-4:.2f} v32 m-8 -8 l8 8 l8 -8" fill="none" stroke="#243634" stroke-width="2"/>'
+    if _light(step):body+=text(617,y+17,_light(step),fontsize*.72)
+    y+=46
+   elif j==0 and kind=='representation':y+=18
  else:
-  height=top+215
-  body+=text(38,top,roles[0],fontsize*.8)+text(665,top,roles[1],fontsize*.8)
-  arrow=f'M567 {top+95} H633 M622 {top+88} L633 {top+95} L622 {top+102}'
-  body+=f'<path d="{arrow}" fill="none" stroke="#243634" stroke-width="2"/>'
-  if step['photons']:
-   body+=f'<text x="600" y="{top+78}" text-anchor="middle" font-size="{fontsize*.75}">{step["photons"] if step["photons"]>1 else ""}hν</text>'
-  for column,drawings in enumerate((left,right)):
-   center=282.5 if column==0 else 917.5
-   natural=[max(110,min(d.get('natural_width',680),550)) for d in drawings]
-   gap=min(28,180/max(1,len(drawings)-1));gaps=gap*max(0,len(drawings)-1)
-   factor=min(1.7,(505-gaps)/max(1,sum(natural)))
-   widths=[n*factor for n in natural];x=center-(sum(widths)+gaps)/2
-   for i,(d,w) in enumerate(zip(drawings,widths)):
-    h=min(160,w*d.get('natural_height',235)/d.get('natural_width',680))
-    body+=molecule_block(d,x,top+95-h/2,w,h,column)
-    x+=w
-    if i+1<len(drawings):
-     body+=f'<text x="{x+gap/2}" y="{top+95+fontsize*.27}" text-anchor="middle" font-size="{min(fontsize,gap)}">+</text>';x+=gap
- return canvas(body,h=height,width_mm=width,title=title,embed=settings.get('embed_font',True))
+  for x,label in zip((32,668),roles):body+=text(x,y,label,fontsize*.8)
+  top=y+fontsize*.4;h=max([36]+[h*scale for g in raw for w,h in g])
+  for center,group,sizes in zip((282,918),groups,raw):
+   local_height=max((hh*scale for _,hh in sizes),default=36)
+   part,end=row(group,sizes,center,top+(h-local_height)/2);body+=part;h_caption=end-local_height
+   y=max(y,top+(h+local_height)/2+h_caption)
+  if kind=='reaction':
+   mid=top+h/2;body+=f'<path class="reaction-direction" d="M567 {mid:.2f} H633 m-10 -7 l10 7 l-10 7" fill="none" stroke="#243634" stroke-width="2"/>'
+   if _light(step):body+=f'<text x="600" y="{mid-14:.2f}" text-anchor="middle" font-size="{fontsize*.72}">{_light(step)}</text>'
+ return canvas(body,h=max(110,y+15),width_mm=width,title=heading,embed=settings.get('embed_font',True))
+
+def _report_step(step,language,extra=''):
+ kind=_event_kind(step);heading,note,roles=_event_heading(step,language)
+ def side(drawings,label):
+  members=[]
+  for i,d in enumerate(_ordered(drawings)):
+   w,_=_drawing_size(d,30)
+   caption=(d.get('electronic_label') or {}).get(language)
+   plus='<span class="report-plus" aria-hidden="true">+</span>' if i else ''
+   members.append(f'<div class="report-species" style="--molecule-width:{w:.1f}px">{plus}<figure>{d["svg"]}'+
+     (f'<figcaption>{html.escape(caption)}</figcaption>' if caption else '')+'</figure></div>')
+  return f'<div class="report-side"><h4>{html.escape(label)}</h4><div class="report-mixture">'+(
+   ''.join(members) if members else '—')+'</div></div>'
+ after=side(step['products'],roles[1]);before=side(step['reactants'],roles[0]) if kind!='supply' else ''
+ direction=(f'<div class="report-direction"><span aria-hidden="true">→</span><small>{_light(step)}</small></div>' if kind=='reaction' else '')
+ return (f'<section class="report-step report-{kind}"><h3>{html.escape(heading)}</h3>'+
+  (f'<p class="event-note">{html.escape(note)}</p>' if note else '')+
+  f'<div class="report-diagram">{before}{direction}{after}</div>{extra}</section>')
+
+REPORT_CSS='''*{box-sizing:border-box}body{max-width:1120px;margin:26px auto;padding:0 20px;background:#f8faf7;color:#22362d;font:16px/1.55 Research,"Noto Sans CJK SC",sans-serif}article+article{border-top:2px solid #bdcec1;margin-top:3rem;padding-top:1.5rem}h1,h2,h3,h4{line-height:1.3}h1{margin:.65em 0 .45em}h2{margin:1.2em 0 .55em}.note,.model-summary{padding:.85rem 1rem;border-radius:10px;background:#edf3eb}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:6px 10px;border:1px solid #d7e2d8;text-align:left;overflow-wrap:anywhere}th{width:33%;background:#edf3eb}.report-step{margin:.75rem 0;padding:.75rem .9rem;border:1px solid #dbe6db;background:white;border-radius:10px;break-inside:avoid}.report-step h3{margin:0 0 .4rem;font-size:1rem}.event-note{margin:.25rem 0 .55rem;color:#4a685b;font-size:.9rem}.report-supply,.report-representation{background:#f3f7f3}.report-diagram{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);align-items:stretch;gap:.45rem}.report-representation .report-diagram{grid-template-columns:repeat(2,minmax(0,1fr))}.report-supply .report-diagram{grid-template-columns:minmax(0,1fr)}.report-side{min-width:0;display:flex;flex-direction:column}.report-side h4{margin:0 0 .2rem;color:#4a685b;font-size:.8rem;font-weight:600}.report-mixture{display:flex;align-items:center;justify-content:center;gap:.25rem .5rem;flex:1;flex-wrap:wrap;min-width:0}.report-species{display:flex;align-items:center;gap:.4rem;max-width:100%;min-width:0}.report-mixture figure{margin:0;width:var(--molecule-width);max-width:100%;min-width:0}.report-mixture svg{display:block;width:100%;height:auto}.report-mixture figcaption{text-align:center;font-size:.77rem;color:#4a685b}.report-plus,.report-direction{color:#33564b;text-align:center;font-size:1.5rem}.report-direction{display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1}.report-direction small{font-size:.8rem;margin-top:.25rem}.report-direction small:empty{display:none}.model-summary{margin:1rem 0}.summary-text,pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:.5rem 0;color:#426450}details>summary{cursor:pointer;font-size:.85rem}.equation{padding:0 .4rem}.equation pre{margin:.4rem 0;font-size:.9rem}
+@media(max-width:620px){body{margin:12px auto;padding:0 12px;font-size:15px}h1{font-size:1.35rem}.report-step{padding:.65rem .7rem}.report-diagram,.report-representation .report-diagram{grid-template-columns:minmax(0,1fr);gap:.2rem}.report-mixture{row-gap:.1rem}.report-mixture figure{width:calc(var(--molecule-width) * .84)}.report-direction{flex-direction:row;gap:.45rem}.report-direction span{transform:rotate(90deg)}.report-direction small{margin:0}.report-representation .report-side+.report-side{border-top:1px solid #dbe6db;padding-top:.3rem}.report-direction+.report-side{margin-top:.2rem}th{width:37%}td,th{padding:5px 7px}}
+@media print{body{max-width:none;background:white;margin:0;padding:0;font-size:10pt}button,.raw{display:none}article+article{break-before:page}.report-step{border-radius:0;margin:.45rem 0}.report-diagram{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}.report-representation .report-diagram{grid-template-columns:repeat(2,minmax(0,1fr))}.report-direction span{transform:none}.report-mixture figure{max-width:100%}.report-mixture svg{max-height:43mm}h2,h3{break-after:avoid}@page{size:A4;margin:12mm}}'''
+
+
+def _report_classes(settings):
+ horizontal=settings.get('orientation')=='horizontal'
+ return ('report-horizontal' if horizontal else 'report-vertical')+(' report-narrow' if settings.get('width_mm')==85 else '')
+
+def _paper(settings):
+ return '@page{size:A4 landscape;margin:12mm}' if settings.get('orientation')=='horizontal' else ''
+
+REPORT_CSS += """
+.report-path{display:grid;grid-template-columns:minmax(0,1fr)}
+.report-narrow .report-diagram{grid-template-columns:minmax(0,1fr)}
+.report-narrow .report-direction{flex-direction:row;gap:.4rem}
+.report-narrow .report-direction span{transform:rotate(90deg)}
+@media(min-width:800px){.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.report-horizontal .report-path .report-step{margin:0}.report-horizontal .report-diagram{grid-template-columns:minmax(0,1fr)}.report-horizontal .report-direction{flex-direction:row;gap:.4rem}.report-horizontal .report-direction span{transform:rotate(90deg)}}
+@media print{.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.report-horizontal .report-diagram{grid-template-columns:minmax(0,1fr)}.report-horizontal .report-direction span{transform:rotate(90deg)}.report-narrow .report-side+.report-side{padding-top:2mm}}
+"""
 
 def path_svg(path,language='zh',settings=None):
  settings=settings or {};parts=[];y=100;x=0;horizontal=settings.get('orientation')=='horizontal'
@@ -185,7 +250,8 @@ def report(v,verification,language,settings,*,fragment=False):
          (('热反应' if zh else 'Thermal reactions'),('允许' if zh else 'Allowed') if conditions.get('allow_thermal') else ('不启用' if zh else 'Disabled')),
          (('光照条件' if zh else 'Illumination'),('光照' if zh else 'Light') if conditions.get('max_photons',0)!=0 else ('无光' if zh else 'Dark')),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
-         (('显式试剂' if zh else 'Explicit reagents'),' ; '.join(str(r.get('smiles',''))+' × '+str(r.get('count',1)) for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
+         (('氧气来源' if zh else 'Oxygen source'),('外部氧气储库' if zh else 'External dioxygen reservoir') if conditions.get('oxygen_reservoir') else ('无外部氧气供给' if zh else 'No external oxygen supply')),
+         (('显式试剂' if zh else 'Explicit reagents'),' ; '.join((str(r.get('smiles',''))+' × '+str(r.get('count',1))) if isinstance(r,dict) else str(r)+' × 1' for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
          (('重复结构' if zh else 'Repeat structure'),material.get('repeat_smiles') or ('真实续链上下文，见结构数据' if zh else 'Real continuation context; see structure data')),
          (('搜索深度' if zh else 'Search depth'),limits.get('depth','—')),
          (('状态展开上限' if zh else 'State expansion limit'),limits.get('budget','—')),
@@ -210,20 +276,19 @@ def report(v,verification,language,settings,*,fragment=False):
  figures=[]
  for path in v['paths']:
   md.append(f'## {l["title"]} {path["rank"]}')
-  if fragment:figures.append(f'<h2>{("路径" if zh else "Pathway")} {path["rank"]}</h2>')
+  figures.append(f'<h2>{("路径" if zh else "Pathway")} {path["rank"]}</h2><div class="report-path">')
   for step in path['steps']:
-   title=step.get('title',{}).get(language,step['rule'].split('.')[-1].replace('_',' '))
-   if step['physical']:
-    number=step.get('chemical_index') or step['index']+1
-    md.extend([f'### {l["step"]} {number} · {title}',f'{l["photons"]}：{step["photons"]}'])
-   else:md.extend([f'### {l["representation"]}',('真实结构的表示展开，不计化学步骤。' if zh else 'Real-context representation change; not a chemical step.')])
+   heading,note,_=_event_heading(step,language)
+   md.append(f'### {heading}')
+   if note:md.append(note)
+   if _light(step):md.append(f'{l["photons"]}：{step["photons"]}')
    if step.get('equation'):
     eq=step['equation'];md.extend([eq['description'][language],'$$\n'+eq['latex']+'\n$$',eq['legend'][language]])
    md.extend(['<details><summary>'+('技术记录' if zh else 'Technical record')+'</summary>','', '```json',json.dumps({'event':step['event_id'],'rule':step['rule'],'edits':step['edits'],'evidence':step['evidence'],'inventory':step['inventory']},ensure_ascii=False,indent=2),'```','</details>'])
    eq=step.get('equation')
    written=''
    if fragment and eq:
-    written='<div class="equation"><h3>'+('机理书写' if zh else 'Written mechanism')+'</h3><pre>'+html.escape(eq['text'])+'</pre></div>'
+    written='<details class="equation"><summary>'+('机理书写' if zh else 'Written mechanism')+'</summary><pre>'+html.escape(eq['text'])+'</pre></details>'
     def species_rows(items):
      return '<ul>'+''.join('<li>'+str(count)+' × <code>'+html.escape(item['mapped_smiles'])+'</code></li>' for item,count in items)+'</ul>'
     left=species_rows((d,1) for d in step['reactants'])
@@ -233,13 +298,22 @@ def report(v,verification,language,settings,*,fragment=False):
       +'</summary><h4>'+('反应前：参与物种' if zh else 'Before: reacting species')+'</h4>'+left
       +'<h4>'+('反应后：生成或留存物种' if zh else 'After: resulting species')+'</h4>'+right
       +'<h4>'+('反应前后相同：未参与物种（计入两侧）' if zh else 'Unchanged species (included on both sides)')+'</h4>'+spectators+'</details>')
-   figures.append('<section>'+step_svg(step,language,settings)+(('<details><summary>LaTeX</summary><pre>'+html.escape(eq['latex'])+'</pre></details>') if eq else '')+written+'</section>')
+   figures.append(_report_step(step,language,written+(('<details><summary>LaTeX</summary><pre>'+html.escape(eq['latex'])+'</pre></details>') if eq else '')))
+  figures.append('</div>')
  markdown='\n\n'.join(md)
  table='<table>'+''.join('<tr><th>'+html.escape(str(label))+'</th><td>'+html.escape(str(value))+'</td></tr>' for label,value in fields)+'</table>'
  if fragment:
   details='<p>'+html.escape(l['stop']+'：'+stop)+' · '+html.escape(l['verify']+'：'+status)+'</p>'
   return markdown,details+'<h2>'+l['conditions']+'</h2>'+table+''.join(figures)
- document='<!doctype html><html lang="'+language+'"><meta charset="utf-8"><title>PAGenT · '+l['title']+'</title><style>body{max-width:1100px;margin:32px auto;padding:0 20px;color:#243634;font:15px/1.8 sans-serif}svg{max-width:100%;height:auto}section{break-inside:avoid;margin-bottom:25px}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{padding:8px 12px;border:1px solid #dfe5df;text-align:left;overflow-wrap:anywhere}th{width:160px;background:#f3f6f1} @media print{button,.raw{display:none}body{margin:0;padding:0}section>svg{max-height:265mm;max-width:186mm;width:auto;height:auto}@page{size:A4;margin:12mm}}</style><button onclick="print()">'+('打印 / PDF' if zh else 'Print / PDF')+'</button><h1>PAGenT · '+l['title']+'</h1><p>'+html.escape(l['stop']+'：'+stop)+'</p><h2>'+l['conditions']+'</h2>'+table+''.join(figures)+'<h2>'+l['verify']+'</h2><p>'+html.escape(status)+'</p><details class="raw"><summary>'+('原始技术记录' if zh else 'Raw technical records')+'</summary><pre>'+html.escape(json.dumps({'job':job,'verification':verification},ensure_ascii=False,indent=2))+'</pre></details></html>'
+ document=(f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">'
+   '<meta name="viewport" content="width=device-width, initial-scale=1">'
+   f'<title>PAGenT · {l["title"]}</title><style>{embedded_font() + REPORT_CSS + _paper(settings)}</style></head><body class="{_report_classes(settings)}">'
+   '<button type="button" onclick="window.print()">'+('打印 / PDF' if zh else 'Print / PDF')+'</button>'
+   f'<h1>PAGenT · {l["title"]}</h1><p>{l["stop"]}：{html.escape(stop)} · {l["verify"]}：{html.escape(status)}</p>'
+   f'<h2>{l["conditions"]}</h2>{table}'+''.join(figures)
+   +'<details class="raw"><summary>'+('原始技术记录' if zh else 'Raw technical records')+'</summary><pre>'
+   +html.escape(json.dumps({'job':job,'verification':verification},ensure_ascii=False,indent=2))+'</pre></details></body></html>')
+
  return markdown,document
 
 def standalone_html(result, verification, settings, *, review=None):
@@ -279,11 +353,13 @@ def standalone_html(result, verification, settings, *, review=None):
      'electronic_representation_edits':edge.get('electronic_representation_edits',[]),
      'inventory_before':dict(inventory),'inventory_after':item['inventory'],
      'unchanged_inventory':dict(inventory-Counter(reactants)),
-     'evidence':item['evidence'],'equation':item['equation']})
+     'evidence':item['evidence'],'equation':item['equation'],
+     **({'reservoir':edge['reservoir']} if 'reservoir' in edge else {})})
    inventory=Counter(item['inventory'])
   data_paths.append({'rank':path['rank'],'path_id':path['id'],'target_token':path['target'],
    'steps':steps,'endpoint':path['endpoint'],'target_dependency':path['dependency'],
    'condition_participation':path['participation'],'photons':path['photons'],
+   **({'atom_provenance':raw['atom_provenance']} if 'atom_provenance' in raw else {}),
    'final_inventory':dict(Counter(raw.get('final_tokens',[])))})
  states={}
  for token in sorted(tokens):
@@ -299,7 +375,8 @@ def standalone_html(result, verification, settings, *, review=None):
   'result_sha256':fingerprint,'input_sha256':result.get('input_sha256'),
   'verification':verification,'no_calculation_performed':True,'geometry_status':'not_generated',
   'job':result['job'],'input_ledger':result['input_ledger'],'initial_inventory':dict(Counter(result['initial_tokens'])),
-  'paths':data_paths,'states':states}
+  'paths':data_paths,'states':states,
+  **({'atom_provenance':result['atom_provenance']} if 'atom_provenance' in result else {})}
  if model_summary:payload['model_summary']=model_summary
  # In application/json script elements HTML still recognizes a closing tag; escape
  # the tag delimiters without changing the values a downstream JSON parser sees.
@@ -324,12 +401,12 @@ def standalone_html(result, verification, settings, *, review=None):
         if zh else 'The embedded JSON (pagent-handoff) contains atom maps, formal charges, radical states, reaction edits and polymer boundaries. Figures are 2D depictions; 3D geometries were not generated and no DFT was run. Replay verifies recorded graph, state and inventory, not the potential energy surface or reaction rate.')
   _,body=report(projection,verification,lang,settings,fragment=True)
   fragments.append(f'<article lang="{lang}"><h1>PAGenT · {title}</h1><p class="note">{note}</p>{body}</article>')
- css=embedded_font()+'body{max-width:1120px;margin:32px auto;padding:0 22px;background:#f8faf7;color:#22362d;font:16px/1.65 Research,"Noto Sans CJK SC",sans-serif}article+article{border-top:2px solid #bdcec1;margin-top:4rem;padding-top:2rem}h1,h2,h3{line-height:1.3}.note{background:#eaf2e8;padding:1rem;border-radius:10px}table{border-collapse:collapse;width:100%}td,th{padding:7px 11px;border:1px solid #d7e2d8;text-align:left;overflow-wrap:anywhere}th{min-width:8em;background:#edf3eb}section{margin:1.25rem 0;border:1px solid #dbe6db;background:white;border-radius:12px;padding:12px;break-inside:avoid}section>svg{max-width:100%;height:auto;display:block;margin:0 auto}.equation{padding:.25rem 1rem}.model-summary{padding:1rem 1.25rem;margin:1.5rem 0;background:white;border:1px solid #dbe6db;border-radius:12px}.summary-text,pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:.75rem 1rem;color:#426450}@media print{body{max-width:none;background:white;margin:0;padding:0}article+article{break-before:page}section>svg{max-height:230mm;width:auto}@page{size:A4;margin:12mm}}'
+ css=embedded_font()+REPORT_CSS+_paper(settings)
  csp="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:;"
  return (f'<!doctype html><html lang="{languages[0]}"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width, initial-scale=1">'
          f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
-         f'<title>PAGenT</title><style>{css}</style></head><body>'
+         f'<title>PAGenT</title><style>{css}</style></head><body class="{_report_classes(settings)}">'
          +''.join(fragments)+f'<script type="application/json" id="pagent-handoff">{escaped}</script></body></html>')
 
 

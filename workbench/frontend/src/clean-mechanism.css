@@ -6,7 +6,8 @@
 .clean-mechanism-side{min-width:0;align-self:start}
 .clean-mechanism-side h4{margin:0 0 8px;color:#536459;font-weight:500;font-size:11px}
 .clean-mechanism-species{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
-button.clean-mechanism-molecule{display:block;border:0;padding:0;border-radius:3px;background:#fff;max-width:100%;min-width:0;cursor:zoom-in}
+.clean-mechanism-species-item{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+button.clean-mechanism-molecule{display:block;border:0;padding:0;border-radius:3px;background:#fff;max-width:100%;min-width:0;cursor:zoom-in;overflow:hidden}
 button.clean-mechanism-molecule:hover{background:#fff;outline:1px solid #d4ded5;outline-offset:2px}
 .clean-mechanism-molecule img{display:block;width:auto;height:auto;max-width:100%;max-height:250px;object-fit:contain}
 .clean-mechanism-plus,.clean-mechanism-arrow{color:#424d45}

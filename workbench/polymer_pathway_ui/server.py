@@ -783,16 +783,18 @@ def png(body:dict):
  return Response(out.getvalue(),media_type='image/png')
 
 @app.get('/api/tasks/{task_id}/print')
-def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_size:int=9,mono:bool=False,maps:bool=False,label_offset:int=0):
+def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_size:int=9,mono:bool=False,maps:bool=False,label_offset:int=0,orientation:str='vertical'):
  from .exporter import report,LABELS
- if language not in LABELS:raise HTTPException(422)
+ if (language not in LABELS or width_mm not in (85,180) or orientation not in ('vertical','horizontal')
+     or not 6<=font_size<=18 or not -30<=label_offset<=30):raise HTTPException(422)
  v=result_view(task_id,maps,mono)
  if not 1<=rank<=len(v['paths']):raise HTTPException(404)
  v['paths']=[v['paths'][rank-1]]
- return Response(report(v,v['verification'],language,{'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset,'mono':mono})[1],media_type='text/html')
+ options={'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset,'mono':mono,'orientation':orientation}
+ return Response(report(v,v['verification'],language,options)[1],media_type='text/html')
 
 @app.get('/')
-def home():return FileResponse(STATIC/'index.html')
+def home():return FileResponse(STATIC/'index.html',headers={'Cache-Control':'no-cache'})
 
 @app.get('/favicon.ico',include_in_schema=False)
 def favicon():
@@ -807,6 +809,12 @@ def font_file(name:str):
  if not file.is_file():raise HTTPException(404)
  media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
  return FileResponse(file,media_type=media)
+
+@app.get('/assets/index-BBqoxuAP.js',include_in_schema=False)
+def frontend_entry_js():return FileResponse(STATIC/'assets'/'index-BBqoxuAP.js',headers={'Cache-Control':'no-cache'})
+
+@app.get('/assets/index-Bk0fBDnO.css',include_in_schema=False)
+def frontend_entry_css():return FileResponse(STATIC/'assets'/'index-Bk0fBDnO.css',headers={'Cache-Control':'no-cache'})
 
 if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
