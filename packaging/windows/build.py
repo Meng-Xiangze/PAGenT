@@ -11,7 +11,7 @@ import tempfile
 from urllib.request import urlretrieve
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 CPYTHON = "3.13.17"
 CPYTHON_SHA = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
 PYTHON_URL = f"https://www.python.org/ftp/python/{CPYTHON}/python-{CPYTHON}-embed-amd64.zip"

@@ -5,7 +5,7 @@ The Python.org 3.13.17 x64 embeddable ZIP and Windows wheels are SHA-256 checked
 
 ```powershell
 python packaging/windows/build.py --source . --out dist --source-ref "$(git rev-parse HEAD)"
-python packaging/windows/smoke.py dist/PAGenT-0.7.0-Windows-x64.zip
+python packaging/windows/smoke.py dist/PAGenT-0.7.1-Windows-x64.zip
 ```
 
 The build script may assemble ZIPs on Linux, but native Windows is the release
