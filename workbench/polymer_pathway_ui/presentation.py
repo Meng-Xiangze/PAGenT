@@ -3,7 +3,7 @@ from copy import deepcopy
 import html,json,re,hashlib,math
 from pathlib import Path
 from .notation import condensed,equation
-from .species_svg import apply_short_carbon_labels,depict_coordinates,mol_svg_drawer,skeletal_mol
+from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,mol_svg_drawer,skeletal_mol
 from statistics import median
 RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()+Path(__file__).with_name('species_svg.py').read_bytes()).hexdigest()
 from collections import Counter
@@ -62,18 +62,10 @@ def molecule(network,token):
  return Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw,params)
 
 def continuation_info(descriptor,port):
- """Resolve composite aliases back to the actual exterior provider identity."""
- snapshot=descriptor.get('snapshot') or {};metadata=snapshot.get('metadata',{})
- content=(descriptor.get('provider') or {}).get('content') or {}
- external=port.get('external_id','');namespace=metadata.get('map_namespace','')
- while content.get('kind')=='composite':
-  ns,sep,inner=external.partition('::')
-  member=next((m for m in content.get('members',[]) if m['namespace']==ns),None)
-  if not sep or member is None:break
-  namespace=ns;external=inner;content=(member.get('provider') or {}).get('content') or {}
- infinite=content.get('kind') in ('repeating_chain','periodic_network')
- if not content:infinite=str(snapshot.get('provider_id','')).startswith('repeat-chain-v1') or metadata.get('model')=='repeat_smiles'
- return {'infinite':infinite,'label':'J'+digest([namespace,external])[:3].upper()}
+ from disk_backend.src.polymer_context import boundary_provenance
+ kind,namespace,external=boundary_provenance(descriptor,port)
+ return {'kind':kind,'infinite':kind=='infinite','label':'J'+digest([namespace,external])[:3].upper()}
+
 
 def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None):
  full=molecule(network,token)
@@ -90,8 +82,10 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
    if m and atom.GetAtomicNum()>1:
     p=conf.GetAtomPosition(atom.GetIdx());anchor_out[m]=(p.x,p.y)
  ports=snapshot.get('open_ports',[])
- port_info={p['anchor_map']:continuation_info(descriptor,p) for p in ports}
- infinite=bool(ports) and all(info['infinite'] for info in port_info.values())
+ from disk_backend.src.polymer_context import resolved_boundary_ports
+ resolved=dict(resolved_boundary_ports(raw,ports))
+ port_info={p['anchor_map']:continuation_info(descriptor,p) for p in resolved.values()}
+ infinite=bool(ports) and len(resolved)==len(ports) and all(continuation_info(descriptor,p)['infinite'] for p in resolved.values())
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
  drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()
@@ -99,11 +93,14 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  for a in mol.GetAtoms():
   if a.GetAtomicNum()==0:
    neighbors=[n.GetAtomMapNum() for n in a.GetNeighbors()]
-   port=next((p for p in ports if p.get('anchor_map') in neighbors),{})
-   info=port_info.get(port.get('anchor_map'),{'infinite':False,'label':'P'+str(neighbors[0] if neighbors else a.GetIdx())});label=info['label']
-   opt.atomLabels[a.GetIdx()]=' '
-   port_markers[a.GetIdx()]=info
-   labels.append({'label':label,'infinite':info['infinite'],'anchor_maps':neighbors,'ports':[port] if port else []})
+   port=resolved.get(a.GetIdx())
+   if port:
+    info=continuation_info(descriptor,port)
+    labels.append({'label':info['label'],'infinite':info['infinite'],'kind':info['kind'],'anchor_maps':neighbors,'ports':[port]})
+    if info['kind']!='unknown':
+     opt.atomLabels[a.GetIdx()]=' '
+     port_markers[a.GetIdx()]=info['kind']
+     raw.GetAtomWithIdx(a.GetIdx()).SetProp('_omitted_chain_label','~' if info['infinite'] else '…')
   if maps and a.GetAtomicNum() and a.GetAtomMapNum():opt.atomLabels[a.GetIdx()]=a.GetSymbol()+':'+str(a.GetAtomMapNum())
   a.SetAtomMapNum(a.GetAtomMapNum())
  # Remove default map numbers from atom labels, retain a separate clickable overlay.
@@ -122,29 +119,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  apply_short_carbon_labels(mol,drawer)
  drawer.DrawMolecule(mol,highlightAtoms=selected,highlightAtomColors={i:((.8,.8,.8) if mono else (.83,.9,.85)) for i in selected},highlightBonds=list(bond_colors),highlightBondColors=bond_colors)
  drawer.FinishDrawing();svg=drawer.GetDrawingText()
- circles=[];marker_points=[]
- for atom in mol.GetAtoms():
-  if atom.GetAtomicNum()==0:
-   p=drawer.GetDrawCoords(atom.GetIdx())
-   neighbor=next(iter(raw.GetAtomWithIdx(atom.GetIdx()).GetNeighbors()),None)
-   if neighbor is None:continue
-   info=port_markers[atom.GetIdx()]
-   real=drawer.GetDrawCoords(neighbor.GetIdx());dx=p.x-real.x;dy=p.y-real.y;length=math.hypot(dx,dy)
-   if length<1e-6:continue
-   dx/=length;dy/=length
-   boundary=mol.GetBondBetweenAtoms(atom.GetIdx(),neighbor.GetIdx()).GetIdx()
-   # Omitted chain is shown as a directional wave, not a labeled atom.
-   svg=re.sub(r'<path\b(?=[^>]*class=[\'"][^\'"]*\bbond-'+str(boundary)+r'\b)[^>]*?/>','',svg,flags=re.S)
-   # A wavy continuation tail is a display abbreviation, never a stereo bond.
-   endx=p.x+dx*12;endy=p.y+dy*12;span=math.hypot(endx-real.x,endy-real.y)
-   wave=[]
-   for k in range(49):
-    t=k/48;along=span*t;offset=2.1*math.sin(t*math.pi*6)
-    wave.append(('M' if k==0 else 'L')+f'{real.x+dx*along-dy*offset:.2f} {real.y+dy*along+dx*offset:.2f}')
-   group='infinite-continuation' if info['infinite'] else 'external-continuation'
-   meaning='omitted-polymer-continuation' if info['infinite'] else 'external-polymer-connection'
-   circles.append(f'<g class="{group}"><path class="{group}-bond wavy-continuation" data-boundary="true" data-meaning="{meaning}" d="'+" ".join(wave)+'" stroke="#111111" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
-   marker_points.append((endx,endy))
+ svg,marker_points=decorate_boundaries(svg,mol,drawer,port_markers)
+ circles=[]
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()
   if m:

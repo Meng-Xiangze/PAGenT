@@ -171,6 +171,46 @@ def serialize_provider(provider):
     return record
 
 
+def boundary_provenance(descriptor, port):
+    """Classify an actual port, not an unlabeled dummy or a guessed end cap."""
+    snapshot = descriptor.get('snapshot') or {}
+    content = (descriptor.get('provider') or {}).get('content') or {}
+    external = port.get('external_id', '')
+    namespace = (snapshot.get('metadata') or {}).get('map_namespace', '')
+    while content.get('kind') == 'composite':
+        ns, sep, inner = external.partition('::')
+        matches = [m for m in content.get('members', []) if m.get('namespace') == ns]
+        if not sep or len(matches) != 1:
+            return 'unknown', namespace, external
+        namespace, external = ns, inner
+        content = (matches[0].get('provider') or {}).get('content') or {}
+    if content.get('kind') in ('repeating_chain', 'periodic_network'):
+        return 'infinite', namespace, external
+    if content.get('kind') == 'static' and any(
+            b.get('external_id') == external for b in content.get('blocks', [])):
+        return 'finite', namespace, external
+    if not content and str(snapshot.get('provider_id','')).startswith('repeat-chain-v1'):
+        return 'infinite', namespace, external
+    return 'unknown', namespace, external
+
+
+def resolved_boundary_ports(mol, ports):
+    """Match tracked stubs by exact ID; only an unambiguous legacy anchor may fall back."""
+    dummies = [a for a in mol.GetAtoms() if a.GetAtomicNum() == 0 and a.GetDegree() == 1]
+    anchors = {a.GetIdx(): next(iter(a.GetNeighbors())).GetAtomMapNum() for a in dummies}
+    for atom in dummies:
+        index = atom.GetIdx()
+        anchor = anchors[index]
+        candidates = [p for p in ports if p.get('anchor_map') == anchor]
+        if atom.HasProp('_PolymerBoundaryPort'):
+            identifier = atom.GetProp('_PolymerBoundaryPort')
+            candidates = [p for p in candidates if p.get('id') == identifier]
+        elif not anchor or sum(v == anchor for v in anchors.values()) != 1:
+            continue
+        if len(candidates) == 1:
+            yield index, candidates[0]
+
+
 def deserialize_provider(record):
     """Restore a built-in provider only after verifying its full content."""
     if record is None:

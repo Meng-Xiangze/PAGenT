@@ -8,4 +8,6 @@ DeepSeek Flash, thinking enabled, maximum reasoning. Original run: 249.9 s on ag
 
 The recorded sequence independently replayed **5 chemical reactions and 2 O₂ supply events**, with zero photons. The final event cleaved backbone bond C14–C20. The two products are the methyl-ketone-bearing and vinylidene-bearing chain fragments. The archive retains the finite-fragment structures exactly as checked, not as measured quantities or a kinetic calculation.
 
+**Chain ends in this archive.** These are finite surrogate fragments. The recorded cleavage created the methyl-ketone and vinylidene ends. The run did not record which remote bonds represent a model cutoff, so no speculative continuation strokes are drawn.
+
 The original run did **not** register a target hit: it used the methyl-ketone motif with whole-molecule scope. The motif matches the verified ketone fragment as a substructure; the record was not relabeled as a matched run. The five diagrams come from the verified reacting subsets, not from the model's separate illustration.

@@ -18,8 +18,7 @@ def condensed(mol, full, port_info):
   if a.GetAtomicNum()==0:
    if a.HasProp('_omitted_chain_label'):
     return (r'\cdots','…')
-   anchor=next((n.GetAtomMapNum() for n in a.GetNeighbors()),None);info=port_info.get(anchor,{})
-   return (r'\cdots','⋯') if info.get('infinite') else (r'\mathrm{'+info.get('label','J')+'}',info.get('label','J'))
+   return ('*','*')
   raw=original.get(a.GetAtomMapNum(),a)
   h=raw.GetTotalNumHs()+sum(n.GetAtomicNum()==1 and not n.GetIsotope() for n in raw.GetNeighbors()) if a.GetAtomicNum()!=1 else 0
   symbol=a.GetSymbol();latex=r'\mathrm{'+symbol+('H' if h else '')+'}';plain=symbol+('H'+(str(h) if h>1 else '') if h else '')

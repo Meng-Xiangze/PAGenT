@@ -1,10 +1,13 @@
 // Project a single accepted branch from recorded receipts. Never source this
 // section from model text or independent drawings.
-export type VerifiedStep = {event:any; before:string[]; after:string[]; photons:number};
+import type {BoundaryDrawing} from './ChatChemistry';
+export type VerifiedStep = {event:any; before:string[]; after:string[]; photons:number;
+ beforeDepictions?:Array<BoundaryDrawing|null>; afterDepictions?:Array<BoundaryDrawing|null>};
 export type VerifiedPrefix = {steps:VerifiedStep[]; targetReached:boolean; missingEarlier:boolean};
 function project(event:any, view:any):VerifiedStep|null {
  if(!Array.isArray(view?.before)||!view.before.length||!Array.isArray(view?.after)||!view.after.length)return null;
- return {event,before:view.before,after:view.after,photons:event?.photons||0};
+ return {event,before:view.before,after:view.after,photons:event?.photons||0,
+  beforeDepictions:view.before_depictions,afterDepictions:view.after_depictions};
 }
 export function verifiedPrefix(events:any[]):VerifiedPrefix {
  const empty=():VerifiedPrefix=>({steps:[],targetReached:false,missingEarlier:false});

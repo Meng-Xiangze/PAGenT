@@ -425,9 +425,16 @@ def undo_drawing(task_id:str,body:dict):
  return {'receipt':receipt,'document':receipt['document']}
 
 @app.get('/api/structures/species.svg')
-def draw_species(smiles:str):
+def draw_species(smiles:str,boundaries:str=''):
  from .species_svg import species_svg
- try:svg=species_svg(smiles)
+ try:
+  if len(boundaries)>2400:raise ValueError('Invalid boundary map')
+  flags=json.loads(boundaries) if boundaries else []
+  if not isinstance(flags,list) or len(flags)>200 or any(
+   not isinstance(item,list) or len(item)!=2 or type(item[0]) is not int or not 1<=item[0]<=200
+   or item[1] not in ('finite','infinite') for item in flags):raise ValueError('Invalid boundary map')
+  if len({i for i,_ in flags})!=len(flags):raise ValueError('Duplicate boundary map')
+  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)))
  except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
 

@@ -64,9 +64,41 @@ def describe_event(network, edge, identity=None):
             'products': list(_product_key(network, edge))}
 
 
+def _boundary_drawing(network, token, mol):
+    if not token.startswith('C|'):
+        return None
+    from disk_backend.src.polymer_context import boundary_provenance, resolved_boundary_ports
+    descriptor = network.descriptor(token)
+    ports = (descriptor.get('snapshot') or {}).get('open_ports', [])
+    kinds = {idx: boundary_provenance(descriptor, port)[0]
+             for idx, port in resolved_boundary_ports(mol, ports)}
+    kinds = {i: kind for i, kind in kinds.items() if kind != 'unknown'}
+    if not kinds:
+        return None
+    drawing = Chem.Mol(mol)
+    for atom in drawing.GetAtoms():
+        atom.SetAtomMapNum(0)
+    flags = []
+    for number, (index, kind) in enumerate(sorted(kinds.items()), 1):
+        drawing.GetAtomWithIdx(index).SetAtomMapNum(number)
+        flags.append([number, kind])
+    return {'smiles': Chem.MolToSmiles(Chem.RemoveHs(drawing)), 'boundaries': flags}
+
+
 def verified_reaction_view(network, edge):
-    return {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
-            'after': list(_product_key(network, edge))}
+    def species(tokens, *, ordered=False):
+        rows = []
+        for token in tokens:
+            mol = _mol(network, token)
+            rows.append((_plain_smiles(mol), _boundary_drawing(network, token, mol)))
+        return sorted(rows, key=lambda row: row[0]) if ordered else rows
+    before = species(edge['reactant_tokens'])
+    after = species(edge['product_tokens'], ordered=True)
+    result = {'before': [row[0] for row in before], 'after': [row[0] for row in after]}
+    for side, rows in (('before', before), ('after', after)):
+        if any(row[1] for row in rows):
+            result[side + '_depictions'] = [row[1] for row in rows]
+    return result
 
 
 def verified_mechanism(ledger):

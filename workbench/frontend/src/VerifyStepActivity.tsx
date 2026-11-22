@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {AlertCircle,ArrowRight,Check,HelpCircle,LoaderCircle,Minus,X} from 'lucide-react';
 import type {ActivityRecord} from './activity';
 import './verifyStepActivity.css';
+import {speciesURL,type BoundaryDrawing} from './ChatChemistry';
 
 const enumerationMissReasons=new Set([
  'No enumerated event has those bond changes or products',
@@ -49,20 +50,24 @@ const labels={
  'tool-error':['工具错误','Tool error'],interrupted:['已中断','Interrupted'],running:['验证中','Checking'],
  offline:['状态待更新','Status unavailable'],deferred:['未执行','Not run'],unknown:['暂无验证结论','No verification outcome'],
 };
-function SpeciesStructure({smiles,count,zh}:{smiles:string,count:number,zh:boolean}){
+function SpeciesStructure({smiles,count,zh,depiction}:{smiles:string,count:number,zh:boolean,depiction?:BoundaryDrawing|null}){
  const [unavailable,setUnavailable]=useState(false);
  return <div className="verify-species-structure">
-  {!unavailable&&smiles.length<=1200?<img src={'/api/structures/species.svg?smiles='+encodeURIComponent(smiles)} loading="lazy" decoding="async"
+  {!unavailable&&smiles.length<=1200?<img src={speciesURL(smiles,depiction)} loading="lazy" decoding="async"
     alt={zh?`结构：${smiles}`:`Chemical structure: ${smiles}`} onError={()=>setUnavailable(true)}/>:<code>{smiles}</code>}
   {count>1&&<span className="verify-species-count"> × {count}</span>}
  </div>;
 }
-function Species({values,fallback,zh}:{values:string[],fallback:string,zh:boolean}){
- const counts=new Map<string,number>();
- for(const value of values)counts.set(value,(counts.get(value)||0)+1);
- return values.length?<div className="verify-species">{[...counts].map(([value,count],i)=><div className="verify-species-item" key={value}>
+function Species({values,fallback,zh,depictions}:{values:string[],fallback:string,zh:boolean,depictions?:Array<BoundaryDrawing|null>}){
+ const counts=new Map<string,{value:string,depiction?:BoundaryDrawing|null,count:number}>();
+ for(const [i,value] of values.entries()){
+  const depiction=depictions?.[i], key=speciesURL(value,depiction);
+  const row=counts.get(key);
+  if(row)row.count++;else counts.set(key,{value,depiction,count:1});
+ }
+ return values.length?<div className="verify-species">{[...counts].map(([key,{value,depiction,count}],i)=><div className="verify-species-item" key={key}>
   {i>0&&<span className="verify-species-plus" aria-hidden="true">+</span>}
-  <SpeciesStructure smiles={value} count={count} zh={zh}/>
+  <SpeciesStructure smiles={value} count={count} zh={zh} depiction={depiction}/>
  </div>)}</div>:<span className="verify-missing">{fallback}</span>;
 }
 export default function VerifyStepActivity({row,state,zh,duration,connectionLost,attempt}:{row:ActivityRecord,state?:string,zh:boolean,duration:string,connectionLost:boolean,attempt?:number}){
@@ -91,10 +96,10 @@ export default function VerifyStepActivity({row,state,zh,duration,connectionLost
  const actualOrProposedProducts=isMixture?strings(isAccepted?r.event?.products:view?.after??a.products):after;
  const equation=<div className="verify-equation">
   <div><small>{isMixture?(zh?'验证前混合物':'Mixture before check'):(zh?'反应前':'Reactants')}</small>
-  <Species zh={zh} values={before} fallback={isMixture?(zh?'未记录验证前混合物':'Starting mixture not recorded'):(zh?'未记录反应物':'Reactants not recorded')}/></div>
+  <Species zh={zh} values={before} depictions={view?.before_depictions} fallback={isMixture?(zh?'未记录验证前混合物':'Starting mixture not recorded'):(zh?'未记录反应物':'Reactants not recorded')}/></div>
   <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
   <div><small>{isMixture&&isAccepted?(zh?'验证后混合物':'Mixture after check'):productLabel}</small>
-  <Species zh={zh} values={after} fallback={isMixture&&isAccepted?(zh?'未记录验证后混合物':'Resulting mixture not recorded'):productFallback}/></div>
+  <Species zh={zh} values={after} depictions={view?.after_depictions} fallback={isMixture&&isAccepted?(zh?'未记录验证后混合物':'Resulting mixture not recorded'):productFallback}/></div>
  </div>;
  return <article className="verify-step-card" data-verify-outcome={status} aria-label="verify_step">
   <div className="verify-step-head">

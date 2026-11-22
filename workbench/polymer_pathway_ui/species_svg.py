@@ -2,7 +2,8 @@
 from functools import lru_cache
 from html import escape
 from math import hypot, isfinite
-import os, sys
+import os, re, sys
+from math import pi, sin
 from types import SimpleNamespace
 
 
@@ -341,8 +342,43 @@ def depict_coordinates(mol, anchors=None, expose_maps=False):
     for i,(x,y) in enumerate(best):conf.SetAtomPosition(i,(x,y,0.))
 
 
+def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
+    """Replace dummy bonds with visual-only continuation marks, never stereo bonds."""
+    marks, endpoints = [], []
+    for index, kind in kinds.items():
+        atom = mol.GetAtomWithIdx(index)
+        if kind not in ('finite', 'infinite') or atom.GetAtomicNum() or atom.GetDegree() != 1:
+            continue
+        anchor = next(iter(atom.GetNeighbors()))
+        a, b = drawer.GetDrawCoords(anchor.GetIdx()), drawer.GetDrawCoords(index)
+        dx, dy = b.x-a.x, b.y-a.y
+        length = hypot(dx, dy)
+        if length < 1e-6:
+            continue
+        dx, dy = dx/length, dy/length
+        bond = mol.GetBondBetweenAtoms(index,anchor.GetIdx()).GetIdx()
+        pattern = r"""<path\b(?=[^>]*class=['"][^'"]*\bbond-""" + str(bond) + r"""\b)[^>]*?/>"""
+        svg = re.sub(pattern, '', svg, flags=re.S)
+        if kind == 'finite':
+            span = min(length, 16)
+            points = f'M{a.x:.2f} {a.y:.2f} L{a.x+dx*span:.2f} {a.y+dy*span:.2f}'
+            style, dash, title = 'dashed', ' stroke-dasharray="4 3"', 'Omitted finite chain segment'
+        else:
+            span = length+8
+            points = ' '.join(
+                ('M' if k == 0 else 'L')
+                + f'{a.x+dx*span*k/48-dy*2.1*sin(pi*k/8):.2f} {a.y+dy*span*k/48+dx*2.1*sin(pi*k/8):.2f}'
+                for k in range(49))
+            style, dash, title = 'wavy', '', 'Infinite repeat continuation'
+        marks.append(f'<g class="{kind}-continuation"><path class="{style}-continuation"'
+                     f' data-boundary="{kind}" d="{points}" stroke="#111111" stroke-width="{stroke_width}"'
+                     f' fill="none"{dash}/><title>{title}</title></g>')
+        endpoints.append((a.x+dx*span,a.y+dy*span))
+    return svg.replace('</svg>', ''.join(marks)+'</svg>'), endpoints
+
+
 @lru_cache(maxsize=256)
-def species_svg(smiles):
+def species_svg(smiles, boundaries=()):
     from rdkit import Chem, rdBase
 
     if not 0 < len(smiles) <= 4096:
@@ -354,7 +390,12 @@ def species_svg(smiles):
     if mol is None or not 0 < mol.GetNumAtoms() <= 200:
         raise ValueError('Cannot draw this molecular structure')
     mol = skeletal_mol(mol)
-    if not android_depiction():
+    requested = dict(boundaries)
+    markers = {a.GetIdx(): requested[a.GetAtomMapNum()] for a in mol.GetAtoms()
+               if a.GetAtomicNum() == 0 and a.GetDegree() == 1 and a.GetAtomMapNum() in requested}
+    if len(markers) != len(requested):
+        raise ValueError('Continuation marks must identify distinct dummy atoms')
+    if not android_depiction() or markers:
         for atom in mol.GetAtoms():
             atom.SetAtomMapNum(0)
     depict_coordinates(mol)
@@ -368,6 +409,8 @@ def species_svg(smiles):
     options.maxFontSize = 21
     options.minFontSize = 12
     apply_short_carbon_labels(mol, drawer)
+    for index in markers:
+        options.atomLabels[index] = ' '
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
-    return drawer.GetDrawingText()
+    return decorate_boundaries(drawer.GetDrawingText(), mol, drawer, markers, 1.5)[0]
