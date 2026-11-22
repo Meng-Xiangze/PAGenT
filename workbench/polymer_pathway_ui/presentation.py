@@ -67,7 +67,7 @@ def continuation_info(descriptor,port):
  return {'kind':kind,'infinite':kind=='infinite','label':'J'+digest([namespace,external])[:3].upper()}
 
 
-def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None):
+def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None,cutoffs=()):
  full=molecule(network,token)
  raw=skeletal_mol(full,set(focus)|set(show_h_maps))
  from rdkit import Chem
@@ -89,7 +89,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
  drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()
- labels=[];port_markers={}
+ from polymer_mechanism_agent.cutoff_depiction import cutoff_cap_indices
+ labels=[];port_markers={i:'finite' for i in cutoff_cap_indices(mol,cutoffs)}
  for a in mol.GetAtoms():
   if a.GetAtomicNum()==0:
    neighbors=[n.GetAtomMapNum() for n in a.GetNeighbors()]
@@ -156,19 +157,23 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
 
 def view(result,trace=(),settings=None):
  from disk_backend.src.mechanism_io import _network
+ from polymer_mechanism_agent.cutoff_depiction import resolved_cutoffs
  settings=settings or {};network=_network(result);paths=[]
  for rank,path in enumerate(result.get('paths',[]),1):
-  def render(t, anchors=None, show_h_maps=(), anchor_out=None):
-   return draw(network,t,anchors or {},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True,show_h_maps=show_h_maps,anchor_out=anchor_out)
+  def render(t, anchors=None, show_h_maps=(), anchor_out=None, cutoffs=()):
+   return draw(network,t,anchors or {},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True,show_h_maps=show_h_maps,anchor_out=anchor_out,cutoffs=cutoffs)
   drawings={}; layout={}
-  def default(t):
-   if t not in drawings:
+  def default(t,cutoffs=()):
+   key=(t,tuple(cutoffs))
+   if key not in drawings:
     anchors=dict(layout.get(t,{}))
     layout[t]={}
-    drawings[t]=render(t,anchors,anchor_out=layout[t])
-   return drawings[t]
-  steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0
+    drawings[key]=render(t,anchors,anchor_out=layout[t],cutoffs=cutoffs)
+   return drawings[key]
+  steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0;prior=[]
   for index,edge in enumerate(path['steps']):
+   before_cutoffs=resolved_cutoffs(result['job'],prior)
+   after_cutoffs=resolved_cutoffs(result['job'],[*prior,edge])
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
    physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
    if physical:chemical_index+=1
@@ -177,27 +182,28 @@ def view(result,trace=(),settings=None):
    # Verified physical edit maps are the source of truth for exposed H.
    reactants=[];reactant_anchors=[]
    for t in edge['reactant_tokens']:
-    default(t)
+    default(t,before_cutoffs)
     anchors={}
-    reactants.append(render(t,layout[t],changed,anchors) if changed else default(t))
+    reactants.append(render(t,layout[t],changed,anchors,cutoffs=before_cutoffs) if changed else default(t,before_cutoffs))
     reactant_anchors.append(anchors or layout[t])
    products=[]
    for t in edge['product_tokens']:
     if not physical:
-     products.append(default(t));continue
+     products.append(default(t,after_cutoffs));continue
     product_maps={a.GetAtomMapNum() for a in molecule(network,t).GetAtoms() if a.GetAtomicNum()>1}
     anchors=max(reactant_anchors,key=lambda xy:len(product_maps & xy.keys()),default={})
     out={}
-    products.append(render(t,anchors,changed,out))
+    products.append(render(t,anchors,changed,out,cutoffs=after_cutoffs))
     # Reuse the shared orientation when this newly generated token reacts next.
-    if t not in drawings:layout[t]=out
+    if (t,tuple(after_cutoffs)) not in drawings:layout[t]=out
    spectators=inventory-Counter(edge['reactant_tokens'])
    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
    shown_event={k:v for k,v in edge.items() if k!='energy'}
-   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':edits,'evidence':edge.get('evidence'),'reactants':reactants,'products':products,'spectators':[{'drawing':default(t),'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
+   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':edits,'evidence':edge.get('evidence'),'reactants':reactants,'products':products,'spectators':[{'drawing':default(t,before_cutoffs),'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
+   prior.append(edge)
   for step in steps:
    step['equation']=equation(step) if step['physical'] else None
-  paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[default(t) for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})
+  paths.append({'rank':rank,'id':digest(path),'photons':path.get('photons'),'target':path['target_token'],'steps':steps,'initial':[default(t,resolved_cutoffs(result['job'],[])) for t in result['initial_tokens']],'participation':path.get('condition_participation'),'endpoint':path.get('endpoint'),'dependency':path.get('target_dependency')})
  return {'paths':paths,'network_counts':{'mixtures':len(result['network']['mixtures']),'events':len(result['network']['events'])},'job':result['job'],'expanded':result['expanded'],'stop_reason':result['stop_reason'],'history':result.get('history',[]),'trace':list(trace),'truncation':result.get('truncation_diagnostics'),'input_ledger':result['input_ledger'],'network':search_graph(result),'source_sha256':result['source_sha256']}
 
 def search_graph(result):

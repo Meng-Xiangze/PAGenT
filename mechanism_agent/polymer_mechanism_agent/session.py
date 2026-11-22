@@ -204,7 +204,7 @@ def tool_definitions(s):
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
  schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
- schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs and place the active region away from any artificial ends; do not use those ends as reactants. Supply mapped_smiles for the entire connected structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':IDS}),
+ schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs and place the active region away from artificial ends; do not use those ends as reactants. Supply mapped_smiles for the entire structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':IDS}),
  __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
  schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
@@ -219,6 +219,8 @@ def tool_definitions(s):
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
  schema('request_user_decision','Ask a concrete user-facing question and wait when a stated research intention lacks its process, product, conditions or connectivity, or when approval is needed for a change in search limits. The question is displayed directly; no additional prose response is required.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
+ explicit=next(t['function'] for t in tools if t['function']['name']=='define_explicit_context')
+ explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Display only.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
  inspect['parameters']['properties'].update({
   'view':{'type':'string','enum':['summary','bond_changes','oxygen_fate','local_structure'],'description':'summary: saved results with labeled reaction centers. bond_changes: display bond equations. oxygen_fate: trace supplied O2. local_structure: inspect the atoms and neighbors before and after an event, or find events by changed atoms or reaction family.'},
@@ -335,7 +337,7 @@ def confirm_material(s,expected,*,source,user_text=None):
  if user_text:receipt['user_text']=user_text
  draft['confirmation']=receipt
  s.setdefault('action_records',[]).append({'action':'confirm_material',**receipt})
- return {'confirmed':True,'structure_sha256':expected,'next_action':instruction('material_confirmed',s.get('language','zh'))}
+ return {'confirmed':True,'structure_sha256':expected,'next_action':instruction('material_confirmed','en')}
 
 def confirm_task(s,expected,*,source):
  if not s.get('job_path'):raise ValueError('No prepared task')
@@ -362,15 +364,13 @@ def verified_paths(root,s,api,data):
 def _route_fallback(s,name,a):
  """Do not turn a rejected step or a local miss into a new automatic global run."""
  if name not in ('search_paths','search_gap','continue_search') or not s.get('job_path'):return None
- zh=s.get('language','zh')=='zh'
- def defer(reason,en,cn):
-  return {'status':'deferred','reason':reason,'next_action':cn if zh else en,'task_changed':False}
+ def defer(reason,en):
+  return {'status':'deferred','reason':reason,'next_action':en,'task_changed':False}
  if name=='continue_search':
   value=a.get('approval_quote');quote=value.strip() if isinstance(value,str) else ''
   if not (quote and quote in (s.get('last_user_text') or '')) and not s.get('approved_search_change'):
    return defer('resume_not_requested',
-    'Resume only if the user explicitly asks; use their actual request as approval_quote.',
-    '用户明确要求恢复搜索时才续搜，并在 approval_quote 引用原话。')
+    'Resume only if the user explicitly asks; use their actual request as approval_quote.')
   return None
  if name=='search_paths':
   if s.get('result_path') and s.get('search_directory') and not s.get('search_force_resume'):
@@ -386,21 +386,18 @@ def _route_fallback(s,name,a):
    accepted=route['call_id']
  if route.get('task_digest')!=s.get('task_digest') or not accepted:
   return defer('chemical_step_not_accepted',
-   'Use the last verify_step receipt to prepare the window, choose a returned event or fix the proposed edits. A rejected, ambiguous or representation-only step does not authorize search.',
-   '按上次 verify_step 回执准备反应窗口、选择回传的事件或修正改键。被拒、位点歧义或仅展开续链，不等于化学步骤已核对通过。')
+   'Use the last verify_step receipt to prepare the window, choose a returned event or fix the proposed edits. A rejected, ambiguous or representation-only step does not authorize search.')
  if name=='search_gap':
   depth=a.get('depth');target=a.get('target_smiles')
   if not isinstance(target,str) or not target.strip() or (depth is not None and (type(depth) is not int or not 1<=depth<=2)):
    return defer('gap_not_local',
-    'Give a concrete nearby target_smiles and depth 1–2, or continue with verify_step. Do not substitute a free molecule for an unsupported chain-bound selector.',
-    '给出明确的近中间体 target_smiles，深度填 1–2；不能准确表达链上结构，就继续逐步核对。')
+    'Give a concrete nearby target_smiles and depth 1–2, or continue with verify_step. Do not substitute a free molecule for an unsupported chain-bound selector.')
   return None
  try:prepared_depth=(read(s['job_path']).get('search') or {}).get('depth')
  except (ValueError,OSError,AttributeError):prepared_depth=None
  if route.get('gap_miss_prefix')==digest(s.get('verified_signatures') or []) or type(prepared_depth) is not int or not 1<=prepared_depth<=2:
   return defer('global_search_not_automatic',
-   'Continue verifying from the current mixture or use a local gap. A local miss does not authorize a new global search. Use the workbench for an explicit larger search.',
-   '从当前混合物继续逐步核对，或只补一小段。局部未命中不能自动改跑全局；需要更大范围时在任务页显式启动。')
+   'Continue verifying from the current mixture or use a local gap. A local miss does not authorize a new global search. Use the workbench for an explicit larger search.')
  return None
 
 
@@ -422,7 +419,7 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
        'search_limits':result['job']['search']}
  if reason=='user_stopped':return {**base,'status':'interrupted'}
  if not rows:
-  return {**base,'status':'no_hit','next_action':('此次只从已核验状态向后搜索，没覆盖到目标；原有步骤保留。' if s.get('language','zh')=='zh' else 'This bounded branch did not reach the target. The verified steps remain available.')}
+  return {**base,'status':'no_hit','next_action':('This bounded branch did not reach the target. The verified steps remain available.')}
  path=save_search_result(result,Path(root)/'branches'/digest({'call_id':call_id,'prefix':signatures})[:16])
  from .intermediate_selection import remember_result
  remember_result(s)
@@ -560,7 +557,7 @@ def execute(root,s,name,a,call_id):
    if entry.get('status')!='complete' or entry.get('tool')==name:continue
    if (a.get('call_id') and cid!=a['call_id']) or (a.get('tool') and entry.get('tool')!=a['tool']):continue
    actual=entry['result']
-   rows.append(feedback(entry,cid,model_tool_result(entry.get('tool'),actual,s.get('language','zh')),language=s.get('language','zh')))
+   rows.append(feedback(entry,cid,model_tool_result(entry.get('tool'),actual,'en')))
    if a.get('call_id') or len(rows)>=5:break
   return {'status':'matched' if rows else 'no_receipt','receipts':rows}
  if name=='interpret_request':
@@ -587,7 +584,7 @@ def execute(root,s,name,a,call_id):
    question=a['clarification'] or ('请补充：'+','.join(missing))
    s['question']={'id':'q_'+digest([call_id,a])[:12],'question':question,'options':[],'reason':'Semantic task fields incomplete or out of scope','proposed_changes':{}};s['status']='waiting_user'
   else:s['question']=None;s['status']='ready'
-  return {'parsed':a,'missing':missing,'question':s.get('question'),'available_tools':[t['function']['name'] for t in tool_definitions(s)],'next_action':instruction('ask_stop' if s.get('question') else 'interpreted',s.get('language','zh'))}
+  return {'parsed':a,'missing':missing,'question':s.get('question'),'available_tools':[t['function']['name'] for t in tool_definitions(s)],'next_action':instruction('ask_stop' if s.get('question') else 'interpreted','en')}
  if s.get('question'):raise ValueError('Waiting for the user answer; no new operation is allowed')
  if name=='inspect_structure':
   from .drawing import inspect_structure
@@ -656,13 +653,11 @@ def execute(root,s,name,a,call_id):
    count=sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms() if atom.GetAtomicNum())
    observed=max(component['formal_unpaired_electrons'] for component in exc.components if component['offending'])
    return {
-    'error':(f'重复单元展开后，同一连通结构有 {observed} 个形式未配对电子，上限为 {exc.limit}。' if zh else
-             f'Expanding this repeat produces {observed} formal unpaired electrons in one connected structure; the limit is {exc.limit}.'),
+    'error':(f'Expanding this repeat produces {observed} formal unpaired electrons in one connected structure; the limit is {exc.limit}.'),
     'error_code':'repeat_expansion_radical_limit',
     'error_detail':{'field':'repeat_smiles','unpaired_per_repeat':count,'unpaired_in_expanded_component':observed,'limit':exc.limit},
     'material_changed':False,
-    'next_action':('重复单元中的自由基会随每个单元一起复制。若用户指定的是局部位点，请用 define_explicit_context，只在指定位置保留自由基；不要改动起始条件。若每个单元确实都带自由基，则说明当前表示上限，不要删掉自由基或缩短重复结构来绕过限制。' if zh else
-                   'Radicals in a repeat are copied with each unit. For a localized site, use define_explicit_context and keep the radical only at the specified site; preserve the requested starting state. If the repeat is genuinely radical-bearing throughout, report the representation limit rather than removing radicals or shortening the repeat to bypass it.')}
+    'next_action':('Radicals in a repeat are copied with each unit. For a localized site, use define_explicit_context and keep the radical only at the specified site; preserve the requested starting state. If the repeat is genuinely radical-bearing throughout, report the representation limit rather than removing radicals or shortening the repeat to bypass it.')}
   old=s.get('material_draft') or {}
   key=digest({k:a[k] for k in ('repeat_smiles','topology','assumptions')})
   if old.get('structure_sha256')==key:return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'material':old,'unchanged':True,'requires_confirmation':False}
@@ -683,6 +678,22 @@ def execute(root,s,name,a,call_id):
    if not atom.GetAtomMapNum():atom.SetAtomMapNum(next_map);next_map+=1
   selected=set(a['active_atom_maps']);available={atom.GetAtomMapNum() for atom in mol.GetAtoms()}
   if not selected or not selected<=available:raise ValueError('Every active atom map must identify an atom in the supplied structure')
+  cutoff_inputs=a.get('cutoffs',[])
+  if not isinstance(cutoff_inputs,list):raise ValueError('cutoffs must be a list of mapped atom and terminal heavy-atom cap pairs')
+  by_map={atom.GetAtomMapNum():atom for atom in mol.GetAtoms()}
+  declared=[];seen_caps=set()
+  for item in cutoff_inputs:
+   if not isinstance(item,dict) or set(item)!={'atom_map','cap_map'}:raise ValueError('Each cutoff needs atom_map and cap_map')
+   anchor_map,cap_map=item['atom_map'],item['cap_map']
+   if any(type(n) is not int or n not in used for n in (anchor_map,cap_map)) or anchor_map==cap_map:raise ValueError('Cutoff atoms must have distinct explicitly supplied maps')
+   anchor,cap=by_map[anchor_map],by_map[cap_map]
+   bond=mol.GetBondBetweenAtoms(anchor.GetIdx(),cap.GetIdx())
+   heavy=[atom for atom in cap.GetNeighbors() if atom.GetAtomicNum()>1]
+   if (cap_map in seen_caps or anchor.GetAtomicNum()<=1 or cap.GetAtomicNum()<=1 or bond is None
+       or bond.GetBondType()!=Chem.BondType.SINGLE or bond.IsInRing() or len(heavy)!=1
+       or heavy[0].GetIdx()!=anchor.GetIdx() or cap.GetFormalCharge() or cap.GetNumRadicalElectrons() or cap.GetIsotope()):
+    raise ValueError('A cutoff needs a distinct, neutral terminal heavy-atom cap singly bonded to the declared atom')
+   seen_caps.add(cap_map);declared.append({'atom_map':anchor_map,'cap_map':cap_map})
   parsed=mol
   mol=Chem.AddHs(mol)
   for atom in mol.GetAtoms():
@@ -695,14 +706,18 @@ def execute(root,s,name,a,call_id):
    for anchor,outer in sorted((x,y) for x in local for y in full.neighbors(x) if y in component):
     port=f'port-{len(ports)+1}';ports.append({'id':port,'anchor_map':anchor,'external_id':external,'bond_order':full[anchor][outer]['order']});connections[port]=outer
    blocks[external]={'graph':full.subgraph(component).copy(),'connections':connections}
+  locations={number:{'map':number} for number in local}
+  for external,block in blocks.items():
+   locations.update({number:{'external_id':external,'local_id':number} for number in block['graph'].nodes})
+  display_cutoffs=[{'context_id':a['name'],'anchor':locations[item['atom_map']], 'cap':locations[item['cap_map']]} for item in declared]
   provider=StaticBlockProvider(blocks)
   context=PolymerContext(full.subgraph(local).copy(),selected,open_ports=ports,provider=provider,atom_budget=max(180,len(full)),metadata={'model':'explicit_finite_context'})
   key=digest({'mapped_smiles':Chem.MolToSmiles(mol),'active_atom_maps':sorted(selected)})
   old=s.get('material_draft') or {}
   if old:s.setdefault('material_history',[]).append(old)
-  s['material_draft']={'name':a['name'],'kind':'explicit_context','mapped_smiles':Chem.MolToSmiles(mol),'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'pending':[],'atom_states':[{'charge':atom.GetFormalCharge()} for atom in mol.GetAtoms()],'model_inputs':{'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}]}}
+  s['material_draft']={'name':a['name'],'kind':'explicit_context','mapped_smiles':Chem.MolToSmiles(mol),'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'pending':[],'atom_states':[{'charge':atom.GetFormalCharge()} for atom in mol.GetAtoms()],'model_inputs':{'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}],**({'display_cutoffs':display_cutoffs} if display_cutoffs else {})}}
   s['structure_pending']=False
-  return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions']}
+  return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions'],'cutoffs':declared,'cutoff_summary':f'Recorded {len(declared)} finite model cutoffs for display only.'}
  api=load_kernel()
  if name=='catalog':
   materials=[]
@@ -784,7 +799,7 @@ def execute(root,s,name,a,call_id):
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
   if job['mode']=='network':job.pop('target',None)
-  for key in ('polymer','contexts'):
+  for key in ('polymer','contexts','display_cutoffs'):
    if key in template:job[key]=deepcopy(template[key])
   if drawn:
    job['reactants']=deepcopy(template.get('reactants',[]))
@@ -831,7 +846,7 @@ def execute(root,s,name,a,call_id):
   s.pop('current_mixture',None);s.pop('selected_intermediate',None)
   _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('先用 verify_step 提交简短路线假设并核对第一步。' if s.get('language','zh')=='zh' else 'Give a brief route hypothesis and check its first step with verify_step.')}
+  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   prior_attempt=next((entry.get('result') for entry in reversed(list(s.get('journal',{}).values()))
@@ -857,7 +872,7 @@ def execute(root,s,name,a,call_id):
    job=read(s['job_path'])
    if not signatures or s.get('verified_job_digest')!=digest(job):
     return {'status':'deferred','reason':'no_resumable_state','task_changed':False,
-            'next_action':('还没有搜索检查点或已核验的步骤。可先核对候选首步；不要重建同一个研究任务。' if s.get('language','zh')=='zh' else 'There is neither a search checkpoint nor a verified prefix. Check a first step without rebuilding this task.')}
+            'next_action':('There is neither a search checkpoint nor a verified prefix. Check a first step without rebuilding this task.')}
    return _search_from_verified_prefix(root,s,job,signatures,a,call_id)
   s['search_resume_paths']=requested_paths
   s['search_resume_depth']=a['depth'];s['search_resume_source']=str(checkpoint);s['search_force_resume']=True
@@ -907,8 +922,7 @@ def execute(root,s,name,a,call_id):
  if name=='search_paths':
   if s.get('selected_intermediate'):
    return {'status':'deferred','reason':'selected_intermediate_active','task_changed':False,
-           'next_action':('保留选中的起点，用 verify_step 核验下一步；只在用户明确要求续搜时用 continue_search。'
-             if s.get('language','zh')=='zh' else 'Keep the selected state. Verify the next step, or use continue_search only if the user asks for a search.')}
+           'next_action':('Keep the selected state. Verify the next step, or use continue_search only if the user asks for a search.')}
   if s.get('task_review_pending'):
    confirm_task(s,a.get('task_digest') or s.get('task_digest'),source='user_search_request')
   if not s.get('job_path'):raise ValueError('Build a validated task first')
@@ -1253,8 +1267,8 @@ def provider_messages(s):
    if m.get('tool_call_id') in retired:continue
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{})
    if entry.get('result') is not None:
-    result=entry['result'];view=model_tool_result(entry.get('tool'),result,s.get('language','zh'))
-    m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view,language=s.get('language','zh')),ensure_ascii=False,default=str)
+    result=entry['result'];view=model_tool_result(entry.get('tool'),result,'en')
+    m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view),ensure_ascii=False,default=str)
   messages.append(m)
  language=s.get('language','zh')
  from .rule_cards import prompt_rule_cards
@@ -1417,8 +1431,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
             and not ((quote:=(arguments.get('edit_request_quote') or '').strip())
                      and quote in (working.get('last_user_text') or ''))):
        result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
-        'next_action':('已确认的画布未改动。要研究它，请用 build_search_task，material=CURRENT；不要把研究请求当成改图。'
-          if working.get('language','zh')=='zh' else 'The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
+        'next_action':('The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
       elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search'):
        result={'status':'deferred','reason':'intermediate_receipt_not_observed','task_changed':False,
                'next_action':'Read the select_intermediate receipt before checking any reaction from that mixture.'}
@@ -1446,12 +1459,12 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       if 'More than two formal unpaired electrons in one connected component' in detail:result['error_code']='electronic_state_scope'
      s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
-     s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
+     s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
      write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
      if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
      else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
      continue
-    s['messages'].append({'role':'tool','tool_call_id':cid,'content':instruction('tool_result',s.get('language','zh'))+'\n'+json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
+    s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
   try:
    restored=[]
    for message in list(s['messages']):

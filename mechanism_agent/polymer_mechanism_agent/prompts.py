@@ -122,4 +122,7 @@ def localized_tools(tools,language='zh'):
  if language!='en':
   for tool in result:
    if tool['function']['name'] in TOOL_ZH:tool['function']['description']=TOOL_ZH[tool['function']['name']]
+   if tool['function']['name']=='define_explicit_context':
+    cutoff=tool['function']['parameters']['properties'].get('cutoffs')
+    if cutoff is not None:cutoff['description']='可选：仅填写明确已知的有限模型截断。每对为映射主链原子及与其单键相连的末端重原子封端。未知时填空列表，不推测链端；仅影响显示。'
  return result

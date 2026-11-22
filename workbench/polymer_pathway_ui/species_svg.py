@@ -343,22 +343,35 @@ def depict_coordinates(mol, anchors=None, expose_maps=False):
 
 
 def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
-    """Replace dummy bonds with visual-only continuation marks, never stereo bonds."""
+    """Draw port or explicitly declared cap continuations on a display-only SVG."""
     marks, endpoints = [], []
     for index, kind in kinds.items():
         atom = mol.GetAtomWithIdx(index)
-        if kind not in ('finite', 'infinite') or atom.GetAtomicNum() or atom.GetDegree() != 1:
+        if kind not in ('finite', 'infinite'):
             continue
-        anchor = next(iter(atom.GetNeighbors()))
+        if atom.GetAtomicNum() == 0:
+            if atom.GetDegree() != 1:
+                continue
+            anchor = next(iter(atom.GetNeighbors()))
+        else:
+            neighbors = [a for a in atom.GetNeighbors() if a.GetAtomicNum() > 1]
+            if kind != 'finite' or atom.GetAtomicNum() <= 1 or len(neighbors) != 1:
+                continue
+            anchor = neighbors[0]
         a, b = drawer.GetDrawCoords(anchor.GetIdx()), drawer.GetDrawCoords(index)
         dx, dy = b.x-a.x, b.y-a.y
         length = hypot(dx, dy)
         if length < 1e-6:
             continue
         dx, dy = dx/length, dy/length
-        bond = mol.GetBondBetweenAtoms(index,anchor.GetIdx()).GetIdx()
-        pattern = r"""<path\b(?=[^>]*class=['"][^'"]*\bbond-""" + str(bond) + r"""\b)[^>]*?/>"""
-        svg = re.sub(pattern, '', svg, flags=re.S)
+        if atom.GetAtomicNum() == 0:
+            bond = mol.GetBondBetweenAtoms(index,anchor.GetIdx()).GetIdx()
+            pattern = r"""<path\b(?=[^>]*class=['"][^'"]*\bbond-""" + str(bond) + r"""\b)[^>]*?/>"""
+            svg = re.sub(pattern, '', svg, flags=re.S)
+        else:
+            # Leave the real cap visible; clear a small margin for heteroatom labels.
+            margin = 9 if atom.GetAtomicNum() != 6 else 0
+            a = SimpleNamespace(x=b.x+dx*margin, y=b.y+dy*margin)
         if kind == 'finite':
             span = min(length, 16)
             points = f'M{a.x:.2f} {a.y:.2f} L{a.x+dx*span:.2f} {a.y+dy*span:.2f}'
@@ -392,9 +405,12 @@ def species_svg(smiles, boundaries=()):
     mol = skeletal_mol(mol)
     requested = dict(boundaries)
     markers = {a.GetIdx(): requested[a.GetAtomMapNum()] for a in mol.GetAtoms()
-               if a.GetAtomicNum() == 0 and a.GetDegree() == 1 and a.GetAtomMapNum() in requested}
+               if a.GetAtomMapNum() in requested and
+               ((a.GetAtomicNum() == 0 and a.GetDegree() == 1) or
+                (a.GetAtomicNum() > 1 and requested[a.GetAtomMapNum()] == 'finite' and
+                 len([n for n in a.GetNeighbors() if n.GetAtomicNum() > 1]) == 1))}
     if len(markers) != len(requested):
-        raise ValueError('Continuation marks must identify distinct dummy atoms')
+        raise ValueError('Continuation marks must identify distinct ports or terminal heavy-atom caps')
     if not android_depiction() or markers:
         for atom in mol.GetAtoms():
             atom.SetAtomMapNum(0)
@@ -410,7 +426,13 @@ def species_svg(smiles, boundaries=()):
     options.minFontSize = 12
     apply_short_carbon_labels(mol, drawer)
     for index in markers:
-        options.atomLabels[index] = ' '
+        if mol.GetAtomWithIdx(index).GetAtomicNum() == 0:
+            options.atomLabels[index] = ' '
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
-    return decorate_boundaries(drawer.GetDrawingText(), mol, drawer, markers, 1.5)[0]
+    svg, points = decorate_boundaries(drawer.GetDrawingText(), mol, drawer, markers, 1.5)
+    if points:
+        x0 = min([0.] + [x - 8 for x, _ in points]); y0 = min([0.] + [y - 8 for _, y in points])
+        x1 = max([float(width)] + [x + 8 for x, _ in points]); y1 = max([130.] + [y + 8 for _, y in points])
+        svg = re.sub(r"viewBox=['\"][^'\"]+['\"]", f'viewBox="{x0:.2f} {y0:.2f} {x1-x0:.2f} {y1-y0:.2f}"', svg, count=1)
+    return svg

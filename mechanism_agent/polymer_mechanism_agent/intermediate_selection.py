@@ -118,10 +118,8 @@ def select_intermediate(state, selection, call_id):
     """Select the complete mixture *after* one recorded step/prefix. No search."""
     from .step_check import available_oxygen_supply, cache_ledger, open_ledger, replay, species_view
 
-    zh = state.get('language', 'zh') == 'zh'
-
-    def defer(reason, en, cn):
-        return {'status': 'deferred', 'reason': reason, 'next_action': cn if zh else en,
+    def defer(reason, en):
+        return {'status': 'deferred', 'reason': reason, 'next_action': en,
                 'task_changed': False, 'executed_search': False}
 
     prefix = selection.get('prefix_digest')
@@ -129,16 +127,13 @@ def select_intermediate(state, selection, call_id):
     step = selection.get('step_number')
     if not ((prefix and not path and step is None) or (path and not prefix and type(step) is int and step > 0)):
         return defer('invalid_intermediate_selector',
-                     'Specify one exact prefix digest, or a saved path digest with its chemical step number.',
-                     '请选择一个确切的已核对前缀标识，或同时指定已保存的路径标识和化学步骤编号。')
+                     'Specify one exact prefix digest, or a saved path digest with its chemical step number.')
     if not state.get('job_path') or not Path(state['job_path']).is_file():
-        return defer('task_not_available', 'There is no prepared search task.',
-                     '没有可用的已准备研究任务。')
+        return defer('task_not_available', 'There is no prepared search task.')
     job = read(state['job_path'])
     stamp = state.get('task_digest')
     if digest(job) != stamp:
-        return defer('intermediate_task_mismatch', 'Read the current task again before selecting an intermediate.',
-                     '任务记录已变，请重新读取当前任务再选中间体。')
+        return defer('intermediate_task_mismatch', 'Read the current task again before selecting an intermediate.')
 
     if prefix:
         record = state.get('saved_intermediate_prefixes', {}).get(prefix) or {}
@@ -150,14 +145,12 @@ def select_intermediate(state, selection, call_id):
             signatures = next((current[:index] for index in range(len(current), 0, -1)
                                if digest(current[:index]) == prefix), [])
         if not signatures:
-            return defer('unknown_intermediate_prefix', 'Choose an exact checked prefix from this task.',
-                         '请选择当前任务中已核对的确切前缀。')
+            return defer('unknown_intermediate_prefix', 'Choose an exact checked prefix from this task.')
     else:
         try:
             edges = _path_prefix(load_path_result(state, path), path, step, job)
         except (ValueError, KeyError, TypeError) as exc:
-            receipt = defer('invalid_saved_path_step', 'Read the saved path and select one of its listed chemical steps.',
-                            '请查看已保存路径，并选择其中列出的化学步骤。')
+            receipt = defer('invalid_saved_path_step', 'Read the saved path and select one of its listed chemical steps.')
             return {**receipt, 'detail': str(exc)}
 
     # Use an isolated ledger so that a failed selection cannot rewind the
@@ -170,8 +163,7 @@ def select_intermediate(state, selection, call_id):
             replay(ledger, signatures)
     except (ValueError, KeyError, TypeError):
         return defer('intermediate_replay_failed',
-                     'The recorded prefix cannot be replayed with the current rules. The active mixture is unchanged.',
-                     '这段记录无法在当前规则下重放。原来的混合物没有改变。')
+                     'The recorded prefix cannot be replayed with the current rules. The active mixture is unchanged.')
     node = ledger['session']['nodes'][ledger['node_id']]
     identifier = digest(signatures)
     species = species_view(ledger['network'], node['tokens'])
@@ -201,5 +193,4 @@ def select_intermediate(state, selection, call_id):
             'photons_used': node['photons'], 'species': sample,
             'next_species_offset': len(sample) if len(sample) < len(species) else None,
             **({'available_oxygen_supply': supply} if supply else {}),
-            'next_action': ('从当前完整混合物核对后续一步，不要重建任务。结构未列全时用 inspect_current_mixture。' if zh else
-                            'Verify the next step from the current complete mixture without rebuilding the task. Use inspect_current_mixture for any species not shown here.')}
+            'next_action': ('Verify the next step from the current complete mixture without rebuilding the task. Use inspect_current_mixture for any species not shown here.')}

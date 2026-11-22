@@ -64,15 +64,15 @@ def describe_event(network, edge, identity=None):
             'products': list(_product_key(network, edge))}
 
 
-def _boundary_drawing(network, token, mol):
-    if not token.startswith('C|'):
-        return None
-    from disk_backend.src.polymer_context import boundary_provenance, resolved_boundary_ports
-    descriptor = network.descriptor(token)
-    ports = (descriptor.get('snapshot') or {}).get('open_ports', [])
-    kinds = {idx: boundary_provenance(descriptor, port)[0]
-             for idx, port in resolved_boundary_ports(mol, ports)}
-    kinds = {i: kind for i, kind in kinds.items() if kind != 'unknown'}
+def _boundary_drawing(network, token, mol, cutoffs=()):
+    from .cutoff_depiction import cutoff_cap_indices
+    kinds = {index: 'finite' for index in cutoff_cap_indices(mol, cutoffs)}
+    if token.startswith('C|'):
+        from disk_backend.src.polymer_context import boundary_provenance, resolved_boundary_ports
+        descriptor = network.descriptor(token)
+        ports = (descriptor.get('snapshot') or {}).get('open_ports', [])
+        kinds.update({idx: kind for idx, port in resolved_boundary_ports(mol, ports)
+                      if (kind := boundary_provenance(descriptor, port)[0]) != 'unknown'})
     if not kinds:
         return None
     drawing = Chem.Mol(mol)
@@ -85,15 +85,18 @@ def _boundary_drawing(network, token, mol):
     return {'smiles': Chem.MolToSmiles(Chem.RemoveHs(drawing)), 'boundaries': flags}
 
 
-def verified_reaction_view(network, edge):
-    def species(tokens, *, ordered=False):
+def verified_reaction_view(network, edge, *, job=None, prior_edges=()):
+    from .cutoff_depiction import resolved_cutoffs
+    before_cutoffs = resolved_cutoffs(job or {}, prior_edges)
+    after_cutoffs = resolved_cutoffs(job or {}, [*prior_edges, edge])
+    def species(tokens, cutoffs, *, ordered=False):
         rows = []
         for token in tokens:
             mol = _mol(network, token)
-            rows.append((_plain_smiles(mol), _boundary_drawing(network, token, mol)))
+            rows.append((_plain_smiles(mol), _boundary_drawing(network, token, mol, cutoffs)))
         return sorted(rows, key=lambda row: row[0]) if ordered else rows
-    before = species(edge['reactant_tokens'])
-    after = species(edge['product_tokens'], ordered=True)
+    before = species(edge['reactant_tokens'], before_cutoffs)
+    after = species(edge['product_tokens'], after_cutoffs, ordered=True)
     result = {'before': [row[0] for row in before], 'after': [row[0] for row in after]}
     for side, rows in (('before', before), ('after', after)):
         if any(row[1] for row in rows):
@@ -103,11 +106,15 @@ def verified_reaction_view(network, edge):
 
 def verified_mechanism(ledger):
     network = ledger['network']
-    return [{'event': describe_event(network, edge),
-             'reaction_view': verified_reaction_view(network, edge)}
-            for edge in ledger['edges']
-            if edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')
-            and (edge.get('physical_edits') or edge.get('event_kind') == 'chemical_reaction')]
+    result = []
+    prior = []
+    for edge in ledger['edges']:
+        if (edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')
+                and (edge.get('physical_edits') or edge.get('event_kind') == 'chemical_reaction')):
+            result.append({'event': describe_event(network, edge),
+                           'reaction_view': verified_reaction_view(network, edge, job=ledger['job'], prior_edges=prior)})
+        prior.append(edge)
+    return result
 
 
 def _overlap(proposal, edge):
@@ -604,7 +611,7 @@ def check_step(ledger, proposal):
                                         or edge.get('event_kind') == 'chemical_reaction')
     reached = not (representation or ambient) and bool(session['paths'])
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
-    reaction_view = verified_reaction_view(network, edge)
+    reaction_view = verified_reaction_view(network, edge, job=ledger['job'], prior_edges=ledger['edges'][:-1])
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
@@ -667,7 +674,7 @@ def run_gap(ledger, target_smiles, depth, budget):
             applied.append({'signature': saved, **describe_event(ledger['network'], edge),
                             'chemical_step': edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')
                             and bool(edge.get('physical_edits') or edge.get('event_kind') == 'chemical_reaction'),
-                            'reaction_view': verified_reaction_view(ledger['network'], edge)})
+                            'reaction_view': verified_reaction_view(ledger['network'], edge, job=ledger['job'], prior_edges=ledger['edges'][:-1])})
     final_node = ledger['session']['nodes'][ledger['node_id']]
     gap_reached = bool(applied and not pending and
                        any(ledger['selector'].matches(token, gap['target']) for token in final_node['tokens']))

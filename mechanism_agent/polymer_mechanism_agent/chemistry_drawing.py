@@ -85,13 +85,12 @@ def draw_chemistry(args, language='zh', *, mixture=None):
                             if isinstance(smiles, str) and smiles.strip() else None)
             if molecule is None or not 0 < molecule.GetNumAtoms() <= 300:
                 return {'status': 'rejected', 'reason_code': 'structure_not_drawable',
-                        'reason': ('这项结构无法绘制，请核对 SMILES 或将长链简化为明确标注的局部片段。'
-                                   if zh else 'This structure cannot be drawn. Check its SMILES or show a clearly labeled local fragment.'),
+                        'reason': ('This structure cannot be drawn. Check its SMILES or show a clearly labeled local fragment.'),
                         'side': side, 'item_number': index, 'state_changed': False}
             parsed[side].append(molecule)
     if not reactants:
         return {'status': 'rejected', 'reason_code': 'missing_structure',
-                'reason': '请给出至少一个结构。' if zh else 'Provide at least one structure.',
+                'reason': 'Provide at least one structure.',
                 'state_changed': False}
     basis = args.get('basis') or ('current' if mixture and products else 'illustration')
     caption = (args.get('caption') or '').strip()
@@ -99,20 +98,18 @@ def draw_chemistry(args, language='zh', *, mixture=None):
     if products and basis == 'current':
         if not mixture:
             return {'status':'rejected','reason_code':'no_current_state','state_changed':False,
-                    'reason':'没有已记录的当前物料状态。' if zh else 'There is no recorded current mixture.'}
+                    'reason':'There is no recorded current mixture.'}
         checked = {'reference_prefix':mixture['prefix_digest']}
         mismatches = _reactant_mismatches(parsed['reactants'],mixture['species'])
         if mismatches:
             return {'status':'rejected','reason_code':'reactants_do_not_match_current_state',
-                    'reason':('图中反应物与当前已核对状态不一致。回执中的差值按「图中减当前」计算。'
-                              if zh else 'Drawn reactants do not match the current recorded state. Deltas are drawn minus recorded.'),
+                    'reason':('Drawn reactants do not match the current recorded state. Deltas are drawn minus recorded.'),
                     'state_changed':False,'reaction_verified':False,
                     'reactant_mismatches':mismatches,**checked}
         delta = _balance_delta(parsed['reactants'],parsed['products'])
         if delta['atoms'] or delta['formal_charge']:
             return {'status':'rejected','reason_code':'drawing_not_balanced',
-                    'reason':('这张图的反应物与产物不守恒。差值按「产物减反应物」计算。'
-                              if zh else 'Drawn reactants and products do not balance. Deltas are products minus reactants.'),
+                    'reason':('Drawn reactants and products do not balance. Deltas are products minus reactants.'),
                     'state_changed':False,'reaction_verified':False,'balance_delta':delta,**checked}
         checked['reactants_match_current_state'] = True
     if products:

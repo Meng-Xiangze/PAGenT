@@ -6,9 +6,9 @@ export type BoundaryDrawing={smiles:string; boundaries:[number,'finite'|'infinit
 type Drawing={kind:'structure'|'reaction'; reactants:string[]; products:string[]; caption?:string;
  reactantDepictions?:Array<BoundaryDrawing|null>; productDepictions?:Array<BoundaryDrawing|null>};
 export function speciesURL(smiles:string, drawing?:BoundaryDrawing|null){
- const query = new URLSearchParams({smiles:drawing?.smiles||smiles});
- if(drawing?.boundaries?.length)query.set('boundaries',JSON.stringify(drawing.boundaries));
- return '/api/structures/species.svg?'+query.toString();
+ const query='smiles='+encodeURIComponent(drawing?.smiles||smiles);
+ const boundaries=drawing?.boundaries?.length?'&boundaries='+encodeURIComponent(JSON.stringify(drawing.boundaries)):'';
+ return '/api/structures/species.svg?'+query+boundaries;
 }
 
 function structures(input:unknown):string[]|null{

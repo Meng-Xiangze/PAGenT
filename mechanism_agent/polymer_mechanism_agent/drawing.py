@@ -273,7 +273,7 @@ def propose_edit(state, document, explanation, *, expected_smiles=None):
               'actual_structure':facts,
               'agent_explanation':explanation,'explanation':('局部结构已显示，续链连接尚待补齐。' if draft['pending'] else '结构草稿已显示在画布中，原结构保持保留。') if state.get('language','zh')=='zh' else ('The local draft is displayed; continuation connections remain incomplete.' if draft['pending'] else 'The structure draft is displayed on the canvas; the original structure is retained.'),'changes':changes,'pending':draft['pending']}
     proposal['proposal_sha256']=digest(proposal);state['drawing_proposal']=proposal
-    return {'status':'drawing_incomplete' if proposal.get('pending') else 'drawing_proposed','proposal':proposal,**facts,'completion_required':proposal.get('pending',[]),'next_action':(('续链连接尚未补齐。用户明确要线性两端口时用connections=null自动配对；只有缺少科学连接信息才问用户。' if state.get('language','zh')=='zh' else 'Connections remain incomplete. For an explicitly requested two-port linear repeat use connections=null; ask only for genuinely missing scientific connectivity.') if proposal.get('pending') else instruction('drawing_proposed',state.get('language','zh')))}
+    return {'status':'drawing_incomplete' if proposal.get('pending') else 'drawing_proposed','proposal':proposal,**facts,'completion_required':proposal.get('pending',[]),'next_action':(('Connections remain incomplete. For an explicitly requested two-port linear repeat use connections=null; ask only for genuinely missing scientific connectivity.') if proposal.get('pending') else instruction('drawing_proposed','en'))}
 
 
 def adopt_proposal(state, expected, current_document):

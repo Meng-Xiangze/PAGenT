@@ -26,7 +26,7 @@ FACTS = {
     'propose_drawing_edit': ('actual_structure', 'reference', 'completion_required', 'changes'),
     'inspect_structure': ('reply', 'structure', 'changes', 'reference'),
     'define_material': ('name', 'structure', 'actual_backbone_elements', 'actual_formula', 'repeat_smiles'),
-    'define_explicit_context': ('material_reference', 'structure', 'active_atom_maps', 'external_components'),
+    'define_explicit_context': ('material_reference', 'structure', 'active_atom_maps', 'external_components', 'cutoffs', 'cutoff_summary'),
     'confirm_task': ('task_digest', 'confirmed'),
     'confirm_material': ('structure_sha256', 'confirmed', 'already_confirmed'),
     'use_drawn_structure': ('reference', 'structure_sha256', 'confirmed', 'after_save'),
