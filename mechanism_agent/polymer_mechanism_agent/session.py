@@ -203,8 +203,8 @@ def tool_definitions(s):
  schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family if you need actual legal events at those sites before proposing a step. The result neither searches a path nor changes the mixture.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6}}),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
- schema('define_material','Build a repeat structure from the described polymer. Ask only when connectivity is genuinely unclear. A subsequent requested search can use this structure immediately.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
- schema('define_explicit_context','Model a fully specified finite molecular network with a selected active region. Supply mapped_smiles of the entire real connected structure and the atom maps of the active region; connected exterior blocks and boundary ports are derived from the graph. Use the returned material_reference in build_search_task.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':IDS}),
+ schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':IDS,'clarification':{'type':['string','null']}}),
+ schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs and place the active region away from any artificial ends; do not use those ends as reactants. Supply mapped_smiles for the entire connected structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':IDS}),
  __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
  schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
@@ -647,7 +647,21 @@ def execute(root,s,name,a,call_id):
   a={**a,'repeat_smiles':Chem.MolToSmiles(mol)}
   load_kernel()
   from disk_backend.src.polymer_context import context_from_repeat_smiles
-  context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
+  from disk_backend.src.chemical_state import ConnectedRadicalLimit
+  try:
+   context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
+  except ConnectedRadicalLimit as exc:
+   zh=s.get('language','zh')!='en'
+   count=sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms() if atom.GetAtomicNum())
+   observed=max(component['formal_unpaired_electrons'] for component in exc.components if component['offending'])
+   return {
+    'error':(f'重复单元展开后，同一连通结构有 {observed} 个形式未配对电子，上限为 {exc.limit}。' if zh else
+             f'Expanding this repeat produces {observed} formal unpaired electrons in one connected structure; the limit is {exc.limit}.'),
+    'error_code':'repeat_expansion_radical_limit',
+    'error_detail':{'field':'repeat_smiles','unpaired_per_repeat':count,'unpaired_in_expanded_component':observed,'limit':exc.limit},
+    'material_changed':False,
+    'next_action':('重复单元中的自由基会随每个单元一起复制。若用户指定的是局部位点，请用 define_explicit_context，只在指定位置保留自由基；不要改动起始条件。若每个单元确实都带自由基，则说明当前表示上限，不要删掉自由基或缩短重复结构来绕过限制。' if zh else
+                   'Radicals in a repeat are copied with each unit. For a localized site, use define_explicit_context and keep the radical only at the specified site; preserve the requested starting state. If the repeat is genuinely radical-bearing throughout, report the representation limit rather than removing radicals or shortening the repeat to bypass it.')}
   old=s.get('material_draft') or {}
   key=digest({k:a[k] for k in ('repeat_smiles','topology','assumptions')})
   if old.get('structure_sha256')==key:return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'material':old,'unchanged':True,'requires_confirmation':False}
@@ -1495,6 +1509,11 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     errors_only=all(outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='error' for x in calls)
     failed_batches=failed_batches+1 if errors_only else 0
     if failed_batches>=3:
+     repeat_error=next((s['journal'][x['id']]['result'] for x in calls
+                        if s['journal'][x['id']]['result'].get('error_code')=='repeat_expansion_radical_limit'),None)
+     if repeat_error:
+      s.update(status='needs_attention',error=repeat_error['error']);write(state_path,s)
+      return {'status':s['status'],'error':s['error'],'error_code':repeat_error['error_code']}
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
     if s.get('question'):
      s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
