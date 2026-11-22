@@ -15,6 +15,7 @@ FACTS = {
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count',
                     'invalid_product_indices', 'reason_code', 'policy_rejections', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+    'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
@@ -88,6 +89,11 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'Report the miss within the actual bounds and why the run stopped. Do not resume, widen bounds, or claim impossibility.',
                     required=('stop_reason',) if 'stop_reason' in visible else ())
 
+    if tool == 'draw_chemistry' and result.get('reason_code') == 'reactants_do_not_match_current_state':
+        return give('anchor_drawing_to_recorded_state',
+                    '用回执中的当前反应物重新画，不要擅自补氢或改自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
+                    'Redraw using the recorded reactants without restoring hydrogens or changing radicals. Show a different starting assumption only as a separate illustration, not a step of this path.',
+                    'draw_chemistry', ('reference_prefix', 'reactant_mismatches'))
     if (tool == 'verify_step' and result.get('reason_code') == 'connected_radical_limit') or (
             tool == 'inspect_current_mixture' and result.get('candidate_status') == 'rejected_by_policy'):
         return give('report_product_state_limit',

@@ -267,10 +267,11 @@ def tool_definitions(s):
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
  drawing_side={'type':'array','maxItems':8,'items':{'type':'string','minLength':1,'maxLength':3500}}
  drawing_tool=schema('draw_chemistry',
-  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。只负责绘图，不改状态，也不验证反应。'
+  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。反应图默认核对反应物是否来自当前已核对混合物。只有另画独立示意时才用 basis=illustration；示意不会当作路径步骤。不改状态、不验证反应。'
    if s.get('language','zh')=='zh' else
-   'Insert a visible structure diagram into this chat: use reactants for individual structures and add products for a reaction. Drawing only; no state change or reaction validation.'),
-  {'reactants':{**drawing_side,'minItems':1},'products':drawing_side,'caption':{'type':'string','maxLength':240}})
+   'Insert a visible structure diagram into this chat: use reactants for individual structures and add products for a reaction. Reaction drawings default to matching the reactants against the current verified mixture. Use basis=illustration only for a separate schematic, not a pathway step. No state change or reaction validation.'),
+  {'reactants':{**drawing_side,'minItems':1},'products':drawing_side,'caption':{'type':'string','maxLength':240},
+   'basis':{'type':'string','enum':['current','illustration']}})
  drawing_tool['function']['parameters']['required']=['reactants']
  tools.append(drawing_tool)
  selector_digest={'type':'string','pattern':'^[a-f0-9]{64}$'}
@@ -532,7 +533,7 @@ def execute(root,s,name,a,call_id):
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name=='draw_chemistry':
   from .chemistry_drawing import draw_chemistry
-  return draw_chemistry(a,s.get('language','zh'))
+  return draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
  if name=='select_intermediate':
   from .intermediate_selection import select_intermediate
   return select_intermediate(s,a,call_id)
