@@ -1,0 +1,10 @@
+{
+  "schema_version": "mechanism-verification-v1",
+  "status": "passed",
+  "events_verified": 13,
+  "transitions_verified": 13,
+  "paths_replayed": 1,
+  "no_DFT": true,
+  "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
+  "result_sha256": "0901cf126ce9a646fa6a07bc21c174ef149dfd9c1f4e8833a5872fa108ffdab1"
+}
