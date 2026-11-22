@@ -1,0 +1,256 @@
+{
+  "schema": "pagent.verified_mechanism_case.v1",
+  "case": "02",
+  "prompt": "Consider isotactic polypropylene heated in air, without irradiation. Propose a plausible reaction pathway in which the polymer backbone breaks and forms a ketone end group. Draw the products on both sides of the cleavage.",
+  "recorded_status": "reported",
+  "model": "deepseek-flash",
+  "thinking": true,
+  "reasoning_effort": "max",
+  "agent_revision": "1c75b35b3d5425f31246c4a6cc9697d9e5fc07ec",
+  "elapsed_seconds": 249.85771536827087,
+  "target": {
+    "smarts": "[CH3][CX3](=[OX1])[CH2]",
+    "scope": "molecule",
+    "name": "ketone end group formed by backbone scission"
+  },
+  "target_match_recorded": false,
+  "target_pattern_found_within_ketone_product": true,
+  "chemical_steps": [
+    {
+      "event": {
+        "event_id": "89a26f70adb29e28f63fa249b2eeac62a64c5e383b6c802c4f3b8c1e713e00a4",
+        "family": "triplet O2 H abstraction",
+        "rule_id": "radical.triplet_O2_H_abstraction",
+        "event_kind": "chemical_reaction",
+        "photons": 0,
+        "consumes_oxygen": true,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              1000000000,
+              1000000001
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atom_maps": [
+              14,
+              15
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atom_maps": [
+              1000000001,
+              15
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "products": [
+          "C[C](CC(C)C)C[C@H](C)CC(C)C",
+          "[O]O"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "CC(C)C[C@@H](C)C[C@@H](C)CC(C)C",
+          "O=O"
+        ],
+        "after": [
+          "C[C](CC(C)C)C[C@H](C)CC(C)C",
+          "[O]O"
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "109e455d796ccfe8b6ee8a0a7e2ad6b24e37ae96fc151664a2f15582bcb2e789",
+        "family": "triplet O2 radical capture",
+        "rule_id": "radical.triplet_O2_radical_capture",
+        "event_kind": "chemical_reaction",
+        "photons": 0,
+        "consumes_oxygen": true,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              1000000002,
+              1000000003
+            ],
+            "before": 2,
+            "after": 1
+          },
+          {
+            "atom_maps": [
+              14,
+              1000000002
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "products": [
+          "CC(C)C[C@@H](C)CC(C)(CC(C)C)O[O]"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "C[C](CC(C)C)C[C@H](C)CC(C)C",
+          "O=O"
+        ],
+        "after": [
+          "CC(C)C[C@@H](C)CC(C)(CC(C)C)O[O]"
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "a14442210eaa0df9cd74ef05741aaf3d1b9c5eb7f8dbe5c99976df527152953b",
+        "family": "intramolecular H migration",
+        "rule_id": "legacy.intramolecular_H_migration",
+        "event_kind": "hydrogen_transfer",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              23,
+              24
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "atom_maps": [
+              24,
+              1000000003
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "products": [
+          "C[C](CC(C)C)CC(C)(CC(C)C)OO"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "CC(C)C[C@@H](C)CC(C)(CC(C)C)O[O]"
+        ],
+        "after": [
+          "C[C](CC(C)C)CC(C)(CC(C)C)OO"
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "559a7d8804c10acf5236a58b6d1df15d3208fdcfbf9461e67cf6c9ae006b91eb",
+        "family": "sigma homolysis",
+        "rule_id": "legacy.sigma_homolysis",
+        "event_kind": "bond_reaction",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              1000000002,
+              1000000003
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "products": [
+          "C[C](CC(C)C)CC(C)([O])CC(C)C",
+          "[OH]"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "C[C](CC(C)C)CC(C)(CC(C)C)OO"
+        ],
+        "after": [
+          "C[C](CC(C)C)CC(C)([O])CC(C)C",
+          "[OH]"
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "149d5513e61ce9b25c25e8efccf5f1917ee9b0a46ce59038ff8868956b88d83f",
+        "family": "beta scission",
+        "rule_id": "legacy.beta_scission",
+        "event_kind": "bond_reaction",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              14,
+              20
+            ],
+            "before": 1.0,
+            "after": 0
+          },
+          {
+            "atom_maps": [
+              14,
+              1000000002
+            ],
+            "before": 1.0,
+            "after": 2.0
+          },
+          {
+            "atom_maps": [
+              20,
+              23
+            ],
+            "before": 1.0,
+            "after": 2.0
+          }
+        ],
+        "products": [
+          "C=C(C)CC(C)C",
+          "CC(=O)CC(C)C"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "C[C](CC(C)C)CC(C)([O])CC(C)C"
+        ],
+        "after": [
+          "C=C(C)CC(C)C",
+          "CC(=O)CC(C)C"
+        ]
+      }
+    }
+  ],
+  "replayed_transitions": 7,
+  "photons_used": 0,
+  "final_species": [
+    {
+      "token_kind": "G",
+      "smiles": "C=C(C)CC(C)C",
+      "mapped_smiles": "[C:20]([H:21])([H:22])=[C:23]([C:25]([H:26])([H:27])[H:28])[C:29]([H:30])([H:31])[C:32]([H:33])([C:34]([H:35])([H:36])[H:37])[C:38]([H:39])([H:40])[H:41]"
+    },
+    {
+      "token_kind": "G",
+      "smiles": "[O]O",
+      "mapped_smiles": "[H:15][O:1000000001][O:1000000000]"
+    },
+    {
+      "token_kind": "G",
+      "smiles": "CC(=O)CC(C)C",
+      "mapped_smiles": "[H:1][C:2]([H:3])([H:4])[C:5]([H:6])([C:7]([H:8])([H:9])[H:10])[C:11]([H:12])([H:13])[C:14]([C:16]([H:17])([H:18])[H:19])=[O:1000000002]"
+    },
+    {
+      "token_kind": "G",
+      "smiles": "[OH]",
+      "mapped_smiles": "[H:24][O:1000000003]"
+    }
+  ],
+  "report": "**Pathway (dark, hot air; no photons involved).** Air is a ground-state (triplet) O₂ supply, so the sequence is a radical autoxidation whose weak link is the tertiary backbone C–H of the repeat unit — the one carbon that carries the methyl side group.\n\n1. **Initiation.** ³O₂ abstracts the tertiary backbone hydrogen: –CH₂–CH(CH₃)–CH₂– → –CH₂–**C**•(CH₃)–CH₂– + HO₂·.\n2. **O₂ trapping.** A second O₂ adds to that carbon, giving a tertiary peroxy radical on the backbone: –CH₂–C(OO·)(CH₃)–CH₂–.\n3. **Propagation to a hydroperoxide.** That peroxy radical abstracts the tertiary C–H of a neighbouring unit (intramolecularly, six-membered transition state), giving –CH₂–C(OOH)(CH₃)–CH₂– plus a new tertiary macroradical. This is the step that puts the oxygen exactly where the chain will break.\n4. **Hydroperoxide decomposition.** Thermal O–O homolysis of the backbone hydroperoxide gives the alkoxyl radical –CH₂–C(O·)(CH₃)–CH₂– and ·OH. This is the thermally accessible step; no light is required.\n5. **β-Scission — the backbone break.** The C–O single bond becomes a carbonyl, and the adjacent backbone C–C bond cleaves, giving the ketone end group; the radical left at the neighbouring carbon pairs with the radical already on the adjacent tertiary carbon to form a C=C terminus.\n\n**Products on the two sides of the cut** (drawn above, in the small-chain model):\n\n- Ketone side: a chain ending in a **methyl ketone**, –CH₂–C(=O)–CH₃ (shown as 4-methylpentan-2-one, `CC(=O)CC(C)C`). This is the new chain end created by the scission: the carbon that carried the methyl side group is now the carbonyl carbon, so the side methyl becomes the ketone methyl.\n- Other side: a chain ending in an **isopropenyl (vinylidene) terminus**, CH₂=C(CH₃)–CH₂– (shown as `C=C(C)CC(C)C`).\n\nSo one backbone bond is lost and two new chain ends appear: a ketone end and an unsaturated end, with ·OH and HO₂· left in the mixture as propagators that continue the cycle on other chains.\n\nTwo notes on how this was obtained. The reacting sites were enumerated at the tertiary backbone C–H; abstraction at the pendant methyl and at methylene C–H is also a permitted channel, but those oxidise side groups rather than the C–C junction, so the tertiary site is the one that delivers a backbone cut with a ketone terminus. Because the graph engine would not enumerate chemistry on a period-continuation repeat, the chain was represented by the small isotactic alkane 2,4,6,8-trimethylnonane; the drawn fragments are that model's, and the corresponding real-polymer pieces are the methyl ketone end group –CH₂–C(=O)–CH₃ and the vinylidene end group –CH₂–C(=CH₂)–CH₂– on the two fragments."
+}

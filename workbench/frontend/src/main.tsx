@@ -9,6 +9,7 @@ import Rules from './Rules';
 import Markdown from './Markdown';
 import WrittenMechanism from './WrittenMechanism';
 import CleanMechanism from './CleanMechanism';
+import VerifiedPrefix from './VerifiedPrefix';
 import ModelActivity from './ModelActivity';
 import {createTaskStreams} from './taskStreams';
 import {friendlyError,disconnectedMessage,MODEL_KEY_MISSING,MODEL_CONFIG_UNREADABLE} from './errors';
@@ -249,6 +250,7 @@ function App(){
     </div>
    {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&<section className="ready-card"><h2>{lang==='zh'?'结构草稿已生成':'Structure draft ready'}</h2><p>{presentReply(task.drawing_proposal.explanation||'',lang)}</p><button className="primary" disabled={busy||task.archived} onClick={()=>openDrawing()}>{lang==='zh'?'查看与采用结构':'Review structure'}</button></section>}
    {task.question&&<div className="question-card"><span><AlertCircle size={18}/>{t.question}</span><p>{presentReply(task.question.question,lang)}</p>{task.question.options?.map((o:string)=><button key={o} disabled={busy||task.live||task.archived} onClick={()=>act(()=>answerQuestion(o))}>{presentReply(o,lang)}</button>)}</div>}
+   {!task.live&&(!task.has_result||view)&&!path&&<VerifiedPrefix events={task.model_events||[]} lang={lang} titleFor={e=>reactionName({raw_event:e,rule:e?.rule_id||'reaction'},lang)}/>}
    {view?<><div className="view-tabs">{[['mechanism',GitBranch],['process',Activity],['record',FileText]].map(([name,Icon]:any)=><button key={name} disabled={view.job.mode==='network'&&name==='mechanism'} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon size={15}/>{tr(name)}</button>)}<div className={'verified '+view.verification.status}>{view.verification.status==='passed'?<Check size={12}/>:<AlertCircle size={12}/ >}{view.verification.status==='pending'&&(task.status==='paused'||task.status==='interrupted'||view.stop_reason==='user_stopped')?(lang==='zh'?'已停止，尚未核验':'Stopped before checks'):tr(view.verification.status)}</div></div>
     {tab==='mechanism'&&<>
      {view.paths.length>1&&<div className="path-controls"><div className="path-select">{view.paths.map((p:Any)=><button type="button" key={p.rank} className={rank===p.rank?'active':''} aria-pressed={rank===p.rank} onClick={()=>setRank(p.rank)}>{t.path} {String(p.rank).padStart(2,'0')}<span>{p.steps.filter((s:Any)=>s.physical).length} {t.events}</span></button>)}</div></div>}

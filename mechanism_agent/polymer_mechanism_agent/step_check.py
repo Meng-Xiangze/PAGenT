@@ -64,6 +64,20 @@ def describe_event(network, edge, identity=None):
             'products': list(_product_key(network, edge))}
 
 
+def verified_reaction_view(network, edge):
+    return {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
+            'after': list(_product_key(network, edge))}
+
+
+def verified_mechanism(ledger):
+    network = ledger['network']
+    return [{'event': describe_event(network, edge),
+             'reaction_view': verified_reaction_view(network, edge)}
+            for edge in ledger['edges']
+            if edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')
+            and (edge.get('physical_edits') or edge.get('event_kind') == 'chemical_reaction')]
+
+
 def _overlap(proposal, edge):
     if not proposal:
         return 0, 0
@@ -558,8 +572,7 @@ def check_step(ledger, proposal):
                                         or edge.get('event_kind') == 'chemical_reaction')
     reached = not (representation or ambient) and bool(session['paths'])
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
-    reaction_view = {'before': [_plain_smiles(_mol(network, token)) for token in edge['reactant_tokens']],
-                     'after': list(_product_key(network, edge))}
+    reaction_view = verified_reaction_view(network, edge)
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
@@ -619,7 +632,10 @@ def run_gap(ledger, target_smiles, depth, budget):
             ledger['edges'].append(edge)
             saved = _exact_signature(edge)
             ledger['saved_signatures'].append(saved)
-            applied.append({'signature': saved, **describe_event(ledger['network'], edge)})
+            applied.append({'signature': saved, **describe_event(ledger['network'], edge),
+                            'chemical_step': edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')
+                            and bool(edge.get('physical_edits') or edge.get('event_kind') == 'chemical_reaction'),
+                            'reaction_view': verified_reaction_view(ledger['network'], edge)})
     final_node = ledger['session']['nodes'][ledger['node_id']]
     gap_reached = bool(applied and not pending and
                        any(ledger['selector'].matches(token, gap['target']) for token in final_node['tokens']))

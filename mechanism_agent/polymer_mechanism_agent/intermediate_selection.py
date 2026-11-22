@@ -194,7 +194,9 @@ def select_intermediate(state, selection, call_id):
         if len(sample) == 6 or sum(len(item['mapped_smiles']) for item in sample) + len(row['mapped_smiles']) > 5000:
             break
         sample.append(row)
+    from .step_check import verified_mechanism
     return {**tab, 'status': 'selected', 'task_changed': False, 'executed_search': False,
+            'verified_mechanism': verified_mechanism(ledger),
             'state_id': 'current', 'complete_mixture': True, 'species_count': len(species),
             'photons_used': node['photons'], 'species': sample,
             'next_species_offset': len(sample) if len(sample) < len(species) else None,
