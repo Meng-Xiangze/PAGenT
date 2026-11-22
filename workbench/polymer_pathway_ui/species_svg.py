@@ -217,6 +217,29 @@ def skeletal_mol(mol, show_h_maps=()):
     return mol
 
 
+def _flattened_double_bond_centers(mol, points):
+    """Reject alignment pins that flatten an acyclic trigonal carbon.
+
+    A pinned product can retain the reactant's coordinates after bond-order
+    changes. A straight single/double junction then reads like a cumulene.
+    This is a depiction criterion, not a constraint on molecular geometry.
+    """
+    score = 0
+    for atom in mol.GetAtoms():
+        if (atom.GetAtomicNum() != 6 or atom.GetDegree() != 3 or atom.IsInRing()
+                or sorted(b.GetBondTypeAsDouble() for b in atom.GetBonds()) != [1., 1., 2.]):
+            continue
+        x, y = points[atom.GetIdx()]
+        rays = [(points[a.GetIdx()][0]-x, points[a.GetIdx()][1]-y) for a in atom.GetNeighbors()]
+        for i, (ax, ay) in enumerate(rays):
+            for bx, by in rays[:i]:
+                lengths = hypot(ax, ay) * hypot(bx, by)
+                # Degenerate, narrower than ~75°, or wider than ~158°.
+                if lengths < 1e-8 or not -.927 <= (ax*bx + ay*by)/lengths <= .259:
+                    score += 1
+    return score
+
+
 def _layout_score(mol, points, expose_maps=False):
     """Lower is clearer. Scores crossings before overlaps/short edges."""
     bonds = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
@@ -296,7 +319,8 @@ def depict_coordinates(mol, anchors=None, expose_maps=False):
         def candidate(points):
             points,drift=align(points)
             crossings,overlap,distortion=_layout_score(mol,points,expose_maps)
-            return (crossings, round(overlap+2*distortion,5), round(drift,5)),points
+            flat=_flattened_double_bond_centers(mol,points)
+            return (flat, crossings, round(overlap+2*distortion,5), round(drift,5)),points
         best_score,best=candidate(base)
         options=[]
         if n >= 5:
