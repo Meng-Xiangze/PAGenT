@@ -164,6 +164,20 @@ class ExplicitCutoffRegression(unittest.TestCase):
         self.assertIn('data-boundary="finite"',page)
         self.assertIn('pagent-handoff',page)
 
+    def test_fully_materialized_fragment_matches_its_declared_chain_only(self):
+        from polymer_mechanism_agent.step_check import open_ledger
+        from disk_backend.src.mechanism_io import verify_result
+        for marked in (False, True):
+            base = self.started(marked)
+            job = dict(base['job'], target={'smarts':'[CH2]CC','scope':'polymer_fragment'})
+            ledger = open_ledger(job)
+            self.expand(ledger)
+            result = self.center_cleavage(ledger)
+            self.assertEqual(result['status'], 'accepted')
+            self.assertEqual(result['target_reached'], marked)
+            if marked:
+                self.assertEqual(verify_result(result['result'])['status'], 'passed')
+
     def test_cutting_declared_bond_drops_only_that_mark_and_byproduct(self):
         from polymer_mechanism_agent.step_check import _events_for,_bond_key,check_step
         from polymer_mechanism_agent.cutoff_depiction import resolved_cutoffs

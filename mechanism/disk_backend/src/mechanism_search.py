@@ -28,7 +28,7 @@ from .chemical_state import (assign_global_maps, atom_inventory, canonical_key,
     ion_pair_metadata, parse_molecule, validate_molecule)
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import (analyze_target_dependencies, matched_atom_sets,
-                                  query_pending_reasons, same_molecule)
+                                  query_pending_reasons, same_molecule, in_polymer_fragment)
 from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unpack_checkpoint
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
@@ -233,7 +233,10 @@ def _make_network(job):
     network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):
         from .context_event_bridge import ContextEventBridge
-        return ContextEventBridge(network, oxygen_reservoir=bool(c.get('oxygen_reservoir')))
+        bridge = ContextEventBridge(network, oxygen_reservoir=bool(c.get('oxygen_reservoir')))
+        if job.get('display_cutoffs'):
+            bridge.set_finite_cutoffs(job['contexts'], job['display_cutoffs'])
+        return bridge
     return network
 
 
@@ -279,7 +282,7 @@ class Selector:
         if 'charge' in spec and sum(a.GetFormalCharge() for a in real) != spec['charge']:
             return False
         ports = descriptor.get('context', descriptor.get('snapshot', {})).get('open_ports', [])
-        if spec['scope'] == 'polymer_fragment' and not (token.startswith('C|') and ports):
+        if spec['scope'] == 'polymer_fragment' and not in_polymer_fragment(self.network, token, mol, ports):
             return False
         if spec['scope'] == 'molecule' and (ports or any(a.GetSymbol() == '*' for a in mol.GetAtoms())):
             self.cache[key] = False
@@ -1389,7 +1392,7 @@ def _protonation_compatible(network, token, spec):
     ports = descriptor.get('context', descriptor.get('snapshot', {})).get('open_ports', [])
     if (not _ordinary(network, token) or
             spec['scope'] == 'molecule' and (ports or any(a.GetAtomicNum() == 0 for a in mol.GetAtoms())) or
-            spec['scope'] == 'polymer_fragment' and not (token.startswith('C|') and ports)):
+            spec['scope'] == 'polymer_fragment' and not in_polymer_fragment(network, token, mol, ports)):
         cache[key] = False
         return False
     query = Chem.MolFromSmarts(spec['smarts']) if 'smarts' in spec else Chem.RemoveHs(parse_molecule(spec['smiles']))

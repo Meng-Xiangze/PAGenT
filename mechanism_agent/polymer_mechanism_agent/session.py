@@ -197,6 +197,11 @@ def confirmed_research_canvas(s):
  return None
 
 
+def _confirmed_canvas_edit_needs_request(s, name, args):
+ return (name in ('propose_drawing_edit','resolve_drawn_structure')
+         and confirmed_research_canvas(s) is not None and args.get('edit_requested') is not True)
+
+
 def tool_definitions(s):
  number={'type':'integer'};boolean={'type':'boolean'}
  tools=[
@@ -214,13 +219,13 @@ def tool_definitions(s):
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
- schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Quote the user’s consent; do not use after an unapproved miss.',{'depth':{'type':['integer','null']},'path_count':{'type':['integer','null'],'minimum':1},'approval_quote':{'type':['string','null']}}),
+ schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':boolean,'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
  schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
  schema('request_user_decision','Ask a concrete user-facing question and wait when a stated research intention lacks its process, product, conditions or connectivity, or when approval is needed for a change in search limits. The question is displayed directly; no additional prose response is required.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
  explicit=next(t['function'] for t in tools if t['function']['name']=='define_explicit_context')
- explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Display only.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
+ explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Preserves finite-chain identity and drawing marks; does not change reactions.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
  inspect['parameters']['properties'].update({
   'view':{'type':'string','enum':['summary','bond_changes','oxygen_fate','local_structure'],'description':'summary: saved results with labeled reaction centers. bond_changes: display bond equations. oxygen_fate: trace supplied O2. local_structure: inspect the atoms and neighbors before and after an event, or find events by changed atoms or reaction family.'},
@@ -245,8 +250,10 @@ def tool_definitions(s):
  build['parameters']['properties']['oxygen_reservoir']={'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g',None],'description':'Open oxygen supply for aging in air/O₂ or photo-oxidation without a finite dose. Use X3Sigma_g- for ambient oxygen, a1Delta_g for a stated singlet supply; leave null for explicitly finite inventory or anoxic conditions. Do not invent a finite O₂ count for an open supply.'}
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['properties']['research_scope']={'type':'string','enum':['aging_mechanism','other'],'description':'Use aging_mechanism for any aging-mechanism request, even without a target, including photoaging, photo-oxidation and thermo-oxidative aging. Use other only for a genuinely different research goal.'}
- build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'For aging, quote the exact words the user used to specify the target product or newly formed chain-bound structure in this conversation. A starting material or group, process, assistant suggestion, or literature guess is not a target.'}
- build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Normally leave null. Only quote the user’s explicit request to examine three or more directly linked oxygen atoms or a named long O–O intermediate. This is not a reaction rule; all actual steps still need separate validation.'}
+ build['parameters']['properties']['user_target_affirmed']={'type':'boolean','description':'True only when the user specifies or affirms this target product in context. A starting structure, example, excluded product or unaccepted suggestion is not a target.'}
+ build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
+ build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
+ build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['required']=['material','target_smiles','thermal','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
@@ -264,8 +271,10 @@ def tool_definitions(s):
  for tool in tools:
   f=tool['function']
   if f['name'] in ('propose_drawing_edit','resolve_drawn_structure'):
-   f['parameters']['properties']['edit_request_quote']={'type':['string','null'],
-    'description':('主对话已有确认画布时，只能引用用户本轮明确要求改图或改续链的原话；绘图助手不需要此字段。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, quote only the current user’s explicit request to edit the drawing or its continuations. Not needed inside the Drawing Assistant.')}
+   f['parameters']['properties']['edit_requested']={'type':'boolean',
+    'description':('主对话已有确认画布时，只有用户本轮明确要求改图或改续链才填 true。' if s.get('language','zh')=='zh' else 'With a confirmed canvas in main chat, set true only when the user asks to edit it or its continuations in this turn.')}
+   f['parameters']['properties']['edit_request_quote']={'type':['string','null'],'description':'Optional provenance only.'}
+ next(t['function'] for t in tools if t['function']['name']=='continue_search')['parameters']['required']=[]
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
  drawing_side={'type':'array','maxItems':8,'items':{'type':'string','minLength':1,'maxLength':3500}}
  drawing_tool=schema('draw_chemistry',
@@ -288,11 +297,12 @@ def tool_definitions(s):
  tools.append(branch_tool)
  if s.get('title_context') is not None:
   title_tool=schema(conversation_title.TOOL,
-   ('仅设置当前对话标题。自动起名时不给 request_quote；用户明确要求改对话标题时引用本轮原话。'
+   ('仅设置当前对话标题。仅在用户本轮明确要求改对话标题时将 rename_requested 设为 true。'
     if s.get('language','zh')=='zh' else
-    'Set only this conversation’s title. Omit request_quote for automatic naming; quote the current explicit rename request otherwise.'),
+    'Set only this conversation’s title. Set rename_requested=true only for a current user request to rename this conversation.'),
    {'title':{'type':'string','minLength':1,'maxLength':200},
-    'request_quote':{'type':['string','null'],'maxLength':12000},
+    'request_quote':{'type':['string','null'],'maxLength':12000,'description':'Optional provenance only.'},
+    'rename_requested':boolean,
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
@@ -367,10 +377,9 @@ def _route_fallback(s,name,a):
  def defer(reason,en):
   return {'status':'deferred','reason':reason,'next_action':en,'task_changed':False}
  if name=='continue_search':
-  value=a.get('approval_quote');quote=value.strip() if isinstance(value,str) else ''
-  if not (quote and quote in (s.get('last_user_text') or '')) and not s.get('approved_search_change'):
+  if a.get('resume_requested') is not True and not s.get('approved_search_change'):
    return defer('resume_not_requested',
-    'Resume only if the user explicitly asks; use their actual request as approval_quote.')
+    'Resume only if the user actually requests it; use resume_requested for that request.')
   return None
  if name=='search_paths':
   if s.get('result_path') and s.get('search_directory') and not s.get('search_force_resume'):
@@ -563,8 +572,6 @@ def execute(root,s,name,a,call_id):
  if name=='interpret_request':
   previous=s.get('pending_question')
   if a['search_change_consent']=='approved':
-   quote=a['search_consent_quote']
-   if not quote or quote not in s['last_user_text']:raise ValueError('Search increase needs a recorded quotation from the actual user request')
    if previous:s['approved_search_change']=previous.get('proposed_changes',{})
    elif a['action']=='continue':s['approved_search_change']={**({'depth':a['requested_depth']} if a.get('requested_depth') is not None else {}),'stop_after_paths':a['path_count']}
    else:raise ValueError('No pending change proposal or explicit continuation request')
@@ -606,7 +613,6 @@ def execute(root,s,name,a,call_id):
   legacy='after_save' not in a
   if legacy:
    if type(a.get('continue_research')) is not bool:raise ValueError('Choose what to do after saving the structure')
-   if not a.get('authorization_quote') or a['authorization_quote'] not in s.get('last_user_text',''):raise ValueError('Quote the actual user acceptance of this structure')
    after_save='proceed' if a['continue_research'] else 'finish'
   else:
    after_save=a['after_save']
@@ -618,7 +624,7 @@ def execute(root,s,name,a,call_id):
   if not legacy:
    s.update(preserved)
    if not had_history:s.pop('task_history',None)
-  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=a['authorization_quote'] if legacy else s.get('last_user_text'))
+  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=s.get('last_user_text'))
   if after_save=='prepare':receipt['next_action']='继续准备用户要求的任务，不搜索。' if s.get('language','zh')=='zh' else 'Prepare the requested task without searching.'
   elif after_save=='proceed':receipt['next_action']='继续执行用户要求的研究。' if s.get('language','zh')=='zh' else 'Continue the requested research.'
   return {**receipt,'after_save':after_save,'continue_research':after_save!='finish'}
@@ -717,7 +723,7 @@ def execute(root,s,name,a,call_id):
   if old:s.setdefault('material_history',[]).append(old)
   s['material_draft']={'name':a['name'],'kind':'explicit_context','mapped_smiles':Chem.MolToSmiles(mol),'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'pending':[],'atom_states':[{'charge':atom.GetFormalCharge()} for atom in mol.GetAtoms()],'model_inputs':{'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}],**({'display_cutoffs':display_cutoffs} if display_cutoffs else {})}}
   s['structure_pending']=False
-  return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions'],'cutoffs':declared,'cutoff_summary':f'Recorded {len(declared)} finite model cutoffs for display only.'}
+  return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions'],'cutoffs':declared,'cutoff_summary':f'Recorded {len(declared)} finite model cutoffs without changing the reaction graph.'}
  api=load_kernel()
  if name=='catalog':
   materials=[]
@@ -730,12 +736,8 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
-  user_texts=[m.get('content') for m in s.get('messages',[]) if m.get('role')=='user' and not m.get('internal') and not m.get('ui_action')]
-  def user_quoted(value):
-   quote=(value or '').strip()
-   return bool(quote) and any(isinstance(text,str) and quote in text for text in user_texts)
   if a.get('research_scope')=='aging_mechanism':
-   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or not user_quoted(a.get('target_quote')):
+   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or a.get('user_target_affirmed') is not True:
     zh=s.get('language','zh')=='zh'
     question={'id':'q_'+digest([call_id,'aging_target_required'])[:12],
      'question':('老化机理的目标产物还不明确。你想追踪哪个游离产物，或链上哪个新生成的结构？' if zh else 'The target product for this aging study is not clear. Which free product or newly formed chain-bound structure should I track?'),
@@ -793,8 +795,7 @@ def execute(root,s,name,a,call_id):
   template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a['thermal'],'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
   if a.get('oxygen_reservoir'):
    job['conditions']['oxygen_reservoir']={'oxygen_term':a['oxygen_reservoir']}
-  if a.get('extended_oxygen_quote'):
-   if not user_quoted(a['extended_oxygen_quote']):raise ValueError('Extended O–O connectivity requires the user’s explicit request, quoted verbatim')
+  if a.get('allow_extended_oxygen') is True:
    job['conditions']['allow_extended_oxygen']=True
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
@@ -849,6 +850,10 @@ def execute(root,s,name,a,call_id):
   return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
+  if (a.get('resume_requested') is True or a.get('task_digest') is not None) and a.get('task_digest')!=s.get('task_digest'):
+   raise ValueError('Use the current task_digest for continuation')
+  deferred=_route_fallback(s,name,a)
+  if deferred:return deferred
   prior_attempt=next((entry.get('result') for entry in reversed(list(s.get('journal',{}).values()))
    if entry.get('tool')=='continue_search' and entry.get('status')=='complete'
    and entry.get('completed_at',0)>=s.get('turn_started',0)
@@ -858,9 +863,7 @@ def execute(root,s,name,a,call_id):
    return {**prior_attempt,'reused':True,'executed':False,'task_changed':False}
   old_search=read(s['job_path'])['search'];old=old_search['depth'];approved=s.get('approved_search_change',{})
   if not isinstance(approved,dict):approved={}
-  quote=a.get('approval_quote')
-  if quote:
-   if quote not in s.get('last_user_text',''):raise ValueError('Approval must quote the actual user request')
+  if a.get('resume_requested') is True:
    approved={**approved,'depth':a.get('depth') or old,'stop_after_paths':a.get('path_count') or old_search['stop_after_paths']}
   a={**a,'depth':a.get('depth') or old}
   if a['depth']>old and (not isinstance(approved,dict) or a['depth']>approved.get('depth',0)):raise ValueError('Ask the user to approve this depth before continuation')
@@ -1282,9 +1285,9 @@ def provider_messages(s):
    'This turn came from the Drawing Assistant. Treat a structure name, a fragment description or an edit description as a request to draw or edit the current canvas. Use propose_drawing_edit to produce a visible structure, not prose alone. If information that would change the actual connectivity is missing, ask one focused question using request_user_decision; do not substitute an unreacted monomer or a different structure for a requested network fragment. Handle explicit inspection, explanation and save requests as usual.')
  elif confirmed_research_canvas(s) is not None:
   drawing_turn=(
-   '本轮在主对话，已确认的画布是当前研究材料。用户在此基础上要求研究反应时，直接用 build_search_task，material=CURRENT（采用已确认版本），不重画、不重复保存或确认；旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并在 edit_request_quote 引用本轮明确要求改图的原话。若用户明确指定另一材料，按该材料处理。'
+   '本轮在主对话，已确认的画布是当前研究材料。用户在此基础上要求研究反应时，直接用 build_search_task，material=CURRENT（采用已确认版本），不重画、不重复保存或确认；旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并设置 edit_requested=true。若用户明确指定另一材料，按该材料处理。'
    if language=='zh' else
-   'This is main chat with a confirmed canvas. For research on that material, call build_search_task with material=CURRENT (the confirmed version); do not redraw, resave or reconfirm. Earlier drawing instructions are not edit instructions for this turn. Only edit the canvas or its continuations when explicitly requested now, quoting that request in edit_request_quote. Follow an explicitly named different material.')
+   'This is main chat with a confirmed canvas. For research on that material, call build_search_task with material=CURRENT (the confirmed version); do not redraw, resave or reconfirm. Earlier drawing instructions are not edit instructions for this turn. Only edit the canvas or its continuations when explicitly requested now, setting edit_requested=true. Follow an explicitly named different material.')
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  drawing_policy=(
@@ -1426,10 +1429,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        result={'status':'unchanged','reason':'previous_title_call_not_replayed'}
       elif working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
        result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
-      elif (not historical and name in ('propose_drawing_edit','resolve_drawn_structure')
-            and confirmed_research_canvas(working) is not None
-            and not ((quote:=(arguments.get('edit_request_quote') or '').strip())
-                     and quote in (working.get('last_user_text') or ''))):
+      elif not historical and _confirmed_canvas_edit_needs_request(working,name,arguments):
        result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
         'next_action':('The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
       elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search'):

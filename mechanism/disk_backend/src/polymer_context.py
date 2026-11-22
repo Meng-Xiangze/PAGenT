@@ -89,15 +89,21 @@ def _provider_graph_from_data(data):
     return graph
 
 
-def _remap_stereo_graph(graph, mapping):
+def _remap_stereo_graph(graph, mapping, boundary=None):
     """Map local stereo atom identities along with a repeat instance."""
-    for _, attrs in graph.nodes(data=True):
+    boundary = boundary or {}
+    def map_neighbor(owner, reference):
+        if reference in mapping:
+            return mapping[reference]
+        return boundary[owner][reference]
+    for node, attrs in graph.nodes(data=True):
         if 'stereo_neighbors' in attrs:
             try:
-                attrs['stereo_neighbors'] = [mapping[x] for x in attrs['stereo_neighbors']]
+                attrs['stereo_neighbors'] = [map_neighbor(node, x) for x in attrs['stereo_neighbors']]
             except KeyError as exc:
                 raise PolymerContextError('A stereo neighbor is outside its materialized template') from exc
-    for _, _, attrs in graph.edges(data=True):
+    for a, b, attrs in graph.edges(data=True):
+        begin = attrs.get('stereo_begin')
         if 'stereo_begin' in attrs:
             try:
                 attrs['stereo_begin'] = mapping[attrs['stereo_begin']]
@@ -105,9 +111,30 @@ def _remap_stereo_graph(graph, mapping):
                 raise PolymerContextError('A stereo bond orientation is outside its materialized template') from exc
         if attrs.get('stereo_atoms'):
             try:
-                attrs['stereo_atoms'] = [mapping[x] for x in attrs['stereo_atoms']]
+                # Template bond begin still names the original endpoint.
+                # Older callers relabel before calling, with no boundary refs.
+                owners = (b, a) if begin == b else (a, b)
+                if boundary and len(attrs['stereo_atoms']) == 2:
+                    attrs['stereo_atoms'] = [map_neighbor(owner, x)
+                                             for owner, x in zip(owners, attrs['stereo_atoms'])]
+                else:
+                    attrs['stereo_atoms'] = [mapping[x] for x in attrs['stereo_atoms']]
             except KeyError as exc:
                 raise PolymerContextError('A stereo bond neighbor is outside its materialized template') from exc
+
+
+
+def _explicit_finite_instance(metadata, external):
+    # Composite providers prefix both ports and instances with their owning
+    # source namespace; merge_contexts preserves the original real atom IDs.
+    if metadata.get('model') == 'explicit_finite_context':
+        return True
+    namespace, sep, inner = external.partition('::')
+    if not sep:
+        return False
+    sources = [record['metadata'] for record in metadata.get('merged_sources', ())
+               if record.get('namespace') == namespace]
+    return bool(sources) and all(_explicit_finite_instance(item, inner) for item in sources)
 
 
 def _provider_hash(content):
@@ -596,6 +623,7 @@ class PolymerContext:
         for a, b, attrs in template.edges(data=True):
             if a == b or not _order(attrs.get('order')):
                 raise WindowInsufficient('Invalid external bond: ' + external)
+        explicit_finite = _explicit_finite_instance(self.metadata, external)
         existing = external in self.instances
         if existing:
             local_to_map = self.instances[external]
@@ -614,8 +642,18 @@ class PolymerContext:
                            for x in allocated)):
                 raise WindowInsufficient('Runtime allocator supplied colliding or invalid atom maps')
             local_to_map = dict(zip(local_nodes, allocated))
+            # Explicit finite contexts partition one originally mapped graph.
+            # A bordering atom can refer to the original ID of its neighbor
+            # across a cut. Only the actual reciprocal port establishes that
+            # identity, never the presence of an equal integer in the mixture.
+            boundary = {}
+            if explicit_finite:
+                for port in ports:
+                    anchor, local = port['anchor_map'], connections[port['id']]
+                    if local != anchor:
+                        boundary.setdefault(local, {})[anchor] = anchor
+            _remap_stereo_graph(template, local_to_map, boundary)
             remapped_template = nx.relabel_nodes(template, local_to_map, copy=True)
-            _remap_stereo_graph(remapped_template, local_to_map)
             identity = (self.provider.instance_identity(external)
                         if hasattr(self.provider, 'instance_identity') else None)
             namespace, origin_external = (identity if identity is not None else
@@ -637,6 +675,25 @@ class PolymerContext:
             anchor, other = port['anchor_map'], local_to_map[connections[port['id']]]
             if anchor == other or self.graph.has_edge(anchor, other):
                 raise WindowInsufficient('Continuation would duplicate an existing bond: ' + port['id'])
+            # Retained center stereo still uses original exterior IDs in
+            # explicit finite context snapshots. Replace the particular missing
+            # neighbor using the newly proven port attachment. Existing real
+            # neighbors are not rewritten when an original ID equals a global
+            # map already present in this component.
+            if explicit_finite:
+                source_neighbor = connections[port['id']]
+                if source_neighbor != other and not self.graph.has_edge(anchor, source_neighbor):
+                    attrs = self.graph.nodes[anchor]
+                    if source_neighbor in attrs.get('stereo_neighbors', ()):
+                        attrs['stereo_neighbors'] = [other if n == source_neighbor else n
+                                                    for n in attrs['stereo_neighbors']]
+                    for a, b, stereo in self.graph.edges(anchor, data=True):
+                        saved = stereo.get('stereo_atoms')
+                        if saved and len(saved) == 2:
+                            index = 0 if stereo.get('stereo_begin') == anchor else 1
+                            if saved[index] == source_neighbor:
+                                stereo['stereo_atoms'] = list(saved)
+                                stereo['stereo_atoms'][index] = other
             self.graph.add_edge(anchor, other, order=port['bond_order'])
             consumed.add(port['id'])
             attachments.append({'port_id': port['id'], 'anchor_map': anchor,

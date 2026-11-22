@@ -142,6 +142,7 @@ class _EventSet(dict):
     def __init__(self):
         super().__init__()
         self.support_causes = {}
+        self.window_failures = []
         self.policy_rejections = []
 
 
@@ -157,10 +158,21 @@ def _events_for(ledger):
     if key in cache:
         cache.move_to_end(key)
         return cache[key]
-    from disk_backend.src.context_event_bridge import support_cause_sink
+    from disk_backend.src.context_event_bridge import support_cause_sink, support_failure_sink
     from disk_backend.src.chemical_state import electronic_limit_sink
     causes_by_object = {}
     rejected = {}
+    window_failures = {}
+    def observe_window_failure(failure, spec):
+        bonds = _bond_key(spec)
+        if not bonds:
+            return
+        record = {'reason': failure['reason'], 'required_atom_maps': failure['required_maps'],
+                  'family': spec['family'], 'rule_id': spec.get('rule_id'),
+                  'photons': spec.get('photons', 0), 'consumes_oxygen': bool(spec.get('oxygen_required_term')),
+                  'bond_changes': [{'atom_maps': list(pair), 'before': before, 'after': after}
+                                   for pair, before, after in bonds]}
+        window_failures.setdefault(_digest(record), record)
     def observe_rejection(row):
         rejected.setdefault(_digest(row), row)
     def observe(edge, spec):
@@ -168,17 +180,20 @@ def _events_for(ledger):
         if bonds and spec.get('event_kind') == 'chemical_reaction' and not spec.get('photons'):
             causes_by_object.setdefault(id(edge), set()).add((bonds, spec['family'], spec.get('rule_id')))
     observer = support_cause_sink.set(observe)
+    window_observer = support_failure_sink.set(observe_window_failure)
     policy_observer = electronic_limit_sink.set(observe_rejection)
     try:
         raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
     finally:
         electronic_limit_sink.reset(policy_observer)
         support_cause_sink.reset(observer)
+        support_failure_sink.reset(window_observer)
     if cancelled() or _model_stop_requested():
         raise ModelStopped('Stopped by user')
     # This is exact identity, not the older family/bonds-only replay signature.
     events = _EventSet()
     events.policy_rejections = list(rejected.values())
+    events.window_failures = list(window_failures.values())
     for edge in raw:
         identity = _digest(edge)
         events.setdefault(identity, edge)
@@ -585,6 +600,18 @@ def check_step(ledger, proposal):
                 diagnosis = {'reason_code': 'connected_radical_limit', 'validated': False,
                              'reason': 'The engine generated a proposal with those mapped bond edits, but rejected its product electronic state: at least one connected product fragment exceeds the supported number of formal unpaired electrons.',
                              'policy_rejections': blocked[:4]}
+        if not diagnosis and wanted_bonds:
+            blocked = [row for row in getattr(events, 'window_failures', ())
+                       if _proposal_key(row['bond_changes']) == wanted_bonds
+                       and (not family or family in (row['family'], row['rule_id']))
+                       and (photons is None or row['photons'] == photons)
+                       and (oxygen is None or row['consumes_oxygen'] == oxygen)]
+            if blocked:
+                continuation = {}
+                return {**facts, 'status': 'deferred', 'reason_code': 'window_support_failed',
+                        'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
+                        'window_failures': blocked[:4], 'nearby_legal_events': [],
+                        'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'}
         if not diagnosis and continuation:
             diagnosis = {'reason_code': 'continuation_required',
                          'reason': 'Only preparatory continuation events are available from this window.'}

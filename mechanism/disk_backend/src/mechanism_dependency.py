@@ -78,6 +78,12 @@ def query_pending_reasons(spec):
     return list(dict.fromkeys(result))
 
 
+def in_polymer_fragment(network, token, mol, ports):
+    return (bool(token.startswith('C|') and ports) or
+            (token.startswith(('C|', 'G|')) and
+             getattr(network, 'has_finite_chain_cutoff', lambda mol: False)(mol)))
+
+
 def _matched_details(network, token, spec):
     """Return (real maps, query-index maps) for each accepted exact match."""
     descriptor = _descriptor(network, token)
@@ -92,7 +98,7 @@ def _matched_details(network, token, spec):
     scope = spec.get('scope', 'fragment' if 'smarts' in spec else 'molecule')
     context = descriptor.get('context', descriptor.get('snapshot', {}))
     ports = context.get('open_ports', [])
-    if scope == 'polymer_fragment' and not (token.startswith('C|') and ports):
+    if scope == 'polymer_fragment' and not in_polymer_fragment(network, token, mol, ports):
         return [], False
     if scope == 'molecule' and (ports or any(not a.GetAtomicNum() for a in mol.GetAtoms())):
         return [], False

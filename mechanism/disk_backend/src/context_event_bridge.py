@@ -554,6 +554,7 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
 
 # Optional verifier-only observation; never stored on events or in checkpoints.
 support_cause_sink = ContextVar("pagent_support_cause_sink", default=None)
+support_failure_sink = ContextVar("pagent_support_failure_sink", default=None)
 
 class ContextEventBridge:
     """Augment an ordinary UnifiedReactionNetwork with polymer states."""
@@ -590,13 +591,61 @@ class ContextEventBridge:
                 return tuple(value)
         return ctx.metadata['map_namespace'], external
 
+    @staticmethod
+    def _namespace(snapshot, source_id=None):
+        metadata = snapshot.get('metadata', {})
+        if metadata.get('map_namespace'):
+            return metadata['map_namespace']
+        seed = {'provider': snapshot.get('provider_sha256'), 'source_id': metadata.get('source_id', source_id),
+                'initial_atoms': sorted(row['map'] for row in snapshot['nodes']),
+                'initial_instances': snapshot.get('instances', [])}
+        return 'chain:' + hashlib.sha256(_stable(seed).encode('ascii')).hexdigest()[:24]
+
+    def set_finite_cutoffs(self, contexts, cutoffs):
+        # A fully materialized finite polymer has no provider ports, but a product
+        # retaining an explicitly modeled truncation still represents that chain.
+        roots = defaultdict(list)
+        for item in contexts:
+            roots[item.get('id')].append(item['snapshot'])
+        self._finite_cutoffs = []
+        for entry in cutoffs:
+            source = entry.get('context_id')
+            if not source or len(roots[source]) != 1:
+                continue
+            snapshot = roots[source][0]
+            known = {row['map'] for row in snapshot['nodes']}
+            identity = self._namespace(snapshot, source)
+            self._finite_cutoffs.append((identity, known, entry.get('anchor'), entry.get('cap')))
+
+    def has_finite_chain_cutoff(self, mol):
+        declarations = getattr(self, '_finite_cutoffs', ())
+        if not declarations:
+            return False
+        atoms = {a.GetAtomMapNum(): a for a in mol.GetAtoms() if a.GetAtomicNum() > 1}
+        def mapped(identity, known, location):
+            if not isinstance(location, dict):
+                return None
+            if 'map' in location:
+                value = location['map']
+                return value if type(value) is int and value in known else None
+            local = location.get('local_id')
+            key = _stable({'type': type(local).__name__, 'value': local})
+            entry = self._instance_maps.get((identity, location.get('external_id')), {}).get(key)
+            return entry['map'] if entry else None
+        for identity, known, a, b in declarations:
+            anchor, cap = atoms.get(mapped(identity, known, a)), atoms.get(mapped(identity, known, b))
+            if anchor is None or cap is None or cap.GetFormalCharge() or cap.GetNumRadicalElectrons() or cap.GetIsotope():
+                continue
+            bond = mol.GetBondBetweenAtoms(anchor.GetIdx(), cap.GetIdx())
+            if (bond is not None and bond.GetBondType() == Chem.BondType.SINGLE and not bond.IsInRing()
+                    and sum(n.GetAtomicNum() > 1 for n in cap.GetNeighbors()) == 1):
+                return True
+        return False
+
     def _register_context(self, ctx):
         namespace = ctx.metadata.get('map_namespace')
         if not namespace:
-            seed = {'provider': ctx.provider_sha256, 'source_id': ctx.metadata.get('source_id'),
-                    'initial_atoms': sorted(ctx.graph),
-                    'initial_instances': ctx.snapshot().get('instances', [])}
-            namespace = 'chain:' + hashlib.sha256(_stable(seed).encode('ascii')).hexdigest()[:24]
+            namespace = self._namespace(ctx.snapshot())
             ctx.metadata['map_namespace'] = namespace
         if not isinstance(namespace, str) or not namespace:
             raise PolymerContextError('Polymer map namespace must be a nonempty string')
@@ -904,7 +953,7 @@ class ContextEventBridge:
             raise ValueError('Mixture requires globally unique positive real atom maps')
         return values
 
-    def expansion(self, token, reserved_maps=(), *, required=None, radius=0, activate=None):
+    def expansion(self, token, reserved_maps=(), *, required=None, radius=0, activate=None, failures=None):
         if not token.startswith('C|'):
             return None
         ctx = self.context(token)
@@ -928,6 +977,8 @@ class ContextEventBridge:
                         'status': 'window_insufficient', 'reason': result['reason'],
                         'token': token, 'required_maps': sorted(required), 'radius': radius}
             self.deferred.append(deferred)
+            if failures is not None:
+                failures.append(deferred)
             return None
         if not result['added_atoms'] and not result['activated_atoms']:
             return None
@@ -1098,8 +1149,11 @@ class ContextEventBridge:
         if not needs_activation and not needs_continuation:
             result = None
         else:
+            failures = []
             result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
-                                    activate=local_active_site) or False
+                                    activate=local_active_site, failures=failures)
+            if result is None:
+                result = failures[0] if failures else False
         if cache is not None:
             cache[cache_key] = result
         return result
@@ -1490,6 +1544,7 @@ class ContextEventBridge:
                                       for family, classes in groups.items()})
         results, seen = [], {}
         support_observer = support_cause_sink.get() if not any(t.startswith('O|') for t in reactants) else None
+        failure_observer = support_failure_sink.get()
         attempted, attempted_by_family = 0, Counter()
         activation_attempts, activation_events = 0, 0
         # Every eligible proposal is built. Invalid ones are skipped; exact
@@ -1521,7 +1576,13 @@ class ContextEventBridge:
             for current in context_tokens:
                 supports.append(self._support(current, source, spec, reserved[current],
                                               ctx=contexts[current], cache=support_cache))
-            if any(support is False for support in supports):
+            blocked = [s for s in supports if s is False or
+                       (isinstance(s, dict) and s.get('status') == 'window_insufficient')]
+            if blocked:
+                if failure_observer:
+                    for failure in blocked:
+                        if failure is not False:
+                            failure_observer(failure, spec)
                 continue
             expansions = [s for s in supports if s is not None]
             if expansions:

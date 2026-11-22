@@ -60,6 +60,9 @@ def inspect_candidates(ledger, *, atom_maps=(), family=None, limit=4):
               if _matches_family(family, row.get('family'), row.get('rule_id'))
               and wanted <= {site for edit in row.get('bond_changes') or ()
                              for site in edit.get('atom_maps') or ()}]
+    blocked = [row for row in getattr(events, 'window_failures', ())
+               if _matches_family(family, row['family'], row['rule_id'])
+               and wanted <= {site for edit in row['bond_changes'] for site in edit['atom_maps']}]
     candidates = []
     support_causes = getattr(events, 'support_causes', {})
     for identity, edge in events.items():
@@ -96,12 +99,14 @@ def inspect_candidates(ledger, *, atom_maps=(), family=None, limit=4):
         if len(item['products']) != len(products):
             item['product_count'] = len(products)
         rows.append(item)
-    return {**base, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen else 'rejected_by_policy' if policy else 'no_enumerated_match'),
+    return {**base, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen or blocked else 'rejected_by_policy' if policy else 'no_enumerated_match'),
             'legal_candidates': rows, 'matched_candidate_count': len(candidates),
             'policy_rejections': _short_set(policy, limit),
             'deferred_candidates': _short_set(oxygen + pending, limit),
+            'window_failures': _short_set(blocked, limit),
             'candidate_next_action': ('Select a returned event_id in verify_step; reading candidates did not advance the mixture.'
                                       if rows else 'For a listed continuation_event_id, verify only that expansion, then recheck chemistry.'
                                       if pending and not oxygen else 'Check deferred evidence before proposing a different mapped event.'
                                       if oxygen or pending else 'A proposal matched this focus but was rejected by the product electronic-state policy. Report the limit and actual component counts; do not treat it as a missing reaction rule.'
-                                      if policy else 'No event matched this focus in the current enumeration.')}
+                                      if policy else 'Matching edits were blocked by window reconstruction. See window_failures.'
+                                      if blocked else 'No event matched this focus in the current enumeration.')}
