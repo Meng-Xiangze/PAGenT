@@ -132,31 +132,19 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
    real=drawer.GetDrawCoords(neighbor.GetIdx());dx=p.x-real.x;dy=p.y-real.y;length=math.hypot(dx,dy)
    if length<1e-6:continue
    dx/=length;dy/=length
-   if info['infinite']:
-    boundary=mol.GetBondBetweenAtoms(atom.GetIdx(),neighbor.GetIdx()).GetIdx()
-    # The virtual port bond itself is dashed, in its true backbone direction.
-    svg=re.sub(r'<path\b(?=[^>]*class=[\'"][^\'"]*\bbond-'+str(boundary)+r'\b)[^>]*?/>','',svg,flags=re.S)
-    # A wavy continuation tail is a display abbreviation, never a stereo bond.
-    endx=p.x+dx*12;endy=p.y+dy*12;span=math.hypot(endx-real.x,endy-real.y)
-    wave=[]
-    for k in range(49):
-     t=k/48;along=span*t;offset=2.1*math.sin(t*math.pi*6)
-     wave.append(('M' if k==0 else 'L')+f'{real.x+dx*along-dy*offset:.2f} {real.y+dy*along+dx*offset:.2f}')
-    circles.append('<g class="infinite-continuation"><path class="infinite-continuation-bond wavy-continuation" data-boundary="true" data-meaning="omitted-polymer-continuation" d="'+" ".join(wave)+'" stroke="#111111" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
-    marker_points.append((endx,endy))
-   else:
-    # Start at the dummy endpoint of the drawn bond, not at a horizontal
-    # offset chosen from the canvas midpoint. Put the label beyond the arrow.
-    def at(along,across=0):return p.x+dx*along-dy*across,p.y+dy*along+dx*across
-    def pair(along,across=0):return ' '.join(f'{v:.2f}' for v in at(along,across))
-    distance=14
-    arrow=f'M{pair(-6)} L{pair(distance)} M{pair(4,-2.8)} L{pair(0)} L{pair(4,2.8)} M{pair(distance-4,-2.8)} L{pair(distance)} L{pair(distance-4,2.8)}'
-    label=info['label']
-    extent=(abs(dx)*4.5*len(label)+abs(dy)*6)
-    tx,ty=at(distance+extent+5)
-    ink='#111111' if clean else '#486758'
-    circles.append(f'<g class="external-continuation" data-meaning="external-polymer-connection"><path class="external-continuation-bond" d="{arrow}" stroke="{ink}" stroke-width="1.2" stroke-linejoin="round" fill="none"/><text x="{tx:.2f}" y="{ty+4:.2f}" text-anchor="middle" font-size="13" fill="{ink}">{html.escape(label)}</text><title>External polymer connection {html.escape(label)}</title></g>')
-    marker_points.extend((at(distance),(tx-4.5*len(label),ty-7),(tx+4.5*len(label),ty+7)))
+   boundary=mol.GetBondBetweenAtoms(atom.GetIdx(),neighbor.GetIdx()).GetIdx()
+   # Omitted chain is shown as a directional wave, not a labeled atom.
+   svg=re.sub(r'<path\b(?=[^>]*class=[\'"][^\'"]*\bbond-'+str(boundary)+r'\b)[^>]*?/>','',svg,flags=re.S)
+   # A wavy continuation tail is a display abbreviation, never a stereo bond.
+   endx=p.x+dx*12;endy=p.y+dy*12;span=math.hypot(endx-real.x,endy-real.y)
+   wave=[]
+   for k in range(49):
+    t=k/48;along=span*t;offset=2.1*math.sin(t*math.pi*6)
+    wave.append(('M' if k==0 else 'L')+f'{real.x+dx*along-dy*offset:.2f} {real.y+dy*along+dx*offset:.2f}')
+   group='infinite-continuation' if info['infinite'] else 'external-continuation'
+   meaning='omitted-polymer-continuation' if info['infinite'] else 'external-polymer-connection'
+   circles.append(f'<g class="{group}"><path class="{group}-bond wavy-continuation" data-boundary="true" data-meaning="{meaning}" d="'+" ".join(wave)+'" stroke="#111111" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
+   marker_points.append((endx,endy))
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()
   if m:
