@@ -95,14 +95,16 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
  drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()
- labels=[]
+ labels=[];port_markers={}
  for a in mol.GetAtoms():
   if a.GetAtomicNum()==0:
    neighbors=[n.GetAtomMapNum() for n in a.GetNeighbors()]
    port=next((p for p in ports if p.get('anchor_map') in neighbors),{})
    info=port_info.get(port.get('anchor_map'),{'infinite':False,'label':'P'+str(neighbors[0] if neighbors else a.GetIdx())});label=info['label']
-   opt.atomLabels[a.GetIdx()]=' ' if info['infinite'] else label;labels.append({'label':label,'infinite':info['infinite'],'anchor_maps':neighbors,'ports':[port] if port else []})
-  if maps and a.GetAtomMapNum():opt.atomLabels[a.GetIdx()]=(opt.atomLabels[a.GetIdx()] if a.GetIdx() in opt.atomLabels else a.GetSymbol())+':'+str(a.GetAtomMapNum())
+   opt.atomLabels[a.GetIdx()]=' '
+   port_markers[a.GetIdx()]=info
+   labels.append({'label':label,'infinite':info['infinite'],'anchor_maps':neighbors,'ports':[port] if port else []})
+  if maps and a.GetAtomicNum() and a.GetAtomMapNum():opt.atomLabels[a.GetIdx()]=a.GetSymbol()+':'+str(a.GetAtomMapNum())
   a.SetAtomMapNum(a.GetAtomMapNum())
  # Remove default map numbers from atom labels, retain a separate clickable overlay.
  if not maps:
@@ -125,9 +127,12 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
   if atom.GetAtomicNum()==0:
    p=drawer.GetDrawCoords(atom.GetIdx())
    neighbor=next(iter(raw.GetAtomWithIdx(atom.GetIdx()).GetNeighbors()),None)
-   anchor=neighbor.GetAtomMapNum() if neighbor is not None else None
-   if port_info.get(anchor,{}).get('infinite'):
-    real=drawer.GetDrawCoords(neighbor.GetIdx());dx=p.x-real.x;dy=p.y-real.y;length=math.hypot(dx,dy) or 1;dx/=length;dy/=length
+   if neighbor is None:continue
+   info=port_markers[atom.GetIdx()]
+   real=drawer.GetDrawCoords(neighbor.GetIdx());dx=p.x-real.x;dy=p.y-real.y;length=math.hypot(dx,dy)
+   if length<1e-6:continue
+   dx/=length;dy/=length
+   if info['infinite']:
     boundary=mol.GetBondBetweenAtoms(atom.GetIdx(),neighbor.GetIdx()).GetIdx()
     # The virtual port bond itself is dashed, in its true backbone direction.
     svg=re.sub(r'<path\b(?=[^>]*class=[\'"][^\'"]*\bbond-'+str(boundary)+r'\b)[^>]*?/>','',svg,flags=re.S)
@@ -140,9 +145,18 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
     circles.append('<g class="infinite-continuation"><path class="infinite-continuation-bond wavy-continuation" data-boundary="true" data-meaning="omitted-polymer-continuation" d="'+" ".join(wave)+'" stroke="#111111" stroke-width="1.5" fill="none"/><title>Unshown polymer continuation</title></g>')
     marker_points.append((endx,endy))
    else:
-    direction=-1 if p.x<canvas_width/2 else 1;x=p.x+direction*33
-    style='stroke="#111111" stroke-width="1.2"' if clean else 'stroke="#698675" stroke-width="1.2" stroke-dasharray="3 3"'
-    circles.append(f'<g class="external-continuation"><path d="M{p.x+direction*14:.1f} {p.y:.1f} L{x:.1f} {p.y:.1f}" {style}/><text x="{x+direction*7:.1f}" y="{p.y+5:.1f}" text-anchor="middle" font-size="19" fill="#111111">↔</text></g>')
+    # Start at the dummy endpoint of the drawn bond, not at a horizontal
+    # offset chosen from the canvas midpoint. Put the label beyond the arrow.
+    def at(along,across=0):return p.x+dx*along-dy*across,p.y+dy*along+dx*across
+    def pair(along,across=0):return ' '.join(f'{v:.2f}' for v in at(along,across))
+    distance=14
+    arrow=f'M{pair(-6)} L{pair(distance)} M{pair(4,-2.8)} L{pair(0)} L{pair(4,2.8)} M{pair(distance-4,-2.8)} L{pair(distance)} L{pair(distance-4,2.8)}'
+    label=info['label']
+    extent=(abs(dx)*4.5*len(label)+abs(dy)*6)
+    tx,ty=at(distance+extent+5)
+    ink='#111111' if clean else '#486758'
+    circles.append(f'<g class="external-continuation" data-meaning="external-polymer-connection"><path class="external-continuation-bond" d="{arrow}" stroke="{ink}" stroke-width="1.2" stroke-linejoin="round" fill="none"/><text x="{tx:.2f}" y="{ty+4:.2f}" text-anchor="middle" font-size="13" fill="{ink}">{html.escape(label)}</text><title>External polymer connection {html.escape(label)}</title></g>')
+    marker_points.extend((at(distance),(tx-4.5*len(label),ty-7),(tx+4.5*len(label),ty+7)))
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()
   if m:
