@@ -1197,40 +1197,6 @@ def _repeat_smiles_template(value):
             'source_repeat_smiles': value}
 
 
-def _cap_one_heteroatom_chain_end(ctx):
-    """Close one outer O/N/S continuation with hydrogen.
-
-    A finite oligomer then has a real chain-end ester or alcohol. Hydrolysis
-    of that end can release a free molecule in one acyl substitution. A
-    carbon-backbone continuation stays open. Hydrogen is initial material,
-    not an atom created by a later reaction.
-    """
-    ports = [port for port in ctx.open_ports.values()
-             if ctx.graph.nodes[port['anchor_map']].get('element') in ('O', 'N', 'S')
-             and port.get('bond_order', 1) == 1]
-    if not ports or len(ports) == len(ctx.open_ports) and len(ctx.open_ports) == 1:
-        return
-    # Keep a continuation when every port is a heteroatom, and always keep
-    # at least one open port if another continuation exists.
-    if len(ports) == len(ctx.open_ports):
-        ports = ports[:-1]
-    if not ports:
-        return
-    port = sorted(ports, key=lambda item: item['id'])[0]
-    used = set(ctx.graph) | set(ctx.reserved_maps)
-    hydrogen = max(used) + 1 if used else 1
-    anchor = port['anchor_map']
-    ctx.graph.add_node(hydrogen, element='H', atom_map=hydrogen, isotope=0,
-                       formal_charge=0, radical_electrons=0, aromatic=False,
-                       chirality='CHI_UNSPECIFIED')
-    ctx.graph.add_edge(anchor, hydrogen, order=1, aromatic=False, stereo='STEREONONE',
-                       stereo_atoms=[], stereo_begin=anchor)
-    if anchor in ctx.active:
-        ctx.active.add(hydrogen)
-    del ctx.open_ports[port['id']]
-    _validate_graph(ctx.graph)
-
-
 def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
                                minimum_repeats=3, atom_budget=500,
                                reserved_maps=(), chain_id='polymer'):
