@@ -30,7 +30,7 @@ The abbreviation shortcuts are PE, PP, PMMA, PS, PVC and PDMS; they do not restr
 
 ## Publication and handoff exports
 
-Infinite periodic chains are marked by continuation tails directly attached to their actual backbone atoms; they are labelled as uncapped local windows. Shared exterior networks use paired connection identifiers instead of falsely asserting an infinite linear chain. Real finite side groups are never replaced by continuation symbols.
+Infinite periodic chains are marked by dashed continuation tails directly attached to their actual backbone atoms; they are labelled as uncapped local windows. A recorded finite cutoff is a double slash on the omitted segment. That mark records a known model boundary and does not change the reaction. Shared exterior networks use paired connection identifiers instead of falsely asserting an infinite linear chain. Real finite side groups are never replaced by continuation symbols.
 
 - Standalone SVG retains editable text and bonds, an embedded OFL font subset, explicit continuation labels, and selected map overlays. Single/double column widths are 85/180 mm. Figure controls include orientation, size, monochrome and title offset. Single-column (85 mm) exports stack reactants and products vertically; double-column (180 mm) exports use a side-by-side layout. Representation expansion has no chemical step number. Shared exterior ports get the same external-connection identifier, preserved through composite-context aliases. Repeat-chain ports remain infinite after context merging.
 - PNG export rasterizes the same SVG in the browser at the selected physical width and 300/600 dpi. The backend adds PNG resolution metadata. Printable HTML retains vector figures, gives each step a break-safe section, and can be saved as PDF through the browser.
@@ -67,9 +67,9 @@ python test/check_kernel.py
 
 The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
 
-The repository's chemistry, agent and workbench tests are in `test/`.
+The repository's chemistry, agent and workbench tests are in `test/`. That folder also holds the scenario runner and the archived live cases described in [test/README.md](../test/README.md).
 
-Earlier delivery runs recorded 154 workbench tests and 8 agent tests. Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on.
+Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The Windows x64 portable package is described in [packaging/windows/README.md](../packaging/windows/README.md).
 
 ## Fonts
 
