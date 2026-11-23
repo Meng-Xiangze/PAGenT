@@ -45,8 +45,26 @@ with TemporaryDirectory() as tmp:
     assert correct['status'] == 'accepted', correct
     assert correct['verification']['paths_replayed'] == 1 and correct['verification']['transitions_verified'] == 3
     result = session.read(state['result_path'])
+    saved_digest = session.digest(result)
+    assert correct['verification']['result_sha256'] == saved_digest
+    assert state['inspection']['result_sha256'] == saved_digest
+    assert session.read(root/'verification.json')['result_sha256'] == saved_digest
     path, = result['paths']
     assert len(path['steps']) == 3
+    from unittest.mock import patch
+    from polymer_pathway_ui import server
+    with patch.object(server,'directory',return_value=root):
+        session.write(root/'session.json',state)
+        fallback=server.written_mechanism('fixture',1,'en',saved_digest)
+        assert fallback['status']=='verified' and fallback['source']=='event_fallback'
+        assert fallback['markdown'] and fallback['language']=='en'
+        assert server.written_mechanism('fixture',1,'en','0'*64)['status']=='not_verified'
+        reviewed={**state,'review':{'selected_ranks':[1],
+                        **session.authored_summary(state,result,'Saved model interpretation.')}}
+        session.write(root/'session.json',reviewed)
+        authored=server.written_mechanism('fixture',1,'zh',saved_digest)
+        assert authored['source']=='model_summary' and authored['markdown']=='Saved model interpretation.'
+        assert authored['language']=='en'
     record = result['electronic_states'][path['target_token']]['validation']
     assert record['net_charge'] == record['formal_unpaired_electrons'] == 0
     mol = Chem.MolFromSmiles(path['target_token'].split('|', 1)[1])

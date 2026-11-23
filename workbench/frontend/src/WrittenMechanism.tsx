@@ -25,10 +25,10 @@ export default function WrittenMechanism({taskId,rank,lang,replayStatus,resultDi
  const current=key&&load?.key===key?load:null;
  const result=current?.receipt;
  const verified=result?.status==='verified'&&result.rank===rank&&result.result_sha256===resultDigest;
- const modelSummary=verified&&result.source==='model_summary'&&!!result.markdown&&(result.language==='zh'||result.language==='en');
+ const written=verified&&(result.source==='model_summary'||result.source==='event_fallback')&&!!result.markdown&&(result.language==='zh'||result.language==='en');
  return <section id="written-mechanism" className="written-mechanism" aria-label={title}>
   <header><h2>{title}</h2>{verified&&<span>{zh?'路径已回放核对':'Path replay verified'}</span>}</header>
-  {modelSummary?<div className="written-mechanism-body" lang={result.language}>
+  {written?<div className="written-mechanism-body" lang={result.language}>
     <Markdown text={result.markdown!}/>
    </div>:verified?<p>{zh?'未保存这条路径的文字总结。':'No written summary was saved for this pathway.'}</p>:current?.error?
    <p>{zh?'文字机理暂不可读取。':'Could not load the written mechanism.'} <button type="button" onClick={()=>{setLoad(null);setRetry(v=>v+1)}}>{zh?'重试':'Retry'}</button></p>:

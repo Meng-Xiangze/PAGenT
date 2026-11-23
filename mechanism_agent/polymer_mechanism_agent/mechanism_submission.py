@@ -6,7 +6,7 @@ from .store import digest, read, write
 
 def submit_mechanism(root, state, args):
     from disk_backend.src.mechanism_search import publish_chain
-    from polymer_pathway_ui.common import save_search_result
+    from polymer_pathway_ui.common import load_result, save_search_result
     from .session import compact_paths, load_kernel
     from .step_check import check_step, open_ledger
 
@@ -38,6 +38,9 @@ def submit_mechanism(root, state, args):
                 'step_number': len(args['steps']),
                 'final_state': outcome.get('state', [])}
     data['paths'] = [path]
+    directory = Path(root) / 'submissions' / digest(args)[:16]
+    result_path = save_search_result(data, directory)
+    data = load_result(result_path)
     verification = load_kernel().verify_result(data)
     if verification.get('status') != 'passed' or verification.get('paths_replayed') != 1:
         return {'status': 'rejected', 'reason': 'path_replay_failed', 'verification': verification}
@@ -47,8 +50,6 @@ def submit_mechanism(root, state, args):
     from .session import _save_current_mixture
     remember_prefix(state)
     remember_result(state)
-    directory = Path(root) / 'submissions' / digest(args)[:16]
-    result_path = save_search_result(data, directory)
     verification = {**verification, 'result_sha256': digest(data)}
     write(Path(root) / 'verification.json', verification)
     summary = {'result_path': str(result_path), 'path_count': 1, 'stop_reason': 'verified_chain',
