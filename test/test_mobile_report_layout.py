@@ -43,7 +43,8 @@ class MobileReportLayout(unittest.TestCase):
   self.assertIn('<section class="report-step report-reaction"><h3>步骤 1',document)
   self.assertIn('<section class="report-step report-reaction"><h3>Step 1',document)
   handoff=json.loads(re.search(r'<script type="application/json" id="pagent-handoff">(.*?)</script>',document,re.S)[1])
-  self.assertEqual(len(handoff['paths'][0]['steps']),len(result['paths'][0]['steps']))
+  drawn=[index for index,edge in enumerate(result['paths'][0]['steps']) if edge.get('rule_id')!='polymer.materialize_real_continuation']
+  self.assertEqual([step['index']-1 for step in handoff['paths'][0]['steps']],drawn)
   self.assertTrue(handoff['states'])
   self.assertTrue(handoff['no_calculation_performed'])
 
