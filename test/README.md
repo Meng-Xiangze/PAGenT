@@ -12,6 +12,19 @@ python test/check_kernel.py
 
 Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source.
 
+## Scenario runner
+
+`test/scenarios.json` is the fixed question list (S1–S26). `test/scenarios.md` is the same list as a table. `python test/run_scenarios.py` runs that list through the agent. The default result directory is `scenario-scratch/results` in the per-user PAGenT data directory, outside this repository. `--out DIR` selects another directory. The runner does not grade the chemistry, does not add a time limit, and does not write a result archive into the repository. It reads `DEEPSEEK_API_KEY` from the environment and does not store the key. Search checkpoints stay in the same per-user directory.
+
+```sh
+python test/run_scenarios.py --only S3 --effort max
+python test/run_scenarios.py --skip-done --effort max
+```
+
+## Live cases
+
+`test/live-cases/` is the archive of end-to-end agent runs kept in this repository: the prompt, the written report, and a replayable result. Those folders are records of particular runs. They are not the scenario question list, and they are not the earlier catalog in `test/deepseek-cases.md`.
+
 To compare local queue ordering with DeepSeek branch selection on PET, PMMA and
 PLA, configure the model in the workbench, then run
 `python test/compare_goal_search.py`. Each search starts from its own feed and

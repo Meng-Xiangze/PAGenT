@@ -2,7 +2,8 @@
 """Run the fixed scenario suite through the same agent loop as the GUI and CLI.
 
 The runner adds no time limit. Search budgets are whatever the agent sets.
-Scratch and checkpoints stay in the per-user PAGenT data directory.
+Results, scratch and checkpoints stay in the per-user PAGenT data directory,
+outside this repository, unless ``--out`` names another directory.
 """
 import argparse
 import gzip
@@ -14,12 +15,10 @@ import sys
 import tempfile
 import time
 import traceback
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = Path(__file__).resolve().parent / 'scenarios.json'
-DEFAULT_OUT = Path(__file__).resolve().parent / 'scenario_results'
 DONE = {'found', 'stopped-by-model'}
 
 
@@ -260,76 +259,23 @@ def run_one(scenario, out, ask, config, commit, scratch):
     return record
 
 
-def _cell(value):
-    return str(value).replace('|', '\\|').replace('\n', ' ')
-
-
-def write_summary(scenarios, out, config, commit):
-    """One plain table. Status is the recorded run status, not a score."""
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    thinking = 'on' if config.get('thinking') else 'off'
-    lines = [
-        '# Scenario results',
-        '',
-        f"- Rebuilt: {date.today().isoformat()}",
-        f"- Commit: `{commit}`",
-        f"- Model: `{config.get('model') or '—'}`",
-        f"- Reasoning effort: `{config.get('reasoning_effort') or '—'}`",
-        f"- Thinking: {thinking}",
-        '',
-        'Each row is the status recorded in that folder. `found` means the run saved at least one path. `stopped-by-model` means the agent finished without a path. `error` means the run failed. Nothing here grades the chemistry.',
-        '',
-        '| Id | Question | Status | Steps | Wall time | Folder |',
-        '| --- | --- | --- | --- | --- | --- |',
-    ]
-    for scenario in scenarios:
-        directory = out / folder_name(scenario)
-        record = {}
-        status_path = directory / 'status.json'
-        if status_path.is_file():
-            try:
-                record = json.loads(status_path.read_text(encoding='utf-8'))
-            except json.JSONDecodeError:
-                record = {'status': 'error', 'error': 'status.json is not valid JSON'}
-        status = record.get('status') or 'not run'
-        steps = '—' if record.get('steps') is None else record.get('steps')
-        wall = format_seconds(record.get('seconds')) if record else '—'
-        link = f"[{folder_name(scenario)}]({folder_name(scenario)}/)" if status_path.is_file() else '—'
-        lines.append('| ' + ' | '.join([
-            scenario['id'],
-            _cell(scenario['question']),
-            status,
-            _cell(steps),
-            wall,
-            link,
-        ]) + ' |')
-    lines.append('')
-    text = '\n'.join(lines)
-    (out / 'README.md').write_text(text, encoding='utf-8')
-    return text
-
-
 def run_suite(scenarios, out, ask, config, commit, scratch_root, skip_done=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     scratch_root = Path(scratch_root)
     scratch_root.mkdir(parents=True, exist_ok=True)
     records = []
-    try:
-        for scenario in scenarios:
-            directory = out / folder_name(scenario)
-            if skip_done and is_done(directory):
-                print(f"{scenario['id']} already done, skipping", file=sys.stderr)
-                records.append(json.loads((directory / 'status.json').read_text(encoding='utf-8')))
-                continue
-            print(f"{scenario['id']} {scenario['slug']}", file=sys.stderr, flush=True)
-            with tempfile.TemporaryDirectory(prefix=scenario['id'] + '-', dir=scratch_root) as scratch:
-                records.append(run_one(scenario, out, ask, config, commit, scratch))
-            last = records[-1]
-            print(f"{scenario['id']} {last.get('status')} {format_seconds(last.get('seconds'))}", file=sys.stderr, flush=True)
-    finally:
-        write_summary(load_scenarios(), out, config, commit)
+    for scenario in scenarios:
+        directory = out / folder_name(scenario)
+        if skip_done and is_done(directory):
+            print(f"{scenario['id']} already done, skipping", file=sys.stderr)
+            records.append(json.loads((directory / 'status.json').read_text(encoding='utf-8')))
+            continue
+        print(f"{scenario['id']} {scenario['slug']}", file=sys.stderr, flush=True)
+        with tempfile.TemporaryDirectory(prefix=scenario['id'] + '-', dir=scratch_root) as scratch:
+            records.append(run_one(scenario, out, ask, config, commit, scratch))
+        last = records[-1]
+        print(f"{scenario['id']} {last.get('status')} {format_seconds(last.get('seconds'))}", file=sys.stderr, flush=True)
     return records
 
 
@@ -339,6 +285,11 @@ def _scratch_root():
     path = user_data_dir() / 'scenario-scratch'
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def _default_out():
+    """Scenario output outside the repository, beside the session scratch."""
+    return _scratch_root() / 'results'
 
 
 def _model_config(effort, model, directory):
@@ -368,7 +319,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Run the fixed PAGenT scenario suite through the agent loop.')
     parser.add_argument('--only', help='Comma-separated ids, for example S3,S12. Suite order is kept.')
     parser.add_argument('--skip-done', action='store_true', help='Skip a scenario whose folder already records found or stopped-by-model.')
-    parser.add_argument('--out', type=Path, default=DEFAULT_OUT, help='Result directory. Default: test/scenario_results')
+    parser.add_argument('--out', type=Path, help='Result directory. Default: the per-user PAGenT scenario-scratch/results folder, outside this repository.')
     parser.add_argument('--effort', choices=('low', 'high', 'max'), help='Override reasoning effort for this run. The saved default is left unchanged when this is omitted.')
     parser.add_argument('--model', help='Override the model name for this run.')
     args = parser.parse_args(argv)
@@ -379,10 +330,12 @@ def main(argv=None):
     config = _model_config(args.effort, args.model, scratch)
     thinking = 'on' if config.get('thinking') else 'off'
     print(f"model={config['model']}  reasoning_effort={config['reasoning_effort']}  thinking={thinking}", file=sys.stderr)
+    out = args.out or _default_out()
     print(f"scratch={scratch}", file=sys.stderr)
+    print(f"out={out}", file=sys.stderr)
     print('No scenario time limit.', file=sys.stderr)
     chosen = select_scenarios(load_scenarios(), args.only)
-    run_suite(chosen, args.out, _live_ask, config, git_commit(), scratch, skip_done=args.skip_done)
+    run_suite(chosen, out, _live_ask, config, git_commit(), scratch, skip_done=args.skip_done)
 
 
 if __name__ == '__main__':

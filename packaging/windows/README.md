@@ -1,6 +1,7 @@
 # Windows x64 portable packaging
 
 Build from a clean source checkout with the frozen, tracked Workbench frontend.
+The package version is 0.7.1, the same string as `release/v0.7.1` and the workflow artifact name.
 The Python.org 3.13.17 x64 embeddable ZIP and Windows wheels are SHA-256 checked.
 
 ```powershell

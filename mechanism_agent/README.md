@@ -22,6 +22,10 @@ For a target search, add `--strategy goal_directed` to let the configured model 
 
 The material catalog includes PE, PMMA, PET and the AA, AT and TT segments of PBAT. You can also describe a new repeat unit or supply a mixture of small molecules. Ask for a free product, a motif on the chain or the first few steps of an untargeted reaction network. A request such as “find one path within three steps” stops at the first hit. Saved checkpoints support continuation.
 
+All research tools stay visible. There is no required classifier turn. `inspect_structure` reads the modeled input or the canvas, and `inspect_paths` reads a saved path. Both return facts and leave the turn open. `submit_mechanism` sends an ordered pathway for an engine check when the agent is ready to deliver it. `select_intermediate` continues from a verified mixture. `draw_chemistry` places a structure or reaction drawing in the chat. Receipts returned to the model are English. The reply to the user still follows the language of the question.
+
+`define_material` is a periodic linear repeat. A radical, charge, or defect written into `repeat_smiles` is copied with every unit. A one-off radical, defect, or local intermediate uses `define_explicit_context` on a finite structure. Optional cutoff pairs name a known finite model boundary. They keep chain identity and the double-slash drawing mark. They do not change the reaction. An infinite continuation stays a repeat port, drawn with a dashed tail.
+
 The workbench uses this entry point for live, model-selected task generation and review. Material abbreviations are shortcuts. Drawing tools update one working canvas directly; edits can be undone, and closing the editor saves the sketch without a model turn or a search. Incomplete sketches stay available for discussion. A requested search that uses `current` validates and snapshots the visible structure at that moment. Named catalog materials remain separate choices. `define_material` also accepts an explicitly described two-port repeat. A structure-only request can come before a reaction target.
 
 ## PAGenT and the polymer aging genome

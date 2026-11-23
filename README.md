@@ -49,9 +49,17 @@ reported separately. The first version reads source text only: figures and
 image-only PDFs are not inspected. Returned image links are unverified leads. Use an accessible primary source or ask
 for the missing figure instead of inferring a structure from its caption.
 
-## Scenario suite
+## How a turn uses tools
 
-`test/scenarios.json` is the fixed list of 26 questions (S1–S26). `test/scenarios.md` is the same list as a table. Every round runs those questions through the same agent loop as the workbench and the command-line agent. One presentable result set is written to `test/scenario_results/`: the model's answer, path figures, and a gzip result that keeps the reported paths. The summary in that folder records the model settings, the date, the commit, and what each run reported. It does not grade the chemistry.
+The agent sees its research tools on every turn. There is no required classifier turn before it can answer, draw, model, or search. `inspect_structure` and `inspect_paths` return facts in that same turn and do not end it. When a pathway is ready to deliver, the agent calls `submit_mechanism` with the ordered mapped steps. `select_intermediate` continues from a verified mixture without rebuilding the task. `draw_chemistry` inserts a structure or a reaction drawing into the chat. Tool receipts sent back to the model are English. The written answer still follows the language of the question, and the workbench stays bilingual.
+
+`define_material` defines a periodic linear repeat. Every feature in that repeat, including a radical or a charge, is copied into each unit. A single local radical, defect, or intermediate belongs in `define_explicit_context`: a finite connected structure, with the active region away from artificial ends. A known finite model cutoff can be recorded on that structure. Figures mark the omitted finite segment with a double slash and mark an infinite repeat continuation with a dashed tail. The cutoff records a known boundary for identity and drawing. It does not change the reaction.
+
+## Questions, live cases, and the scenario runner
+
+`test/scenarios.json` is a fixed list of 26 questions (S1–S26). `test/scenarios.md` is the same list as a table. It is the question list the runner reads. `python test/run_scenarios.py` sends those questions through the same agent loop as the workbench and the command-line agent. By default it writes the run outside the repository, under the per-user PAGenT data directory (`scenario-scratch/results`: the model's answer, path figures, and a gzip result that keeps the reported paths). It does not grade the chemistry and it does not write a result archive into the repository.
+
+The kept archive of end-to-end agent runs is [test/live-cases/](test/live-cases/). Each case has its prompt, written report, and replayable result. That archive is separate from the scenario question list. The earlier DeepSeek catalog remains in [test/deepseek-cases.md](test/deepseek-cases.md).
 
 The recorded configuration is DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The runner does not add a time limit. `--effort` overrides reasoning effort for that process; omit it to keep the saved default. The key is read only from `DEEPSEEK_API_KEY`.
 
@@ -61,15 +69,22 @@ python test/run_scenarios.py --only S3,S12 --effort max
 python test/run_scenarios.py --skip-done --effort max
 ```
 
-`--out DIR` chooses another result directory. Search checkpoints stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later. Earlier live cases remain in [test/deepseek-cases.md](test/deepseek-cases.md).
+`--out DIR` chooses another result directory. The default, and the search checkpoints, stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later.
+
+## Windows portable build
+
+`packaging/windows/build.py` assembles the Windows x64 portable package. The package name on this line is `PAGenT-0.7.1-Windows-x64`. GitHub Actions builds it when `release/v0.7.1` is updated. See [packaging/windows/README.md](packaging/windows/README.md).
 
 ## Research and reproduction
 
 - [Workbench guide](workbench/README.md)
 - [Mechanism kernel](mechanism/README.md)
 - [Mechanism agent](mechanism_agent/README.md)
-- [DeepSeek research cases](test/deepseek-cases.md)
+- [Scenario questions](test/scenarios.md)
+- [Archived live cases](test/live-cases/)
+- [Earlier DeepSeek catalog](test/deepseek-cases.md)
 - [Chemistry tests](test/README.md)
+- [Windows portable build](packaging/windows/README.md)
 
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”
 
