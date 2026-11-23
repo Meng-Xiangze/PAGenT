@@ -220,7 +220,7 @@ def tool_definitions(s):
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':boolean,'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
- schema('inspect_structure','Read exact graph facts or changes and return a user-facing answer in the session language. Atom identifiers can include the continuation ports shown in the current graph. No modification, search or extra model turn.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS}),
+ schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS,'source':{'type':'string','enum':['research','drawing']}}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event.',{}),
  schema('review_paths','Save ranked candidate selection and concise report.',{'selected_ranks':{'type':'array','items':number},'excluded':IDS,'report':S}),
  schema('request_user_decision','Ask a concrete user-facing question and wait when a stated research intention lacks its process, product, conditions or connectivity, or when approval is needed for a change in search limits. The question is displayed directly; no additional prose response is required.',{'question':S,'options':IDS,'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
@@ -595,7 +595,32 @@ def execute(root,s,name,a,call_id):
  if s.get('question'):raise ValueError('Waiting for the user answer; no new operation is allowed')
  if name=='inspect_structure':
   from .drawing import inspect_structure
-  return inspect_structure(s,a.get('focus','summary'),a.get('atom_ids',[]))
+  if a.get('source')=='research':
+   from rdkit import Chem
+   if a.get('focus')=='changes':
+    return {'status':'unavailable','reason':'canvas_changes_only','facts':{'source':'research','available':False},
+            'next_action':'Use source=drawing for canvas edits or inspect_paths for recorded reaction changes.'}
+   draft=s.get('material_draft') or {}
+   smiles=draft.get('mapped_smiles') or draft.get('repeat_smiles')
+   parser=Chem.SmilesParserParams();parser.removeHs=False
+   mol=Chem.MolFromSmiles(smiles,parser) if smiles else None
+   if mol is None:
+    return {'status':'unavailable','facts':{'source':'research','available':False},
+            'reason':'no_recorded_research_input','next_action':'Use a recorded research input, define one, or inspect the drawing if that is the intended source.'}
+   from rdkit.Chem import rdCIPLabeler
+   rdCIPLabeler.AssignCIPLabels(mol)
+   facts=molecule_facts(mol,scope='polymer_fragment' if draft.get('kind')=='described_repeat' else 'molecule')
+   for row,atom in zip(facts['atoms'],mol.GetAtoms()):
+    row['id']='a'+str(row['map'] or row['index'])
+    row['cip']=atom.GetProp('_CIPCode') if atom.HasProp('_CIPCode') else None
+   wanted=set(a.get('atom_ids') or ())
+   return {'status':'recorded','facts':{'source':'research','available':True,**facts},
+           'unmatched_atom_ids':sorted(wanted-{row['id'] for row in facts['atoms']})}
+  result=inspect_structure({**s,'language':'en'},a.get('focus','summary'),a.get('atom_ids',[]))
+  result['facts']['requested_source']='drawing'
+  if not result['facts'].get('available') or result['facts'].get('empty'):
+   result.update(status='unavailable',next_action='If you meant the model-defined research input, call inspect_structure with source=research.')
+  return result
  if name=='propose_drawing_edit':
   from .drawing import propose_edit_request,apply_edit_result
   return apply_edit_result(s,propose_edit_request(s,a))
@@ -967,8 +992,9 @@ def execute(root,s,name,a,call_id):
     receipt=entry.get('result') or {}
     if entry.get('tool') in ('search_paths','continue_search') and receipt.get('candidates') and receipt.get('verification',{}).get('status')=='passed':
      saved=receipt;source=saved['result_path'];break
-   if saved is None:raise ValueError('No previously recorded search with verified candidate paths in this session')
-  if not source:raise ValueError('No saved search result to inspect')
+   if saved is None:return {'status':'unavailable','reason':'no_previous_verified_hit','source':'previous_hit'}
+  if not source or not Path(source).is_file():
+   return {'status':'unavailable','reason':'no_saved_search_result','source':'current_result'}
   data=read(source)
   if saved and view=='summary':return {**saved,'candidates':compact_paths(data),'from_saved_search':True,'input_ledger':data.get('input_ledger',[])}
   verification=saved['verification'] if saved else verified_paths(root,s,api,data)
@@ -1188,7 +1214,7 @@ def model_state(s):
    checked_facts=pathway_report(data,list(range(1,min(len(data['paths']),5)+1)),s.get('language','zh'))
  if current and current.get('atoms'):
   from .drawing import inspect_structure
-  try:current['verified_description']=inspect_structure(s,{'focus':'atoms','atom_ids':[]})['reply']
+  try:current['verified_description']=inspect_structure(s,'atoms',[])['reply']
   except ValueError:pass
  return {('已用于研究的结构' if zh else 'Research structure'):research,
          ('当前可见画布' if zh else 'Visible canvas'):current,
@@ -1341,8 +1367,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'reused':True}
    if last.get('tool') in ('propose_drawing_edit','resolve_drawn_structure') and s.get('drawing_proposal') and not s['drawing_proposal'].get('pending'):
     s['status']='drawing_proposed';write(state_path,s);return {'status':s['status'],'proposal':s['drawing_proposal'],'reused':True}
-   if last.get('tool') in ('inspect_structure','inspect_paths') and last.get('result',{}).get('reply'):
-    s.update(status='reported',report=last['result']['reply']);write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'reused':True}
    if last.get('tool')=='review_paths' and s.get('review'):
     s['status']='generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'reused':True}
    if last.get('tool')=='confirm_material' and (s.get('material_draft') or {}).get('confirmed'):
@@ -1411,6 +1435,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       arguments=json.loads(call['function']['arguments'])
       if historical and name=='use_drawn_structure' and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
+      if historical and name=='inspect_structure' and isinstance(arguments,dict) and 'source' not in arguments:
+       definition=deepcopy(definition);definition['parameters']['required'].remove('source')
       if historical and name=='build_search_task' and 'research_scope' not in arguments:
        definition=deepcopy(definition);definition['parameters']['required'].remove('research_scope')
       validate(arguments,definition['parameters'])
@@ -1456,7 +1482,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       result={'error':detail.replace(key,'[redacted]')}
       if isinstance(exc,ValidationError):
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
-      if 'More than two formal unpaired electrons in one connected component' in detail:result['error_code']='electronic_state_scope'
+      chemical_state=sys.modules.get('disk_backend.src.chemical_state')
+      if chemical_state and isinstance(exc,chemical_state.ConnectedRadicalLimit):result['error_code']='electronic_state_scope'
      s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
@@ -1489,8 +1516,12 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      if not message.get('content','').strip():
       s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
      s.update(report=message['content'],status='reported')
-     focused_read=any(entry.get('completed_at',0)>=s.get('turn_started',0) and {'local_structure','oxygen_flow'}.intersection(entry.get('result') or {}) for entry in s['journal'].values())
-     if not focused_read and s.get('inspection',{}).get('verified_at',0)>0 and s['inspection']['verified_at']>=s.get('turn_started',0) and s.get('result_path') and s.get('inspection',{}).get('result_sha256')==digest(read(s['result_path'])) and s['inspection']['verification'].get('status')=='passed':
+     current_receipts=[e for e in s['journal'].values() if e.get('completed_at',0)>=s.get('turn_started',0)]
+     inspected=any(e.get('tool') in ('inspect_structure','inspect_paths') for e in current_receipts)
+     generated=any((e.get('result') or {}).get('recorded_path') is True or
+                   (e.get('tool') in ('search_paths','continue_search') and s.get('result_path') and
+                    (e.get('result') or {}).get('result_path')==s['result_path']) for e in current_receipts)
+     if (not inspected or generated) and s.get('inspection',{}).get('verified_at',0)>0 and s['inspection']['verified_at']>=s.get('turn_started',0) and s.get('result_path') and s.get('inspection',{}).get('result_sha256')==digest(read(s['result_path'])) and s['inspection']['verification'].get('status')=='passed':
       data=read(s['result_path'])
       if data['job']['mode']=='network':s['status']='network_explored'
       else:
@@ -1516,15 +1547,12 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      s['messages'].append({'role':'assistant','content':reply,'public_format':2,'created_at':time.time()})
      write(state_path,s)
      return {'status':s['status'],'report':reply,'api_calls':s['api_calls'],'metadata_only':True}
-    limited=[s['journal'][x['id']]['result'] for x in calls if s['journal'].get(x['id'],{}).get('result',{}).get('error_code')=='electronic_state_scope']
-    if limited:
-     s.update(status='needs_attention',error=('同一连通结构（含真实续链）超过两个形式未配对电子，当前模型不能表示。请检查自由基分布或研究窗口。' if s.get('language','zh')=='zh' else 'A connected structure, including real continuation, exceeds two formal unpaired electrons; this model cannot represent that state. Review the radical distribution or window.'));write(state_path,s);return {'status':s['status'],'error':s['error'],'error_code':'electronic_state_scope'}
     # Rejected/ambiguous chemistry is valid feedback, not a broken tool call.
     errors_only=all(outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='error' for x in calls)
     failed_batches=failed_batches+1 if errors_only else 0
     if failed_batches>=3:
      repeat_error=next((s['journal'][x['id']]['result'] for x in calls
-                        if s['journal'][x['id']]['result'].get('error_code')=='repeat_expansion_radical_limit'),None)
+                        if s['journal'][x['id']]['result'].get('error_code') in ('repeat_expansion_radical_limit','electronic_state_scope')),None)
      if repeat_error:
       s.update(status='needs_attention',error=repeat_error['error']);write(state_path,s)
       return {'status':s['status'],'error':s['error'],'error_code':repeat_error['error_code']}
@@ -1537,14 +1565,11 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     accepted=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='use_drawn_structure']
     if accepted and accepted[-1].get('after_save','proceed' if accepted[-1].get('continue_research') else 'finish')=='finish':
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
-    direct_replies=[s['journal'][x['id']]['result']['reply'] for x in successful if x['function']['name'] in ('inspect_structure','inspect_paths') and s['journal'][x['id']]['result'].get('reply')]
-    detail_read=any('local_structure' in s['journal'][x['id']]['result'] or 'oxygen_flow' in s['journal'][x['id']]['result'] for x in successful)
-    if direct_replies and not detail_read:
-     s.update(status='reported',report='\n\n'.join(direct_replies));write(state_path,s);return {'status':'reported','report':s['report'],'read_only':True,'api_calls':s['api_calls']}
     drawing_results=[s['journal'][x['id']]['result'] for x in successful if x['function']['name'] in ('propose_drawing_edit','resolve_drawn_structure')]
     if drawing_results:
      s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'report':drawing_results[-1].get('explanation'),'completion_required':drawing_results[-1].get('completion_required',[])}
-    if (s.get('search_summary') or {}).get('stop_reason')=='user_stopped':return paused()
+    if any((s['journal'][x['id']]['result']).get('stop_reason')=='user_stopped'
+           for x in calls if x['function']['name'] in ('search_paths','continue_search','search_gap')):return paused()
     if any(x['function']['name']=='review_paths' for x in successful):
      s['status']='network_explored' if s.get('result_path') and read(s['result_path'])['job']['mode']=='network' else 'generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}
   except ModelStopped:return paused()
