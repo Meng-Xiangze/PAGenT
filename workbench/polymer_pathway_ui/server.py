@@ -817,11 +817,11 @@ def font_file(name:str):
  media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
  return FileResponse(file,media_type=media)
 
-@app.get('/assets/index-BBqoxuAP.js',include_in_schema=False)
-def frontend_entry_js():return FileResponse(STATIC/'assets'/'index-BBqoxuAP.js',headers={'Cache-Control':'no-cache'})
+@app.get('/assets/index-Dx0_rgE-.js',include_in_schema=False)
+def frontend_entry_js():return FileResponse(STATIC/'assets'/'index-Dx0_rgE-.js',headers={'Cache-Control':'no-cache'})
 
-@app.get('/assets/index-Bk0fBDnO.css',include_in_schema=False)
-def frontend_entry_css():return FileResponse(STATIC/'assets'/'index-Bk0fBDnO.css',headers={'Cache-Control':'no-cache'})
+@app.get('/assets/index-DNzJ_WkU.css',include_in_schema=False)
+def frontend_entry_css():return FileResponse(STATIC/'assets'/'index-DNzJ_WkU.css',headers={'Cache-Control':'no-cache'})
 
 if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 

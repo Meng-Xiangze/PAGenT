@@ -52,6 +52,18 @@ function prepareProse(text:string){
  }
  return out.join('\n');
 }
+/** One written-mechanism style: numbered prose, Unicode formulas, no display math or code-styled SMILES. */
+export function mechanismProse(text:string){
+ const chem=(body:string)=>{
+  const marked=body.replace(/\\(?:bullet|cdot)/g,'·').replace(/\\(?:longrightarrow|rightarrow|to)\b/g,'→').replace(/\\Delta\b/g,'Δ');
+  return plainChem(marked).replace(/\s*->\s*/g,' → ').replace(/\s*→\s*/g,' → ').replace(/\s+/g,' ').trim();
+ };
+ let out=text.replace(/\$\$([\s\S]+?)\$\$/g,(_,body)=>`\n\n${chem(body)}\n\n`).replace(/(?<!\\)\\\[[\s\S]+?(?<!\\)\\\]/g,block=>`\n\n${chem(block.slice(2,-2))}\n\n`);
+ out=out.replace(/\$([^$\n]+?)\$/g,(_,body)=>chem(body)).replace(/(?<!\\)\\\([^\n]*?(?<!\\)\\\)/g,span=>chem(span.slice(2,-2)));
+ out=out.replace(/```[a-zA-Z0-9]*\n([\s\S]*?)```/g,(all,body)=>body.trim().includes('\n')?all:body.trim());
+ out=out.replace(/`([^`\n]+)`/g,(all,token)=>/\s/.test(token)?all:token);
+ return out;
+}
 export function prepareMarkdown(text:string){
  // Let a CommonMark parser identify code spans/blocks, including escaped
  // backticks, nested fences, tilde fences, and indented code. Never interpret
@@ -72,4 +84,4 @@ export function prepareMarkdown(text:string){
  }
  return out+prepareProse(text.slice(at));
 }
-export default function Markdown({text}:{text:string}){return <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{throwOnError:false,strict:'ignore',errorColor:'currentColor'}]]}>{prepareMarkdown(text)}</ReactMarkdown></div>}
+export default function Markdown({text,mechanism=false}:{text:string;mechanism?:boolean}){return <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{throwOnError:false,strict:'ignore',errorColor:'currentColor'}]]}>{mechanism?mechanismProse(text):prepareMarkdown(text)}</ReactMarkdown></div>}

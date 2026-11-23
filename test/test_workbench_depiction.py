@@ -62,7 +62,7 @@ class SharedDepiction(unittest.TestCase):
                 pmma = view(load_result(fixtures/'PMMA.json.gz'))['paths'][0]
                 r = pmma['steps'][0]['reactants'][0]
                 self.assertLessEqual(len(r['visible_map_ids']), len(r['map_ids']) * .55)
-                self.assertIn('wavy-continuation', r['svg'])
+                self.assertIn('dashed-continuation', r['svg'])
                 pbat = view(load_result(fixtures/'PBAT_AT.json.gz'))['paths'][0]
                 transfer = next(s for s in pbat['steps'] if s['rule'] == 'proton_transfer_hetero')
                 changed = {m for edit in transfer['edits'] for m in edit['maps']}
@@ -101,4 +101,6 @@ class SharedDepiction(unittest.TestCase):
                 if android=='1':
                     self.assertIn('CH₃•</text>', methyl['svg'])
                     self.assertIn('CH₃⁺</text>', cation['svg'])
+                else:
+                    self.assertIn('class="radical-dot"', methyl['svg'])
         species_svg.cache_clear()

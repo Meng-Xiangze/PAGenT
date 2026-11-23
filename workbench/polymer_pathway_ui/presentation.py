@@ -3,7 +3,7 @@ from copy import deepcopy
 import html,json,re,hashlib,math
 from pathlib import Path
 from .notation import condensed,equation
-from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,mol_svg_drawer,skeletal_mol
+from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,mark_unpaired_electrons,mol_svg_drawer,prepare_draw_options,skeletal_mol
 from statistics import median
 RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()+Path(__file__).with_name('species_svg.py').read_bytes()).hexdigest()
 from collections import Counter
@@ -123,7 +123,7 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  port_info={p['anchor_map']:continuation_info(descriptor,p) for p in resolved.values()}
  infinite=not unresolved_count and bool(resolved) and all(continuation_info(descriptor,p)['infinite'] for p in resolved.values())
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
- drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
+ drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=prepare_draw_options(drawer);opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()
  from polymer_mechanism_agent.cutoff_depiction import cutoff_cap_indices
  labels=[];port_markers={i:'finite' for i in cutoff_cap_indices(mol,cutoffs)}
@@ -157,6 +157,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  drawer.DrawMolecule(mol,highlightAtoms=selected,highlightAtomColors={i:((.8,.8,.8) if mono else (.83,.9,.85)) for i in selected},highlightBonds=list(bond_colors),highlightBondColors=bond_colors)
  drawer.FinishDrawing();svg=drawer.GetDrawingText()
  svg,marker_points=decorate_boundaries(svg,mol,drawer,port_markers)
+ svg,radical_points=mark_unpaired_electrons(svg,mol,drawer)
+ marker_points=list(marker_points)+radical_points
  circles=[]
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()

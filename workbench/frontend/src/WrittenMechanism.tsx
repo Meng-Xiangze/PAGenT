@@ -29,7 +29,7 @@ export default function WrittenMechanism({taskId,rank,lang,replayStatus,resultDi
  return <section id="written-mechanism" className="written-mechanism" aria-label={title}>
   <header><h2>{title}</h2>{verified&&<span>{zh?'路径已回放核对':'Path replay verified'}</span>}</header>
   {written?<div className="written-mechanism-body" lang={result.language}>
-    <Markdown text={result.markdown!}/>
+    <Markdown mechanism text={result.markdown!}/>
    </div>:verified?<p>{zh?'未保存这条路径的文字总结。':'No written summary was saved for this pathway.'}</p>:current?.error?
    <p>{zh?'文字机理暂不可读取。':'Could not load the written mechanism.'} <button type="button" onClick={()=>{setLoad(null);setRetry(v=>v+1)}}>{zh?'重试':'Retry'}</button></p>:
    key&&!current?<p role="status">{zh?'正在读取已回放的路径…':'Loading the replay-verified path…'}</p>:
