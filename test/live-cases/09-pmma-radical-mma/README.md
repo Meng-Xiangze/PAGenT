@@ -1,0 +1,11 @@
+# Case 09: Thermal backbone cleavage of PMMA and release of MMA
+
+> Consider poly(methyl methacrylate) undergoing thermal degradation in the dark without oxygen. Propose a plausible sequence of elementary reactions that starts with cleavage of the polymer backbone to generate a radical, and then releases free methyl methacrylate. Show where the radical originates and draw the species present immediately after the first methyl methacrylate release.
+
+[Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
+
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-23 at 20:00 Asia/Shanghai (UTC+8). The archived run is 5328a89794a1, generated on commit e9d128e. One English prompt, no follow-up and no human steering. The run finished in 2 minutes 25 seconds (144.65 s) after 12 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
+
+The replayed pathway has 3 verified events: one representation expansion (`polymer.materialize_real_continuation`) and two elementary reaction steps — backbone C–C homolysis (`radical.sigma_homolysis`) then β-scission (`radical.beta_scission`). The radical originates in the first chemical step, by cleavage of the polymer backbone. The second chemical step releases a separate, free, neutral, closed-shell methyl methacrylate molecule (C₅H₈O₂). The report shows the MMA structure and the remaining polymer fragment, drawn with finite continuation cuts. After that step the remaining chain carries one unpaired electron. The pathway uses no photons, and oxygen is not involved.
+
+The model corrected its own tool mistakes without steering: one `verify_step` call failed an argument check (`step_summary` too long); one `verify_step` proposal was rejected (`continuation_required`), and later proposals were accepted; two `draw_chemistry` calls were rejected (`reactants_do_not_match_current_state`), then later calls succeeded; one `submit_mechanism` call was rejected (`continuation_required`), then accepted on the second attempt. `review_paths` saved the selected path. `draw_chemistry` was used.
