@@ -1,13 +1,13 @@
-# Case 02 — thermal oxidation of isotactic polypropylene
+# Case 02: Thermal oxidation of isotactic polypropylene
 
-**Status:** target matched in a live DeepSeek run and independently replayed by the PAGenT engine. The figures preserve both original-chain cutoffs.
+> Consider isotactic polypropylene heated in air, without irradiation. Propose a plausible reaction pathway in which the polymer backbone breaks and forms a ketone end group. Draw the products on both sides of the cleavage. Record the continuation boundaries explicitly in the polymer model so the drawings distinguish omitted portions of the original chain from chemical ends created by the reaction.
 
-Prompt: Consider isotactic polypropylene heated in air, without irradiation. Propose a plausible reaction pathway in which the polymer backbone breaks and forms a ketone end group. Draw the products on both sides of the cleavage. Record the continuation boundaries explicitly in the polymer model so the drawings distinguish omitted portions of the original chain from chemical ends created by the reaction.
+[Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
 
-- Provider/model: DeepSeek `deepseek-flash`, thinking enabled, maximum reasoning effort.
-- Result: one verified path, zero photons, five chemical steps, three representation or reservoir steps.
-- Last chemical event: cleavage of mapped bond 6–8 and formation of mapped C6=O1000000002. The ketone-bearing product also carries the separate radical created during intramolecular H transfer. The other product carries the scission radical.
-- Each cleavage product retains one declared original finite cutoff. Newly created reaction ends have no continuation mark.
-- The verification certifies mapped graph, state and atom inventory replay, not an energetic barrier or unique mechanism.
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning. The model produced the final explanation as part of the same run, not in a separate rewrite. The engine independently replayed the result.
 
-`mechanism.html` is a self-contained export; `result.json.gz` is the exact mapped replay result; `verified-run.json` records the accepted tool receipts and verification for this run. The release contains no provider settings, key or raw reasoning.
+The replayed pathway cleaves the backbone and forms a ketone end. The report shows both cleavage fragments, with original-chain continuations distinguished from the newly created ends.
+
+The illustrated pathway contains 5 elementary reaction steps and uses no photons.
+
+In the rendered figures, double slashes mark the omitted finite continuation on each fragment; the newly created ends have no continuation mark.
