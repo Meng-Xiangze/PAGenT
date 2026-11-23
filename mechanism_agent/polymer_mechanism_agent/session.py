@@ -272,7 +272,7 @@ def tool_definitions(s):
  step_fields={key:value for key,value in step_properties.items() if key in
               ('bond_changes','products','event_id','family','photons','consumes_oxygen')}
  tools.append(schema('submit_mechanism',
-  'Deliver a completed research pathway: submit its ordered mapped steps from the current task initial mixture. A passing receipt records the path; review_paths then saves the reader-facing report and does not itself deliver or verify the pathway. The engine checks the steps and the final endpoint, without searching. If rejected, use the returned step evidence to correct the proposal or report it as unverified. Not for ordinary explanations or illustrations.',
+  'Deliver a completed research pathway: submit its ordered mapped steps from the current task initial mixture. A passing receipt records the path; review_paths then saves the reader-facing report and does not itself deliver or verify the pathway. The engine checks the steps and the final endpoint, without searching. If rejected, use the returned step evidence to correct the proposal or report it as unverified. Required for a mechanism, pathway, elementary step, or product-formation answer, including one textbook step, unless the user explicitly said to answer without tools or without the engine. An illustration cannot replace this call.',
   {'task_digest':{'type':'string','pattern':'^[a-f0-9]{64}$'},
    'steps':{'type':'array','minItems':1,'items':{'type':'object','properties':step_fields,
     'additionalProperties':False,'anyOf':[{'required':[key],'properties':{key:{'type':kind}}}
@@ -293,9 +293,9 @@ def tool_definitions(s):
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
  drawing_side={'type':'array','maxItems':8,'items':{'type':'string','minLength':1,'maxLength':3500}}
  drawing_tool=schema('draw_chemistry',
-  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。反应图默认核对反应物是否来自当前已核对混合物。只有另画独立示意时才用 basis=illustration；示意不会当作路径步骤。不改状态、不验证反应。'
+  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。反应图默认核对反应物是否来自当前已核对混合物。只有另画独立示意时才用 basis=illustration；示意不会当作路径步骤。不改状态、不验证反应。机理、路径、基元步骤或产物如何生成或释放的问题，不能只用这张图（包括 basis=illustration）作答，除非用户明确说不用工具或不经过引擎。画一个结构来回答非机理问题可以。'
    if s.get('language','zh')=='zh' else
-   'Insert a visible structure diagram into this chat: use reactants for individual structures and add products for a reaction. Reaction drawings default to matching the reactants against the current verified mixture. Use basis=illustration only for a separate schematic, not a pathway step. No state change or reaction validation.'),
+   'Insert a visible structure diagram into this chat: use reactants for individual structures and add products for a reaction. Reaction drawings default to matching the reactants against the current verified mixture. Use basis=illustration only for a separate schematic, not a pathway step. No state change or reaction validation. Do not answer a mechanism, pathway, elementary-step, or product-formation request with this drawing, including basis=illustration, unless the user explicitly said to skip tools or the engine. Drawing a structure for a non-mechanism question is fine.'),
   {'reactants':{**drawing_side,'minItems':1},'products':drawing_side,'caption':{'type':'string','maxLength':240},
    'basis':{'type':'string','enum':['current','illustration']}})
  drawing_tool['function']['parameters']['required']=['reactants']
@@ -554,7 +554,12 @@ def execute(root,s,name,a,call_id):
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name=='draw_chemistry':
   from .chemistry_drawing import draw_chemistry
-  return draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
+  from .engine_policy import asks_for_mechanism,explicit_engine_opt_out
+  result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
+  user=s.get('last_user_text') or ''
+  if asks_for_mechanism(user):
+   result['unverified_knowledge_answer' if explicit_engine_opt_out(user) else 'not_a_mechanism_answer']=True
+  return result
  if name=='select_intermediate':
   from .intermediate_selection import select_intermediate
   return select_intermediate(s,a,call_id)
@@ -1335,9 +1340,9 @@ def provider_messages(s):
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  drawing_policy=(
-  '\n\n任何对话阶段都可用 draw_chemistry 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。'
+  '\n\n任何对话阶段都可用 draw_chemistry 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。若用户在问机理、路径、基元步骤或产物如何生成或释放，且没有明确说不用工具或不经过引擎，不要只用这张图作答。'
   if language=='zh' else
-  '\n\nUse draw_chemistry to show structures at any point in chat, especially for intermediates, proposed bond changes, or when asked. Use accurate recorded structures where available. Label proposed or rejected reactions as such; drawing is not validation. Explain key points in prose without repeating raw SMILES.')
+  '\n\nUse draw_chemistry to show structures at any point in chat, especially for intermediates, proposed bond changes, or when asked. Use accurate recorded structures where available. Label proposed or rejected reactions as such; drawing is not validation. Explain key points in prose without repeating raw SMILES. If the user asks for a mechanism, pathway, elementary step, or how a product forms or is released, and did not explicitly say to skip tools or the engine, do not answer with this drawing alone.')
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+drawing_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
@@ -1370,7 +1375,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
    s['title_context']=dict(title_context)
   elif text or origin is not None:s.pop('title_context',None)
   if text:
-   s['turn_started']=time.time();s['approved_search_change']={}
+   s['turn_started']=time.time();s['approved_search_change']={};s['engine_redirects']=0
    if s.get('question'):
     s['pending_question']=s['question'];s.setdefault('answered_questions',[]).append({'question':s['question'],'answer':text})
    else:s.pop('pending_question',None)
@@ -1533,6 +1538,16 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     if not calls:
      if not message.get('content','').strip():
       s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
+     from .engine_policy import mechanism_finish,withhold_unverified_drawings
+     action,text=mechanism_finish(s,message.get('content',''))
+     if action=='redirect':
+      message['public_content']=''
+      s['engine_redirects']=s.get('engine_redirects',0)+1
+      s['messages'].append({'role':'user','content':text,'engine_redirect':True,'created_at':time.time()})
+      write(state_path,s)
+      continue
+     if action=='block':withhold_unverified_drawings(s)
+     if text!=message.get('content'):message['content']=text
      s.update(report=message['content'],status='reported')
      current_receipts=[e for e in s['journal'].values() if e.get('completed_at',0)>=s.get('turn_started',0)]
      inspected=any(e.get('tool') in ('inspect_structure','inspect_paths') for e in current_receipts)

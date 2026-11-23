@@ -107,7 +107,7 @@ def alive(p):
 def public_messages(s):
  messages=[]
  for sequence,m in enumerate(s.get('messages',[])):
-  if m.get('internal') or m.get('ui_action') or m.get('tool_calls'):continue
+  if m.get('internal') or m.get('ui_action') or m.get('tool_calls') or m.get('engine_redirect'):continue
   content=m.get('public_content',m.get('content')) or '';role=m.get('role');legacy=m.get('public_format')!=2
   if role=='tool':
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{});result=entry.get('result') or {}
@@ -146,7 +146,8 @@ def attach_tool_io(events,journal):
  for call_id,entry in journal.items():
   time=entry.get('completed_at')
   if (entry.get('tool')=='draw_chemistry' and entry.get('status')=='complete' and call_id not in completed
-      and (entry.get('result') or {}).get('chemical_drawing') and isinstance(time,(int,float)) and time>0):
+      and (entry.get('result') or {}).get('chemical_drawing') and not (entry.get('result') or {}).get('withheld_answer')
+      and isinstance(time,(int,float)) and time>0):
    recovered.append({'kind':'tool_end','tool':'draw_chemistry','call_id':call_id,'time':time})
  if recovered:events=sorted([*events,*recovered],key=lambda event:event.get('time') or 0)
  out=[];initial=[];mixture=[]
@@ -155,7 +156,8 @@ def attach_tool_io(events,journal):
   name=entry.get('tool') or event.get('tool')
   args=entry.get('arguments') or {}
   if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(args)
-  record=entry.get('result') or {}
+  record=dict(entry.get('result') or {})
+  if record.get('withheld_answer'):record.pop('chemical_drawing',None)
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
    if name=='build_search_task' and record.get('validated'):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
