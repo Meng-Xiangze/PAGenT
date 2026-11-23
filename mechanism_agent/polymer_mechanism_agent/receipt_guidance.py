@@ -90,6 +90,14 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'Report the miss within the actual bounds and why the run stopped. Do not resume, widen bounds, or claim impossibility.',
                     required=('stop_reason',) if 'stop_reason' in visible else ())
 
+    if tool == 'draw_chemistry' and result.get('not_a_mechanism_answer'):
+        return give('continue_mechanism_engine',
+                    '这张图不是机理答案。用户没有明确说不用工具或不经过引擎。请定义材料或上下文，建立搜索任务，核验步骤，并调用 submit_mechanism。不要停在示意上，也不要因为只有一步就改作知识问答。',
+                    'This drawing is not the mechanism answer. The user did not explicitly say to skip tools or the engine. Define the material or context, build the search task, verify the steps, and call submit_mechanism. Do not stop on an illustration, and do not reclassify a single step as a knowledge question.')
+    if tool == 'draw_chemistry' and result.get('unverified_knowledge_answer'):
+        return give('state_unverified_answer',
+                    '用户明确要求不使用工具或引擎。可以作答，但必须明文写出此回答未经核验。',
+                    'The user explicitly asked not to use tools or the engine. You may answer, and the answer must plainly say it is unverified.')
     if tool == 'draw_chemistry' and result.get('reason_code') == 'reactants_do_not_match_current_state':
         return give('anchor_drawing_to_recorded_state',
                     '按 reactant_mismatches 里 same_heavy_atom_inventory 的 recorded_smiles 重画反应物，或从当前已核验混合物复制 smiles。不要为了对上而增删原子、氢或自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
