@@ -2,10 +2,10 @@
 
 > Consider polystyrene (PS) heated in the absence of oxygen and light. Propose a plausible reaction pathway that releases a free, neutral, closed-shell styrene molecule (C₆H₅–CH=CH₂), not a styrene-derived radical. Radical intermediates are allowed. Show the structures of the released styrene and the chain end left on the remaining polymer.
 
-[Offline mechanism report with structure drawings](mechanism.html) · [Verified reaction steps](verified-run.json) · [Original engine result](result.json.gz)
+[Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
 
-DeepSeek Flash, thinking enabled, maximum reasoning. This archive was generated from the saved run without a new model call.
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning. The model produced the final explanation as part of the same run, not in a separate rewrite. The engine independently replayed the result.
 
-The pathway releases a **separate neutral styrene molecule** (C₈H₈, `C=Cc1ccccc1`, zero formal unpaired electrons). Backbone C–C homolysis creates two radical fragments. β-scission of the benzylic radical chain end releases styrene, leaving a new benzylic radical on the shortened chain (–CH₂–ĊH(C₆H₅)); the complementary primary-radical fragment remains in the inventory.
+The replayed pathway releases a separate, neutral, closed-shell styrene molecule. The report shows the structure of styrene and the newly formed end of the remaining polystyrene chain.
 
-Independent replay passed for one pathway: two chemical steps and two chain-window expansions. No oxygen or photons participated. The replay checks structures, reaction edits and inventory, not energy barriers or rate.
+The illustrated pathway contains 2 elementary reaction steps and uses no photons.
