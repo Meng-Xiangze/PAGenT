@@ -34,6 +34,30 @@ class WordingTests(unittest.TestCase):
             self.assertNotIn('Answer knowledge questions directly.', text)
             self.assertNotIn('知识问答直接回答。', text)
 
+    def test_chain_scission_guidance_prefers_a_repeat_over_a_capped_segment(self):
+        english = system_prompt('en')
+        chinese = system_prompt('zh')
+        self.assertIn('Backbone bond cleavage (chain scission) on a repeat-defined polymer is supported directly', english)
+        self.assertIn('open infinite continuation ports on both sides', english)
+        self.assertIn('do not hand-write a capped finite segment', english)
+        self.assertIn('genuinely specific finite structure or defined end groups', english)
+        self.assertIn('主链断键（链断裂）', chinese)
+        self.assertIn('无限续链口', chinese)
+        self.assertIn('封端的有限链段', chinese)
+        self.assertIn('已定义的端基', chinese)
+        for language, cleavage, ports, caps, finite in (
+            ('en', 'supported directly', 'infinite continuation ports', 'capped finite segment', 'defined end groups'),
+            ('zh', '主链断键', '无限续链口', '封端', '已定义的端基'),
+        ):
+            tools = {item['function']['name']: item['function']['description']
+                     for item in tool_definitions({'language': language})}
+            for name in ('define_material', 'define_explicit_context'):
+                self.assertIn(cleavage, tools[name])
+                self.assertIn(ports, tools[name])
+            self.assertIn(caps, tools['define_material'])
+            self.assertIn(finite, tools['define_explicit_context'])
+            self.assertIn('define_material', tools['define_explicit_context'])
+
     def test_tool_text_blocks_an_illustration_answer_in_both_languages(self):
         for language, needle in (('en', 'unless the user explicitly said'),
                                  ('zh', '不用工具或不经过引擎')):

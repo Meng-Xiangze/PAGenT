@@ -309,6 +309,73 @@ def _cleaved_pairs(edge):
     }
 
 
+class ContinuationWindowActivation(unittest.TestCase):
+    def test_activation_and_other_representation_steps_are_omitted(self):
+        """Window activation and any bond-free representation event are not steps.
+
+        The running inventory still follows them, so the physical step is
+        numbered 1 and the HTML handoff stays aligned with the raw index.
+        """
+        from collections import Counter
+        from unittest.mock import patch
+        short = _chain([2, 3])
+        long = _chain([1, 2, 3, 4])
+        provider = _provider()
+        network = _Network({
+            'C|short': graph_to_mol(short, include_boundary_stubs=True),
+            'C|long': graph_to_mol(long, include_boundary_stubs=True),
+        }, {
+            'C|short': {'kind': 'ordinary_polymer', 'snapshot': short.snapshot(), 'provider': provider},
+            'C|long': {'kind': 'ordinary_polymer', 'snapshot': long.snapshot(), 'provider': provider},
+        })
+        physical = {'physical_event': True, 'event_kind': 'chemical_reaction', 'photons': 0,
+                    'physical_edits': [{'atoms': [0, 1], 'before': 1, 'after': 0}],
+                    'source_atom_maps': [2, 3], 'family': 'sigma homolysis'}
+        activation = {'rule_id': 'polymer.activate_materialized_region', 'physical_event': False,
+                      'event_kind': 'context_expansion', 'photons': 0, 'physical_edits': [],
+                      'source_atom_maps': [], 'family': 'polymer reaction window activation',
+                      'reactant_tokens': ['C|short'], 'product_tokens': ['C|long']}
+        redraw = {'rule_id': 'graph.resonance_redraw', 'event_kind': 'resonance_redraw',
+                  'photons': 0, 'physical_edits': [], 'source_atom_maps': [],
+                  'family': 'resonance redraw', 'reactant_tokens': ['C|long'],
+                  'product_tokens': ['C|long']}
+        homolysis = {**physical, 'rule_id': 'radical.sigma_homolysis',
+                     'reactant_tokens': ['C|long'], 'product_tokens': ['C|long']}
+        result = {'paths': [{'node_id': None, 'photons': 0, 'target_token': 'C|long', 'steps': [
+            activation, redraw, homolysis]}], 'initial_tokens': ['C|short'], 'job': {},
+                  'network': {'events': {}, 'mixtures': {}, 'transitions': []},
+                  'expanded': 1, 'stop_reason': 'fixture', 'input_ledger': [], 'source_sha256': 'fixture'}
+        shown = view(result, network=network)['paths'][0]['steps']
+        self.assertEqual([step['rule'] for step in shown], ['radical.sigma_homolysis'])
+        self.assertEqual(shown[0]['chemical_index'], 1)
+        self.assertEqual(shown[0]['inventory'], {'C|long': 1})
+        page = step_svg(shown[0], 'en')
+        self.assertIn('Step 1', page)
+        self.assertNotIn('Step 0', page)
+        self.assertNotIn('polymer.activate_materialized_region', page)
+        self.assertNotIn('graph.resonance_redraw', page)
+        with patch('disk_backend.src.mechanism_io._network', return_value=network):
+            document = standalone_html(result, {'status': 'pending'}, {'language': 'en', 'ranks': [1]})
+        data = json.loads(re.search(
+            r'<script type="application/json" id="pagent-handoff">(.*?)</script>', document, re.S)[1])
+        self.assertEqual([step['rule_id'] for step in data['paths'][0]['steps']],
+                         ['radical.sigma_homolysis'])
+        step = data['paths'][0]['steps'][0]
+        self.assertEqual(step['index'], 3)
+        self.assertEqual(step['chemical_step'], 1)
+        self.assertEqual(step['reactants'], ['C|long'])
+        self.assertEqual(step['products'], ['C|long'])
+        unchanged = Counter(step['unchanged_inventory'])
+        self.assertEqual(Counter(step['inventory_before']), unchanged + Counter(step['reactants']))
+        self.assertEqual(Counter(step['inventory_after']), unchanged + Counter(step['products']))
+        self.assertEqual(step['inventory_before'], {'C|long': 1})
+        self.assertEqual(step['inventory_after'], {'C|long': 1})
+        self.assertIn('Step 1', document)
+        self.assertNotIn('Step 0', document)
+        self.assertNotIn('polymer.activate_materialized_region', document)
+        self.assertNotIn('graph.resonance_redraw', document)
+
+
 class _Network:
     def __init__(self, mols, descriptors):
         self.mols = mols
