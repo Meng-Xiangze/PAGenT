@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -210,6 +211,102 @@ class ContinuationWindow(unittest.TestCase):
         self.assertEqual(step['inventory_before'], {'C|long': 1})
         self.assertNotIn('polymer.materialize_real_continuation',
                          [item['rule_id'] for item in data['paths'][0]['steps']])
+
+    def test_described_repeat_keeps_both_outer_cuts_open(self):
+        """A two-port linear repeat stays infinite at both outer cuts.
+
+        build_search_task records this window as structure_source
+        described_repeat. Cleaving one backbone bond between the cuts yields
+        two polymer fragments, each with its own open continuation.
+        """
+        from polymer_mechanism_agent.session import execute
+        from polymer_mechanism_agent.step_check import open_ledger
+        from disk_backend.src.polymer_context import boundary_provenance
+
+        session = {}
+        defined = {
+            'name': 'linear disulfide',
+            'repeat_smiles': '[*:1]SSCC[*:2]',
+            'topology': 'linear',
+            'description': 'two-port disulfide repeat',
+            'assumptions': [],
+            'clarification': None,
+        }
+        task = {
+            'material': 'CUSTOM', 'target_smiles': 'C=C', 'target_scope': 'molecule',
+            'path_count': 1, 'thermal': True, 'photons': 0, 'oxygen_molecules': 0,
+            'depth': 1, 'stop_mode': 'min_paths', 'timeout_enabled': True,
+            'timeout_seconds': 30, 'via': [], 'ordered': [], 'assumptions': [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(
+                execute(directory, session, 'define_material', defined, 'define')['status'],
+                'structure_ready')
+            built = execute(directory, session, 'build_search_task', task, 'build')
+            self.assertEqual(built['structure_source'], 'described_repeat')
+            job = json.loads(Path(session['job_path']).read_text())
+        self.assertEqual(job['polymer_definition']['minimum_repeats'], 3)
+        self.assertEqual(job['polymer_definition']['initial_active'], 'materialized')
+        ledger = open_ledger(job)
+        bridge = ledger['network']
+        token = next(item for item in ledger['session']['start'] if item.startswith('C|'))
+        context = bridge.context(token)
+        record = job['contexts'][0]
+        self.assertEqual(len(context.open_ports), 2)
+        self.assertTrue(all(boundary_provenance(record, port)[0] == 'infinite'
+                            for port in context.open_ports.values()))
+        for node, attrs in context.graph.nodes(data=True):
+            self.assertIsNotNone(attrs.get('polymer_origin'))
+            if attrs.get('element') == 'H':
+                neighbor = next(iter(context.graph.neighbors(node)))
+                self.assertNotEqual(context.graph.nodes[neighbor]['element'], 'S')
+        anchors = [port['anchor_map'] for port in context.open_ports.values()]
+        path = _heavy_path(context.graph, anchors[0], anchors[1])
+        self.assertGreaterEqual(len(path), 4)
+        middle = len(path) // 2
+        bond = frozenset((path[middle - 1], path[middle]))
+        self.assertTrue(bond.isdisjoint(anchors))
+        split = next(
+            edge for edge in bridge.candidates((token,))
+            if edge['family'] == 'sigma homolysis' and bond in _cleaved_pairs(edge))
+        self.assertEqual(len(split['product_tokens']), 2)
+        for product in split['product_tokens']:
+            self.assertTrue(product.startswith('C|'))
+            fragment = bridge.context(product)
+            self.assertEqual(len(fragment.open_ports), 1)
+            self.assertEqual({part['kind'] for part in fragment.components()}, {'polymer_region'})
+            self.assertTrue(in_polymer_fragment(
+                bridge, product, bridge.graph(product), list(fragment.open_ports.values())))
+
+
+def _heavy_path(graph, start, goal):
+    parent = {start: None}
+    queue = [start]
+    for node in queue:
+        if node == goal:
+            break
+        for neighbor in graph.neighbors(node):
+            if graph.nodes[neighbor]['element'] == 'H' or neighbor in parent:
+                continue
+            parent[neighbor] = node
+            queue.append(neighbor)
+    if goal not in parent:
+        raise AssertionError('the two continuation anchors are not on one backbone')
+    path = []
+    node = goal
+    while node is not None:
+        path.append(node)
+        node = parent[node]
+    path.reverse()
+    return path
+
+
+def _cleaved_pairs(edge):
+    return {
+        frozenset(edge['source_atom_maps'][index] for index in edit['atoms'])
+        for edit in edge.get('physical_edits', [])
+        if edit.get('before') == 1 and edit.get('after') == 0
+    }
 
 
 class _Network:

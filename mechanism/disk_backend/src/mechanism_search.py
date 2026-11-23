@@ -179,8 +179,7 @@ def normalize_job(job):
     result.setdefault('reactants', [])
     result.setdefault('contexts', [])
     if result.get('polymer'):
-        from .polymer_context import (
-            _cap_one_heteroatom_chain_end, context_from_repeat_smiles, serialize_provider)
+        from .polymer_context import context_from_repeat_smiles, serialize_provider
         definition = result.pop('polymer')
         models = definition if isinstance(definition, list) else [definition]
         reserved = {x['map'] for c in result['contexts'] for x in c['snapshot']['nodes']}
@@ -197,10 +196,9 @@ def normalize_job(job):
             context = context_from_repeat_smiles(template, sequence=model.get('sequence'),
                 minimum_repeats=model.get('minimum_repeats', 3),
                 atom_budget=model.get('atom_budget', limits['atom_limit']), reserved_maps=reserved)
-            # A repeat window keeps both continuations. The oligomer that is
-            # actually searched closes one heteroatom end so cleavage can
-            # release a free molecule instead of two still-continued fragments.
-            _cap_one_heteroatom_chain_end(context)
+            # A linear repeat is an infinite chain. Both outer cuts stay open
+            # continuations. A finite end is an end group present in the
+            # supplied structure.
             from .chemical_state import validate_context_molecule
             from .polymer_context import graph_to_mol
             validate_context_molecule(
