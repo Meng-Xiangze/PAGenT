@@ -1,0 +1,11 @@
+# Case 06: Thermal formation of a backbone double bond in polyethylene
+
+> Consider polyethylene (PE) undergoing thermal degradation in the dark without oxygen. Propose a plausible sequence of elementary reactions that forms a carbon–carbon double bond on the polymer backbone. Show the unsaturated polymer fragment and any coproducts formed in the step that creates the double bond.
+
+[Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
+
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-23 at 18:17 Asia/Shanghai (UTC+8). The archived run is 1a9951372e21, generated on commit e9d128e. One English prompt, no follow-up and no human steering. The run finished in 4 minutes 37 seconds (277.37 s) after 20 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
+
+The replayed pathway has 4 verified events: one representation expansion (`polymer.materialize_real_continuation`) and three elementary reaction steps — backbone C–C homolysis (`radical.sigma_homolysis`), hydrogen-atom abstraction (`radical.H_atom_abstraction`), then β-scission (`legacy.beta_scission`). The third chemical step forms a terminal carbon–carbon double bond on the remaining chain fragment and releases an ethyl radical (C₂H₅). The report shows the unsaturated polymer fragment, drawn with a finite continuation cut, and that coproduct. The pathway uses no photons, and oxygen is not involved.
+
+The model corrected its own tool mistakes without steering: one `verify_step` call failed an argument check (missing `state_id`); one `verify_step` proposal was rejected because enumerated events had those mapped edits but the supplied products did not match (`matching_bond_edits_different_products`), and later proposals were accepted; three `submit_mechanism` calls were rejected because no current event matched the selected event identifier and proposal (`returned_event_does_not_match`), then accepted on the fourth attempt. `review_paths` saved the selected path. `draw_chemistry` was used.
