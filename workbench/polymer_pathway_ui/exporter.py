@@ -342,9 +342,17 @@ def standalone_html(result, verification, settings, *, review=None):
  data_paths=[]
  for raw,path in zip(shown['paths'],projection['paths']):
   steps=[];inventory=Counter(result['initial_tokens'])
-  for edge,item in zip(raw['steps'],path['steps']):
+  # The view keeps each drawn step's raw index and may omit a non-physical
+  # continuation expansion. Pair by that index so a later product is not read
+  # from the omitted step.
+  drawn={item['index']:item for item in path['steps']}
+  for index,edge in enumerate(raw['steps']):
    reactants=edge['reactant_tokens'];products=edge['product_tokens']
    tokens.update(reactants+products)
+   item=drawn.get(index)
+   if item is None:
+    inventory.subtract(reactants);inventory.update(products);inventory=+inventory
+    continue
    steps.append({'index':item['index']+1,'chemical_step':item['chemical_index'],
      'event_id':item['event_id'],'rule_id':item['rule'],'event_kind':item['kind'],
      'physical':item['physical'],'photons':item['photons'],'reactants':reactants,'products':products,

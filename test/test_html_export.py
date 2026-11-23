@@ -50,7 +50,13 @@ class StandaloneHTMLExport(unittest.TestCase):
         self.assertEqual(data['input_ledger'], result['input_ledger'])
         self.assertTrue(data['no_calculation_performed'])
         self.assertEqual(len(data['paths']), 1)
-        for edge, step in zip(result['paths'][0]['steps'], data['paths'][0]['steps']):
+        raw_steps = result['paths'][0]['steps']
+        exported = data['paths'][0]['steps']
+        self.assertEqual([step['index'] - 1 for step in exported],
+                         [index for index, edge in enumerate(raw_steps)
+                          if edge.get('rule_id') != 'polymer.materialize_real_continuation'])
+        for step in exported:
+            edge = raw_steps[step['index'] - 1]
             self.assertEqual(step['reactants'], edge['reactant_tokens'])
             self.assertEqual(step['products'], edge['product_tokens'])
             self.assertEqual(step['source_atom_maps'], edge['source_atom_maps'])

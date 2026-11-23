@@ -1,4 +1,6 @@
 """Open continuations survive support-radius materialization and stay one drawing."""
+import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -16,7 +18,7 @@ from disk_backend.src.polymer_context import (
     PolymerContext, StaticBlockProvider, graph_from_mol, graph_to_mol,
 )
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
-from polymer_pathway_ui.exporter import step_svg
+from polymer_pathway_ui.exporter import standalone_html, step_svg
 from polymer_pathway_ui.presentation import view
 
 
@@ -153,6 +155,61 @@ class ContinuationWindow(unittest.TestCase):
         self.assertIn('Step 1', page)
         self.assertIn('cut-continuation', page)
         self.assertNotIn('polymer.materialize_real_continuation', page)
+
+    def test_html_export_aligns_step_after_omitted_expansion(self):
+        """One physical step after a materialize step exports that step's products.
+
+        The view omits polymer.materialize_real_continuation. The drawn step
+        must be paired by its raw index, including a product that exists only
+        on the physical step (the PVC HCl-elimination export failure).
+        """
+        from collections import Counter
+        from unittest.mock import patch
+        short = _chain([2, 3])
+        long = _chain([1, 2, 3, 4])
+        provider = _provider()
+        hcl = Chem.AddHs(Chem.MolFromSmiles('Cl'))
+        for number, atom in enumerate(hcl.GetAtoms(), 1):
+            atom.SetAtomMapNum(number)
+        network = _Network({
+            'C|short': graph_to_mol(short, include_boundary_stubs=True),
+            'C|long': graph_to_mol(long, include_boundary_stubs=True),
+            'HCl': hcl,
+        }, {
+            'C|short': {'kind': 'ordinary_polymer', 'snapshot': short.snapshot(), 'provider': provider},
+            'C|long': {'kind': 'ordinary_polymer', 'snapshot': long.snapshot(), 'provider': provider},
+            'HCl': {'kind': 'ordinary', 'multiplicity': 1},
+        })
+        physical = {'physical_event': True, 'event_kind': 'chemical_reaction', 'photons': 0,
+                    'physical_edits': [], 'source_atom_maps': [], 'family': 'neutral beta-HCl elimination'}
+        expansion = {'rule_id': 'polymer.materialize_real_continuation', 'physical_event': False,
+                     'event_kind': 'context_expansion', 'photons': 0, 'physical_edits': [],
+                     'source_atom_maps': [], 'family': 'real polymer continuation expansion',
+                     'reactant_tokens': ['C|short'], 'product_tokens': ['C|long']}
+        elimination = {**physical, 'rule_id': 'closed_shell.beta_hcl_elimination',
+                       'reactant_tokens': ['C|long'], 'product_tokens': ['C|long', 'HCl']}
+        result = {'paths': [{'node_id': None, 'photons': 0, 'target_token': 'HCl', 'steps': [
+            expansion, elimination]}], 'initial_tokens': ['C|short'], 'job': {},
+                  'network': {'events': {}, 'mixtures': {}, 'transitions': []},
+                  'expanded': 1, 'stop_reason': 'fixture', 'input_ledger': [], 'source_sha256': 'fixture'}
+        with patch('disk_backend.src.mechanism_io._network', return_value=network):
+            document = standalone_html(result, {'status': 'pending'}, {'language': 'en', 'ranks': [1]})
+        data = json.loads(re.search(
+            r'<script type="application/json" id="pagent-handoff">(.*?)</script>', document, re.S)[1])
+        self.assertEqual([step['rule_id'] for step in data['paths'][0]['steps']],
+                         ['closed_shell.beta_hcl_elimination'])
+        step = data['paths'][0]['steps'][0]
+        self.assertEqual(step['index'], 2)
+        self.assertEqual(step['reactants'], ['C|long'])
+        self.assertEqual(step['products'], ['C|long', 'HCl'])
+        self.assertIn('HCl', data['states'])
+        self.assertTrue(data['states']['HCl']['mapped_smiles'])
+        unchanged = Counter(step['unchanged_inventory'])
+        self.assertEqual(Counter(step['inventory_before']), unchanged + Counter(step['reactants']))
+        self.assertEqual(Counter(step['inventory_after']), unchanged + Counter(step['products']))
+        self.assertEqual(step['inventory_before'], {'C|long': 1})
+        self.assertNotIn('polymer.materialize_real_continuation',
+                         [item['rule_id'] for item in data['paths'][0]['steps']])
 
 
 class _Network:
