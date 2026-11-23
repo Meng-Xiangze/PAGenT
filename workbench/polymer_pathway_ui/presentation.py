@@ -233,6 +233,16 @@ def _window_source(network,window,undo):
  desc['snapshot']=ctx.snapshot()
  return _WindowDraw(graph_to_mol(ctx,include_boundary_stubs=True),desc)
 
+def _representation_only(edge):
+ """A marked representation change with no bond edit is not a drawn step.
+
+ An open oxygen supply is inventory, not a representation redraw, and stays visible.
+ """
+ if any(edit.get('before')!=edit.get('after') for edit in (edge.get('physical_edits') or ())):return False
+ kind=edge.get('event_kind')
+ if kind=='oxygen_reservoir_supply':return False
+ return edge.get('physical_event') is False or kind in ('context_expansion','representation_change','resonance_redraw')
+
 def view(result,trace=(),settings=None,network=None):
  from disk_backend.src.mechanism_io import _network
  from polymer_mechanism_agent.cutoff_depiction import resolved_cutoffs
@@ -256,7 +266,7 @@ def view(result,trace=(),settings=None,network=None):
   for index,edge in enumerate(path['steps']):
    before_cutoffs=resolved_cutoffs(result['job'],prior)
    after_cutoffs=resolved_cutoffs(result['job'],[*prior,edge])
-   if edge.get('rule_id')=='polymer.materialize_real_continuation':
+   if _representation_only(edge):
     inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
     prior.append(edge);continue
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
