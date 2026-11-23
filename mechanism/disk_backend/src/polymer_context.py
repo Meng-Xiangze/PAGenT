@@ -124,6 +124,143 @@ def _remap_stereo_graph(graph, mapping, boundary=None):
 
 
 
+def _local_token(value):
+    """Encode a provider-local atom id inside a continuation port id."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str) and value and not any(ch in value for ch in '~,:'):
+        return value
+    return None
+
+
+def _cut_port_id(external, outer, inner):
+    base = external.split('~', 1)[0]
+    return f'{base}:cut:{_local_token(outer)}:{_local_token(inner)}'
+
+
+def _namespaced_cut_id(external, outer, inner):
+    namespace, sep, inner_id = external.partition('::')
+    local = _cut_port_id(inner_id if sep else external, outer, inner)
+    return f'{namespace}::{local}' if sep else local
+
+
+def _remainder_id(external, nodes):
+    base = external.split('~', 1)[0]
+    suffix = ','.join(_local_token(n) for n in sorted(nodes, key=_id_order))
+    return f'{base}~{suffix}'
+
+
+def _support_distances(graph, sources):
+    dist = {}
+    frontier = []
+    for node in sources:
+        if node in graph and node not in dist:
+            dist[node] = 0
+            frontier.append(node)
+    index = 0
+    while index < len(frontier):
+        node = frontier[index]
+        index += 1
+        step = dist[node] + 1
+        for nbr in graph.neighbors(node):
+            if nbr not in dist:
+                dist[nbr] = step
+                frontier.append(nbr)
+    return dist
+
+
+def _stereo_stays_inside(template, included):
+    """Real tetrahedral or double-bond stereo must keep every reference in the slice."""
+    for node in included:
+        if template.nodes[node].get('chirality', 'CHI_UNSPECIFIED') == 'CHI_UNSPECIFIED':
+            continue
+        for ref in template.nodes[node].get('stereo_neighbors') or ():
+            if ref not in included:
+                return False
+    for a, b, attrs in template.edges(data=True):
+        if attrs.get('stereo', 'STEREONONE') == 'STEREONONE':
+            continue
+        refs = list(attrs.get('stereo_atoms') or ())
+        begin = attrs.get('stereo_begin')
+        if begin is not None:
+            refs.append(begin)
+        if (a in included) != (b in included) or any(ref not in included for ref in refs):
+            return False
+    return True
+
+
+def _static_window(template, connections, ports, host, sources, radius, external):
+    """Keep the part of a static block inside the support radius.
+
+    Blocks that already publish ``new_ports`` are one repeat and are not
+    sliced. A positive radius pastes only atoms within that distance of the
+    reactive support and writes a continuation port on every heavy bond that
+    leaves the slice. Radius 0 still resolves the whole attached block.
+    Returns ``stop`` when the block is entirely outside the radius, ``full``
+    when the historical whole-block paste should run, or ``slice``.
+    """
+    if any(_local_token(node) is None for node in template):
+        return ('full',)
+    dist = _support_distances(host, sources)
+    local_dist = {}
+    queue = []
+    for port in ports:
+        local = connections.get(port['id'])
+        start = dist.get(port['anchor_map'])
+        if start is None or local not in template:
+            continue
+        arrived = start + 1
+        if arrived <= radius and arrived < local_dist.get(local, radius + 1):
+            local_dist[local] = arrived
+            queue.append(local)
+    if not local_dist:
+        return ('stop',)
+    index = 0
+    while index < len(queue):
+        node = queue[index]
+        index += 1
+        base = local_dist[node]
+        for nbr in template.neighbors(node):
+            if template.nodes[nbr].get('element') == 'H':
+                continue
+            arrived = base + 1
+            if arrived <= radius and arrived < local_dist.get(nbr, radius + 1):
+                local_dist[nbr] = arrived
+                queue.append(nbr)
+    included = set(local_dist)
+    for node in list(included):
+        for nbr in template.neighbors(node):
+            if template.nodes[nbr].get('element') == 'H':
+                included.add(nbr)
+    if any(connections.get(port['id']) not in included for port in ports):
+        return ('full',)
+    excluded = set(template) - included
+    if not excluded or not _stereo_stays_inside(template, included):
+        return ('full',)
+    new_ports = []
+    seen = set()
+    for comp in nx.connected_components(template.subgraph(excluded)):
+        comp = set(comp)
+        remainder = _remainder_id(external, comp)
+        for a, b, attrs in template.edges(data=True):
+            if (a in included) == (b in included):
+                continue
+            outer, inner = (a, b) if a in included else (b, a)
+            if inner not in comp:
+                continue
+            port_id = _namespaced_cut_id(external, outer, inner)
+            if port_id in seen:
+                continue
+            seen.add(port_id)
+            new_ports.append({'id': port_id, 'anchor': outer, 'external_id': remainder,
+                              'bond_order': attrs.get('order', 1)})
+    window = _copy_graph(template.subgraph(included).copy())
+    kept = {port['id']: connections[port['id']] for port in ports}
+    return ('slice', window, kept, new_ports)
+
+
 def _explicit_finite_instance(metadata, external):
     # Composite providers prefix both ports and instances with their owning
     # source namespace; merge_contexts preserves the original real atom IDs.
@@ -213,9 +350,12 @@ def boundary_provenance(descriptor, port):
         content = (matches[0].get('provider') or {}).get('content') or {}
     if content.get('kind') in ('repeating_chain', 'periodic_network'):
         return 'infinite', namespace, external
-    if content.get('kind') == 'static' and any(
-            b.get('external_id') == external for b in content.get('blocks', [])):
-        return 'finite', namespace, external
+    if content.get('kind') == 'static':
+        # A radius slice keeps the same static block and names the omitted
+        # remainder ``block~local,ids``. That cut is still this block.
+        base = external.split('~', 1)[0]
+        if any(b.get('external_id') in (external, base) for b in content.get('blocks', [])):
+            return 'finite', namespace, external
     if not content and str(snapshot.get('provider_id','')).startswith('repeat-chain-v1'):
         return 'infinite', namespace, external
     return 'unknown', namespace, external
@@ -348,8 +488,42 @@ class StaticBlockProvider:
         self.identifier = str(identifier)
 
     def resolve(self, external_id):
-        spec = self.blocks.get(external_id)
-        return None if spec is None else deepcopy(spec)
+        if not isinstance(external_id, str) or not external_id:
+            return None
+        base, sep, kept = external_id.partition('~')
+        spec = self.blocks.get(base if sep else external_id)
+        if spec is None:
+            return None
+        if not sep:
+            return deepcopy(spec)
+        graph = spec['graph']
+        selected = []
+        for token in kept.split(','):
+            if not token:
+                return None
+            node = token if token in graph else None
+            if node is None and token.lstrip('-').isdigit():
+                number = int(token)
+                if number in graph:
+                    node = number
+            if node is None or node in selected:
+                return None
+            selected.append(node)
+        wanted = set(selected)
+        if kept != ','.join(_local_token(n) for n in sorted(wanted, key=_id_order)):
+            return None
+        if not nx.is_connected(graph.subgraph(wanted)):
+            return None
+        connections = {}
+        for a, b in graph.edges():
+            if (a in wanted) == (b in wanted):
+                continue
+            inner, outer = (a, b) if a in wanted else (b, a)
+            connections[_cut_port_id(base, outer, inner)] = inner
+        body = {k: deepcopy(v) for k, v in spec.items() if k not in ('graph', 'connections', 'new_ports')}
+        body['graph'] = _copy_graph(graph.subgraph(wanted).copy())
+        body['connections'] = connections
+        return body
 
 
 class RepeatingChainProvider:
@@ -596,11 +770,11 @@ class PolymerContext:
         return {'real_cross_boundary_bonds': sorted(real, key=lambda x: (x['active_atom'], x['frozen_atom'])),
                 'open_continuations': [deepcopy(self.open_ports[k]) for k in sorted(self.open_ports)]}
 
-    def _expand_instance(self, external):
+    def _expand_instance(self, external, *, support=None, support_radius=0):
         ports = sorted((deepcopy(p) for p in self.open_ports.values() if p['external_id'] == external),
                        key=lambda p: p['id'])
         if not ports:
-            return
+            return False
         if external in self.metadata.get('retired_instances', ()) and external not in self.instances:
             raise WindowInsufficient('External instance was detached; its existing atom identities must be reconnected: ' + external)
         if self.provider is None:
@@ -624,6 +798,13 @@ class PolymerContext:
             if a == b or not _order(attrs.get('order')):
                 raise WindowInsufficient('Invalid external bond: ' + external)
         explicit_finite = _explicit_finite_instance(self.metadata, external)
+        if support_radius and not new_ports and external not in self.instances:
+            decision = _static_window(template, connections, ports, self.graph,
+                                      set(support or ()), support_radius, external)
+            if decision[0] == 'stop':
+                return False
+            if decision[0] == 'slice':
+                template, connections, new_ports = decision[1], decision[2], decision[3]
         existing = external in self.instances
         if existing:
             local_to_map = self.instances[external]
@@ -720,6 +901,7 @@ class PolymerContext:
                             'new_port_ids': sorted(created),
                             'local_to_global': [{'local_id': x, 'map': local_to_map[x]}
                                                 for x in sorted(local_to_map, key=_id_order)]})
+        return True
 
     def materialize(self, required, radius=0, *, activate=None):
         """Resolve required structure and return a new, enqueueable context.
@@ -731,7 +913,11 @@ class PolymerContext:
         provided it is a subset of ``required``: the complete required support
         is materialized, but only the radius around these actual reaction
         centers becomes active. With ``activate=None`` the historical behavior
-        of activating the entire support is retained.
+        of activating the entire support is retained. A positive radius pastes
+        a static block only through that distance and leaves a new open
+        continuation where the block continues. Radius 0 still resolves the
+        whole attached block. Providers that already emit continuation ports
+        are unchanged.
         """
         required = set(required)
         if activate is not None:
@@ -755,8 +941,12 @@ class PolymerContext:
                                        if p['anchor_map'] in frontier})
                     if not external:
                         break
+                    progressed = False
                     for instance in external:
-                        candidate._expand_instance(instance)
+                        progressed = candidate._expand_instance(
+                            instance, support=required, support_radius=radius) or progressed
+                    if not progressed:
+                        break
                 if depth < radius:
                     frontier = {v for u in frontier for v in candidate.graph.neighbors(u)} - support
                     support.update(frontier)

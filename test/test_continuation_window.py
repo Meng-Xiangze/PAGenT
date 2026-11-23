@@ -1,0 +1,171 @@
+"""Open continuations survive support-radius materialization and stay one drawing."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for folder in ('mechanism', 'mechanism_agent', 'workbench'):
+    sys.path.insert(0, str(ROOT / folder))
+
+import networkx as nx
+from rdkit import Chem
+
+from disk_backend.src.context_event_bridge import ContextEventBridge
+from disk_backend.src.mechanism_dependency import in_polymer_fragment
+from disk_backend.src.polymer_context import (
+    PolymerContext, StaticBlockProvider, graph_from_mol, graph_to_mol,
+)
+from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+from polymer_pathway_ui.exporter import step_svg
+from polymer_pathway_ui.presentation import view
+
+
+def explicit_oligomer():
+    """Middle carbon explicit; both chain directions sit in static blocks."""
+    mol = Chem.AddHs(Chem.MolFromSmiles('CCCCCCC'))
+    for number, atom in enumerate(mol.GetAtoms(), 1):
+        atom.SetAtomMapNum(number)
+    full = graph_from_mol(mol)
+    chain = _heavy_chain(full)
+    center = chain[len(chain) // 2]
+    local = {center}
+    local.update(n for n in full.neighbors(center) if full.nodes[n]['element'] == 'H')
+    blocks, ports = {}, []
+    for number, component in enumerate(nx.connected_components(full.subgraph(set(full) - local)), 1):
+        external = f'exterior-{number}'
+        connections = {}
+        for anchor, outer in sorted((x, y) for x in local for y in full.neighbors(x) if y in component):
+            port = f'port-{len(ports) + 1}'
+            ports.append({'id': port, 'anchor_map': anchor, 'external_id': external,
+                          'bond_order': full[anchor][outer]['order']})
+            connections[port] = outer
+        blocks[external] = {'graph': full.subgraph(component).copy(), 'connections': connections}
+    context = PolymerContext(full.subgraph(local).copy(), {center}, open_ports=ports,
+                             provider=StaticBlockProvider(blocks), atom_budget=max(180, len(full)),
+                             metadata={'model': 'explicit_finite_context'})
+    return context, center, [chain[0], chain[-1]]
+
+
+def _heavy_chain(full):
+    carbons = [node for node, attrs in full.nodes(data=True) if attrs['element'] == 'C']
+    ends = [node for node in carbons
+            if sum(full.nodes[nbr]['element'] == 'C' for nbr in full.neighbors(node)) == 1]
+    order = [ends[0]]
+    while len(order) < len(carbons):
+        order.append(next(nbr for nbr in full.neighbors(order[-1])
+                          if full.nodes[nbr]['element'] == 'C' and nbr not in order))
+    return order
+
+
+def _chain(carbons):
+    graph = nx.Graph()
+    hydrogen = max(carbons) + 1
+    for carbon in carbons:
+        graph.add_node(carbon, element='C', atom_map=carbon, isotope=0, formal_charge=0,
+                       radical_electrons=0, aromatic=False, chirality='CHI_UNSPECIFIED')
+    for left, right in zip(carbons, carbons[1:]):
+        graph.add_edge(left, right, order=1, aromatic=False, stereo='STEREONONE',
+                       stereo_atoms=[], stereo_begin=left)
+    for carbon in carbons:
+        for _ in range(2):
+            graph.add_node(hydrogen, element='H', atom_map=hydrogen, isotope=0, formal_charge=0,
+                           radical_electrons=0, aromatic=False, chirality='CHI_UNSPECIFIED')
+            graph.add_edge(carbon, hydrogen, order=1, aromatic=False, stereo='STEREONONE',
+                           stereo_atoms=[], stereo_begin=carbon)
+            hydrogen += 1
+    ports = [
+        {'id': 'left', 'anchor_map': carbons[0], 'external_id': 'left', 'bond_order': 1},
+        {'id': 'right', 'anchor_map': carbons[-1], 'external_id': 'right', 'bond_order': 1},
+    ]
+    return PolymerContext(graph, set(carbons), open_ports=ports, atom_budget=80)
+
+
+def _provider():
+    block = {'connections': [{'port_id': 'left', 'local_id': 1}],
+             'graph': {'nodes': [{'id': 1, 'attrs': {'element': 'C'}},
+                                 {'id': 2, 'attrs': {'element': 'C'}}],
+                       'bonds': [{'a': 1, 'b': 2, 'attrs': {'order': 1}}]}}
+    return {'content': {'kind': 'static', 'blocks': [
+        {**block, 'external_id': 'left'},
+        {**block, 'external_id': 'right', 'connections': [{'port_id': 'right', 'local_id': 1}]},
+    ]}}
+
+
+class ContinuationWindow(unittest.TestCase):
+    def test_explicit_oligomer_keeps_both_ports_and_polymer_fragment(self):
+        context, center, caps = explicit_oligomer()
+        self.assertEqual(len(context.open_ports), 2)
+        bridge = ContextEventBridge(UnifiedReactionNetwork(limit=64, atom_limit=200))
+        token = bridge.initial(context)
+        event = bridge.expansion(token, required={center}, radius=1)
+        self.assertEqual(event['rule_id'], 'polymer.materialize_real_continuation')
+        self.assertFalse(event['physical_event'])
+        product = event['product_tokens'][0]
+        expanded = bridge.context(product)
+        self.assertTrue(product.startswith('C|'))
+        self.assertEqual(len(expanded.open_ports), 2)
+        self.assertTrue(caps)
+        self.assertTrue(set(caps).isdisjoint(expanded.graph))
+        self.assertEqual({part['kind'] for part in expanded.components()}, {'polymer_region'})
+        mol = bridge.graph(product)
+        self.assertTrue(in_polymer_fragment(bridge, product, mol, list(expanded.open_ports.values())))
+
+    def test_continuation_expansion_is_not_a_drawn_step(self):
+        short = _chain([2, 3])
+        long = _chain([1, 2, 3, 4])
+        provider = _provider()
+        network = _Network({
+            'C|short': graph_to_mol(short, include_boundary_stubs=True),
+            'C|long': graph_to_mol(long, include_boundary_stubs=True),
+        }, {
+            'C|short': {'kind': 'ordinary_polymer', 'snapshot': short.snapshot(), 'provider': provider},
+            'C|long': {'kind': 'ordinary_polymer', 'snapshot': long.snapshot(), 'provider': provider},
+        })
+        physical = {'physical_event': True, 'event_kind': 'chemical_reaction', 'photons': 0,
+                    'physical_edits': [], 'source_atom_maps': [], 'family': 'sigma homolysis'}
+        expansion = {'rule_id': 'polymer.materialize_real_continuation', 'physical_event': False,
+                     'event_kind': 'context_expansion', 'photons': 0, 'physical_edits': [],
+                     'source_atom_maps': [], 'family': 'real polymer continuation expansion',
+                     'reactant_tokens': ['C|short'], 'product_tokens': ['C|long']}
+        path = {'node_id': None, 'photons': 0, 'target_token': 'C|long', 'steps': [
+            {**physical, 'rule_id': 'radical.sigma_homolysis',
+             'reactant_tokens': ['C|short'], 'product_tokens': ['C|short']},
+            expansion,
+            {**physical, 'rule_id': 'radical.beta_scission',
+             'reactant_tokens': ['C|long'], 'product_tokens': ['C|long']},
+        ]}
+        result = {'paths': [path], 'initial_tokens': ['C|short'], 'job': {},
+                  'network': {'events': {}, 'mixtures': {}, 'transitions': []},
+                  'expanded': 1, 'stop_reason': 'fixture', 'input_ledger': [], 'source_sha256': 'fixture'}
+        shown = view(result, network=network)['paths'][0]['steps']
+        self.assertEqual([step['rule'] for step in shown],
+                         ['radical.sigma_homolysis', 'radical.beta_scission'])
+        self.assertEqual([step['chemical_index'] for step in shown], [1, 2])
+        drawings = [item for step in shown for item in step['reactants'] + step['products'] if item['polymer']]
+        self.assertTrue(drawings)
+        maps = {frozenset(item['map_ids']) for item in drawings}
+        self.assertEqual(len(maps), 1)
+        self.assertGreater(len(next(iter(maps))), short.graph.number_of_nodes())
+        for item in drawings:
+            self.assertIn('data-boundary="finite"', item['svg'])
+            self.assertIn('cut-continuation', item['svg'])
+        page = step_svg(shown[0], 'en')
+        self.assertIn('Step 1', page)
+        self.assertIn('cut-continuation', page)
+        self.assertNotIn('polymer.materialize_real_continuation', page)
+
+
+class _Network:
+    def __init__(self, mols, descriptors):
+        self.mols = mols
+        self.descriptors = descriptors
+
+    def graph(self, token):
+        return self.mols[token]
+
+    def descriptor(self, token):
+        return self.descriptors[token]
+
+
+if __name__ == '__main__':
+    unittest.main()

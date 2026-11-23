@@ -193,13 +193,55 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
   spin='3' if descriptor['term']=='X3Sigma_g-' else '1';formula={'latex':'{}^{'+spin+r'}\mathrm{O}_{2}','text':('³' if spin=='3' else '¹')+'O₂'}
  return {**scale,'token':token,'svg':svg,'condensed':formula,'mapped_smiles':Chem.MolToSmiles(full),'charge':charge,'radical_count':radicals,'electronic_label':electronic,'view_box':box,'natural_width':dimensions[2],'natural_height':dimensions[3],'highlighted_bonds':[{'maps':e.get('maps'),'before':e['before'],'after':e['after']} for e in edits],'polymer':bool(snapshot.get('open_ports')),'infinite':infinite and bool(ports),'continuation':bool(snapshot),'connections':labels,'open_ports':ports,'descriptor_kind':descriptor.get('kind'),'map_ids':[a.GetAtomMapNum() for a in full.GetAtoms() if a.GetAtomMapNum()], 'visible_map_ids':[a.GetAtomMapNum() for a in raw.GetAtoms() if a.GetAtomMapNum()]}
 
-def view(result,trace=(),settings=None):
+def _polymer_maps(network,token):
+ if not str(token).startswith('C|'):return set()
+ return {a.GetAtomMapNum() for a in molecule(network,token).GetAtoms() if a.GetAtomicNum() and a.GetAtomMapNum()}
+
+def _final_expansion(network,path):
+ found=None
+ for index,edge in enumerate(path['steps']):
+  if edge.get('rule_id')!='polymer.materialize_real_continuation':continue
+  products=[t for t in edge.get('product_tokens',()) if str(t).startswith('C|')]
+  if not products:continue
+  found=(index,max(products,key=lambda t:len(_polymer_maps(network,t))))
+ return found
+
+class _WindowDraw:
+ def __init__(self,mol,descriptor):
+  self.mol=mol;self.state=descriptor
+ def graph(self,token):return self.mol
+ def descriptor(self,token):return self.state
+
+def _window_source(network,window,undo):
+ """Draw an earlier, shorter chain on the final expanded window."""
+ from disk_backend.src.polymer_context import PolymerContext,graph_to_mol
+ desc=deepcopy(network.descriptor(window))
+ ctx=PolymerContext.from_snapshot(desc['snapshot'])
+ for edge in reversed(undo):
+  for edit in mapped_edits(edge):
+   pair=edit.get('maps') or ()
+   if len(pair)!=2 or any(m not in ctx.graph for m in pair):continue
+   a,b=pair;before=edit.get('before') or 0
+   if before:
+    data=dict(ctx.graph.get_edge_data(a,b,{}));data['order']=before;data['aromatic']=before==1.5
+    data.setdefault('stereo','STEREONONE');ctx.graph.add_edge(a,b,**data)
+   elif ctx.graph.has_edge(a,b):ctx.graph.remove_edge(a,b)
+  for kind,field in (('charge_edits','formal_charge'),('radical_edits','radical_electrons')):
+   for edit in edge.get(kind) or ():
+    m=edit.get('map')
+    if m in ctx.graph and 'before' in edit:ctx.graph.nodes[m][field]=edit['before']
+ desc['snapshot']=ctx.snapshot()
+ return _WindowDraw(graph_to_mol(ctx,include_boundary_stubs=True),desc)
+
+def view(result,trace=(),settings=None,network=None):
  from disk_backend.src.mechanism_io import _network
  from polymer_mechanism_agent.cutoff_depiction import resolved_cutoffs
- settings=settings or {};network=_network(result);paths=[]
+ settings=settings or {}
+ if network is None:network=_network(result)
+ paths=[]
  for rank,path in enumerate(result.get('paths',[]),1):
-  def render(t, anchors=None, show_h_maps=(), anchor_out=None, cutoffs=()):
-   return draw(network,t,anchors or {},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True,show_h_maps=show_h_maps,anchor_out=anchor_out,cutoffs=cutoffs)
+  def render(t, anchors=None, show_h_maps=(), anchor_out=None, cutoffs=(), source=None):
+   return draw(source or network,t,anchors or {},(),settings.get('maps',False),settings.get('mono',False),settings.get('compact',True),clean=True,show_h_maps=show_h_maps,anchor_out=anchor_out,cutoffs=cutoffs)
   drawings={}; layout={}
   def default(t,cutoffs=()):
    key=(t,tuple(cutoffs))
@@ -209,17 +251,42 @@ def view(result,trace=(),settings=None):
     drawings[key]=render(t,anchors,anchor_out=layout[t],cutoffs=cutoffs)
    return drawings[key]
   steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0;prior=[]
+  expansion=_final_expansion(network,path)
+  window_maps=_polymer_maps(network,expansion[1]) if expansion else set()
   for index,edge in enumerate(path['steps']):
    before_cutoffs=resolved_cutoffs(result['job'],prior)
    after_cutoffs=resolved_cutoffs(result['job'],[*prior,edge])
+   if edge.get('rule_id')=='polymer.materialize_real_continuation':
+    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
+    prior.append(edge);continue
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
    physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
    if physical:chemical_index+=1
+   def source_for(token,undo,index=index):
+    maps=_polymer_maps(network,token)
+    if expansion and index<=expansion[0] and maps and maps<window_maps:
+     try:return _window_source(network,expansion[1],undo)
+     except (KeyError,TypeError,ValueError):return network
+    return network
+   def paint(token,undo,changed,cutoffs):
+    source=source_for(token,undo)
+    if source is network:
+     default(token,cutoffs);anchors={}
+     drawn=render(token,layout[token],changed,anchors,cutoffs) if changed else default(token,cutoffs)
+     return drawn,anchors or layout.get(token,{})
+    anchors={}
+    return render(token,{},changed,anchors,cutoffs,source),None
    edits=mapped_edits(edge)
    changed={m for edit in edits if edit['before']!=edit['after'] for m in (edit.get('maps') or ()) if m}
    # Verified physical edit maps are the source of truth for exposed H.
    reactants=[];reactant_anchors=[]
+   reactant_undo=path['steps'][index:expansion[0]] if expansion else ()
+   product_undo=path['steps'][index+1:expansion[0]] if expansion else ()
    for t in edge['reactant_tokens']:
+    if physical and expansion:
+     drawn,anchors=paint(t,reactant_undo,changed,before_cutoffs)
+     reactants.append(drawn);reactant_anchors.append(anchors or {})
+     continue
     default(t,before_cutoffs)
     anchors={}
     reactants.append(render(t,layout[t],changed,anchors,cutoffs=before_cutoffs) if changed else default(t,before_cutoffs))
@@ -228,8 +295,12 @@ def view(result,trace=(),settings=None):
    for t in edge['product_tokens']:
     if not physical:
      products.append(default(t,after_cutoffs));continue
+    if expansion and _polymer_maps(network,t)<window_maps and index<=expansion[0]:
+     drawn,out=paint(t,product_undo,changed,after_cutoffs)
+     products.append(drawn)
+     continue
     product_maps={a.GetAtomMapNum() for a in molecule(network,t).GetAtoms() if a.GetAtomicNum()>1}
-    anchors=max(reactant_anchors,key=lambda xy:len(product_maps & xy.keys()),default={})
+    anchors=max(reactant_anchors,key=lambda xy:len(product_maps & set(xy)),default={})
     out={}
     products.append(render(t,anchors,changed,out,cutoffs=after_cutoffs))
     # Reuse the shared orientation when this newly generated token reacts next.
