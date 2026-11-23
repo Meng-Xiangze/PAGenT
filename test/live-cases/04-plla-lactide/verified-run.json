@@ -169,5 +169,19 @@
     "ring_oxygen_map": 1,
     "new_chain_end_oxygen_map": 11,
     "transferred_hydrogen_map": 23
+  },
+  "final_written_mechanism": {
+    "provider": "DeepSeek",
+    "model": "deepseek-flash",
+    "response_model": "deepseek-flash",
+    "report_only": true,
+    "thinking": "enabled",
+    "reasoning_effort": "max",
+    "report_input_sha256": "12547fd2b0c8dec2a4d2ed2837a61a92f3e8c21b585d87c3283c5504a304614c",
+    "editorial_check": "Removed repeated stereochemistry and chain-end statements; no mechanism change.",
+    "language": "en",
+    "elementary_steps": 3,
+    "path_result_sha256": "a7d745a3b6819e3806782cf783f2f50cb9d51e55663a1d44f56136cb2525e7d9",
+    "markdown_sha256": "17073ee3f16caef868d19b3828d85e892e462d7abe63c28397510a08a5d9a689"
   }
 }

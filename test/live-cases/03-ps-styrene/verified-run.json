@@ -155,5 +155,19 @@
         ]
       }
     }
-  ]
+  ],
+  "final_written_mechanism": {
+    "provider": "DeepSeek",
+    "model": "deepseek-flash",
+    "response_model": "deepseek-flash",
+    "report_only": true,
+    "thinking": "enabled",
+    "reasoning_effort": "max",
+    "report_input_sha256": "9472f5070c721aecb61ef821afce3b7331659c7a475eafa79ab62c5f5a836d23",
+    "editorial_check": "Clarified which backbone bond breaks and omitted the unchanged model end from the conclusion.",
+    "language": "en",
+    "elementary_steps": 2,
+    "path_result_sha256": "54afb5d19d0440b2b938496c0409550f431a0bfba38b6cca98a6fc94c6bd265f",
+    "markdown_sha256": "2c13e0fc252e3a43e7c3a6909b99ba3391ff0cfbc235347a2154c910ec379aa3"
+  }
 }

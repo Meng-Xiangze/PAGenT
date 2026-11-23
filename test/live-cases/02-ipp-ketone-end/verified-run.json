@@ -518,5 +518,19 @@
         "paths_replayed": 1
       }
     }
-  ]
+  ],
+  "final_written_mechanism": {
+    "provider": "DeepSeek",
+    "model": "deepseek-flash",
+    "response_model": "deepseek-flash",
+    "report_only": true,
+    "thinking": "enabled",
+    "reasoning_effort": "max",
+    "report_input_sha256": "26a5dfad57171966c274535d66cf4348727033edb1396ec50fa677932bacef15",
+    "editorial_check": "Removed one redundant byproduct-versus-methyl aside; no mechanism change.",
+    "language": "en",
+    "elementary_steps": 5,
+    "path_result_sha256": "1ee2aab2d3d0e1f8cb30ec097bb2bd1f20fb56cdd785515a921a206f58f531e7",
+    "markdown_sha256": "f6df9b3d1bacb05b3615aa843b84fb403042e2283030cb9d0d530915ad607597"
+  }
 }
