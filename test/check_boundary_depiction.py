@@ -35,12 +35,40 @@ class BoundaryDepiction(unittest.TestCase):
         rendered=draw(f,'C|mixed',{},clean=True)
         self.assertEqual(rendered['svg'].count('data-boundary="finite"'),1)
         self.assertEqual(rendered['svg'].count('data-boundary="infinite"'),1)
-        self.assertIn('stroke-dasharray="4 3"',rendered['svg'])
+        self.assertRegex(rendered['svg'],r'data-boundary="infinite"[^>]*stroke-dasharray')
+        self.assertNotRegex(rendered['svg'],r'data-boundary="finite"[^>]*stroke-dasharray')
+        self.assertIn('class="cut-continuation"',rendered['svg'])
         self.assertNotIn('J',rendered['condensed']['text'])
         self.assertFalse(rendered['infinite'])
         for marker in [a for a in f.mol.GetAtoms() if a.HasProp('_PolymerBoundaryPort')]:
             marker.ClearProp('_PolymerBoundaryPort')
         self.assertEqual(list(resolved_boundary_ports(f.mol,f.ports)),[])
+    def test_static_terminal_methyl_is_real_bond_not_a_cut(self):
+        from copy import deepcopy
+        f=Fixture()
+        desc=f.descriptor('C|mixed')
+        block=desc['provider']['content']['members'][0]['provider']['content']['blocks'][0]
+        block.update(graph={'nodes':[{'id':i,'attrs':{'element':'C' if i==3 else 'H'}}
+            for i in (3,4,5,6)],'bonds':[{'a':i,'b':3,'attrs':{'order':1}} for i in (4,5,6)]},
+            connections=[{'port_id':'end-f','local_id':3}])
+        f.ports[0]['bond_order']=1
+        f.descriptor=lambda token:desc
+        before=Chem.MolToSmiles(f.mol)
+        rendered=draw(f,'C|mixed',{},clean=True)
+        self.assertIn('CH3',rendered['condensed']['text'])
+        self.assertNotIn('data-boundary="finite"',rendered['svg'])
+        self.assertIn('data-boundary="infinite"',rendered['svg'])
+        self.assertEqual(rendered['mapped_smiles'],before)
+        self.assertEqual(Chem.MolToSmiles(f.mol),before)
+        # Isotopic or multiply-connected external groups are not plain methyl.
+        for extra in ({'isotope':13},{'radical_electrons':1},{'formal_charge':1}):
+            special=deepcopy(block['graph']['nodes'][0]['attrs'])
+            block['graph']['nodes'][0]['attrs'].update(extra)
+            self.assertIn('data-boundary="finite"',draw(f,'C|mixed',{},clean=True)['svg'])
+            block['graph']['nodes'][0]['attrs']=special
+        block['new_ports']=[{'id':'continues'}]
+        self.assertIn('data-boundary="finite"',draw(f,'C|mixed',{},clean=True)['svg'])
+
     def test_receipt_marker_does_not_change_chemical_smiles(self):
         f=Fixture()
         receipt=verified_reaction_view(f,{'reactant_tokens':['C|mixed','G|ketone'],'product_tokens':['G|ketone','C|mixed']})

@@ -67,13 +67,52 @@ def continuation_info(descriptor,port):
  return {'kind':kind,'infinite':kind=='infinite','label':'J'+digest([namespace,external])[:3].upper()}
 
 
+def is_display_methyl(descriptor, port):
+ """Reveal a recorded terminal CH3 branch, never treat it as omitted chain."""
+ content=(descriptor.get('provider') or {}).get('content') or {}
+ external=port.get('external_id','')
+ while content.get('kind')=='composite':
+  namespace,sep,external=external.partition('::')
+  members=[m['provider']['content'] for m in content.get('members',[]) if m.get('namespace')==namespace]
+  if not sep or len(members)!=1:return False
+  content=members[0]
+ if content.get('kind')!='static' or port.get('bond_order')!=1:return False
+ block=next((b for b in content.get('blocks',[]) if b['external_id']==external),None)
+ if not block or block.get('new_ports'):return False
+ connections=block.get('connections',[])
+ if len(connections)!=1 or connections[0]['port_id']!=port['id']:return False
+ carbon=connections[0]['local_id'];graph=block['graph'];nodes={n['id']:n['attrs'] for n in graph['nodes']}
+ neutral=lambda a: not any(a.get(k) for k in ('isotope','formal_charge','radical_electrons','aromatic'))
+ if len(nodes)!=4 or nodes.get(carbon,{}).get('element')!='C' or not all(
+     neutral(a) and a['element']==('C' if i==carbon else 'H') for i,a in nodes.items()):return False
+ bonds=graph['bonds']
+ if len(bonds)!=3 or {frozenset((b['a'],b['b'])) for b in bonds if b['attrs']['order']==1}!={
+      frozenset((carbon,i)) for i in nodes if i!=carbon}:return False
+ return True
+
+
 def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None,cutoffs=()):
  full=molecule(network,token)
  raw=skeletal_mol(full,set(focus)|set(show_h_maps))
  from rdkit import Chem
- mol=Chem.Mol(raw)
  if clean:focus=();edits=()
  descriptor=network.descriptor(token);snapshot=descriptor.get('snapshot') or {}
+ ports=snapshot.get('open_ports',[])
+ from disk_backend.src.polymer_context import resolved_boundary_ports
+ resolved=dict(resolved_boundary_ports(raw,ports))
+ unresolved_count=len(ports)-len(resolved)
+ for index,port in list(resolved.items()):
+  if not is_display_methyl(descriptor,port):continue
+  atom=raw.GetAtomWithIdx(index)
+  atom.SetAtomicNum(6);atom.SetNumExplicitHs(3)
+  atom.ClearProp('_PolymerBoundaryPort')
+  atom.ClearProp('_PolymerExternalInstance')
+  # The static provider can be replicated; its local maps are not always
+  # globally allocated yet. Do not emit them as selectable reaction maps.
+  atom.SetAtomMapNum(0)
+  del resolved[index]
+ raw.UpdatePropertyCache(strict=False)
+ mol=Chem.Mol(raw)
  depict_coordinates(mol,anchors,maps)
  if anchor_out is not None:
   conf=mol.GetConformer()
@@ -81,11 +120,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
    m=atom.GetAtomMapNum()
    if m and atom.GetAtomicNum()>1:
     p=conf.GetAtomPosition(atom.GetIdx());anchor_out[m]=(p.x,p.y)
- ports=snapshot.get('open_ports',[])
- from disk_backend.src.polymer_context import resolved_boundary_ports
- resolved=dict(resolved_boundary_ports(raw,ports))
  port_info={p['anchor_map']:continuation_info(descriptor,p) for p in resolved.values()}
- infinite=bool(ports) and len(resolved)==len(ports) and all(continuation_info(descriptor,p)['infinite'] for p in resolved.values())
+ infinite=not unresolved_count and bool(resolved) and all(continuation_info(descriptor,p)['infinite'] for p in resolved.values())
  canvas_width=max(420,min(1600,mol.GetNumAtoms()*28+100));canvas_height=280
  drawer=mol_svg_drawer(canvas_width,canvas_height,noFreetype=True);opt=drawer.drawOptions();opt.clearBackground=False;opt.bondLineWidth=1.5;opt.fixedBondLength=25 if compact else 34;opt.minFontSize=14;opt.maxFontSize=18;opt.padding=.12
  opt.useBWAtomPalette()

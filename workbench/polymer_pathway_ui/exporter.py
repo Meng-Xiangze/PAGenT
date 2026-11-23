@@ -399,8 +399,9 @@ def standalone_html(result, verification, settings, *, review=None):
   title='独立机理报告' if zh else 'Standalone mechanism report'
   note=('原子映射、形式电荷、自由基、反应改键和聚合物边界数据位于嵌入的 JSON（pagent-handoff）。图是二维示意；未生成三维几何、未执行 DFT。回放通过只表示图、电子状态记录和物料可重放，不代表势能面或速率已验证。'
         if zh else 'The embedded JSON (pagent-handoff) contains atom maps, formal charges, radical states, reaction edits and polymer boundaries. Figures are 2D depictions; 3D geometries were not generated and no DFT was run. Replay verifies recorded graph, state and inventory, not the potential energy surface or reaction rate.')
+  legend='虚线：无限续链；双斜杠：省略的有限链段。' if zh else 'Dashed line: infinite continuation. Double slash: omitted finite segment.'
   _,body=report(projection,verification,lang,settings,fragment=True)
-  fragments.append(f'<article lang="{lang}"><h1>PAGenT · {title}</h1><p class="note">{note}</p>{body}</article>')
+  fragments.append(f'<article lang="{lang}"><h1>PAGenT · {title}</h1><p class="note">{note}</p><p class="note">{legend}</p>{body}</article>')
  css=embedded_font()+REPORT_CSS+_paper(settings)
  csp="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:;"
  return (f'<!doctype html><html lang="{languages[0]}"><head><meta charset="utf-8">'

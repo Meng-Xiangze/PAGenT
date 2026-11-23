@@ -3,7 +3,6 @@ from functools import lru_cache
 from html import escape
 from math import hypot, isfinite
 import os, re, sys
-from math import pi, sin
 from types import SimpleNamespace
 
 
@@ -373,16 +372,18 @@ def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
             margin = 9 if atom.GetAtomicNum() != 6 else 0
             a = SimpleNamespace(x=b.x+dx*margin, y=b.y+dy*margin)
         if kind == 'finite':
-            span = min(length, 16)
-            points = f'M{a.x:.2f} {a.y:.2f} L{a.x+dx*span:.2f} {a.y+dy*span:.2f}'
-            style, dash, title = 'dashed', ' stroke-dasharray="4 3"', 'Omitted finite chain segment'
+            span = min(length, 17)
+            def at(along, cross=0):
+                return f'{a.x+dx*along-dy*cross:.2f} {a.y+dy*along+dx*cross:.2f}'
+            # Use a solid lead and a transverse // cut, never a dashed bond.
+            points = f'M{at(0)} L{at(span-3)}'
+            for pos in (span-5, span):
+                points += f' M{at(pos-2,-3.5)} L{at(pos+2,3.5)}'
+            style, dash, title = 'cut', '', 'Omitted finite chain segment'
         else:
             span = length+8
-            points = ' '.join(
-                ('M' if k == 0 else 'L')
-                + f'{a.x+dx*span*k/48-dy*2.1*sin(pi*k/8):.2f} {a.y+dy*span*k/48+dx*2.1*sin(pi*k/8):.2f}'
-                for k in range(49))
-            style, dash, title = 'wavy', '', 'Infinite repeat continuation'
+            points = f'M{a.x:.2f} {a.y:.2f} L{a.x+dx*span:.2f} {a.y+dy*span:.2f}'
+            style, dash, title = 'dashed', ' stroke-dasharray="4 3"', 'Infinite repeat continuation'
         marks.append(f'<g class="{kind}-continuation"><path class="{style}-continuation"'
                      f' data-boundary="{kind}" d="{points}" stroke="#111111" stroke-width="{stroke_width}"'
                      f' fill="none"{dash}/><title>{title}</title></g>')
