@@ -3,7 +3,7 @@
   "provider": "DeepSeek",
   "model": "deepseek-flash",
   "prompt": "Polystyrene is heated in the dark without oxygen. Propose a plausible sequence of elementary reactions that releases a neutral, closed-shell styrene molecule (C₆H₅–CH=CH₂). Stop the mechanism at the elementary step that releases styrene. Draw the styrene molecule and the polymer fragment from which it was released, as they exist immediately after that step. If the polymer fragment is a radical at that point, show the unpaired electron.",
-  "elapsed_seconds": 123.57,
+  "elapsed_seconds": 125.64,
   "verification": {
     "schema_version": "mechanism-verification-v1",
     "status": "passed",
@@ -12,7 +12,7 @@
     "paths_replayed": 1,
     "no_DFT": true,
     "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
-    "result_sha256": "22affda8df38096a3dce800470b8b627361f2649a4a2e7e4a493b3ed96324de1"
+    "result_sha256": "2090a4a6141f09be38af0363eda45e00e0cf6b65347a8253f17986e388aedf5f"
   },
   "run": {
     "status": "generation_reviewed",
@@ -20,18 +20,20 @@
     "report_regenerated": false,
     "thinking": "enabled",
     "reasoning_effort": "max",
-    "api_calls": 13,
+    "api_calls": 19,
     "tool_call_counts": {
-      "build_search_task": 2,
+      "build_search_task": 3,
       "define_material": 1,
-      "draw_chemistry": 3,
-      "submit_mechanism": 1,
-      "verify_step": 6
+      "inspect_current_mixture": 2,
+      "review_paths": 1,
+      "search_paths": 1,
+      "submit_mechanism": 2,
+      "verify_step": 9
     },
     "tool_errors": [
       "build_search_task"
     ],
-    "verify_step_rejections": 2,
+    "verify_step_rejections": 1,
     "run_source_sha256": {
       "acid_base_reference.py": "183c87fda3fbddf44139a1792d875570bd4e78b0603ae607f0cb46f66047d2d3",
       "activation_reference.py": "aacc3374d631408e654f4eaf3bff9fbd456ac8ec902c37be5b9a5c4d490ba9ab",
@@ -79,7 +81,7 @@
       "thermal_pi_rules.py": "5c5cb66fd38dc71cf86739814b6bcb6913efc5eb26c01ecc45b01b81c21c5570",
       "user_rule_specs.py": "a99fefc80260d05e987c0316869644e0f2db9c6a57bad8a582b39d20727d58b4"
     },
-    "final_markdown_sha256": "02fdef637e9969cf422d6300c95d2ad3c27acb71c7654c4edb102cd35e86e096",
+    "final_markdown_sha256": "5a6008b6a2f3639092f01ccef69cf94628583c4a4868451b482a48acea774cde",
     "user_prompt_count": 1,
     "connection_resumes": 0,
     "additional_user_prompts": 0,
@@ -98,7 +100,7 @@
     }
   ],
   "independent_replay": {
-    "result_sha256": "22affda8df38096a3dce800470b8b627361f2649a4a2e7e4a493b3ed96324de1",
+    "result_sha256": "2090a4a6141f09be38af0363eda45e00e0cf6b65347a8253f17986e388aedf5f",
     "verification": {
       "status": "passed",
       "paths_replayed": 1,
