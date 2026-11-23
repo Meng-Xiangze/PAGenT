@@ -133,8 +133,52 @@ def _co_encoding(mol, indices):
                 carbon.GetNumRadicalElectrons() == oxygen.GetNumRadicalElectrons() == 0)
 
 
-def _connected_metadata(mol, *, omit_stubs=False):
+def _cyclic_tetrahedral_ion_pair(mol, indices):
+    """Recognize two local polarized states of tethered ester addition."""
+    atoms = [mol.GetAtomWithIdx(i) for i in indices]
+    charged = [a for a in atoms if a.GetFormalCharge()]
+    if sorted(a.GetFormalCharge() for a in charged) != [-1, 1] or any(
+            a.GetNumRadicalElectrons() for a in atoms):
+        return None
+    negative, positive = sorted(charged, key=lambda a: a.GetFormalCharge())
+    if negative.GetSymbol() != 'O' or negative.GetDegree() != 1 or positive.GetSymbol() != 'O':
+        return None
+    center = negative.GetNeighbors()[0]
+    if center.GetSymbol() != 'C' or center.GetDegree() != 4 or any(
+            b.GetBondTypeAsDouble() != 1 for b in center.GetBonds()):
+        return None
+    sides = [a for a in center.GetNeighbors() if a.GetSymbol() == 'O' and a.GetIdx() != negative.GetIdx()]
+    if len(sides) != 2 or not any(a.GetSymbol() in ('C', 'H') for a in center.GetNeighbors()):
+        return None
+    if positive.GetIdx() not in {a.GetIdx() for a in sides}:
+        return None
+    for side in sides:
+        idx = side.GetIdx()
+        if len([a for a in side.GetNeighbors() if a.GetIdx() != center.GetIdx()
+                and a.GetSymbol() == 'C']) != 1:
+            return None
+        if side.GetTotalNumHs(includeNeighbors=True) != (1 if idx == positive.GetIdx() else 0):
+            return None
+    Chem.GetSymmSSSR(mol)
+    closure = []
+    for side in sides:
+        bond = mol.GetBondBetweenAtoms(center.GetIdx(), side.GetIdx())
+        if any(bond.IsInRingSize(size) for size in (5, 6, 7)):
+            closure.append(side)
+        elif bond.IsInRing():
+            return None
+    if len(closure) != 1:
+        return None
+    return ('cyclic_tetrahedral_addition_oxonium' if closure[0].GetIdx() == positive.GetIdx()
+            else 'cyclic_tetrahedral_protonated_leaving_group')
+
+
+def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
+    return charge_separation_exception(mol, indices) or _cyclic_tetrahedral_ion_pair(mol, indices)
+
+
+def _connected_metadata(mol, *, omit_stubs=False):
     components = []
     for indices in Chem.GetMolFrags(mol, asMols=False):
         all_atoms = [mol.GetAtomWithIdx(i) for i in indices]
@@ -152,7 +196,7 @@ def _connected_metadata(mol, *, omit_stubs=False):
                            'classification': category,
                            'formal_unpaired_electrons': sum(a.GetNumRadicalElectrons() for a in atoms),
                            'isolated_CO_encoding': _co_encoding(mol, indices),
-                           'documented_charge_separation': charge_separation_exception(mol, indices),
+                           'documented_charge_separation': local_charge_separation_exception(mol, indices),
                            'open_port_ids': [a.GetProp('_PolymerBoundaryPort') for a in all_atoms
                                              if a.GetAtomicNum() == 0 and a.HasProp('_PolymerBoundaryPort')]})
     return components

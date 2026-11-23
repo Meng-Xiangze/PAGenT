@@ -1,0 +1,65 @@
+"""Validate an explicitly submitted path without changing an unfinished route."""
+from pathlib import Path
+
+from .store import digest, read, write
+
+
+def submit_mechanism(root, state, args):
+    from disk_backend.src.mechanism_search import publish_chain
+    from polymer_pathway_ui.common import save_search_result
+    from .session import compact_paths, load_kernel
+    from .step_check import check_step, open_ledger
+
+    if not state.get('job_path'):
+        return {'status': 'deferred', 'reason': 'missing_task',
+                'next_action': 'Build a task to record the starting structures, target and conditions.'}
+    job = read(state['job_path'])
+    if args['task_digest'] != digest(job):
+        return {'status': 'deferred', 'reason': 'task_reference_mismatch',
+                'next_action': 'Use the digest of the current task.'}
+    if job.get('mode') != 'paths':
+        return {'status': 'deferred', 'reason': 'path_task_required'}
+    ledger = open_ledger(job)
+    for index, proposal in enumerate(args['steps'], 1):
+        try:
+            outcome = check_step(ledger, proposal)
+        except ValueError as exc:
+            return {'status': 'rejected', 'reason': 'invalid_step', 'step_number': index,
+                    'step_receipt': {'error': str(exc)}}
+        if outcome.get('status') != 'accepted':
+            return {'status': 'rejected', 'reason': 'step_not_accepted', 'step_number': index,
+                    'step_receipt': {k: v for k, v in outcome.items() if k != 'result'}}
+    data = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges'])
+    path = next((p for p in data['paths'] if len(p['steps']) == len(ledger['edges'])
+                 and p['node_id'] == ledger['node_id']), None)
+    if path is None:
+        return {'status': 'rejected', 'reason': 'final_state_does_not_match_endpoint',
+                'target': job.get('target'), 'endpoint': job.get('endpoint'),
+                'step_number': len(args['steps']),
+                'final_state': outcome.get('state', [])}
+    data['paths'] = [path]
+    verification = load_kernel().verify_result(data)
+    if verification.get('status') != 'passed' or verification.get('paths_replayed') != 1:
+        return {'status': 'rejected', 'reason': 'path_replay_failed', 'verification': verification}
+
+    # Publish only after all steps and the exact submitted endpoint are verified.
+    from .intermediate_selection import remember_prefix, remember_result
+    from .session import _save_current_mixture
+    remember_prefix(state)
+    remember_result(state)
+    directory = Path(root) / 'submissions' / digest(args)[:16]
+    result_path = save_search_result(data, directory)
+    verification = {**verification, 'result_sha256': digest(data)}
+    write(Path(root) / 'verification.json', verification)
+    summary = {'result_path': str(result_path), 'path_count': 1, 'stop_reason': 'verified_chain',
+               'depth_limit': job['search']['depth'], 'requested_path_count': 1,
+               'checkpoint_exists': False, 'source': 'submitted_mechanism'}
+    import time
+    state.update(result_path=str(result_path), search_summary=summary,
+                 inspection={'result_sha256': verification['result_sha256'],
+                             'verification': verification, 'verified_at': time.time()},
+                 verified_signatures=ledger['saved_signatures'], verified_job_digest=digest(job))
+    _save_current_mixture(state, outcome['state'], photons=path['photons'])
+    return {'status': 'accepted', 'recorded_path': True,
+            'verification': verification, 'candidates': compact_paths(data),
+            'step_count': len(args['steps'])}

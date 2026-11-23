@@ -313,10 +313,10 @@ def _validate_continuation_radical_limit(ctx, *, ordinary=False):
                 ctx.graph.nodes[elements['O']].get('formal_charge')==1 and
                 not radicals and not any(p['anchor_map'] in atoms for p in ctx.open_ports.values()))
             if not co:
-                from .ros_state import charge_separation_exception
+                from .chemical_state import local_charge_separation_exception
                 material = graph_to_mol(ctx, include_boundary_stubs=True)
                 indices = [a.GetIdx() for a in material.GetAtoms() if a.GetAtomMapNum() in atoms]
-                if not charge_separation_exception(material, indices):
+                if not local_charge_separation_exception(material, indices):
                     raise PolymerContextError('One real connected polymer species contains opposite formal charges')
         if radicals > MAX_UNPAIRED_PER_COMPONENT:
             if status == 'external_connectivity_unresolved':

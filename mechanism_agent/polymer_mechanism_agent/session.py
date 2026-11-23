@@ -262,6 +262,14 @@ def tool_definitions(s):
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
+ step_fields={key:value for key,value in step_properties.items() if key in
+              ('bond_changes','products','event_id','family','photons','consumes_oxygen')}
+ tools.append(schema('submit_mechanism',
+  'When you judge a proposed mechanism ready to deliver as a completed research pathway, submit its ordered mapped steps from the current task initial mixture. The engine checks those steps and the final endpoint, without searching. If rejected, use the returned step evidence to correct the proposal or report it as unverified. Not for ordinary explanations or illustrations.',
+  {'task_digest':{'type':'string','pattern':'^[a-f0-9]{64}$'},
+   'steps':{'type':'array','minItems':1,'items':{'type':'object','properties':step_fields,
+    'additionalProperties':False,'anyOf':[{'required':[key],'properties':{key:{'type':kind}}}
+     for key,kind in (('bond_changes','array'),('products','array'),('event_id','string'))]}}}))
  from .web_sources import configured
  if configured():
   tools.extend([
@@ -314,7 +322,7 @@ def activity_result(name,result):
  out={k:result[k] for k in ('status','path_count','stop_reason','requires_confirmation','validated','confirmed','review_saved') if k in result}
  if name=='catalog':out['model_count']=len(result.get('materials',[]))
  if name in ('verify_step','search_gap'):out['status']=result.get('status')
- if name=='inspect_paths':out['verification_status']=result.get('verification',{}).get('status')
+ if name in ('inspect_paths','submit_mechanism'):out['verification_status']=result.get('verification',{}).get('status')
  if isinstance(result.get('name'),str):out['material']=result['name'][:100]
  if result.get('question'):out['question']=True
  return out
@@ -906,6 +914,9 @@ def execute(root,s,name,a,call_id):
   s['search_resume_depth']=a['depth'];s['search_resume_source']=str(checkpoint);s['search_force_resume']=True
   s['task_review_pending']=False
   return execute(root,s,'search_paths',{},call_id+'_search')
+ if name=='submit_mechanism':
+  from .mechanism_submission import submit_mechanism
+  return submit_mechanism(root,s,a)
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):raise ValueError('Build a task before checking steps')
   from .step_check import check_step, ledger_for, run_gap, available_oxygen_supply
@@ -1448,17 +1459,17 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       emit('tool_start',tool=name,call_id=cid)
       if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
       working=deepcopy(s)
-      blocked=prepares_task and name in ('verify_step','search_gap','search_paths','continue_search')
+      blocked=prepares_task and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism')
       interrupted_search=(historical and text and entry.get('status')=='started' and name in ('search_paths','continue_search') and working.get('search_directory'))
       directory=Path(working['search_directory']) if interrupted_search else None
       if historical and text and name==conversation_title.TOOL:
        result={'status':'unchanged','reason':'previous_title_call_not_replayed'}
-      elif working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','web_search','read_source'):
+      elif working.get('question') and name in ('build_search_task','verify_step','search_gap','search_paths','continue_search','submit_mechanism','web_search','read_source'):
        result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
       elif not historical and _confirmed_canvas_edit_needs_request(working,name,arguments):
        result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
         'next_action':('The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
-      elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search'):
+      elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism'):
        result={'status':'deferred','reason':'intermediate_receipt_not_observed','task_changed':False,
                'next_action':'Read the select_intermediate receipt before checking any reaction from that mixture.'}
       elif blocked:result={'status':'deferred','reason':'task_reference_not_observed','task_changed':False}
@@ -1473,7 +1484,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        else:
         result=execute(root,working,name,arguments,cid)
         _record_route_check(working,name,arguments,result,cid)
-       if s.get('task_digest') is not None and name in ('verify_step','search_gap','search_paths','continue_search'):
+       if s.get('task_digest') is not None and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism'):
         result={**result,'task_used':s['task_digest']}
       s.clear();s.update(working)
      except ModelStopped:raise

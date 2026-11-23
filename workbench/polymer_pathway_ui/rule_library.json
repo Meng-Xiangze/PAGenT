@@ -1460,8 +1460,8 @@
     },
     {
       "model_prompt": {
-        "zh": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中间体。",
-        "en": "A nucleophile bonds to carbonyl carbon and reduces the C–O double bond to a single bond, forming a tetrahedral centre."
+        "zh": "亲核试剂与羰基碳成键，C=O变为C—O单键。中性链端醇进攻同一分子内的酯，可开启离子步骤来表示局部四面体内盐，无需加入试剂。",
+        "en": "A nucleophile bonds to carbonyl carbon and reduces C=O to single. For a tethered neutral alcohol attacking an ester, enable ionic steps to represent the local tetrahedral ion pair without adding a reagent."
       },
       "aliases": [
         "nucleophilic carbonyl addition",
@@ -1503,8 +1503,8 @@
     },
     {
       "model_prompt": {
-        "zh": "四面体中心重新形成羰基并断开离去基；需核对质子位置与离去基形态。",
-        "en": "The tetrahedral centre reforms a carbonyl and releases a leaving group; proton location and leaving-group state are checked separately."
+        "zh": "四面体中心重新形成羰基并断开离去基；有局部内盐时可先用质子转移将氢移到酯的离去氧，再单独核验塌陷。",
+        "en": "The tetrahedral centre reforms C=O and releases a leaving group. A local ion pair can first transfer the proton to the ester leaving oxygen; check collapse separately."
       },
       "aliases": [
         "tetrahedral carbonyl elimination",

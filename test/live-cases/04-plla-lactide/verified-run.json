@@ -1,0 +1,173 @@
+{
+  "case": "04",
+  "model": "deepseek-flash",
+  "provider": "DeepSeek",
+  "prompt": "Consider a hydroxyl-terminated poly(L-lactic acid) (PLLA) chain undergoing thermal depolymerization without added reagents. Propose a plausible reaction pathway that releases a free, neutral (S,S)-L-lactide molecule. Show the structures of the released molecule and the resulting polymer chain end, including their stereochemistry. Resolve the mechanism into elementary steps rather than using an overall transformation.",
+  "elapsed_seconds": 239.8546438217163,
+  "verification": {
+    "schema_version": "mechanism-verification-v1",
+    "status": "passed",
+    "events_verified": 5,
+    "transitions_verified": 5,
+    "paths_replayed": 1,
+    "no_DFT": true,
+    "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
+    "result_sha256": "a7d745a3b6819e3806782cf783f2f50cb9d51e55663a1d44f56136cb2525e7d9"
+  },
+  "steps": [
+    {
+      "event": {
+        "event_id": "f2ec1ffe7e92124e6b00cee09681dd0786bca26788882fe494312a4fcb324e4c",
+        "family": "nucleophilic carbonyl addition",
+        "rule_id": "carbonyl_nucleophilic_addition",
+        "event_kind": "chemical_reaction",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              9,
+              10
+            ],
+            "before": 2.0,
+            "after": 1
+          },
+          {
+            "atom_maps": [
+              9,
+              1
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "products": [
+          "*C(*)OC1([O-])[OH+][C@@H](C)C(=O)O[C@H]1C"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "*C(*)OC(=O)[C@H](C)OC(=O)[C@H](C)O"
+        ],
+        "after": [
+          "*C(*)OC1([O-])[OH+][C@@H](C)C(=O)O[C@H]1C"
+        ],
+        "before_depictions": [
+          {
+            "smiles": "C[C@H](O)C(=O)O[C@@H](C)C(=O)OC([*:1])[*:2]",
+            "boundaries": [
+              [
+                1,
+                "finite"
+              ],
+              [
+                2,
+                "finite"
+              ]
+            ]
+          }
+        ],
+        "after_depictions": [
+          {
+            "smiles": "C[C@@H]1[OH+]C([O-])(OC([*:1])[*:2])[C@H](C)OC1=O",
+            "boundaries": [
+              [
+                1,
+                "finite"
+              ],
+              [
+                2,
+                "finite"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "4378996d756cdfc990e4dff7a2c4d2dd27a2cb486597eb211a2a2f32662bbafa",
+        "family": "proton transfer",
+        "rule_id": "proton_transfer_hetero",
+        "event_kind": "chemical_reaction",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              1,
+              23
+            ],
+            "before": 1.0,
+            "after": 0
+          },
+          {
+            "atom_maps": [
+              11,
+              23
+            ],
+            "before": 0,
+            "after": 1
+          }
+        ],
+        "products": [
+          "COC(=O)[C@H](C)OC(=O)C(C)[OH+]C1([O-])O[C@@H](C)C(=O)O[C@H]1C"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "COC(=O)[C@H](C)OC(=O)C(C)OC1([O-])[OH+][C@@H](C)C(=O)O[C@H]1C"
+        ],
+        "after": [
+          "COC(=O)[C@H](C)OC(=O)C(C)[OH+]C1([O-])O[C@@H](C)C(=O)O[C@H]1C"
+        ]
+      }
+    },
+    {
+      "event": {
+        "event_id": "eb9f7235557d46f3bff4133f04a1e495ac6896b9af5337a81f1fa3756b893fbf",
+        "family": "tetrahedral carbonyl elimination",
+        "rule_id": "tetrahedral_carbonyl_elimination",
+        "event_kind": "chemical_reaction",
+        "photons": 0,
+        "consumes_oxygen": false,
+        "bond_changes": [
+          {
+            "atom_maps": [
+              9,
+              10
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "atom_maps": [
+              9,
+              11
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "products": [
+          "COC(=O)[C@H](C)OC(=O)C(C)O",
+          "C[C@@H]1OC(=O)[C@H](C)OC1=O"
+        ]
+      },
+      "reaction_view": {
+        "before": [
+          "COC(=O)[C@H](C)OC(=O)C(C)[OH+]C1([O-])O[C@@H](C)C(=O)O[C@H]1C"
+        ],
+        "after": [
+          "COC(=O)[C@H](C)OC(=O)C(C)O",
+          "C[C@@H]1OC(=O)[C@H](C)OC1=O"
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "ring_oxygen_map": 1,
+    "new_chain_end_oxygen_map": 11,
+    "transferred_hydrogen_map": 23
+  }
+}

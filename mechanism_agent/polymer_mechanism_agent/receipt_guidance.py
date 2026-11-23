@@ -17,6 +17,7 @@ FACTS = {
                     'invalid_product_indices', 'reason_code', 'policy_rejections', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections', 'window_failures'),
+    'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'step_number', 'step_receipt', 'final_state'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
