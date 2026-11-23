@@ -417,7 +417,9 @@ def _continuation_feedback(events, proposal_bonds, proposal):
                  'materialized_atom_maps': sorted(row['map'] for row in edge.get('expansion_delta') or []),
                  'activated_atom_maps': edge.get('activated_atom_maps') or []}
                 for identity, edge in sorted(expansions, key=preference)[:3]],
-            'next_action': ('Use verify_step with one listed continuation event_id and no chemical edits. '
+            'next_action': ('A mid-chain bond edit needs the real continuation materialized first '
+                            '(continuation_required; engine family polymer.materialize_real_continuation). '
+                            'Call verify_step with one listed continuation event_id and no chemical edits. '
                             'It changes only the represented window; '
                             + ('retry this exact proposed edit from its mapped state; the chemistry has not yet passed.'
                                if targeted else 'propose the next chemical step from its mapped state.'))}

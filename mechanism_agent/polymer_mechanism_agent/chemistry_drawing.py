@@ -103,7 +103,7 @@ def draw_chemistry(args, language='zh', *, mixture=None):
         mismatches = _reactant_mismatches(parsed['reactants'],mixture['species'])
         if mismatches:
             return {'status':'rejected','reason_code':'reactants_do_not_match_current_state',
-                    'reason':('Drawn reactants do not match the current recorded state. Deltas are drawn minus recorded.'),
+                    'reason':('Drawn reactants do not match the current verified mixture. Copy each reactant from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the mixture smiles. Do not add or remove atoms, hydrogens, or radicals to force a match. Deltas are drawn minus recorded.'),
                     'state_changed':False,'reaction_verified':False,
                     'reactant_mismatches':mismatches,**checked}
         delta = _balance_delta(parsed['reactants'],parsed['products'])

@@ -92,8 +92,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
 
     if tool == 'draw_chemistry' and result.get('reason_code') == 'reactants_do_not_match_current_state':
         return give('anchor_drawing_to_recorded_state',
-                    '用回执中的当前反应物重新画，不要擅自补氢或改自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
-                    'Redraw using the recorded reactants without restoring hydrogens or changing radicals. Show a different starting assumption only as a separate illustration, not a step of this path.',
+                    '按 reactant_mismatches 里 same_heavy_atom_inventory 的 recorded_smiles 重画反应物，或从当前已核验混合物复制 smiles。不要为了对上而增删原子、氢或自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
+                    'Redraw each reactant by copying recorded_smiles from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the current verified mixture. Do not add or remove atoms, hydrogens, or radicals to force a match. Show a different starting assumption only as a separate illustration, not a step of this path.',
                     'draw_chemistry', ('reference_prefix', 'reactant_mismatches'))
     if (tool == 'verify_step' and result.get('reason_code') == 'connected_radical_limit') or (
             tool == 'inspect_current_mixture' and result.get('candidate_status') == 'rejected_by_policy'):
@@ -191,11 +191,11 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'verify_step')
         if result.get('continuation_required') and result.get('continuation_options') and status != 'accepted':
             if result.get('continuation_reason') == 'exact_edit_needs_window_support':
-                return give('use_explicit_continuation', '这组改键需要先展开回执指向的真实链段。若继续这条路线，只用返回的 event_id 提交展开，不附加改键；再用新映射复核原步骤。当前化学步骤还未验证。',
-                            'These exact bond edits need the chain segment listed in the receipt. If pursuing this route, submit its returned event_id without bond edits, then recheck the original step on the new mapped state. The chemical step is not yet verified.',
+                return give('use_explicit_continuation', '链中部的这组改键要先展开回执里的真实续链（continuation_required，引擎族 polymer.materialize_real_continuation）。若继续这条路线，只用返回的 event_id 再调 verify_step，不附加改键；再用新映射复核原步骤。当前化学步骤还未验证。',
+                            'This mid-chain edit is rejected with continuation_required until the real continuation is materialized (engine family polymer.materialize_real_continuation). If pursuing this route, call verify_step with the returned event_id and no bond edits, then recheck the original step on the new mapped state. The chemical step is not yet verified.',
                             'verify_step', ('continuation_options',))
-            return give('use_explicit_continuation', '此位点须先明确接续。只从工具返回的实际接续选项中选择；未选前不要将反应记为已通过。',
-                        'This site needs a continuation first. Select only an actual continuation returned by the tool; do not count the reaction as accepted yet.',
+            return give('use_explicit_continuation', '链中部改键要先物质化真实续链。只从回执的 continuation_options 里选一个 event_id，不带改键调用 verify_step；未选前不要将反应记为已通过。',
+                        'A mid-chain edit needs the real continuation materialized first. Call verify_step with one event_id from continuation_options and no bond edits. Do not count the reaction as accepted yet.',
                         'verify_step', ('continuation_options',))
         if result.get('continuation_required') and status != 'accepted':
             return give('report_missing_continuation', '当前缺少此位点的接续信息。只在确实缺用户定义的连接时提问，不凭空延长链。',

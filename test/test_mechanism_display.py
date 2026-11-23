@@ -19,21 +19,18 @@ class MechanismDisplay(unittest.TestCase):
   self.assertEqual(chemical,list(range(1,len(chemical)+1)))
   self.assertTrue(all(s['chemical_index'] is None for s in self.path['steps'] if not s['physical']))
  def test_clean_structures_show_each_hydrogen_without_highlights(self):
-  from rdkit import Chem
-  params=Chem.SmilesParserParams();params.removeHs=False
   for step in self.path['steps']:
    for drawing in step['reactants']+step['products']+[s['drawing'] for s in step['spectators']]:
-    mol=Chem.AddHs(Chem.MolFromSmiles(drawing['mapped_smiles'],params))
     self.assertEqual(drawing['highlighted_bonds'],[])
-    self.assertEqual(drawing['svg'].count('>H</text>'),sum(a.GetAtomicNum()==1 for a in mol.GetAtoms()))
-    self.assertNotIn('stroke-dasharray',drawing['svg'])
+    # Skeletal carbons omit ordinary hydrogen text. A dash belongs only to an infinite continuation.
+    self.assertEqual(drawing['svg'].count('stroke-dasharray'),drawing['svg'].count('dashed-continuation'))
  def test_continuations_and_cropped_coordinates_are_preserved(self):
   for step in self.path['steps']:
    for d in step['reactants']+step['products']:
     ET.fromstring(d['svg'])
     box=list(map(float,d['view_box'].split()));self.assertGreater(box[2],0);self.assertGreater(box[3],0)
     if d['polymer']:
-     self.assertIn('wavy-continuation',d['svg']);self.assertNotIn('∞',d['svg'])
+     self.assertIn('dashed-continuation',d['svg']);self.assertNotIn('∞',d['svg'])
      self.assertTrue(all(len(c['ports'])==1 for c in d['connections']))
     for x,y in re.findall(r'class="map-hit[^>]+cx="([\d.]+)" cy="([\d.]+)"',d['svg']):
      self.assertLessEqual(box[0],float(x)+.1);self.assertLessEqual(float(x),box[0]+box[2]+.1)
@@ -82,7 +79,8 @@ class MechanismDisplay(unittest.TestCase):
   drawings=[d for p in view(r)['paths'] for s in p['steps'] for d in s['reactants']+s['products'] if d['polymer']]
   self.assertTrue(drawings);self.assertTrue(all(not d['infinite'] for d in drawings))
   for d in drawings:
-   self.assertIn('↔',d['svg'])
+   self.assertIn('cut-continuation',d['svg'])
+   self.assertNotIn('dashed-continuation',d['svg'])
    self.assertEqual(len(set(c['label'] for c in d['connections'])),1)
  def test_reports_preserve_normalized_intermediate_selectors(self):
   from copy import deepcopy
@@ -99,13 +97,13 @@ class MechanismDisplay(unittest.TestCase):
   for step in self.path['steps']:
    for d in step['reactants']+step['products']:
     if not d['infinite']:continue
-    root=ET.fromstring(d['svg']);paths=root.findall('.//s:path[@data-boundary="true"]',ns)
+    root=ET.fromstring(d['svg']);paths=root.findall('.//s:path[@data-boundary="infinite"]',ns)
     self.assertEqual(len(paths),len(d['open_ports']))
     coordinates={int(m):(float(x),float(y)) for m,x,y in re.findall(r'class="map-hit map-(\d+)" data-map="\d+" cx="([\d.]+)" cy="([\d.]+)"',d['svg'])}
     for port in d['open_ports']:
      x,y=coordinates[port['anchor_map']]
      self.assertTrue(any(p.attrib['d'].startswith(f'M{x:.2f} {y:.2f}') for p in paths))
-    self.assertTrue(all('wavy-continuation' in p.attrib.get('class','') and not p.attrib.get('stroke-dasharray') for p in paths))
+    self.assertTrue(all('dashed-continuation' in p.attrib.get('class','') and p.attrib.get('stroke-dasharray') for p in paths))
  def test_condensed_equations_preserve_composition_in_all_examples(self):
   from collections import Counter
   from rdkit import Chem

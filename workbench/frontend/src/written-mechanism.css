@@ -6,3 +6,4 @@
 .written-mechanism>p{color:#546a5d;margin:0}
 .written-mechanism-body{min-width:0}
 .written-mechanism-body>.markdown-body{line-height:1.7;overflow-wrap:anywhere;overflow:auto}
+.written-mechanism-body code{font-family:inherit;font-size:inherit;background:none;padding:0;color:inherit}

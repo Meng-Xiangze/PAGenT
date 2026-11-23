@@ -166,6 +166,54 @@ def short_carbon_labels(mol):
     return labelled
 
 
+def prepare_draw_options(drawer):
+    """Readable radicals and continuation marks, not RDKit's attachment glyphs."""
+    opt = drawer.drawOptions()
+    # The native radical mark is about 1.5px and disappears at figure scale.
+    # A continuation port is a dashed or cut mark, not a wavy attachment bond.
+    if hasattr(opt, 'includeRadicals'):
+        opt.includeRadicals = False
+    if hasattr(opt, 'dummiesAreAttachments'):
+        opt.dummiesAreAttachments = False
+    return opt
+
+
+def mark_unpaired_electrons(svg, mol, drawer):
+    """Draw one filled dot per unpaired electron. The mobile renderer uses •."""
+    if isinstance(drawer, _CoreSVG):
+        return svg, []
+    coords = [drawer.GetDrawCoords(i) for i in range(mol.GetNumAtoms())]
+    lengths = [hypot(coords[b.GetBeginAtomIdx()].x-coords[b.GetEndAtomIdx()].x,
+                     coords[b.GetBeginAtomIdx()].y-coords[b.GetEndAtomIdx()].y)
+               for b in mol.GetBonds()]
+    lengths = [value for value in lengths if value > 1]
+    scale = sorted(lengths)[len(lengths)//2] if lengths else 28
+    radius = max(4.6, min(6.2, scale * 0.18))
+    dots, points = [], []
+    for atom in mol.GetAtoms():
+        count = atom.GetNumRadicalElectrons()
+        if count <= 0:
+            continue
+        origin = coords[atom.GetIdx()]
+        neighbors = [coords[other.GetIdx()] for other in atom.GetNeighbors()]
+        vx = sum(origin.x-point.x for point in neighbors)
+        vy = sum(origin.y-point.y for point in neighbors)
+        if hypot(vx, vy) < 1e-6:
+            vx, vy = 0.0, -1.0
+        length = hypot(vx, vy)
+        vx, vy = vx/length, vy/length
+        gap = max(radius+9, scale*0.48)
+        shown = min(count, 3)
+        for index in range(shown):
+            shift = (index-(shown-1)/2)*(radius*2.4)
+            cx, cy = origin.x+vx*gap-vy*shift, origin.y+vy*gap+vx*shift
+            dots.append(f'<circle class="radical-dot" cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="#111111"><title>unpaired electron</title></circle>')
+            points.append((cx, cy))
+    if not dots:
+        return svg, []
+    return svg.replace('</svg>', ''.join(dots)+'</svg>'), points
+
+
 def apply_short_carbon_labels(mol, drawer):
     if isinstance(drawer, _CoreSVG):
         return  # The lightweight vector renderer labels directly from graph data.
@@ -418,7 +466,7 @@ def species_svg(smiles, boundaries=()):
     depict_coordinates(mol)
     width = min(780, max(120, 25 * mol.GetNumAtoms() + 72))
     drawer = mol_svg_drawer(width, 130)
-    options = drawer.drawOptions()
+    options = prepare_draw_options(drawer)
     options.clearBackground = False
     options.padding = .12
     options.bondLineWidth = 2
@@ -432,6 +480,8 @@ def species_svg(smiles, boundaries=()):
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     svg, points = decorate_boundaries(drawer.GetDrawingText(), mol, drawer, markers, 1.5)
+    svg, radical_points = mark_unpaired_electrons(svg, mol, drawer)
+    points = list(points)+radical_points
     if points:
         x0 = min([0.] + [x - 8 for x, _ in points]); y0 = min([0.] + [y - 8 for _, y in points])
         x1 = max([float(width)] + [x + 8 for x, _ in points]); y1 = max([130.] + [y + 8 for _, y in points])

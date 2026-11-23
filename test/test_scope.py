@@ -6,6 +6,15 @@ from polymer_mechanism_agent.store import read
 class Scope(unittest.TestCase):
  def test_semantic_gate(self):
   self.assertEqual(tool_definitions({'interpretation_needed':True}),tool_definitions({'interpretation_needed':False}))
+ def test_build_task_ignores_a_stray_clarification_field(self):
+  from jsonschema import validate
+  from polymer_mechanism_agent.session import accepted_arguments
+  spec=next(t['function'] for t in tool_definitions({}) if t['function']['name']=='build_search_task')
+  raw={'material':None,'target_smiles':'C=C','thermal':True,'photons':0,'reactants':[],'research_scope':'other','clarification':'which end?'}
+  cleaned=accepted_arguments('build_search_task', raw)
+  validate(cleaned, spec['parameters'])
+  self.assertNotIn('clarification', cleaned)
+  self.assertEqual(raw['clarification'], 'which end?')
  def test_generation_tools_only(self):
   names={x['function']['name'] for x in tool_definitions({})}
   self.assertEqual(names,{'catalog','define_material','define_explicit_context','resolve_drawn_structure','propose_drawing_edit','use_drawn_structure','confirm_material','confirm_task','build_search_task','verify_step','submit_mechanism','search_gap','search_paths','continue_search','inspect_structure','inspect_current_mixture','inspect_tool_receipt','inspect_paths','review_paths','request_user_decision','draw_chemistry','select_intermediate'})

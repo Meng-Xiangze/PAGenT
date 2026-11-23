@@ -2,14 +2,16 @@
 .clean-mechanism-step{padding:15px clamp(12px,2vw,20px) 18px;border:1px solid #dce5de;border-radius:8px;background:#fff;min-width:0;scroll-margin-top:calc(var(--task-overlay,0px) + 14px)}
 .clean-mechanism-step h3{margin:0 0 12px;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;color:#263b30;font-size:14px}
 .clean-mechanism-step h3>span{color:#55695d;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.clean-mechanism-reaction{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(6px,1.5vw,16px)}
-.clean-mechanism-side{min-width:0;align-self:start}
-.clean-mechanism-side h4{margin:0 0 8px;color:#536459;font-weight:500;font-size:11px}
-.clean-mechanism-species{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.clean-mechanism-reaction{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,28px)}
+.clean-mechanism-side{min-width:0;flex:0 1 auto}
+.clean-mechanism-side h4{margin:0 0 8px;color:#1b3126;font-weight:650;font-size:13.5px;letter-spacing:.01em}
+.clean-mechanism-species{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.clean-mechanism-side:first-child .clean-mechanism-species{justify-content:flex-end}
+.clean-mechanism-side:last-child .clean-mechanism-species{justify-content:flex-start}
 .clean-mechanism-species-item{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
-button.clean-mechanism-molecule{display:block;border:0;padding:0;border-radius:3px;background:#fff;max-width:100%;min-width:0;cursor:zoom-in;overflow:hidden}
+button.clean-mechanism-molecule{display:block;border:0;padding:0;border-radius:3px;background:#fff;max-width:100%;min-width:0;cursor:zoom-in}
 button.clean-mechanism-molecule:hover{background:#fff;outline:1px solid #d4ded5;outline-offset:2px}
-.clean-mechanism-molecule img{display:block;width:auto;height:auto;max-width:100%;max-height:250px;object-fit:contain}
+.clean-mechanism-molecule img{display:block;width:auto;height:auto;max-height:min(220px,32vh);max-width:min(440px,46vw)}
 .clean-mechanism-plus,.clean-mechanism-arrow{color:#424d45}
 .clean-mechanism-arrow{display:grid;justify-items:center;gap:2px}
 .clean-mechanism-arrow small{white-space:nowrap;color:inherit}
@@ -17,7 +19,10 @@ button.clean-mechanism-molecule:hover{background:#fff;outline:1px solid #d4ded5;
 .structure-zoom.clean-structure-zoom{width:min(1000px,94vw)}
 .clean-structure-zoom .zoom-scroll{background:white}
 @media(max-width:720px){
- .clean-mechanism-reaction{grid-template-columns:minmax(0,1fr)}
+ .clean-mechanism-reaction{flex-direction:column;align-items:stretch}
+ .clean-mechanism-side{max-width:none}
+ .clean-mechanism-side:first-child .clean-mechanism-species,.clean-mechanism-side:last-child .clean-mechanism-species{justify-content:flex-start}
  .clean-mechanism-arrow{justify-self:start;margin-left:5px;display:flex;flex-direction:row-reverse}
  .clean-mechanism-arrow svg{transform:rotate(90deg)}
+ .clean-mechanism-molecule img{height:auto;max-height:220px}
 }
