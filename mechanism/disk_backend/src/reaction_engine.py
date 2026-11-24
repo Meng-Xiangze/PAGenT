@@ -23,8 +23,9 @@ from .screening_energy import ScreeningEnergy
 from .event_policy import atomic_radical_policy, oxygen_component_policy, validate_event as replay_event
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
-from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
-from .ros_rules import ros_continuation_specs
+from .singlet_oxygen_rules import (perepoxide_abstraction_specs, singlet_oxygen_deactivation_details,
+                                    singlet_oxygen_specs)
+from .ros_rules import ros_continuation_specs, ros_disproportionation_specs
 from .ros_state import ros_identity
 from .activation_reference import annotate_activation, activation_rank
 from .concerted_event_rules import generate_context_specs as concerted_specs
@@ -308,15 +309,25 @@ class UnifiedReactionNetwork:
             return None
         graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
         if spec.get('product_state_policy') == 'ordinary_products_spin_unresolved':
-            products = tuple(sorted(self.ordinary(g) for g in graphs))
+            products = tuple(sorted(self._product_token(g, spec) for g in graphs))
         elif any(t.startswith('E|') for t in reactants):
             if len(graphs) > 1:
                 products = (self.register_correlated(graphs, origin=spec['family']),)
             else:
                 products = (self.register_pending_fragment(graphs[0], origin=spec['family']),)
         else:
-            products = tuple(sorted(self.ordinary(g) for g in graphs))
+            products = tuple(sorted(self._product_token(g, spec) for g in graphs))
         return self._record_state_event(reactants, products, spec)
+
+    def _product_token(self, graph, spec):
+        """Register one product graph. An explicit dioxygen term stays on that fragment only."""
+        term = spec.get('product_oxygen_term')
+        if term:
+            mol = parse_molecule(graph)
+            if (is_oxygen(graph) and not any(atom.GetFormalCharge() for atom in mol.GetAtoms())
+                    and not any(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms())):
+                return self.ordinary(graph, oxygen_term=term)
+        return self.ordinary(graph)
 
     def _notation_transition(self, reactants, products, family, kind, **extra):
         """Calculate graph-display edits between electronic states by mapped atoms."""
@@ -544,6 +555,12 @@ class UnifiedReactionNetwork:
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
+        if ordinary and not _search_cancelled() and (self.allow_thermal or self.enable_ionic):
+            for spec in ros_disproportionation_specs([parse_molecule(g) for g in graphs],
+                    allow_h_atom=self.allow_thermal, allow_electron_transfer=self.enable_ionic):
+                event = self._local_chemical_event(reactants, spec)
+                if event is not None:
+                    out.append(event)
         if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
             ionic_silicon = ('protonated_siloxane_addition',
@@ -704,9 +721,29 @@ class UnifiedReactionNetwork:
                             energetic_feasibility='pending donor triplet energy',
                             oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True}))
             return out
+        deactivation = self._singlet_oxygen_deactivation(reactants, plan, channel_name, channel_kind)
         if not _legacy_eligible(tuple(self.graph(t) for t in reactants)):
+            return deactivation
+        return deactivation + [self._annotate_legacy(e) for e in self.legacy.state_channels(reactants)]
+
+    def _singlet_oxygen_deactivation(self, reactants, plan, channel_name, channel_kind):
+        """a¹Δg O=O → X³Σg− with the oxygen graph held fixed."""
+        if len(reactants) != 1 or not reactants[0].startswith('O|'):
             return []
-        return [self._annotate_legacy(e) for e in self.legacy.state_channels(reactants)]
+        token = reactants[0]
+        state = self.descriptor(token)
+        mol = parse_molecule(self.graph(token))
+        channels = plan(profile='molecule', kind=state.get('kind'), manifold=state.get('manifold'),
+                        spin=state.get('spin'), n_reactants=1, oxygen_term=state.get('term'),
+                        oxygen_is_double=mol.GetNumBonds() == 1 and mol.GetBondWithIdx(0).GetBondTypeAsDouble() == 2)
+        if 'singlet_deactivation' not in channels:
+            return []
+        details = singlet_oxygen_deactivation_details(mol, oxygen_term=state.get('term'))
+        if not details:
+            return []
+        ground = self.ordinary(self.graph(token), oxygen_term=details['product_oxygen_term'])
+        return [self._notation_transition((token,), (ground,),
+            channel_name('singlet_deactivation'), channel_kind('singlet_deactivation'), **details)]
 
     def excitation(self, token):
         if not token.startswith('G|'):
@@ -751,7 +788,7 @@ class UnifiedReactionNetwork:
         return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
                 'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
                 'photo_scope': 'neutral closed-shell carbonyl, peroxide, and supported halogen bonds; wavelength, surface and energy pending',
-                'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, sulfide persulfoxide then proton transfer and sulfurane addition; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
+                'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, sulfide persulfoxide then proton transfer and sulfurane addition; a1 physical deactivation to X3; HO2 H-atom and HO2/superoxide electron-transfer disproportionation to X3 O2; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
                 'allow_extended_oxygen': self.allow_extended_oxygen,
                 'generation_trace': self.generation_trace,

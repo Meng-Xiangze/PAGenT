@@ -11,6 +11,8 @@ CHANNELS = {
     'intersystem_crossing': ('conditional intersystem crossing', 'electronic_transition'),
     'deactivation': ('conditional electronic deactivation', 'electronic_transition'),
     'energy_transfer': ('conditional triplet energy transfer', 'energy_transfer'),
+    # Term-only reverse of triplet sensitization: a1Δg O=O returns to X3Σg−.
+    'singlet_deactivation': ('singlet oxygen physical deactivation', 'electronic_transition'),
     'o2_notation': ('O2 electronic representation normalization', 'electronic_transition'),
 }
 
@@ -48,6 +50,10 @@ def plan(*, profile, kind, manifold, spin, n_reactants, oxygen_term=None,
     chosen = []
     if profile == 'legacy' and n_reactants == 1 and kind == 'oxygen_electronic_state' and not oxygen_is_double:
         chosen.append('o2_notation')
+    # Same O=O drawing as triplet-to-singlet energy transfer; only the term flips.
+    if (n_reactants == 1 and kind == 'oxygen_electronic_state'
+            and oxygen_term == 'a1Delta_g' and oxygen_is_double):
+        chosen.append('singlet_deactivation')
     if n_reactants == 1 and kind in ensemble:
         chosen.append('fragment_release')
         return chosen

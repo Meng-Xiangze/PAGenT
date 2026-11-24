@@ -55,7 +55,10 @@ def event_title(edge):
   'singlet O2 sulfide persulfoxide addition':'单线态氧与硫醚加成',
   'persulfoxide protic solvent addition':'水或醇加成于过硫氧化物',
   'hydroperoxysulfonium alkoxide addition':'烷氧负离子对氢过氧锍盐加成',
-  'persulfoxide outer oxygen transfer':'过硫氧化物向硫中心转氧'}
+  'persulfoxide outer oxygen transfer':'过硫氧化物向硫中心转氧',
+  'singlet oxygen physical deactivation':'单线态氧物理失活',
+  'hydroperoxyl H-atom disproportionation':'氢过氧自由基氢原子歧化',
+  'hydroperoxyl superoxide electron transfer':'氢过氧自由基与超氧阴离子的电子转移'}
  if family in ros_titles:return {'zh':ros_titles[family],'en':family}
  return {'zh':RULE_TITLES.get(family,family.replace('_',' ')),'en':family.replace('_',' ')}
 
