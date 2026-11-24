@@ -69,14 +69,19 @@ class ROSChecks(unittest.TestCase):
 
     def test_ene_and_spin_controls(self):
         n, es = self.edges('CC=CC')
-        ene = [e for e in es if 'ene hydroperoxide' in e['family']]
-        self.assertTrue(ene)
-        for e in ene:
+        self.assertFalse(any('ene hydroperoxide' in e['family'] for e in es))
+        additions = [e for e in es if e['rule_id'] == 'singlet_oxygen_perepoxide_addition']
+        self.assertTrue(additions)
+        for e in additions:
             n.validate_event(e)
-            self.assertEqual(e['process_classification'],'net_transformation')
-        for graph, term in [('CC=CC','X3Sigma_g-'),('FC(F)=C(F)F','a1Delta_g')]:
-            _, es = self.edges(graph,term)
-            self.assertFalse(any('ene hydroperoxide' in e['family'] for e in es))
+            self.assertEqual(e['process_classification'], 'elementary_candidate')
+            abstractions = [x for x in n.candidates((e['product_tokens'][0],))
+                            if x['rule_id'] == 'perepoxide_allylic_hydrogen_abstraction']
+            self.assertTrue(abstractions)
+            for step in abstractions:
+                n.validate_event(step)
+        _, triplet = self.edges('CC=CC', 'X3Sigma_g-')
+        self.assertFalse(any(e['rule_id'] == 'singlet_oxygen_perepoxide_addition' for e in triplet))
 
     def test_diene_two_steps(self):
         n, es = self.edges('C1=CC=CCC1')
@@ -100,12 +105,22 @@ class ROSChecks(unittest.TestCase):
         self.assertTrue(es)
         for e in es:
             n.validate_event(e)
+            self.assertFalse(any(x['family'] == 'persulfoxide protic solvent addition'
+                                 for x in n.candidates((e['product_tokens'][0], n.initial('CO')))))
             for raw in ('O','CO'):
-                cs = [x for x in n.candidates((e['product_tokens'][0],n.initial(raw)))
-                      if x['family']=='persulfoxide protic solvent addition']
-                self.assertTrue(cs)
-                for x in cs:
-                    n.validate_event(x)
+                transfers = [x for x in n.candidates((e['product_tokens'][0], n.initial(raw)))
+                             if x['rule_id'] == 'proton_transfer_hetero']
+                self.assertTrue(transfers, raw)
+                for transfer in transfers:
+                    n.validate_event(transfer)
+                    sulfonium = next(token for token in transfer['product_tokens']
+                                     if 'S' in n.graph(token))
+                    anion = next(token for token in transfer['product_tokens'] if token != sulfonium)
+                    additions = [x for x in n.candidates((sulfonium, anion))
+                                 if x['rule_id'] == 'hydroperoxysulfonium_alkoxide_addition']
+                    self.assertTrue(additions, raw)
+                    for addition in additions:
+                        n.validate_event(addition)
             cs = [x for x in n.candidates((e['product_tokens'][0],n.initial('CSC')))
                   if x['family']=='persulfoxide outer oxygen transfer']
             self.assertTrue(cs)
@@ -129,7 +144,7 @@ class ROSChecks(unittest.TestCase):
             self.assertEqual([o['term'] for o in oxygen],['unknown'])
 
     def test_polymer_dispatch(self):
-        for repeat, keyword in [('[*:1]CC=CC[*:2]','ene hydroperoxide'),
+        for repeat, keyword in [('[*:1]CC=CC[*:2]','perepoxide addition'),
                                  ('[*:1]CC=CC=CC[*:2]','diene diradical'),
                                  ('[*:1]CCSCC[*:2]','persulfoxide addition')]:
             b = ContextEventBridge(self.network())

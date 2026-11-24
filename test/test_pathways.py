@@ -169,18 +169,22 @@ def test_polybutadiene_ene_reaction_depends_on_oxygen_state(oxygen_term, expect_
         "conditions": {"allow_thermal": True, "enable_ionic": True, "policy": "restricted_ions", "max_photons": 0},
         "polymer": {"id": "substrate", "repeat_smiles": "[*:1]CC=CC[*:2]", "minimum_repeats": 1,
                     "atom_budget": 180, "initial_active": "local"},
-        "search": {"depth": 6, "budget": 8, "beam": 8, "family_cap": 32, "local": 16, "atom_limit": 180,
-                   "max_paths": 3, "stop_after_paths": 1, "time_budget_seconds": None, "checkpoint_every": 1000000},
+        "search": {"depth": 6, "budget": 24, "beam": 12, "family_cap": 32, "local": 16, "atom_limit": 180,
+                   "max_paths": 3, "stop_after_paths": 3, "time_budget_seconds": None, "checkpoint_every": 1000000},
     }
     result = run_task(job)
     events = result["network"]["events"].values()
     assert result["expanded"] > 0 and events
-    rule = "singlet_oxygen.singlet_O2_ene_hydroperoxide_candidate"
-    assert any(e["rule_id"] == rule for e in events) == expect_ene
+    addition = "singlet_oxygen_perepoxide_addition"
+    abstraction = "perepoxide_allylic_hydrogen_abstraction"
+    assert not any(e["rule_id"] == "singlet_oxygen.singlet_O2_ene_hydroperoxide_candidate" for e in events)
+    assert any(e["rule_id"] == addition for e in events) == expect_ene
     if expect_ene:
-        path = result["paths"][0]
-        assert path["target_token"].startswith("C|") and path["photons"] == 0
-        assert any(s["rule_id"] == rule for s in path["steps"])
+        matched = [path for path in result["paths"]
+                   if addition in [s["rule_id"] for s in path["steps"]]
+                   and abstraction in [s["rule_id"] for s in path["steps"]]]
+        assert matched
+        assert matched[0]["target_token"].startswith("C|") and matched[0]["photons"] == 0
 
 
 def test_adjacent_radicals_pair_when_a_fragment_enters_the_ordinary_state():

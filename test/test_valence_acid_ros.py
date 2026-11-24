@@ -91,14 +91,14 @@ def test_dioxygen_states_remain_distinct_for_ene_reaction():
         assert network.descriptor(triplet)['term'] == 'X3Sigma_g-'
         singlet_events = network.candidates((alkene, singlet))
         triplet_events = network.candidates((alkene, triplet))
-        ene = [event for event in singlet_events if 'ene hydroperoxide' in event['family']]
+        ene = [event for event in singlet_events if event['rule_id'] == 'singlet_oxygen_perepoxide_addition']
         assert ene
         for event in ene:
             network.validate_event(event)
             assert event['oxygen_required_term'] == 'a1Delta_g'
             product = Chem.MolFromSmiles(event['products'][0])
             assert {atom.GetIsotope() for atom in product.GetAtoms() if atom.GetSymbol() == 'O'} == {16, 18}
-        assert not any('ene hydroperoxide' in event['family'] for event in triplet_events)
+        assert not any(event['rule_id'] == 'singlet_oxygen_perepoxide_addition' for event in triplet_events)
 
 
 def test_radical_capture_keeps_oxygen_term_and_isotopes():

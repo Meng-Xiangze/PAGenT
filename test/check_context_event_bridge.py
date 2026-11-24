@@ -388,7 +388,7 @@ class ContextEventBridgeChecks(unittest.TestCase):
         graph = assign_global_maps(['O=O'], reserved_maps=set(ctx.graph))[0]
         singlet = b.initial(graph, oxygen_term='a1Delta_g')
         events = b.candidates((polymer, singlet))
-        event = next(e for e in events if e['family'] == 'singlet O2 ene hydroperoxide candidate')
+        event = next(e for e in events if e['rule_id'] == 'singlet_oxygen_perepoxide_addition')
         self.assertEqual(event['oxygen_required_term'], 'a1Delta_g')
         self.assertTrue(b.validate_event(json.loads(json.dumps(event)))['valid'])
         triplet = b.network.ordinary(graph, oxygen_term='X3Sigma_g-')

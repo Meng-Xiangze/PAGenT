@@ -297,6 +297,34 @@
       "review_level": "abstract",
       "abstract_source": "https://europepmc.org/article/MED/12553834"
     },
+    "10.1021/ja803879k": {
+      "doi": "10.1021/ja803879k",
+      "title": "Multidimensional Exploration of Valley-Ridge Inflection Points on Potential-Energy Surfaces",
+      "authors": "Sheppard, April N.; Acevedo, Orlando",
+      "year": 2009,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "131",
+      "pages": "2530-2540",
+      "url": "https://doi.org/10.1021/ja803879k",
+      "metadata_source": "https://api.crossref.org/works/10.1021/ja803879k",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1016/s0040-4020(99)00950-3": {
+      "doi": "10.1016/S0040-4020(99)00950-3",
+      "title": "Regioselectivity in the Ene Reaction of Singlet Oxygen with Alkenes",
+      "authors": "Stratakis, Manolis; Orfanopoulos, Michael",
+      "year": 2000,
+      "journal": "Tetrahedron",
+      "volume": "56",
+      "pages": "1595-1615",
+      "url": "https://doi.org/10.1016/S0040-4020(99)00950-3",
+      "metadata_source": "https://api.crossref.org/works/10.1016/S0040-4020(99)00950-3",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
     "10.1021/ja036762m": {
       "doi": "10.1021/ja036762m",
       "title": "On the Mechanisms of Oxidation of Organic Sulfides by H2O2in Aqueous Solutions",
@@ -2325,6 +2353,7 @@
         "zh": "单重态氧与带烯丙位氢的烯烃反应，伴随氢迁移和双键移位，生成有机氢过氧化物（ROOH）。",
         "en": "Singlet oxygen reacts with an alkene bearing an allylic hydrogen, shifting hydrogen and the double bond to form a hydroperoxide."
       },
+      "catalog_retired": true,
       "aliases": [
         "singlet O2 ene hydroperoxide candidate"
       ],
@@ -2333,13 +2362,13 @@
           "name": "单线态氧烯反应",
           "summary": "单重态氧与带烯丙位氢的烯烃反应，伴随氢迁移和双键移位，生成有机氢过氧化物（ROOH）。",
           "applicability": "须在体系中明确给出a¹Δg单重态O₂。底物含C=C—C—H片段，即双键旁的烯丙位碳带氢；参与反应的烯烃和供氢位置均不带电荷，也不是自由基。没有烯丙位氢的烯烃不进入此烯反应。",
-          "notes": "该条目展示烯丙位氢迁移、双键移位和C—O成键的净变化；所引简单烯烃研究用两个相邻过渡态描述这一过程。"
+          "notes": "已撤回。不再用一步净变化同时完成加成、夺氢和双键移位。现行路径是先加成得到过氧环氧化物，再由环外氧夺取烯丙位氢。"
         },
         "en": {
           "name": "Singlet-oxygen ene candidate",
           "summary": "Singlet oxygen reacts with an alkene bearing an allylic hydrogen, shifting hydrogen and the double bond to form a hydroperoxide.",
           "applicability": "Requires explicitly supplied a¹Δg singlet O₂ and a C=C–C–H fragment, meaning an allylic hydrogen adjacent to an alkene. The reacting alkene and H-donor sites carry neither charge nor radicals. Alkenes without allylic H do not enter this ene channel.",
-          "notes": "This entry shows the net allylic hydrogen shift, double-bond migration and C–O bond formation; the cited simple-alkene study describes two adjacent transition states."
+          "notes": "Withdrawn. One net edit no longer adds oxygen, abstracts hydrogen and moves the double bond together. The current path is perepoxide addition, then allylic abstraction by the exocyclic oxygen."
         }
       },
       "sources": [
@@ -2360,6 +2389,86 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "中性闭壳层 C=C 与显式 a¹Δg 氧气加成。近端氧连到两个烯碳上，C=C 变为单键，O=O 变为 O–O，近端氧为 +1、远端氧为 −1。产物是整体电中性的过氧环氧化物。单线态在这一步消耗。过氧环氧化物按凝聚相证据作为中间体；气相计算中它是过渡态。",
+        "en": "A neutral closed-shell C=C adds to explicitly supplied a¹Δg O2. The proximal oxygen bonds to both alkene carbons, C=C becomes a single bond, O=O becomes O–O, and the oxygens become +1 and −1. The product is an overall-neutral perepoxide, and the singlet term is consumed. The perepoxide is an intermediate on condensed-phase evidence; gas-phase calculations find it to be a transition state."
+      },
+      "aliases": [
+        "singlet O2 perepoxide addition",
+        "singlet_oxygen_perepoxide_addition"
+      ],
+      "human": {
+        "zh": {
+          "name": "单线态氧加成生成过氧环氧化物",
+          "summary": "显式 a¹Δg 氧气加到中性闭壳层烯烃上，生成 C–C–O+ 三元环并带一根环外 O−。",
+          "applicability": "须显式给出 a¹Δg 态 O2，以及不带电荷、也不是自由基的 C=C。近端氧同时与两个烯碳成键，远端氧保持与近端氧单键相连并带 −1 电荷。产物整体电中性。",
+          "notes": "过氧环氧化物按凝聚相 QM/MM 作为中间体保留。气相计算给出的是类似过氧环氧化物的过渡态，没有能量极小点。"
+        },
+        "en": {
+          "name": "Singlet-oxygen addition to a perepoxide",
+          "summary": "Explicit a¹Δg O2 adds to a neutral closed-shell alkene and gives a C–C–O+ ring with one exocyclic O−.",
+          "applicability": "Requires explicitly supplied a¹Δg O2 and a C=C that carries neither charge nor radicals. The proximal oxygen bonds to both alkene carbons; the distal oxygen stays singly bonded to it and is −1. The product is overall neutral.",
+          "notes": "The perepoxide is kept as an intermediate because condensed-phase QM/MM finds a charge-separated minimum. Gas-phase calculations find a perepoxide-like transition state and no minimum."
+        }
+      },
+      "sources": [
+        "10.1021/ja027225p",
+        "10.1021/ja803879k",
+        "10.1016/S0040-4020(99)00950-3"
+      ],
+      "source_review_notes": {
+        "zh": "Singleton、Houk、Foote 等（JACS 2003）在气相中描述两步、无中间体，过氧环氧化物样结构是过渡态。Sheppard 与 Acevedo（JACS 2009）的凝聚相 QM/MM 找到电荷分离的过氧环氧化物极小点。Stratakis 与 Orfanopoulos（Tetrahedron 2000）综述了烯反应的区域选择性。",
+        "en": "Singleton, Houk, Foote and coworkers (JACS 2003) describe a gas-phase two-step no-intermediate path in which the perepoxide-like structure is a transition state. Sheppard and Acevedo (JACS 2009) find a charge-separated perepoxide minimum by condensed-phase QM/MM. Stratakis and Orfanopoulos (Tetrahedron 2000) review ene regioselectivity."
+      },
+      "scheme": {
+        "reactants": "R₂C=CR₂ + ¹O₂",
+        "products": "perepoxide (C–C–O+ ring, exocyclic O−)",
+        "condition": {"zh": "", "en": ""},
+        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "过氧环氧化物的环外 O− 夺取与一个环碳相邻的碳上的氢。该环碳与氧的键断开，该环碳与供氢碳之间形成新的 C=C，正负电荷抵消，得到烯丙位氢过氧化物。这一步是分子内的基元步骤。过氧环氧化物按凝聚相证据作为中间体；气相计算中它是过渡态。",
+        "en": "The exocyclic O− of a perepoxide takes H from a C–H on a carbon adjacent to one ring carbon. The ring C–O bond at that carbon breaks, a new C=C forms, and the charges cancel, giving an allylic hydroperoxide. This step is intramolecular and elementary. The perepoxide is an intermediate on condensed-phase evidence; gas-phase calculations find it to be a transition state."
+      },
+      "aliases": [
+        "perepoxide allylic hydrogen abstraction",
+        "perepoxide_allylic_hydrogen_abstraction"
+      ],
+      "human": {
+        "zh": {
+          "name": "过氧环氧化物夺取烯丙位氢",
+          "summary": "环外 O− 夺取相邻碳上的氢，断开相应的环 C–O 键并形成新的 C=C，得到烯丙位氢过氧化物。",
+          "applicability": "底物是整体电中性的过氧环氧化物：三元 C–C–O+ 环，环上氧只带一根环外单键 O−。供氢原子位于与其中一个环碳相邻的碳上。氢被环外氧接受，该环碳与氧的键断开，该环碳与供氢碳之间的键变为双键，两个氧的电荷都变为 0。",
+          "notes": "分子内基元步骤。过氧环氧化物按凝聚相 QM/MM 作为中间体；气相计算中相应结构是过渡态，没有能量极小点。"
+        },
+        "en": {
+          "name": "Allylic abstraction from a perepoxide",
+          "summary": "The exocyclic O− takes an adjacent C–H, the corresponding ring C–O bond breaks, and a new C=C forms to give an allylic hydroperoxide.",
+          "applicability": "Requires an overall-neutral perepoxide: a three-membered C–C–O+ ring whose oxygen carries exactly one exocyclic single-bonded O−. The hydrogen comes from a carbon adjacent to one ring carbon. That ring C–O bond breaks, the ring carbon and the H-donor form a double bond, and both oxygen charges become 0.",
+          "notes": "An intramolecular elementary step. The perepoxide is an intermediate on condensed-phase QM/MM evidence; gas-phase calculations find that structure to be a transition state with no minimum."
+        }
+      },
+      "sources": [
+        "10.1021/ja027225p",
+        "10.1021/ja803879k",
+        "10.1016/S0040-4020(99)00950-3"
+      ],
+      "source_review_notes": {
+        "zh": "与加成步骤引用同一组文献。凝聚相把过氧环氧化物当作中间体；气相计算没有找到这个极小点。",
+        "en": "Same sources as the addition step. Condensed-phase work treats the perepoxide as an intermediate; the gas-phase calculations do not find that minimum."
+      },
+      "scheme": {
+        "reactants": "perepoxide with an allylic C–H",
+        "products": "R₂C(OOH)—CR=CR₂",
+        "condition": {"zh": "", "en": ""},
+        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
       }
     },
     {
@@ -2911,6 +3020,7 @@
     },
     {
       "source_module": "ros_rules",
+      "catalog_retired": true,
       "model_prompt": {
         "zh": "水／醇的氧与硫成键，其氢转移至过氧末端，形成硫烷结构。",
         "en": "Water or alcohol forms an S–O bond and transfers its proton to the peroxide terminus, forming a sulfurane."
@@ -2926,13 +3036,13 @@
           "name": "水或醇加成于过硫氧化物",
           "summary": "水／醇的氧与硫成键，其氢转移至过氧末端，形成硫烷结构。",
           "applicability": "R₂S⁺—O—O⁻与显式H₂O或R″OH共同参与；氧供体为中性、非自由基，至少含一根O—H键。",
-          "notes": "甲醇硫烷对应文献优化结构；水通道按同类局部结构推广。"
+          "notes": "已撤回。不再用一步同时递质子并形成 S–O 键。现行路径是质子转移到末端氧，再由烷氧负离子加成到硫上。"
         },
         "en": {
           "name": "Protic-solvent addition to persulfoxides",
           "summary": "Water or alcohol forms an S–O bond and transfers its proton to the peroxide terminus, forming a sulfurane.",
           "applicability": "R₂S⁺–O–O⁻ plus explicit neutral, nonradical water/alcohol bearing O–H.",
-          "notes": "The methanol sulfurane is a reported optimized structure; water is a local homologue extension."
+          "notes": "Withdrawn. One step no longer delivers the proton and forms the S–O bond together. The current path is proton transfer to the terminal oxygen, then alkoxide addition at sulfur."
         }
       },
       "scheme": {
@@ -2950,6 +3060,49 @@
       "evidence_scope": {
         "direct_model": "Methanol addition to a persulfoxide model",
         "extension": "Water and other protic donors",
+        "barrier_transfer": "not automatic"
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "烷氧负离子或氢氧根加成到氢过氧锍盐 R₂S⁺–OOH 的硫上，得到电中性的四配位硫烷 R₂S(OR″)(OOH)。形成该阴离子的质子转移是已有的质子转移步骤。",
+        "en": "Alkoxide or hydroxide adds to sulfur of a hydroperoxysulfonium R₂S⁺–OOH and gives the neutral four-coordinate sulfurane R₂S(OR″)(OOH). The proton transfer that forms the anion is the existing proton-transfer step."
+      },
+      "aliases": [
+        "hydroperoxysulfonium alkoxide addition",
+        "hydroperoxysulfonium_alkoxide_addition"
+      ],
+      "human": {
+        "zh": {
+          "name": "烷氧负离子对氢过氧锍盐加成",
+          "summary": "R″O− 加成到 R₂S⁺–OOH 的硫上，生成电中性硫烷。",
+          "applicability": "硫带 +1 电荷，连有两个碳和一根 –OOH。亲核体是已带 −1 电荷的烷氧负离子或氢氧根，且与锍盐分属两个分子。本步只形成新的 S–O 键：硫和亲核氧的电荷都变为 0，硫上共有四根单键。",
+          "notes": "硫烷是中间体。硫的价电子计数已经允许电中性、四根单键的硫；这不把同样的配位数扩到碳或硅。甲醇硫烷是 Jensen、Greer 与 Clennan 计算得到的极小点；由水形成的氢氧根是同类推广。"
+        },
+        "en": {
+          "name": "Alkoxide addition to a hydroperoxysulfonium",
+          "summary": "R″O− adds to sulfur of R₂S⁺–OOH and gives a neutral sulfurane.",
+          "applicability": "Requires sulfur with charge +1, two carbon ligands and one –OOH chain. The nucleophile is an already anionic alkoxide or hydroxide in a separate molecule. This step only forms the new S–O bond: sulfur and the nucleophilic oxygen both become charge 0, and sulfur has four single bonds.",
+          "notes": "The sulfurane is an intermediate. Sulfur's valence-electron count already allows a neutral sulfur with four single bonds; the same coordination number is not extended to carbon or silicon. The methanol sulfurane is a minimum computed by Jensen, Greer, and Clennan; hydroxide formed from water is a homologue extension."
+        }
+      },
+      "sources": [
+        "10.1021/ja973782d"
+      ],
+      "source_review_notes": {
+        "zh": "Jensen、Greer 与 Clennan 计算了甲醇硫烷，它是能量极小点。水相应的氢氧根加成按局部同类结构推广。",
+        "en": "Jensen, Greer, and Clennan optimized the methanol sulfurane and found a minimum. Hydroxide addition from water is a local homologue extension."
+      },
+      "scheme": {
+        "reactants": "R₂S⁺—OOH + R″O⁻",
+        "products": "R₂S(OR″)(OOH)",
+        "condition": {"zh": "", "en": ""},
+        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+      },
+      "evidence_scope": {
+        "direct_model": "Methanol sulfurane from a hydroperoxysulfonium",
+        "extension": "Hydroxide formed from water",
         "barrier_transfer": "not automatic"
       }
     },

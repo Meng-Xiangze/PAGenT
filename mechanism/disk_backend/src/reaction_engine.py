@@ -23,7 +23,7 @@ from .screening_energy import ScreeningEnergy
 from .event_policy import atomic_radical_policy, oxygen_component_policy, validate_event as replay_event
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
-from .singlet_oxygen_rules import singlet_oxygen_specs
+from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
 from .ros_state import ros_identity
 from .activation_reference import annotate_activation, activation_rank
@@ -43,7 +43,7 @@ ENGINE_POLICY = {
     'max_formal_unpaired_per_component': 2,
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
     'missing_energy': 'unknown with reason, not zero and not automatic rejection',
-    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, persulfoxide and pentacoordinate-silicon Lewis exceptions',
+    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, persulfoxide, perepoxide and pentacoordinate-silicon Lewis exceptions',
     'no_DFT': True,
 }
 
@@ -535,7 +535,12 @@ class UnifiedReactionNetwork:
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 out.append(self._wrap_local(reactants, edge))
         if ordinary and self.allow_thermal and not _search_cancelled():
-            for spec in ros_continuation_specs([parse_molecule(g) for g in graphs], policy=self.policy):
+            parsed = [parse_molecule(g) for g in graphs]
+            for spec in ros_continuation_specs(parsed, policy=self.policy):
+                event = self._local_chemical_event(reactants, spec)
+                if event is not None:
+                    out.append(event)
+            for spec in perepoxide_abstraction_specs(parsed):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
@@ -746,7 +751,7 @@ class UnifiedReactionNetwork:
         return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
                 'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
                 'photo_scope': 'neutral closed-shell carbonyl, peroxide, and supported halogen bonds; wavelength, surface and energy pending',
-                'oxygen_scope': 'X3 radical/H abstraction; a1 ene net process, diene diradical addition/closure, sulfide persulfoxide; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
+                'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, sulfide persulfoxide then proton transfer and sulfurane addition; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
                 'allow_extended_oxygen': self.allow_extended_oxygen,
                 'generation_trace': self.generation_trace,
