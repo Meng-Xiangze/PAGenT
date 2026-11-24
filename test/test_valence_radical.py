@@ -87,6 +87,26 @@ class RadicalValenceRules(unittest.TestCase):
                     for edge in edges
                 ))
 
+    def test_biradical_uses_radical_rules_without_the_thermal_switch(self):
+        net = UnifiedReactionNetwork(limit=256, atom_limit=80, enable_ionic=False, allow_thermal=False)
+        token = net.initial('C[C](O)CC[CH2]')
+        events = net.candidates((token,))
+        families = {event['family'] for event in events}
+        self.assertIn('beta scission', families)
+        self.assertIn('H atom abstraction', families)
+        self.assertIn('radical recombination', families)
+        scission = next(event for event in events if event['family'] == 'beta scission'
+                        and '10.1021/ar50014a003' in event['evidence']['doi'])
+        products = [Chem.MolFromSmiles(smiles) for smiles in scission['products']]
+        self.assertTrue(all(sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms()) == 0
+                            for mol in products))
+        self.assertTrue(any(
+            bond.GetBondType() == Chem.BondType.DOUBLE
+            and {bond.GetBeginAtom().GetSymbol(), bond.GetEndAtom().GetSymbol()} == {'C'}
+            for mol in products for bond in mol.GetBonds()))
+        self.assertTrue(any(atom.GetSymbol() == 'O' and atom.GetTotalNumHs() == 1
+                            for mol in products for atom in mol.GetAtoms()))
+
     def test_recombination_addition_and_beta_scission(self):
         for inputs, family in (
             (("[CH3]", "[CH3]"), "radical recombination"),

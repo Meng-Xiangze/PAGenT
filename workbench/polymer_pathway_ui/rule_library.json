@@ -2,6 +2,19 @@
   "schema": "pagen-rule-library-v1",
   "checked_on": "2026-11-17",
   "references": {
+    "10.1021/ar50014a003": {
+      "doi": "10.1021/ar50014a003",
+      "title": "Type II Photoelimination and Photocyclization of Ketones",
+      "authors": "Wagner, P. J.",
+      "year": 1971,
+      "journal": "Accounts of Chemical Research",
+      "volume": "4",
+      "pages": "168-177",
+      "url": "https://doi.org/10.1021/ar50014a003",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "primary_research"
+    },
     "10.1021/ja00017a015": {
       "doi": "10.1021/ja00017a015",
       "title": "Unimolecular rearrangements connecting hydroxyethylidene, acetaldehyde, and vinyl alcohol",
@@ -1278,7 +1291,7 @@
     {
       "model_prompt": {
         "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
-        "en": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment."
+        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms. On a biradical, both radical centres can pair into the new pi bonds in the same step."
       },
       "aliases": [
         "beta scission",
@@ -1290,17 +1303,18 @@
           "name": "自由基β-裂解",
           "summary": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
           "applicability": "需自由基中心—中间原子—离去原子的连续连接，如C·—C—C或C·—O—O。中间原子与离去原子之间为单键，自由基中心与中间原子之间的键可提高一个键级；断裂后离去端能够形成自由基。",
-          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·。"
+          "notes": "双自由基中，若同一根键对两个自由基中心都处于β位，则两个自由基电子在同一步配成新的π键，例如 Norrish II 的烯醇端和乙烯端。RO–O–C·=O 中的 O—O 键断裂则生成 CO₂ 和 RO·。"
         },
         "en": {
           "name": "Radical beta scission",
-          "summary": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment.",
-          "applicability": "Requires a radical-centre–middle-atom–leaving-atom sequence, for example C·–C–C or C·–O–O. The departing bond is single, and the radical-to-middle bond can increase its order by one; the leaving end must support a radical.",
-          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·."
+          "summary": "A sigma bond beta to a radical centre breaks as a pi bond forms. On a biradical, both radical centres can pair into the new pi bonds in the same step.",
+          "applicability": "A radical-centre–middle–leaving sequence, such as C·–C–C or C·–O–O. The cleaved bond is single. A biradical may use this step: when the leaving atom is bonded to the second radical centre, both centres pair into pi bonds. One connected species still cannot carry more than two radical centres.",
+          "notes": "Norrish type II fragmentation of 1,4-biradicals, e.g. Wagner, Acc. Chem. Res. 1971, 4, 168: HO–C·(R)–CH₂–CH₂–C·H–R′ cleaves to an enol and a vinyl end. On a monoradical the radical moves to the departing fragment, as in RO–O–C·=O giving CO₂ and RO·."
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14",
+        "10.1021/ar50014a003",
         "10.1134/S0023158408010011",
         "10.1139/v02-206"
       ],

@@ -88,7 +88,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
     def transfer_allowed(acceptor, donor, minimum):
         return transfer_topology_allowed(neighbors, acceptor, donor, minimum)
 
-    def emit(family, changes, radical_delta, *, operations, oxygen=False, co_pair=None):
+    def emit(family, changes, radical_delta, *, operations, oxygen=False, co_pair=None,
+             evidence=None):
         if families is not None and family not in families:
             return
         affected = {i for a, b, _ in changes for i in (a, b)} | set(radical_delta)
@@ -128,6 +129,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                     atoms[i].GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED],
                 'event_operations': operations,
                 'oxygen_required_term': 'X3Sigma_g-' if oxygen else None,
+                'evidence': evidence,
                 **stereo})
             return
         rw = Chem.RWMol(source)
@@ -223,7 +225,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             'oxygen_required_term': 'X3Sigma_g-' if oxygen else None,
             'aromatic_or_conjugated_edit': bool(aromatic_maps & {maps[i] for i in affected}),
             'elementary_status': 'local event candidate; geometry, spin surface and barrier pending',
-            'evidence': {'grade': 'structural_template',
+            'evidence': evidence or {'grade': 'structural_template',
                          'scope': 'Parameterized radical topology; no substrate-specific TS or rate is asserted.'}}
 
     def _halt():
@@ -291,9 +293,30 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             for leave in neighbors[middle]:
                 if leave == accept or order(middle, leave) != 1:
                     continue
-                emit('beta scission', [(accept, middle, order(accept, middle) + 1),
-                                       (middle, leave, 0)],
-                     {accept: -1, leave: 1}, operations=['bond_cleavage', 'bond_order_change'])
+                # A second radical centre bonded to the leaving atom makes the
+                # cleaved sigma bond beta to both centres. Both unpaired
+                # electrons pair into the new pi bonds in the same step
+                # (Norrish type II 1,4-biradical fragmentation). The ordinary
+                # monoradical shift remains the step when no such centre exists.
+                partner = next((other for other in neighbors[leave]
+                                if other not in (middle, accept) and radicals[other] == 1
+                                and neutral[other] and atoms[other].GetSymbol() != 'H'
+                                and order(leave, other) in (1, 2)), None)
+                if partner is not None:
+                    emit('beta scission', [
+                        (accept, middle, order(accept, middle) + 1),
+                        (middle, leave, 0),
+                        (leave, partner, order(leave, partner) + 1)],
+                         {accept: -1, partner: -1},
+                         operations=['bond_cleavage', 'bond_order_change', 'electron_pairing'],
+                         evidence={'grade': 'structural_template',
+                                   'doi': ['10.1021/ar50014a003'],
+                                   'scope': ('Norrish type II fragmentation of 1,4-biradicals, '
+                                             'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')})
+                else:
+                    emit('beta scission', [(accept, middle, order(accept, middle) + 1),
+                                           (middle, leave, 0)],
+                         {accept: -1, leave: 1}, operations=['bond_cleavage', 'bond_order_change'])
         for other in radical_sites:
             if other == accept:
                 continue

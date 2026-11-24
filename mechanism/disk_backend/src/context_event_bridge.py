@@ -19,7 +19,7 @@ from rdkit import Chem, rdBase
 from .chemical_state import (atom_inventory, canonical_key, context_atom_inventory,
     context_charge_inventory, context_electron_inventory, parse_molecule,
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError,
-    ConnectedRadicalLimit, MAX_UNPAIRED_PER_COMPONENT, observe_electronic_limit)
+    ConnectedRadicalLimit, MAX_UNPAIRED_PER_COMPONENT, is_biradical, observe_electronic_limit)
 from .generic_radical_rules import generate_context_specs
 from .event_policy import atomic_radical_policy_context, oxygen_component_policy
 from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
@@ -1342,6 +1342,19 @@ class ContextEventBridge:
             raise AssertionError('Split polymer event changed complete mapped material inventory')
         return annotate_activation(value)
 
+    def _radical_context_specs(self, mols, terms):
+        specs = []
+        for raw in generate_context_specs(mols, oxygen_terms=terms):
+            evidence = raw.get('evidence') or {
+                'grade': 'structural_template',
+                'scope': 'No polymer-specific transition state or rate is asserted.'}
+            specs.append({**raw, 'rule_id': 'radical.' + raw['family'].replace(' ', '_'),
+                'rule_version': 2, 'event_kind': 'chemical_reaction', 'photons': 0,
+                'physical_event': True,
+                'elementary_status': 'Local radical topology; substrate surface and barrier pending.',
+                'evidence': evidence})
+        return specs
+
     def _event_specs_raw(self, reactants, mols, source):
         contexts = [self.descriptor(t) for t in reactants if t.startswith('C|')]
         context_state = contexts[0]
@@ -1354,6 +1367,12 @@ class ContextEventBridge:
             return []
         if kind in ('correlated_fragment_ensemble', 'separated_fragment_pending',
                     'post_reaction_closed_shell'):
+            # The 1,4-biradical left by excited-state hydrogen transfer is a
+            # ground-state species. Its radical steps stay available before a
+            # separate electronic-relaxation record, and whether or not the
+            # thermal switch is on. Relaxation remains a state channel.
+            if kind == 'separated_fragment_pending' and is_biradical(source):
+                return self._radical_context_specs(mols, [None] * len(mols))
             return []
         if kind.startswith('localized_'):
             if len(reactants) == 1:
@@ -1382,14 +1401,12 @@ class ContextEventBridge:
         elif 'a1Delta_g' in oxygen:
             if len(reactants) == 2:
                 specs.extend(singlet_oxygen_specs(mols, oxygen_term='a1Delta_g'))
-        elif self.network.allow_thermal:
-            for raw in generate_context_specs(mols, oxygen_terms=terms):
-                specs.append({**raw, 'rule_id': 'radical.' + raw['family'].replace(' ', '_'),
-                    'rule_version': 2, 'event_kind': 'chemical_reaction', 'photons': 0,
-                    'physical_event': True,
-                    'elementary_status': 'Local radical topology; substrate surface and barrier pending.',
-                    'evidence': {'grade': 'structural_template',
-                                 'scope': 'No polymer-specific transition state or rate is asserted.'}})
+        elif self.network.allow_thermal or is_biradical(source):
+            # A biradical may use the ordinary radical rules whether or not
+            # the thermal switch is on. Closed-shell thermal chemistry stays
+            # behind that switch. Products with three or more radical centres
+            # are rejected by the connected-species limit.
+            specs.extend(self._radical_context_specs(mols, terms))
             specs.extend(concerted_context_specs(mols, policy=self.policy,
                 gas_phase_pyrolysis=getattr(self.network, 'gas_phase_pyrolysis', False)))
         if self.network.enable_ionic and not oxygen:
@@ -1591,16 +1608,16 @@ class ContextEventBridge:
                             failure_observer(failure, spec)
                 continue
             expansions = [s for s in supports if s is not None]
-            # Excited-carbonyl H abstraction is a photochemical step. A gamma
-            # carbon already in this window stays enumerable when a continuation
-            # port sits next to it; allow_thermal does not apply.
-            keep_photo_h = spec.get('rule_id') == 'photo.local_H_atom_abstraction'
-            if expansions and not keep_photo_h:
+            # A port in the support shell normally offers a wider window
+            # instead of the local edit. A biradical is already the reacting
+            # species, so its radical step stays enumerable on the atoms in
+            # this window. An inactive centre is expanded first.
+            keep_local = (not needs_activation and (
+                spec.get('rule_id') == 'photo.local_H_atom_abstraction' or is_biradical(source)))
+            if expansions and not keep_local:
                 generated = expansions
             else:
-                # Expansion checks may have registered state descriptors but
-                # must not alter the prepared merged source representation.
-                edge = self._emit(reactants, mols, source, ports, spec)
+                edge = None if needs_activation else self._emit(reactants, mols, source, ports, spec)
                 generated = [] if edge is None else [edge]
                 if expansions:
                     generated = expansions + generated

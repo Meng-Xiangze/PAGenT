@@ -156,6 +156,64 @@ def test_aromatic_polymer_photo_events_keep_other_rings_and_replay():
     assert bridge.validate_event(addition)["valid"]
 
 
+def test_polymer_norrish_biradical_fragments_then_tautomerizes():
+    bridge = ContextEventBridge(UnifiedReactionNetwork(
+        limit=400, atom_limit=300, allow_thermal=False, enable_ionic=False))
+    context = context_from_repeat_smiles(
+        "[*:1]CCCCCC(=O)CCCC[*:2]", minimum_repeats=1, atom_budget=300)
+    context.active = set(context.graph)
+    token = bridge.initial(context)
+    absorption = next(event for event in bridge.excitation(token)
+                      if event.get("rule_id") == "photo.absorption.carbonyl")
+    excited, = absorption["product_tokens"]
+    molecule = bridge.graph(excited)
+    abstraction = None
+    for event in bridge.candidates((excited,)):
+        if event.get("rule_id") != "photo.local_H_atom_abstraction":
+            continue
+        donor = acceptor = None
+        for edit in event["physical_edits"]:
+            symbols = [molecule.GetAtomWithIdx(index).GetSymbol() for index in edit["atoms"]]
+            if "H" not in symbols:
+                continue
+            hydrogen = next(index for index in edit["atoms"]
+                            if molecule.GetAtomWithIdx(index).GetSymbol() == "H")
+            other = next(index for index in edit["atoms"] if index != hydrogen)
+            if edit["after"] == 0:
+                donor = other
+            elif edit["before"] == 0:
+                acceptor = other
+        if donor is None or molecule.GetAtomWithIdx(acceptor).GetSymbol() != "O":
+            continue
+        if len(Chem.GetShortestPath(molecule, acceptor, donor)) - 1 == 4:
+            abstraction = event
+            break
+    assert abstraction is not None
+    biradical, = abstraction["product_tokens"]
+    assert bridge.descriptor(biradical)["kind"] == "separated_fragment_pending"
+    scission = next(event for event in bridge.candidates((biradical,))
+                    if event["family"] == "beta scission"
+                    and "10.1021/ar50014a003" in (event.get("evidence") or {}).get("doi", []))
+    assert bridge.validate_event(scission)["valid"]
+    assert len(scission["product_tokens"]) == 2
+    fragments = [bridge.graph(token) for token in scission["product_tokens"]]
+    assert all(sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms()) == 0 for mol in fragments)
+    assert all(len(bridge.context(token).open_ports) == 1 for token in scission["product_tokens"])
+    enol = next(mol for mol in fragments if any(atom.GetSymbol() == "O" for atom in mol.GetAtoms()))
+    vinyl = next(mol for mol in fragments if mol is not enol)
+    assert enol.GetSubstructMatch(Chem.MolFromSmarts("[C]([OH])=[C]"))
+    assert vinyl.GetSubstructMatch(Chem.MolFromSmarts("[CH]=[CH2]"))
+    thermal = ContextEventBridge(UnifiedReactionNetwork(
+        limit=400, atom_limit=300, allow_thermal=True, enable_ionic=False))
+    enol_token = next(token for token in scission["product_tokens"]
+                      if any(atom.GetSymbol() == "O" for atom in bridge.graph(token).GetAtoms()))
+    replay = thermal.initial(bridge.context(enol_token))
+    tautomer = next(event for event in thermal.candidates((replay,))
+                    if event["family"] == "1,3-hydrogen tautomerization")
+    ketone, = tautomer["product_tokens"]
+    assert thermal.graph(ketone).GetSubstructMatch(Chem.MolFromSmarts("[C](=[O])[CH3]"))
+
+
 def test_polymer_excited_carbonyl_gamma_hydrogen_stays_without_thermal_flag():
     """Norrish II 1,5-H abstraction is photochemical, including next to a chain end."""
     bridge = ContextEventBridge(UnifiedReactionNetwork(

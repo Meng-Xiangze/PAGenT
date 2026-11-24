@@ -15,7 +15,7 @@ from rdkit import Chem,rdBase
 
 from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
     connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError,
-    ConnectedRadicalLimit, electronic_limit_sink, observe_electronic_limit)
+    ConnectedRadicalLimit, electronic_limit_sink, is_biradical, observe_electronic_limit)
 from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
@@ -470,6 +470,12 @@ class UnifiedReactionNetwork:
                     'energy': self.energy.reaction(rr, pp, value.get('photons', 0),
                         [self.potential_model(t) for t in reactants],
                         [self.potential_model(t) for t in products])})
+        quenched = [edit for edit in value.get('radical_edits', ())
+                    if edit.get('before') == 1 and edit.get('after') == 0]
+        if value.get('family') == 'beta scission' and len(quenched) >= 2:
+            value['evidence'] = {'grade': 'structural_template', 'doi': ['10.1021/ar50014a003'],
+                'scope': ('Norrish type II fragmentation of 1,4-biradicals, '
+                          'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')}
         return self._validate_edge(value)
 
     def candidates(self, reactants):
@@ -503,6 +509,14 @@ class UnifiedReactionNetwork:
                         event = self._local_chemical_event(reactants, spec)
                         if event is not None:
                             out.append(event)
+                elif (state.get('kind') == 'localized_pending_fragment'
+                      and any(is_biradical(g) for g in graphs)):
+                    # Excitation was already consumed. The biradical is a
+                    # ground-state reactant; radical steps do not wait on the
+                    # thermal switch or on a separate relaxation record.
+                    for edge in radical_events(graphs, policy=self.policy,
+                            allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                        out.append(self._wrap_local(reactants, edge))
         elif any(t.startswith('O|') for t in reactants):
             oxygen = [t for t in reactants if t.startswith('O|')]
             if (self.allow_thermal and len(oxygen) == 1 and
@@ -515,11 +529,19 @@ class UnifiedReactionNetwork:
                         families=('triplet O2 radical capture', 'triplet O2 H abstraction')):
                     out.append(self._wrap_local(reactants, edge))
         elif legacy:
-            for edge in self.legacy.candidates(reactants):
-                if self.allow_thermal or any(t.startswith('E|') for t in reactants):
+            # A ground-state biradical keeps the radical rules whether or not
+            # the thermal switch is on. Closed-shell thermal chemistry does not.
+            biradical = any(is_biradical(g) for g in graphs)
+            if self.allow_thermal or any(t.startswith('E|') for t in reactants):
+                for edge in self.legacy.candidates(reactants):
                     try:out.append(self._annotate_legacy(edge))
                     except ChemicalStateError as exc:self.deferred.append({'status':'ordinary_state_policy_rejected','family':edge['family'],'reason':str(exc)})
-        elif self.allow_thermal and all(t.startswith(('G|', 'O|')) for t in reactants):
+            elif biradical and ordinary:
+                for edge in radical_events(graphs, policy=self.policy,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                    out.append(self._wrap_local(reactants, edge))
+        elif ((self.allow_thermal or any(is_biradical(g) for g in graphs))
+              and all(t.startswith(('G|', 'O|')) for t in reactants)):
             terms = [self.descriptor(t).get('term') for t in reactants]
             if not any(t.startswith('O|') and self.descriptor(t).get('term') != 'X3Sigma_g-'
                        for t in reactants):
