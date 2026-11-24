@@ -776,6 +776,34 @@
       "status": "bibliography_checked",
       "checked_on": "2026-11-17",
       "review_level": "abstract_and_metadata"
+    },
+    "10.1021/cr010371d": {
+      "doi": "10.1021/cr010371d",
+      "title": "Physical Mechanisms of Generation and Deactivation of Singlet Oxygen",
+      "authors": "Claude Schweitzer; Reinhard Schmidt",
+      "year": 2003,
+      "journal": "Chemical Reviews",
+      "volume": "103",
+      "pages": "1685-1758",
+      "url": "https://doi.org/10.1021/cr010371d",
+      "metadata_source": "https://api.crossref.org/works/10.1021/cr010371d",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract_and_metadata"
+    },
+    "10.1063/1.555739": {
+      "doi": "10.1063/1.555739",
+      "title": "Reactivity of HO2/O−2 Radicals in Aqueous Solution",
+      "authors": "Benon H. J. Bielski; Diane E. Cabelli; Ravindra L. Arudi; Alberta B. Ross",
+      "year": 1985,
+      "journal": "Journal of Physical and Chemical Reference Data",
+      "volume": "14",
+      "pages": "1041-1100",
+      "url": "https://doi.org/10.1063/1.555739",
+      "metadata_source": "https://api.crossref.org/works/10.1063/1.555739",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract_and_metadata"
     }
   },
   "entries": [
@@ -3269,6 +3297,148 @@
       "reference_support": {
         "zh": "研究体系：乙酸乙酯快速热解实验及六中心过渡态计算；实验拟合活化能与理论值分别列示。",
         "en": "Study scope: Ethyl acetate, fast pyrolysis experiment and wB97XD/6-311++G(d,p) calculations."
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "a¹Δg 态的 O=O 回到基态 X³Σg⁻。氧氧双键、电荷和未配对电子数都不变，只改变电子项。",
+        "en": "O=O in the a¹Δg term returns to the X³Σg− ground term. The double bond, charges and unpaired-electron count stay unchanged."
+      },
+      "aliases": [
+        "singlet oxygen physical deactivation",
+        "singlet_oxygen.physical_deactivation"
+      ],
+      "sources": [
+        "10.1021/cr010371d"
+      ],
+      "human": {
+        "zh": {
+          "name": "单线态氧物理失活",
+          "summary": "a¹Δg 态的 O=O 回到基态 X³Σg⁻。氧氧双键、电荷和未配对电子数都不变。",
+          "applicability": "反应物须是明确标为 a¹Δg 的中性 O=O。该通道只翻转电子项。三重态、未知项、b¹Σg⁺ 以及超氧阴离子不进入此通道。",
+          "notes": "三线态敏化把基态氧提升为 a¹Δg，且不改写氧氧键。物理失活是相反方向的电子项变化，不需要另一个反应物。"
+        },
+        "en": {
+          "name": "Singlet-oxygen physical deactivation",
+          "summary": "O=O in the a¹Δg term returns to the X³Σg− ground term. The double bond, charges and unpaired-electron count stay unchanged.",
+          "applicability": "Requires neutral O=O explicitly assigned to a¹Δg. Only that electronic term changes. Triplet, unknown and b¹Σg+ dioxygen, and superoxide, are outside this channel.",
+          "notes": "Triplet sensitization promotes ground-state oxygen to a¹Δg without rewriting the oxygen bond. Physical deactivation is the reverse term change and needs no second reactant."
+        }
+      },
+      "reference_support": {
+        "zh": "综述了单线态氧的产生与物理失活，包括 a¹Δg 回到基态三重项而不断键的过程。",
+        "en": "Reviews generation and physical deactivation of singlet oxygen, including return of a¹Δg to the triplet ground term without bond cleavage."
+      },
+      "evidence_scope": {
+        "zh": "孤立 O₂ 的电子项变化。溶剂特定速率和 b¹Σg⁺ 分支不在此规则中赋值。",
+        "en": "Electronic-term change of isolated O2. Solvent-specific rates and the b¹Σg+ branch are not assigned here."
+      },
+      "scheme": {
+        "reactants": "O₂ (a¹Δg)",
+        "products": "O₂ (X³Σg⁻)",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "一个氢过氧自由基把氢原子交给另一个氢过氧自由基的末端氧，生成过氧化氢，并释放基态三重态氧气。",
+        "en": "One hydroperoxyl radical transfers its hydrogen atom to the terminal oxygen of another, giving hydrogen peroxide and ground-state triplet dioxygen."
+      },
+      "aliases": [
+        "hydroperoxyl H-atom disproportionation"
+      ],
+      "sources": [
+        "10.1063/1.555739"
+      ],
+      "human": {
+        "zh": {
+          "name": "氢过氧自由基氢原子歧化",
+          "summary": "一个氢过氧自由基把氢原子交给另一个氢过氧自由基的末端氧，生成过氧化氢和基态三重态氧气。",
+          "applicability": "两个分开的 H—O—O·，过氧键为单键，未配对电子在末端氧上。氢原子从其中一个的 O—H 移到另一个的末端氧，供体的 O—O 变为 O=O。产物氧气为 X³Σg⁻。",
+          "notes": "这是氢原子转移。有机过氧自由基不使用这一模板，也不由此生成超氧阴离子。"
+        },
+        "en": {
+          "name": "Hydroperoxyl H-atom disproportionation",
+          "summary": "One hydroperoxyl radical transfers its hydrogen atom to the terminal oxygen of another, giving hydrogen peroxide and ground-state triplet dioxygen.",
+          "applicability": "Two separate H–O–O· radicals, each with an O–O single bond and the unpaired electron on the terminal oxygen. Hydrogen moves from one O–H to the other terminal oxygen, and the donor O–O becomes O=O. Product dioxygen is X³Σg⁻.",
+          "notes": "This step is hydrogen-atom transfer. Organic peroxyl radicals do not use this template, and the step does not form superoxide."
+        }
+      },
+      "reference_support": {
+        "zh": "汇编了水溶液中 HO₂· 与 O₂·⁻ 的反应速率，其中包括两分子氢过氧自由基歧化为过氧化氢和氧气。",
+        "en": "Compiles aqueous rate constants for HO2· and O2·−, including disproportionation of two hydroperoxyl radicals to hydrogen peroxide and dioxygen."
+      },
+      "evidence_scope": {
+        "zh": "水溶液中的小分子 HO₂·。产物氧气取基态三重项。不外推到高分子过氧自由基的速率。",
+        "en": "Small-molecule aqueous HO2·. Product dioxygen is the triplet ground term. Rates are not transferred to polymeric peroxyl radicals."
+      },
+      "scheme": {
+        "reactants": "HOO· + HOO·",
+        "products": "HOOH + ³O₂",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ros_rules",
+      "model_prompt": {
+        "zh": "超氧阴离子把一个电子交给氢过氧自由基。氢仍留在原来的氢过氧片段上，该片段变为 HOO⁻，超氧片段变为基态三重态氧气。",
+        "en": "Superoxide transfers one electron to hydroperoxyl. The hydrogen stays on the hydroperoxyl fragment, which becomes HOO⁻, and the superoxide fragment becomes ground-state triplet dioxygen."
+      },
+      "aliases": [
+        "hydroperoxyl superoxide electron transfer"
+      ],
+      "sources": [
+        "10.1063/1.555739"
+      ],
+      "human": {
+        "zh": {
+          "name": "氢过氧自由基与超氧阴离子的电子转移",
+          "summary": "超氧阴离子把一个电子交给氢过氧自由基，生成 HOO⁻ 和基态三重态氧气。氢原子仍留在原来的氢过氧片段上。",
+          "applicability": "一个 H—O—O· 与一个 O₂·⁻ 相遇。超氧为单键，总电荷 −1，一个未配对电子。电子转移后，氢过氧自由基的末端氧带上负电荷并失去未配对电子，超氧片段变为中性 O=O，电子项为 X³Σg⁻。",
+          "notes": "氢原子不从氢过氧自由基迁到超氧阴离子。氧气得到电子而生成超氧阴离子的逆过程不在此列。"
+        },
+        "en": {
+          "name": "Hydroperoxyl–superoxide electron transfer",
+          "summary": "Superoxide transfers one electron to hydroperoxyl, giving HOO⁻ and ground-state triplet dioxygen. The hydrogen remains on the original hydroperoxyl fragment.",
+          "applicability": "One H–O–O· meets one O₂·⁻. Superoxide has a single bond, total charge −1 and one unpaired electron. After electron transfer the hydroperoxyl terminal oxygen carries the negative charge and loses its unpaired electron; the superoxide fragment becomes neutral O=O in the X³Σg⁻ term.",
+          "notes": "The hydrogen atom does not move from hydroperoxyl onto superoxide. Electron attachment to dioxygen, which would form superoxide, is not this step."
+        }
+      },
+      "reference_support": {
+        "zh": "同一篇速率汇编记录了 HO₂· 与 O₂·⁻ 歧化为 HO₂⁻ 和氧气。",
+        "en": "The same rate compilation records disproportionation of HO2· with O2·− to HO2− and dioxygen."
+      },
+      "evidence_scope": {
+        "zh": "水溶液中的 HO₂· 与 O₂·⁻。只描述这一电子转移，不建立任意给体与受体之间的电子转移。",
+        "en": "Aqueous HO2· and O2·−. Only this electron transfer is described; arbitrary donor–acceptor electron transfer is not added."
+      },
+      "scheme": {
+        "reactants": "HOO· + O₂·⁻",
+        "products": "HOO⁻ + ³O₂",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       }
     }
   ]

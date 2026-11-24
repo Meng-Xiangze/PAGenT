@@ -1,5 +1,10 @@
 """State-gated reactions of ¹O₂(a¹Δg) with radicals, alkenes, dienes and sulfides.
 
+Physical deactivation is the term-only reverse of triplet sensitization:
+O=O(a¹Δg) returns to O=O(X³Σg−) with no bond, charge or radical edit.
+Crossref records Schweitzer and Schmidt, Chem. Rev. 2003, 103, 1685–1758
+as 10.1021/cr010371d. The nearby identifier 10.1021/cr010376k does not resolve.
+
 The ene reaction is two elementary graph steps. Addition consumes the supplied
 a¹Δg term and gives a perepoxide. Allylic abstraction on that perepoxide then
 gives the hydroperoxide. Condensed-phase QM/MM finds the perepoxide as a
@@ -145,6 +150,45 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
             spec['oxygen_required_term'] = 'a1Delta_g'
             events.append(spec)
     return events
+
+
+def _neutral_double_dioxygen(mol):
+    """True for the neutral O=O drawing, independent of its electronic term."""
+    if not isinstance(mol, Chem.Mol) or mol.GetNumAtoms() != 2 or mol.GetNumBonds() != 1:
+        return False
+    atoms = list(mol.GetAtoms())
+    bond = mol.GetBondWithIdx(0)
+    return (all(atom.GetSymbol() == 'O' and not atom.GetFormalCharge()
+                and not atom.GetNumRadicalElectrons() for atom in atoms)
+            and bond.GetBondTypeAsDouble() == 2)
+
+
+def singlet_oxygen_deactivation_details(mol, *, oxygen_term):
+    """Metadata for unimolecular a¹Δg → X³Σg− deactivation, or None.
+
+    The caller keeps the same mapped O=O graph and changes only the term.
+    Sensitization instead promotes an X³Σg− acceptor to a¹Δg; this channel
+    is that term change in the opposite direction, with no donor required.
+    """
+    if oxygen_term != 'a1Delta_g' or not _neutral_double_dioxygen(mol):
+        return None
+    return {
+        'rule_id': 'singlet_oxygen.physical_deactivation',
+        'rule_version': 1,
+        'physical_event': False,
+        'elementary_status': 'elementary physical deactivation; electronic term only, no bond change',
+        'oxygen_required_term': 'a1Delta_g',
+        'product_oxygen_term': 'X3Sigma_g-',
+        'oxygen_state_evidence': {
+            'term': 'X3Sigma_g-', 'conditional': False,
+            'doi': ['10.1021/cr010371d']},
+        'evidence': {
+            'grade': 'review',
+            'doi': ['10.1021/cr010371d'],
+            'scope': ('Physical deactivation of O2(a1Delta_g) to O2(X3Sigma_g-). '
+                      'Bond order, atom maps, charges and radical counts stay as drawn. '
+                      'Solvent-specific rates and the b1Sigma_g+ branch are not assigned.')},
+    }
 
 
 def perepoxide_abstraction_specs(mols):

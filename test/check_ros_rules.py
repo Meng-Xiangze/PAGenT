@@ -169,6 +169,113 @@ class ROSChecks(unittest.TestCase):
             for e in es:
                 b.validate_event(e)
 
+    def test_singlet_oxygen_physical_deactivation(self):
+        n = self.network()
+        for drawing in ('[18O]=[16O]', '[18O][16O]'):
+            singlet = n.initial(drawing, oxygen_term='a1Delta_g')
+            events = [e for e in n.state_channels((singlet,))
+                      if e['family'] == 'singlet oxygen physical deactivation']
+            self.assertEqual(len(events), 1, drawing)
+            event = events[0]
+            n.validate_event(event)
+            self.assertEqual(event['rule_id'], 'singlet_oxygen.physical_deactivation')
+            self.assertEqual(event['event_kind'], 'electronic_transition')
+            self.assertEqual(event['physical_edits'], [])
+            self.assertEqual(event['electronic_representation_edits'], [])
+            self.assertEqual(event['charge_edits'], [])
+            self.assertEqual(event['radical_edits'], [])
+            self.assertEqual(event['reactants'], event['products'])
+            self.assertEqual(event['photons'], 0)
+            self.assertIn('10.1021/cr010371d', event['evidence']['doi'])
+            product = event['product_tokens'][0]
+            self.assertNotEqual(product, singlet)
+            self.assertEqual(n.descriptor(product)['term'], 'X3Sigma_g-')
+            self.assertEqual(n.descriptor(product)['spin'], 'triplet')
+            self.assertEqual(n.descriptor(product)['multiplicity'], 3)
+            mol = Chem.MolFromSmiles(n.graph(product))
+            self.assertEqual(mol.GetBondWithIdx(0).GetBondTypeAsDouble(), 2)
+            self.assertEqual({atom.GetIsotope() for atom in mol.GetAtoms()}, {16, 18})
+        alkene, singlet = n.initial('CC=CC'), n.initial('O=O', oxygen_term='a1Delta_g')
+        self.assertFalse(any(e['family'] == 'singlet oxygen physical deactivation'
+                             for e in n.state_channels((alkene, singlet))))
+        for term in ('X3Sigma_g-', 'unknown', 'b1Sigma_g+'):
+            oxygen = n.initial('O=O', oxygen_term=term)
+            self.assertFalse(any(e['family'] == 'singlet oxygen physical deactivation'
+                                 for e in n.state_channels((oxygen,))), term)
+        superoxide = n.initial('[O-][O]')
+        self.assertFalse(any(e['family'] == 'singlet oxygen physical deactivation'
+                             for e in n.state_channels((superoxide,)) + n.candidates((superoxide,))))
+
+    def _oxygen_isotopes(self, network, token):
+        mol = Chem.MolFromSmiles(network.graph(token))
+        return {atom.GetIsotope() for atom in mol.GetAtoms() if atom.GetSymbol() == 'O'}
+
+    def test_hydroperoxyl_disproportionation_assigns_triplet_dioxygen(self):
+        n = UnifiedReactionNetwork(limit=512, atom_limit=180)
+        donor = n.initial('[18O][18OH]')
+        acceptor = n.initial('[16O][16OH]')
+        self.assertEqual(n.descriptor(donor)['reactive_oxygen'][0]['identity'], 'hydroperoxyl')
+        events = [e for e in n.candidates((donor, acceptor))
+                  if e['family'] == 'hydroperoxyl H-atom disproportionation']
+        self.assertEqual(len(events), 2)
+        donor_isotopes = set()
+        for event in events:
+            n.validate_event(event)
+            self.assertIn('hydrogen_atom_transfer', event['event_operations'])
+            self.assertEqual(event['charge_edits'], [])
+            self.assertIn('10.1063/1.555739', event['evidence']['doi'])
+            oxygen = next(token for token in event['product_tokens'] if token.startswith('O|'))
+            peroxide = next(token for token in event['product_tokens'] if token != oxygen)
+            self.assertEqual(n.descriptor(oxygen)['term'], 'X3Sigma_g-')
+            self.assertEqual(n.descriptor(oxygen)['multiplicity'], 3)
+            self.assertEqual(Chem.MolFromSmiles(n.graph(oxygen)).GetBondWithIdx(0).GetBondTypeAsDouble(), 2)
+            self.assertEqual(n.descriptor(peroxide)['reactive_oxygen'][0]['identity'], 'hydrogen_peroxide')
+            donor_isotopes.add(frozenset(self._oxygen_isotopes(n, oxygen)))
+            self.assertEqual(self._oxygen_isotopes(n, oxygen) | self._oxygen_isotopes(n, peroxide), {16, 18})
+        self.assertEqual(donor_isotopes, {frozenset({16}), frozenset({18})})
+        generic = [e for e in n.candidates((n.initial('[O]O'), n.initial('[O]O')))
+                   if e['family'].startswith('disproportionation')]
+        self.assertTrue(generic)
+        for event in generic:
+            oxygen = [n.descriptor(token) for token in event['product_tokens'] if token.startswith('O|')]
+            self.assertEqual([item['term'] for item in oxygen], ['unknown'])
+
+    def test_hydroperoxyl_superoxide_electron_transfer(self):
+        n = UnifiedReactionNetwork(limit=512, atom_limit=180)
+        hydroperoxyl = n.initial('[18O][18OH]')
+        superoxide = n.initial('[16O-][16O]')
+        events = [e for e in n.candidates((hydroperoxyl, superoxide))
+                  if e['family'] == 'hydroperoxyl superoxide electron transfer']
+        self.assertEqual(len(events), 1)
+        event = events[0]
+        n.validate_event(event)
+        self.assertIn('electron_transfer', event['event_operations'])
+        self.assertNotIn('hydrogen_atom_transfer', event['event_operations'])
+        self.assertIn('10.1063/1.555739', event['evidence']['doi'])
+        oxygen = next(token for token in event['product_tokens'] if token.startswith('O|'))
+        anion = next(token for token in event['product_tokens'] if token != oxygen)
+        self.assertEqual(n.descriptor(oxygen)['term'], 'X3Sigma_g-')
+        self.assertEqual(self._oxygen_isotopes(n, oxygen), {16})
+        anion_mol = Chem.MolFromSmiles(n.graph(anion))
+        self.assertEqual(self._oxygen_isotopes(n, anion), {18})
+        self.assertEqual(Chem.GetFormalCharge(anion_mol), -1)
+        self.assertEqual(sum(atom.GetNumRadicalElectrons() for atom in anion_mol.GetAtoms()), 0)
+        self.assertEqual(sum(atom.GetTotalNumHs() for atom in anion_mol.GetAtoms()), 1)
+        for pair in ((n.initial('[O-][O]'), n.initial('[O-][O]')),
+                     (n.initial('CO[O]'), n.initial('[O]O')),
+                     (n.initial('[O-]O'), n.initial('O=O', oxygen_term='X3Sigma_g-'))):
+            families = {e['family'] for e in n.candidates(pair)}
+            self.assertNotIn('hydroperoxyl H-atom disproportionation', families)
+            self.assertNotIn('hydroperoxyl superoxide electron transfer', families)
+        dark = UnifiedReactionNetwork(limit=128, atom_limit=64, allow_thermal=False)
+        self.assertFalse(any(e['family'] == 'hydroperoxyl H-atom disproportionation'
+                             for e in dark.candidates((dark.initial('[O]O'), dark.initial('[O]O')))))
+        closed = UnifiedReactionNetwork(limit=128, atom_limit=64, enable_ionic=False)
+        self.assertFalse(any(e['family'] == 'hydroperoxyl superoxide electron transfer'
+                             for e in closed.candidates((closed.initial('[O]O'), closed.initial('[O-][O]')))))
+        self.assertTrue(any(e['family'] == 'hydroperoxyl H-atom disproportionation'
+                            for e in closed.candidates((closed.initial('[O]O'), closed.initial('[O]O')))))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

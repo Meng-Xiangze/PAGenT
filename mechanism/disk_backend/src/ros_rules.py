@@ -1,4 +1,9 @@
-"""Typed local continuation steps for singlet-oxygen-derived intermediates."""
+"""Typed local continuation steps for singlet-oxygen-derived intermediates.
+
+Hydroperoxyl disproportionation is two small-molecule elementary steps from
+the aqueous HO2/O2− review, not a general electron-transfer recipe and not
+superoxide formation from dioxygen.
+"""
 from rdkit import Chem
 from .ros_state import persulfoxides
 
@@ -92,3 +97,102 @@ def ros_continuation_specs(mols, *, policy='restricted_ions'):
                 doi='10.1021/ja973782d',
                 scope='Computed TS1/TS2 transfers outer oxygen to dimethyl sulfide/sulfoxide; intrachain geometry not computed.'))
     return result
+
+
+BIELSKI_DOI = '10.1063/1.555739'
+BIELSKI_SCOPE = ('Aqueous HO2/O2- disproportionation kinetics reviewed by Bielski, '
+                 'Cabelli, Arudi and Ross. Product dioxygen is the X3Sigma_g- term. '
+                 'Electron attachment to dioxygen, forming superoxide, is a different reaction.')
+
+
+def _small_ros(mol):
+    """Classify an isolated HO2· or O2·− Lewis fragment. Other graphs return None."""
+    if not isinstance(mol, Chem.Mol) or len(Chem.GetMolFrags(mol)) != 1:
+        return None
+    atoms = list(mol.GetAtoms())
+    if any(atom.GetSymbol() not in ('O', 'H') for atom in atoms):
+        return None
+    oxygens = [atom for atom in atoms if atom.GetSymbol() == 'O']
+    hydrogens = [atom for atom in atoms if atom.GetSymbol() == 'H']
+    if len(oxygens) != 2:
+        return None
+    bond = mol.GetBondBetweenAtoms(oxygens[0].GetIdx(), oxygens[1].GetIdx())
+    if bond is None or bond.GetBondTypeAsDouble() != 1:
+        return None
+    charge = sum(atom.GetFormalCharge() for atom in atoms)
+    radicals = sum(atom.GetNumRadicalElectrons() for atom in atoms)
+    if len(hydrogens) == 1 and charge == 0 and radicals == 1:
+        hydrogen = hydrogens[0]
+        if hydrogen.GetDegree() != 1:
+            return None
+        hydroxyl = hydrogen.GetNeighbors()[0]
+        if hydroxyl.GetSymbol() != 'O' or hydroxyl.GetFormalCharge() or hydroxyl.GetNumRadicalElectrons():
+            return None
+        terminal = next(atom for atom in oxygens if atom.GetIdx() != hydroxyl.GetIdx())
+        if (terminal.GetDegree() != 1 or terminal.GetFormalCharge()
+                or terminal.GetNumRadicalElectrons() != 1 or hydroxyl.GetDegree() != 2):
+            return None
+        return ('hydroperoxyl', hydroxyl.GetIdx(), terminal.GetIdx(), hydrogen.GetIdx())
+    if len(hydrogens) == 0 and charge == -1 and radicals == 1:
+        charged = [atom for atom in oxygens
+                   if atom.GetFormalCharge() == -1 and not atom.GetNumRadicalElectrons()]
+        radical = [atom for atom in oxygens
+                   if not atom.GetFormalCharge() and atom.GetNumRadicalElectrons() == 1]
+        if len(charged) != 1 or len(radical) != 1:
+            return None
+        if charged[0].GetDegree() != 1 or radical[0].GetDegree() != 1:
+            return None
+        return ('superoxide', charged[0].GetIdx(), radical[0].GetIdx())
+    return None
+
+
+def _shift(role, delta):
+    return (role[0],) + tuple(index + delta for index in role[1:])
+
+
+def _bielski_spec(spec):
+    spec = {**spec, 'product_oxygen_term': 'X3Sigma_g-'}
+    spec['evidence'] = {'grade': 'reviewed_aqueous_kinetics', 'doi': [BIELSKI_DOI],
+                        'scope': BIELSKI_SCOPE}
+    return spec
+
+
+def ros_disproportionation_specs(mols, *, allow_h_atom=True, allow_electron_transfer=True):
+    """HOO· self-reaction and HOO· + O2·− as separate elementary transfers.
+
+    The self-reaction moves a hydrogen atom. The cross reaction moves an
+    electron and leaves that hydrogen on the hydroperoxyl fragment. Neither
+    step creates superoxide from dioxygen.
+    """
+    if len(mols) != 2 or not all(isinstance(mol, Chem.Mol) for mol in mols):
+        return []
+    roles = [_small_ros(mol) for mol in mols]
+    if any(role is None for role in roles):
+        return []
+    source = Chem.CombineMols(mols[0], mols[1])
+    left, right = _shift(roles[0], 0), _shift(roles[1], mols[0].GetNumAtoms())
+    specs = []
+    if allow_h_atom and left[0] == 'hydroperoxyl' and right[0] == 'hydroperoxyl':
+        for donor, acceptor in ((left, right), (right, left)):
+            _, hydroxyl, terminal, hydrogen = donor
+            _, _, accept_terminal, _ = acceptor
+            spec = event_spec(source, 'hydroperoxyl H-atom disproportionation',
+                [(hydroxyl, hydrogen, 0), (accept_terminal, hydrogen, 1), (hydroxyl, terminal, 2)],
+                radicals=[(terminal, 0), (accept_terminal, 0)], doi=BIELSKI_DOI,
+                status='elementary hydrogen-atom transfer',
+                scope=BIELSKI_SCOPE)
+            spec['event_operations'] = sorted(set(spec['event_operations']) | {'hydrogen_atom_transfer'})
+            specs.append(_bielski_spec(spec))
+    if allow_electron_transfer and {left[0], right[0]} == {'hydroperoxyl', 'superoxide'}:
+        hydroperoxyl = left if left[0] == 'hydroperoxyl' else right
+        superoxide = right if hydroperoxyl is left else left
+        _, _, terminal, _ = hydroperoxyl
+        _, charged, radical_oxygen = superoxide
+        spec = event_spec(source, 'hydroperoxyl superoxide electron transfer',
+            [(charged, radical_oxygen, 2)],
+            radicals=[(terminal, 0), (radical_oxygen, 0)],
+            charges=[(charged, 0), (terminal, -1)], doi=BIELSKI_DOI,
+            status='elementary electron transfer', scope=BIELSKI_SCOPE)
+        spec['event_operations'] = sorted(set(spec['event_operations']) | {'electron_transfer'})
+        specs.append(_bielski_spec(spec))
+    return specs
