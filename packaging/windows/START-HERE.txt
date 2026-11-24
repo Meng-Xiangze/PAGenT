@@ -11,3 +11,22 @@ Node.js 或化学绘图组件。模型连接在应用的「模型设置」中配
 Extract the whole ZIP, then double-click PAGenT.cmd. Leave the console open;
 Ctrl+C saves/stops the local workbench. No separate Python or Node.js install
 is required. Bundled examples work without a model API key.
+
+State which reactants are present and which are unlimited. A stated condition
+is followed; an unstated one is recorded as an assumption. Unlimited by
+convention: the polymer chain; O2 under thermo-oxidation or photo-oxidation;
+photons under photolysis or photo-oxidation; H3O+ and water for acid catalysis,
+or OH- and water for base catalysis; and any species you call abundant.
+Thermo-oxidation does not add light, and 1O2, HO· and O2·− are not external
+reactants. Thermal aging needs no temperature and may include pyrolysis
+channels. Photo-oxidation uses those channels only when the product otherwise
+cannot be reached, and that choice is shown. An unlikely path is still
+returned. Wavelength, temperature, reaction time and absolute kinetics are
+out of scope.
+
+写明有哪些反应物、其中哪些是无限供给。写明的条件照做；没写的记为假定条件。
+惯例上无限供给的是：高分子链；热氧或光氧下的 O2；光解或光氧下的光子；
+酸催化的 H3O+ 与水，或碱催化的 OH- 与水；以及你称为充足的物种。
+热氧不加光，¹O₂、HO·、O₂·⁻ 不作为外部反应物。热老化不需要温度，可以包含热解通道。
+光氧只有在产物否则到不了时才用这些通道，并写明。不大可能的路径仍会给出。
+波长、温度、反应时间和绝对动力学不在范围内。

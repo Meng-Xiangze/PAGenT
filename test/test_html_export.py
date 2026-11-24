@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from rdkit import Chem
 from polymer_pathway_ui import server
 from polymer_pathway_ui.common import digest, load_result, write
-from polymer_pathway_ui.exporter import standalone_html
+from polymer_pathway_ui.exporter import readme_text, standalone_html
 
 
 def handoff(document):
@@ -45,6 +45,9 @@ class StandaloneHTMLExport(unittest.TestCase):
         self.assertEqual(document.count('<script '), 1)
         data = handoff(document)
         self.assertEqual(data['job']['assumptions'], [injection])
+        self.assertIn('Assumed conditions', document)
+        self.assertIn('假定条件', document)
+        self.assertIn('&lt;/script&gt;', document)
         self.assertEqual(data['result_sha256'], digest(result))
         self.assertEqual(data['source_sha256'], result['source_sha256'])
         self.assertEqual(data['input_ledger'], result['input_ledger'])
@@ -73,6 +76,11 @@ class StandaloneHTMLExport(unittest.TestCase):
                 mol = Chem.MolFromSmiles(state['mapped_smiles'], parser)
                 self.assertEqual(Counter(atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomicNum()),
                                  Counter(atom['map'] for atom in state['atoms']))
+
+    def test_readme_lists_assumed_conditions(self):
+        self.assertNotIn('Assumed conditions:', readme_text({}))
+        note = readme_text({'assumptions': ['  Thermal regime includes four-centre HCl elimination.  ', '']})
+        self.assertIn('Assumed conditions:\n- Thermal regime includes four-centre HCl elimination.\n', note)
 
     def test_download_response_and_stale_verification(self):
         with tempfile.TemporaryDirectory() as temporary:

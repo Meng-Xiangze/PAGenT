@@ -34,6 +34,33 @@ class WordingTests(unittest.TestCase):
             self.assertNotIn('Answer knowledge questions directly.', text)
             self.assertNotIn('知识问答直接回答。', text)
 
+    def test_unstated_conditions_are_assumed_and_reagent_invention_stays_forbidden(self):
+        english = system_prompt('en')
+        chinese = system_prompt('zh')
+        for text in (english, chinese):
+            self.assertIn('gas_phase_pyrolysis', text)
+            self.assertIn('assumptions', text)
+        self.assertIn('no photons under thermo-oxidative', english)
+        self.assertIn('contradictory or impossible', english)
+        self.assertIn('alkoxide', english)
+        self.assertIn('terrestrial sunlight', english)
+        self.assertIn('Temperature is not a gate', english)
+        self.assertIn('do not refuse or stall', english)
+        self.assertIn('热氧不加光子', chinese)
+        self.assertIn('互相矛盾或无法实现', chinese)
+        self.assertIn('烷氧负离子', chinese)
+        self.assertIn('地表太阳光', chinese)
+        self.assertIn('温度不是门槛', chinese)
+        self.assertIn('不要拒绝或停住', chinese)
+        for language, flag, ask in (
+            ('en', 'gas_phase_pyrolysis', 'unlikely path'),
+            ('zh', 'gas_phase_pyrolysis', '不大可能'),
+        ):
+            tools = {item['function']['name']: item['function'] for item in tool_definitions({'language': language})}
+            self.assertIn(flag, tools['build_search_task']['description'])
+            self.assertIn(flag, tools['build_search_task']['parameters']['properties']['gas_phase_pyrolysis']['description'])
+            self.assertIn(ask, tools['request_user_decision']['description'])
+
     def test_chain_scission_guidance_prefers_a_repeat_over_a_capped_segment(self):
         english = system_prompt('en')
         chinese = system_prompt('zh')
