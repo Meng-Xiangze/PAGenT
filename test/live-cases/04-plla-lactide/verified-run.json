@@ -3,7 +3,7 @@
   "provider": "DeepSeek",
   "model": "deepseek-flash",
   "prompt": "Consider a hydroxyl-terminated poly(L-lactic acid) (PLLA) chain undergoing thermal depolymerization without added reagents. Propose a plausible reaction pathway that releases a free, neutral (S,S)-L-lactide molecule. Show the structures of the released molecule and the resulting polymer chain end, including their stereochemistry. Resolve the mechanism into elementary steps rather than using an overall transformation.",
-  "elapsed_seconds": 401.34,
+  "elapsed_seconds": 296.47,
   "verification": {
     "schema_version": "mechanism-verification-v1",
     "status": "passed",
@@ -12,7 +12,7 @@
     "paths_replayed": 1,
     "no_DFT": true,
     "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
-    "result_sha256": "e953650727b5ac29b1e0ac220b1287eb698a6d15a3fdd100df7bd27e2ecf1fa4"
+    "result_sha256": "1be9580c36fcb91f94de5f34e110dbaa1f67913cd2bfa758f4b53e62ad88b0fd"
   },
   "run": {
     "status": "generation_reviewed",
@@ -20,25 +20,20 @@
     "report_regenerated": false,
     "thinking": "enabled",
     "reasoning_effort": "max",
-    "api_calls": 51,
+    "api_calls": 24,
     "tool_call_counts": {
-      "build_search_task": 5,
-      "define_explicit_context": 2,
-      "draw_chemistry": 1,
-      "inspect_current_mixture": 14,
-      "inspect_paths": 1,
-      "request_user_decision": 1,
+      "build_search_task": 3,
+      "define_explicit_context": 4,
+      "inspect_current_mixture": 5,
       "review_paths": 1,
-      "search_gap": 1,
-      "search_paths": 1,
-      "select_intermediate": 1,
       "submit_mechanism": 1,
-      "verify_step": 29
+      "verify_step": 10
     },
     "tool_errors": [
-      "build_search_task"
+      "verify_step",
+      "verify_step"
     ],
-    "verify_step_rejections": 17,
+    "verify_step_rejections": 4,
     "run_source_sha256": {
       "acid_base_reference.py": "183c87fda3fbddf44139a1792d875570bd4e78b0603ae607f0cb46f66047d2d3",
       "activation_reference.py": "aacc3374d631408e654f4eaf3bff9fbd456ac8ec902c37be5b9a5c4d490ba9ab",
@@ -75,27 +70,22 @@
       "photochemical_event_rules.py": "7ca57831bf9cf228e03c04705148360da1bd061c476c4dc05dfe834fadd67bb7",
       "polymer_context.py": "91f32ef3baf7f1efd481ca980ec40a70bbf6653e47d54e599728892573732d41",
       "quantum_elementary_rules.py": "7386c1383acaa398a670c476bceb529c28357aea0c939f4cc4930c23eba81a3c",
-      "reaction_engine.py": "b83a039648a47b0c90ac0491ea0ae7d193a2f6246188c6e8239aba48ef86d31c",
+      "reaction_engine.py": "55b39d51f05aa6590b057d2a10e00a885aa219014d457cf66d913780ab3be624",
       "reaction_rules_v3.py": "edda85df7c370bdfa3565f0e1e10ec974171dfe2d59d031aa7fba43fe5430dfb",
       "ros_rules.py": "8b6b02ab538b39d5a7efb6dcefeda071bef209b5f5d366ad067a1c5ea9b45522",
       "ros_state.py": "ee4791cd35e30b54558905b02edc84607f3371314b6281563b748fcf6f41c676",
       "screen_thermo.py": "33c977cf0dc79a42ba17c7188943f74cc10eb6a1058498ad9fd534a12cefa2d5",
       "screening_energy.py": "afb6d149d97f241142fbccff7d29a6d8fe08ea8bc24c628f1df9f472c66c92d7",
-      "singlet_oxygen_rules.py": "1f54d0a836566da8549261a9e7463af2b37ed29cc6a58f4e582547a84e6fdc2a",
+      "singlet_oxygen_rules.py": "3f8d34b2c7ef74d88d78a800816207b76446cc799116b273f51094e65f884f4b",
       "stereo_policy.py": "83bedf456a200c5a1aede077f77aca78a6d87f1c6bed42259c2092b91ca7f08f",
       "thermal_pi_rules.py": "10746047b4ca2e51bcafce45da02fa670c6636714afe9ba328f90d2239529fcb",
       "user_rule_specs.py": "a99fefc80260d05e987c0316869644e0f2db9c6a57bad8a582b39d20727d58b4"
     },
-    "final_markdown_sha256": "f947819e939b39ee3a71d74e1b2143973fd9d2b0742dad22d2a2d9630d58c0b3",
-    "user_prompt_count": 2,
+    "final_markdown_sha256": "20d23092b38365377ea4a350fc3b4af7617564408eef0fb78e7352238a72605e",
+    "user_prompt_count": 1,
     "connection_resumes": 0,
-    "additional_user_prompts": 1,
-    "answered_questions": [
-      {
-        "id": "q_17a85090b458",
-        "answer": "Allow the chain terminus to be treated as the alkoxide (the proton-transfer equilibrium state of a polyester melt), so the ring-closing collapse is charge-balanced and can be verified as separate elementary steps."
-      }
-    ],
+    "additional_user_prompts": 0,
+    "answered_questions": [],
     "final_report_edited": false
   },
   "steps": [
@@ -111,7 +101,7 @@
     }
   ],
   "independent_replay": {
-    "result_sha256": "e953650727b5ac29b1e0ac220b1287eb698a6d15a3fdd100df7bd27e2ecf1fa4",
+    "result_sha256": "1be9580c36fcb91f94de5f34e110dbaa1f67913cd2bfa758f4b53e62ad88b0fd",
     "verification": {
       "status": "passed",
       "paths_replayed": 1,
@@ -122,8 +112,8 @@
       "carbonyl_nucleophilic_addition",
       "tetrahedral_carbonyl_elimination"
     ],
-    "initial_fragment_kind": "G",
-    "initial_fragment_formula": "C16H23O11",
+    "initial_fragment_kind": "C",
+    "initial_fragment_formula": "C12H17O9",
     "initial_fragment_charge": -1,
     "initial_fragment_radicals": 0,
     "initial_fragment_open_ports": 0,
@@ -132,12 +122,12 @@
       "G"
     ],
     "product_fragment_formulas": [
-      "C6H8O4",
-      "C10H15O7"
+      "C6H9O5",
+      "C6H8O4"
     ],
     "product_fragment_charges": [
-      0,
-      -1
+      -1,
+      0
     ],
     "product_fragment_radicals": [
       0,
