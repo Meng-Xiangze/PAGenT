@@ -10,12 +10,12 @@ SOURCES={
     'six_pi':{
         'doi':['10.1021/jp984710r','10.1021/acs.joc.3c02103'],
         'method':'CASSCF potential surfaces and stationary structures for hexatriene/cyclohexadiene electrocyclization.',
-        'reference_scope':'Neutral hexatriene models; reactive geometry, E/Z configuration, polymer constraints, transition state and kinetics pending.',
+        'reference_scope':'Neutral hexatriene models with an explicit Z central double bond. Unspecified or E stereochemistry is not emitted.',
     },
     'h_shift':{
         'doi':['10.1021/jo025917q','10.1039/b605100f'],
         'method':'Computed cyclic-diene transition structures and MP2 IRC / spin-coupled analysis of (Z)-1,3-pentadiene.',
-        'reference_scope':'Cyclic model dienes and (Z)-1,3-pentadiene; substituted polymer geometry and barriers require separate assessment.',
+        'reference_scope':'Explicit Z dienes and ring-locked s-cis dienes in rings of at most seven atoms. Unspecified acyclic stereochemistry is not emitted.',
     },
     'dehydrogenation':{
         'doi':['10.1039/TF9676300985','10.1039/A907979C'],
@@ -25,20 +25,53 @@ SOURCES={
 }
 
 
-def _explicit_trans_path(rule, left, a, b, right):
-    """Reject a specified trans path, respecting the stereo reference atoms."""
+def _chain_configuration(rule, left, a, b, right):
+    """Return 'Z' or 'E' for an explicit double-bond configuration, else None."""
     from rdkit import Chem
     source = getattr(rule, 'source', None)
-    if source is None:source = getattr(rule, 'source_mol', None)
-    if source is None:return False
-    bond = source.GetBondBetweenAtoms(a,b)
+    if source is None:
+        source = getattr(rule, 'source_mol', None)
+    if source is None:
+        return None
+    bond = source.GetBondBetweenAtoms(a, b)
     if bond is None or bond.GetStereo() not in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
-                                               Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS):return False
-    refs=list(bond.GetStereoAtoms())
-    if len(refs)!=2:return False
-    if bond.GetBeginAtomIdx()!=a:refs.reverse()
-    trans=bond.GetStereo() in (Chem.BondStereo.STEREOE,Chem.BondStereo.STEREOTRANS)
-    return trans ^ (left!=refs[0]) ^ (right!=refs[1])
+                                                 Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS):
+        return None
+    refs = list(bond.GetStereoAtoms())
+    if len(refs) != 2:
+        return None
+    if bond.GetBeginAtomIdx() != a:
+        refs.reverse()
+    trans = bond.GetStereo() in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOTRANS)
+    is_trans = trans ^ (left != refs[0]) ^ (right != refs[1])
+    return 'E' if is_trans else 'Z'
+
+
+def _ring_locked_scis(rule, form, info, a, b, c, d):
+    """True when a-b-c-d is a consecutive arc of a ring of at most seven atoms.
+
+    Indices are the rule's atom indices. The return arc from d to a may add
+    at most four bonds, so the ring holds four to seven atoms.
+    """
+    from collections import deque
+    neighbors = info['neighbors']
+    seen_limit = {b, c}
+    queue = deque([(d, 0)])
+    seen = {d}
+    while queue:
+        atom, distance = queue.popleft()
+        if distance and atom == a and distance <= 4:
+            return True
+        if distance == 4:
+            continue
+        for nxt in neighbors[atom]:
+            if nxt in seen_limit or not form[rule.ix(atom, nxt)]:
+                continue
+            if nxt != a and nxt in seen:
+                continue
+            seen.add(nxt)
+            queue.append((nxt, distance + 1))
+    return False
 
 
 def _paths(rule,form,info,length,orders):
@@ -119,7 +152,8 @@ def generate(rule,state,info):
         # 6蟺 electrocyclic event; no free ring fragment is invented.
         for atoms in _paths(rule,form,current,6,(2,1,2,1,2)):
             a,b,c,d,e,f=atoms
-            if _explicit_trans_path(rule,b,c,d,e):continue
+            if _chain_configuration(rule, b, c, d, e) != 'Z':
+                continue
             if any(i in aromatic for i in atoms) or not _induced_six(rule,form,atoms):continue
             changes=[(a,b,-1),(b,c,1),(c,d,-1),(d,e,1),(e,f,-1),(a,f,1)]
             item=emit(changes,'thermal 6pi electrocyclic closure','six_pi',
@@ -141,7 +175,9 @@ def generate(rule,state,info):
         # actual chain/frozen attachments and one transfer event.
         for atoms in _paths(rule,form,current,5,(2,1,2,1)):
             a,b,c,d,e=atoms
-            if _explicit_trans_path(rule,b,c,d,e):continue
+            config = _chain_configuration(rule, b, c, d, e)
+            if config == 'E' or (config != 'Z' and not _ring_locked_scis(rule, form, current, a, b, c, d)):
+                continue
             if any(i in aromatic for i in atoms):continue
             # Tested family uses an sp3 hydrogen donor. Exocyclic cumulene
             # formation from a vinylic donor is outside this evidence scope.

@@ -24,7 +24,7 @@ class AuditChecks(unittest.TestCase):
             self.assertFalse(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=C/C=C/C=C',typed)))
             self.assertTrue(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=C/C=C\\C=C',typed)))
     def test_unspecified_geometry_kept(self):
-        self.assertTrue(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=CC=CC=C',True)))
+        self.assertFalse(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=CC=CC=C',True)))
     def test_chemical_charge_change_is_pending(self):
         a=annotate_activation({'event_kind':'chemical_reaction','physical_edits':[], 'charge_edits':[{'before':0,'after':1}]})['activation']
         self.assertEqual(a['status'],'pending');self.assertIsNone(a['value_kJ_mol'])
@@ -34,7 +34,7 @@ class AuditChecks(unittest.TestCase):
             found=[e for _,_,e in r.generate(r.initial,r.info(r.initial)) if e['family']=='closed-shell six-center elimination']
             self.assertEqual(bool(found),expected,s)
     def test_sulfur_evidence_scope(self):
-        for accept,grade in [('CSC','model_quantum_chemistry_partial'),('CSSC','structural_extension_surface_unresolved'),('CS(=O)C','net_transformation_surface_unresolved')]:
+        for accept,grade in [('CSC','model_quantum_chemistry_partial'),('CSSC','structural_extension_surface_unresolved')]:
             m=Chem.AddHs(Chem.MolFromSmiles(accept+'.OO'))
             for a in m.GetAtoms():a.SetAtomMapNum(a.GetIdx()+1)
             reactants=[Chem.MolToSmiles(x) for x in Chem.GetMolFrags(m,asMols=True)]
@@ -45,12 +45,15 @@ class AuditChecks(unittest.TestCase):
                 if 'net_transformation' in grade:self.assertEqual(e['evidence']['url'],[])
     def test_sulfur_events_public_replay(self):
         from disk_backend.src.reaction_engine import UnifiedReactionNetwork
-        for accept in ('CSC','CSSC','CS(=O)C'):
+        for accept in ('CSC','CSSC'):
             n=UnifiedReactionNetwork(limit=128,atom_limit=100)
             tokens=(n.initial(accept),n.initial('OO'))
             events=[e for e in n.candidates(tokens) if 'peroxide oxygen transfer' in e['family']]
             self.assertTrue(events,accept)
             for e in events:n.validate_event(e)
+        n=UnifiedReactionNetwork(limit=128,atom_limit=100)
+        sulfoxide=(n.initial('CS(=O)C'),n.initial('OO'))
+        self.assertFalse([e for e in n.candidates(sulfoxide) if 'sulfoxide' in e['family']])
     def test_library_references_resolve(self):
         lib=Path(__file__).resolve().parents[1]/'workbench/polymer_pathway_ui/rule_library.json'
         d=json.loads(lib.read_text(encoding='utf-8'))

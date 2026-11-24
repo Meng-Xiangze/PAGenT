@@ -185,7 +185,8 @@ def _inventory(mol):
 
 
 def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
-           center, note, policy, stereo_centers=(), proton_transfer_assessment=None, substitution_readiness=None):
+           center, note, policy, stereo_centers=(), proton_transfer_assessment=None,
+           substitution_readiness=None, evidence=None, elementary_status=None):
     """Apply a local edit, reject invalid valence, and build a replayable edge."""
     rw = Chem.RWMol(source)
     maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
@@ -280,8 +281,8 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
                                  for e in physical],
             'total_charge_before': before_q, 'total_charge_after': after_q,
             'geometry_unverified': True, 'spin_validated': False,
-            'elementary_status': 'local candidate; ' + note,
-            'evidence': {'grade': 'pending', 'scope': CONSERVATION_NOTE},
+            'elementary_status': elementary_status or ('local candidate; ' + note),
+            'evidence': evidence or {'grade': 'pending', 'scope': CONSERVATION_NOTE},
             'energy': {'dH_bond_kJ_mol': None, 'dH_state_aware_kJ_mol': None,
                        'state_energy_status': 'pending',
                        'state_energy_pending_reason': 'No compatible ionic thermochemistry supplied',
@@ -296,9 +297,11 @@ def _proton_transfers(mol, oxygen):
         if d == a:
             continue
         path = Chem.GetShortestPath(mol, d, a)
-        # Direct local transfer only. Longer transfers need an explicit relay
-        # or a separately supported geometry-specific rule, not chain proximity.
-        if path and len(path) - 1 > 3:
+        # Intramolecular transfer only through a ring of at least six atoms
+        # (the heavy-atom path plus the transferred hydrogen). Shorter
+        # 1,2/1,3/1,4 shifts are not emitted; those use explicit H2O, OH−
+        # or H3O+ steps. An empty path is intermolecular and is allowed.
+        if path and len(path) + 1 < 6:
             continue
         reference = proton_transfer_reference(donor, acceptor)
         if donor.GetFormalCharge() == acceptor.GetFormalCharge() == 0:
@@ -324,7 +327,7 @@ def _proton_transfers(mol, oxygen):
                                       (a, acceptor.GetFormalCharge() + 1)],
                    'center': [d, hi, a],
                    'proton_transfer_assessment': reference,
-                   'note': 'proton transfer, not H-atom abstraction; geometry/energetics pending'}
+                   'note': 'proton transfer, not H-atom abstraction; intramolecular only for a ring of at least six atoms'}
 
 
 def _carbonyl_additions(mol, oxygen):
@@ -550,9 +553,11 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
     from .event_policy import atomic_radical_policy
     validate_molecule(mol, policy=policy)
     events, seen = [], set()
+    from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
     families = (_proton_transfers(mol, oxygen), _carbonyl_additions(mol, oxygen),
                 _carbonyl_eliminations(mol), _substitutions(mol, oxygen),
-                _e2_eliminations(mol, oxygen))
+                _e2_eliminations(mol, oxygen), carbon_halogen_heterolyses(mol),
+                halide_beta_abstractions(mol))
     for generator in families:
         for specification in generator:
             # Do not make a spectator a prerequisite merely because the

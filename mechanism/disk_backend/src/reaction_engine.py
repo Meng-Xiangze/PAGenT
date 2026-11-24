@@ -83,7 +83,8 @@ def _event_site(edge):
 class UnifiedReactionNetwork:
     def __init__(self, limit=64, atom_limit=128, *, policy='restricted_ions',
                  guard_maps=(), allow_thermal=True, enable_ionic=True,
-                 allow_atomic_radical_dissociation=False, allow_extended_oxygen=False):
+                 allow_atomic_radical_dissociation=False, allow_extended_oxygen=False,
+                 gas_phase_pyrolysis=False):
         if policy not in ('neutral_only', 'restricted_ions'):
             raise ValueError('Unknown chemical-state policy')
         self.limit, self.atom_limit = int(limit), int(atom_limit)
@@ -91,9 +92,11 @@ class UnifiedReactionNetwork:
         self.enable_ionic = bool(enable_ionic) and policy == 'restricted_ions'
         self.allow_atomic_radical_dissociation = bool(allow_atomic_radical_dissociation)
         self.allow_extended_oxygen = bool(allow_extended_oxygen)
+        self.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
         self.guard_maps = set(guard_maps)
         self.legacy = ElementaryBondNetwork(max(self.limit, 64), atom_limit=atom_limit,
                                             guard_maps=guard_maps)
+        self.legacy.gas_phase_pyrolysis = self.gas_phase_pyrolysis
         self.descriptors = self.legacy.descriptors
         self.energy = ScreeningEnergy()
         self.deferred = []
@@ -391,13 +394,6 @@ class UnifiedReactionNetwork:
         combined = Chem.Mol(graphs[0])
         for mol in graphs[1:]:
             combined = Chem.CombineMols(combined, mol)
-        if (value['family'] == 'excited carbonyl alpha cleavage' and
-            any(combined.GetAtomWithIdx(i).GetSymbol() == 'H'
-                for edit in value.get('physical_edits', ()) if edit.get('after') == 0
-                for i in edit['atoms'])):
-            value['evidence'] = {**value['evidence'],
-                'url': ['https://pubmed.ncbi.nlm.nih.gov/21526775/'],
-                'scope': 'Formaldehyde H+HCO model channel; other carbonyl substrates and direct excited-surface accessibility remain pending.'}
         if any(b.GetIsAromatic() for b in combined.GetBonds()):
             kekule = Chem.Mol(combined)
             Chem.Kekulize(kekule, clearAromaticFlags=True)
@@ -435,7 +431,9 @@ class UnifiedReactionNetwork:
             if raw is None:
                 raise ValueError('Legacy physical product has an invalid graph')
             raw_graphs = tuple(sorted(raw['key'].split('.')))
-            if not any(t.startswith('E|') for t in reactants) or value['family']=='excited carbonyl alpha cleavage':
+            carbonyl_cleavage = value['family'] in (
+                'excited carbonyl alpha cleavage', 'excited carbonyl beta cleavage')
+            if not any(t.startswith('E|') for t in reactants) or carbonyl_cleavage:
                 actual=parse_molecule(raw['key'])
                 by_map={a.GetAtomMapNum():a for a in actual.GetAtoms()}
                 notation={k:value.get(k,[]) for k in ('initial_representation_edits','resonance_edits',
@@ -451,8 +449,9 @@ class UnifiedReactionNetwork:
                 raw_graphs=tuple(sorted(Chem.MolToSmiles(part) for part in Chem.GetMolFrags(finished,asMols=True)))
                 value['edits']=self._net_edits(value)
             old_graphs = tuple(value['products'])
-            if raw_graphs != tuple(sorted(old_graphs)) or value['family'] == 'excited carbonyl alpha cleavage':
-                if value['family'] == 'excited carbonyl alpha cleavage':
+            if raw_graphs != tuple(sorted(old_graphs)) or value['family'] in (
+                    'excited carbonyl alpha cleavage', 'excited carbonyl beta cleavage'):
+                if value['family'] in ('excited carbonyl alpha cleavage', 'excited carbonyl beta cleavage'):
                     value['product_state_policy'] = 'ordinary_products_spin_unresolved'
                     value['product_spin_correlation'] = 'unresolved; no separate relaxation or cage minimum asserted'
                     products = tuple(sorted(self.ordinary(g) for g in raw_graphs))
@@ -533,7 +532,8 @@ class UnifiedReactionNetwork:
                     families=('acyl radical decarbonylation',)):
                 out.append(self._wrap_local(reactants, edge))
         if not legacy and ordinary and len(reactants) <= 2 and self.allow_thermal:
-            for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy):
+            for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy,
+                                         gas_phase_pyrolysis=self.gas_phase_pyrolysis):
                 if (spec.get('charge_edits') and not self.enable_ionic and
                         spec.get('requires_ionic') is not False):
                     continue
@@ -688,17 +688,6 @@ class UnifiedReactionNetwork:
                     out.append(self._notation_transition((token,), products,
                         channel_name('relax'), channel_kind('relax'), **details))
                 else:
-                    if 'internal_conversion' in channels:
-                        clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
-                            parent=state.get('parent_ground_species'), spin=state.get('spin', 'singlet'),
-                            manifold='S1_model')
-                        out.append(self._notation_transition((token,), (self._register_local(clone),),
-                            channel_name('internal_conversion'), channel_kind('internal_conversion')))
-                    if 'intersystem_crossing' in channels:
-                        clone = photo_state(state['graph'], kind=kind, site_maps=state['site_maps'],
-                            parent=state.get('parent_ground_species'), spin='triplet', manifold='T1_model')
-                        out.append(self._notation_transition((token,), (self._register_local(clone),),
-                            channel_name('intersystem_crossing'), channel_kind('intersystem_crossing')))
                     if 'deactivation' in channels:
                         out.append(self._notation_transition((token,),
                             (self.ordinary(state['parent_ground_species']),),
@@ -718,7 +707,7 @@ class UnifiedReactionNetwork:
                         excited_o2 = self.ordinary(self.graph(token), oxygen_term='a1Delta_g')
                         out.append(self._notation_transition(reactants, (parent, excited_o2),
                             channel_name('energy_transfer'), channel_kind('energy_transfer'),
-                            energetic_feasibility='pending donor triplet energy',
+                            energetic_feasibility='pending donor S1/T1 energy',
                             oxygen_state_evidence={'term': 'a1Delta_g', 'conditional': True}))
             return out
         deactivation = self._singlet_oxygen_deactivation(reactants, plan, channel_name, channel_kind)
@@ -776,7 +765,9 @@ class UnifiedReactionNetwork:
                     restored.GetAtomWithIdx(edit['atom']).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
                 parent = Chem.MolToSmiles(restored.GetMol())
             state = photo_state(Chem.MolToSmiles(excited), kind=spec['kind'],
-                site_maps=spec['site_maps'], parent=parent, manifold='Sn_unresolved')
+                site_maps=spec['site_maps'], parent=parent,
+                spin=spec.get('excited_spin', 'S1/T1'),
+                manifold=spec.get('excited_manifold', 'S1/T1'))
             if parent != graph:
                 state['input_parent_ground_species'] = graph
                 state['parent_stereo_assignment'] = 'unassigned after formal excitation'

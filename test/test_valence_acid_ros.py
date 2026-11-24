@@ -51,10 +51,12 @@ def test_unknown_neutral_pairs_do_not_gain_a_spontaneous_ion_channel():
 
 
 def test_short_intramolecular_transfer_and_remote_transfer():
-    local = Chem.AddHs(Chem.MolFromSmiles('[O-]CCO'))
-    remote = Chem.AddHs(Chem.MolFromSmiles('[O-]CCCCO'))
-    assert list(_proton_transfers(local, set()))
-    assert not list(_proton_transfers(remote, set()))
+    five = Chem.AddHs(Chem.MolFromSmiles('[O-]CCO'))
+    six = Chem.AddHs(Chem.MolFromSmiles('[O-]CCCO'))
+    seven = Chem.AddHs(Chem.MolFromSmiles('[O-]CCCCO'))
+    assert not list(_proton_transfers(five, set()))
+    assert list(_proton_transfers(six, set()))
+    assert list(_proton_transfers(seven, set()))
 
 
 def test_superoxide_explicit_deuteron_and_oxygen_isotopes_are_preserved():

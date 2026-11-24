@@ -210,7 +210,7 @@ class ContextEventBridgeChecks(unittest.TestCase):
         self.assertFalse(deactivation.get('resonance_charge_edits'))
         self.assertTrue(b.validate_event(json.loads(json.dumps(deactivation)))['valid'])
         self.assertEqual(b.fingerprint(source), b.fingerprint(deactivation['product_tokens'][0]))
-        alpha = next(e for e in b.candidates((excited,)) if e['rule_id'] == 'photo.local_beta_scission')
+        alpha = next(e for e in b.candidates((excited,)) if e['rule_id'] == 'photo.excited_carbonyl_alpha_cleavage')
         self.assertEqual(alpha['photons'], 0)
         self.assertTrue(b.validate_event(json.loads(json.dumps(alpha)))['valid'])
         self.assertEqual(alpha['product_state_policy'], 'ordinary_products_spin_unresolved')

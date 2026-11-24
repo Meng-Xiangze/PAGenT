@@ -133,7 +133,9 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         return e
 
     def _rule(self,reactants):
-        graphs=tuple(self.graph(t) for t in reactants);r=EsterRules('.'.join(graphs));r.source_graphs=graphs;return r
+        graphs=tuple(self.graph(t) for t in reactants);r=EsterRules('.'.join(graphs));r.source_graphs=graphs
+        r.gas_phase_pyrolysis = getattr(self, 'gas_phase_pyrolysis', False)
+        return r
 
     def _electronic_edge(self,reactants,products,family,kind='electronic_transition',**details):
         r=self._rule(reactants)
@@ -192,16 +194,6 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                     evidence={'doi':['10.1021/acs.jpca.3c08043'],
                               'scope':'Fragment correlation is bookkeeping; no stable cage minimum or escape barrier inferred.'}))
             else:
-                if 'internal_conversion' in channels:
-                    p=self.register(clone_electronic_state(s,manifold='S1_model'))
-                    out.append(self._electronic_edge((t,),(p,),channel_name('internal_conversion'), channel_kind('internal_conversion'),
-                        evidence={'doi':['10.1039/C2CP40819H'],
-                                  'scope':'Known carbonyl photophysical families; exact states and availability at this site pending.'}))
-                if 'intersystem_crossing' in channels:
-                    p=self.register(clone_electronic_state(s,spin='triplet',manifold='T1_model'))
-                    out.append(self._electronic_edge((t,),(p,),channel_name('intersystem_crossing'), channel_kind('intersystem_crossing'),
-                        evidence={'doi':['10.1039/D0SC04370B'],
-                                  'scope':'Carbonyl S/T channel hypothesis; crossing geometry, SOC, lifetime and energy pending.'}))
                 if 'deactivation' in channels:
                     parent=self.initial(s['parent_ground_species'])
                     out.append(self._electronic_edge((t,),(parent,),channel_name('deactivation'), channel_kind('deactivation'),
@@ -221,7 +213,7 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                     if not parent:continue
                     p=self.initial(parent);a=self.ordinary(self.graph(o),'a1Delta_g')
                     out.append(self._electronic_edge(reactants,(p,a),channel_name('energy_transfer'),
-                        energetic_feasibility='pending donor triplet excitation energy',
+                        energetic_feasibility='pending donor S1/T1 energy',
                         oxygen_state_evidence={'term':'a1Delta_g','conditional':True,
                             'doi':['10.1016/0009-2614(93)85427-P']},
                         evidence={'doi':['10.1016/0009-2614(93)85427-P'],
@@ -248,23 +240,6 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
             self.state_build_cache[key]=self.register(state)
         return (self.state_build_cache[key],)
 
-    def _peroxide_cleavage(self,token):
-        state=self.descriptor(token);r=self._rule((token,));a,b=state['excitation_site']['atom_indices']
-        k=r.ix(a,b)
-        if r.initial[k]!=1 or any(r.atom_maps[x] in self.guard_maps for x in (a,b)):return []
-        t=list(r.initial);t[k]=0;new=r.info(tuple(t))
-        if new is None:return []
-        edits=[{'atoms':[a,b],'before':1,'after':0}]
-        edge={'family':'excited peroxide O-O cleavage','event_kind':'bond_reaction','photons':0,
-              'edits':edits,'physical_edits':edits,'resonance_edits':[],
-              'event_operations':['bond_cleavage'],'H_transfers':[],
-              'elementary_status':'model-compound photodissociation family; PBAT surface and spin pending',
-              'evidence':{'doi':['10.1021/acs.jpca.5c00762','10.1021/acs.jpca.1c07785'],
-                          'evidence_grade':'excited-state potential profiles and nonadiabatic trajectories in small ROOH models',
-                          'scope':'282 nm substituted ROOH profiles and 193 nm methyl-ROOH surface-hopping support family, not PBAT wavelength or stable excited minimum.'}}
-        products=self._product_state(tuple(sorted(new['key'].split('.'))),(token,),edge)
-        return [self.record((token,),products,edge,r)]
-
     def candidates(self,reactants):
         reactants=tuple(sorted(reactants))
         if reactants in self.chemical_cache:return self.chemical_cache[reactants]
@@ -274,8 +249,7 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         excited=[t for t in reactants if t.startswith('E|')]
         if any(self.descriptor(t)['kind'] in ('correlated_fragment_ensemble','post_reaction_closed_shell','separated_fragment_pending') for t in excited):return []
         if any(self.descriptor(t)['kind']=='peroxide_excited' for t in excited):
-            out=self._peroxide_cleavage(reactants[0]) if len(reactants)==1 else []
-            self.chemical_cache[reactants]=out;return out
+            self.chemical_cache[reactants]=[];return []
         # Reuse graph templates across S/T and IC hypotheses; retain current
         # state tokens and recompute their state-dependent energies below.
         signature=tuple((self.graph(t),t.startswith('E|')) for t in reactants)
@@ -293,6 +267,8 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
             keys={e['products'] for e in special}
             raw=special+[e for e in raw if tuple(e['products']) not in keys]
         for old in raw:
+            if (old['family']=='beta scission' and any(self.descriptor(t)['kind']=='carbonyl_excited_diradical' for t in excited)):
+                continue
             if len(reactants)==1 and excited and old['family']=='radical recombination':
                 src=self.descriptor(reactants[0]);parent=src.get('parent_ground_species')
                 if src['kind']=='carbonyl_excited_diradical' and parent and len(old['products'])==1 and mapped_species(old['products'][0])==mapped_species(parent):

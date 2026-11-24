@@ -17,9 +17,9 @@ def events(s):
 # Reproduce remote transfer and legitimate local/intermolecular controls.
 m=mapped('O=C(O)CCCCOC');oxygen=set()
 raw=list(r._proton_transfers(m,oxygen))
-assert all(not (p:=Chem.GetShortestPath(m,x['center'][0],x['center'][2])) or len(p)-1<=3 for x in raw)
+assert all(not (p:=Chem.GetShortestPath(m,x['center'][0],x['center'][2])) or len(p)+1>=6 for x in raw)
 assert any(e['family']=='proton transfer' for e in events('CC(=O)O.[O-]C'))
-assert any(e['family']=='proton transfer' for e in events('C(O)([OH2+])OC'))
+assert not any(e['family']=='proton transfer' for e in events('C(O)([OH2+])OC'))
 assert not any(e['family']=='nucleophilic substitution' for e in events('C([O-])(O)(OC)OC.[OH-]'))
 assert any(e['family']=='nucleophilic substitution' for e in events('CCl.[OH-]'))
 # Same mapped O-H remains attached: no proton relocation in identity service.

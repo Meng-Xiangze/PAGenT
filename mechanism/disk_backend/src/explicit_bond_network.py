@@ -99,7 +99,9 @@ class ExplicitBondNetwork:
                 self._deferred_keys.add(reactants);self.deferred.append({'reactants':reactants,'status':'window_insufficient',
                     'reason':'local atom budget','atom_count':sum(m.GetNumAtoms() for m in mols),'limit':self.atom_limit})
             return []
-        r=EsterRules('.'.join(graphs));i=r.info(r.initial)
+        r=EsterRules('.'.join(graphs))
+        r.gas_phase_pyrolysis = getattr(self, 'gas_phase_pyrolysis', False)
+        i=r.info(r.initial)
         if i is None:return []
         # Own atoms by consumed token, including explicit excited molecules.
         owners=[]

@@ -49,7 +49,7 @@
     "10.1126/sciadv.aeb6495": {
       "doi": "10.1126/sciadv.aeb6495",
       "title": "Observing elusive tetroxides in gas-phase radical reactions supports the Russell mechanism",
-      "authors": "",
+      "authors": "Barbara Nozière; Roger Patrick",
       "year": 2026,
       "journal": "Science Advances",
       "url": "https://doi.org/10.1126/sciadv.aeb6495",
@@ -60,7 +60,7 @@
     "10.1021/acs.jpca.0c02800": {
       "doi": "10.1021/acs.jpca.0c02800",
       "title": "UV Photodissociation of Halothane in a Focused Molecular Beam: Space-Speed Slice Imaging of Competitive Bond Breaking into Spin–Orbit-Selected Chlorine and Bromine Atoms",
-      "authors": "",
+      "authors": "Dock-Chil Che; Masaaki Nakamura; Hsiu-Pu Chang; King-Chuen Lin; Toshio Kasai; Vincenzo Aquilanti; Federico Palazzetti",
       "year": 2020,
       "journal": "The Journal of Physical Chemistry A",
       "url": "https://doi.org/10.1021/acs.jpca.0c02800",
@@ -71,7 +71,7 @@
     "10.1021/jp970846y": {
       "doi": "10.1021/jp970846y",
       "title": "The 193 nm Photodissociation of 1,1- and 1,2-Difluoroethylene",
-      "authors": "",
+      "authors": "B. A. Balko; J. Zhang; Y. T. Lee",
       "year": 1997,
       "journal": "The Journal of Physical Chemistry A",
       "url": "https://doi.org/10.1021/jp970846y",
@@ -82,7 +82,7 @@
     "10.1063/1.463285": {
       "doi": "10.1063/1.463285",
       "title": "Fine-structure branching ratios and Doppler profiles of Cl(²Pⱼ) photofragments from photodissociation of the chlorine molecule near and in the ultraviolet region",
-      "authors": "",
+      "authors": "Yutaka Matsumi; Kenichi Tonokura; Masahiro Kawasaki",
       "year": 1992,
       "journal": "The Journal of Chemical Physics",
       "url": "https://doi.org/10.1063/1.463285",
@@ -93,7 +93,7 @@
     "10.1063/1.1410977": {
       "doi": "10.1063/1.1410977",
       "title": "Photodissociation of Br₂ at 234 and 265 nm: Imaging studies of one and two photon excitation",
-      "authors": "",
+      "authors": "Yun-Jung Jee; Young-Jae Jung; Kyung-Hoon Jung",
       "year": 2001,
       "journal": "The Journal of Chemical Physics",
       "url": "https://doi.org/10.1063/1.1410977",
@@ -104,7 +104,7 @@
     "10.1063/1.1615951": {
       "doi": "10.1063/1.1615951",
       "title": "High resolution ion imaging study of BrCl photolysis in the wavelength range 330–570 nm",
-      "authors": "",
+      "authors": "Marco Beckert; Eloy R. Wouters; Michael N. R. Ashfold; Eckart Wrede",
       "year": 2003,
       "journal": "The Journal of Chemical Physics",
       "url": "https://doi.org/10.1063/1.1615951",
@@ -804,6 +804,174 @@
       "status": "bibliography_checked",
       "checked_on": "2026-11-24",
       "review_level": "abstract_and_metadata"
+    },
+    "10.1021/jo400258w": {
+      "doi": "10.1021/jo400258w",
+      "title": "Mechanisms of Lactone Hydrolysis in Neutral and Alkaline Conditions",
+      "authors": "Gómez-Bombarelli, Rafael; Calle, Emilio; Casado, Julio",
+      "year": 2013,
+      "journal": "The Journal of Organic Chemistry",
+      "volume": "78",
+      "pages": "6868-6879",
+      "url": "https://doi.org/10.1021/jo400258w",
+      "metadata_source": "https://doi.org/10.1021/jo400258w",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/ja8050525": {
+      "doi": "10.1021/ja8050525",
+      "title": "Molecular Dynamics Prediction of the Mechanism of Ester Hydrolysis in Water",
+      "authors": "Gunaydin, Hakan; Houk, K. N.",
+      "year": 2008,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "130",
+      "pages": "15232-15233",
+      "url": "https://doi.org/10.1021/ja8050525",
+      "metadata_source": "https://doi.org/10.1021/ja8050525",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1016/s0079-6700(02)00063-1": {
+      "doi": "10.1016/S0079-6700(02)00063-1",
+      "title": "Structural and mechanistic aspects of the thermal degradation of poly(vinyl chloride)",
+      "authors": "Starnes, W. H.",
+      "year": 2002,
+      "journal": "Progress in Polymer Science",
+      "volume": "27",
+      "pages": "2133-2170",
+      "url": "https://doi.org/10.1016/S0079-6700(02)00063-1",
+      "metadata_source": "https://doi.org/10.1016/S0079-6700(02)00063-1",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/cr60257a002": {
+      "doi": "10.1021/cr60257a002",
+      "title": "Heterolysis and the Pyrolysis of Alkyl Halides in the Gas Phase",
+      "authors": "Maccoll, Allan",
+      "year": 1969,
+      "journal": "Chemical Reviews",
+      "volume": "69",
+      "pages": "33-60",
+      "url": "https://doi.org/10.1021/cr60257a002",
+      "metadata_source": "https://doi.org/10.1021/cr60257a002",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1063/1.458081": {
+      "doi": "10.1063/1.458081",
+      "title": "Photodissociation of H2O2 and CH3OOH at 248 nm and 298 K: Quantum yields for OH, O(3P) and H(2S)",
+      "authors": "Vaghjiani, Ghanshyam L.; Ravishankara, A. R.",
+      "year": 1990,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "92",
+      "pages": "996-1003",
+      "url": "https://doi.org/10.1063/1.458081",
+      "metadata_source": "https://doi.org/10.1063/1.458081",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/ja00244a032": {
+      "doi": "10.1021/ja00244a032",
+      "title": "Radical cleavage and competing photoreactions of phenacyl sulfides",
+      "authors": "Wagner, Peter J.; Lindstrom, Michael J.",
+      "year": 1987,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "109",
+      "pages": "3062-3067",
+      "url": "https://doi.org/10.1021/ja00244a032",
+      "metadata_source": "https://doi.org/10.1021/ja00244a032",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/jo00288a019": {
+      "doi": "10.1021/jo00288a019",
+      "title": "Effect of ring substitution on the photochemistry of alpha-(aryloxy)acetophenones",
+      "authors": "Netto-Ferreira, J. C.; Avellar, I. G. J.; Scaiano, J. C.",
+      "year": 1990,
+      "journal": "The Journal of Organic Chemistry",
+      "volume": "55",
+      "pages": "89-92",
+      "url": "https://doi.org/10.1021/jo00288a019",
+      "metadata_source": "https://doi.org/10.1021/jo00288a019",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/jp805593m": {
+      "doi": "10.1021/jp805593m",
+      "title": "Photodecomposition Profiles of beta-Bond Cleavage of Phenylphenacyl Derivatives in the Higher Triplet Excited States during Stepwise Two-Color Two-Laser Flash Photolysis",
+      "authors": "Yamaji, Minoru; Cai, Xichen; Sakamoto, Masanori; Fujitsuka, Mamoru; Majima, Tetsuro",
+      "year": 2008,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "112",
+      "pages": "11306-11311",
+      "url": "https://doi.org/10.1021/jp805593m",
+      "metadata_source": "https://doi.org/10.1021/jp805593m",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/ja971431t": {
+      "doi": "10.1021/ja971431t",
+      "title": "Direct Photolysis of Phenacyl Protecting Groups Studied by Laser Flash Photolysis: An Excited State Hydrogen Atom Abstraction Pathway Leads to Formation of Carboxylic Acids and Acetophenone",
+      "authors": "Banerjee, Anamitro; Falvey, Daniel E.",
+      "year": 1998,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "120",
+      "pages": "2965-2966",
+      "url": "https://doi.org/10.1021/ja971431t",
+      "metadata_source": "https://doi.org/10.1021/ja971431t",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/cr300177k": {
+      "doi": "10.1021/cr300177k",
+      "title": "Photoremovable Protecting Groups in Chemistry and Biology: Reaction Mechanisms and Efficacy",
+      "authors": "Klán, Petr; Šolomek, Tomáš; Bochet, Christian G.; Blanc, Aurélien; Givens, Richard; Rubina, Marina; Popik, Vladimir; Kostikov, Alexey",
+      "year": 2013,
+      "journal": "Chemical Reviews",
+      "volume": "113",
+      "pages": "119-191",
+      "url": "https://doi.org/10.1021/cr300177k",
+      "metadata_source": "https://doi.org/10.1021/cr300177k",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h": {
+      "doi": "10.1002/1439-7641(20010518)2:5<273::AID-CPHC273>3.0.CO;2-H",
+      "title": "Femtochemistry of Norrish Type-I Reactions: I. Experimental and Theoretical Studies of Acetone and Related Ketones on the S1 Surface",
+      "authors": "Diau, Eric W.-G.; Kötting, Carsten; Zewail, Ahmed H.",
+      "year": 2001,
+      "journal": "ChemPhysChem",
+      "volume": "2",
+      "pages": "273-293",
+      "url": "https://doi.org/10.1002/1439-7641(20010518)2:5<273::AID-CPHC273>3.0.CO;2-H",
+      "metadata_source": "https://doi.org/10.1002/1439-7641(20010518)2:5<273::AID-CPHC273>3.0.CO;2-H",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
+    "10.1021/ja00241a056": {
+      "doi": "10.1021/ja00241a056",
+      "title": "Transition structures for intramolecular hydrogen-atom transfers: the energetic advantage of seven-membered over six-membered transition structures",
+      "authors": "Dorigo, Andrea E.; Houk, K. N.",
+      "year": 1987,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "109",
+      "pages": "2195-2197",
+      "url": "https://doi.org/10.1021/ja00241a056",
+      "metadata_source": "https://doi.org/10.1021/ja00241a056",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
     }
   },
   "entries": [
@@ -863,7 +1031,7 @@
         "zh": {
           "name": "卤–卤键的单光子均裂",
           "summary": "卤素分子吸收一个光子后可断开 X–X 或 X–Y 单键，形成两个中性的原子自由基。",
-          "applicability": "限程序支持的 F、Cl、Br，且任务允许光照。",
+          "applicability": "卤素分子限程序当前支持的F、Cl和Br，并且该任务必须允许光照。不指定吸收波长。",
           "notes": "模型不指定吸收波长或量子产率。"
         },
         "en": {
@@ -977,23 +1145,24 @@
         "zh": {
           "name": "自由基夺氢",
           "summary": "自由基从供体夺取一个氢原子，供体成为新的自由基。",
-          "applicability": "需已有自由基中心，以及带明确氢原子的C—H、O—H或N—H单键。自由基与该氢之间尚未成键；氢转移后由供体留下自由基。分子内转移按当前近似要求供受体之间至少相隔三根骨架键，即至少五元迁移环。",
+          "applicability": "分子内夺氢只在至少六元环中发生。其他原子的分子内夺取仍为至少五元环。更短的环不生成。",
           "notes": ""
         },
         "en": {
           "name": "Hydrogen-atom abstraction",
           "summary": "A radical takes a hydrogen atom from a donor, leaving a radical on the donor.",
-          "applicability": "Requires a radical centre and an explicit hydrogen on a single bond, such as C–H, O–H or N–H. Transfer leaves a radical on the donor. For an intramolecular transfer, the current approximation requires at least three existing bonds between the acceptor and donor, giving a transfer ring of at least five atoms.",
+          "applicability": "Intramolecular hydrogen abstraction needs a ring of at least six atoms. Other intramolecular atom transfers still use at least five.",
           "notes": ""
         }
       },
       "sources": [
         "10.1002/9780470084960.ch14",
-        "10.1039/d0cp02560g"
+        "10.1039/d0cp02560g",
+        "10.1021/ja00241a056"
       ],
       "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+        "zh": "分子内氢原子转移的过渡态以六元环及更大的环为允许结构；五元及更小的环不生成。",
+        "en": "Intramolecular hydrogen-atom transfer is emitted for a six-membered or larger ring. Five-membered and smaller rings are not emitted."
       },
       "scheme": {
         "reactants": "X· + R—H",
@@ -1047,8 +1216,14 @@
       "scheme": {
         "reactants": "X· + R—A",
         "products": "X—A + R·",
-        "condition": {"zh": "", "en": ""},
-        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       }
     },
     {
@@ -1066,13 +1241,13 @@
           "name": "自由基β-裂解",
           "summary": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。",
           "applicability": "需自由基中心—中间原子—离去原子的连续连接，如C·—C—C或C·—O—O。中间原子与离去原子之间为单键，自由基中心与中间原子之间的键可提高一个键级；断裂后离去端能够形成自由基。",
-          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·。羰基吸光形成的双自由基也可通过这条规则断开相邻单键。"
+          "notes": "例如RO–O–C·=O中O—O键可断裂，生成CO₂和RO·。"
         },
         "en": {
           "name": "Radical beta scission",
           "summary": "A beta bond next to a radical breaks while a double bond forms and the radical moves to the departing fragment.",
           "applicability": "Requires a radical-centre–middle-atom–leaving-atom sequence, for example C·–C–C or C·–O–O. The departing bond is single, and the radical-to-middle bond can increase its order by one; the leaving end must support a radical.",
-          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·. The same rule applies to a suitable adjacent single bond in a photoexcited carbonyl diradical."
+          "notes": "For example, O–O cleavage in RO–O–C·=O gives CO₂ and RO·."
         }
       },
       "sources": [
@@ -1430,8 +1605,8 @@
     },
     {
       "model_prompt": {
-        "zh": "供体把一个质子转移给受体，供体电荷减一，受体电荷加一。",
-        "en": "A proton moves from donor to acceptor. The donor charge decreases by one and the acceptor charge increases by one."
+        "zh": "质子从供体转到受体；分子内只允许至少六元环。",
+        "en": "A proton moves from donor to acceptor. Intramolecular transfer needs a ring of at least six atoms."
       },
       "aliases": [
         "proton transfer",
@@ -1441,22 +1616,24 @@
         "zh": {
           "name": "质子转移",
           "summary": "供体把一个质子转移给受体，供体电荷减一，受体电荷加一。",
-          "applicability": "供体须有明确的O—H、N—H、S—H或H—卤素键；受体为带孤对电子的质子接受位置或阴离子。两个中性物种直接生成离子时，供体限于羧酸、含氧硫的酸性基团或卤化氢。同一分子内供体与受体的最短连接不超过三根键；更远距离需有明确的质子接力。",
+          "applicability": "分子内转移只在至少六元环中发生。更短的迁移不生成，需由明确的H2O、OH−或H3O+完成。",
           "notes": "质子转移只改变氢的位置和电荷，不改变重原子之间的连接。"
         },
         "en": {
           "name": "Local proton transfer",
           "summary": "A proton moves from donor to acceptor. The donor charge decreases by one and the acceptor charge increases by one.",
-          "applicability": "The donor carries an explicit O–H, N–H, S–H or hydrogen-halide bond, and the acceptor is a proton-accepting lone-pair site or anion. For ion formation from two neutral partners, the donor is restricted to a carboxylic/oxo-sulfur acid site or hydrogen halide. Within one molecule the shortest donor–acceptor connection spans at most three bonds; longer transfers require an explicit relay.",
+          "applicability": "Intramolecular transfer only through a ring of at least six atoms. Shorter shifts require explicit H2O, OH− or H3O+.",
           "notes": "Proton transfer changes the hydrogen position and charges without altering heavy-atom connectivity."
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch8"
+        "10.1002/9780470084960.ch8",
+        "10.1021/jo400258w",
+        "10.1021/ja8050525"
       ],
       "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+        "zh": "内酯和酯水解研究表明，短程分子内质子转移由水分子接力完成，而不是直接的小环迁移。",
+        "en": "Lactone and ester hydrolysis studies move short proton transfers through water, rather than a direct small-ring shift."
       },
       "scheme": {
         "reactants": "H₃O⁺ + R—O⁻",
@@ -1484,13 +1661,13 @@
         "zh": {
           "name": "饱和碳亲核取代（SN2）",
           "summary": "亲核试剂在饱和碳上成键，同时离去基断开；须满足离去能力与电荷条件。",
-          "applicability": "反应中心为非芳香性饱和碳，通常为甲基、伯碳或仲碳，并与卤素或可离去的O、N、S基团相连。需阴离子亲核试剂，或已活化的离去基，如质子化基团、卤素或磺酸酯。中性水不能直接置换未活化酯的烷基端；叔碳不适用此SN2取代。",
+          "applicability": "中心为非芳香饱和碳，通常为甲基、伯碳或仲碳，并连有卤素或合格的O/N/S离去基。需要阴离子亲核试剂，或质子化基团、卤素、磺酸酯等活化离去位点。",
           "notes": "亲核试剂进攻与离去基断裂协同发生。"
         },
         "en": {
           "name": "Nucleophilic substitution at saturated carbon",
           "summary": "A nucleophile forms a bond to saturated carbon as the leaving group departs, subject to leaving-group and charge constraints.",
-          "applicability": "The centre is a nonaromatic saturated carbon, typically methyl, primary or secondary, bonded to a halide or eligible O/N/S leaving group. Requires an anionic nucleophile or an activated leaving site such as a protonated group, halide or sulfonate. Neutral water does not directly substitute at the alkyl end of an unactivated ester; tertiary carbon is outside this SN2 template.",
+          "applicability": "The centre is a nonaromatic saturated carbon, typically methyl, primary or secondary, bonded to a halide or eligible O/N/S leaving group. Requires an anionic nucleophile or an activated leaving site such as a protonated group, halide or sulfonate.",
           "notes": "Nucleophilic attack and leaving-group departure are concerted."
         }
       },
@@ -1527,13 +1704,13 @@
         "zh": {
           "name": "羰基亲核加成",
           "summary": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中间体。",
-          "applicability": "需非芳香性C=O，可为醛、酮或酰基衍生物，羰基氧可已质子化；亲核试剂为阴离子，或水、醇、胺等可供孤对电子的物种。中性醚氧和酰胺氮不作为一般亲核试剂。分子内加成只考虑形成五元或更大环的连接。",
+          "applicability": "需要醛、酮或酰基衍生物中的非芳香C=O，氧可以已经质子化。亲核试剂为阴离子，或水、醇、胺等合格孤对供体。中性醚氧和酰胺氮不是一般亲核试剂。",
           "notes": "加成后羰基氧成为烷氧负离子或保持中性，取决于其质子化状态。"
         },
         "en": {
           "name": "Nucleophilic carbonyl addition",
           "summary": "A nucleophile bonds to carbonyl carbon and reduces the C–O double bond to a single bond, forming a tetrahedral centre.",
-          "applicability": "Requires a nonaromatic C=O group in an aldehyde, ketone or acyl derivative; its oxygen may already be protonated. The nucleophile is an anion or an eligible lone-pair donor such as water, alcohol or amine. Neutral ether oxygen and amide nitrogen are not general nucleophiles. Intramolecular addition is limited to closures forming rings of at least five atoms.",
+          "applicability": "Requires a nonaromatic C=O group in an aldehyde, ketone or acyl derivative; its oxygen may already be protonated. The nucleophile is an anion or an eligible lone-pair donor such as water, alcohol or amine. Neutral ether oxygen and amide nitrogen are not general nucleophiles.",
           "notes": "The carbonyl oxygen becomes an alkoxide or remains neutral depending on its protonation state."
         }
       },
@@ -1570,13 +1747,13 @@
         "zh": {
           "name": "四面体中间体消除",
           "summary": "四面体中心重新形成羰基并断开离去基；需核对质子位置与离去基形态。",
-          "applicability": "需羰基加成形成的四面体碳中心：一根单键氧能重新形成C=O，另一O、N、S或卤素连接可作为离去基断开。离去基的质子化状态和共轭稳定作用决定该步是否发生；已画为羧酸共振式的结构不另作新的四面体中间体。",
+          "applicability": "需要四面体羰基加成中心：一根单键氧能恢复C=O，另一O/N/S或卤素基团能离去。枚举取决于离去基质子化与共轭稳定化。",
           "notes": "该步为亲核加成的逆过程，构成加成—消除途径中的消除段。"
         },
         "en": {
           "name": "Tetrahedral-intermediate elimination",
           "summary": "The tetrahedral centre reforms a carbonyl and releases a leaving group; proton location and leaving-group state are checked separately.",
-          "applicability": "Requires a tetrahedral carbonyl-addition centre where a singly bonded oxygen can reform C=O and another O/N/S or halogen group can depart. Enumeration depends on leaving-group protonation and conjugative stabilisation. A carboxylic-acid resonance drawing is not treated as a new tetrahedral intermediate.",
+          "applicability": "Requires a tetrahedral carbonyl-addition centre where a singly bonded oxygen can reform C=O and another O/N/S or halogen group can depart. Enumeration depends on leaving-group protonation and conjugative stabilisation.",
           "notes": "This step is the reverse of nucleophilic addition and forms the elimination half of an addition–elimination pathway."
         }
       },
@@ -1613,13 +1790,13 @@
         "zh": {
           "name": "碱促进β-消除（E2）",
           "summary": "碱夺取β氢，α碳与离去基之间的键断裂，同时在α、β碳之间形成双键。",
-          "applicability": "需相邻的饱和α、β碳：α碳带离去基，β碳带明确氢。体系中还需可夺氢的碱；未带正电的离去基通常需杂原子阴离子或非酰胺胺。脱去β氢和离去基后，α、β碳之间形成双键。",
+          "applicability": "需要相邻的饱和α与β碳：α碳上有离去基，β碳上有明确的氢。必须有能接受氢的碱；不带电荷的离去基通常需要杂原子阴离子或非酰胺胺。",
           "notes": "碱夺取β氢与离去基断裂协同发生。"
         },
         "en": {
           "name": "Base-promoted beta elimination (E2)",
           "summary": "An actual beta hydrogen and a carbon–halogen bond are removed while a C=C bond forms. Base-assisted and neutral concerted channels retain distinct conditions.",
-          "applicability": "Requires adjacent saturated alpha and beta carbons, with a leaving group on alpha carbon and an explicit hydrogen on beta carbon. An H-accepting base must be present; an uncharged leaving group normally requires a heteroatom anion or non-amide amine. Loss of beta H and the leaving group must allow an alpha–beta double bond.",
+          "applicability": "Requires adjacent saturated alpha and beta carbons, with a leaving group on alpha carbon and an explicit hydrogen on beta carbon. An H-accepting base must be present; an uncharged leaving group normally requires a heteroatom anion or non-amide amine.",
           "notes": "Base removal of the beta hydrogen is concerted with leaving-group cleavage."
         }
       },
@@ -1807,13 +1984,13 @@
         "zh": {
           "name": "质子化硅氧烷加成",
           "summary": "水或醇加成到已质子化的硅氧烷硅上，生成五配位硅中间体。",
-          "applicability": "硅为四配位、电中性，并连有已质子化的硅氧烷氧（O+，带氢，且还连一个非氢原子）。亲核氧来自水或带O—H的醇，本步只形成新的Si—O键。进攻氧变为+1，硅变为-1，硅上共有五根单键。",
+          "applicability": "需要中性四配位硅，其上有质子化硅氧烷氧（O+，带H和另一个非氢取代基）。亲核氧来自水或含O–H的醇。",
           "notes": "五配位硅是中间体，不是过渡态。质子化属于更早的质子转移，本步没有H3O+边进攻边递质子。"
         },
         "en": {
           "name": "Addition to a protonated siloxane",
           "summary": "Water or an alcohol adds to silicon of an already protonated siloxane and gives a pentacoordinate silicon intermediate.",
-          "applicability": "Requires neutral tetracoordinate silicon bearing a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). The nucleophilic oxygen comes from water or an O–H alcohol. This step only forms the new Si–O bond: the attacking oxygen becomes +1, silicon becomes -1, and silicon has five single bonds.",
+          "applicability": "Requires neutral tetracoordinate silicon bearing a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). The nucleophilic oxygen comes from water or an O–H alcohol.",
           "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Protonation is an earlier proton transfer; hydronium does not deliver H during this addition."
         }
       },
@@ -1855,13 +2032,13 @@
         "zh": {
           "name": "五配位硅中间体解离",
           "summary": "五配位硅中间体断开Si—O+键，质子化的硅氧烷氧变为中性羟基。",
-          "applicability": "硅带-1电荷和五根单键，并连有质子化的硅氧烷氧（O+，带氢，还连一个非氢原子）。本步只断开这根Si—O键：该氧电荷变为0，硅电荷变为0。只连两个氢的OH2+配体不由这一步排出。",
+          "applicability": "需要电荷为−1且有五根单键的硅，并连有质子化硅氧烷氧（O+，带H和另一个非氢取代基）。本步只断开该Si–O键。",
           "notes": "五配位硅是中间体。解离后离去氧成为中性的Si—OH或ROH，而不是在同一步里由H3O+递质子。"
         },
         "en": {
           "name": "Collapse of a pentacoordinate silicon intermediate",
           "summary": "A pentacoordinate silicon intermediate breaks Si–O+, and the protonated siloxane oxygen becomes a neutral hydroxyl group.",
-          "applicability": "Requires silicon with charge -1 and five single bonds, bonded to a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). This step only breaks that Si–O bond: the oxygen charge becomes 0 and the silicon charge becomes 0. An OH2+ ligand bound only to hydrogen is not expelled here.",
+          "applicability": "Requires silicon with charge -1 and five single bonds, bonded to a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). This step only breaks that Si–O bond.",
           "notes": "Pentacoordinate silicon is an intermediate. The leaving oxygen becomes neutral Si–OH or ROH; hydronium does not deliver the proton in this step."
         }
       },
@@ -1903,13 +2080,13 @@
         "zh": {
           "name": "阴离子对硅加成",
           "summary": "阴离子加成到中性硅氧烷的硅上，生成带负电的五配位硅中间体。",
-          "applicability": "硅为四配位、电中性，并连有可离去的中性氧（如Si—OR或Si—OH）。亲核体为已带-1电荷的氧负离子或卤素负离子，例如HO−、烷氧负离子或F−。本步只形成新键：硅变为-1并具有五根单键，亲核原子变为电中性。",
+          "applicability": "需要带可离去中性氧配体的中性四配位硅，例如Si–OR或Si–OH。亲核试剂为已带负电的氧或卤离子，例如HO−、烷氧负离子或F−。",
           "notes": "五配位硅是中间体，不是过渡态。水若作为亲核体，须先经单独的质子转移变成阴离子，不能在同一步里去质子并成键。"
         },
         "en": {
           "name": "Anionic addition at silicon",
           "summary": "An anion adds to silicon of a neutral siloxane and gives an anionic pentacoordinate silicon intermediate.",
-          "applicability": "Requires neutral tetracoordinate silicon with a neutral oxygen ligand that can leave, such as Si–OR or Si–OH. The nucleophile is an already anionic oxygen or halide, for example HO−, alkoxide or F−. This step only forms the new bond: silicon becomes -1 with five single bonds, and the nucleophilic atom becomes neutral.",
+          "applicability": "Requires neutral tetracoordinate silicon with a neutral oxygen ligand that can leave, such as Si–OR or Si–OH. The nucleophile is an already anionic oxygen or halide, for example HO−, alkoxide or F−.",
           "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Water becomes a nucleophile only after a separate proton transfer; deprotonation and bond formation are not one step."
         }
       },
@@ -2105,13 +2282,13 @@
       "human": {
         "zh": {
           "name": "羰基光激发",
-          "summary": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
+          "summary": "中性羰基吸收一个光子，激发态直接记为S1/T1，并用C·–O·表示。α断裂和β断裂是随后的命名步骤，不是通用β裂解。",
           "applicability": "需具备光照条件，且分子含醛、酮、酯或酰胺中的C=O。吸光单元整体呈中性，不含自由基，羰基按中性C=O表示；该局部羰基吸收一个光子。",
           "notes": ""
         },
         "en": {
           "name": "Carbonyl photoexcitation",
-          "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
+          "summary": "A neutral carbonyl absorbs one photon. The excited state is labelled S1/T1 and drawn as C·–O·. Alpha cleavage and beta cleavage are later named steps, not generic beta scission.",
           "applicability": "Requires light permission and a C=O chromophore, for example in an aldehyde, ketone, ester or amide. The absorbing component is neutral overall, contains no existing radicals and uses a neutral local C=O drawing. One photon is assigned to that carbonyl.",
           "notes": ""
         }
@@ -2140,19 +2317,18 @@
       "aliases": [
         "alkene electronic excitation"
       ],
-      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "烯烃光激发",
           "summary": "可吸光的中性烯烃生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
-          "applicability": "需具备光照条件，并存在非芳香性C=C双键。吸光单元整体呈中性，不含自由基，双键两端均为中性碳；一次激发作用于该局部双键。",
-          "notes": ""
+          "applicability": "仅共轭的非芳香C=C。孤立烯烃不生成。激发态记为S1/T1。不吸收孤立双键。",
+          "notes": "乙烯的吸收位于真空紫外区，因此孤立烯烃不进入这条通道。"
         },
         "en": {
           "name": "Alkene photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
-          "applicability": "Requires light permission and a nonaromatic C=C bond. The absorbing component is neutral overall and free of existing radicals, with neutral carbons at both ends. One excitation acts on that local double bond.",
-          "notes": ""
+          "applicability": "Conjugated nonaromatic C=C only. Isolated alkenes are excluded.",
+          "notes": "Ethylene absorption lies in the vacuum ultraviolet, so an isolated alkene is not emitted."
         }
       },
       "sources": [
@@ -2160,8 +2336,8 @@
       ],
       "source_module": "photochemical_event_rules",
       "source_review_notes": {
-        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
-        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+        "zh": "乙烯激发态势能面说明孤立C=C需要真空紫外光。共轭或连有生色团的烯烃才进入该通道。",
+        "en": "Ethylene excited-state surfaces place isolated C=C absorption in the vacuum ultraviolet. Only a conjugated or chromophore-bearing alkene is emitted."
       },
       "scheme": {
         "reactants": "R—CH=CH—R′",
@@ -2174,6 +2350,10 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "model_prompt": {
+        "zh": "共轭烯烃吸收一个光子。",
+        "en": "A conjugated alkene absorbs one photon."
       }
     },
     {
@@ -2218,70 +2398,29 @@
     },
     {
       "aliases": [
-        "peroxide electronic excitation"
+        "excited carbonyl alpha cleavage",
+        "photo.excited_carbonyl_alpha_cleavage"
       ],
-      "catalog_retired": true,
-      "human": {
-        "zh": {
-          "name": "过氧键光激发",
-          "summary": "含O—O键的中性闭壳层分子吸收一个光子，进入过氧键局部激发态；随后单独记录O—O键断裂。",
-          "applicability": "需光照，底物含O—O单键，例如H₂O₂、ROOH或R—O—O—R′。吸光分子整体中性、不含已有自由基，过氧键两端不带形式电荷；ROO·、HOO·及O₂不属于本条目的吸光底物。",
-          "notes": ""
-        },
-        "en": {
-          "name": "Peroxide photoexcitation",
-          "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
-          "applicability": "Requires light permission and an actual O–O single bond, as in a peroxide or hydroperoxide. The absorbing component is neutral overall and contains no existing radicals; both peroxide oxygens are uncharged. Existing ROO· radicals and O₂ are not directly photoexcited.",
-          "notes": ""
-        }
-      },
-      "sources": [
-        "10.1021/acs.jpca.1c07785"
-      ],
-      "source_module": "photochemical_event_rules",
-      "source_review_notes": {
-        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
-        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
-      },
-      "scheme": {
-        "reactants": "R—O—O—R′",
-        "products": "(R—O—O—R′)*",
-        "condition": {
-          "zh": "hν",
-          "en": "hν"
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "aliases": [
-        "excited carbonyl alpha cleavage"
-      ],
-      "catalog_retired": true,
       "human": {
         "zh": {
           "name": "激发态羰基α-裂解",
-          "summary": "羰基激发后，与羰基碳直接相连的单键发生α-裂解，生成酰基自由基和另一自由基片段。",
-          "applicability": "需前一步已在同一C=O上完成局部光激发，并有与羰基碳直接相连的可断单键，如C—C、C—H或酰基C—O。该裂解利用这次羰基激发，不再吸收第二个光子；已是普通自由基的物种不按激发羰基处理。",
-          "notes": "羰基光激发与α-裂解分别记录；生成的自由基片段可继续参与后续反应。"
+          "summary": "S1/T1羰基双自由基断开与羰基碳直接相连的C—C或酰基C—O，恢复C=O，并生成酰基自由基和离去自由基。",
+          "applicability": "仅S1/T1羰基双自由基。断开羰基C—C或酰基C—O，不含C—H。基态羰基不进入。",
+          "notes": "这一步本身就是α断裂，并消耗该次激发。"
         },
         "en": {
           "name": "Excited-carbonyl alpha cleavage",
-          "summary": "After excitation an adjacent bond breaks into radical fragments; pairable product electrons are paired rather than retained as a triradical.",
-          "applicability": "Requires a preceding local excitation at the same C=O group and an eligible single bond directly attached to carbonyl carbon, such as C–C, C–H or acyl C–O. Cleavage uses that excitation without a second photon; an ordinary radical does not qualify as an excited carbonyl.",
-          "notes": "Carbonyl photoexcitation and alpha cleavage are recorded separately; the radical fragments can undergo subsequent reactions."
+          "summary": "An S1/T1 carbonyl diradical breaks the C–C or acyl C–O bond attached to the carbonyl carbon, restores C=O, and gives an acyl radical plus the leaving radical.",
+          "applicability": "S1/T1 only. Breaks carbonyl C–C or acyl C–O, not C–H.",
+          "notes": "This step is the alpha cleavage and it consumes the excitation."
         }
       },
       "sources": [
-        "norrish_caltech",
-        "10.1021/ja201559r"
+        "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h"
       ],
       "source_review_notes": {
-        "zh": "酮的C—C α断裂及甲醛氢原子通道有模型依据；酯的C—O、酰胺的C—N及高分子特定断键仍需逐项核实。",
-        "en": "Model sources support ketone C–C alpha cleavage and formaldehyde H loss; ester C–O, amide C–N and polymer-specific channels require separate evidence."
+        "zh": "丙酮及相关酮在S1上的Norrish I C—C断裂有直接研究。酰基C—O按同一基元步骤外推，C—H不生成。",
+        "en": "Acetone and related ketones have a direct S1 Norrish I C–C cleavage. Acyl C–O is extrapolated as the same elementary step. C–H is not emitted."
       },
       "scheme": {
         "reactants": "R—C·(—O·)—R′",
@@ -2294,86 +2433,11 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "中性闭壳层过氧化物吸收一个光子，O—O单键断裂，两端各形成一个氧自由基。",
-        "en": "A neutral closed-shell peroxide absorbs one photon; its O–O single bond breaks, forming two oxygen-centred radicals."
       },
-      "aliases": [
-        "peroxide photodissociation",
-        "photo.absorption.peroxide"
-      ],
       "source_module": "photochemical_event_rules",
-      "human": {
-        "zh": {
-          "name": "过氧键光解",
-          "summary": "中性闭壳层过氧化物吸收一个光子，O—O单键断裂，两端各形成一个氧自由基。",
-          "applicability": "需光照及中性闭壳层分子中的O—O单键，例如ROOH、H₂O₂或ROOR′。整个吸光分子不能已有自由基；ROO·、HOO·和O₂均不属于此处的吸光底物。",
-          "notes": "光子吸收与O—O断键作为同一事件记录。"
-        },
-        "en": {
-          "name": "Peroxide photodissociation",
-          "summary": "A neutral closed-shell peroxide absorbs one photon; its O–O single bond breaks, forming two oxygen-centred radicals.",
-          "applicability": "Requires light and an O–O single bond in a neutral closed-shell molecule, such as ROOH, H₂O₂ or ROOR′. The entire absorbing molecule must be free of radicals. ROO·, HOO· and O₂ are not absorbing substrates under this rule.",
-          "notes": "Photon absorption and O–O cleavage are recorded as one event."
-        }
-      },
-      "sources": [
-        "10.1021/acs.jpca.1c07785",
-        "10.1021/acs.jpca.5c00762"
-      ],
-      "reference_support": {
-        "zh": "模型研究：甲基氢过氧化物在193 nm下的光解轨迹，以及有机氢过氧化物的紫外光解实验与理论。",
-        "en": "Model studies: methyl hydroperoxide photodissociation at 193 nm and experimental/theoretical UV photodissociation of organic hydroperoxides."
-      },
-      "scheme": {
-        "reactants": "R—O—O—R′",
-        "products": "RO· + R′O·",
-        "condition": {"zh": "hν", "en": "hν"},
-        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
-      }
-    },
-    {
-      "aliases": [
-        "photo.peroxide_cleavage",
-        "excited peroxide O-O cleavage"
-      ],
-      "catalog_retired": true,
-      "human": {
-        "zh": {
-          "name": "激发态过氧键断裂",
-          "summary": "已激发的过氧键断裂，生成含氧自由基片段。",
-          "applicability": "需前一步已激发同一根O—O键；随后沿该键断裂，生成含氧自由基片段。未激发过氧化物的热均裂按σ键均裂处理。",
-          "notes": ""
-        },
-        "en": {
-          "name": "Excited peroxide cleavage",
-          "summary": "An already excited peroxide breaks its O–O bond into oxygen-centred radical fragments.",
-          "applicability": "Requires the same O–O bond to have been excited in a preceding step. Cleavage then forms oxygen-centred radical fragments. Thermal cleavage of an unexcited peroxide is handled by single-bond homolysis.",
-          "notes": ""
-        }
-      },
-      "sources": [
-        "10.1021/acs.jpca.1c07785",
-        "10.1021/acs.jpca.5c00762"
-      ],
-      "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
-      },
-      "scheme": {
-        "reactants": "(R—O—O—R′)*",
-        "products": "RO· + R′O·",
-        "condition": {
-          "zh": "",
-          "en": ""
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
+      "model_prompt": {
+        "zh": "S1/T1羰基发生α断裂。",
+        "en": "Alpha cleavage."
       }
     },
     {
@@ -2455,8 +2519,14 @@
       "scheme": {
         "reactants": "R₂C=CR₂ + ¹O₂",
         "products": "perepoxide (C–C–O+ ring, exocyclic O−)",
-        "condition": {"zh": "", "en": ""},
-        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       }
     },
     {
@@ -2473,13 +2543,13 @@
         "zh": {
           "name": "过氧环氧化物夺取烯丙位氢",
           "summary": "环外 O− 夺取相邻碳上的氢，断开相应的环 C–O 键并形成新的 C=C，得到烯丙位氢过氧化物。",
-          "applicability": "底物是整体电中性的过氧环氧化物：三元 C–C–O+ 环，环上氧只带一根环外单键 O−。供氢原子位于与其中一个环碳相邻的碳上。氢被环外氧接受，该环碳与氧的键断开，该环碳与供氢碳之间的键变为双键，两个氧的电荷都变为 0。",
+          "applicability": "需要整体电中性的过氧环：三元C–C–O+环，氧上恰好有一根环外单键O−。氢来自与一个环碳相邻的碳。",
           "notes": "分子内基元步骤。过氧环氧化物按凝聚相 QM/MM 作为中间体；气相计算中相应结构是过渡态，没有能量极小点。"
         },
         "en": {
           "name": "Allylic abstraction from a perepoxide",
           "summary": "The exocyclic O− takes an adjacent C–H, the corresponding ring C–O bond breaks, and a new C=C forms to give an allylic hydroperoxide.",
-          "applicability": "Requires an overall-neutral perepoxide: a three-membered C–C–O+ ring whose oxygen carries exactly one exocyclic single-bonded O−. The hydrogen comes from a carbon adjacent to one ring carbon. That ring C–O bond breaks, the ring carbon and the H-donor form a double bond, and both oxygen charges become 0.",
+          "applicability": "Requires an overall-neutral perepoxide: a three-membered C–C–O+ ring whose oxygen carries exactly one exocyclic single-bonded O−. The hydrogen comes from a carbon adjacent to one ring carbon.",
           "notes": "An intramolecular elementary step. The perepoxide is an intermediate on condensed-phase QM/MM evidence; gas-phase calculations find that structure to be a transition state with no minimum."
         }
       },
@@ -2495,8 +2565,14 @@
       "scheme": {
         "reactants": "perepoxide with an allylic C–H",
         "products": "R₂C(OOH)—CR=CR₂",
-        "condition": {"zh": "", "en": ""},
-        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       }
     },
     {
@@ -2511,13 +2587,13 @@
         "zh": {
           "name": "热6π电环化闭环",
           "summary": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
-          "applicability": "中性闭壳层共轭三烯，六个碳形成无额外弦键的开放路径；路径中央双键明确为反式时排除。按热反应对旋方式成环，具体构象另行准备。",
+          "applicability": "中性共轭三烯的中央双键必须明确为Z。未指定立体化学或E构型不生成。基态热过程。",
           "notes": ""
         },
         "en": {
           "name": "Thermal 6π electrocyclic closure",
           "summary": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene.",
-          "applicability": "A neutral closed-shell conjugated triene along an unchorded six-carbon path. An explicitly trans central path is excluded. Thermal closure is disrotatory; reactive conformation is prepared separately.",
+          "applicability": "The central double bond of a neutral conjugated triene must be explicitly Z. Unspecified or E stereochemistry is not emitted.",
           "notes": ""
         }
       },
@@ -2525,8 +2601,8 @@
         "10.1021/jp984710r"
       ],
       "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+        "zh": "文献对应的是这里写明的结构条件，不是一条不区分底物的待定模板。",
+        "en": "The cited work supports the structural condition stated here, not an undifferentiated pending template."
       },
       "scheme": {
         "reactants": "CH₂=CH—CH=CH—CH=CH₂",
@@ -2595,13 +2671,13 @@
         "zh": {
           "name": "热[1,5]-氢σ迁移",
           "summary": "氢沿连续共轭骨架从一端迁移到另一端，并伴随双键重排，属于σ迁移而非远程质子转移。",
-          "applicability": "闭壳层共轭二烯与相邻含氢的饱和碳，氢沿五原子骨架作同面迁移；迁移路径上的内侧双键若明确为反式，不生成该通道。未指定构型时保留构象准备项。",
+          "applicability": "内侧双键须明确为Z，或a–b–c–d位于不超过七元的环中。开链未指定构型不生成。",
           "notes": "氢迁移与共轭体系中的π键重排协同进行。"
         },
         "en": {
           "name": "Thermal [1,5] hydrogen shift",
           "summary": "Hydrogen shifts between the ends of a continuous conjugated framework as double bonds rearrange; this is not arbitrary remote proton transfer.",
-          "applicability": "A closed-shell conjugated diene adjacent to a saturated H donor; suprafacial transfer over five atoms. An explicitly trans internal path is excluded; unspecified stereochemistry retains a geometry preparation requirement.",
+          "applicability": "The internal double bond must be explicitly Z, or a–b–c–d lies in a ring of at most seven atoms. Unspecified acyclic dienes are not emitted.",
           "notes": "Hydrogen migration occurs together with rearrangement of pi bonds in the conjugated framework."
         }
       },
@@ -2610,8 +2686,8 @@
         "10.1039/b605100f"
       ],
       "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+        "zh": "文献对应的是这里写明的结构条件，不是一条不区分底物的待定模板。",
+        "en": "The cited work supports the structural condition stated here, not an undifferentiated pending template."
       },
       "scheme": {
         "reactants": "R—CH=CH—CH=CH—CH₂—R′",
@@ -2855,18 +2931,18 @@
           "name": "氢过氧化物氧化亚砜",
           "summary": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向亚砜硫原子转移氧原子，生成砜。",
           "applicability": "需中性闭壳层亚砜R—S(=O)—R′，硫上已有一根S=O，另外两根单键连接碳或硫。氧供体为带O—O—H的H₂O₂或ROOH；已具两个S=O的砜不进入此进一步氧化。",
-          "notes": "亚砜在这一步再引入一个氧原子，形成具有两个S=O连接的砜。"
+          "notes": "该条目已撤回：没有不经催化的亚砜被过氧化物氧化的基元步骤。"
         },
         "en": {
           "name": "Candidate peroxide oxidation of sulfoxides",
           "summary": "A peroxide transfers another oxygen to sulfoxide sulfur, forming a sulfone connection.",
           "applicability": "Requires a neutral closed-shell sulfoxide R–S(=O)–R′ with one S=O bond and two single bonds to carbon or sulfur. The donor is H₂O₂ or ROOH containing O–O–H. Sulfones already carrying two S=O bonds do not enter this further-oxidation channel.",
-          "notes": "The sulfoxide gains another oxygen atom, forming a sulfone with two S=O connections."
+          "notes": "Withdrawn: there is no uncatalysed elementary step for peroxide oxidation of a sulfoxide."
         }
       },
       "source_review_notes": {
-        "zh": "旧来源链接尚未核实，不能把硫醚氧化计算直接当作这一步的依据。",
-        "en": "The historical source is unresolved; sulfide-oxidation calculations do not directly establish this step."
+        "zh": "硫醚与过氧化物的转氧仍然保留。亚砜进一步氧化不再作为基元步骤生成。",
+        "en": "Sulfide plus peroxide oxygen transfer remains. Further oxidation of a sulfoxide is not emitted as an elementary step."
       },
       "scheme": {
         "reactants": "R—S(=O)—R′ + HOOH",
@@ -2884,12 +2960,13 @@
         "direct_model": "No step-specific computational source assigned",
         "extension": "Sulfoxide + hydroperoxide net oxygenation; elementary surface unresolved",
         "barrier_transfer": "not automatic"
-      }
+      },
+      "catalog_retired": true
     },
     {
       "model_prompt": {
-        "zh": "相邻碳上的C—Cl与C—H键断裂，形成C=C并释放HCl。",
-        "en": "Neighbouring C–Cl and C–H bonds break to form C=C and release HCl."
+        "zh": "气相热解时四中心消除HCl。",
+        "en": "Declared gas-phase pyrolysis eliminates HCl in one four-centre step."
       },
       "aliases": [
         "neutral beta-HCl elimination",
@@ -2899,22 +2976,22 @@
         "zh": {
           "name": "中性热脱氯化氢",
           "summary": "相邻碳上的C—Cl与C—H键断裂，形成C=C并释放HCl。",
-          "applicability": "热反应；需相邻的饱和碳，一端带Cl，另一端带明确β氢，反应片段为中性闭壳层。该途径直接释放HCl，不需额外加碱；无β氢时不发生。",
-          "notes": "无外加碱时，β氢直接转移到氯上形成HCl，并与C—Cl断裂协同进行。"
+          "applicability": "仅声明气相热解时生成。饱和C—Cl与明确β氢，直接释放HCl，不需额外加碱。",
+          "notes": "四中心消除只在声明的气相热解中出现，并且同时仍可生成离子步骤。"
         },
         "en": {
           "name": "Neutral thermal HCl elimination",
           "summary": "Neighbouring C–Cl and C–H bonds break to form C=C and release HCl.",
-          "applicability": "Thermal channel requiring adjacent saturated carbons, with Cl on one and an explicit beta hydrogen on the other, in a neutral closed-shell reacting fragment. Releases HCl without an additional base and is unavailable without beta H.",
-          "notes": "Without an added base, the beta hydrogen transfers to chloride to form HCl in concert with C–Cl cleavage."
+          "applicability": "Declared gas-phase pyrolysis only. Saturated C–Cl and an explicit beta hydrogen release HCl without an additional base.",
+          "notes": "The four-centre elimination appears only for declared gas-phase pyrolysis, and the ionic steps remain available as well."
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch17"
+        "10.1021/cr60257a002"
       ],
       "source_review_notes": {
-        "zh": "教材支持消除反应族；中性协同模板的具体过渡态仍待核实。",
-        "en": "The textbook supports the elimination family; a particular neutral concerted transition state remains unresolved."
+        "zh": "Maccoll综述的是气相卤代烷热解中的四中心消除。凝聚相烯丙基或叔碳底物不使用这一步。",
+        "en": "Maccoll reviews four-centre elimination in gas-phase alkyl halide pyrolysis. An allylic or tertiary substrate in the condensed phase does not use this step."
       },
       "scheme": {
         "reactants": "R—CH₂—CH₂—Cl",
@@ -3125,8 +3202,14 @@
       "scheme": {
         "reactants": "R₂S⁺—OOH + R″O⁻",
         "products": "R₂S(OR″)(OOH)",
-        "condition": {"zh": "", "en": ""},
-        "caption": {"zh": "反应示意", "en": "Reaction scheme"}
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       },
       "evidence_scope": {
         "direct_model": "Methanol sulfurane from a hydroperoxysulfonium",
@@ -3434,6 +3517,236 @@
         "condition": {
           "zh": "",
           "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "S1/T1羰基断开Cα—Y。",
+        "en": "Breaks Cα–Y."
+      },
+      "aliases": [
+        "excited carbonyl beta cleavage",
+        "photo.excited_carbonyl_beta_cleavage"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "激发态羰基β断裂",
+          "summary": "S1/T1羰基双自由基断开Cα—Y，形成C=Cα，并释放Y·。",
+          "applicability": "仅S1/T1羰基。Y为O、S、Cl、Br、I或共振稳定的碳。基态羰基不进入。",
+          "notes": "当离去的自由基或片段较稳定时（弱的Cα—杂原子键，或共振稳定的碳自由基），β断裂更为有利。这是后续DFT校验的候选步骤。"
+        },
+        "en": {
+          "name": "Excited-carbonyl beta cleavage",
+          "summary": "An S1/T1 carbonyl diradical breaks Cα–Y, forms C=Cα, and releases Y·.",
+          "applicability": "S1/T1 only. Y is O, S, Cl, Br, I or stabilised carbon.",
+          "notes": "Beta cleavage is favoured when the released radical or fragment is stabilised, by a weak Cα–heteroatom bond or a resonance-stabilised carbon radical. This is a candidate for later DFT validation."
+        }
+      },
+      "sources": [
+        "10.1021/ja00244a032",
+        "10.1021/jo00288a019",
+        "10.1021/jp805593m",
+        "10.1021/ja971431t",
+        "10.1021/cr300177k"
+      ],
+      "source_review_notes": {
+        "zh": "苯甲酰甲基硫醚、芳氧基苯乙酮和苯甲酰甲基衍生物支持弱Cα—Y的激发态断裂。Banerjee与Falvey描述的是部分底物的激发态夺氢。酯和烷氧基常走酮基路线，因此保留为后续校验候选。",
+        "en": "Phenacyl sulfides, aryloxyacetophenones and phenylphenacyl derivatives support excited-state cleavage of a weak Cα–Y. Banerjee and Falvey describe excited-state hydrogen abstraction for some phenacyl groups. Esters and alkoxy groups often follow a ketyl route, so they remain candidates for later validation."
+      },
+      "scheme": {
+        "reactants": "R—C·(—O·)—Cα—Y",
+        "products": "R—C(O·)=Cα + Y·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "烯丙基或叔碳C—Cl/C—Br异裂。",
+        "en": "Allylic or tertiary C–Cl/C–Br heterolysis."
+      },
+      "aliases": [
+        "allylic or tertiary carbon–halogen heterolysis",
+        "c_halogen_heterolysis"
+      ],
+      "source_module": "halogen_rules",
+      "human": {
+        "zh": {
+          "name": "烯丙基或叔碳碳–卤键异裂",
+          "summary": "烯丙基或叔碳上的C—Cl或C—Br异裂，生成碳正离子和卤离子。",
+          "applicability": "饱和烯丙基碳或叔碳上的C—Cl或C—Br。不生成C—F。伯碳和仲碳不进入。",
+          "notes": "产物是分开的碳正离子和卤离子，随后可由卤离子夺取β氢。"
+        },
+        "en": {
+          "name": "Allylic or tertiary carbon–halogen heterolysis",
+          "summary": "C–Cl or C–Br at an allylic or tertiary carbon heterolyzes to a carbenium ion and a halide.",
+          "applicability": "Allylic or tertiary saturated C–Cl or C–Br. Not C–F.",
+          "notes": "The products are a separated carbenium ion and halide. The halide can then abstract a beta hydrogen."
+        }
+      },
+      "sources": [
+        "10.1016/S0079-6700(02)00063-1",
+        "10.1021/cr60257a002"
+      ],
+      "source_review_notes": {
+        "zh": "Starnes描述烯丙基和叔碳氯的离子途径。溴代烷按同一两步序列处理，因为C—Br异裂更容易。",
+        "en": "Starnes describes the ionic route for allylic and tertiary chlorides. Bromides use the same two steps because C–Br heterolysis is the more facile analogue."
+      },
+      "scheme": {
+        "reactants": "R3C—Cl",
+        "products": "R3C+ + Cl−",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "卤离子夺取碳正离子的β氢。",
+        "en": "Halide abstracts a beta hydrogen."
+      },
+      "aliases": [
+        "halide beta-hydrogen abstraction",
+        "halide_beta_h_abstraction"
+      ],
+      "source_module": "halogen_rules",
+      "human": {
+        "zh": {
+          "name": "卤离子夺取β氢",
+          "summary": "分开的Cl−或Br−夺取碳正离子β碳上的氢，生成烯烃和HX。",
+          "applicability": "分开的Cl−或Br−夺取碳正离子相邻饱和碳上的氢。卤离子与碳正离子需已分开。",
+          "notes": "这是烯丙基或叔碳卤代烷脱卤化氢的第二步基元反应。"
+        },
+        "en": {
+          "name": "Halide abstraction of a beta hydrogen",
+          "summary": "A separated Cl− or Br− takes a hydrogen from the carbon next to a carbenium ion, giving the alkene and HX.",
+          "applicability": "Separated Cl- or Br- takes a hydrogen next to a carbenium.",
+          "notes": "This is the second elementary step in dehydrohalogenation of an allylic or tertiary halide."
+        }
+      },
+      "sources": [
+        "10.1016/S0079-6700(02)00063-1",
+        "10.1021/cr60257a002"
+      ],
+      "source_review_notes": {
+        "zh": "与异裂使用同一组文献：离子对形成之后，卤离子夺取β氢得到烯烃和HX。",
+        "en": "The same sources as the heterolysis: after the ion pair forms, the halide abstracts the beta hydrogen and gives the alkene plus HX."
+      },
+      "scheme": {
+        "reactants": "R2C+—CH2 + Cl−",
+        "products": "R2C=CH2 + HCl",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "气相热解时四中心消除HBr。",
+        "en": "Gas-phase four-centre HBr elimination."
+      },
+      "aliases": [
+        "neutral beta-HBr elimination",
+        "concerted.neutral_beta-HBr_elimination"
+      ],
+      "source_module": "halogen_rules",
+      "human": {
+        "zh": {
+          "name": "中性热脱溴化氢",
+          "summary": "相邻碳上的C—Br与C—H在声明的气相热解中协同断裂，形成C=C并释放HBr。",
+          "applicability": "仅声明气相热解时生成。饱和C—Br与β氢，不需额外加碱。溶液中的离子途径另计。",
+          "notes": "未声明气相热解时，烯丙基或叔碳溴代物使用异裂和溴离子夺氢，而不是四中心消除。"
+        },
+        "en": {
+          "name": "Neutral thermal HBr elimination",
+          "summary": "Neighbouring C–Br and C–H break in one declared gas-phase step, forming C=C and HBr.",
+          "applicability": "Gas-phase pyrolysis only; beta H and C–Br, no extra base.",
+          "notes": "Without a gas-phase declaration, an allylic or tertiary bromide uses heterolysis and bromide abstraction rather than the four-centre step."
+        }
+      },
+      "sources": [
+        "10.1021/cr60257a002"
+      ],
+      "source_review_notes": {
+        "zh": "Maccoll的气相热解范围包括溴代烷。氟化物没有对应的四中心通道。",
+        "en": "Maccoll's gas-phase pyrolysis scope includes alkyl bromides. Fluorides have no corresponding four-centre channel."
+      },
+      "scheme": {
+        "reactants": "R—CH2—CH2—Br",
+        "products": "R—CH=CH2 + HBr",
+        "condition": {
+          "zh": "气相热解",
+          "en": "gas-phase pyrolysis"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "中性闭壳层过氧化物吸收一个光子并断裂O—O键。",
+        "en": "A neutral closed-shell peroxide absorbs one photon and cleaves O–O."
+      },
+      "aliases": [
+        "peroxide photodissociation",
+        "photo.absorption.peroxide",
+        "photo.peroxide_cleavage",
+        "excited peroxide O-O cleavage"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "过氧键光解",
+          "summary": "中性闭壳层过氧化物吸收一个光子，O—O单键断裂，两端各形成一个氧自由基。",
+          "applicability": "需光照及中性闭壳层分子中的O—O单键，例如ROOH、H₂O₂或ROOR′。分子不能已有自由基。",
+          "notes": "过氧键光解（S1/T1，解离型σ*）：吸收与O—O断裂是同一步。"
+        },
+        "en": {
+          "name": "Peroxide photodissociation",
+          "summary": "A neutral closed-shell peroxide absorbs one photon; its O–O single bond breaks, forming two oxygen-centred radicals.",
+          "applicability": "Requires light and an O–O single bond in a neutral closed-shell molecule, such as ROOH, H2O2 or ROOR. The molecule must be free of radicals.",
+          "notes": "Peroxide photodissociation (S1/T1, dissociative sigma*): absorption and O–O cleavage are one event."
+        }
+      },
+      "sources": [
+        "10.1063/1.458081",
+        "10.1021/acs.jpca.1c07785",
+        "10.1021/acs.jpca.5c00762"
+      ],
+      "reference_support": {
+        "zh": "H2O2与CH3OOH在248 nm直接断裂，以及有机氢过氧化物的紫外光解。",
+        "en": "Direct cleavage of H2O2 and CH3OOH at 248 nm, and UV photodissociation of organic hydroperoxides."
+      },
+      "scheme": {
+        "reactants": "R—O—O—R′",
+        "products": "RO· + R′O·",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
         },
         "caption": {
           "zh": "反应示意",

@@ -71,33 +71,6 @@ def state_from_graph(r,s,*,kind,parent,spin='unresolved_S_or_T',photon_event=Non
             'meaning':'Explicit coarse electronic-state model; not a computed eigenstate or state energy'}
 
 
-def sigma_excited_state(r,s,*,parent,excited_bond,spin='singlet',manifold='Sn_unresolved'):
-    """Excited closed-shell peroxide before O-O cleavage; occupation unresolved."""
-    s=tuple(s);i,j=excited_bond;info=r.info(s)
-    if (info is None or len(info['components'])!=1 or any(info['r']) or any(info['q']) or info['open_pi'] or
-        {r.elements[i],r.elements[j]}!={'O'} or s[r.ix(i,j)]!=1):
-        raise ValueError('Peroxide excitation requires an ordinary closed-shell O-O bond')
-    state=state_from_graph(r,s,kind='peroxide_excited',parent=parent,spin=spin,
-                           manifold=manifold,photon_event={'absorber':parent,'photons':1})
-    # The serialized state is canonicalized and may reorder every atom. Map
-    # source indices onto that exact graph before storing the cleavage site;
-    # atom-map 0 is common for O atoms, so atom maps alone cannot identify it.
-    m=r.graph_mol(s,r.raw(s));canonical=Chem.MolToSmiles(m)
-    if canonical!=state['graph']:
-        raise ValueError('Cannot align peroxide excitation site to state graph')
-    order=json.loads(m.GetProp('_smilesAtomOutputOrder'))
-    paired=sorted((order.index(k),k) for k in (i,j))
-    site={'atom_indices':[p[0] for p in paired],
-          'atom_maps':[r.atom_maps[p[1]] for p in paired]}
-    state.update({'excitation_site':site,
-                  'excitation_source_site':{'atom_indices':[i,j],'atom_maps':[r.atom_maps[i],r.atom_maps[j]]},
-                  'unpaired_electrons':None,'graph_unpaired_electrons':0,
-                  'electronic_occupation':'unknown',
-                  'meaning':'Coarse excited peroxide precursor; O-O sigma bond retained, state energy and occupation pending'})
-    state['state_key']=json.dumps([state['kind'],spin,state['graph'],manifold,site],separators=(',',':'),sort_keys=True)
-    return state
-
-
 def clone_electronic_state(state,*,spin=None,manifold=None):
     """Create a distinct conditional electronic state, without adding photons."""
     if state.get('kind')=='oxygen_electronic_state':

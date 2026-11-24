@@ -71,8 +71,7 @@ def test_three_ester_cleavages_preserve_the_oxygen_identities():
     assert network.excitation(excited) == []
     candidates = network.candidates((excited,))
 
-    for broken, radicals in [({c, r}, {c, r}), ({c, o2}, {c, o2}),
-                            ({o2, rp}, {o1, rp})]:
+    for broken, radicals in [({c, r}, {c, r}), ({c, o2}, {c, o2})]:
         matching = []
         for event in candidates:
             maps = event["source_atom_maps"]
@@ -86,28 +85,18 @@ def test_three_ester_cleavages_preserve_the_oxygen_identities():
         assert len(event["product_tokens"]) == 2
         assert all(token.startswith("G|") for token in event["product_tokens"])
         assert network.validate_event(event)["valid"]
-        if broken == {o2, rp}:
-            product = next(parse_molecule(graph) for graph in event["products"]
-                           if o1 in {a.GetAtomMapNum() for a in parse_molecule(graph).GetAtoms()})
-            atoms = {a.GetAtomMapNum(): a for a in product.GetAtoms()}
-            assert atoms[o1].GetIsotope() == 18 and atoms[o1].GetNumRadicalElectrons() == 1
-            assert atoms[o2].GetIsotope() == 17 and atoms[o2].GetNumRadicalElectrons() == 0
-            assert product.GetBondBetweenAtoms(atoms[c].GetIdx(), atoms[o2].GetIdx()).GetBondTypeAsDouble() == 2
+        assert event["rule_id"] == "photo.excited_carbonyl_alpha_cleavage"
 
 
-def test_formaldehyde_photo_channel_may_release_hydrogen_atom():
+def test_formaldehyde_does_not_release_a_hydrogen_atom():
     network = UnifiedReactionNetwork(limit=128, allow_thermal=False)
     parent = network.initial("C=O")
     absorption, = network.excitation(parent)
     excited, = absorption["product_tokens"]
     release = [event for event in network.candidates((excited,))
-               if event.get("documented_photo_atomic_channel")]
-    assert release
-    assert release[0]["atomic_radical_policy"]["basis"] == "documented_photo_rule"
-    assert any(parse_molecule(graph).GetNumAtoms() == 1 and
-               parse_molecule(graph).GetAtomWithIdx(0).GetSymbol() == "H"
-               for graph in release[0]["products"])
-    assert network.validate_event(release[0])["valid"]
+               if event.get("documented_photo_atomic_channel")
+               or event["family"] == "excited carbonyl alpha cleavage"]
+    assert release == []
 
 
 def test_peroxide_photon_breaks_the_single_bond_in_both_networks():

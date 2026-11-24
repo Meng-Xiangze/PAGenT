@@ -43,16 +43,16 @@ class PhotoRules(EsterRules):
             t=list(s);t[k]-=1;t=tuple(t)
             if co:
                 state=state_from_graph(self,t,kind='carbonyl_excited_diradical',parent=info['key'],
-                    spin='singlet',manifold='Sn_unresolved',photon_event={'absorber':info['key'],'photons':1})
+                    spin='S1/T1',manifold='S1/T1',photon_event={'absorber':info['key'],'photons':1})
                 edits=[{'atoms':[i,j],'before':s[k],'after':t[k]}]
                 family='carbonyl diradical excitation'
             else:
                 state=state_from_graph(self,t,kind='photodissociation_radical_pair',parent=info['key'],
-                    spin='singlet',manifold='Sn_unresolved',photon_event={'absorber':info['key'],'photons':1})
+                    spin='S1/T1',manifold='S1/T1',photon_event={'absorber':info['key'],'photons':1})
                 edits=[{'atoms':[i,j],'before':s[k],'after':t[k]}]
                 family='peroxide photodissociation'
-            state.update({'spin_selection':'spin-allowed singlet absorption model; exact state and energetic ordering pending',
-                          'electronic_assignment_status':'candidate; spectrum, exact state and geometry unvalidated'})
+            state.update({'spin_selection':'S1/T1 label; singlet and triplet are not split',
+                          'electronic_assignment_status':'S1/T1 label; spectrum and geometry are not computed'})
             yield state,{'family':family,'event_kind':'photon_absorption','photons':1,'edits':edits,
                          'electronic_representation_edits':edits if co else [],
                          'excitation_bond_atoms':[i,j],
