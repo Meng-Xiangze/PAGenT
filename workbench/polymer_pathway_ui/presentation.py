@@ -91,12 +91,31 @@ def is_display_methyl(descriptor, port):
  return True
 
 
+def _display_oxygen(mol):
+ """Draw an isolated oxygen electronic state as O=O, with no radical dots.
+
+ The stored graph is left unchanged. Electron counting still reads that graph,
+ including a diradical Lewis form such as [O][O].
+ """
+ from rdkit import Chem
+ if mol.GetNumAtoms()!=2 or mol.GetNumBonds()!=1:return mol
+ if any(a.GetAtomicNum()!=8 or a.GetFormalCharge() for a in mol.GetAtoms()):return mol
+ rw=Chem.RWMol(mol)
+ bond=rw.GetBondWithIdx(0);bond.SetBondType(Chem.BondType.DOUBLE);bond.SetIsAromatic(False)
+ for atom in rw.GetAtoms():
+  atom.SetNumRadicalElectrons(0);atom.SetIsAromatic(False);atom.SetNoImplicit(True)
+ out=rw.GetMol();out.UpdatePropertyCache(strict=False)
+ return out
+
 def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits=(),side='reactant',clean=False,show_h_maps=(),anchor_out=None,cutoffs=()):
  full=molecule(network,token)
- raw=skeletal_mol(full,set(focus)|set(show_h_maps))
  from rdkit import Chem
  if clean:focus=();edits=()
  descriptor=network.descriptor(token);snapshot=descriptor.get('snapshot') or {}
+ # Every isolated O2 state is drawn as a double bond. Known terms keep the
+ # ³O₂/¹O₂ label below; an unknown term may keep the pending label.
+ pictured=_display_oxygen(full) if descriptor.get('kind')=='oxygen_electronic_state' else full
+ raw=skeletal_mol(pictured,set(focus)|set(show_h_maps))
  ports=snapshot.get('open_ports',[])
  from disk_backend.src.polymer_context import resolved_boundary_ports
  resolved=dict(resolved_boundary_ports(raw,ports))
@@ -175,7 +194,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  dimensions=list(map(float,box.split()))
  svg=re.sub(r'width=["\'][^"\']+["\']',f'width="{dimensions[2]}px"',svg,count=1)
  svg=re.sub(r'height=["\'][^"\']+["\']',f'height="{dimensions[3]}px"',svg,count=1)
- charge=sum(a.GetFormalCharge() for a in raw.GetAtoms() if a.GetAtomicNum());radicals=sum(a.GetNumRadicalElectrons() for a in raw.GetAtoms() if a.GetAtomicNum())
+ account=full if descriptor.get('kind')=='oxygen_electronic_state' else raw
+ charge=sum(a.GetFormalCharge() for a in account.GetAtoms() if a.GetAtomicNum());radicals=sum(a.GetNumRadicalElectrons() for a in account.GetAtoms() if a.GetAtomicNum())
  electronic={'X3Sigma_g-':{'zh':'³O₂ · 基态三重态','en':'³O₂ · Ground triplet'},'a1Delta_g':{'zh':'¹O₂ · 单重态 Δ','en':'¹O₂ · Singlet Δ'},'b1Sigma_g+':{'zh':'¹O₂ · 单重态 Σ','en':'¹O₂ · Singlet Σ'}}.get(descriptor.get('term'))
  if not electronic and descriptor.get('kind')=='oxygen_electronic_state':electronic={'zh':'O₂ · 电子态待定','en':'O₂ · Electronic state pending'}
  if not electronic and descriptor.get('manifold') in ('S1_model','T1_model','Sn_unresolved','Tn_unresolved'):electronic={'zh':'激发态模型','en':'Excited-state model'}
@@ -206,14 +226,27 @@ def _final_expansion(network,path):
   found=(index,max(products,key=lambda t:len(_polymer_maps(network,t))))
  return found
 
+def _materialized_repeat_maps(network,edge,window):
+ """Atom maps added by one materialize step, including their hydrogens."""
+ bases=[t for t in edge.get('reactant_tokens',()) if str(t).startswith('C|')]
+ if not bases:return set()
+ base=min(bases,key=lambda t:len(_polymer_maps(network,t)))
+ return _polymer_maps(network,window)-_polymer_maps(network,base)
+
 class _WindowDraw:
  def __init__(self,mol,descriptor):
   self.mol=mol;self.state=descriptor
  def graph(self,token):return self.mol
  def descriptor(self,token):return self.state
 
-def _window_source(network,window,undo):
- """Draw an earlier, shorter chain on the final expanded window."""
+def _window_source(network,window,undo,keep):
+ """Draw an earlier chain on the final expanded window.
+
+ Later bond orders, charges and radicals are undone first. Atoms that belong
+ neither to the real engine species nor to repeat units added by materialize
+ are then removed. Those repeat units stay so the unified window length is
+ preserved.
+ """
  from disk_backend.src.polymer_context import PolymerContext,graph_to_mol
  desc=deepcopy(network.descriptor(window))
  ctx=PolymerContext.from_snapshot(desc['snapshot'])
@@ -230,6 +263,12 @@ def _window_source(network,window,undo):
    for edit in edge.get(kind) or ():
     m=edit.get('map')
     if m in ctx.graph and 'before' in edit:ctx.graph.nodes[m][field]=edit['before']
+ stray=[node for node in ctx.graph if node not in keep]
+ if stray:
+  ctx.graph.remove_nodes_from(stray);ctx.active.difference_update(stray)
+  ctx.open_ports={key:port for key,port in ctx.open_ports.items() if port['anchor_map'] in ctx.graph}
+  for external in list(ctx.instances):
+   ctx.instances[external]={local:mapped for local,mapped in ctx.instances[external].items() if mapped in ctx.graph}
  desc['snapshot']=ctx.snapshot()
  return _WindowDraw(graph_to_mol(ctx,include_boundary_stubs=True),desc)
 
@@ -267,6 +306,7 @@ def view(result,trace=(),settings=None,network=None):
   steps=[];inventory=Counter(result['initial_tokens']);chemical_index=0;prior=[]
   expansion=_final_expansion(network,path)
   window_maps=_polymer_maps(network,expansion[1]) if expansion else set()
+  repeat_maps=_materialized_repeat_maps(network,path['steps'][expansion[0]],expansion[1]) if expansion else set()
   for index,edge in enumerate(path['steps']):
    before_cutoffs=resolved_cutoffs(result['job'],prior)
    after_cutoffs=resolved_cutoffs(result['job'],[*prior,edge])
@@ -279,7 +319,7 @@ def view(result,trace=(),settings=None,network=None):
    def source_for(token,undo,index=index):
     maps=_polymer_maps(network,token)
     if expansion and index<=expansion[0] and maps and maps<window_maps:
-     try:return _window_source(network,expansion[1],undo)
+     try:return _window_source(network,expansion[1],undo,maps|repeat_maps)
      except (KeyError,TypeError,ValueError):return network
     return network
    def paint(token,undo,changed,cutoffs):
