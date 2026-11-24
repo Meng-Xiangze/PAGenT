@@ -139,7 +139,7 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
    names=[f"`{name}`" for name,active in reagents.items() if active==used]
    if names:lines.append(caption+' · '+', '.join(names))
  assumptions=[item for item in (result.get('job') or {}).get('assumptions') or [] if isinstance(item,str) and item.strip()]
- if assumptions:lines.extend(['',('本题采用的假设：' if zh else 'Assumption used for this question: ')+('；' if zh else '; ').join(assumptions)])
+ if assumptions:lines.extend(['',('假定条件：' if zh else 'Assumed conditions: ')+('；' if zh else '; ').join(assumptions)])
  lines.extend(['', '原子下标对应结构图中的映射编号。' if zh else 'Atom subscripts match the map numbers in the structure diagram.'])
  if assessment.strip():lines.extend(['','**解读**' if zh else '**Interpretation**','',assessment.strip()])
  return '\n'.join(lines)
@@ -170,5 +170,5 @@ def task_report(job,language='zh'):
  for key,caption in (('via',('无序必经结构：' if zh else 'Unordered required structures: ')),('ordered',('有序必经结构：' if zh else 'Ordered required structures: '))):
   if constraints.get(key):lines.append(caption+' → '.join('`'+(x if isinstance(x,str) else x.get('name') or x.get('smiles') or x.get('smarts') or '')+'`' for x in constraints[key]))
  assumptions=[item for item in job.get('assumptions') or [] if isinstance(item,str) and item.strip()]
- if assumptions:lines.append(('假设：' if zh else 'Assumptions: ')+('；' if zh else '; ').join(assumptions))
+ if assumptions:lines.append(('假定条件：' if zh else 'Assumed conditions: ')+('；' if zh else '; ').join(assumptions))
  return '\n\n'.join(lines)

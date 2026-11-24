@@ -2,7 +2,7 @@
 
 **Polymer Ageing Genome / Generation Toolkits**
 
-Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. The workbench is in Chinese or English. The language control in the top bar changes the interface and is remembered in the browser. The written answer follows the language of the question.
+Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. PAGenT’s purpose is to give at least one plausible, comparable reference pathway under the supplies you state, for example why material A releases CO₂ and material B does not, so the pathway does not have to be guessed. That pathway is explicit and may be non-definitive; you check it afterwards by quantum chemistry or characterization, such as EPR of intermediates. A lab that measures CO₂ from aging but cannot explain its origin can use the proposed pathway’s intermediates, such as alkoxyl radicals and carbonyl products, as concrete targets for EPR or pyrolysis-GC/MS. Detecting them fills in the CO₂ pathway, and calculation and experiment cross-validate each other. The workbench is in Chinese or English. The language control in the top bar changes the interface and is remembered in the browser. The written answer follows the language of the question.
 
 ## Quick start
 
@@ -32,7 +32,19 @@ uses the local queue. Both use the same reaction rules and product checks.
 
 ### Writing a task prompt
 
-The prompt must name the starting material and reactants explicitly: the polymer, and any reagent or condition such as light, oxygen, or heat. It must also name the exact target product or products to form or release.
+Name the starting material, which reactants are present, and which of them are in unlimited supply. Also name the target product to form or release.
+
+A condition you state is followed exactly. A condition you leave out is filled with a reasonable reading and shown as an assumed condition; the run does not stop to ask. State the reactants that matter. You do not need a wavelength, a temperature, a reaction time, or a rate: those absolute kinetics are out of scope. PAGenT does not assign a bond-dissociation energy, a quantum yield, or a required light source. An unlikely path is still reported, with the assumption that says why it was used. A later energy calculation can judge feasibility.
+
+These supplies are unlimited when the regime calls for them, unless you say otherwise:
+
+- the ordinary polymer chain
+- O₂ under thermo-oxidative or photo-oxidative conditions
+- photons under photolysis or photo-oxidation (no wavelength means terrestrial sunlight)
+- H₃O⁺ and water under acid catalysis, or OH⁻ and water under base catalysis
+- any species you call abundant, for example “ample hydroxyl radicals” means HO• is unlimited
+
+Anything else is not added from outside unless you name it or it forms in the mechanism. Thermo-oxidative conditions do not add light. ¹O₂, HO• and O₂·⁻ are not added as external reactants; they appear only if an earlier step makes them. Thermal or thermo-oxidative aging does not need a temperature, and it may include high-temperature pyrolysis such as four-centre HX elimination. Photo-oxidation does not use those channels unless the product you ask for cannot be reached otherwise. That choice, like a ground-state C–C homolysis when you asked only for light and the polymer does not absorb, is written as an assumed condition: the channel was used to reach the product, and photons were not used.
 
 The prompt should describe one normal, well-defined pathway, for example “starts with backbone cleavage, then releases free methyl methacrylate.” Do not offer alternative routes in the same prompt.
 

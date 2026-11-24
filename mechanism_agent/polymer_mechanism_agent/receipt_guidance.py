@@ -155,8 +155,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                             'State the supported electronic-state limit; do not change charges or omit radicals to make it pass.')
             return wait()
         if code in ('invalid_arguments', 'validation_error') or result.get('error_detail'):
-            return give('correct_reported_fields', '仅按回执指出的字段和实际结构修正；缺科学输入就询问，不要原样重试。',
-                        'Correct only the reported fields from actual chemistry; ask if a scientific input is missing, and do not retry unchanged.',
+            return give('correct_reported_fields', '仅按回执指出的字段和实际结构修正。条件没写明时选定合理读法，写入 assumptions 后继续；只有互相矛盾或无法实现时才询问。不要原样重试。',
+                        'Correct only the reported fields from actual chemistry. If a condition is unstated, record a plausible assumption and continue; ask only when the request is contradictory or impossible. Do not retry unchanged.',
                         required=('corrected_arguments',))
         if 'task_digest' in error:
             return give('observe_task_receipt', '读取当前任务回执中的摘要，勿沿用旧值。',

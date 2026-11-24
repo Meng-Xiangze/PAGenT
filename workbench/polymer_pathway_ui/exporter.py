@@ -259,6 +259,8 @@ def report(v,verification,language,settings,*,fragment=False):
          (('必经条件的位置' if zh else 'Intermediate requirement location'),('体系中曾出现' if zh else 'Appeared anywhere in the system') if constraints.get('scope')=='appearance' else ('位于目标生成依赖链上' if zh else 'On the target dependency chain')),
          (('无序必经结构' if zh else 'Unordered required structures'),' ; '.join(selector_label(x,language) for x in constraints.get('via',[])) or ('无' if zh else 'None')),
          (('有序必经结构' if zh else 'Ordered required structures'),' → '.join(selector_label(x,language) for x in constraints.get('ordered',[])) or ('无' if zh else 'None'))]
+ assumptions=[item.strip() for item in (job.get('assumptions') or []) if isinstance(item,str) and item.strip()]
+ if assumptions:fields.append((('假定条件' if zh else 'Assumed conditions'),('；' if zh else '; ').join(assumptions)))
  reasons={'path_limit':('达到请求路径数','Requested path count reached'),'depth_limit':('达到搜索深度','Depth limit reached'),'wall_time_budget':('达到时间限制','Time limit reached'),'expansion_budget':('达到状态展开上限','Expansion limit reached'),'frontier_exhausted':('可用前沿已耗尽','Frontier exhausted'),'bounded_frontier_exhausted':('当前前沿已耗尽，仍保存部分分支','Current frontier exhausted; some branches remain saved'),'user_stopped':('用户停止并保存','Stopped and saved by user')}
  stop=reasons.get(v['stop_reason'],('已结束，详见运行记录','Ended; see run record'))[0 if zh else 1]
  status={'passed':('通过','Passed'),'historical_version':('历史版本，当前格式待核验','Historical version; current-format verification pending'),'pending':('待核验','Pending')}.get(verification.get('status','pending'),('未通过或待处理','Failed or needs attention'))[0 if zh else 1]
@@ -419,6 +421,16 @@ def standalone_html(result, verification, settings, *, review=None):
          +''.join(fragments)+f'<script type="application/json" id="pagent-handoff">{escaped}</script></body></html>')
 
 
+def readme_text(job):
+ """English package note. Assumed conditions are listed when the task recorded any."""
+ note=('Structure/reaction handoff only. JSON preserves open continuation and shared external connectivity. '
+       'SDF coordinates are 2D display coordinates, not quantum geometry. Unknown energies and spins remain pending. '
+       'No credentials or API contexts are included.\n')
+ assumptions=[item.strip() for item in (job or {}).get('assumptions') or [] if isinstance(item,str) and item.strip()]
+ if assumptions:
+  note+='Assumed conditions:\n'+''.join(f'- {item}\n' for item in assumptions)
+ return note
+
 def bundle(result,verification,trace,settings,layout,checkpoint=None):
  from disk_backend.src.mechanism_io import _network,_state_record
  import mechanism_api as api
@@ -469,7 +481,7 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
    mol=Chem.Mol(mol);mol.RemoveAllConformers();rdDepictor.Compute2DCoords(mol);mol.SetProp('state_id',token);mol.SetProp('geometry_status','display_2D_only');writer.write(mol);smiles.append({'state_id':token,'mapped_smiles':Chem.MolToSmiles(mol)})
  writer.flush();put('handoff/molecules.2d.sdf',sdf.getvalue());writer.close();csvfile('handoff/mapped_smiles.csv',smiles)
  if checkpoint and Path(checkpoint).exists():put('checkpoint.json.gz',Path(checkpoint).read_bytes())
- put('README.txt','Structure/reaction handoff only. JSON preserves open continuation and shared external connectivity. SDF coordinates are 2D display coordinates, not quantum geometry. Unknown energies and spins remain pending. No credentials or API contexts are included.\n')
+ put('README.txt',readme_text(result.get('job') or {}))
  putjson('manifest.json',{'schema':'polymer-research-package-v1','generator':'PAGenT','source_sha256':result['source_sha256'],'renderer_sha256':{name:__import__('hashlib').sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in ('presentation.py','exporter.py')},'path_ids':[p['id'] for p in v['paths']],'files':{name:__import__('hashlib').sha256(data).hexdigest() for name,data in files.items()}})
  stream=io.BytesIO()
  with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as z:

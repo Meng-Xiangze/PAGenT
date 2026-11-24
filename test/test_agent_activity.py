@@ -83,7 +83,26 @@ class ActivityTests(unittest.TestCase):
   self.assertIsNone(job['search']['time_budget_seconds'])
   self.assertTrue(job['target'].get('formula'))
   self.assertEqual(job['assumptions'],['The user asked for MMA.'])
+  self.assertNotIn('gas_phase_pyrolysis', job['conditions'])
   self.assertEqual(job['reactants'][0]['smiles'],'O=O')
+ def test_declared_pyrolysis_flag_is_stored_and_a_false_flag_is_omitted(self):
+  from polymer_mechanism_agent.session import execute
+  note='Heating without a stated temperature is taken as thermal pyrolysis, including four-centre HCl elimination.'
+  with tempfile.TemporaryDirectory() as temp:
+   on={'language':'en'}
+   execute(temp,on,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True,'assumptions':[note]},'build')
+   job=json.loads(Path(on['job_path']).read_text(encoding='utf-8'))
+   off={'language':'en'}
+   execute(temp,off,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':False,'assumptions':[]},'off')
+   quiet=json.loads(Path(off['job_path']).read_text(encoding='utf-8'))
+   bare={'language':'en'}
+   execute(temp,bare,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True},'bare')
+   recorded=json.loads(Path(bare['job_path']).read_text(encoding='utf-8'))
+  self.assertTrue(job['conditions']['gas_phase_pyrolysis'])
+  self.assertEqual(job['assumptions'],[note])
+  self.assertNotIn('gas_phase_pyrolysis', quiet['conditions'])
+  self.assertTrue(recorded['conditions']['gas_phase_pyrolysis'])
+  self.assertTrue(any('gas_phase_pyrolysis' in item for item in recorded['assumptions']))
  def test_public_tool_result_omits_internal_payload(self):
   result=activity_result('search_paths',{'path_count':2,'stop_reason':'depth_limit','result_path':'secret/path','api_key':'secret','candidates':[{'raw':'data'}]})
   self.assertEqual(result,{'path_count':2,'stop_reason':'depth_limit'})
