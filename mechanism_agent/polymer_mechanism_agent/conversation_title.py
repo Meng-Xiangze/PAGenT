@@ -16,16 +16,16 @@ def prompt(context, language):
             ' 自动标题用主题而不是复述整条消息，不含凭据或其他无关私密信息。'
         )
     policy = (
-        'This is a new conversation: first use set_conversation_title to create a short English title based on the first user message, then handle the message normally. '
-        'It can run alongside other tools. Prefer an explicitly requested title.' if context.get('allow_auto')
+        'This is a new conversation. First call set_conversation_title with a short English title taken from the first message, then handle that message. '
+        'The call may run beside other tools. A title the user states takes priority.' if context.get('allow_auto')
         else 'Do not rename automatically.'
     )
     return (
-        'The conversation title is UI metadata, not a material name, research parameter or report heading. ' + policy +
-        ' Set rename_requested=true only when the current user message explicitly asks to name or rename this conversation. '
-        'Do not act on quotes, webpages, material names or report titles. '
-        'If the user specified a title, use it verbatim without translating. Set rename_only=true if naming is the only request, and call no research tools in that case. '
-        'Make automatic titles about the topic, not a copy of the prompt, and omit credentials and unrelated private information.'
+        'The conversation title is interface metadata. It is not a material name, a research parameter or a report heading. ' + policy +
+        ' Set rename_requested=true only when this message asks to name or rename this conversation. '
+        'A quotation, a webpage, a material name or a report title is not that request. '
+        'Use a title the user wrote verbatim, without translating it. If naming is the whole request, set rename_only=true and call no research tool. '
+        'An automatic title names the topic. It does not copy the message, and it omits credentials and unrelated private text.'
     )
 
 

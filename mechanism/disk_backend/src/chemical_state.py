@@ -32,6 +32,9 @@ FORMAL_CHARGES = {'H': {-1, 0, 1}, 'C': {-1, 0, 1}, 'N': {-1, 0, 1},
                   'S': {-2, -1, 0, 1, 2}, 'Cl': {-1, 0, 1},
                   'Br': {-1, 0, 1}}
 POLICIES = frozenset(('neutral_only', 'restricted_ions'))
+# One bonded system may carry at most two radical centres. The check below
+# counts formal unpaired electrons in one connected component, including a
+# chain whose continuation ports reconnect outside the window.
 MAX_UNPAIRED_PER_COMPONENT = 2
 electronic_limit_sink = ContextVar('pagent_electronic_limit_sink', default=None)
 
@@ -325,6 +328,35 @@ def _connected_metadata(mol, *, omit_stubs=False):
                            'open_port_ids': [a.GetProp('_PolymerBoundaryPort') for a in all_atoms
                                              if a.GetAtomicNum() == 0 and a.HasProp('_PolymerBoundaryPort')]})
     return components
+
+
+def is_biradical(mol):
+    """True when one connected species has exactly two radical centres.
+
+    A radical centre is an atom with one formal unpaired electron. Two
+    separate monoradicals are not one biradical. A component with three or
+    more unpaired electrons is over the connected-species limit, not a
+    biradical this helper should authorize.
+    """
+    if not isinstance(mol, Chem.Mol):
+        mol = parse_molecule(mol)
+    found = False
+    for fragment in Chem.GetMolFrags(mol, asMols=False):
+        centres = 0
+        unpaired = 0
+        for index in fragment:
+            atom = mol.GetAtomWithIdx(index)
+            if not atom.GetAtomicNum():
+                continue
+            electrons = atom.GetNumRadicalElectrons()
+            unpaired += electrons
+            if electrons == 1:
+                centres += 1
+        if unpaired > MAX_UNPAIRED_PER_COMPONENT:
+            return False
+        if centres == 2 and unpaired == 2:
+            found = True
+    return found
 
 
 def connected_metadata(value):

@@ -137,7 +137,18 @@ class Rules:
                     if s[k]>=2 and not s[p] and self.elements[shared]!='H':
                         add('radical addition to pi bond',[(k,-1),(p,1)],'association')
                     if s[k]==1 and s[p] in (1,2) and self.elements[shared]!='H':
-                        add('beta scission',[(k,-1),(p,1)],'dissociation')
+                        # Leaving atom bonded to the other radical centre: the
+                        # cleaved bond is beta to both, and both electrons pair
+                        # into pi bonds (Norrish type II). Otherwise the radical
+                        # moves onto the leaving atom.
+                        partner=next((other for other in nb[donor]
+                                      if other not in (shared, accept) and r[other]==1 and not q[other]
+                                      and self.elements[other]!='H'
+                                      and s[self.ix(donor, other)] in (1, 2)), None)
+                        if partner is not None:
+                            add('beta scission',[(k,-1),(p,1),(self.ix(donor, partner),1)],'dissociation')
+                        else:
+                            add('beta scission',[(k,-1),(p,1)],'dissociation')
                     # Cleave an isolated peroxide O-O bond while transferring
                     # one of its O atoms to an external single-center radical.
                     # Accept either a carbon p-radical (as before) or an OH/RO

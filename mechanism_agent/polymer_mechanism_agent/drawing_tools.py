@@ -25,16 +25,15 @@ def drawing_tool_schema():
         'a':string,'b':string,'order':{'type':'number','enum':[1,1.5,2,3]}},
         'required':['op','a','b'],'additionalProperties':False}
     return {'type':'function','function':{'name':'propose_drawing_edit',
-        'description':('Update the working canvas for a requested drawing or edit; applied edits can be undone without changing an existing research result. Use replace with mapped_smiles '
-            'for a whole structure, edit with atom_edits and bond_edits for local changes, or assemble '
-            'with ordered units to join verified catalog repeats or explicitly supplied two-port repeats into one periodic linear structure. '
-            'Adding a functional group means adding its atoms and bonds; do not replace a backbone element to imitate addition. '
-            'If the user names a complete target molecule, independently supply its full expected_smiles so the actual graph can be checked. '
-            'A SMILES map :N becomes atom ID aN; mapped continuation markers can be named aN, *:N or [*:N] in connections. '
-            'For one connected linear repeat with exactly two degree-one * ports, omit connections to use the unique neighbouring-repeat pair. '
-            'Draw the local backbone and side groups fully; * is a single-bonded continuation endpoint, not an R group, radical or cap. '
-            'For a request to make both ends infinite, preserve the existing backbone and replace only the actual cut endpoints and their connections. '
-            'Omit connections and mode on edits to preserve them. Coordinates are generated automatically.'),
+        'description':('Update the working canvas. Applied edits can be undone and do not change a saved research result. '
+            'kind=replace with mapped_smiles replaces the whole structure. kind=edit with atom_edits and bond_edits changes it locally. '
+            'kind=assemble joins catalog repeats or supplied two-port repeats, in order, into one linear periodic structure. '
+            'Adding a group adds its atoms and bonds. When the user names a complete target molecule, also give its full expected_smiles so the graph can be checked. '
+            'A SMILES map :N is atom id aN. In connections a continuation may be aN, *:N or [*:N]. '
+            'A single linear repeat with two degree-one * ports omits connections; the program pairs them. '
+            'Draw the local backbone and side groups in full. A * is a single-bonded continuation, not an R group, a radical or a cap. '
+            'Making both ends infinite keeps the backbone and replaces only the cut endpoints and their connections. '
+            'Omit connections and mode on an edit to keep them. Coordinates are generated.'),
         'parameters':{'type':'object','properties':{
             'kind':{'type':'string','enum':['replace','edit','assemble']},'explanation':string,
             'units':{'type':'array','minItems':2,'description':'For assemble, supply repeats in chain order. Each item has exactly one catalog_name or repeat_smiles; a supplied repeat uses [*:1] for its left port and [*:2] for its right port. The program joins units and pairs the two outer ports.',
