@@ -1591,13 +1591,19 @@ class ContextEventBridge:
                             failure_observer(failure, spec)
                 continue
             expansions = [s for s in supports if s is not None]
-            if expansions:
+            # Excited-carbonyl H abstraction is a photochemical step. A gamma
+            # carbon already in this window stays enumerable when a continuation
+            # port sits next to it; allow_thermal does not apply.
+            keep_photo_h = spec.get('rule_id') == 'photo.local_H_atom_abstraction'
+            if expansions and not keep_photo_h:
                 generated = expansions
             else:
                 # Expansion checks may have registered state descriptors but
                 # must not alter the prepared merged source representation.
                 edge = self._emit(reactants, mols, source, ports, spec)
                 generated = [] if edge is None else [edge]
+                if expansions:
+                    generated = expansions + generated
             for edge in generated:
                 key = (edge['family'], tuple(edge['reactant_tokens']), tuple(edge['product_tokens']),
                        _stable(edge.get('physical_edits', [])))

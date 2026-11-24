@@ -82,8 +82,12 @@ def _excited_carbonyl_pair(mol, sites):
     return carbon, oxygen
 
 
-def _carbonyl_h_abstraction_allowed(mol, spec, oxygen):
-    """Intermolecular H abstraction, or Norrish II gamma-H to the carbonyl oxygen."""
+def _carbonyl_h_abstraction_allowed(mol, spec):
+    """One hydrogen atom moves onto an excited center.
+
+    Intermolecular transfer and every intramolecular distance are kept,
+    including the Norrish II 1,5 (gamma) abstraction. Distance is not a filter.
+    """
     hydrogens = []
     for edit in spec.get('physical_edits', ()):
         for index in edit['atoms']:
@@ -91,8 +95,8 @@ def _carbonyl_h_abstraction_allowed(mol, spec, oxygen):
                 hydrogens.append(index)
     if len(hydrogens) != 1:
         return False
-    hydrogen = hydrogens[0]
     donor = acceptor = None
+    hydrogen = hydrogens[0]
     for edit in spec['physical_edits']:
         if hydrogen not in edit['atoms']:
             continue
@@ -101,13 +105,7 @@ def _carbonyl_h_abstraction_allowed(mol, spec, oxygen):
             donor = other
         elif not edit['before'] and edit['after']:
             acceptor = other
-    if donor is None or acceptor is None:
-        return False
-    path = Chem.GetShortestPath(mol, acceptor, donor)
-    if not path:
-        return True
-    return (acceptor == oxygen and mol.GetAtomWithIdx(donor).GetSymbol() == 'C'
-            and len(path) - 1 == 4)
+    return donor is not None and acceptor is not None
 
 
 def _resonance_stabilized_carbon(leaving, anchor):
@@ -405,8 +403,7 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
             if kind == 'localized_carbonyl_excited' and spec['family'] == 'beta scission':
                 continue
             if kind == 'localized_carbonyl_excited' and spec['family'] == 'H atom abstraction':
-                pair = _excited_carbonyl_pair(mol, sites)
-                if pair is None or not _carbonyl_h_abstraction_allowed(mol, spec, pair[1]):
+                if _excited_carbonyl_pair(mol, sites) is None or not _carbonyl_h_abstraction_allowed(mol, spec):
                     continue
             used_radicals = {e['map'] for e in spec.get('radical_edits', ())
                              if e['before'] == 1 and e['after'] == 0}

@@ -115,8 +115,8 @@ class RadicalValenceRules(unittest.TestCase):
         network, edges = candidates("[O]OCCCC")
         migrations = [e for e in edges if e["family"] == "intramolecular H migration"]
         self.assertTrue(migrations)
-        self.assertTrue(all(
-            shift["transition_cycle_size"] >= 5
+        self.assertTrue(any(
+            shift["intramolecular"] and shift["transition_cycle_size"] == 6
             for edge in migrations for shift in edge["H_transfers"]
         ))
         for edge in migrations:
@@ -125,7 +125,7 @@ class RadicalValenceRules(unittest.TestCase):
         mapped = assign_global_maps(["[O]OCCCC"])[0]
         source = parse_molecule(mapped)
         transfers = [e for e in generate([mapped]) if e["family"] == "H atom abstraction"]
-        self.assertTrue(transfers)
+        distances = []
         for edge in transfers:
             broken = next(x for x in edge["physical_edits"] if x["after"] == 0)
             formed = next(x for x in edge["physical_edits"] if x["before"] == 0)
@@ -133,7 +133,36 @@ class RadicalValenceRules(unittest.TestCase):
             self.assertEqual(len(shared), 1)
             donor = next(i for i in broken["atoms"] if i not in shared)
             acceptor = next(i for i in formed["atoms"] if i not in shared)
-            self.assertGreaterEqual(len(Chem.GetShortestPath(source, donor, acceptor)) - 1, 4)
+            distances.append(len(Chem.GetShortestPath(source, donor, acceptor)) - 1)
+        self.assertIn(4, distances)
+        self.assertTrue(any(distance < 4 for distance in distances))
+
+    def test_enol_enumerates_ketone_tautomerization(self):
+        network, edges = candidates("C=C(O)CCCCC")
+        hits = [edge for edge in edges if edge["family"] == "1,3-hydrogen tautomerization"]
+        self.assertTrue(hits)
+        ketone = None
+        for edge in hits:
+            self.assertTrue(network.validate_event(edge)["valid"])
+            self.assertIn("hydrogen_transfer", edge["event_operations"])
+            self.assertIn("10.1021/ja00017a015", edge["evidence"]["doi"])
+            orders = sorted((edit["before"], edit["after"]) for edit in edge["physical_edits"])
+            self.assertIn((1, 2), orders)
+            self.assertIn((2, 1), orders)
+            self.assertFalse(any(edit.get("after") for edit in edge.get("radical_edits") or []))
+            for product in edge["products"]:
+                bare = Chem.MolFromSmiles(product)
+                if bare is None:
+                    continue
+                for atom in bare.GetAtoms():
+                    atom.SetAtomMapNum(0)
+                bare = Chem.RemoveHs(bare)
+                if Chem.MolToSmiles(bare) == "CCCCCC(C)=O":
+                    ketone = edge
+        self.assertIsNotNone(ketone)
+
+        _, imine_edges = candidates("C=CN")
+        self.assertTrue(any(edge["family"] == "1,3-hydrogen tautomerization" for edge in imine_edges))
 
 
 if __name__ == "__main__":

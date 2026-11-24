@@ -17,12 +17,11 @@ from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
 
 def transfer_topology_allowed(neighbors, acceptor, donor, min_bonds=3):
-    """Allow intermolecular transfer and a minimum intramolecular ring.
+    """Allow intermolecular transfer and intramolecular transfer along a path.
 
-    Ring size is the shortest acceptor-to-donor path plus the two bonds of
-    the transferred atom. ``min_bonds`` is that path length. Hydrogen
-    abstraction uses 4 (a six-membered ring). Other atom transfers keep 3.
-    A missing path is intermolecular and is allowed.
+    ``min_bonds`` is the shortest acceptor-to-donor path. A missing path is
+    intermolecular and is allowed. Hydrogen-atom transfer uses 1, so a 1,2
+    shift and every longer shift are kept. Other atom transfers keep 3.
     """
     queue = deque([(acceptor, 0)])
     seen = {acceptor}
@@ -265,7 +264,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             if len(neighbors[transferred]) != 1 or accept == transferred:
                 continue
             donor = neighbors[transferred][0]
-            minimum = 4 if atom.GetSymbol() == 'H' else 3
+            minimum = 1 if atom.GetSymbol() == 'H' else 3
             if (donor == accept or radicals[donor] or radicals[transferred]
                     or order(accept, transferred) or order(donor, transferred) != 1
                     or not transfer_allowed(accept, donor, minimum)):
