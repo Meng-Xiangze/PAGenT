@@ -27,7 +27,7 @@ from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
-from .singlet_oxygen_rules import singlet_oxygen_specs
+from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
 from .ros_state import annotate_superoxide
 from .activation_reference import annotate_activation
@@ -1393,6 +1393,7 @@ class ContextEventBridge:
         if not oxygen:
             if self.network.allow_thermal:
                 specs.extend(ros_continuation_specs(mols, policy=self.policy))
+                specs.extend(perepoxide_abstraction_specs(mols))
             if self.network.allow_thermal or self.network.enable_ionic:
                 ionic_silicon = ('protonated_siloxane_addition',
                                  'pentacoordinate_silicon_collapse',

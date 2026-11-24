@@ -101,14 +101,27 @@ superoxide (charge −1, one formal unpaired electron), hydroperoxyl, organic
 peroxyl, hydroperoxide and hydrogen peroxide graphs. Oxygen maps and isotopes
 remain attached to individual atoms. Ordinary-pair normalization does not
 remove these identities. A specifically matched R2S+–O–O− persulfoxide is an
-allowed dipolar intermediate under the restricted-ion policy; unrelated
-intramolecular charge separation remains excluded, including across known
-external polymer reconnections.
+allowed dipolar intermediate under the restricted-ion policy. A perepoxide is
+the same kind of named exception: one three-membered C–C–O+ ring whose oxygen
+carries exactly one exocyclic single-bonded O−, and the species is overall
+neutral. Unrelated intramolecular charge separation remains excluded, including
+across known external polymer reconnections. A neutral sulfurane (sulfur with
+four single bonds and charge 0) is already allowed by sulfur's valence-electron
+count; that count is not given to carbon or silicon.
 
-Singlet-O2 ene chemistry is classified as a net transformation with no invented
-intermediate. Conjugated-diene addition and diradical closure are separate
-events. Sulfide addition, explicit protic-solvent addition and outer-oxygen
-transfer have separate records. Superoxide protonation and O-alkyl substitution
+Singlet-O2 ene chemistry is two elementary steps. Addition of supplied a¹Δg O2
+consumes that term and gives the perepoxide. Allylic abstraction by the
+exocyclic O− then gives the hydroperoxide. The perepoxide is kept as an
+intermediate because condensed-phase QM/MM finds a charge-separated minimum
+(Sheppard and Acevedo, JACS 2009, 131, 2530). Gas-phase calculations find a
+perepoxide-like transition state and no minimum (Singleton, Houk, Foote and
+coworkers, JACS 2003, 125, 1319). The old one-step ene template is withdrawn.
+Conjugated-diene addition and diradical closure remain separate events. Sulfide
+addition still gives the persulfoxide. Protic trapping is no longer one
+concerted step: the existing proton transfer gives R2S+–OOH and R''O−, and
+alkoxide addition at sulfur then gives the sulfurane reported as a minimum by
+Jensen, Greer, and Clennan (JACS 1998, 120, 4439). Outer-oxygen transfer stays
+a separate record. Superoxide protonation and O-alkyl substitution
 reuse common ionic generators in both molecular and continuation-aware search,
 with ROS-specific evidence annotations. Full state-resolved superoxide
 disproportionation is outside the implemented channels; unassigned product O2

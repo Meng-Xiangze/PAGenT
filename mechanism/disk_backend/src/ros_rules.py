@@ -46,26 +46,34 @@ def ros_continuation_specs(mols, *, policy='restricted_ions'):
             doi='10.1021/ja010138x', scope='Stepwise 1,3-cyclohexadiene singlet-O2 model; local acyclic/polymer transfer is a candidate.'))
     if policy != 'restricted_ions':
         return result
+    # R2S+–OOH + R''O− → neutral sulfurane. Protonation of the persulfoxide
+    # is the existing proton_transfer_hetero step, not part of this addition.
+    sulfonium = Chem.MolFromSmarts('[S+;X3]([#6])([#6])-[O;+0;X2]-[O;+0;X2]')
+    for s, c1, c2, o1, o2 in source.GetSubstructMatches(sulfonium, uniquify=False):
+        terminal = source.GetAtomWithIdx(o2)
+        if (terminal.GetFormalCharge() or terminal.GetNumRadicalElectrons()
+                or terminal.GetDegree() != 2
+                or sum(atom.GetSymbol() == 'H' for atom in terminal.GetNeighbors()) != 1):
+            continue
+        for nucleophile in source.GetAtoms():
+            q = nucleophile.GetIdx()
+            if (nucleophile.GetSymbol() != 'O' or nucleophile.GetFormalCharge() != -1
+                    or nucleophile.GetNumRadicalElectrons() or nucleophile.GetDegree() != 1
+                    or q in (s, o1, o2)):
+                continue
+            neighbor = nucleophile.GetNeighbors()[0]
+            if neighbor.GetSymbol() not in ('C', 'H') or source.GetBondBetweenAtoms(s, q):
+                continue
+            if len(mols) != 2 or owners[q] == owners[s]:
+                continue
+            spec = event_spec(source, 'hydroperoxysulfonium alkoxide addition',
+                [(s, q, 1)], charges=[(s, 0), (q, 0)], doi='10.1021/ja973782d',
+                status='elementary addition; the methanol sulfurane is a computed minimum',
+                scope='Jensen, Greer, and Clennan optimized the methanol sulfurane as a minimum. '
+                      'Hydroxide formed from water is a local homologue extension, not a separately computed surface.')
+            spec['rule_id'] = 'hydroperoxysulfonium_alkoxide_addition'
+            result.append(spec)
     for s, c1, c2, o1, o2 in persulfoxides(source):
-        # Explicit neutral water/alcohol addition: S+-OO- + ROH -> S(OR)(OOH).
-        # The optimized methanol sulfurane is reported; water is a homologue
-        # extension and carries this narrower scope in the event record.
-        for donor in source.GetAtoms():
-            q = donor.GetIdx()
-            if (donor.GetSymbol() != 'O' or donor.GetFormalCharge() or
-                donor.GetNumRadicalElectrons() or donor.GetDegree() != 2 or q in (o1, o2)):
-                continue
-            ns = list(donor.GetNeighbors())
-            if not all(n.GetSymbol() in ('C', 'H') for n in ns):
-                continue
-            for h in ns:
-                if h.GetSymbol() != 'H' or owners[q] == owners[s] or len(mols) != 2:
-                    continue
-                result.append(event_spec(source, 'persulfoxide protic solvent addition',
-                    [(q, h.GetIdx(), 0), (o2, h.GetIdx(), 1), (s, q, 1)],
-                    charges=[(s, 0), (o2, 0)], doi='10.1021/ja973782d',
-                    status='sulfurane minimum supported for methanol; addition TS and water extension pending',
-                    scope='Jensen et al. optimized methanol sulfurane 8. Explicit water is a local homologue extension, not a separately computed surface.'))
         # Computed outer-O transfer TS1/TS2 to a second sulfide/sulfoxide.
         for acceptor in source.GetAtoms():
             t = acceptor.GetIdx()

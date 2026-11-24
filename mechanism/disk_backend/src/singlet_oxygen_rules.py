@@ -1,13 +1,23 @@
 """State-gated reactions of ¹O₂(a¹Δg) with radicals, alkenes, dienes and sulfides.
 
-These are mapped graph hypotheses. In particular, experimental/computational
-model literature reports different surfaces and sometimes multiple transition
-states without an intervening minimum: one recorded concerted candidate here
-is not proof of a single transition state for the supplied substrate.
+The ene reaction is two elementary graph steps. Addition consumes the supplied
+a¹Δg term and gives a perepoxide. Allylic abstraction on that perepoxide then
+gives the hydroperoxide. Condensed-phase QM/MM finds the perepoxide as a
+minimum; gas-phase calculations find a perepoxide-like transition state and
+no minimum. These records follow the condensed-phase intermediate.
 """
 from rdkit import Chem
+from .chemical_state import perepoxide_centers
 from .photochemical_event_rules import _copy_kekule, _mapped, _real
 from .ros_rules import event_spec
+
+
+ENE_DOIS = ('10.1021/ja027225p', '10.1021/ja803879k', '10.1016/S0040-4020(99)00950-3')
+ENE_SCOPE = ('The perepoxide is treated as an intermediate because condensed-phase '
+             'QM/MM finds a charge-separated minimum (Sheppard and Acevedo, 2009). '
+             'Gas-phase calculations find a perepoxide-like transition state and no '
+             'minimum (Singleton, Houk, Foote and coworkers, 2003). Other alkenes are '
+             'local candidates.')
 
 
 def singlet_oxygen_specs(mols, *, oxygen_term=None):
@@ -40,33 +50,28 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
         x = kekule.GetBondBetweenAtoms(a, b)
         return int(x.GetBondTypeAsDouble()) if x else 0
 
-    def emit(family, changes, doi, scope):
-        key = (family, tuple(sorted((min(a, b), max(a, b), after) for a, b, after in changes)))
+    def add_perepoxide(changes, charges):
+        key = ('singlet_oxygen_perepoxide_addition',
+               tuple(sorted((min(a, b), max(a, b), after) for a, b, after in changes)))
         if key in seen:
             return
-        seen.add(key)
         touched = {i for a, b, _ in changes for i in (a, b)}
         if any(not _real(kekule.GetAtomWithIdx(i)) for i in touched):
             return
-        # A distant ionic/radical group is not this reaction center. Locally
-        # charged or radical alkene centers need their own surface evidence.
         if any(kekule.GetAtomWithIdx(i).GetFormalCharge() or
                kekule.GetAtomWithIdx(i).GetNumRadicalElectrons()
                for i in touched if i not in oxy):
             return
-        events.append({'rule_id': 'singlet_oxygen.' + family.replace(' ', '_'),
-            'rule_version': 1, 'family': family, 'event_kind': 'bond_reaction',
-            'source_atom_maps': maps,
-            'resonance_edits': [e for e in resonance if e['atoms'][0] in sub_indices],
-            'electronic_representation_edits': [],
-            'physical_edits': [{'atoms': [a, b], 'before': bond(a, b), 'after': after}
-                               for a, b, after in changes],
-            'radical_edits': [], 'charge_edits': [], 'photons': 0,
-            'oxygen_required_term': 'a1Delta_g',
-            'event_operations': ['bond_formation', 'bond_order_change'],
-            'process_classification': 'net_transformation',
-            'elementary_status': 'two-transition-state no-intermediate net ene process; not a single elementary step',
-            'evidence': {'grade': 'model_experiment_and_quantum', 'doi': [doi], 'scope': scope}})
+        seen.add(key)
+        spec = event_spec(kekule, 'singlet O2 perepoxide addition', changes, charges=charges,
+            doi=ENE_DOIS[0], status='elementary addition; the supplied singlet O2 term is consumed',
+            scope=ENE_SCOPE)
+        spec['rule_id'] = 'singlet_oxygen_perepoxide_addition'
+        spec['oxygen_required_term'] = 'a1Delta_g'
+        spec['resonance_edits'] = [e for e in resonance if e['atoms'][0] in sub_indices]
+        spec['evidence'] = {'grade': 'model_experiment_and_quantum', 'doi': list(ENE_DOIS),
+                            'scope': ENE_SCOPE}
+        events.append(spec)
 
     # R· + ¹O₂ → R–O–O·. Only the oxygen attached to R pairs with its
     # electron. Keep both orientations so labelled oxygen can be traced.
@@ -89,25 +94,26 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
             events.append(spec)
 
     carbons = [i for i in sub_indices if kekule.GetAtomWithIdx(i).GetSymbol() == 'C']
+    seen_alkenes = set()
     for a in carbons:
         for b_atom in kekule.GetAtomWithIdx(a).GetNeighbors():
             b = b_atom.GetIdx()
             if b not in sub_indices or b_atom.GetSymbol() != 'C' or bond(a, b) != 2:
                 continue
+            alkene = (min(a, b), max(a, b))
+            if alkene not in seen_alkenes:
+                seen_alkenes.add(alkene)
+                left, right = kekule.GetAtomWithIdx(a), kekule.GetAtomWithIdx(b)
+                if (not left.GetFormalCharge() and not right.GetFormalCharge()
+                        and not left.GetNumRadicalElectrons() and not right.GetNumRadicalElectrons()):
+                    for proximal, distal in (oxy, oxy[::-1]):
+                        add_perepoxide([(a, b, 1), (proximal, distal, 1),
+                                        (a, proximal, 1), (b, proximal, 1)],
+                                       [(proximal, 1), (distal, -1)])
             for c_atom in b_atom.GetNeighbors():
                 c = c_atom.GetIdx()
                 if c in (a, b) or c not in sub_indices or c_atom.GetSymbol() != 'C' or bond(b, c) != 1:
                     continue
-                for h_atom in c_atom.GetNeighbors():
-                    h = h_atom.GetIdx()
-                    if h_atom.GetSymbol() != 'H' or bond(c, h) != 1:
-                        continue
-                    for o1, o2 in (oxy, oxy[::-1]):
-                        emit('singlet O2 ene hydroperoxide candidate',
-                             [(a, b, 1), (b, c, 2), (c, h, 0), (a, o1, 1),
-                              (o1, o2, 1), (o2, h, 1)],
-                             '10.1021/ja027225p',
-                             'Simple-alkene isotope experiments/computation; substrate-specific TS count and geometry pending.')
                 for d_atom in c_atom.GetNeighbors():
                     d = d_atom.GetIdx()
                     if d in (a, b, c) or d not in sub_indices or d_atom.GetSymbol() != 'C' or bond(c, d) != 2:
@@ -139,3 +145,55 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
             spec['oxygen_required_term'] = 'a1Delta_g'
             events.append(spec)
     return events
+
+
+def perepoxide_abstraction_specs(mols):
+    """Intramolecular allylic abstraction on one perepoxide.
+
+    The exocyclic O− takes H from a carbon next to one ring carbon. The C–O
+    bond at that ring carbon breaks, that ring carbon and the H-donor form
+    a double bond, and the O+/O− charges cancel. The other ring carbon keeps
+    the hydroperoxide.
+    """
+    if len(mols) != 1 or not isinstance(mols[0], Chem.Mol):
+        return []
+    source = mols[0]
+    result = []
+    seen = set()
+    for oxygen_plus, left, right, oxide in perepoxide_centers(source):
+        ring = {left, right, oxygen_plus}
+        for ring_carbon in (left, right):
+            for donor in source.GetAtomWithIdx(ring_carbon).GetNeighbors():
+                donor_index = donor.GetIdx()
+                if donor_index in ring or donor.GetSymbol() != 'C':
+                    continue
+                if donor.GetFormalCharge() or donor.GetNumRadicalElectrons():
+                    continue
+                link = source.GetBondBetweenAtoms(ring_carbon, donor_index)
+                if link is None or link.GetBondTypeAsDouble() != 1:
+                    continue
+                for hydrogen in donor.GetNeighbors():
+                    hydrogen_index = hydrogen.GetIdx()
+                    if (hydrogen.GetSymbol() != 'H' or hydrogen.GetFormalCharge()
+                            or hydrogen.GetNumRadicalElectrons()):
+                        continue
+                    bond = source.GetBondBetweenAtoms(donor_index, hydrogen_index)
+                    if bond is None or bond.GetBondTypeAsDouble() != 1:
+                        continue
+                    if source.GetBondBetweenAtoms(oxide, hydrogen_index):
+                        continue
+                    changes = [(donor_index, hydrogen_index, 0), (oxide, hydrogen_index, 1),
+                               (ring_carbon, oxygen_plus, 0), (ring_carbon, donor_index, 2)]
+                    key = tuple(sorted((min(a, b), max(a, b), after) for a, b, after in changes))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    spec = event_spec(source, 'perepoxide allylic hydrogen abstraction', changes,
+                        charges=[(oxygen_plus, 0), (oxide, 0)], doi=ENE_DOIS[0],
+                        status='elementary intramolecular allylic hydrogen abstraction',
+                        scope=ENE_SCOPE)
+                    spec['rule_id'] = 'perepoxide_allylic_hydrogen_abstraction'
+                    spec['evidence'] = {'grade': 'model_experiment_and_quantum',
+                                        'doi': list(ENE_DOIS), 'scope': ENE_SCOPE}
+                    result.append(spec)
+    return result

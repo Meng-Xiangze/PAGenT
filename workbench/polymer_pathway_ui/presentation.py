@@ -48,10 +48,13 @@ RULE_TITLES.update({
 def event_title(edge):
  family=edge.get('family') or edge['rule_id'].split('.')[-1].replace('_',' ')
  ros_titles={'singlet O2 ene hydroperoxide candidate':'单线态氧烯反应（净过程）',
+  'singlet O2 perepoxide addition':'单线态氧加成生成过氧环氧化物',
+  'perepoxide allylic hydrogen abstraction':'过氧环氧化物夺取烯丙位氢',
   'singlet O2 diene diradical addition':'单线态氧与共轭二烯加成',
   'diene peroxide diradical ring closure':'二烯过氧双自由基闭环',
   'singlet O2 sulfide persulfoxide addition':'单线态氧与硫醚加成',
   'persulfoxide protic solvent addition':'水或醇加成于过硫氧化物',
+  'hydroperoxysulfonium alkoxide addition':'烷氧负离子对氢过氧锍盐加成',
   'persulfoxide outer oxygen transfer':'过硫氧化物向硫中心转氧'}
  if family in ros_titles:return {'zh':ros_titles[family],'en':family}
  return {'zh':RULE_TITLES.get(family,family.replace('_',' ')),'en':family.replace('_',' ')}

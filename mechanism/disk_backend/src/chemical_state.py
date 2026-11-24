@@ -220,11 +220,87 @@ def _pentacoordinate_silicon_sites(mol, indices):
     return 'pentacoordinate_silicon'
 
 
+def perepoxide_centers(mol):
+    """Yield each C–C–O+ ring that carries exactly one exocyclic O−.
+
+    The three ring bonds are single bonds. The exocyclic oxygen is a
+    singly bonded O− and is not itself in that ring. Other charge patterns
+    are not perepoxides.
+    """
+    try:
+        Chem.GetSymmSSSR(mol)
+    except Exception:
+        return
+    for atom in mol.GetAtoms():
+        if (atom.GetSymbol() != 'O' or atom.GetFormalCharge() != 1
+                or atom.GetNumRadicalElectrons() or atom.GetIsAromatic()
+                or atom.GetDegree() != 3
+                or any(bond.GetBondTypeAsDouble() != 1 for bond in atom.GetBonds())):
+            continue
+        carbons = []
+        oxide = None
+        ok = True
+        for neighbor in atom.GetNeighbors():
+            bond = mol.GetBondBetweenAtoms(atom.GetIdx(), neighbor.GetIdx())
+            if neighbor.GetNumRadicalElectrons() or bond.GetBondTypeAsDouble() != 1:
+                ok = False
+                break
+            if (neighbor.GetSymbol() == 'O' and neighbor.GetFormalCharge() == -1
+                    and not neighbor.GetIsAromatic() and neighbor.GetDegree() == 1):
+                if oxide is not None:
+                    ok = False
+                    break
+                oxide = neighbor.GetIdx()
+            elif neighbor.GetSymbol() == 'C' and neighbor.GetFormalCharge() == 0:
+                carbons.append(neighbor.GetIdx())
+            else:
+                ok = False
+                break
+        if not ok or oxide is None or len(carbons) != 2:
+            continue
+        left, right = carbons
+        link = mol.GetBondBetweenAtoms(left, right)
+        if (link is None or link.GetBondTypeAsDouble() != 1
+                or not link.IsInRingSize(3)
+                or not all(mol.GetBondBetweenAtoms(atom.GetIdx(), carbon).IsInRingSize(3)
+                           for carbon in carbons)):
+            continue
+        yield atom.GetIdx(), left, right, oxide
+
+
+def _perepoxide_sites(mol, indices):
+    """Neutral perepoxide: one C–C–O+ ring and its single exocyclic O−.
+
+    Every formal charge in the component has to be that O+/O− pair. A second
+    zwitterion, an extra substituent charge, or a net charge is rejected.
+    A neutral sulfurane needs no entry here: sulfur's six valence electrons
+    already allow charge 0 and four single bonds, and that count is not
+    extended to carbon or silicon.
+    """
+    allowed = set(indices)
+    if sum(mol.GetAtomWithIdx(index).GetFormalCharge() for index in indices) != 0:
+        return None
+    covered = set()
+    found = False
+    for oxygen_plus, left, right, oxide in perepoxide_centers(mol):
+        if not {oxygen_plus, left, right, oxide} <= allowed:
+            continue
+        found = True
+        covered.update((oxygen_plus, oxide))
+    if not found:
+        return None
+    charged = {index for index in indices if mol.GetAtomWithIdx(index).GetFormalCharge()}
+    if not charged or not charged <= covered:
+        return None
+    return 'perepoxide'
+
+
 def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
     return (charge_separation_exception(mol, indices)
             or _cyclic_tetrahedral_ion_pair(mol, indices)
-            or _pentacoordinate_silicon_sites(mol, indices))
+            or _pentacoordinate_silicon_sites(mol, indices)
+            or _perepoxide_sites(mol, indices))
 
 
 def _connected_metadata(mol, *, omit_stubs=False):
