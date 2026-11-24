@@ -1856,7 +1856,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         if hasattr(network, 'candidate_combinations'):
             combinations = [list(rs) for rs in network.candidate_combinations(state)]
         else:
-            orders = getattr(network, 'reaction_orders', (1, 2, 3))
+            orders = getattr(network, 'reaction_orders', (1, 2))
             combinations = [list(rs) for size in orders
                             for rs in itertools.combinations_with_replacement(unique, size)
                             if not (Counter(rs)-Counter(state))]
@@ -2090,7 +2090,7 @@ def enumerate_legal_events(network, job, tokens, photons):
     if hasattr(network, 'candidate_combinations'):
         combinations = [tuple(item) for item in network.candidate_combinations(state)]
     else:
-        orders = getattr(network, 'reaction_orders', (1, 2, 3))
+        orders = getattr(network, 'reaction_orders', (1, 2))
         unique = sorted(set(state))
         combinations = [tuple(item) for size in orders
                         for item in itertools.combinations_with_replacement(unique, size)

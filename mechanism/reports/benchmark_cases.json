@@ -951,8 +951,8 @@
     "acceptance": {
       "target_required": true,
       "expected_event_families_any": [
-        "siloxane substitution",
-        "acid-assisted siloxane substitution"
+        "protonated siloxane addition",
+        "pentacoordinate silicon collapse"
       ],
       "minimum_actual_photons": 0,
       "families_are_evaluation_only": true,
@@ -977,7 +977,7 @@
       {
         "url": "https://pubs.acs.org/doi/10.1021/om011055s",
         "kind": "model_quantum_chemistry",
-        "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; a pentacoordinate TS is not asserted stable"
+        "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; the pentacoordinate silicon species is an intermediate"
       }
     ],
     "notes": ""
@@ -1276,8 +1276,8 @@
     "acceptance": {
       "target_required": true,
       "expected_event_families_any": [
-        "siloxane substitution",
-        "acid-assisted siloxane substitution"
+        "protonated siloxane addition",
+        "pentacoordinate silicon collapse"
       ],
       "minimum_actual_photons": 0,
       "families_are_evaluation_only": true,
@@ -1302,7 +1302,7 @@
       {
         "url": "https://pubs.acs.org/doi/10.1021/om011055s",
         "kind": "model_quantum_chemistry",
-        "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; a pentacoordinate TS is not asserted stable"
+        "scope": "Acid-catalyzed Si-O cleavage on model siloxanes; the pentacoordinate silicon species is an intermediate"
       }
     ],
     "notes": "Holdout extrapolation from PDMS and small siloxane models; no measured yield claimed."

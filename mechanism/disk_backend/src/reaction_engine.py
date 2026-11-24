@@ -43,7 +43,7 @@ ENGINE_POLICY = {
     'max_formal_unpaired_per_component': 2,
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
     'missing_energy': 'unknown with reason, not zero and not automatic rejection',
-    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO and explicit electronic-state exceptions',
+    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, persulfoxide and pentacoordinate-silicon Lewis exceptions',
     'no_DFT': True,
 }
 
@@ -99,7 +99,7 @@ class UnifiedReactionNetwork:
         self.cache = {}
         self.generation_trace = []
         self.initial_maps = set()
-        self.reaction_orders = (1, 2, 3)
+        self.reaction_orders = (1, 2)
 
     def initial(self, graph, oxygen_term='X3Sigma_g-'):
         mapped = assign_global_maps([graph], reserved_maps=self.initial_maps)[0]
@@ -180,20 +180,13 @@ class UnifiedReactionNetwork:
     def candidate_combinations(self, state):
         """Sparse combinations actually supported by the registered rules.
 
-        Three-body generation currently belongs to the explicit silicon
-        relay templates. Unsupported higher arities are not silently invented.
+        Registered chemistry is unary or binary. Higher arities are not invented.
         """
         unique = sorted(set(state))
         for arity in self.reaction_orders:
             for tokens in combinations_with_replacement(unique, arity):
                 if any(state.count(t) < tokens.count(t) for t in tokens):
                     continue
-                if arity == 3:
-                    if not all(t.startswith('G|') for t in tokens):
-                        continue
-                    if not any(a.GetSymbol() == 'Si'
-                               for t in tokens for a in parse_molecule(self.graph(t)).GetAtoms()):
-                        continue
                 yield tokens
 
     def _validate_edge(self, edge):
@@ -548,9 +541,10 @@ class UnifiedReactionNetwork:
                     out.append(event)
         if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
-            ionic_silicon = ('silicon_nucleophilic_substitution',
-                             'acid_assisted_silicon_substitution',
-                             'base_assisted_silicon_substitution')
+            ionic_silicon = ('protonated_siloxane_addition',
+                             'pentacoordinate_silicon_collapse',
+                             'anionic_silicon_addition',
+                             'anionic_pentacoordinate_silicon_collapse')
             for edge in hetero_events(graphs, policy=self.policy,
                                       allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 if (self.allow_thermal or edge.get('rule_id') in ionic_silicon) and (

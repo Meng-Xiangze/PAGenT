@@ -13,6 +13,8 @@ RULE_TITLES={'sigma homolysis':'单键均裂','beta scission':'β 裂解','radic
 RULE_TITLES.update({
  'E2 elimination':'E2 消除',
  'acid-assisted siloxane substitution':'酸促进硅氧键取代',
+ 'protonated siloxane addition':'质子化硅氧烷加成',
+ 'pentacoordinate silicon collapse':'五配位硅中间体解离',
  'complete multiple-bond dissociation':'多重键完全断裂',
  'intramolecular H migration':'分子内氢迁移',
  'neutral beta-HCl elimination':'中性 β-HCl 消除',
@@ -21,6 +23,8 @@ RULE_TITLES.update({
  'radical disproportionation':'自由基歧化',
  'radical recombination':'自由基复合',
  'siloxane substitution':'硅氧键取代',
+ 'anionic silicon addition':'阴离子对硅加成',
+ 'anionic pentacoordinate silicon collapse':'五配位硅阴离子离去',
  'singlet O2 radical capture':'单线态氧捕获自由基',
  'sulfide peroxide oxygen transfer':'过氧化物向硫醚转氧',
  'triplet O2 H abstraction':'三重态氧夺氢',
