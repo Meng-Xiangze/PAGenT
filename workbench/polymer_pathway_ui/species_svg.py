@@ -178,6 +178,99 @@ def prepare_draw_options(drawer):
     return opt
 
 
+_TEXT_TAG = re.compile(r"<text\b([^>]*)>([^<]*)</text>")
+_CHARGE_TEXT = re.compile(r"^(?:\d+)?[+\-]$")
+_FONT_SIZE = re.compile(r"font-size:\s*([0-9.]+)px")
+_FILL = re.compile(r"fill:#[0-9A-Fa-f]{3,8}")
+
+
+def _minus_bar(node, colour, letter_size):
+    """A font minus stays a hairline. Draw a bar as heavy as the plus sign."""
+    small = node['size']
+    cx = node['x'] + small * 0.34
+    cy = node['y'] - small * 0.34
+    half = max(letter_size, small) * 0.36
+    # Match the plus, which has the weight of a full letter. A 2px stroke
+    # shrinks back to a hairline once the figure is scaled into a step panel.
+    stroke = max(3.6, letter_size * 0.28)
+    return (f'<path class="formal-charge" d="M{cx-half:.2f} {cy:.2f} H{cx+half:.2f}" '
+            f'fill="none" stroke="{colour}" stroke-width="{stroke:.2f}" stroke-linecap="round"/>')
+
+
+def emphasize_formal_charges(svg):
+    """Make formal-charge signs readable. Letters, counts and isotopes stay put.
+
+    RDKit draws ``+`` and ``-`` as superscript text at about three-fifths of
+    the atom font, and ``annotationFontScale`` does not apply to them. The
+    plus is raised to the atom-letter size, in bold and in its own colour.
+    The minus is redrawn as a bar of that same weight, because a bold font
+    minus is still a hairline. A multi-charge count on that raised baseline
+    is enlarged with the sign. Hydrogen counts and isotope digits sit on
+    another baseline, or further along the label, and are left alone.
+    """
+    nodes = []
+    for match in _TEXT_TAG.finditer(svg):
+        attrs, body = match.group(1), match.group(2)
+        size = _FONT_SIZE.search(attrs)
+        x = re.search(r"\bx=['\"]([0-9.]+)['\"]", attrs)
+        y = re.search(r"\by=['\"]([0-9.]+)['\"]", attrs)
+        kind = re.search(r"\bclass=['\"]([^'\"]+)['\"]", attrs)
+        nodes.append({
+            'span': match.span(), 'attrs': attrs, 'body': body, 'text': body.strip(),
+            'size': float(size.group(1)) if size else None,
+            'x': float(x.group(1)) if x else None,
+            'y': float(y.group(1)) if y else None,
+            'cls': kind.group(1) if kind else '',
+        })
+    letter = {}
+    for node in nodes:
+        if node['size'] and not _CHARGE_TEXT.fullmatch(node['text']) and not node['text'].isdigit():
+            letter[node['cls']] = max(letter.get(node['cls'], 0.), node['size'])
+    chosen = {}
+    for node in nodes:
+        if node['x'] is None or node['y'] is None or node['size'] is None:
+            continue
+        if not _CHARGE_TEXT.fullmatch(node['text']):
+            continue
+        colour = '#C62828' if node['text'].endswith('+') else '#1565C0'
+        chosen[id(node)] = colour
+        if node['text'][0] in '+-':
+            limit = max(8., 0.7 * (letter.get(node['cls']) or node['size']))
+            cursor = node['x']
+            digits = [other for other in nodes
+                      if other['cls'] == node['cls'] and other['text'].isdigit()
+                      and other['x'] is not None and other['y'] is not None
+                      and other['x'] < node['x'] and abs(other['y'] - node['y']) <= 0.8]
+            for other in sorted(digits, key=lambda item: item['x'], reverse=True):
+                if cursor - other['x'] > limit:
+                    break
+                chosen[id(other)] = colour
+                cursor = other['x']
+    if not chosen:
+        return svg
+    parts, last = [], 0
+    for node in nodes:
+        parts.append(svg[last:node['span'][0]])
+        colour = chosen.get(id(node))
+        if not colour:
+            parts.append(svg[node['span'][0]:node['span'][1]])
+            last = node['span'][1]
+            continue
+        target = max(node['size'], letter.get(node['cls'], node['size']))
+        attrs = _FONT_SIZE.sub(f"font-size:{target:.0f}px", node['attrs'], count=1)
+        attrs = attrs.replace('font-weight:normal', 'font-weight:700')
+        if 'font-weight' not in attrs:
+            attrs += ';font-weight:700'
+        attrs = _FILL.sub(f"fill:{colour}", attrs, count=1)
+        if node['text'] == '-':
+            attrs = attrs.replace('fill-opacity:1', 'fill-opacity:0')
+            parts.append(_minus_bar(node, colour, letter.get(node['cls'], node['size'])))
+        parts.append(f"<text{attrs}>{node['body']}</text>")
+        last = node['span'][1]
+    parts.append(svg[last:])
+    return ''.join(parts)
+
+
 def mark_unpaired_electrons(svg, mol, drawer):
     """Draw one filled dot per unpaired electron. The mobile renderer uses •."""
     if isinstance(drawer, _CoreSVG):

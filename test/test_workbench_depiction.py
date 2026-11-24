@@ -1,5 +1,6 @@
 """Skeletal display controls do not modify the mapped chemical record."""
 import os
+import re
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -104,3 +105,32 @@ class SharedDepiction(unittest.TestCase):
                 else:
                     self.assertIn('class="radical-dot"', methyl['svg'])
         species_svg.cache_clear()
+
+    def test_formal_charge_signs_are_visible(self):
+        class Fixed:
+            def graph(self, token): return token
+            def descriptor(self, token): return {}
+        for android in ('0', '1'):
+            with self.subTest(android=android), patch.dict(os.environ, {'PAGENT_EMBEDDED_ANDROID': android}):
+                hydronium = draw(Fixed(), '[OH3+]', {}, clean=True)['svg']
+                anion = draw(Fixed(), 'CC(=O)[O-]', {}, clean=True)['svg']
+                ElementTree.fromstring(hydronium)
+                ElementTree.fromstring(anion)
+                if android == '1':
+                    self.assertIn('⁺', hydronium)
+                    self.assertIn('⁻', anion)
+                    continue
+                sign = re.search(r"<text\b([^>]*)>\s*\+\s*</text>", hydronium)
+                self.assertIsNotNone(sign)
+                self.assertRegex(sign.group(1), r"font-weight:\s*700")
+                self.assertIn('fill:#C62828', sign.group(1))
+                size = float(re.search(r"font-size:([0-9.]+)px", sign.group(1)).group(1))
+                letters = [float(value) for value in re.findall(r"font-size:([0-9.]+)px", hydronium)]
+                self.assertGreaterEqual(size, max(letters))
+                methyl = draw(Fixed(), '[CH3+]', {}, clean=True)['svg']
+                count = re.search(r"<text\b([^>]*)>\s*3\s*</text>", methyl)
+                self.assertIsNotNone(count)
+                self.assertIn('font-weight:normal', count.group(1))
+                self.assertLess(float(re.search(r"font-size:([0-9.]+)px", count.group(1)).group(1)), size)
+                self.assertRegex(anion, r'<path class="formal-charge"[^>]*stroke="#1565C0"')
+                self.assertRegex(anion, r"<text\b[^>]*>\s*-\s*</text>")
