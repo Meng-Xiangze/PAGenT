@@ -156,6 +156,61 @@ def test_aromatic_polymer_photo_events_keep_other_rings_and_replay():
     assert bridge.validate_event(addition)["valid"]
 
 
+def test_polymer_excited_carbonyl_gamma_hydrogen_stays_without_thermal_flag():
+    """Norrish II 1,5-H abstraction is photochemical, including next to a chain end."""
+    bridge = ContextEventBridge(UnifiedReactionNetwork(
+        limit=128, atom_limit=200, allow_thermal=False, enable_ionic=False))
+    context = context_from_repeat_smiles(
+        "[*:1]CCCCCC(=O)CCCC[*:2]", minimum_repeats=1, atom_budget=200)
+    context.active = set(context.graph)
+    token = bridge.initial(context)
+    absorption = next(event for event in bridge.excitation(token)
+                      if event.get("rule_id") == "photo.absorption.carbonyl")
+    excited, = absorption["product_tokens"]
+    molecule = bridge.graph(excited)
+    carbonyl = next(atom for atom in molecule.GetAtoms()
+                    if atom.GetSymbol() == "C" and atom.GetNumRadicalElectrons())
+    gammas = []
+    for alpha in carbonyl.GetNeighbors():
+        if alpha.GetSymbol() != "C":
+            continue
+        previous, current = carbonyl, alpha
+        for _ in range(2):
+            nxt = next((neighbor for neighbor in current.GetNeighbors()
+                        if neighbor.GetIdx() != previous.GetIdx() and neighbor.GetSymbol() == "C"), None)
+            if nxt is None:
+                current = None
+                break
+            previous, current = current, nxt
+        if current is not None:
+            gammas.append(current.GetAtomMapNum())
+    assert len(gammas) == 2
+    donors = set()
+    for event in bridge.candidates((excited,)):
+        if event.get("rule_id") != "photo.local_H_atom_abstraction":
+            continue
+        assert bridge.validate_event(event)["valid"]
+        donor = acceptor = None
+        for edit in event["physical_edits"]:
+            symbols = [molecule.GetAtomWithIdx(index).GetSymbol() for index in edit["atoms"]]
+            if "H" not in symbols:
+                continue
+            hydrogen = next(index for index in edit["atoms"]
+                            if molecule.GetAtomWithIdx(index).GetSymbol() == "H")
+            other = next(index for index in edit["atoms"] if index != hydrogen)
+            if edit["after"] == 0:
+                donor = other
+            elif edit["before"] == 0:
+                acceptor = other
+        if donor is None or acceptor is None:
+            continue
+        if molecule.GetAtomWithIdx(acceptor).GetSymbol() != "O":
+            continue
+        if len(Chem.GetShortestPath(molecule, acceptor, donor)) - 1 == 4:
+            donors.add(molecule.GetAtomWithIdx(donor).GetAtomMapNum())
+    assert set(gammas) <= donors
+
+
 def test_search_finds_a_photo_ester_cleavage():
     job = {
         "reactants": ["CC(=[18O])[17O]C"], "target": {"smiles": "[CH3]"},

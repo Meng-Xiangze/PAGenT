@@ -2,6 +2,28 @@
   "schema": "pagen-rule-library-v1",
   "checked_on": "2026-11-17",
   "references": {
+    "10.1021/ja00017a015": {
+      "doi": "10.1021/ja00017a015",
+      "title": "Unimolecular rearrangements connecting hydroxyethylidene, acetaldehyde, and vinyl alcohol",
+      "authors": "Smith, B. J.; Nguyen, M. T.; Bouma, W. J.; Radom, L.",
+      "year": 1991,
+      "journal": "Journal of the American Chemical Society",
+      "url": "https://doi.org/10.1021/ja00017a015",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "primary_research"
+    },
+    "10.1135/cccc19821897": {
+      "doi": "10.1135/cccc19821897",
+      "title": "Quantum-chemical study of rearrangement of vinyl alcohol into acetaldehyde. Intramolecular sigmatropic [1,3] shift of hydrogen",
+      "authors": "Zakova, M.; Leska, J.",
+      "year": 1982,
+      "journal": "Collection of Czechoslovak Chemical Communications",
+      "url": "https://doi.org/10.1135/cccc19821897",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "primary_research"
+    },
     "10.1002/app.43287": {
       "doi": "10.1002/app.43287",
       "title": "Thermo-oxidative degradation of additive free polyethylene. Part I. Analysis of chemical modifications at molecular and macromolecular scales",
@@ -1172,13 +1194,13 @@
         "zh": {
           "name": "自由基夺氢",
           "summary": "自由基从供体夺取一个氢原子，供体成为新的自由基。",
-          "applicability": "分子内夺氢只在至少六元环中发生。其他原子的分子内夺取仍为至少五元环。更短的环不生成。",
+          "applicability": "自由基可从另一分子或同一分子夺取氢，包括1,2-、1,3-、1,4-、1,5-及更远的迁移。距离不是过滤条件。",
           "notes": ""
         },
         "en": {
           "name": "Hydrogen-atom abstraction",
           "summary": "A radical takes a hydrogen atom from a donor, leaving a radical on the donor.",
-          "applicability": "Intramolecular hydrogen abstraction needs a ring of at least six atoms. Other intramolecular atom transfers still use at least five.",
+          "applicability": "A radical takes hydrogen from another molecule or from the same molecule, including a 1,2-, 1,3-, 1,4-, 1,5- or longer shift. Distance is not a filter.",
           "notes": ""
         }
       },
@@ -1188,8 +1210,8 @@
         "10.1021/ja00241a056"
       ],
       "source_review_notes": {
-        "zh": "分子内氢原子转移的过渡态以六元环及更大的环为允许结构；五元及更小的环不生成。",
-        "en": "Intramolecular hydrogen-atom transfer is emitted for a six-membered or larger ring. Five-membered and smaller rings are not emitted."
+        "zh": "分子间与分子内氢原子转移都生成，包括短程1,2至1,5迁移；不按环大小取舍。",
+        "en": "Intermolecular and intramolecular hydrogen-atom transfers are both emitted, including short 1,2 through 1,5 shifts. Ring size is not used to drop candidates."
       },
       "scheme": {
         "reactants": "X· + R—H",
@@ -2731,6 +2753,50 @@
       "reference_support": {
         "zh": "计算体系：顺式1,3-戊二烯气相[1,5]氢迁移，采用价键分析与MP2内禀反应坐标。",
         "en": "Study scope: (Z)-1,3-pentadiene gas-phase [1,5] H transfer, SC(6)/6-31G* and MP2 IRC."
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "闭壳层分子内1,3-氢迁移，烯醇与酮、烯胺与亚胺互变，一步完成键级调整。",
+        "en": "A closed-shell 1,3-hydrogen shift interconverts an enol and a ketone, or an enamine and an imine, in one elementary step."
+      },
+      "aliases": [
+        "1,3-hydrogen tautomerization"
+      ],
+      "source_module": "thermal_pi_rules",
+      "human": {
+        "zh": {
+          "name": "1,3-氢互变异构",
+          "summary": "氢在氧或氮与β-碳之间迁移，π键在C=C与C=X之间对调。",
+          "applicability": "中性闭壳层。烯醇的O—H迁到β-碳得到酮或醛；酮或醛的α-C—H迁到羰基氧得到烯醇。烯胺与亚胺按同一键级变化互变。不生成离子对，也不按环大小过滤。",
+          "notes": "这是一步基元反应。乙烯醇到乙醛的单分子1,3-氢迁移是文献原型。"
+        },
+        "en": {
+          "name": "1,3-hydrogen tautomerization",
+          "summary": "Hydrogen moves between oxygen or nitrogen and the beta carbon while the pi bond swaps between C=C and C=X.",
+          "applicability": "Neutral closed shell. An enol O–H moves to the beta carbon to give a ketone or aldehyde, and an alpha C–H of a ketone or aldehyde moves to the carbonyl oxygen to give the enol. An enamine and an imine use the same bond-order change. No ion pair is formed, and ring size is not a filter.",
+          "notes": "One elementary step. The unimolecular 1,3-hydrogen shift of vinyl alcohol to acetaldehyde is the literature model."
+        }
+      },
+      "sources": [
+        "10.1021/ja00017a015",
+        "10.1135/cccc19821897"
+      ],
+      "source_review_notes": {
+        "zh": "文献对应乙烯醇到乙醛的单分子1,3-氢迁移；烯胺/亚胺使用同一套键级变化，不另报势垒。",
+        "en": "The citation is the unimolecular 1,3-hydrogen shift of vinyl alcohol to acetaldehyde. Enamine/imine uses the same bond-order change; no barrier is asserted."
+      },
+      "scheme": {
+        "reactants": "C=C—OH",
+        "products": "CH—C=O",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
       }
     },
     {

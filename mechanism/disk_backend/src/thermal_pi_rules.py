@@ -22,6 +22,11 @@ SOURCES={
         'method':'1967 thermal 1,4-cyclohexadiene unimolecular H2-loss kinetics; 2000 photoexperiment and computed ground-state pathways.',
         'reference_scope':'Six-membered 1,4-cyclohexadiene aromatization only; acyclic H2 loss is not authorized by this template.',
     },
+    'tautomer':{
+        'doi':['10.1021/ja00017a015','10.1135/cccc19821897'],
+        'method':'Ab initio unimolecular 1,3-hydrogen shift connecting vinyl alcohol and acetaldehyde.',
+        'reference_scope':'Closed-shell 1,3-H shift between an enol and a ketone or aldehyde; the same bond change is used for an enamine and an imine. No barrier is asserted.',
+    },
 }
 
 
@@ -129,7 +134,7 @@ def _event(rule,initial,form,info,changes,family,source,**details):
 
 
 def generate(rule,state,info):
-    """Enumerate thermal 6蟺, [1,5]-H, and 1,4 H2-elimination candidates."""
+    """Enumerate thermal 6π, [1,5]-H, 1,3-H tautomer, and 1,4 H2-elimination candidates."""
     seen=set()
     for form in info['resonance_forms']:
         current=rule.raw(form)
@@ -189,6 +194,52 @@ def generate(rule,state,info):
                           reactive_atom_indices=list(atoms),transferred_hydrogen=h,
                           thermal_stereochemistry='suprafacial model; geometry pending')
                 if item:yield item
+
+        # Closed-shell 1,3-H tautomerization. H moves between O or N and the
+        # carbon beta to it, and the pi bond swaps between C=C and C=X.
+        # One elementary step; radicals and charges are not created.
+        def site_ok(index, element):
+            return (rule.elements[index] == element and index not in aromatic
+                    and not current['r'][index] and not current['q'][index])
+
+        for x, element in enumerate(rule.elements):
+            if element not in ('O', 'N') or not site_ok(x, element):
+                continue
+            for b in nb[x]:
+                if not site_ok(b, 'C'):
+                    continue
+                xb = form[rule.ix(x, b)]
+                # Ketone, aldehyde, imine, or their enol/enamine. An extra
+                # heteroatom on this carbon is an ester, acid, or amide.
+                if any(rule.elements[n] not in ('C', 'H') for n in nb[b] if n != x):
+                    continue
+                if xb == 1:
+                    for h in nb[x]:
+                        if (rule.elements[h] != 'H' or form[rule.ix(x, h)] != 1
+                                or current['r'][h] or current['q'][h]):
+                            continue
+                        for a in nb[b]:
+                            if (a == x or not site_ok(a, 'C') or form[rule.ix(b, a)] != 2
+                                    or form[rule.ix(a, h)]):
+                                continue
+                            changes = [(x, h, -1), (a, h, 1), (b, a, -1), (x, b, 1)]
+                            item = emit(changes, '1,3-hydrogen tautomerization', 'tautomer',
+                                        reactive_atom_indices=[x, b, a, h], transferred_hydrogen=h)
+                            if item:
+                                yield item
+                elif xb == 2:
+                    for a in nb[b]:
+                        if a == x or not site_ok(a, 'C') or form[rule.ix(b, a)] != 1:
+                            continue
+                        for h in nb[a]:
+                            if (rule.elements[h] != 'H' or form[rule.ix(a, h)] != 1
+                                    or current['r'][h] or current['q'][h] or form[rule.ix(x, h)]):
+                                continue
+                            changes = [(a, h, -1), (x, h, 1), (b, a, 1), (x, b, -1)]
+                            item = emit(changes, '1,3-hydrogen tautomerization', 'tautomer',
+                                        reactive_atom_indices=[x, b, a, h], transferred_hydrogen=h)
+                            if item:
+                                yield item
 
         # 1,4-H2 elimination: H-a-b=c-d-H -> H2 + a=b-c=d.
         # A 1,3-cyclohexadiene does NOT meet this positional template.

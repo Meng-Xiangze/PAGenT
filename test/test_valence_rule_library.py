@@ -55,8 +55,11 @@ class ValenceRuleLibrary(unittest.TestCase):
         hydrogen = by_family["H atom abstraction"]
         homolysis = by_family["sigma homolysis"]
         self.assertEqual(atom["scheme"]["products"], "X—A + R·")
-        self.assertIn("六元", hydrogen["human"]["zh"]["applicability"])
-        self.assertIn("six atoms", hydrogen["human"]["en"]["applicability"])
+        self.assertIn("1,3", hydrogen["human"]["zh"]["applicability"])
+        self.assertIn("1,5", hydrogen["human"]["en"]["applicability"])
+        tautomer = by_family["1,3-hydrogen tautomerization"]
+        self.assertIn("10.1021/ja00017a015", {ref.get("doi") for ref in tautomer["references"]})
+        self.assertIn("enol", tautomer["human"]["en"]["applicability"])
         self.assertIn("反应焓", homolysis["human"]["zh"]["notes"])
         self.assertIn("Activation energy", homolysis["human"]["en"]["notes"])
         excited_beta = enrich([{"rule_id": "photo.local_beta_scission",

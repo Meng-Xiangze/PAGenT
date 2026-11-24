@@ -131,7 +131,7 @@ class Rules:
                     p=self.ix(shared,accept)
                     if (s[k]==1 and not s[p] and len(nb[shared])==1
                             and not r[shared] and not any(q[x] for x in (donor,shared,accept))
-                            and transfer_allowed(accept,donor,4 if self.elements[shared]=='H' else 3)):
+                            and transfer_allowed(accept,donor,1 if self.elements[shared]=='H' else 3)):
                         family='H atom abstraction' if self.elements[shared]=='H' else 'atom abstraction'
                         add(family,[(k,-1),(p,1)])
                     if s[k]>=2 and not s[p] and self.elements[shared]!='H':
