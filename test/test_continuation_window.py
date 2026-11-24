@@ -60,6 +60,41 @@ def _heavy_chain(full):
     return order
 
 
+def _add_atom(graph, map_id, element, radical=0):
+    graph.add_node(map_id, element=element, atom_map=map_id, isotope=0, formal_charge=0,
+                   radical_electrons=radical, aromatic=False, chirality='CHI_UNSPECIFIED')
+
+
+def _bond(graph, left, right):
+    graph.add_edge(left, right, order=1, aromatic=False, stereo='STEREONONE',
+                   stereo_atoms=[], stereo_begin=left)
+
+
+def _species(carbons, radical=None, hydrogens=None, extra=()):
+    """Linear chain. Hydrogen maps are 10*carbon+offset and stay stable across lengths."""
+    graph = nx.Graph()
+    assigned = hydrogens or {}
+    for index, carbon in enumerate(carbons):
+        _add_atom(graph, carbon, 'C', 1 if carbon == radical else 0)
+        if index:
+            _bond(graph, carbons[index - 1], carbon)
+        sites = assigned.get(carbon)
+        if sites is None:
+            count = 1 if carbon == radical else 2
+            sites = tuple(carbon * 10 + offset for offset in range(1, count + 1))
+        for site in sites:
+            _add_atom(graph, site, 'H')
+            _bond(graph, carbon, site)
+    for map_id, element, neighbor, unpaired in extra:
+        _add_atom(graph, map_id, element, unpaired)
+        _bond(graph, neighbor, map_id)
+    ports = [
+        {'id': 'left', 'anchor_map': carbons[0], 'external_id': 'left', 'bond_order': 1},
+        {'id': 'right', 'anchor_map': carbons[-1], 'external_id': 'right', 'bond_order': 1},
+    ]
+    return PolymerContext(graph, set(carbons), open_ports=ports, atom_budget=80)
+
+
 def _chain(carbons):
     graph = nx.Graph()
     hydrogen = max(carbons) + 1
@@ -275,8 +310,59 @@ class ContinuationWindow(unittest.TestCase):
             fragment = bridge.context(product)
             self.assertEqual(len(fragment.open_ports), 1)
             self.assertEqual({part['kind'] for part in fragment.components()}, {'polymer_region'})
-            self.assertTrue(in_polymer_fragment(
-                bridge, product, bridge.graph(product), list(fragment.open_ports.values())))
+        self.assertTrue(in_polymer_fragment(
+            bridge, product, bridge.graph(product), list(fragment.open_ports.values())))
+
+    def test_undo_drops_captured_oxygen_and_keeps_repeat_units(self):
+        """A later O2 capture must not leave an isolated oxygen in an earlier frame.
+
+        The drawing starts from the expanded window and undoes the capture.
+        The oxygen belongs to the chain that was expanded, so it is not a
+        repeat unit. The repeat units added by materialize stay.
+        """
+        oxygen = 1000000002
+        partner = 1000000003
+        shared = {2: (21,)}
+        early = _species([2, 3], radical=2, hydrogens=shared)
+        captured = _species([2, 3], hydrogens=shared, extra=[(oxygen, 'O', 2, 1)])
+        window = _species([1, 2, 3, 4], hydrogens=shared, extra=[(oxygen, 'O', 2, 1)])
+        provider = _provider()
+        network = _Network({
+            'C|early': graph_to_mol(early, include_boundary_stubs=True),
+            'C|captured': graph_to_mol(captured, include_boundary_stubs=True),
+            'C|window': graph_to_mol(window, include_boundary_stubs=True),
+        }, {
+            'C|early': {'kind': 'ordinary_polymer', 'snapshot': early.snapshot(), 'provider': provider},
+            'C|captured': {'kind': 'ordinary_polymer', 'snapshot': captured.snapshot(), 'provider': provider},
+            'C|window': {'kind': 'ordinary_polymer', 'snapshot': window.snapshot(), 'provider': provider},
+        })
+        capture = {'physical_event': True, 'event_kind': 'chemical_reaction', 'photons': 0,
+                   'family': 'triplet O2 radical capture', 'rule_id': 'radical.triplet_O2_capture',
+                   'reactant_tokens': ['C|early'], 'product_tokens': ['C|captured'],
+                   'source_atom_maps': [2, oxygen, partner],
+                   'physical_edits': [{'atoms': [0, 1], 'before': 0, 'after': 1},
+                                      {'atoms': [1, 2], 'before': 2, 'after': 1}],
+                   'radical_edits': [{'map': 2, 'before': 1, 'after': 0},
+                                     {'map': oxygen, 'before': 0, 'after': 1}]}
+        expansion = {'rule_id': 'polymer.materialize_real_continuation', 'physical_event': False,
+                     'event_kind': 'context_expansion', 'photons': 0, 'physical_edits': [],
+                     'source_atom_maps': [], 'family': 'real polymer continuation expansion',
+                     'reactant_tokens': ['C|captured'], 'product_tokens': ['C|window']}
+        result = {'paths': [{'node_id': None, 'photons': 0, 'target_token': 'C|window', 'steps': [
+            capture, expansion]}], 'initial_tokens': ['C|early'], 'job': {},
+                  'network': {'events': {}, 'mixtures': {}, 'transitions': []},
+                  'expanded': 1, 'stop_reason': 'fixture', 'input_ledger': [], 'source_sha256': 'fixture'}
+        step = view(result, network=network)['paths'][0]['steps'][0]
+        self.assertEqual(step['inventory'], {'C|captured': 1})
+        reactant, product = step['reactants'][0], step['products'][0]
+        self.assertIn(1, reactant['map_ids'])
+        self.assertIn(4, reactant['map_ids'])
+        self.assertNotIn(oxygen, reactant['map_ids'])
+        self.assertNotIn('O', reactant['condensed']['text'])
+        self.assertGreater(len(reactant['map_ids']), early.graph.number_of_nodes())
+        self.assertIn(oxygen, product['map_ids'])
+        self.assertIn(1, product['map_ids'])
+        self.assertIn('O', product['condensed']['text'])
 
 
 def _heavy_path(graph, start, goal):

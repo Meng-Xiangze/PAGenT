@@ -170,5 +170,37 @@ class MechanismDisplay(unittest.TestCase):
   self.assertIn('¹O₂',singlet['electronic_label']['zh'])
   unknown=draw(network,network.ordinary('O=O'),{})
   self.assertIn('待定',unknown['electronic_label']['zh'])
+ def test_oxygen_state_draws_double_bond_without_radical_dots(self):
+  """Every isolated O2 state is drawn as O=O. The stored diradical count stays."""
+  import os
+  from unittest.mock import patch
+  from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+  from polymer_pathway_ui.notation import equation
+  from polymer_pathway_ui.presentation import draw
+  network=UnifiedReactionNetwork(16,64)
+  token=network.ordinary('[O:7][O:8]')
+  drawn=draw(network,token,{})
+  self.assertEqual(drawn['radical_count'],2)
+  self.assertIn('[O',drawn['mapped_smiles'])
+  self.assertNotIn('=',drawn['mapped_smiles'])
+  self.assertEqual(drawn['condensed']['text'],'O=O')
+  self.assertNotIn('•',drawn['condensed']['text'])
+  self.assertNotIn('radical-dot',drawn['svg'])
+  self.assertNotIn('•',drawn['svg'])
+  self.assertIn('Electronic state pending',drawn['electronic_label']['en'])
+  step={'photons':0,'edits':[],'title':{'zh':'氢原子转移','en':'H atom abstraction'},'reactants':[drawn],'products':[drawn]}
+  text=equation(step)['text']
+  self.assertIn('O=O',text)
+  self.assertNotIn('•',text)
+  with patch.dict(os.environ,{'PAGENT_EMBEDDED_ANDROID':'1'}):
+   mobile=draw(network,token,{})
+  self.assertEqual(mobile['svg'].count('bond-0'),2)
+  self.assertNotIn('•',mobile['svg'])
+  self.assertIn('data-formal-radicals="0"',mobile['svg'])
+  triplet=draw(network,network.ordinary('[O][O]',oxygen_term='X3Sigma_g-'),{})
+  self.assertEqual(triplet['radical_count'],2)
+  self.assertEqual(triplet['condensed']['text'],'³O₂')
+  self.assertNotIn('radical-dot',triplet['svg'])
+  self.assertNotIn('•',triplet['svg'])
 
 if __name__=='__main__':unittest.main()
