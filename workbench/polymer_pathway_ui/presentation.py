@@ -54,6 +54,7 @@ def event_title(edge):
   'singlet O2 perepoxide addition':'单线态氧加成生成过氧环氧化物',
   'perepoxide allylic hydrogen abstraction':'过氧环氧化物夺取烯丙位氢',
   'singlet O2 diene diradical addition':'单线态氧与共轭二烯加成',
+  'singlet O2 diene [4+2] cycloaddition':'单线态氧与1,3-二烯的协同[4+2]环加成',
   'diene peroxide diradical ring closure':'二烯过氧双自由基闭环',
   'singlet O2 sulfide persulfoxide addition':'单线态氧与硫醚加成',
   'persulfoxide protic solvent addition':'水或醇加成于过硫氧化物',
