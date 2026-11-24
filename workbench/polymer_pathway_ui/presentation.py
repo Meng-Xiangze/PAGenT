@@ -233,15 +233,19 @@ def _window_source(network,window,undo):
  desc['snapshot']=ctx.snapshot()
  return _WindowDraw(graph_to_mol(ctx,include_boundary_stubs=True),desc)
 
-def _representation_only(edge):
- """A marked representation change with no bond edit is not a drawn step.
+def _chemical_step(edge):
+ """A drawn step is a chemical step: one that receives a chemical index.
 
- An open oxygen supply is inventory, not a representation redraw, and stays visible.
+ Chain continuation or extension, window materialization or activation,
+ reservoir or species supply, and any other bookkeeping event do not.
+ A bond-free representation change is bookkeeping even when the event
+ omits physical_event. Inventory still follows every omitted event.
  """
- if any(edit.get('before')!=edit.get('after') for edit in (edge.get('physical_edits') or ())):return False
+ bond_change=any(edit.get('before')!=edit.get('after') for edit in (edge.get('physical_edits') or ()))
  kind=edge.get('event_kind')
- if kind=='oxygen_reservoir_supply':return False
- return edge.get('physical_event') is False or kind in ('context_expansion','representation_change','resonance_redraw')
+ if not bond_change and (edge.get('physical_event') is False or kind in ('context_expansion','representation_change','resonance_redraw')):
+  return False
+ return bool(edge.get('physical_event', kind!='context_expansion'))
 
 def view(result,trace=(),settings=None,network=None):
  from disk_backend.src.mechanism_io import _network
@@ -266,12 +270,12 @@ def view(result,trace=(),settings=None,network=None):
   for index,edge in enumerate(path['steps']):
    before_cutoffs=resolved_cutoffs(result['job'],prior)
    after_cutoffs=resolved_cutoffs(result['job'],[*prior,edge])
-   if _representation_only(edge):
+   if not _chemical_step(edge):
     inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
     prior.append(edge);continue
    event_id=next((eid for eid,e in result['network']['events'].items() if digest(e)==digest(edge)),None)
-   physical=edge.get('physical_event',edge.get('event_kind')!='context_expansion')
-   if physical:chemical_index+=1
+   physical=True
+   chemical_index+=1
    def source_for(token,undo,index=index):
     maps=_polymer_maps(network,token)
     if expansion and index<=expansion[0] and maps and maps<window_maps:

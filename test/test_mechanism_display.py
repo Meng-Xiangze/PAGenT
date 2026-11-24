@@ -11,13 +11,21 @@ class MechanismDisplay(unittest.TestCase):
   cls.result=load_result((Path(__file__).resolve().parents[1] / 'workbench')/'examples/PMMA.json.gz')
   cls.path=view(cls.result)['paths'][0]
  def test_every_reactant_and_product_is_rendered(self):
-  for edge,step in zip(self.result['paths'][0]['steps'],self.path['steps']):
+  shown={step['index']:step for step in self.path['steps']}
+  raw=self.result['paths'][0]['steps']
+  self.assertIn('polymer.materialize_real_continuation',[edge.get('rule_id') for edge in raw])
+  self.assertNotIn('polymer.materialize_real_continuation',[step['rule'] for step in self.path['steps']])
+  for index,edge in enumerate(raw):
+   step=shown.get(index)
+   if step is None:continue
    self.assertEqual([d['token'] for d in step['reactants']],edge['reactant_tokens'])
    self.assertEqual([d['token'] for d in step['products']],edge['product_tokens'])
+   self.assertTrue(step['chemical_index'])
  def test_chemical_numbering_excludes_expansion(self):
-  chemical=[s['chemical_index'] for s in self.path['steps'] if s['physical']]
+  chemical=[s['chemical_index'] for s in self.path['steps']]
   self.assertEqual(chemical,list(range(1,len(chemical)+1)))
-  self.assertTrue(all(s['chemical_index'] is None for s in self.path['steps'] if not s['physical']))
+  self.assertTrue(all(s['physical'] for s in self.path['steps']))
+  self.assertNotIn('polymer.materialize_real_continuation',[s['rule'] for s in self.path['steps']])
  def test_clean_structures_show_each_hydrogen_without_highlights(self):
   for step in self.path['steps']:
    for drawing in step['reactants']+step['products']+[s['drawing'] for s in step['spectators']]:
@@ -53,9 +61,9 @@ class MechanismDisplay(unittest.TestCase):
   molecules=root.findall('s:svg',ns)
   self.assertGreater(len({float(m.attrib['y']) for m in molecules}),1)
   self.assertTrue(all(abs(float(m.attrib['x'])+float(m.attrib['width'])/2-600)<.1 for m in molecules))
-  representation=next(s for s in self.path['steps'] if not s['physical'])
-  svg=step_svg(representation,'zh',{'width_mm':85})
-  self.assertNotIn('步骤 ',svg);self.assertIn('表示展开',svg)
+  self.assertIn('步骤 ',svg)
+  self.assertNotIn('表示展开',svg)
+  self.assertTrue(all(s['chemical_index'] for s in self.path['steps']))
  def test_family_filter_keeps_matching_network_endpoints(self):
   from polymer_pathway_ui.exporter import network_svg
   nodes=[{'id':str(i),'depth':i,'selected':False,'phase':None} for i in range(30)]
