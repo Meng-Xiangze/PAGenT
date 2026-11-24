@@ -13,7 +13,7 @@ class PublishTypedChain(unittest.TestCase):
         ledger = open_ledger({
             'mode': 'paths', 'contexts': [{'id': 'polymer', 'snapshot': context.snapshot()}],
             'target': {'smiles': 'Cl', 'scope': 'molecule'},
-            'conditions': {'max_photons': 0, 'allow_thermal': True},
+            'conditions': {'max_photons': 0, 'allow_thermal': True, 'gas_phase_pyrolysis': True},
             'search': {'depth': 2, 'budget': 4, 'stop_after_paths': 1, 'min_photons': 0},
         })
         events = _events_for(ledger)

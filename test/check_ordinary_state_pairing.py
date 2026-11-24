@@ -61,7 +61,7 @@ assert sum(x.GetNumRadicalElectrons() for x in b.graph(exc).GetAtoms())==2
 validate_context_molecule(b.graph(exc),list(b.context(exc).open_ports.values()),state_scope='excited')
 rejected(lambda:validate_context_molecule(b.graph(exc),list(b.context(exc).open_ports.values())))
 assert b.validate_event(a)['valid'] and not b.excitation(exc)
-alpha=[e for e in b.candidates((exc,)) if e['rule_id']=='photo.local_beta_scission'];assert alpha
+alpha=[e for e in b.candidates((exc,)) if e['rule_id']=='photo.excited_carbonyl_alpha_cleavage'];assert alpha
 for e in alpha:b.validate_event(e)
 checks.append({'typed_polymer_pairing_and_explicit_excitation_exception':True})
 # An isolated CO released inside a polymer product ensemble keeps the same

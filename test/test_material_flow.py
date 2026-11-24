@@ -51,12 +51,11 @@ class MaterialFlow(unittest.TestCase):
         }
         summary = session.compact_network(result)
         events = summary['sample_events']
-        cleavages = [event for event in events if event['rule_id'] == 'photo.local_beta_scission']
-        self.assertEqual(len(cleavages), 3)
+        cleavages = [event for event in events if event['rule_id'] == 'photo.excited_carbonyl_alpha_cleavage']
+        self.assertEqual(len(cleavages), 2)
         self.assertTrue(all(event['radical_edits'] for event in cleavages))
         self.assertEqual({frozenset(product['smiles'] for product in event['products'])
                           for event in cleavages}, {
-            frozenset({'[CH3]', 'CC(=[17O])[18O]'}),
             frozenset({'C[C]=[18O]', 'C[17O]'}),
             frozenset({'[CH3]', 'C[17O][C]=[18O]'}),
         })

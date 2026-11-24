@@ -26,6 +26,7 @@ from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations)
+from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
@@ -1095,7 +1096,8 @@ class ContextEventBridge:
             offset += mol.GetNumAtoms()
         generators = (_proton_transfers(source, oxygen), _carbonyl_additions(source, oxygen),
                       _carbonyl_eliminations(source), _substitutions(source, oxygen),
-                      _e2_eliminations(source, oxygen))
+                      _e2_eliminations(source, oxygen), carbon_halogen_heterolyses(source),
+                      halide_beta_abstractions(source))
         maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
         for generator in generators:
             for raw in generator:
@@ -1121,8 +1123,8 @@ class ContextEventBridge:
                     'physical_edits': physical, 'edits': physical, 'charge_edits': charges,
                     'radical_edits': [], 'resonance_edits': [], 'electronic_representation_edits': [],
                     'event_operations': ['local_ionic_bond_and_charge_change'], 'photons': 0,
-                    'elementary_status': 'local candidate; ' + raw['note'],
-                    'evidence': {'grade': 'pending',
+                    'elementary_status': raw.get('elementary_status') or ('local candidate; ' + raw['note']),
+                    'evidence': raw.get('evidence') or {'grade': 'pending',
                         'scope': 'Geometry, surface, barrier and nonbonded environment are not established.'}})
 
     def _support(self, token, source, spec, reserved_maps, *, ctx=None, cache=None):
@@ -1295,7 +1297,8 @@ class ContextEventBridge:
         if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis'):
             products = self._split(after, product)
         elif spec.get('photons', 0):
-            estate = {'kind': spec['kind'], 'spin': 'singlet', 'manifold': 'Sn_unresolved',
+            estate = {'kind': spec['kind'], 'spin': spec.get('excited_spin', 'S1/T1'),
+                      'manifold': spec.get('excited_manifold', 'S1/T1'),
                       'site_maps': list(spec['site_maps']), 'parent_token': token,
                       'source_excitation_consumed': False,
                       'electronic_assignment_status': 'excited-state energy and surface pending',
@@ -1387,7 +1390,8 @@ class ContextEventBridge:
                     'elementary_status': 'Local radical topology; substrate surface and barrier pending.',
                     'evidence': {'grade': 'structural_template',
                                  'scope': 'No polymer-specific transition state or rate is asserted.'}})
-            specs.extend(concerted_context_specs(mols, policy=self.policy))
+            specs.extend(concerted_context_specs(mols, policy=self.policy,
+                gas_phase_pyrolysis=getattr(self.network, 'gas_phase_pyrolysis', False)))
         if self.network.enable_ionic and not oxygen:
             specs.extend(self._ionic_specs(source, mols, reactants))
         if not oxygen:
@@ -1798,7 +1802,7 @@ class ContextEventBridge:
         kind, state = desc['kind'], desc['electronic']
         oxygen = next((t for t in reactants if t.startswith('O|')), None)
         transfer_possible = (len(reactants) == 2 and oxygen and kind.startswith('localized_')
-                             and desc.get('manifold') == 'T1_model' and desc.get('spin') == 'triplet'
+                             and desc.get('manifold') == 'S1/T1' and desc.get('spin') == 'S1/T1'
                              and self.descriptor(oxygen).get('term') == 'X3Sigma_g-')
         if kind.startswith('localized_') and (len(reactants) == 1 or transfer_possible):
             # A resumed/imported localized state can have its site in F even
@@ -1886,21 +1890,9 @@ class ContextEventBridge:
             return [self._electronic_edge((token,), (product,), channel_name('relax'),
                 channel_kind('relax'), context_before=ctx.snapshot(),
                 context_after=self.context(product).snapshot(), **notation)]
-        if 'internal_conversion' not in channels and 'intersystem_crossing' not in channels and 'deactivation' not in channels:
+        if 'deactivation' not in channels:
             return []
         out = []
-        if 'internal_conversion' in channels:
-            changed = {**state, 'manifold': 'S1_model'}
-            out.append(self._electronic_edge((token,), (self.initial(ctx, electronic=changed),),
-                channel_name('internal_conversion'), channel_kind('internal_conversion'),
-                context_before=ctx.snapshot(), context_after=ctx.snapshot(),
-                site_maps=list(state.get('site_maps', ()))))
-        if 'intersystem_crossing' in channels:
-            changed = {**state, 'manifold': 'T1_model', 'spin': 'triplet'}
-            out.append(self._electronic_edge((token,), (self.initial(ctx, electronic=changed),),
-                channel_name('intersystem_crossing'), channel_kind('intersystem_crossing'),
-                context_before=ctx.snapshot(), context_after=ctx.snapshot(),
-                site_maps=list(state.get('site_maps', ()))))
         if 'deactivation' in channels:
             ground, notation = self._ground_state(token)
             out.append(self._electronic_edge((token,), (ground,), channel_name('deactivation'),

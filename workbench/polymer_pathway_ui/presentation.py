@@ -18,7 +18,10 @@ RULE_TITLES.update({
  'complete multiple-bond dissociation':'多重键完全断裂',
  'intramolecular H migration':'分子内氢迁移',
  'neutral beta-HCl elimination':'中性 β-HCl 消除',
- 'neutral beta-HX elimination':'中性 β-HX 消除',
+ 'neutral beta-HBr elimination':'中性 β-HBr 消除',
+ 'allylic or tertiary carbon–halogen heterolysis':'烯丙基或叔碳碳–卤键异裂',
+ 'halide beta-hydrogen abstraction':'卤离子夺取 β 氢',
+ 'excited carbonyl beta cleavage':'激发态羰基 β 断键',
  'polymer reaction window activation':'反应区域展开',
  'radical disproportionation':'自由基歧化',
  'radical recombination':'自由基复合',
@@ -208,7 +211,7 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  charge=sum(a.GetFormalCharge() for a in account.GetAtoms() if a.GetAtomicNum());radicals=sum(a.GetNumRadicalElectrons() for a in account.GetAtoms() if a.GetAtomicNum())
  electronic={'X3Sigma_g-':{'zh':'³O₂ · 基态三重态','en':'³O₂ · Ground triplet'},'a1Delta_g':{'zh':'¹O₂ · 单重态 Δ','en':'¹O₂ · Singlet Δ'},'b1Sigma_g+':{'zh':'¹O₂ · 单重态 Σ','en':'¹O₂ · Singlet Σ'}}.get(descriptor.get('term'))
  if not electronic and descriptor.get('kind')=='oxygen_electronic_state':electronic={'zh':'O₂ · 电子态待定','en':'O₂ · Electronic state pending'}
- if not electronic and descriptor.get('manifold') in ('S1_model','T1_model','Sn_unresolved','Tn_unresolved'):electronic={'zh':'激发态模型','en':'Excited-state model'}
+ if not electronic and descriptor.get('manifold') in ('S1/T1','S1_model','T1_model','Sn_unresolved','Tn_unresolved'):electronic={'zh':'激发态 S1/T1','en':'Excited state S1/T1'}
  heavy_bonds=[];all_bonds=[]
  for bond in mol.GetBonds():
   a,b=bond.GetBeginAtom(),bond.GetEndAtom()

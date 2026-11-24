@@ -61,14 +61,12 @@ def plan(*, profile, kind, manifold, spin, n_reactants, oxygen_term=None,
         chosen.append('relax')
         return chosen
     if n_reactants == 1 and excited and kind not in ensemble | pending:
-        if manifold == 'Sn_unresolved':
-            chosen.append('internal_conversion')
-        if ((not carbonyl_only) or kind == 'carbonyl_excited_diradical') and manifold == 'S1_model' and spin == 'singlet':
-            chosen.append('intersystem_crossing')
+        # Absorption is already labelled S1/T1. Internal conversion and
+        # intersystem crossing are not separate events.
         if (not carbonyl_only) or kind == 'carbonyl_excited_diradical':
             if always_deactivate or has_parent:
                 chosen.append('deactivation')
-    transfer = (n_reactants == 2 and spin == 'triplet' and manifold == 'T1_model'
+    transfer = (n_reactants == 2 and spin == 'S1/T1' and manifold == 'S1/T1'
                 and oxygen_term == 'X3Sigma_g-' and has_parent)
     if transfer and profile == 'polymer' and kind.startswith('localized_'):
         chosen.append('energy_transfer')

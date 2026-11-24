@@ -147,37 +147,6 @@ def _ester_eliminations(rule, state, info):
                                     'scope': 'Ethyl acetate six-centre pyrolysis model; substituted ester geometry and barrier remain separate.'}}
 
 
-def _other_halogen_eliminations(rule, state, info):
-    nb = info['neighbors']
-    for x, element in enumerate(rule.elements):
-        if element not in ('F', 'Br') or len(nb[x]) != 1:
-            continue
-        a = nb[x][0]
-        component = next(c for c in info['components'] if a in c)
-        if rule.elements[a] != 'C' or any(info['r'][i] or info['q'][i] for i in component):
-            continue
-        if any(state[rule.ix(a, i)] != 1 for i in nb[a]):
-            continue
-        for b in nb[a]:
-            if rule.elements[b] != 'C' or any(state[rule.ix(b, i)] != 1 for i in nb[b]):
-                continue
-            for h in nb[b]:
-                if rule.elements[h] != 'H' or state[rule.ix(x, h)]:
-                    continue
-                target = list(state)
-                for i, j, delta in ((a, x, -1), (b, h, -1), (a, b, 1), (x, h, 1)):
-                    target[rule.ix(i, j)] += delta
-                target = tuple(target)
-                new = rule.info(target)
-                if new is None:
-                    continue
-                edits = [{'atoms': list(rule.pairs[k]), 'before': state[k], 'after': target[k]}
-                         for k in range(len(state)) if state[k] != target[k]]
-                yield target, new, {'family': 'neutral beta-HX elimination',
-                    'physical_edits': edits, 'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_order_change'],
-                    'evidence': {'grade': 'pending', 'scope': 'Neutral beta-HF/HBr graph candidate; specific surface and geometry pending.'}}
-
-
 def _co_peroxy_addition(reactant_mols):
     """ROO radical addition to neutral CO; O-O cleavage is a later beta scission."""
     if len(reactant_mols) != 2:
@@ -231,18 +200,18 @@ def _co_peroxy_addition(reactant_mols):
     return specs
 
 
-def generate_context_specs(reactant_mols, *, policy='restricted_ions'):
+def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase_pyrolysis=False):
     if len(reactant_mols) != 1:
         return _co_peroxy_addition(reactant_mols)
     source = Chem.Mol(reactant_mols[0])
     if any(a.GetFormalCharge() for a in source.GetAtoms() if a.GetAtomicNum()):
         return []
     rule = _TypedRules(source)
+    rule.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
     info = rule.info(rule.initial)
     if info is None:
         return []
     candidates = itertools.chain(halogen_candidates(rule, rule.initial, info),
-        _other_halogen_eliminations(rule, rule.initial, info),
         thermal_candidates(rule, rule.initial, info), quantum_candidates(rule, rule.initial, info),
         _ester_eliminations(rule, rule.initial, info))
     result, seen = [], set()

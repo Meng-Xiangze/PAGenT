@@ -16,19 +16,20 @@ from .event_policy import atomic_radical_policy
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
 
-def transfer_topology_allowed(neighbors, acceptor, donor):
-    """Allow intermolecular transfer and intramolecular rings of at least five.
+def transfer_topology_allowed(neighbors, acceptor, donor, min_bonds=3):
+    """Allow intermolecular transfer and a minimum intramolecular ring.
 
-    The ring size is the shortest existing acceptor-to-donor path plus the
-    two bonds involving the transferred atom. This is a conservative graph
-    approximation for the geometry, shared by both search engines.
+    Ring size is the shortest acceptor-to-donor path plus the two bonds of
+    the transferred atom. ``min_bonds`` is that path length. Hydrogen
+    abstraction uses 4 (a six-membered ring). Other atom transfers keep 3.
+    A missing path is intermolecular and is allowed.
     """
     queue = deque([(acceptor, 0)])
     seen = {acceptor}
     while queue:
         atom, distance = queue.popleft()
         if atom == donor:
-            return distance >= 3
+            return distance >= min_bonds
         for neighbor in neighbors[atom]:
             if neighbor not in seen:
                 seen.add(neighbor)
@@ -85,8 +86,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         return int(bond.GetBondTypeAsDouble()) if bond else 0
 
     @lru_cache(maxsize=None)
-    def transfer_allowed(acceptor, donor):
-        return transfer_topology_allowed(neighbors, acceptor, donor)
+    def transfer_allowed(acceptor, donor, minimum):
+        return transfer_topology_allowed(neighbors, acceptor, donor, minimum)
 
     def emit(family, changes, radical_delta, *, operations, oxygen=False, co_pair=None):
         if families is not None and family not in families:
@@ -264,9 +265,10 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             if len(neighbors[transferred]) != 1 or accept == transferred:
                 continue
             donor = neighbors[transferred][0]
+            minimum = 4 if atom.GetSymbol() == 'H' else 3
             if (donor == accept or radicals[donor] or radicals[transferred]
                     or order(accept, transferred) or order(donor, transferred) != 1
-                    or not transfer_allowed(accept, donor)):
+                    or not transfer_allowed(accept, donor, minimum)):
                 continue
             family = 'H atom abstraction' if atom.GetSymbol() == 'H' else 'atom abstraction'
             operation = 'hydrogen_atom_transfer' if atom.GetSymbol() == 'H' else 'atom_transfer'

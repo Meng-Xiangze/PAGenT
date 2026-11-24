@@ -18,21 +18,23 @@ class ValenceRuleLibrary(unittest.TestCase):
         families = {row.get("family") for row in rows}
         self.assertIn("carbonyl electronic excitation", families)
         self.assertIn("peroxide photodissociation", families)
+        self.assertIn("alkene electronic excitation", families)
+        self.assertIn("excited carbonyl alpha cleavage", families)
+        self.assertIn("excited carbonyl beta cleavage", families)
         self.assertFalse(families & {
-            "alkene electronic excitation", "aromatic electronic excitation",
+            "aromatic electronic excitation",
             "peroxide electronic excitation", "excited peroxide O-O cleavage",
-            "excited carbonyl alpha cleavage",
         })
         peroxide = next(row for row in rows if row.get("family") == "peroxide photodissociation")
         self.assertEqual(peroxide["scheme"]["products"], "RO· + R′O·")
         self.assertEqual(peroxide["scheme"]["condition"]["zh"], "hν")
-        self.assertEqual(len(peroxide["references"]), 2)
+        self.assertEqual(len(peroxide["references"]), 3)
         for language in ("zh", "en"):
             self.assertTrue(peroxide["human"][language]["applicability"])
 
         old = enrich([{"rule_id": "photo.peroxide_cleavage",
                        "family": "excited peroxide O-O cleavage"}])[0]
-        self.assertEqual(old["human"]["zh"]["name"], "激发态过氧键断裂")
+        self.assertEqual(old["human"]["zh"]["name"], "过氧键光解")
 
     def test_real_absorption_events_resolve_to_their_library_entries(self):
         for smiles, expected in (
@@ -53,8 +55,8 @@ class ValenceRuleLibrary(unittest.TestCase):
         hydrogen = by_family["H atom abstraction"]
         homolysis = by_family["sigma homolysis"]
         self.assertEqual(atom["scheme"]["products"], "X—A + R·")
-        self.assertIn("五元", hydrogen["human"]["zh"]["applicability"])
-        self.assertIn("five atoms", hydrogen["human"]["en"]["applicability"])
+        self.assertIn("六元", hydrogen["human"]["zh"]["applicability"])
+        self.assertIn("six atoms", hydrogen["human"]["en"]["applicability"])
         self.assertIn("反应焓", homolysis["human"]["zh"]["notes"])
         self.assertIn("Activation energy", homolysis["human"]["en"]["notes"])
         excited_beta = enrich([{"rule_id": "photo.local_beta_scission",

@@ -177,28 +177,24 @@ def optical_and_state_attribution():
     oxygen=network.initial('[O:50]=[O:51]')
     photon=next(x for x in network.excitation(donor) if x.get('photons'))
     excited=photon['product_tokens'][0]
-    ic=next(x for x in network.state_channels((excited,))
-            if x['family']=='conditional internal conversion')
-    isc=next(x for x in network.state_channels((ic['product_tokens'][0],))
-             if x['family']=='conditional intersystem crossing')
-    transfer=next(x for x in network.state_channels((isc['product_tokens'][0],oxygen))
+    transfer=next(x for x in network.state_channels((excited, oxygen))
                   if x['family']=='conditional triplet energy transfer')
     ledger=[item(network,donor,'sensitizer',smiles='C=O'),
             item(network,oxygen,'oxygen',role='oxygen',smiles='O=O')]
-    records=summarize_participation(network,[photon,ic,isc,transfer],ledger,transfer['product_tokens'])
+    records=summarize_participation(network,[photon,transfer],ledger,transfer['product_tokens'])
     first,second=records
     assert not first['participated_in_chemical_edits'] and not first['participated_in_recorded_edits']
     assert first['photon_absorption_event_indices']==[0]
-    assert first['state_event_indices']==[1,2] and first['energy_transfer_event_indices']==[3]
-    assert second['photon_absorption_event_indices']==[] and second['energy_transfer_event_indices']==[3]
+    assert first['state_event_indices']==[] and first['energy_transfer_event_indices']==[1]
+    assert second['photon_absorption_event_indices']==[] and second['energy_transfer_event_indices']==[1]
     assert not second['participated_in_chemical_edits']
     absorption=next(x for x in first['nonchemical_involvement'] if x['event_kind']=='photon_absorption')
     assert absorption['reactant_token']==donor and set(absorption['site_maps'])=={1,2}
-    assert all(network.validate_event(edge)['valid'] for edge in (photon,ic,isc,transfer))
-    dep=summarize_participation(network,[photon,ic,isc,transfer],ledger,
-                                transfer['product_tokens'],event_indices=[3])
-    assert dep[0]['photon_absorption_event_indices']==[] and dep[0]['energy_transfer_event_indices']==[3]
-    print('PASS actual absorber, state conversion and triplet-to-O2 energy-transfer provenance')
+    assert all(network.validate_event(edge)['valid'] for edge in (photon,transfer))
+    dep=summarize_participation(network,[photon,transfer],ledger,
+                                transfer['product_tokens'],event_indices=[1])
+    assert dep[0]['photon_absorption_event_indices']==[] and dep[0]['energy_transfer_event_indices']==[1]
+    print('PASS absorber and S1/T1 energy transfer to triplet O2, without a separate IC or ISC step')
 
 
 def incorporated_source_not_original_absorber():

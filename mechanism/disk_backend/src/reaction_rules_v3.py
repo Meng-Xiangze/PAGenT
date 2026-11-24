@@ -115,8 +115,8 @@ class Rules:
         r,q,lone,nb=info['r'],info['q'],info['lone'],info['neighbors']
         pending=[]
         @lru_cache(maxsize=None)
-        def transfer_allowed(accept,donor):
-            return transfer_topology_allowed(nb,accept,donor)
+        def transfer_allowed(accept,donor,minimum):
+            return transfer_topology_allowed(nb,accept,donor,minimum)
         def add(family,changes,priority='normal'):
             pending.append((family,changes,priority))
         for k,(i,j) in enumerate(self.pairs):
@@ -131,7 +131,7 @@ class Rules:
                     p=self.ix(shared,accept)
                     if (s[k]==1 and not s[p] and len(nb[shared])==1
                             and not r[shared] and not any(q[x] for x in (donor,shared,accept))
-                            and transfer_allowed(accept,donor)):
+                            and transfer_allowed(accept,donor,4 if self.elements[shared]=='H' else 3)):
                         family='H atom abstraction' if self.elements[shared]=='H' else 'atom abstraction'
                         add(family,[(k,-1),(p,1)])
                     if s[k]>=2 and not s[p] and self.elements[shared]!='H':

@@ -27,12 +27,10 @@ RULE_REACTANT_ARITIES = {
     'anionic_silicon_addition': (1, 2),
     'anionic_pentacoordinate_silicon_collapse': (1,),
     'sulfide_peroxide_oxygen_transfer': (1, 2),
-    'sulfoxide_peroxide_oxygen_transfer': (1, 2),
 }
 SILICON_ACID_REFERENCE = 'https://pubs.acs.org/doi/10.1021/om011055s'
 SILICON_BASE_REFERENCE = 'https://pubs.rsc.org/en/content/articlehtml/2019/nj/c9nj03719e'
 SULFIDE_OXIDATION_REFERENCE = 'https://pubs.acs.org/doi/10.1021/ja036762m'
-SULFOXIDE_OXIDATION_REFERENCE = None  # No step-specific computational source assigned.
 
 
 def _scoped_evidence(spec, mol):
@@ -41,8 +39,6 @@ def _scoped_evidence(spec, mol):
     scope='Acid-catalysed siloxane model. Protonation is a separate proton transfer; addition then gives a pentacoordinate silicon intermediate that cleaves Si–O+. Other local Si environments are structural extensions.'
     if rule in ('anionic_silicon_addition', 'anionic_pentacoordinate_silicon_collapse'):
         scope='Reference: fluoride-catalysed methyltrialkoxysilane hydrolysis in methanol. Anionic addition gives a pentacoordinate silicon intermediate that expels the leaving oxygen. Other bases and siloxane networks are structural extensions; no barrier is transferred.'
-    elif rule=='sulfoxide_peroxide_oxygen_transfer':
-        scope='Sulfoxide + hydroperoxide net oxygenation candidate; no step-specific computational surface assigned.'
     elif rule=='sulfide_peroxide_oxygen_transfer':
         sulfur=mol.GetAtomWithIdx(spec['center'][0])
         disulfide=any(a.GetSymbol()=='S' for a in sulfur.GetNeighbors())
@@ -228,25 +224,23 @@ def _sulfide_oxygen_transfer(mol):
         if not _oxidizable_sulfur(sulfur):
             continue
         s = sulfur.GetIdx()
-        sulfoxide = any(bond.GetBondTypeAsDouble() == 2 and
-                        bond.GetOtherAtom(sulfur).GetSymbol() == 'O'
-                        for bond in sulfur.GetBonds())
+        # A sulfoxide already has S=O. Uncatalysed peroxide oxidation of that
+        # sulfoxide is not an elementary step here; only sulfide + peroxide.
+        if any(bond.GetBondTypeAsDouble() == 2 and bond.GetOtherAtom(sulfur).GetSymbol() == 'O'
+               for bond in sulfur.GetBonds()):
+            continue
         for transfer, leaving, h in _peroxide_donors(mol):
             a, b, hi = transfer.GetIdx(), leaving.GetIdx(), h.GetIdx()
             if s in (a, b, hi) or mol.GetBondBetweenAtoms(s, a) or mol.GetBondBetweenAtoms(b, hi):
                 continue
-            yield {'rule_id': ('sulfoxide_peroxide_oxygen_transfer' if sulfoxide else
-                               'sulfide_peroxide_oxygen_transfer'),
-                'family': ('sulfoxide peroxide oxygen transfer' if sulfoxide else
-                           'sulfide peroxide oxygen transfer'),
+            yield {'rule_id': 'sulfide_peroxide_oxygen_transfer',
+                'family': 'sulfide peroxide oxygen transfer',
                 'bond_changes': [(s, a, 2), (a, b, 0), (a, hi, 0), (b, hi, 1)],
                 'charge_changes': [], 'center': [s, a, b, hi],
                 'stereo_centers': [s],
-                'note': 'peroxide oxygen transfer candidate; asynchronous/concerted geometry, spin and surface pending',
-                'reference': (SULFOXIDE_OXIDATION_REFERENCE if sulfoxide else
-                              SULFIDE_OXIDATION_REFERENCE),
-                'evidence_grade': ('net_transformation_surface_unresolved' if sulfoxide else
-                                   'model_quantum_chemistry_partial')}
+                'note': 'peroxide oxygen transfer to a sulfide',
+                'reference': SULFIDE_OXIDATION_REFERENCE,
+                'evidence_grade': 'model_quantum_chemistry_partial'}
 
 
 def _sulfur_resonance_variants(mol, *, typed_context=False):

@@ -17,13 +17,19 @@ assert score('C[CH]CC','C=CC')==.25
 assert score('CCCC','C=CC')>.25
 assert score('[CH2]C=C','C=CC')>0
 assert score('C=CC','C=CC')==0
-for substrate in ['CC(=O)OC','CC(=O)C','C=CC(=O)N','C=O']:
+for substrate in ['CC(=O)OC','CC(=O)C','C=CC(=O)N']:
  network=UnifiedReactionNetwork(limit=128,allow_thermal=False)
  source=network.initial(substrate)
- excited=network.excitation(source)[0]['product_tokens'][0]
+ excited=next(event['product_tokens'][0] for event in network.excitation(source)
+                 if event['rule_id']=='photo.absorption.carbonyl')
  scissions=[event for event in network.candidates((excited,))
-            if event['rule_id']=='photo.local_beta_scission']
+            if event['rule_id']=='photo.excited_carbonyl_alpha_cleavage']
  assert scissions and all(network.validate_event(event)['valid'] for event in scissions)
+ assert not [event for event in network.candidates((excited,)) if event['rule_id']=='photo.local_beta_scission']
+network=UnifiedReactionNetwork(limit=128,allow_thermal=False)
+source=network.initial('C=O')
+excited=network.excitation(source)[0]['product_tokens'][0]
+assert not [event for event in network.candidates((excited,)) if 'cleavage' in event['rule_id']]
 from disk_backend.src.generic_radical_rules import generate
 from disk_backend.src.reaction_rules_v3 import Rules
 for substrate in ['C[CH]CC', '[CH2]CC', 'C[O]']:

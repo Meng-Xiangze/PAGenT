@@ -112,7 +112,7 @@ class RadicalValenceRules(unittest.TestCase):
         self.assertIsNone(fluoride["activation"]["value_kJ_mol"])
         self.assertTrue(network.validate_event(fluoride)["valid"])
 
-        network, edges = candidates("[O]OCC")
+        network, edges = candidates("[O]OCCCC")
         migrations = [e for e in edges if e["family"] == "intramolecular H migration"]
         self.assertTrue(migrations)
         self.assertTrue(all(
@@ -122,7 +122,7 @@ class RadicalValenceRules(unittest.TestCase):
         for edge in migrations:
             self.assertTrue(network.validate_event(edge)["valid"])
 
-        mapped = assign_global_maps(["[O]OCC"])[0]
+        mapped = assign_global_maps(["[O]OCCCC"])[0]
         source = parse_molecule(mapped)
         transfers = [e for e in generate([mapped]) if e["family"] == "H atom abstraction"]
         self.assertTrue(transfers)
@@ -133,7 +133,7 @@ class RadicalValenceRules(unittest.TestCase):
             self.assertEqual(len(shared), 1)
             donor = next(i for i in broken["atoms"] if i not in shared)
             acceptor = next(i for i in formed["atoms"] if i not in shared)
-            self.assertGreaterEqual(len(Chem.GetShortestPath(source, donor, acceptor)) - 1, 3)
+            self.assertGreaterEqual(len(Chem.GetShortestPath(source, donor, acceptor)) - 1, 4)
 
 
 if __name__ == "__main__":

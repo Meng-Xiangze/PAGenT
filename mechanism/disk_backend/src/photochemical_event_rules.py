@@ -23,9 +23,190 @@ SOURCES = {
         'scope': 'Model substrates exhibit C–Cl/C–Br photofragments and F loss in selected fluorinated molecules. This does not establish spectral access or a direct channel in another substrate.'},
     'halogen_halogen': {'doi': ['10.1016/S0009-2614(99)00393-0', '10.1063/1.463285', '10.1063/1.1410977', '10.1063/1.1615951'],
         'scope': 'Model photofragment experiments cover F2, Cl2, Br2 and BrCl, not universal spectral access or yields for other halogen pairs.'},
-    'peroxide': {'doi': ['10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
-                 'scope': 'Selected hydroperoxide model excited surfaces; polymer wavelength and spin surface remain pending.'},
+    'peroxide': {'doi': ['10.1063/1.458081', '10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
+                 'scope': 'H2O2 and alkyl hydroperoxide absorption into a repulsive O–O sigma-star state cleaves the O–O bond in the same event.'},
+    'alkene': {'doi': ['10.1063/1.1807378'],
+               'scope': 'Isolated ethylene absorption is a vacuum-UV excitation and is not emitted. A nonaromatic C=C is emitted only when a single bond joins it to another pi bond or an aromatic ring.'},
 }
+NORRISH_CC = {'grade': 'literature',
+    'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
+    'scope': 'Ketone Norrish I C–C alpha cleavage of the excited carbonyl (acetone S1, Diau, Kötting and Zewail).'}
+NORRISH_ACYL_O = {'grade': 'extrapolated',
+    'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
+    'scope': 'Acyl C–O alpha cleavage is extrapolated from ketone Norrish I C–C cleavage. C–H alpha cleavage is not emitted.'}
+BETA_CLEAVAGE = {'grade': 'literature',
+    'doi': ['10.1021/ja00244a032', '10.1021/jo00288a019', '10.1021/jp805593m',
+            '10.1021/ja971431t', '10.1021/cr300177k'],
+    'scope': ('S1/T1 carbonyl only. Beta cleavage breaks Cα–Y and gives the '
+              'enoxyl or phenacyl radical plus Y•. Favoured when Y• is '
+              'stabilised: O, S, Cl, Br or I with any substituent, or a '
+              'resonance-stabilised carbon (benzylic, allylic, or adjacent to '
+              'C=C, aryl or C=O). H, N, F and plain alkyl carbon are not '
+              'emitted. A candidate for later DFT validation.')}
+
+
+def _conjugated_alkene(mol, left, right):
+    """True when a nonaromatic C=C is conjugated through one single bond."""
+    def extended(atom, partner):
+        for bond in atom.GetBonds():
+            nxt = bond.GetOtherAtom(atom)
+            if nxt.GetIdx() == partner or bond.GetBondTypeAsDouble() != 1:
+                continue
+            if nxt.GetIsAromatic():
+                return True
+            for other in nxt.GetBonds():
+                if other.GetOtherAtom(nxt).GetIdx() == atom.GetIdx():
+                    continue
+                if other.GetIsAromatic() or other.GetBondTypeAsDouble() >= 2:
+                    return True
+        return False
+    return extended(mol.GetAtomWithIdx(left), right) or extended(mol.GetAtomWithIdx(right), left)
+
+
+def _excited_carbonyl_pair(mol, sites):
+    """Return (carbon, oxygen) while the drawing is still the C•–O• single bond."""
+    bymap = {atom.GetAtomMapNum(): atom.GetIdx() for atom in mol.GetAtoms() if _real(atom)}
+    if len(sites) != 2 or any(site not in bymap for site in sites):
+        return None
+    i, j = bymap[sites[0]], bymap[sites[1]]
+    symbols = {mol.GetAtomWithIdx(i).GetSymbol(), mol.GetAtomWithIdx(j).GetSymbol()}
+    if symbols != {'C', 'O'}:
+        return None
+    carbon = i if mol.GetAtomWithIdx(i).GetSymbol() == 'C' else j
+    oxygen = j if carbon == i else i
+    bond = mol.GetBondBetweenAtoms(carbon, oxygen)
+    if (bond is None or bond.GetBondTypeAsDouble() != 1
+            or mol.GetAtomWithIdx(carbon).GetNumRadicalElectrons() != 1
+            or mol.GetAtomWithIdx(oxygen).GetNumRadicalElectrons() != 1):
+        return None
+    return carbon, oxygen
+
+
+def _carbonyl_h_abstraction_allowed(mol, spec, oxygen):
+    """Intermolecular H abstraction, or Norrish II gamma-H to the carbonyl oxygen."""
+    hydrogens = []
+    for edit in spec.get('physical_edits', ()):
+        for index in edit['atoms']:
+            if mol.GetAtomWithIdx(index).GetSymbol() == 'H' and index not in hydrogens:
+                hydrogens.append(index)
+    if len(hydrogens) != 1:
+        return False
+    hydrogen = hydrogens[0]
+    donor = acceptor = None
+    for edit in spec['physical_edits']:
+        if hydrogen not in edit['atoms']:
+            continue
+        other = next(index for index in edit['atoms'] if index != hydrogen)
+        if edit['before'] and not edit['after']:
+            donor = other
+        elif not edit['before'] and edit['after']:
+            acceptor = other
+    if donor is None or acceptor is None:
+        return False
+    path = Chem.GetShortestPath(mol, acceptor, donor)
+    if not path:
+        return True
+    return (acceptor == oxygen and mol.GetAtomWithIdx(donor).GetSymbol() == 'C'
+            and len(path) - 1 == 4)
+
+
+def _resonance_stabilized_carbon(leaving, anchor):
+    """Carbon Y• is benzylic, allylic, or next to C=C, aryl or C=O.
+
+    Y itself is saturated. The pi atom is a neighbour, so a plain alkyl
+    carbon, a vinylic carbon and a phenyl radical are not included.
+    """
+    if leaving.GetSymbol() != 'C' or leaving.GetIsAromatic():
+        return False
+    if any(bond.GetBondTypeAsDouble() != 1 for bond in leaving.GetBonds()):
+        return False
+    for neighbor in leaving.GetNeighbors():
+        if neighbor.GetIdx() == anchor:
+            continue
+        if neighbor.GetIsAromatic():
+            return True
+        for bond in neighbor.GetBonds():
+            if bond.GetOtherAtom(neighbor).GetIdx() == leaving.GetIdx():
+                continue
+            if (bond.GetIsAromatic() or bond.GetOtherAtom(neighbor).GetIsAromatic()
+                    or bond.GetBondTypeAsDouble() >= 2):
+                return True
+    return False
+
+
+def _excited_carbonyl_cleavages(mol, sites, maps):
+    """Norrish I and beta cleavage of an S1/T1 carbonyl diradical only.
+
+    The C•–O• single-bond drawing is required, so a ground-state carbonyl
+    does not enter. Beta cleavage is not the generic radical template.
+    """
+    pair = _excited_carbonyl_pair(mol, sites)
+    if pair is None:
+        return
+    carbon, oxygen = pair
+    for leaving in mol.GetAtomWithIdx(carbon).GetNeighbors():
+        if leaving.GetIdx() == oxygen or not _real(leaving):
+            continue
+        bond = mol.GetBondBetweenAtoms(carbon, leaving.GetIdx())
+        if bond is None or bond.GetBondTypeAsDouble() != 1:
+            continue
+        symbol = leaving.GetSymbol()
+        if symbol not in ('C', 'O'):
+            continue
+        y = leaving.GetIdx()
+        acyl_oxygen = symbol == 'O'
+        yield {'rule_id': 'photo.excited_carbonyl_alpha_cleavage', 'rule_version': 1,
+            'family': 'excited carbonyl alpha cleavage', 'event_kind': 'bond_reaction',
+            'source_atom_maps': maps,
+            'physical_edits': [{'atoms': [carbon, y], 'before': 1, 'after': 0}],
+            'electronic_representation_edits': [{'atoms': [carbon, oxygen], 'before': 1, 'after': 2}],
+            'resonance_edits': [], 'charge_edits': [],
+            'radical_edits': [{'atom': oxygen, 'map': maps[oxygen], 'before': 1, 'after': 0},
+                              {'atom': y, 'map': maps[y], 'before': 0, 'after': 1}],
+            'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
+            'product_state_policy': 'ordinary_products_spin_unresolved',
+            'excited_state_label': 'S1/T1',
+            'event_operations': ['bond_cleavage', 'electronic_representation_change'],
+            'elementary_status': ('excited carbonyl alpha cleavage (S1/T1); acyl C–O extrapolated'
+                                  if acyl_oxygen else
+                                  'excited carbonyl alpha cleavage (S1/T1); ketone C–C'),
+            'evidence': dict(NORRISH_ACYL_O if acyl_oxygen else NORRISH_CC)}
+    for alpha in mol.GetAtomWithIdx(carbon).GetNeighbors():
+        if alpha.GetIdx() == oxygen or alpha.GetSymbol() != 'C' or not _real(alpha):
+            continue
+        link = mol.GetBondBetweenAtoms(carbon, alpha.GetIdx())
+        if link is None or link.GetBondTypeAsDouble() != 1:
+            continue
+        if any(bond.GetBondTypeAsDouble() != 1 for bond in alpha.GetBonds()):
+            continue
+        for leaving in alpha.GetNeighbors():
+            if leaving.GetIdx() == carbon or not _real(leaving):
+                continue
+            xb = mol.GetBondBetweenAtoms(alpha.GetIdx(), leaving.GetIdx())
+            if xb is None or xb.GetBondTypeAsDouble() != 1:
+                continue
+            symbol = leaving.GetSymbol()
+            if leaving.GetNumRadicalElectrons() or leaving.GetFormalCharge():
+                continue
+            if symbol not in ('O', 'S', 'Cl', 'Br', 'I') and not _resonance_stabilized_carbon(leaving, alpha.GetIdx()):
+                continue
+            x = leaving.GetIdx()
+            atomic = symbol in ('Cl', 'Br', 'I') and leaving.GetDegree() == 1
+            yield {'rule_id': 'photo.excited_carbonyl_beta_cleavage', 'rule_version': 1,
+                'family': 'excited carbonyl beta cleavage', 'event_kind': 'bond_reaction',
+                'source_atom_maps': maps,
+                'physical_edits': [{'atoms': [carbon, alpha.GetIdx()], 'before': 1, 'after': 2},
+                                   {'atoms': [alpha.GetIdx(), x], 'before': 1, 'after': 0}],
+                'electronic_representation_edits': [], 'resonance_edits': [], 'charge_edits': [],
+                'radical_edits': [{'atom': carbon, 'map': maps[carbon], 'before': 1, 'after': 0},
+                                  {'atom': x, 'map': maps[x], 'before': 0, 'after': 1}],
+                'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
+                'product_state_policy': 'ordinary_products_spin_unresolved',
+                'documented_photo_atomic_channel': atomic,
+                'excited_state_label': 'S1/T1',
+                'event_operations': ['bond_cleavage', 'bond_order_change'],
+                'elementary_status': 'excited carbonyl beta cleavage (S1/T1); one photochemical step',
+                'evidence': dict(BETA_CLEAVAGE)}
 
 
 def _real(atom):
@@ -100,6 +281,15 @@ def _photo_absorption_form_specs(mol):
             representation = []
             physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
             radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
+        elif (value == 2 and left.GetSymbol() == right.GetSymbol() == 'C'
+              and not mol.GetAtomWithIdx(a).GetIsAromatic()
+              and not mol.GetAtomWithIdx(b).GetIsAromatic()
+              and not mol.GetBondBetweenAtoms(a, b).GetIsAromatic()
+              and _conjugated_alkene(kekule, a, b)):
+            chromophore, kind = 'alkene', 'localized_alkene_excited'
+            representation = [{'atoms': [a, b], 'before': 2, 'after': 1}]
+            physical = []
+            radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
         elif value == 2 and pair == {'C', 'O'}:
             # Norrish-type reactions (Norrish I/II) are treated stepwise in this
             # rule library; their first step is usually this carbonyl excitation
@@ -118,7 +308,8 @@ def _photo_absorption_form_specs(mol):
         result.append({'rule_id': 'photo.absorption.' + chromophore, 'rule_version': 2,
             'family': ({'peroxide': 'peroxide photodissociation',
                         'carbon_halogen': 'C–halogen photohomolysis',
-                        'halogen_halogen': 'halogen–halogen photohomolysis'}.get(chromophore,
+                        'halogen_halogen': 'halogen–halogen photohomolysis',
+                        'alkene': 'alkene electronic excitation'}.get(chromophore,
                         'carbonyl electronic excitation')), 'event_kind': 'photon_absorption',
             'kind': kind, 'site_maps': [maps[a], maps[b]], 'excitation_bond_maps': [maps[a], maps[b]],
             'source_atom_maps': maps, 'physical_edits': physical, 'resonance_edits': align,
@@ -127,7 +318,12 @@ def _photo_absorption_form_specs(mol):
             **({'documented_photo_atomic_channel': True} if kind == 'direct_halogen_photohomolysis' else {}),
             'event_operations': (['photon_absorption', 'bond_cleavage'] if physical else
                                  ['photon_absorption', 'electronic_representation_change']),
-            'elementary_status': 'conditional absorption; excitation energy and surface pending',
+            'elementary_status': ('peroxide photodissociation (S1/T1, dissociative σ*)'
+                                  if chromophore == 'peroxide' else
+                                  'S1/T1 absorption' if chromophore in ('carbonyl', 'alkene') else
+                                  'direct halogen photohomolysis'),
+            **({'excited_spin': 'S1/T1', 'excited_manifold': 'S1/T1'}
+               if chromophore in ('carbonyl', 'alkene') else {}),
             'evidence': {'grade': 'model_photophysics', **SOURCES[chromophore]},
             **stereo_edits_for(mol, align + representation + physical)})
     return result
@@ -194,21 +390,11 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
     result = []
     kind = state.get('kind')
     multiple = reactant_mols is not None and len(reactant_mols) > 1
-    if kind == 'localized_peroxide_excited' and not multiple:
-        bond = mol.GetBondBetweenAtoms(a, b)
-        if bond is not None and bond.GetBondTypeAsDouble() == 1:
-            result.append({'rule_id': 'photo.peroxide_cleavage', 'rule_version': 1,
-                'family': 'excited peroxide O-O cleavage', 'event_kind': 'bond_reaction',
-                'source_atom_maps': maps, 'physical_edits': [{'atoms': [a, b], 'before': 1, 'after': 0}],
-                'electronic_representation_edits': [], 'resonance_edits': [], 'charge_edits': [],
-                'radical_edits': [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)],
-                'site_maps': list(sites), 'photons': 0, 'source_excitation_consumed': True,
-                'event_operations': ['bond_cleavage'],
-                'elementary_status': 'excited peroxide bond cleavage; site-specific surface pending',
-                'evidence': {'grade': 'model_photophysics', **SOURCES['peroxide']}})
-    # The same local radical rules apply to the explicitly excited pair.
-    # This includes beta scission, whose edits consume one radical and create
-    # another; no separate electronic relaxation is added to the path.
+    if kind == 'localized_carbonyl_excited' and not multiple:
+        result.extend(_excited_carbonyl_cleavages(mol, sites, maps))
+    # Local radical rules still apply to an explicitly excited pair.
+    # Carbonyl alpha and beta cleavage are the dedicated events above, so the
+    # generic beta-scission template is not also applied to that diradical.
     if kind in ('localized_carbonyl_excited', 'localized_alkene_excited',
                 'localized_aromatic_excited', 'localized_other_pi_excited'):
         active = set(state.get('active_radical_maps') or sites)
@@ -216,6 +402,12 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
             if spec['family'] not in ('H atom abstraction', 'atom abstraction',
                                       'radical addition to pi bond', 'beta scission'):
                 continue
+            if kind == 'localized_carbonyl_excited' and spec['family'] == 'beta scission':
+                continue
+            if kind == 'localized_carbonyl_excited' and spec['family'] == 'H atom abstraction':
+                pair = _excited_carbonyl_pair(mol, sites)
+                if pair is None or not _carbonyl_h_abstraction_allowed(mol, spec, pair[1]):
+                    continue
             used_radicals = {e['map'] for e in spec.get('radical_edits', ())
                              if e['before'] == 1 and e['after'] == 0}
             if not used_radicals.intersection(active):
@@ -227,14 +419,8 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
                         maps[next(i for i in edit['atoms'] if i != e['atom'])] in sites
                         for edit in spec['physical_edits'])
                 for e in spec.get('radical_edits', ()))
-            evidence = ({'grade': 'structural_template',
-                'url': ['https://authors.library.caltech.edu/records/zm8m4-p1d02',
-                        'https://pubmed.ncbi.nlm.nih.gov/19026057/',
-                        'https://pubmed.ncbi.nlm.nih.gov/21526775/'],
-                'scope': 'Acetone C-C, methyl formate C-O and formaldehyde H loss are model examples; '
-                         'the other local beta scission candidates require their own surface assessment.'}
-                if is_beta else {'grade': 'structural_template',
-                                 'scope': 'Local radical edits on the explicitly excited structure.'})
+            evidence = {'grade': 'structural_template',
+                         'scope': 'Local radical edits on the explicitly excited structure.'}
             result.append({**spec, 'rule_id': 'photo.local_' + spec['family'].replace(' ', '_'),
                 'rule_version': 2, 'event_kind': 'bond_reaction', 'photons': 0,
                 'electronic_representation_edits': [], 'resonance_edits': [],
@@ -345,8 +531,8 @@ def photo_chemical_specs(mol, state, *, reactant_mols=None):
             Chem.MolToSmiles(mol) != Chem.MolToSmiles(combined)):
             raise ValueError('Source does not match the ordered concatenation of reactant Mols')
     if state.get('kind') == 'localized_peroxide_excited':
-        specs = _photo_chemical_form_specs(mol, state, reactant_mols=reactant_mols)
-        return [{**spec, **stereo_edits_for(mol, spec.get('physical_edits', ()))} for spec in specs]
+        # Absorption already cleaves the O–O bond. There is no second step.
+        return []
     sizes = [m.GetNumAtoms() for m in reactant_mols] if reactant_mols is not None else [mol.GetNumAtoms()]
     sites = set(state.get('site_maps') or state.get('excitation_site', {}).get('atom_maps', ()))
     source_maps = _mapped(mol)
