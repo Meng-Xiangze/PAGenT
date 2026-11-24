@@ -176,11 +176,16 @@ def test_pdms_acid_hydrolysis_is_siloxane_substitution():
         [{"smiles": "[OH3+]", "count": 1, "role": "explicit_reagent"},
          {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
         {"smarts": "[Si]-[O;+0;H1]", "scope": "polymer_fragment"},
-        {"allow_thermal": True, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
-        {"depth": 8, "budget": 40, "atom_limit": 140, "stop_after_paths": 2},
+        {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
+        {"depth": 8, "budget": 160, "beam": 12, "family_cap": 40, "local": 64,
+         "atom_limit": 140, "stop_after_paths": 1},
     ))
     _assert_verified(result)
-    assert any("siloxane substitution" in family for path in result["paths"] for family in _families(path))
+    families = [_families(path) for path in result["paths"]]
+    assert any("protonated siloxane addition" in found and "pentacoordinate silicon collapse" in found
+               for found in families)
+    assert all("acid-assisted siloxane substitution" not in found and "siloxane substitution" not in found
+               for found in families)
 
 
 def _breaks(event, element):

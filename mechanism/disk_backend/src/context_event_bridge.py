@@ -1394,9 +1394,10 @@ class ContextEventBridge:
             if self.network.allow_thermal:
                 specs.extend(ros_continuation_specs(mols, policy=self.policy))
             if self.network.allow_thermal or self.network.enable_ionic:
-                ionic_silicon = ('silicon_nucleophilic_substitution',
-                                 'acid_assisted_silicon_substitution',
-                                 'base_assisted_silicon_substitution')
+                ionic_silicon = ('protonated_siloxane_addition',
+                                 'pentacoordinate_silicon_collapse',
+                                 'anionic_silicon_addition',
+                                 'anionic_pentacoordinate_silicon_collapse')
                 specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
                              if (self.network.allow_thermal or raw.get('rule_id') in ionic_silicon)
                              and (self.network.enable_ionic or not raw.get('charge_edits')))
@@ -1638,19 +1639,12 @@ class ContextEventBridge:
         return cache[key]
 
     def candidate_combinations(self, state):
-        """All unary/binary and sparse silicon relay combinations, including C."""
+        """Unary and binary combinations, including polymer context tokens."""
         unique = sorted(set(state))
-        for arity in getattr(self.network, 'reaction_orders', (1, 2, 3)):
+        for arity in getattr(self.network, 'reaction_orders', (1, 2)):
             for tokens in combinations_with_replacement(unique, arity):
                 if Counter(tokens) - Counter(state):
                     continue
-                if arity == 3:
-                    if not all(t.startswith(('G|', 'C|')) for t in tokens):
-                        continue
-                    molecules = [self.graph(t) if t.startswith('C|') else
-                                 parse_molecule(self.network.graph(t)) for t in tokens]
-                    if not any(a.GetSymbol() == 'Si' for mol in molecules for a in mol.GetAtoms()):
-                        continue
                 yield tokens
 
     def excitation(self, token):

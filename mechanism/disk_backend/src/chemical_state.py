@@ -173,9 +173,58 @@ def _cyclic_tetrahedral_ion_pair(mol, indices):
             else 'cyclic_tetrahedral_protonated_leaving_group')
 
 
+def _pentacoordinate_silicon_sites(mol, indices):
+    """Si(−1) with five single bonds and the O(+) ligands bound to it.
+
+    This Lewis form is the pentacoordinate silicon intermediate. It does not
+    relax valence for any other element, and charges outside that silicon and
+    those oxygens stay forbidden in one component.
+    """
+    allowed = set(indices)
+    covered = set()
+    found = False
+    for index in indices:
+        atom = mol.GetAtomWithIdx(index)
+        if (atom.GetSymbol() != 'Si' or atom.GetFormalCharge() != -1
+                or atom.GetNumRadicalElectrons() or atom.GetIsAromatic()
+                or atom.GetDegree() != 5
+                or any(bond.GetBondTypeAsDouble() != 1 for bond in atom.GetBonds())):
+            continue
+        ligands = []
+        ok = True
+        for neighbor in atom.GetNeighbors():
+            if neighbor.GetIdx() not in allowed or neighbor.GetFormalCharge() == 0:
+                if neighbor.GetIdx() not in allowed:
+                    ok = False
+                    break
+                continue
+            if (neighbor.GetSymbol() == 'O' and neighbor.GetFormalCharge() == 1
+                    and not neighbor.GetNumRadicalElectrons() and not neighbor.GetIsAromatic()
+                    and neighbor.GetDegree() == 3
+                    and all(bond.GetBondTypeAsDouble() == 1 for bond in neighbor.GetBonds())
+                    and any(other.GetSymbol() == 'H' for other in neighbor.GetNeighbors())):
+                ligands.append(neighbor.GetIdx())
+            else:
+                ok = False
+                break
+        if not ok or not ligands:
+            continue
+        found = True
+        covered.add(index)
+        covered.update(ligands)
+    if not found:
+        return None
+    charged = {index for index in indices if mol.GetAtomWithIdx(index).GetFormalCharge()}
+    if not charged or not charged <= covered:
+        return None
+    return 'pentacoordinate_silicon'
+
+
 def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
-    return charge_separation_exception(mol, indices) or _cyclic_tetrahedral_ion_pair(mol, indices)
+    return (charge_separation_exception(mol, indices)
+            or _cyclic_tetrahedral_ion_pair(mol, indices)
+            or _pentacoordinate_silicon_sites(mol, indices))
 
 
 def _connected_metadata(mol, *, omit_stubs=False):

@@ -1592,6 +1592,7 @@
         "zh": "亲核试剂在硅上成键，原Si—O键断开；明确记录水、质子或碱的参与。",
         "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
       },
+      "catalog_retired": true,
       "aliases": [
         "silicon_nucleophilic_substitution",
         "siloxane substitution"
@@ -1601,13 +1602,13 @@
           "name": "硅中心亲核取代",
           "summary": "亲核试剂在硅上成键，原Si—O键断开；明确记录水、质子或碱的参与。",
           "applicability": "需饱和硅中心上的Si—O单键和可在硅上成键的亲核试剂。亲核试剂须带负电，或离去氧已质子化；例如OH⁻进攻Si—O键，或水进攻质子化的Si—O连接。",
-          "notes": ""
+          "notes": "已撤回。硅上的取代改为分步：先加成得到五配位硅中间体，再解离离去基团。"
         },
         "en": {
           "name": "Nucleophilic substitution at silicon",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires a Si–O single bond at a saturated silicon centre and an eligible silicon-attacking nucleophile. The nucleophile must be anionic or the leaving oxygen already protonated, as in OH⁻ attack or water attack on a protonated Si–O linkage.",
-          "notes": ""
+          "notes": "Withdrawn. Substitution at silicon is now addition to a pentacoordinate silicon intermediate, then collapse."
         }
       },
       "sources": [
@@ -1640,6 +1641,7 @@
         "zh": "水或醇在硅上成键，原Si—O键在酸辅助下断裂；质子转移给离去氧。",
         "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
       },
+      "catalog_retired": true,
       "aliases": [
         "acid-assisted siloxane substitution",
         "acid_assisted_silicon_substitution"
@@ -1649,13 +1651,13 @@
           "name": "酸辅助硅氧键断裂",
           "summary": "水或醇在硅上成键，原Si—O键在酸辅助下断裂；质子转移给离去氧。",
           "applicability": "需三个明确给出的参与者：含Si—O键的底物、水或带O—H的醇、以及H₃O⁺或质子化醇等O—H⁺供体。水或醇进攻硅的同时，质子供体把氢交给离去氧；三者均须实际存在于体系中。",
-          "notes": "酸辅助取代中，进攻亲核试剂与质子供体来自不同分子，质子最终转移到离去氧上。"
+          "notes": "已撤回。不再用一个三分子事件同时完成进攻和递质子。现行路径是质子转移、加成得到五配位硅中间体，再断开Si–O+。"
         },
         "en": {
           "name": "Acid-assisted siloxane cleavage",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires three explicit partners: a Si–O substrate, water or an O–H alcohol, and a protonated oxygen donor such as hydronium or protonated alcohol. The nucleophile attacks silicon while the donor supplies H to the leaving oxygen; all three partners must be present.",
-          "notes": "In the acid-assisted substitution, the attacking nucleophile and the proton donor are separate partners, and the proton ends on the leaving oxygen."
+          "notes": "Withdrawn. One three-partner event no longer attacks silicon and delivers the proton together. The current path is proton transfer, addition to a pentacoordinate silicon intermediate, then Si–O+ cleavage."
         }
       },
       "sources": [
@@ -1688,6 +1690,7 @@
         "zh": "水或醇在硅上成键，原Si—O键在碱辅助下断裂；碱接受质子。",
         "en": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly."
       },
+      "catalog_retired": true,
       "aliases": [
         "base_assisted_silicon_substitution",
         "base-assisted siloxane substitution"
@@ -1697,13 +1700,13 @@
           "name": "碱辅助硅氧键取代",
           "summary": "水或醇在硅上成键，原Si—O键在碱辅助下断裂；碱接受质子。",
           "applicability": "需三个明确给出的参与者：含Si—O键的底物、水或带O—H的醇、以及可接受质子的阴离子碱。碱夺取水或醇的氢，水或醇的氧随即进攻硅并断开原Si—O键。",
-          "notes": "碱辅助取代中，去质子化与氧进攻硅同时进行。"
+          "notes": "已撤回。去质子化只走单独的质子转移。阴离子先加成得到五配位硅中间体，再排出离去氧负离子。"
         },
         "en": {
           "name": "Base-assisted siloxane substitution",
           "summary": "A nucleophile forms a bond at silicon as an existing Si–O connection breaks; water, protons or base are tracked explicitly.",
           "applicability": "Requires three explicit partners: a Si–O substrate, water or an O–H alcohol, and an anionic proton-accepting base. The base removes H from water/alcohol as its oxygen attacks silicon and the original Si–O bond breaks.",
-          "notes": "In the base-assisted substitution, deprotonation and oxygen attack at silicon occur together."
+          "notes": "Withdrawn. Deprotonation is only a separate proton transfer. An anion adds to give a pentacoordinate silicon intermediate, which then expels the leaving oxygen as an anion."
         }
       },
       "sources": [
@@ -1728,6 +1731,206 @@
       "evidence_scope": {
         "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
         "extension": "Other bases and siloxane networks",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：氟离子催化甲基三烷氧基硅烷水解，介质为甲醇。",
+        "en": "Study scope: F- catalysis of methyltrialkoxysilane hydrolysis in methanol."
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "硅氧烷氧先经独立的质子转移被质子化。水或醇再加成到该硅上，得到五配位硅中间体（硅上五根单键），不是过渡态。进攻氧为+1，硅为-1。",
+        "en": "After a separate proton transfer has protonated the siloxane oxygen, water or an alcohol adds to that silicon. The product is a pentacoordinate silicon intermediate with five single bonds, not a transition state. Attacking oxygen is +1 and silicon is -1."
+      },
+      "aliases": [
+        "protonated siloxane addition",
+        "protonated_siloxane_addition"
+      ],
+      "human": {
+        "zh": {
+          "name": "质子化硅氧烷加成",
+          "summary": "水或醇加成到已质子化的硅氧烷硅上，生成五配位硅中间体。",
+          "applicability": "硅为四配位、电中性，并连有已质子化的硅氧烷氧（O+，带氢，且还连一个非氢原子）。亲核氧来自水或带O—H的醇，本步只形成新的Si—O键。进攻氧变为+1，硅变为-1，硅上共有五根单键。",
+          "notes": "五配位硅是中间体，不是过渡态。质子化属于更早的质子转移，本步没有H3O+边进攻边递质子。"
+        },
+        "en": {
+          "name": "Addition to a protonated siloxane",
+          "summary": "Water or an alcohol adds to silicon of an already protonated siloxane and gives a pentacoordinate silicon intermediate.",
+          "applicability": "Requires neutral tetracoordinate silicon bearing a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). The nucleophilic oxygen comes from water or an O–H alcohol. This step only forms the new Si–O bond: the attacking oxygen becomes +1, silicon becomes -1, and silicon has five single bonds.",
+          "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Protonation is an earlier proton transfer; hydronium does not deliver H during this addition."
+        }
+      },
+      "sources": [
+        "10.1021/om011055s"
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si—O⁺(H)R′ + H₂O",
+        "products": "R₃Si⁻(OH₂⁺)—O⁺(H)R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "evidence_scope": {
+        "direct_model": "Protonated siloxane plus explicit water or alcohol",
+        "extension": "Other Si substituents and local polymer geometry",
+        "barrier_transfer": "not automatic"
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "五配位硅中间体断开与质子化硅氧烷氧的键。该氧变为中性羟基，硅回到四配位。五配位硅是中间体，不是过渡态。",
+        "en": "A pentacoordinate silicon intermediate cleaves the bond to its protonated siloxane oxygen. That oxygen becomes a neutral OH group and silicon returns to four bonds. The pentacoordinate species is an intermediate, not a transition state."
+      },
+      "aliases": [
+        "pentacoordinate silicon collapse",
+        "pentacoordinate_silicon_collapse"
+      ],
+      "human": {
+        "zh": {
+          "name": "五配位硅中间体解离",
+          "summary": "五配位硅中间体断开Si—O+键，质子化的硅氧烷氧变为中性羟基。",
+          "applicability": "硅带-1电荷和五根单键，并连有质子化的硅氧烷氧（O+，带氢，还连一个非氢原子）。本步只断开这根Si—O键：该氧电荷变为0，硅电荷变为0。只连两个氢的OH2+配体不由这一步排出。",
+          "notes": "五配位硅是中间体。解离后离去氧成为中性的Si—OH或ROH，而不是在同一步里由H3O+递质子。"
+        },
+        "en": {
+          "name": "Collapse of a pentacoordinate silicon intermediate",
+          "summary": "A pentacoordinate silicon intermediate breaks Si–O+, and the protonated siloxane oxygen becomes a neutral hydroxyl group.",
+          "applicability": "Requires silicon with charge -1 and five single bonds, bonded to a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). This step only breaks that Si–O bond: the oxygen charge becomes 0 and the silicon charge becomes 0. An OH2+ ligand bound only to hydrogen is not expelled here.",
+          "notes": "Pentacoordinate silicon is an intermediate. The leaving oxygen becomes neutral Si–OH or ROH; hydronium does not deliver the proton in this step."
+        }
+      },
+      "sources": [
+        "10.1021/om011055s"
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si⁻(OH₂⁺)—O⁺(H)R′",
+        "products": "R₃Si—OH₂⁺ + R′OH",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "evidence_scope": {
+        "direct_model": "Pentacoordinate silicon intermediate from a protonated siloxane",
+        "extension": "Other Si substituents and local polymer geometry",
+        "barrier_transfer": "not automatic"
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "氢氧根、烷氧负离子或氟离子加成到中性硅氧烷的硅上，得到带负电的五配位硅中间体。形成该阴离子的质子转移是另一步。",
+        "en": "Hydroxide, alkoxide or fluoride adds to silicon of a neutral siloxane, giving an anionic pentacoordinate silicon intermediate. Any proton transfer that forms the anion is a separate step."
+      },
+      "aliases": [
+        "anionic silicon addition",
+        "anionic_silicon_addition"
+      ],
+      "human": {
+        "zh": {
+          "name": "阴离子对硅加成",
+          "summary": "阴离子加成到中性硅氧烷的硅上，生成带负电的五配位硅中间体。",
+          "applicability": "硅为四配位、电中性，并连有可离去的中性氧（如Si—OR或Si—OH）。亲核体为已带-1电荷的氧负离子或卤素负离子，例如HO−、烷氧负离子或F−。本步只形成新键：硅变为-1并具有五根单键，亲核原子变为电中性。",
+          "notes": "五配位硅是中间体，不是过渡态。水若作为亲核体，须先经单独的质子转移变成阴离子，不能在同一步里去质子并成键。"
+        },
+        "en": {
+          "name": "Anionic addition at silicon",
+          "summary": "An anion adds to silicon of a neutral siloxane and gives an anionic pentacoordinate silicon intermediate.",
+          "applicability": "Requires neutral tetracoordinate silicon with a neutral oxygen ligand that can leave, such as Si–OR or Si–OH. The nucleophile is an already anionic oxygen or halide, for example HO−, alkoxide or F−. This step only forms the new bond: silicon becomes -1 with five single bonds, and the nucleophilic atom becomes neutral.",
+          "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Water becomes a nucleophile only after a separate proton transfer; deprotonation and bond formation are not one step."
+        }
+      },
+      "sources": [
+        "10.1039/c9nj03719e"
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si—OR′ + Nu⁻",
+        "products": "R₃Si⁻(Nu)—OR′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "evidence_scope": {
+        "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
+        "extension": "Other anions and siloxane networks",
+        "barrier_transfer": "not automatic"
+      },
+      "reference_support": {
+        "zh": "计算体系：氟离子催化甲基三烷氧基硅烷水解，介质为甲醇。",
+        "en": "Study scope: F- catalysis of methyltrialkoxysilane hydrolysis in methanol."
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "带负电的五配位硅中间体把一个中性氧配体以负离子形式排出，硅回到四配位。质子只在单独的质子转移步骤中移动。",
+        "en": "An anionic pentacoordinate silicon intermediate expels a neutral oxygen ligand as an anion, and silicon returns to four bonds. Protons move only in separate proton-transfer steps."
+      },
+      "aliases": [
+        "anionic pentacoordinate silicon collapse",
+        "anionic_pentacoordinate_silicon_collapse"
+      ],
+      "human": {
+        "zh": {
+          "name": "五配位硅阴离子离去",
+          "summary": "带负电的五配位硅中间体排出中性氧配体，该氧变为负离子。",
+          "applicability": "硅带-1电荷和五根单键，并连有中性的二价氧配体（如Si—OR或Si—OH）。本步只断开这根Si—O键：硅电荷变为0，离去氧电荷变为-1。卤素配体不由这一步排出。",
+          "notes": "五配位硅是中间体。质子转移不并入这一步。"
+        },
+        "en": {
+          "name": "Collapse of an anionic pentacoordinate silicon intermediate",
+          "summary": "An anionic pentacoordinate silicon intermediate expels a neutral oxygen ligand, which leaves as an anion.",
+          "applicability": "Requires silicon with charge -1 and five single bonds, plus a neutral divalent oxygen ligand such as Si–OR or Si–OH. This step only breaks that Si–O bond: silicon becomes 0 and the leaving oxygen becomes -1. A halide ligand is not expelled here.",
+          "notes": "Pentacoordinate silicon is an intermediate. Proton transfer is not part of this step."
+        }
+      },
+      "sources": [
+        "10.1039/c9nj03719e"
+      ],
+      "source_review_notes": {
+        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
+        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      },
+      "scheme": {
+        "reactants": "R₃Si⁻(Nu)—OR′",
+        "products": "R₃Si—Nu + R′O⁻",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "evidence_scope": {
+        "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
+        "extension": "Other anions and siloxane networks",
         "barrier_transfer": "not automatic"
       },
       "reference_support": {

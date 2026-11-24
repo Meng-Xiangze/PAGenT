@@ -1,16 +1,18 @@
 """Local Si/O substitution and sulfide/hydroperoxide oxygen-transfer events.
 
 Reactants are explicit, mapped molecules. Charge and atom conservation are
-validated on every emitted graph. Connected products are not asserted to be
-stable minima; an associative five-coordinate silicon geometry may be part of
-the reaction surface without becoming an extra, fabricated graph species.
+validated on every emitted graph. Siloxane substitution is stepwise.
+Under acid, a separate proton transfer protonates the siloxane oxygen; water
+or an alcohol then adds to that silicon, and the pentacoordinate silicon
+intermediate later cleaves Si–O+. Under base, an anion adds to silicon and
+the anionic pentacoordinate intermediate later expels the leaving oxygen.
+Protons move only in separate proton-transfer steps. The pentacoordinate
+silicon species is an intermediate graph, not a transition state.
 
 These approximate graph rules do not include nonbonded solvation, activation
-barriers or quantum calculations. In particular the references are small-model
-studies, not proof of a pathway or rate at an arbitrary polymer site.
+barriers or quantum calculations. The references are small-model studies, not
+proof of a pathway or rate at an arbitrary polymer site.
 """
-from itertools import product
-
 from rdkit import Chem
 
 from .event_policy import atomic_radical_policy
@@ -18,11 +20,12 @@ from .ionic_event_rules import (_base_site, _event, _is_neutral_dioxygen,
                                _parse_reactants, _sum_bonds)
 
 
-RULE_VERSION = 'hetero_local_events_v2'
+RULE_VERSION = 'hetero_local_events_v3'
 RULE_REACTANT_ARITIES = {
-    'silicon_nucleophilic_substitution': (1, 2),
-    'acid_assisted_silicon_substitution': (3,),
-    'base_assisted_silicon_substitution': (3,),
+    'protonated_siloxane_addition': (1, 2),
+    'pentacoordinate_silicon_collapse': (1,),
+    'anionic_silicon_addition': (1, 2),
+    'anionic_pentacoordinate_silicon_collapse': (1,),
     'sulfide_peroxide_oxygen_transfer': (1, 2),
     'sulfoxide_peroxide_oxygen_transfer': (1, 2),
 }
@@ -35,9 +38,9 @@ SULFOXIDE_OXIDATION_REFERENCE = None  # No step-specific computational source as
 def _scoped_evidence(spec, mol):
     rule=spec['rule_id']
     grade=spec.get('evidence_grade','model_quantum_chemistry_partial')
-    scope='Acid-catalysed siloxane/silanol model; other local Si environments are structural extensions.'
-    if rule=='base_assisted_silicon_substitution':
-        scope='Reference: fluoride-catalysed methyltrialkoxysilane hydrolysis in methanol. Other bases and siloxane networks are structural extensions; no barrier is transferred.'
+    scope='Acid-catalysed siloxane model. Protonation is a separate proton transfer; addition then gives a pentacoordinate silicon intermediate that cleaves Si–O+. Other local Si environments are structural extensions.'
+    if rule in ('anionic_silicon_addition', 'anionic_pentacoordinate_silicon_collapse'):
+        scope='Reference: fluoride-catalysed methyltrialkoxysilane hydrolysis in methanol. Anionic addition gives a pentacoordinate silicon intermediate that expels the leaving oxygen. Other bases and siloxane networks are structural extensions; no barrier is transferred.'
     elif rule=='sulfoxide_peroxide_oxygen_transfer':
         scope='Sulfoxide + hydroperoxide net oxygenation candidate; no step-specific computational surface assigned.'
     elif rule=='sulfide_peroxide_oxygen_transfer':
@@ -70,108 +73,117 @@ def _leaving_oxygen(atom, si):
             and len(atom.GetNeighbors()) == 2 + atom.GetFormalCharge())
 
 
-def _silicon_substitutions(mol, oxygen):
-    nucleophiles = [a for a in mol.GetAtoms() if _base_site(a, oxygen)]
+def _pentacoordinate_silicon(atom):
+    """Hypercoordinate silicon is legal only in this anionic intermediate."""
+    return (atom.GetSymbol() == 'Si' and _closed(atom) and atom.GetFormalCharge() == -1
+            and len(atom.GetNeighbors()) == 5
+            and all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds()))
+
+
+def _protonated_bridge_oxygen(atom, si):
+    """O+–H on silicon that also holds one non-hydrogen substituent."""
+    if not _leaving_oxygen(atom, si) or atom.GetFormalCharge() != 1:
+        return False
+    if not any(n.GetSymbol() == 'H' for n in atom.GetNeighbors()):
+        return False
+    heavy = [n for n in atom.GetNeighbors()
+             if n.GetIdx() != si.GetIdx() and n.GetSymbol() != 'H']
+    return len(heavy) == 1
+
+
+def _neutral_leaving_oxygen(atom, si):
+    return _leaving_oxygen(atom, si) and atom.GetFormalCharge() == 0
+
+
+def _protonated_siloxane_additions(mol):
+    """Water or alcohol adds to silicon that already bears a protonated siloxane O."""
+    nucleophiles = [a for a in mol.GetAtoms() if _waterlike_oxygen(a)]
     for si in mol.GetAtoms():
         if not _silicon(si):
             continue
-        for leave in si.GetNeighbors():
-            if not _leaving_oxygen(leave, si):
+        bridges = [leave for leave in si.GetNeighbors() if _protonated_bridge_oxygen(leave, si)]
+        if not bridges:
+            continue
+        s = si.GetIdx()
+        for nuc in nucleophiles:
+            n = nuc.GetIdx()
+            if n == s or mol.GetBondBetweenAtoms(s, n):
                 continue
-            for nuc in nucleophiles:
-                s, l, n = si.GetIdx(), leave.GetIdx(), nuc.GetIdx()
-                if n in (s, l) or mol.GetBondBetweenAtoms(s, n):
-                    continue
-                # Explicit anionic nucleophile OR an already protonated leaving
-                # O. Neutral water attacking an unactivated Si-O would otherwise
-                # create an unsupported arbitrary ion pair in one graph edit.
-                if nuc.GetFormalCharge() != -1 and leave.GetFormalCharge() != 1:
-                    continue
-                yield {'rule_id': 'silicon_nucleophilic_substitution',
-                    'family': 'siloxane substitution',
-                    'bond_changes': [(s, l, 0), (s, n, 1)],
-                    'charge_changes': [(l, leave.GetFormalCharge() - 1),
-                                       (n, nuc.GetFormalCharge() + 1)],
-                    'center': [s, l, n], 'stereo_centers': [s],
-                    'note': 'Si-O exchange graph candidate; association, possible hypercoordination and geometry pending',
-                    'reference': SILICON_ACID_REFERENCE}
+            yield {'rule_id': 'protonated_siloxane_addition',
+                'family': 'protonated siloxane addition',
+                'bond_changes': [(s, n, 1)],
+                'charge_changes': [(s, -1), (n, 1)],
+                'center': [s, n, bridges[0].GetIdx()], 'stereo_centers': [s],
+                'note': 'addition to protonated siloxane; pentacoordinate silicon is an intermediate, geometry pending',
+                'reference': SILICON_ACID_REFERENCE}
+
+
+def _pentacoordinate_silicon_collapses(mol):
+    """Cleave Si–O+ of a pentacoordinate silicon intermediate; the oxygen becomes neutral."""
+    for si in mol.GetAtoms():
+        if not _pentacoordinate_silicon(si):
+            continue
+        s = si.GetIdx()
+        for leave in si.GetNeighbors():
+            if not _protonated_bridge_oxygen(leave, si):
+                continue
+            l = leave.GetIdx()
+            yield {'rule_id': 'pentacoordinate_silicon_collapse',
+                'family': 'pentacoordinate silicon collapse',
+                'bond_changes': [(s, l, 0)],
+                'charge_changes': [(s, 0), (l, 0)],
+                'center': [s, l], 'stereo_centers': [s],
+                'note': 'cleavage of Si–O+ from a pentacoordinate silicon intermediate; geometry pending',
+                'reference': SILICON_ACID_REFERENCE}
+
+
+def _anionic_silicon_additions(mol, oxygen):
+    """Anion adds to neutral siloxane silicon. Proton transfer stays a separate step."""
+    nucleophiles = [a for a in mol.GetAtoms()
+                    if _base_site(a, oxygen) and a.GetFormalCharge() == -1]
+    for si in mol.GetAtoms():
+        if not _silicon(si):
+            continue
+        leaving = [leave for leave in si.GetNeighbors() if _neutral_leaving_oxygen(leave, si)]
+        if not leaving:
+            continue
+        s = si.GetIdx()
+        for nuc in nucleophiles:
+            n = nuc.GetIdx()
+            if n == s or any(n == leave.GetIdx() for leave in leaving) or mol.GetBondBetweenAtoms(s, n):
+                continue
+            yield {'rule_id': 'anionic_silicon_addition',
+                'family': 'anionic silicon addition',
+                'bond_changes': [(s, n, 1)],
+                'charge_changes': [(s, -1), (n, 0)],
+                'center': [s, n, leaving[0].GetIdx()], 'stereo_centers': [s],
+                'note': 'anionic addition to siloxane silicon; pentacoordinate silicon is an intermediate, geometry pending',
+                'reference': SILICON_BASE_REFERENCE}
+
+
+def _anionic_pentacoordinate_collapses(mol):
+    """Expel a neutral oxygen ligand from an anionic pentacoordinate silicon intermediate."""
+    for si in mol.GetAtoms():
+        if not _pentacoordinate_silicon(si):
+            continue
+        s = si.GetIdx()
+        for leave in si.GetNeighbors():
+            if not _neutral_leaving_oxygen(leave, si):
+                continue
+            l = leave.GetIdx()
+            yield {'rule_id': 'anionic_pentacoordinate_silicon_collapse',
+                'family': 'anionic pentacoordinate silicon collapse',
+                'bond_changes': [(s, l, 0)],
+                'charge_changes': [(s, 0), (l, -1)],
+                'center': [s, l], 'stereo_centers': [s],
+                'note': 'expulsion of leaving oxygen from an anionic pentacoordinate silicon intermediate; geometry pending',
+                'reference': SILICON_BASE_REFERENCE}
 
 
 def _waterlike_oxygen(atom):
     return (atom.GetSymbol() == 'O' and _closed(atom) and atom.GetFormalCharge() == 0
             and _sum_bonds(atom) == 2 and len(atom.GetNeighbors()) == 2
             and any(n.GetSymbol() == 'H' for n in atom.GetNeighbors()))
-
-
-def _charged_acid_oxygen(atom):
-    return (atom.GetSymbol() == 'O' and _closed(atom) and atom.GetFormalCharge() == 1
-            and _sum_bonds(atom) == 3
-            and any(n.GetSymbol() == 'H' for n in atom.GetNeighbors()))
-
-
-def _silicon_acid_cooperative(mol, owners):
-    """Explicit Si-O substrate + water/alcohol + protonated O donor."""
-    donors = [a for a in mol.GetAtoms() if _charged_acid_oxygen(a)]
-    nucleophiles = [a for a in mol.GetAtoms() if _waterlike_oxygen(a)]
-    for si in mol.GetAtoms():
-        if not _silicon(si):
-            continue
-        for leave in si.GetNeighbors():
-            if not _leaving_oxygen(leave, si) or leave.GetFormalCharge() != 0:
-                continue
-            s, l = si.GetIdx(), leave.GetIdx()
-            for nuc, donor in product(nucleophiles, donors):
-                n, d = nuc.GetIdx(), donor.GetIdx()
-                if len({owners[s], owners[n], owners[d]}) != 3 or n in (s, l, d):
-                    continue
-                if mol.GetBondBetweenAtoms(s, n):
-                    continue
-                for h in donor.GetNeighbors():
-                    if h.GetSymbol() != 'H' or h.GetFormalCharge() or h.GetNumRadicalElectrons():
-                        continue
-                    hi = h.GetIdx()
-                    if mol.GetBondBetweenAtoms(l, hi):
-                        continue
-                    yield {'rule_id': 'acid_assisted_silicon_substitution',
-                        'family': 'acid-assisted siloxane substitution',
-                        'bond_changes': [(s, l, 0), (s, n, 1), (d, hi, 0), (l, hi, 1)],
-                        'charge_changes': [(d, 0), (n, 1)],
-                        'center': [s, l, n, d, hi], 'stereo_centers': [s],
-                        'note': 'three-partner acid-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending',
-                        'reference': SILICON_ACID_REFERENCE}
-
-
-def _silicon_base_cooperative(mol, oxygen, owners):
-    """Explicit Si-O substrate + water/alcohol + anionic proton acceptor."""
-    donors = [a for a in mol.GetAtoms() if _waterlike_oxygen(a)]
-    bases = [a for a in mol.GetAtoms()
-             if _base_site(a, oxygen) and a.GetFormalCharge() == -1]
-    for si in mol.GetAtoms():
-        if not _silicon(si):
-            continue
-        for leave in si.GetNeighbors():
-            if not _leaving_oxygen(leave, si) or leave.GetFormalCharge() != 0:
-                continue
-            s, l = si.GetIdx(), leave.GetIdx()
-            for nuc, base in product(donors, bases):
-                n, b = nuc.GetIdx(), base.GetIdx()
-                if len({owners[s], owners[n], owners[b]}) != 3 or n in (s, l, b):
-                    continue
-                if mol.GetBondBetweenAtoms(s, n):
-                    continue
-                for h in nuc.GetNeighbors():
-                    if h.GetSymbol() != 'H' or h.GetFormalCharge() or h.GetNumRadicalElectrons():
-                        continue
-                    hi = h.GetIdx()
-                    if mol.GetBondBetweenAtoms(b, hi):
-                        continue
-                    yield {'rule_id': 'base_assisted_silicon_substitution',
-                        'family': 'base-assisted siloxane substitution',
-                        'bond_changes': [(s, l, 0), (s, n, 1), (n, hi, 0), (b, hi, 1)],
-                        'charge_changes': [(l, -1), (b, 0)],
-                        'center': [s, l, n, b, hi], 'stereo_centers': [s],
-                        'note': 'three-partner base-assisted Si-O cleavage; concerted/asynchronous surface and geometry pending',
-                        'reference': SILICON_BASE_REFERENCE}
 
 
 def _oxidizable_sulfur(atom):
@@ -280,10 +292,11 @@ def _sulfur_resonance_variants(mol, *, typed_context=False):
         yield idx, variant, edits, charge_edits
 
 
-def _templates(mol, oxygen, owners, policy, *, typed_context=False):
-    templates = [(mol, _silicon_substitutions(mol, oxygen), None),
-                 (mol, _silicon_acid_cooperative(mol, owners), None),
-                 (mol, _silicon_base_cooperative(mol, oxygen, owners), None),
+def _templates(mol, oxygen, _owners, policy, *, typed_context=False):
+    templates = [(mol, _protonated_siloxane_additions(mol), None),
+                 (mol, _pentacoordinate_silicon_collapses(mol), None),
+                 (mol, _anionic_silicon_additions(mol, oxygen), None),
+                 (mol, _anionic_pentacoordinate_collapses(mol), None),
                  (mol, _sulfide_oxygen_transfer(mol), None)]
     if policy == 'restricted_ions':
         for sulfur, variant, redrawn_bonds, redrawn_charges in _sulfur_resonance_variants(
