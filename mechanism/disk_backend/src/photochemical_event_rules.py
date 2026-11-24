@@ -101,6 +101,12 @@ def _photo_absorption_form_specs(mol):
             physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
             radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
         elif value == 2 and pair == {'C', 'O'}:
+            # Norrish-type reactions (Norrish I/II) are treated stepwise in this
+            # rule library; their first step is usually this carbonyl excitation
+            # to the C•–O• diradical, followed by ordinary local radical steps
+            # (e.g. alpha/beta cleavage, intramolecular H abstraction). In this
+            # system, 'Norrish-type intermediate' refers to this excited carbonyl
+            # diradical.
             chromophore, kind = 'carbonyl', 'localized_carbonyl_excited'
             representation = [{'atoms': [a, b], 'before': 2, 'after': 1}]
             physical = []
