@@ -1834,8 +1834,8 @@
     },
     {
       "model_prompt": {
-        "zh": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
-        "en": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately."
+        "zh": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。 Norrish-type reactions (Norrish I/II) are treated stepwise in this rule library; their first step is usually this carbonyl excitation to the C•–O• diradical, followed by ordinary local radical steps (e.g. alpha/beta cleavage, intramolecular H abstraction). In this system, 'Norrish-type intermediate' refers to this excited carbonyl diradical.",
+        "en": "A neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately. Norrish-type reactions (Norrish I/II) are treated stepwise in this rule library; their first step is usually this carbonyl excitation to the C•–O• diradical, followed by ordinary local radical steps (e.g. alpha/beta cleavage, intramolecular H abstraction). In this system, 'Norrish-type intermediate' refers to this excited carbonyl diradical."
       },
       "aliases": [
         "carbonyl electronic excitation",
