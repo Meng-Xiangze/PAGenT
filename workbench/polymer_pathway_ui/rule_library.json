@@ -282,6 +282,33 @@
       "review_level": "abstract",
       "abstract_source": "https://europepmc.org/article/MED/11457246"
     },
+    "10.1016/s0040-4020(01)86413-9": {
+      "doi": "10.1016/S0040-4020(01)86413-9",
+      "title": "Synthetic and mechanistic aspects of 1,3-diene photooxidation",
+      "authors": "Clennan, Edward L.",
+      "year": 1991,
+      "journal": "Tetrahedron",
+      "volume": "47",
+      "pages": "1343-1382",
+      "url": "https://doi.org/10.1016/S0040-4020(01)86413-9",
+      "metadata_source": "https://api.crossref.org/works/10.1016/S0040-4020(01)86413-9",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "metadata"
+    },
+    "10.1039/b111251c": {
+      "doi": "10.1039/b111251c",
+      "title": "Diels–Alder and ene reactions of singlet oxygen, nitroso compounds and triazolinediones: transition states and mechanisms from contemporary theory",
+      "authors": "Leach, Andrew G.; Houk, K. N.",
+      "year": 2002,
+      "journal": "Chemical Communications",
+      "pages": "1243-1255",
+      "url": "https://doi.org/10.1039/b111251c",
+      "metadata_source": "https://api.crossref.org/works/10.1039/b111251c",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-24",
+      "review_level": "abstract"
+    },
     "10.1021/ja027225p": {
       "doi": "10.1021/ja027225p",
       "title": "Mechanism of Ene Reactions of Singlet Oxygen. A Two-Step No-Intermediate Mechanism",
@@ -3035,6 +3062,56 @@
       "scheme": {
         "reactants": "R—CH=CH—CH=CH—R′ + ¹O₂",
         "products": "R—CH(OO·)—ĊH—CH=CH—R′",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "singlet_oxygen_rules",
+      "model_prompt": {
+        "zh": "显式 a¹Δg 的 O=O 与可采取 s-顺式的中性闭壳层共轭 1,3-二烯发生一步协同 [4+2] 环加成。两根 C–O 键同时形成，两根 C=C 变为单键，中间的 C–C 变为 C=C，O=O 变为 O–O，得到 3,6-二氢-1,2-二噁英。单线态在这一步消耗。三重态 O₂ 不加成。环约束或明确的立体标记若把中间单键锁成 s-反式，则不发生这一步。",
+        "en": "Explicit a¹Δg O=O adds to a neutral closed-shell conjugated 1,3-diene in one concerted [4+2] step when the central single bond can adopt s-cis. Both C–O bonds form, the two C=C bonds become single, the central bond becomes C=C, and O=O becomes O–O, giving a 3,6-dihydro-1,2-dioxine. The singlet term is consumed. Triplet O2 does not add. A ring or an explicit stereo label that locks the central bond s-trans blocks the step."
+      },
+      "aliases": [
+        "singlet O2 diene [4+2] cycloaddition",
+        "singlet_oxygen_diene_4_2_cycloaddition"
+      ],
+      "sources": [
+        "10.1016/S0040-4020(01)86413-9",
+        "10.1039/b111251c",
+        "10.1021/ja010138x"
+      ],
+      "human": {
+        "zh": {
+          "name": "单线态氧与1,3-二烯的协同[4+2]环加成",
+          "summary": "显式 a¹Δg 氧气与可采取 s-顺式的中性闭壳层共轭 1,3-二烯一步环加成，两根 C–O 键同时形成，得到 3,6-二氢-1,2-二噁英（环状内过氧化物）。",
+          "applicability": "须显式给出 a¹Δg 态 O=O，以及中性、非自由基的共轭 C=C–C=C。中间那根单键必须能够采取 s-顺式：环戊二烯、1,3-环己二烯，以及 1,2-二亚甲基环烷可以；无环或嵌在链上的二烯也可以，除非明确的立体标记或环约束把这根键锁在 s-反式。三重态 O₂ 不进入这一步。两根原双键变为单键，中间键变为双键，O=O 变为 O–O。",
+          "notes": "两根 C–O 键在同一步形成，单线态在这一步消耗。有些富电子或扭曲的二烯会改走分步路径或烯反应；那些通道由过氧环氧化物规则记录。"
+        },
+        "en": {
+          "name": "Concerted [4+2] cycloaddition of singlet oxygen to a 1,3-diene",
+          "summary": "Explicit a¹Δg O2 and a neutral closed-shell conjugated 1,3-diene that can adopt s-cis form both C–O bonds in one step, giving a 3,6-dihydro-1,2-dioxine (cyclic endoperoxide).",
+          "applicability": "Requires explicitly supplied a¹Δg O=O and a neutral, nonradical conjugated C=C–C=C. The central single bond must be able to adopt s-cis. Cyclopentadiene, 1,3-cyclohexadiene and 1,2-dimethylenecycloalkanes qualify. An acyclic or chain-embedded diene also qualifies unless an explicit stereo label or a ring constraint locks that bond s-trans. Triplet O2 does not enter. The original double bonds become single, the central bond becomes double, and O=O becomes O–O.",
+          "notes": "Both C–O bonds form in this one step, and the singlet term is consumed. Some electron-rich or twisted dienes instead react stepwise or by the ene path; those channels are the perepoxide rules."
+        }
+      },
+      "source_review_notes": {
+        "zh": "Clennan（Tetrahedron 1991）综述了 1,3-二烯的光氧化，包括内过氧化物以及富电子或扭曲二烯上的竞争通道。Leach 与 Houk（Chem. Commun. 2002）综述了单线态氧 Diels–Alder 反应的计算过渡态，机制在协同与分步之间变化。Sevin 与 McKee（JACS 2001）对 1,3-环己二烯找到一个双自由基，其闭环能垒在焓面上低于该中间体，因此内过氧化物这一步也可以写成非同步的协同 [4+2]。",
+        "en": "Clennan (Tetrahedron 1991) reviews 1,3-diene photooxidation, including endoperoxide formation and competing channels of electron-rich or twisted dienes. Leach and Houk (Chem. Commun. 2002) review computed Diels–Alder transition states of singlet oxygen; the mechanism changes between concerted and stepwise. Sevin and McKee (JACS 2001) find a 1,3-cyclohexadiene diradical whose closure lies below that intermediate in enthalpy, so endoperoxide formation is also a nonsynchronous concerted [4+2]."
+      },
+      "reference_support": {
+        "zh": "1,3-环己二烯与单线态氧的计算：内过氧化物对应焓面上第二步势垒淹没的路径，因此也可写成非同步协同的 [4+2]。",
+        "en": "Computed 1,3-cyclohexadiene plus singlet oxygen: the second barrier lies below the diradical in enthalpy, so endoperoxide formation is also a nonsynchronous concerted [4+2]."
+      },
+      "scheme": {
+        "reactants": "R—CH=CH—CH=CH—R′ + ¹O₂",
+        "products": "c-[CH(R)—CH=CH—CH(R′)—O—O]",
         "condition": {
           "zh": "",
           "en": ""

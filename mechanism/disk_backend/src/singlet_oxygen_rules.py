@@ -10,6 +10,10 @@ a¹Δg term and gives a perepoxide. Allylic abstraction on that perepoxide then
 gives the hydroperoxide. Condensed-phase QM/MM finds the perepoxide as a
 minimum; gas-phase calculations find a perepoxide-like transition state and
 no minimum. These records follow the condensed-phase intermediate.
+
+A conjugated 1,3-diene that can adopt s-cis also has a one-step [4+2]
+cycloaddition. Both C–O bonds form together, O=O becomes O–O, and the product
+is a 3,6-dihydro-1,2-dioxine. The diradical addition remains a separate record.
 """
 from rdkit import Chem
 from .chemical_state import perepoxide_centers
@@ -23,6 +27,81 @@ ENE_SCOPE = ('The perepoxide is treated as an intermediate because condensed-pha
              'Gas-phase calculations find a perepoxide-like transition state and no '
              'minimum (Singleton, Houk, Foote and coworkers, 2003). Other alkenes are '
              'local candidates.')
+# Clennan, Tetrahedron 1991, reviews 1,3-diene photooxidation. Leach and Houk,
+# Chem. Commun. 2002, review computed Diels–Alder transition states of singlet
+# oxygen. Sevin and McKee, JACS 2001, is the 1,3-cyclohexadiene surface.
+DIENE_42_DOIS = ('10.1016/S0040-4020(01)86413-9', '10.1039/b111251c', '10.1021/ja010138x')
+DIENE_42_SCOPE = ('Concerted [4+2] of explicit O2(a1Delta_g) with a neutral closed-shell '
+                  '1,3-diene that can adopt s-cis, giving a 3,6-dihydro-1,2-dioxine. '
+                  'Clennan (Tetrahedron 1991) reviews 1,3-diene photooxidation, including '
+                  'endoperoxide formation and competing channels for electron-rich or '
+                  'twisted dienes. Leach and Houk (Chem. Commun. 2002) review computed '
+                  'Diels–Alder transition states of singlet oxygen, which change between '
+                  'concerted and stepwise. Sevin and McKee (JACS 2001) find a '
+                  '1,3-cyclohexadiene diradical whose closure lies below that intermediate '
+                  'in enthalpy, so the endoperoxide step is also nonsynchronous concerted. '
+                  'Acyclic and chain-embedded dienes are local candidates. Triplet O2 is '
+                  'outside this term.')
+
+
+def _explicit_s_trans(mol, c1, c2, c3, c4):
+    """True when stereo of C2–C3 places vinyl carbons C1 and C4 trans."""
+    bond = mol.GetBondBetweenAtoms(c2, c3)
+    if bond is None:
+        return False
+    stereo = bond.GetStereo()
+    if stereo not in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
+                      Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS):
+        return False
+    refs = list(bond.GetStereoAtoms())
+    if len(refs) != 2:
+        return False
+    if bond.GetBeginAtomIdx() != c2:
+        refs.reverse()
+    trans = stereo in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOTRANS)
+    return bool(trans ^ (c1 != refs[0]) ^ (c4 != refs[1]))
+
+
+def _central_bond_can_be_s_cis(mol, c1, c2, c3, c4):
+    """Whether C2–C3 of diene C1=C2–C3=C4 can adopt s-cis.
+
+    An acyclic diene rotates about that single bond unless an explicit stereo
+    label places C1 and C4 trans. Cyclopentadiene and 1,3-cyclohexadiene are
+    s-cis because all four carbons share a ring of at most seven atoms. A
+    1,2-dimethylenecycloalkane is s-cis as well: both termini sit outside the
+    ring that contains the central bond. A ring locks s-trans when that bond
+    cannot rotate and the two vinyl groups lie on opposite sides, as in a
+    fused diene or a semicyclic diene with only one terminus in the ring.
+    """
+    if _explicit_s_trans(mol, c1, c2, c3, c4):
+        return False
+    bond = mol.GetBondBetweenAtoms(c2, c3)
+    if bond is None or not bond.IsInRing():
+        return True
+    if not mol.GetRingInfo().AtomRings():
+        Chem.FastFindRings(mol)
+    rings = list(mol.GetRingInfo().AtomRings())
+    for ring in rings:
+        if {c1, c2, c3, c4} <= set(ring) and len(ring) <= 7:
+            return True
+    central = [ring for ring in rings if c2 in ring and c3 in ring]
+    if central and all(c1 not in ring and c4 not in ring for ring in central):
+        return True
+    for ring in central:
+        if {c1, c2, c3, c4} <= set(ring):
+            return True
+    return False
+
+
+def _other_multiple_bond(mol, atom, partner):
+    for neighbor in mol.GetAtomWithIdx(atom).GetNeighbors():
+        other = neighbor.GetIdx()
+        if other == partner:
+            continue
+        link = mol.GetBondBetweenAtoms(atom, other)
+        if link is not None and link.GetBondTypeAsDouble() > 1:
+            return True
+    return False
 
 
 def singlet_oxygen_specs(mols, *, oxygen_term=None):
@@ -48,8 +127,10 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
     offset_sub = mols[0].GetNumAtoms() if substrate_owner == 1 else 0
     sub_indices = set(range(offset_sub, offset_sub + sub.GetNumAtoms()))
     kekule, resonance = _copy_kekule(source)
+    Chem.FastFindRings(kekule)
     events = []
     seen = set()
+    aromatic = {atom.GetIdx() for atom in source.GetAtoms() if atom.GetIsAromatic()}
 
     def bond(a, b):
         x = kekule.GetBondBetweenAtoms(a, b)
@@ -81,6 +162,8 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
     # R· + ¹O₂ → R–O–O·. Only the oxygen attached to R pairs with its
     # electron. Keep both orientations so labelled oxygen can be traced.
     neutral_substrate = Chem.GetFormalCharge(sub) == 0
+    closed_shell = (neutral_substrate and not any(
+        atom.GetNumRadicalElectrons() for atom in sub.GetAtoms()))
     for atom in sub.GetAtoms():
         if (not neutral_substrate or not _real(atom) or atom.GetFormalCharge()
                 or atom.GetNumRadicalElectrons() != 1):
@@ -134,6 +217,38 @@ def singlet_oxygen_specs(mols, *, oxygen_term=None):
                             scope='1,3-cyclohexadiene stepwise diradical surface; transfer to acyclic/polymer diene is a candidate.')
                         spec['resonance_edits'] = [e for e in resonance if e['atoms'][0] in sub_indices]
                         spec['oxygen_required_term'] = 'a1Delta_g'
+                        events.append(spec)
+                    # One-step [4+2]. Both C–O bonds form, the central bond
+                    # becomes the remaining C=C, and O=O becomes O–O.
+                    termini = (a, b, c, d)
+                    if (not closed_shell
+                            or any(kekule.GetAtomWithIdx(i).GetFormalCharge()
+                                   or kekule.GetAtomWithIdx(i).GetNumRadicalElectrons()
+                                   for i in termini)
+                            or any(i in aromatic or not _real(kekule.GetAtomWithIdx(i)) for i in termini)
+                            or _other_multiple_bond(kekule, a, b)
+                            or _other_multiple_bond(kekule, d, c)
+                            or not _central_bond_can_be_s_cis(kekule, a, b, c, d)):
+                        continue
+                    for o1, o2 in (oxy, oxy[::-1]):
+                        if (kekule.GetBondBetweenAtoms(a, o1) or kekule.GetBondBetweenAtoms(d, o2)):
+                            continue
+                        changes = [(a, b, 1), (b, c, 2), (c, d, 1),
+                                   (o1, o2, 1), (a, o1, 1), (d, o2, 1)]
+                        key = ('singlet_oxygen_diene_4_2_cycloaddition',
+                               tuple(sorted((min(x, y), max(x, y), after) for x, y, after in changes)))
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        spec = event_spec(kekule, 'singlet O2 diene [4+2] cycloaddition', changes,
+                            doi=DIENE_42_DOIS[0],
+                            status='elementary concerted [4+2]; both C–O bonds form in one step and the supplied singlet O2 term is consumed',
+                            scope=DIENE_42_SCOPE)
+                        spec['rule_id'] = 'singlet_oxygen_diene_4_2_cycloaddition'
+                        spec['oxygen_required_term'] = 'a1Delta_g'
+                        spec['resonance_edits'] = [e for e in resonance if e['atoms'][0] in sub_indices]
+                        spec['evidence'] = {'grade': 'model_experiment_and_quantum',
+                                            'doi': list(DIENE_42_DOIS), 'scope': DIENE_42_SCOPE}
                         events.append(spec)
     # Closed-shell dialkyl/aryl sulfide + explicitly supplied singlet O2.
     # No arbitrary ion separation: this is the named persulfoxide exception.
