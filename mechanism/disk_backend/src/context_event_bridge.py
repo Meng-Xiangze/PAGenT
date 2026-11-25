@@ -1482,7 +1482,10 @@ class ContextEventBridge:
         source_pending = (any(a.GetAtomicNum() and (a.GetFormalCharge() or
                              a.GetSymbol() not in {'C', 'H', 'O', 'Cl'}) for a in source.GetAtoms())
                           or any(self.descriptor(t)['kind'] != 'ordinary_polymer' for t in context_tokens))
+        focus_gate = getattr(self.network, 'enumeration_focus', None)
         for spec in raw_specs:
+            if focus_gate is not None and not focus_gate.admits(spec):
+                continue
             indexes = _rule_center_indices(source, spec)
             centers = {source_maps[i] for i in indexes}
             modified = {source_maps[i] for i in _rule_active_indices(source, spec)}

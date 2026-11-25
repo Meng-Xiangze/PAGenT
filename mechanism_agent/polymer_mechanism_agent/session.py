@@ -222,10 +222,10 @@ def tool_definitions(s):
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
- schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for a complete molecule and target_smarts for a substructure. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
+ schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for a complete molecule and target_smarts for a substructure. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. Point the search at the bonds and atoms you expect to react, and name the kinds of reaction you expect there. That is the normal way to keep searches fast.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. If the receipt returns continuation_options, call verify_step again with that event_id and no bond edits (engine family polymer.materialize_real_continuation) before retrying the chemical edit. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
- schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
+ schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Point the search at the bonds and atoms you expect to react, and name the kinds of reaction you expect there. That is the normal way to keep searches fast. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':boolean,'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
  schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':IDS,'source':{'type':'string','enum':['research','drawing']}}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn.',{}),
@@ -267,6 +267,17 @@ def tool_definitions(s):
  build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['required']=['material','target_smiles','photons','reactants','research_scope']
+ reaction_site={'type':'object','additionalProperties':False,'description':'One place you expect a reaction, and optionally the kinds of reaction you expect there.','properties':{
+  'atom_maps':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'integer','minimum':1},'description':'Atom-map numbers of the bonds and atoms you expect to react.'},
+  'smarts':{'type':'string','minLength':1,'maxLength':400,'description':'SMARTS on the mapped structure. A map number in it means that atom.'},
+  'families':{'type':'array','minItems':1,'items':{'type':'string','minLength':1,'maxLength':120},'description':'Reaction families or rule ids allowed at this site. Omit to allow every family that touches these atoms.'}}}
+ focus_sites={'type':'array','maxItems':8,'items':reaction_site,'description':('把搜索指到你预期会反应的原子或键，并写上那里预期的反应类型。搜索只枚举碰到这些位置的事件，以及同路径里前面步骤新改变的原子上的后续事件。这是让搜索保持快的正常做法。不填则仍搜索每一处合法反应。' if zh else 'Point the search at the bonds and atoms you expect to react, and name the kinds of reaction you expect there. The search enumerates only events that touch these sites, plus later events on atoms an earlier step in the same path changed. This is the normal way to keep searches fast. Leave it out to search every legal reaction.')}
+ focus_excluded={'type':'array','maxItems':12,'items':{'type':'string','minLength':1,'maxLength':120},'description':('整个搜索都不枚举的反应类型或规则编号。其余反应仍按原规则。' if zh else 'Reaction families or rule ids to leave out of the whole search. Every other reaction stays under the same rules.')}
+ build['parameters']['properties']['sites']=focus_sites
+ build['parameters']['properties']['exclude_families']=focus_excluded
+ search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
+ search_parameters['properties']['sites']=deepcopy(focus_sites)
+ search_parameters['properties']['exclude_families']=deepcopy(focus_excluded)
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
  step_properties['step_summary']={'type':['string','null'],'maxLength':240,'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
@@ -391,8 +402,46 @@ def verified_paths(root,s,api,data):
  return verification
 
 
+def _apply_reaction_focus(s, arguments):
+ """Store a model-chosen reaction focus on the prepared job.
+
+ Omitting both fields leaves the job unchanged. Passing them replaces the
+ focus, and a real change drops a saved result that was searched without it.
+ """
+ if not isinstance(arguments, dict) or not s.get('job_path'):
+  return None
+ if 'sites' not in arguments and 'exclude_families' not in arguments:
+  return None
+ from disk_backend.src.mechanism_search import normalize_job
+ old=read(s['job_path'])
+ updated=deepcopy(old)
+ focus={'sites':arguments.get('sites') or [], 'exclude_families':arguments.get('exclude_families') or []}
+ if focus['sites'] or focus['exclude_families']:
+  updated['reaction_focus']=focus
+ else:
+  updated.pop('reaction_focus', None)
+ updated=normalize_job(updated)
+ if old.get('reaction_focus')==updated.get('reaction_focus'):
+  return old.get('reaction_focus')
+ directory=Path(s['search_directory']) if s.get('search_directory') else Path(s['job_path']).parent
+ for filename in ('checkpoint.json.gz','result.json.gz','result.json'):
+  path=directory/filename
+  if path.exists():path.unlink()
+ if s.get('result_path') and Path(s['result_path']).parent==directory:
+  s.pop('result_path', None)
+ s.pop('search_force_resume', None)
+ write(s['job_path'], updated)
+ s['task_digest']=digest(updated)
+ if isinstance(s.get('intent'), dict):
+  recorded=updated.get('reaction_focus') or {}
+  s['intent']['sites']=recorded.get('sites', [])
+  s['intent']['exclude_families']=recorded.get('exclude_families', [])
+ return updated.get('reaction_focus')
+
+
 def _route_fallback(s,name,a):
  """Do not turn a rejected step or a local miss into a new automatic global run."""
+ if name=='search_paths':_apply_reaction_focus(s, a)
  if name not in ('search_paths','search_gap','continue_search') or not s.get('job_path'):return None
  def defer(reason,en):
   return {'status':'deferred','reason':reason,'next_action':en,'task_changed':False}
@@ -872,6 +921,8 @@ def execute(root,s,name,a,call_id):
    if r.get('oxygen_term') is not None and not (mol.GetNumAtoms()==2 and all(atom.GetAtomicNum()==8 and atom.GetFormalCharge()==0 for atom in mol.GetAtoms())):raise ValueError('oxygen_term is a neutral O2 term only. Omit it for superoxide [O-][O] and other reactants; their charge and radicals already define their identity.')
    if any(atom.GetFormalCharge() for atom in mol.GetAtoms()):job['conditions']['enable_ionic']=True
   if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
+  if a.get('sites') or a.get('exclude_families'):
+   job['reaction_focus']={'sites':a.get('sites') or [],'exclude_families':a.get('exclude_families') or []}
   from disk_backend.src.mechanism_search import normalize_job
   from .step_check import open_ledger, species_view, available_oxygen_supply
   normalized=normalize_job(job)
@@ -901,7 +952,7 @@ def execute(root,s,name,a,call_id):
   s.pop('current_mixture',None);s.pop('selected_intermediate',None)
   _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
+  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'reaction_focus':normalized.get('reaction_focus'),'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step. Point search_paths at the bonds and atoms you expect to react.')}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   if (a.get('resume_requested') is True or a.get('task_digest') is not None) and a.get('task_digest')!=s.get('task_digest'):
@@ -980,6 +1031,7 @@ def execute(root,s,name,a,call_id):
    outcome['verification']={k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}
   return outcome
  if name=='search_paths':
+  _apply_reaction_focus(s, a)
   if s.get('selected_intermediate'):
    return {'status':'deferred','reason':'selected_intermediate_active','task_changed':False,
            'next_action':('Keep the selected state. Verify the next step, or use continue_search only if the user asks for a search.')}

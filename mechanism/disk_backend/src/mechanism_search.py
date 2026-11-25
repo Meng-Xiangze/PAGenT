@@ -166,6 +166,12 @@ def normalize_job(job):
     if result['mode'] == 'network' and (constraints['via'] or constraints['ordered']):
         raise ValueError('Intermediate constraints require a target/path query')
     result['constraints'] = constraints
+    if 'reaction_focus' in result:
+        normalized_focus = _normalize_reaction_focus(result.get('reaction_focus'))
+        if normalized_focus is None:
+            result.pop('reaction_focus', None)
+        else:
+            result['reaction_focus'] = normalized_focus
     endpoint = {'level': 'local', 'product_states': [], 'forbidden_product_states': [],
                 'catalysts': [], **result.get('endpoint', {})}
     if endpoint['level'] not in ('local', 'products', 'cycle'):
@@ -571,6 +577,221 @@ def _focus_maps(edge):
     touched.update(e.get('map') for name in ('radical_edits', 'charge_edits') for e in edge.get(name, ()))
     touched.update(edge.get('site_maps', ()))
     return sorted(m for m in touched if isinstance(m, int) and m > 0)
+
+
+def _normalize_reaction_focus(focus):
+    """Optional model-chosen sites. Absent or empty means search everywhere."""
+    if focus is None:
+        return None
+    if not isinstance(focus, dict):
+        raise ValueError('reaction_focus must be an object with sites and optional exclude_families')
+    unknown = set(focus) - {'sites', 'exclude_families'}
+    if unknown:
+        raise ValueError('reaction_focus has unknown fields: '+', '.join(sorted(unknown)))
+    sites_in = focus.get('sites') or []
+    excluded_in = focus.get('exclude_families') or []
+    if not isinstance(sites_in, list) or not isinstance(excluded_in, list):
+        raise ValueError('reaction_focus sites and exclude_families must be lists')
+    sites = []
+    for site in sites_in:
+        if not isinstance(site, dict):
+            raise ValueError('Each reaction site must be an object')
+        extra = set(site) - {'atom_maps', 'smarts', 'families'}
+        if extra:
+            raise ValueError('A reaction site has unknown fields: '+', '.join(sorted(extra)))
+        maps = site.get('atom_maps') or []
+        smarts = site.get('smarts')
+        families = site.get('families')
+        if not isinstance(maps, list) or any(type(number) is not int or number < 1 for number in maps):
+            raise ValueError('Site atom_maps must be positive integers')
+        if smarts is not None and (not isinstance(smarts, str) or not smarts.strip() or len(smarts) > 400):
+            raise ValueError('Site smarts must be a SMARTS string on the mapped structure')
+        if not maps and not smarts:
+            raise ValueError('A reaction site needs atom_maps or a SMARTS on the mapped structure')
+        if families is not None:
+            if (not isinstance(families, list) or not families
+                    or any(not isinstance(name, str) or not name.strip() or len(name) > 120 for name in families)):
+                raise ValueError('Site families must be reaction family names or rule ids')
+        cleaned = {}
+        if maps:
+            cleaned['atom_maps'] = sorted(set(maps))
+        if smarts:
+            cleaned['smarts'] = smarts.strip()
+        if families:
+            cleaned['families'] = [name.strip() for name in families]
+        sites.append(cleaned)
+    if any(not isinstance(name, str) or not name.strip() or len(name) > 120 for name in excluded_in):
+        raise ValueError('exclude_families must be reaction family names or rule ids')
+    excluded = [name.strip() for name in excluded_in]
+    if not sites and not excluded:
+        return None
+    result = {}
+    if sites:
+        result['sites'] = sites
+    if excluded:
+        result['exclude_families'] = excluded
+    return result
+
+
+def _reacting_maps(edge):
+    """Atoms a candidate actually changes, before or after it is annotated.
+
+    A raw legacy record may still call its bond edits `edits`. An annotated
+    event uses `physical_edits`. Empty means the record is bookkeeping, such
+    as a window move or an oxygen supply, not chemistry at a site.
+    """
+    maps = list(edge.get('source_atom_maps') or ())
+    edits = edge.get('physical_edits')
+    if not edits:
+        edits = edge.get('edits') or ()
+    touched = set()
+    for edit in edits:
+        for index in edit.get('atoms') or ():
+            if isinstance(index, int) and 0 <= index < len(maps):
+                number = maps[index]
+                if type(number) is int and number > 0:
+                    touched.add(number)
+    for name in ('radical_edits', 'charge_edits'):
+        for edit in edge.get(name) or ():
+            number = edit.get('map')
+            if type(number) is int and number > 0:
+                touched.add(number)
+    for number in edge.get('site_maps') or ():
+        if type(number) is int and number > 0:
+            touched.add(number)
+    return touched
+
+
+def _edge_names(edge):
+    names = set()
+    for key in ('family', 'rule_id'):
+        value = edge.get(key)
+        if isinstance(value, str) and value:
+            names.add(value)
+    for alias in edge.get('rule_aliases') or ():
+        if isinstance(alias, str) and alias:
+            names.add(alias)
+    return names
+
+
+def _smarts_site_maps(network, tokens, smarts):
+    """Match a SMARTS on the current mapped structures.
+
+    A map number written in the SMARTS pins that query atom to the structure
+    atom with the same map. Atoms without a map number match by chemistry,
+    and every matched atom map becomes part of the site.
+    """
+    query = Chem.MolFromSmarts(smarts)
+    if query is None:
+        raise ValueError('Reaction-site SMARTS could not be parsed: '+smarts)
+    found = set()
+    for token in tokens:
+        molecule = _mol(network, token)
+        for match in molecule.GetSubstructMatches(query):
+            pinned = True
+            for query_index, target_index in enumerate(match):
+                query_map = query.GetAtomWithIdx(query_index).GetAtomMapNum()
+                if query_map and molecule.GetAtomWithIdx(target_index).GetAtomMapNum() != query_map:
+                    pinned = False
+                    break
+            if not pinned:
+                continue
+            for target_index in match:
+                number = molecule.GetAtomWithIdx(target_index).GetAtomMapNum()
+                if number:
+                    found.add(number)
+    return found
+
+
+def _mixture_atom_maps(network, tokens):
+    found = set()
+    for token in tokens:
+        molecule = _mol(network, token)
+        found.update(atom.GetAtomMapNum() for atom in molecule.GetAtoms() if atom.GetAtomMapNum())
+    return found
+
+
+def _resolved_sites(network, tokens, focus):
+    resolved = []
+    for site in focus.get('sites') or ():
+        maps = set(site.get('atom_maps') or ())
+        if site.get('smarts'):
+            with rdBase.BlockLogs():
+                maps |= _smarts_site_maps(network, tokens, site['smarts'])
+        resolved.append((maps, site.get('families')))
+    return resolved
+
+
+def _validate_reaction_focus(network, job, tokens):
+    focus = job.get('reaction_focus')
+    if not focus:
+        return
+    present = _mixture_atom_maps(network, tokens)
+    for site in focus.get('sites') or ():
+        missing = [number for number in site.get('atom_maps') or () if number not in present]
+        if missing:
+            raise ValueError('Reaction site atom maps are not in the starting mixture: '
+                             +', '.join(str(number) for number in missing))
+        if site.get('smarts') and not site.get('atom_maps'):
+            with rdBase.BlockLogs():
+                matched = _smarts_site_maps(network, tokens, site['smarts'])
+            if not matched:
+                raise ValueError('Reaction-site SMARTS matched no atoms in the starting mixture: '
+                                 +site['smarts'])
+
+
+def _changed_maps_along(session, node_id):
+    """Atoms changed by earlier steps on this path, not by a sibling branch."""
+    changed, seen, current = set(), set(), node_id
+    while current is not None and current not in seen:
+        seen.add(current)
+        node = session['nodes'][current]
+        event_id = node.get('event')
+        if event_id and event_id in session.get('events', {}):
+            changed.update(_reacting_maps(session['events'][event_id]))
+        current = node.get('parent')
+    return changed
+
+
+class EnumerationFocus:
+    """Which events the search may enumerate. It does not make new chemistry legal."""
+
+    def __init__(self, focus, network, tokens, changed_maps):
+        self.focus = focus
+        self.changed = set(changed_maps or ())
+        self._sites = _resolved_sites(network, tokens, focus)
+        families = tuple(tuple(names) if names else None for _, names in self._sites)
+        self.cache_key = (tuple(sorted(self.changed)),
+                          tuple((tuple(sorted(maps)), names) for maps, names in zip(
+                              (maps for maps, _ in self._sites), families)),
+                          tuple(self.focus.get('exclude_families') or ()))
+
+    def admits(self, edge):
+        if _edge_names(edge) & set(self.focus.get('exclude_families') or ()):
+            return False
+        if not self.focus.get('sites'):
+            return True
+        reacting = _reacting_maps(edge)
+        if not reacting or reacting & self.changed:
+            return True
+        for maps, families in self._sites:
+            if not (reacting & maps):
+                continue
+            if not families or _edge_names(edge) & set(families):
+                return True
+        return False
+
+
+def _search_engine(network):
+    return getattr(network, 'network', network)
+
+
+def _arm_enumeration_focus(network, gate):
+    _search_engine(network).enumeration_focus = gate
+
+
+def _disarm_enumeration_focus(network):
+    _search_engine(network).enumeration_focus = None
 
 
 def _electronic_phase(network, tokens):
@@ -1140,6 +1361,7 @@ def _initial_session(job, network):
             'endpoint_distance': _endpoint_distance(network, start, job),
             'endpoint_local_hit': _endpoint_local_hit(network, start, job),
             'focus_maps': [], 'continuity': 0, 'electronic_phase': _electronic_phase(network, start)}
+    _validate_reaction_focus(network, job, start)
     root_id = _node_key(network, root)
     root['chemical_state_id'] = _digest(sorted((_fingerprint(network, t) for t in start), key=str))
     pairs = job.get('ion_pairs', [])
@@ -1908,6 +2130,9 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             raise ValueError('Checkpoint combination cursor does not match its frontier state')
         combinations = session['work']['combinations']
         start_index = session['work']['cursor']
+        focus = job.get('reaction_focus')
+        gate = (EnumerationFocus(focus, network, state, _changed_maps_along(session, node_id))
+                if focus else None)
         for combo_index in range(start_index, len(combinations)):
             if _notify_observer(session):
                 session['stop_reason'] = 'user_stopped'
@@ -1915,14 +2140,20 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
             reactants = combinations[combo_index]
             with rdBase.BlockLogs():
-                if reactants:
-                    edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
-                else:
-                    supply = _oxygen_supply(job, network, state)
-                    edges = [supply] if supply else []
-                if len(reactants) == 1 and (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
-                    edges += network.excitation(reactants[0])
-                elif len(reactants) == 1:
+                _arm_enumeration_focus(network, gate)
+                try:
+                    if reactants:
+                        edges = network.candidates(tuple(reactants)) + network.state_channels(tuple(reactants))
+                    else:
+                        supply = _oxygen_supply(job, network, state)
+                        edges = [supply] if supply else []
+                    if len(reactants) == 1 and (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
+                        edges += network.excitation(reactants[0])
+                finally:
+                    _disarm_enumeration_focus(network)
+                if gate is not None:
+                    edges = [edge for edge in edges if gate.admits(edge)]
+                if len(reactants) == 1 and not (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
                         token=reactants[0], limit=job['conditions']['max_photons'],
                         meaning='Unary absorption request gated; number of eligible channels was not enumerated')
@@ -2120,11 +2351,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
 
 
 def enumerate_legal_events(network, job, tokens, photons):
-    """Every event the search would admit from this mixture.
+    """Every event the rules admit from this mixture.
 
-    Same enumeration as the search loop: combinations, candidates, state
-    channels, and absorption while the photon budget allows. Invalid engine
-    results are already omitted by those calls.
+    Same generators as the search loop: combinations, candidates, state
+    channels, and absorption while the photon budget allows. A reaction focus
+    is not applied here. The search loop uses it only to skip enumeration, and
+    a proposed step is still checked against this full list.
     """
     state = tuple(tokens)
     _set_polar_or_protic_medium(network, job, state)

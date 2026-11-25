@@ -483,9 +483,23 @@ class UnifiedReactionNetwork:
                           'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')}
         return self._validate_edge(value)
 
+    def _focus_kept(self, edges):
+        """Skip records a reaction-site focus already rejects, before annotation.
+
+        No focus returns the original iterable, so the candidate cache key and
+        the events stay exactly as they were.
+        """
+        gate = getattr(self, 'enumeration_focus', None)
+        if gate is None:
+            return edges
+        return [edge for edge in edges if gate.admits(edge)]
+
     def candidates(self, reactants):
         reactants = tuple(sorted(reactants))
+        gate = getattr(self, 'enumeration_focus', None)
         cache_key = (reactants, bool(self.polar_or_protic_medium))
+        if gate is not None:
+            cache_key = cache_key + (gate.cache_key,)
         observing = electronic_limit_sink.get() is not None
         if not observing and cache_key in self.cache:
             return self.cache[cache_key]
@@ -511,7 +525,7 @@ class UnifiedReactionNetwork:
                     source = Chem.Mol(mols[0])
                     for mol in mols[1:]:
                         source = Chem.CombineMols(source, mol)
-                    for spec in photo_chemical_specs(source, state, reactant_mols=mols):
+                    for spec in self._focus_kept(photo_chemical_specs(source, state, reactant_mols=mols)):
                         event = self._local_chemical_event(reactants, spec)
                         if event is not None:
                             out.append(event)
@@ -520,8 +534,8 @@ class UnifiedReactionNetwork:
                     # Excitation was already consumed. The biradical is a
                     # ground-state reactant; radical steps do not wait on the
                     # thermal switch or on a separate relaxation record.
-                    for edge in radical_events(graphs, policy=self.policy,
-                            allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                    for edge in self._focus_kept(radical_events(graphs, policy=self.policy,
+                            allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation)):
                         out.append(self._wrap_local(reactants, edge))
         elif any(t.startswith('O|') for t in reactants):
             oxygen = [t for t in reactants if t.startswith('O|')]
@@ -530,38 +544,38 @@ class UnifiedReactionNetwork:
                     self.descriptor(oxygen[0]).get('term') == 'X3Sigma_g-'):
                 terms = [self.descriptor(t).get('term') if t.startswith('O|') else None
                          for t in reactants]
-                for edge in radical_events(graphs, policy=self.policy, oxygen_terms=terms,
+                for edge in self._focus_kept(radical_events(graphs, policy=self.policy, oxygen_terms=terms,
                         allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
-                        families=('triplet O2 radical capture', 'triplet O2 H abstraction')):
+                        families=('triplet O2 radical capture', 'triplet O2 H abstraction'))):
                     out.append(self._wrap_local(reactants, edge))
         elif legacy:
             # A ground-state biradical keeps the radical rules whether or not
             # the thermal switch is on. Closed-shell thermal chemistry does not.
             biradical = any(is_biradical(g) for g in graphs)
             if self.allow_thermal or any(t.startswith('E|') for t in reactants):
-                for edge in self.legacy.candidates(reactants):
+                for edge in self._focus_kept(self.legacy.candidates(reactants)):
                     try:out.append(self._annotate_legacy(edge))
                     except ChemicalStateError as exc:self.deferred.append({'status':'ordinary_state_policy_rejected','family':edge['family'],'reason':str(exc)})
             elif biradical and ordinary:
-                for edge in radical_events(graphs, policy=self.policy,
-                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                for edge in self._focus_kept(radical_events(graphs, policy=self.policy,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation)):
                     out.append(self._wrap_local(reactants, edge))
         elif ((self.allow_thermal or any(is_biradical(g) for g in graphs))
               and all(t.startswith(('G|', 'O|')) for t in reactants)):
             terms = [self.descriptor(t).get('term') for t in reactants]
             if not any(t.startswith('O|') and self.descriptor(t).get('term') != 'X3Sigma_g-'
                        for t in reactants):
-                for edge in radical_events(graphs, policy=self.policy, oxygen_terms=terms,
-                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                for edge in self._focus_kept(radical_events(graphs, policy=self.policy, oxygen_terms=terms,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation)):
                     out.append(self._wrap_local(reactants, edge))
         if legacy and ordinary and self.allow_thermal:
-            for edge in radical_events(graphs, policy=self.policy,
+            for edge in self._focus_kept(radical_events(graphs, policy=self.policy,
                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
-                    families=('acyl radical decarbonylation',)):
+                    families=('acyl radical decarbonylation',))):
                 out.append(self._wrap_local(reactants, edge))
         if not legacy and ordinary and len(reactants) <= 2 and self.allow_thermal:
-            for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy,
-                                         gas_phase_pyrolysis=self.gas_phase_pyrolysis):
+            for spec in self._focus_kept(concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy,
+                                         gas_phase_pyrolysis=self.gas_phase_pyrolysis)):
                 if (spec.get('charge_edits') and not self.enable_ionic and
                         spec.get('requires_ionic') is not False):
                     continue
@@ -570,51 +584,51 @@ class UnifiedReactionNetwork:
                     out.append(event)
         from search_observer import cancelled as _search_cancelled
         if ordinary and self.enable_ionic and not _search_cancelled():
-            for edge in ionic_events(graphs, policy=self.policy,
+            for edge in self._focus_kept(ionic_events(graphs, policy=self.policy,
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
-                                     polar_medium=self.polar_or_protic_medium):
+                                     polar_medium=self.polar_or_protic_medium)):
                 out.append(self._wrap_local(reactants, edge))
         if (ordinary and self.allow_thermal and self.enable_ionic and len(reactants) <= 2
                 and not _search_cancelled()):
-            for spec in ozonolysis_specs([parse_molecule(g) for g in graphs]):
+            for spec in self._focus_kept(ozonolysis_specs([parse_molecule(g) for g in graphs])):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
         if ordinary and self.allow_thermal and not _search_cancelled():
             parsed = [parse_molecule(g) for g in graphs]
-            for spec in ros_continuation_specs(parsed, policy=self.policy):
+            for spec in self._focus_kept(ros_continuation_specs(parsed, policy=self.policy)):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
-            for spec in perepoxide_abstraction_specs(parsed):
+            for spec in self._focus_kept(perepoxide_abstraction_specs(parsed)):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
         if ordinary and not _search_cancelled() and (self.allow_thermal or self.enable_ionic):
-            for spec in ros_disproportionation_specs([parse_molecule(g) for g in graphs],
-                    allow_h_atom=self.allow_thermal, allow_electron_transfer=self.enable_ionic):
+            for spec in self._focus_kept(ros_disproportionation_specs([parse_molecule(g) for g in graphs],
+                    allow_h_atom=self.allow_thermal, allow_electron_transfer=self.enable_ionic)):
                 event = self._local_chemical_event(reactants, spec)
                 if event is not None:
                     out.append(event)
         if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
-            for edge in hetero_events(graphs, policy=self.policy,
-                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+            for edge in self._focus_kept(hetero_events(graphs, policy=self.policy,
+                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation)):
                 if (self.allow_thermal or edge.get('rule_id') in IONIC_SILICON_RULES) and (
                         self.enable_ionic or not edge.get('charge_edits')):
                     out.append(self._wrap_local(reactants, edge))
         if not _search_cancelled() and len(reactants) == 2 and all(t.startswith(('G|', 'O|')) for t in reactants):
             oxygen = [t for t in reactants if t.startswith('O|')]
             if len(oxygen) == 1 and self.descriptor(oxygen[0]).get('term') == 'a1Delta_g':
-                for spec in singlet_oxygen_specs([parse_molecule(g) for g in graphs],
-                                                oxygen_term='a1Delta_g'):
+                for spec in self._focus_kept(singlet_oxygen_specs([parse_molecule(g) for g in graphs],
+                                                oxygen_term='a1Delta_g')):
                     event = self._local_chemical_event(reactants, spec)
                     if event is not None:
                         out.append(event)
         valid = {}
         if getattr(self,'custom_rules',None) and ordinary and not any(t.startswith(('E|','O|')) for t in reactants):
             from .user_rule_specs import generate
-            for spec in generate([parse_molecule(g) for g in graphs],self.custom_rules,allow_thermal=self.allow_thermal,enable_ionic=self.enable_ionic):
+            for spec in self._focus_kept(generate([parse_molecule(g) for g in graphs],self.custom_rules,allow_thermal=self.allow_thermal,enable_ionic=self.enable_ionic)):
                 event=self._local_chemical_event(reactants,spec)
                 if event is not None:out.append(event)
         for edge in out:
@@ -744,7 +758,7 @@ class UnifiedReactionNetwork:
         deactivation = self._singlet_oxygen_deactivation(reactants, plan, channel_name, channel_kind)
         if not _legacy_eligible(tuple(self.graph(t) for t in reactants)):
             return deactivation
-        return deactivation + [self._annotate_legacy(e) for e in self.legacy.state_channels(reactants)]
+        return deactivation + [self._annotate_legacy(e) for e in self._focus_kept(self.legacy.state_channels(reactants))]
 
     def _singlet_oxygen_deactivation(self, reactants, plan, channel_name, channel_kind):
         """a¹Δg O=O → X³Σg− with the oxygen graph held fixed."""
