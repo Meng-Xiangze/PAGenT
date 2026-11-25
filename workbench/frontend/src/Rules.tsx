@@ -12,6 +12,19 @@ async function api(path:string,body?:any){
 
 function citationText(item:Any){return item?.formatted_citation||item?.citation||item?.doi||''}
 
+function localizedRule(rule:Any, language:'zh'|'en', catalog:Any[]=[]){
+ const id=String(rule.id||rule.rule_id||'');
+ const documented=catalog.find(item=>[item.rule_id,item.id,item.documentation_id].includes(id));
+ const human=rule.human?.[language]||rule.human_description?.[language]||documented?.human?.[language]||{};
+ const translatedName=typeof human.name==='string'?human.name.trim():'';
+ const translatedSummary=typeof human.summary==='string'?human.summary.trim():'';
+ const modelDescription=typeof rule.description==='string'?rule.description:(rule.description?.[language]||rule.scope||'');
+ return {
+  name:translatedName||rule.template?.name||rule.name||rule.family||id,
+  description:translatedSummary||modelDescription,
+ };
+}
+
 const checkLabels={
  zh:['结构式可以解析','原子和电荷守恒','在测试分子上发生了这一步','产物与预期一致','计为一步基元反应'],
  en:['The template parses','Atoms and charge balance','The step fires on the test molecule','The product matches','Counted as one elementary step'],
@@ -23,13 +36,14 @@ function checkRows(validation:Any){
 
 export function AddedRuleProposal({rule,language,busy,onConfirm,onDiscard}:{rule:Any,language:'zh'|'en',busy:boolean,onConfirm:()=>void,onDiscard:()=>void}){
  const zh=language==='zh';
+ const copy=localizedRule(rule, language);
  const validation=rule.validation||{};
  const warned=validation.status==='passed_with_warning'||(validation.warnings||[]).length||(rule.warnings||[]).length;
  const warnings=[...(validation.warnings||[]),...(rule.warnings||[])].filter((item,index,all)=>all.indexOf(item)===index);
  const labels=checkLabels[language];
  return <div className="rule-proposal" role="region" aria-label={zh?'待确认的规则':'Rule waiting for confirmation'}>
-  <header><strong>{rule.template?.name||rule.id}</strong><span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?(zh?'文献规则':'Literature'):(zh?'用户断言':'User-asserted')}</span></header>
-  <p>{rule.description}</p>
+  <header><strong>{copy.name}</strong><span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?(zh?'文献规则':'Literature'):(zh?'用户断言':'User-asserted')}</span></header>
+  <p>{copy.description}</p>
   {rule.kind==='user'&&<p className="added-rule-label">{zh?'用户断言，未经文献核验':'user-asserted, not literature-verified'}</p>}
   <p className="rule-check-status"><strong>{zh?'检查：':'Check: '}</strong>{validation.status==='rejected'?(zh?'未通过':'Rejected'):warned?(zh?'已通过，有提醒':'Passed with a warning'):(zh?'已通过':'Passed')}</p>
   <ul className="rule-checks">{checkRows(validation).map(row=><li key={row.key} className={row.ok?'pass':'fail'}>{row.ok?'✓':'×'} {labels[row.index]}</li>)}</ul>
@@ -132,10 +146,11 @@ export default function Rules({language}:{language:'zh'|'en'}){
    <div className="rule-list">{shownAdded.map(rule=>{
     const validation=rule.validation||{};
     const warned=validation.status==='passed_with_warning'||(validation.warnings||[]).length;
+    const copy=localizedRule(rule, language, catalog);
     return <article key={rule.id}>
-     <div className="rule-title"><BookOpen size={16}/><div><h3>{rule.template?.name||rule.id}</h3><code>{rule.id}</code></div>
+     <div className="rule-title"><BookOpen size={16}/><div><h3>{copy.name}</h3><code>{rule.id}</code></div>
       <span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?text.literature:text.user}</span></div>
-     <p className="rule-description">{rule.description}</p>
+     <p className="rule-description">{copy.description}</p>
      {rule.kind==='user'&&<p className="added-rule-label">{text.userLabel}</p>}
      <p><strong>{text.validation}{zh?'：':': '}</strong>{validation.status==='rejected'?text.rejected:warned?text.warning:text.passed}
       {(validation.warnings||validation.elementary_issues||[]).length?` — ${(validation.warnings||validation.elementary_issues).join(' ')}`:''}</p>
@@ -146,11 +161,11 @@ export default function Rules({language}:{language:'zh'|'en'}){
   </section>}
   {filter!=='added'&&<section>
    <h2>{text.builtin}</h2>
-   <div className="rule-list">{shownBuiltin.map(rule=><article key={rule.rule_id||rule.id}>
-    <div className="rule-title"><BookOpen size={16}/><div><h3>{rule.human?.[language]?.name||rule.name||rule.family}</h3></div><span className="status">{text.builtin}</span></div>
-    <p className="rule-description">{rule.human?.[language]?.summary}</p>
+   <div className="rule-list">{shownBuiltin.map(rule=>{const copy=localizedRule(rule, language);return (<article key={rule.rule_id||rule.id}>
+    <div className="rule-title"><BookOpen size={16}/><div><h3>{copy.name}</h3></div><span className="status">{text.builtin}</span></div>
+    <p className="rule-description">{copy.description}</p>
     <div className="rule-references"><h4>{text.citations}</h4>{rule.references?.length?rule.references.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
-   </article>)}</div>
+   </article>)})}</div>
    {!shownBuiltin.length&&!shownAdded.length&&<p>{text.empty}</p>}
   </section>}
   {chatOpen&&<div className="modal-backdrop"><div className="modal rule-chat">
