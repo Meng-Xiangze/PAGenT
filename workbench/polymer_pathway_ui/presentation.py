@@ -17,6 +17,7 @@ RULE_TITLES.update({
  'pentacoordinate silicon collapse':'五配位硅中间体解离',
  'complete multiple-bond dissociation':'多重键完全断裂',
  'intramolecular H migration':'分子内氢迁移',
+ 'double hydrogen shift':'双氢迁移',
  'neutral beta-HCl elimination':'中性 β-HCl 消除',
  'neutral beta-HBr elimination':'中性 β-HBr 消除',
  'allylic or tertiary carbon–halogen heterolysis':'烯丙基或叔碳碳–卤键异裂',

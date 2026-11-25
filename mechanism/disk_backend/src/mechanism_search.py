@@ -227,6 +227,27 @@ def normalize_job(job):
     return result
 
 
+def _set_polar_or_protic_medium(network, job, state):
+    """Record whether this mixture declares a polar or protic medium.
+
+    Heterolysis reads the flag from the network. The candidate cache key
+    includes it, so a dry call and a later wet call do not share a result.
+    """
+    core = getattr(network, 'network', network)
+    if not hasattr(core, 'polar_or_protic_medium'):
+        return
+    from .halogen_rules import mixture_is_polar_or_protic
+    tokens, graphs = [], []
+    for token in state:
+        try:
+            graphs.append(network.graph(token))
+        except (KeyError, ValueError, TypeError):
+            continue
+        tokens.append(token)
+    core.polar_or_protic_medium = mixture_is_polar_or_protic(
+        tokens, graphs, job.get('conditions'))
+
+
 def _make_network(job):
     limits, c = job['search'], job['conditions']
     network = UnifiedReactionNetwork(limits['local'], limits['atom_limit'],
@@ -1858,6 +1879,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             session['cursor'] += 1
             continue
         state = tuple(node['tokens'])
+        _set_polar_or_protic_medium(network, job, state)
         unique = sorted(set(state))
         if hasattr(network, 'candidate_combinations'):
             combinations = [list(rs) for rs in network.candidate_combinations(state)]
@@ -2093,6 +2115,7 @@ def enumerate_legal_events(network, job, tokens, photons):
     results are already omitted by those calls.
     """
     state = tuple(tokens)
+    _set_polar_or_protic_medium(network, job, state)
     if hasattr(network, 'candidate_combinations'):
         combinations = [tuple(item) for item in network.candidate_combinations(state)]
     else:

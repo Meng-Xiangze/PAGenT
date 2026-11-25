@@ -309,13 +309,6 @@ def _proton_transfers(mol, oxygen):
         d, a = donor.GetIdx(), acceptor.GetIdx()
         if d == a:
             continue
-        path = Chem.GetShortestPath(mol, d, a)
-        # Intramolecular transfer only through a ring of at least six atoms
-        # (the heavy-atom path plus the transferred hydrogen). Shorter
-        # 1,2/1,3/1,4 shifts are not emitted; those use explicit H2O, OH−
-        # or H3O+ steps. An empty path is intermolecular and is allowed.
-        if path and len(path) + 1 < 6:
-            continue
         reference = proton_transfer_reference(donor, acceptor)
         if donor.GetFormalCharge() == acceptor.GetFormalCharge() == 0:
             neutral_acid = donor.GetSymbol() in HALOGEN or (
@@ -340,7 +333,7 @@ def _proton_transfers(mol, oxygen):
                                       (a, acceptor.GetFormalCharge() + 1)],
                    'center': [d, hi, a],
                    'proton_transfer_assessment': reference,
-                   'note': 'proton transfer, not H-atom abstraction; intramolecular only for a ring of at least six atoms'}
+                   'note': 'proton transfer, not H-atom abstraction; a single H+ shift with no ring-size cutoff'}
 
 
 def _carbonyl_additions(mol, oxygen):
@@ -593,7 +586,8 @@ def _e2_eliminations(mol, oxygen):
                                'stereo_centers': [a, b]}
 
 
-def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_dissociation=False):
+def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_dissociation=False,
+             polar_medium=False):
     """Generate mapped local events from the *given* 1–3 or more species.
 
     Returns a list; no target, catalyst, photon, extra proton or intermediate
@@ -611,7 +605,8 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
     from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
     families = (_proton_transfers(mol, oxygen), _carbonyl_additions(mol, oxygen),
                 _carbonyl_eliminations(mol), _substitutions(mol, oxygen),
-                _e2_eliminations(mol, oxygen), carbon_halogen_heterolyses(mol),
+                _e2_eliminations(mol, oxygen),
+                carbon_halogen_heterolyses(mol, polar_medium=polar_medium),
                 halide_beta_abstractions(mol))
     for generator in families:
         for specification in generator:

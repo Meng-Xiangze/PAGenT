@@ -10,6 +10,7 @@ from rdkit import Chem, rdBase
 
 from .chemical_state import VALENCE_ELECTRONS, validate_molecule, validate_context_molecule
 from .halogen_rules import generate as halogen_candidates
+from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
 from .quantum_elementary_rules import generate as quantum_candidates
 from .thermal_pi_rules import generate as thermal_candidates
 
@@ -200,20 +201,7 @@ def _co_peroxy_addition(reactant_mols):
     return specs
 
 
-def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase_pyrolysis=False):
-    if len(reactant_mols) != 1:
-        return _co_peroxy_addition(reactant_mols)
-    source = Chem.Mol(reactant_mols[0])
-    if any(a.GetFormalCharge() for a in source.GetAtoms() if a.GetAtomicNum()):
-        return []
-    rule = _TypedRules(source)
-    rule.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
-    info = rule.info(rule.initial)
-    if info is None:
-        return []
-    candidates = itertools.chain(halogen_candidates(rule, rule.initial, info),
-        thermal_candidates(rule, rule.initial, info), quantum_candidates(rule, rule.initial, info),
-        _ester_eliminations(rule, rule.initial, info))
+def _pack_concerted(source, rule, candidates):
     result, seen = [], set()
     for state, new, edge in candidates:
         physical = edge.get('physical_edits', edge.get('edits', []))
@@ -239,3 +227,36 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase
             'stereo_center_indices': [i for i in touched if source.GetAtomWithIdx(i).GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED],
             'elementary_status': edge.get('elementary_status', 'local concerted candidate; surface and geometry pending')})
     return result
+
+
+def _partner_context_specs(reactant_mols):
+    """A double hydrogen shift with exactly one partner molecule."""
+    if len(reactant_mols) != 2:
+        return []
+    try:
+        source = Chem.CombineMols(reactant_mols[0], reactant_mols[1])
+        rule = _TypedRules(source)
+        info = rule.info(rule.initial)
+    except (ValueError, RuntimeError):
+        return []
+    if info is None:
+        return []
+    return _pack_concerted(source, rule, hydrogen_exchange_candidates(rule, rule.initial, info))
+
+
+def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase_pyrolysis=False):
+    if len(reactant_mols) != 1:
+        return _co_peroxy_addition(reactant_mols) + _partner_context_specs(reactant_mols)
+    source = Chem.Mol(reactant_mols[0])
+    if any(a.GetFormalCharge() for a in source.GetAtoms() if a.GetAtomicNum()):
+        return []
+    rule = _TypedRules(source)
+    rule.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
+    info = rule.info(rule.initial)
+    if info is None:
+        return []
+    candidates = itertools.chain(halogen_candidates(rule, rule.initial, info),
+        thermal_candidates(rule, rule.initial, info), quantum_candidates(rule, rule.initial, info),
+        hydrogen_exchange_candidates(rule, rule.initial, info),
+        _ester_eliminations(rule, rule.initial, info))
+    return _pack_concerted(source, rule, candidates)

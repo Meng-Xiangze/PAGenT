@@ -9,6 +9,7 @@ from pathlib import Path
 import networkx as nx
 from rdkit import Chem
 from .halogen_rules import generate as halogen_candidates
+from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
 from .generic_radical_rules import transfer_topology_allowed
 
 VAL={'C':4,'H':1,'O':2,'Cl':1}
@@ -239,6 +240,7 @@ class Rules:
             yield t,new,{'family':family,'channel':priority,'spin_validated':False,
                          'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k,d in changes]}
         yield from halogen_candidates(self,s,info)
+        yield from hydrogen_exchange_candidates(self,s,info)
 
 def run():
     rules=Rules('C.O=O.O=O'); initial=rules.info(rules.initial)
