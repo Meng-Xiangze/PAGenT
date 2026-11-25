@@ -9,7 +9,7 @@ SEARCH = {'search_paths', 'continue_search'}
 DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
-                          'structure_source', 'search', 'reason', 'message'),
+                          'structure_source', 'search', 'focus', 'reason', 'message'),
     'verify_step': ('event', 'state', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
