@@ -34,6 +34,7 @@ from .ros_state import annotate_superoxide
 from .activation_reference import annotate_activation
 from .hetero_event_rules import generate_context_specs as hetero_context_specs
 from .concerted_event_rules import generate_context_specs as concerted_context_specs
+from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for
 from .context_merge import merge_contexts
 from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient,
@@ -1411,6 +1412,8 @@ class ContextEventBridge:
                 gas_phase_pyrolysis=getattr(self.network, 'gas_phase_pyrolysis', False)))
         if self.network.enable_ionic and not oxygen:
             specs.extend(self._ionic_specs(source, mols, reactants))
+        if self.network.allow_thermal and self.network.enable_ionic and not oxygen:
+            specs.extend(ozonolysis_specs(mols))
         if not oxygen:
             if self.network.allow_thermal:
                 specs.extend(ros_continuation_specs(mols, policy=self.policy))

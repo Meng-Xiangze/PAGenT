@@ -65,7 +65,7 @@ def test_butene_singlet_oxygen_gives_a_perepoxide_then_the_hydroperoxide():
 
 def test_non_perepoxide_zwitterions_stay_rejected():
     validate_molecule('CC1C(C)[O+]1[O-]')
-    for smiles in ('[NH3+]CC(=O)[O-]', 'CC=[O+][O-]', 'C[O+](C)[O-]'):
+    for smiles in ('[NH3+]CC(=O)[O-]', 'C[O+](C)[O-]'):
         try:
             validate_molecule(smiles)
         except ChemicalStateError:

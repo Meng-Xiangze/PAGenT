@@ -29,6 +29,7 @@ from .ros_rules import ros_continuation_specs, ros_disproportionation_specs
 from .ros_state import ros_identity
 from .activation_reference import annotate_activation, activation_rank
 from .concerted_event_rules import generate_context_specs as concerted_specs
+from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 try:
     from .hetero_event_rules import generate as hetero_events
@@ -44,7 +45,7 @@ ENGINE_POLICY = {
     'max_formal_unpaired_per_component': 2,
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
     'missing_energy': 'unknown with reason, not zero and not automatic rejection',
-    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, persulfoxide, perepoxide and pentacoordinate-silicon Lewis exceptions',
+    'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, ozone, carbonyl oxide, persulfoxide, perepoxide and pentacoordinate-silicon Lewis exceptions',
     'no_DFT': True,
 }
 
@@ -567,6 +568,12 @@ class UnifiedReactionNetwork:
             for edge in ionic_events(graphs, policy=self.policy,
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 out.append(self._wrap_local(reactants, edge))
+        if (ordinary and self.allow_thermal and self.enable_ionic and len(reactants) <= 2
+                and not _search_cancelled()):
+            for spec in ozonolysis_specs([parse_molecule(g) for g in graphs]):
+                event = self._local_chemical_event(reactants, spec)
+                if event is not None:
+                    out.append(event)
         if ordinary and self.allow_thermal and not _search_cancelled():
             parsed = [parse_molecule(g) for g in graphs]
             for spec in ros_continuation_specs(parsed, policy=self.policy):
