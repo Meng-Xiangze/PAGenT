@@ -12,6 +12,34 @@ async function api(path:string,body?:any){
 
 function citationText(item:Any){return item?.formatted_citation||item?.citation||item?.doi||''}
 
+const checkLabels={
+ zh:['结构式可以解析','原子和电荷守恒','在测试分子上发生了这一步','产物与预期一致','计为一步基元反应'],
+ en:['The template parses','Atoms and charge balance','The step fires on the test molecule','The product matches','Counted as one elementary step'],
+};
+function checkRows(validation:Any){
+ const flags=['parsed','balanced','fired','product_match','elementary'];
+ return flags.map((key,index)=>({key,ok:!!validation?.[key],index}));
+}
+
+export function AddedRuleProposal({rule,language,busy,onConfirm,onDiscard}:{rule:Any,language:'zh'|'en',busy:boolean,onConfirm:()=>void,onDiscard:()=>void}){
+ const zh=language==='zh';
+ const validation=rule.validation||{};
+ const warned=validation.status==='passed_with_warning'||(validation.warnings||[]).length||(rule.warnings||[]).length;
+ const warnings=[...(validation.warnings||[]),...(rule.warnings||[])].filter((item,index,all)=>all.indexOf(item)===index);
+ const labels=checkLabels[language];
+ return <div className="rule-proposal" role="region" aria-label={zh?'待确认的规则':'Rule waiting for confirmation'}>
+  <header><strong>{rule.template?.name||rule.id}</strong><span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?(zh?'文献规则':'Literature'):(zh?'用户断言':'User-asserted')}</span></header>
+  <p>{rule.description}</p>
+  {rule.kind==='user'&&<p className="added-rule-label">{zh?'用户断言，未经文献核验':'user-asserted, not literature-verified'}</p>}
+  <p className="rule-check-status"><strong>{zh?'检查：':'Check: '}</strong>{validation.status==='rejected'?(zh?'未通过':'Rejected'):warned?(zh?'已通过，有提醒':'Passed with a warning'):(zh?'已通过':'Passed')}</p>
+  <ul className="rule-checks">{checkRows(validation).map(row=><li key={row.key} className={row.ok?'pass':'fail'}>{row.ok?'✓':'×'} {labels[row.index]}</li>)}</ul>
+  {warnings.map((warning,index)=><p key={index} className="rule-warning">{warning}</p>)}
+  {(rule.citations||[]).length>0&&<div className="rule-references"><h4>{zh?'文献':'Citations'}</h4>{rule.citations.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>)}</div>}
+  <p className="muted">{zh?'尚未保存。确认后才会写入规则库，并在之后新建的任务里生效。':'Not saved yet. Confirm writes it to the library. It applies to a task built after that.'}</p>
+  <div className="rule-actions"><button type="button" disabled={busy} onClick={onDiscard}>{zh?'放弃':'Discard'}</button><button type="button" className="primary" disabled={busy} onClick={onConfirm}><Check size={13}/>{zh?'确认保存':'Save this rule'}</button></div>
+ </div>;
+}
+
 export default function Rules({language}:{language:'zh'|'en'}){
  const zh=language==='zh';
  const text=zh?{
@@ -19,14 +47,14 @@ export default function Rules({language}:{language:'zh'|'en'}){
   add:'新规则',search:'搜索名称、说明或文献',all:'全部',builtin:'内置',added:'已添加',empty:'没有匹配的规则',
   literature:'文献规则',user:'用户断言',enabled:'已启用',disabled:'已停用',validation:'检查',warning:'有提醒',passed:'已通过',rejected:'未通过',
   citations:'文献',description:'说明',confirm:'确认保存',sending:'发送',placeholder:'用平常的话描述你要的那一步反应。',
-  close:'关闭对话',saved:'这条规则已保存。',waiting:'模型正在检查…',none:'还没有添加的规则。',
+  close:'关闭对话',saved:'这条规则已保存。',discarded:'这条提议已放弃，没有保存。',waiting:'模型正在检查…',none:'还没有添加的规则。',
   userLabel:'用户断言，未经文献核验',
  }:{
   title:'Rule library',intro:'Built-in rules and rules you add are listed here. Use + to describe a step in plain language and draft it with the model.',
   add:'New rule',search:'Search name, description or citation',all:'All',builtin:'Built in',added:'Added',empty:'No matching rules',
   literature:'Literature',user:'User-asserted',enabled:'Enabled',disabled:'Off',validation:'Check',warning:'Warning',passed:'Passed',rejected:'Rejected',
   citations:'Citations',description:'Description',confirm:'Save this rule',sending:'Send',placeholder:'Describe the one step you want, in plain language.',
-  close:'Close chat',saved:'This rule is saved.',waiting:'The model is checking…',none:'No added rules yet.',
+  close:'Close chat',saved:'This rule is saved.',discarded:'This proposal was discarded and was not saved.',waiting:'The model is checking…',none:'No added rules yet.',
   userLabel:'user-asserted, not literature-verified',
  };
  const [catalog,setCatalog]=useState<Any[]>([]);
@@ -75,12 +103,12 @@ export default function Rules({language}:{language:'zh'|'en'}){
   }catch(reason){setError(String(reason))}
   finally{setBusy(false)}
  }
- async function confirm(){
-  if(!chatId||busy)return;
+ async function decide(confirmed:boolean){
+  if(!chatId||busy||task?.live||!pending)return;
   setBusy(true);setError('');
   try{
-   await api('/tasks/'+chatId+'/added-rule/confirm',{confirmed:true});
-   setSavedNote(text.saved);await reload();
+   await api('/tasks/'+chatId+'/added-rule/confirm',confirmed?{confirmed:true}:{discard:true});
+   setSavedNote(confirmed?text.saved:text.discarded);await reload();
   }catch(reason){setError(String(reason))}
   finally{setBusy(false)}
  }
@@ -91,7 +119,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
  }
 
  return <main className="rules-page">
-  <div className="eyebrow">RULE LIBRARY</div>
+  <div className="eyebrow">{zh?'规则库':'Rule library'}</div>
   <div className="page-heading"><h1>{text.title}</h1><button className="primary" onClick={()=>{setChatOpen(true);setSavedNote('')}}><Plus size={14}/>{text.add}</button></div>
   <p className="muted">{text.intro}</p>
   {error&&<div className="error-card"><AlertCircle size={16}/>{error}</div>}
@@ -109,10 +137,10 @@ export default function Rules({language}:{language:'zh'|'en'}){
       <span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?text.literature:text.user}</span></div>
      <p className="rule-description">{rule.description}</p>
      {rule.kind==='user'&&<p className="added-rule-label">{text.userLabel}</p>}
-     <p><strong>{text.validation}：</strong>{validation.status==='rejected'?text.rejected:warned?text.warning:text.passed}
+     <p><strong>{text.validation}{zh?'：':': '}</strong>{validation.status==='rejected'?text.rejected:warned?text.warning:text.passed}
       {(validation.warnings||validation.elementary_issues||[]).length?` — ${(validation.warnings||validation.elementary_issues).join(' ')}`:''}</p>
      <div className="rule-references"><h4>{text.citations}</h4>{rule.citations?.length?rule.citations.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
-     <footer><span>{rule.enabled?text.enabled:text.disabled}</span><button onClick={()=>toggle(rule)}>{rule.enabled?text.disabled:text.enabled}<Check size={12}/></button></footer>
+     <footer><span>{rule.enabled?text.enabled:text.disabled}</span><button type="button" onClick={()=>toggle(rule)}>{rule.enabled?(zh?'停用':'Turn off'):<><Check size={12}/>{zh?'启用':'Turn on'}</>}</button></footer>
     </article>})}
    </div>
   </section>}
@@ -130,13 +158,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
    <div className="rule-chat-log">
     {(task?.messages||[]).map((message:Any)=><p key={message.id} className={message.role==='user'?'rule-chat-user':'rule-chat-assistant'}>{message.content}</p>)}
     {task?.live&&<p className="muted">{text.waiting}</p>}
-    {pending&&<div className="rule-proposal">
-     <strong>{pending.kind==='literature'?text.literature:text.user}</strong>
-     <p>{pending.description}</p>
-     {pending.kind==='user'&&<p className="added-rule-label">{text.userLabel}</p>}
-     {(pending.validation?.warnings||[]).map((warning:string,index:number)=><p key={index} className="rule-warning">{warning}</p>)}
-     <button className="primary" disabled={busy||task?.live} onClick={confirm}><Check size={13}/>{text.confirm}</button>
-    </div>}
+    {pending&&<AddedRuleProposal rule={pending} language={language} busy={busy||!!task?.live} onConfirm={()=>decide(true)} onDiscard={()=>decide(false)}/>}
     {savedNote&&<p>{savedNote}</p>}
    </div>
    <label className="rule-chat-compose"><textarea rows={3} value={draft} placeholder={text.placeholder} onChange={event=>setDraft(event.target.value)}/>

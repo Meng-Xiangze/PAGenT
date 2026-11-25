@@ -120,7 +120,7 @@ def localized_tools(tools,language='zh'):
  if language!='en':
   for tool in result:
    if tool['function']['name']=='propose_added_rule':
-    tool['function']['description']='提出一条现有内置步骤里没有的反应规则。下面的英文标准是唯一规则标准，检查器按它执行。\n\n'+tool['function']['description']
+    tool['function']['description']='提出一条现有内置步骤里没有的反应规则。检查器只准备规则，不会保存。用户在界面确认后才写入。如果用户已停用这条反应，不要换一个编号再提交同一条。下面的英文标准是唯一规则标准，检查器按它执行。\n\n'+tool['function']['description']
     continue
    if tool['function']['name'] in TOOL_ZH:tool['function']['description']=TOOL_ZH[tool['function']['name']]
    if tool['function']['name']=='define_explicit_context':

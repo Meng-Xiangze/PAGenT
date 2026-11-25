@@ -376,7 +376,7 @@ def tool_definitions(s):
             ' This session has no web search tool. Name the citation yourself. The checker only requires the citation field; it does not look up the paper.')
  from disk_backend.src.rule_intake import standard_prompt
  tools.append(schema('propose_added_rule',
-  'Propose one added reaction rule when the built-in steps do not contain the step you need. The checker uses the rule standard below. It parses the template, checks atoms and charge, checks that a literature rule is one elementary step, and runs it on the test reactant. A literature rule is stored only when every check passes. In a rule-library chat the same checks prepare the rule and the user confirms before it is saved.'
+  'Propose one added reaction rule when the built-in steps do not contain the step you need. The checker uses the rule standard below. It parses the template, checks atoms and charge, checks that a literature rule is one elementary step, and runs it on the test reactant. This call never saves a rule. In every session the user confirms or discards the proposal in the workbench. If the user has turned that reaction off, the checker says so and you must not submit the same template again.'
   +web_note+'\n\n'+standard_prompt(),
   {'id':{'type':'string','pattern':'^user\\.[a-z][a-z0-9_]{0,80}$'},
    'description':{'type':'string','minLength':1,'maxLength':500},
@@ -624,24 +624,24 @@ def _mixture_view(s, *, offset=0, compact=False):
 
 
 def _propose_added_rule(s, arguments):
- """Validate one added rule. Literature calls store it; a rule-library chat waits."""
+ """Validate one added rule and hold it until the user confirms in the GUI."""
  load_kernel()
- from disk_backend.src.rule_intake import assess, store_record
+ from disk_backend.src.rule_intake import DISABLED_RULE_MESSAGE, assess, disabled_equivalent
  mode='auto' if s.get('rule_intake') else 'literature'
  result=assess(arguments, mode)
  if not result['ok']:
   return {'status':'rejected','stored':False,'errors':result['errors'],'warnings':result.get('warnings') or [],
           'validation':result.get('validation')}
  record=result['record']
- if s.get('rule_intake'):
-  s['pending_added_rule']=record
-  return {'status':'ready_to_confirm','stored':False,'id':record['id'],'kind':record['kind'],
-          'description':record['description'],'citations':record['citations'],
-          'warnings':result['warnings'],'validation':record['validation'],
-          'next_action':'Explain this result in plain language. Do not say the rule is saved. The user confirms it in the rule library.'}
- stored=store_record(record)
- return {'status':'stored','stored':True,'id':stored['id'],'kind':stored['kind'],
-         'description':stored['description'],'citations':stored['citations'],'validation':stored['validation']}
+ blocked=disabled_equivalent(record.get('template'))
+ if blocked:
+  return {'status':'rejected','stored':False,'message':DISABLED_RULE_MESSAGE,
+          'errors':[DISABLED_RULE_MESSAGE],'disabled_rule_id':blocked.get('id')}
+ s['pending_added_rule']=record
+ return {'status':'ready_to_confirm','stored':False,'id':record['id'],'kind':record['kind'],
+         'description':record['description'],'citations':record['citations'],
+         'warnings':result['warnings'],'validation':record['validation'],
+         'next_action':'Explain this result in plain language. Do not say the rule is saved. The user confirms or discards it in the workbench.'}
 
 
 def execute(root,s,name,a,call_id):
@@ -1455,13 +1455,13 @@ def provider_messages(s):
  cards=prompt_rule_cards(language,s.get('custom_rules'))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
  if s.get('rule_intake'):
-  rules+='\n\n'+('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户确认之前，不要说规则已经保存。'
+  rules+='\n\n'+('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户在界面确认或放弃之前，不要说规则已经保存。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
                  if language=='zh' else
-                 'This conversation is only for writing one reaction rule. Call propose_added_rule and follow the rule standard in that tool. Do not build a search. Explain the check in everyday language. Do not say the rule is saved before the user confirms it.')
+                 'This conversation is only for writing one reaction rule. Call propose_added_rule and follow the rule standard in that tool. Do not build a search. Explain the check in everyday language. Do not say the rule is saved before the user confirms or discards it. If the tool says the user turned that rule off, do not submit the same reaction under another id.')
  else:
-  rules+='\n\n'+('如果内置步骤里没有用户需要的那一步，调用 propose_added_rule。工具按规则标准检查。只有文献规则通过全部检查才会保存。'
+  rules+='\n\n'+('如果内置步骤里没有用户需要的那一步，调用 propose_added_rule。工具只准备规则，不会保存。通过检查的文献规则会显示在对话里，由用户确认或放弃。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
                  if language=='zh' else
-                 'If the built-in steps have no step the user needs, call propose_added_rule. The tool checks the rule standard. It stores the rule only when that proposal passes as a literature rule.')
+                 'If the built-in steps have no step the user needs, call propose_added_rule. The tool only prepares the rule and does not save it. A literature rule that passes is shown in the chat for the user to confirm or discard. If the tool says the user turned that rule off, do not submit the same reaction under another id.')
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(

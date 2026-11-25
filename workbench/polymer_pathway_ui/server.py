@@ -549,10 +549,13 @@ def enable_added_rule(rule_id:str, body:dict):
 @app.post('/api/tasks/{task_id}/added-rule/confirm')
 @serialized
 def confirm_added_rule(task_id:str, body:dict):
- if body.get('confirmed') is not True:raise HTTPException(422,'Confirm the checked rule before saving it')
  p=directory(task_id);s=read(p/'session.json',{})
  record=s.get('pending_added_rule')
  if not isinstance(record, dict):raise HTTPException(409,'No checked rule is waiting for confirmation')
+ if body.get('discard') is True:
+  s.pop('pending_added_rule', None);write(p/'session.json',s)
+  return {'discarded':True,'id':record.get('id')}
+ if body.get('confirmed') is not True:raise HTTPException(422,'Confirm the checked rule before saving it')
  from disk_backend.src.rule_intake import store_record
  try:saved=store_record(record)
  except ValueError as exc:raise HTTPException(422,str(exc))
@@ -857,13 +860,32 @@ def font_file(name:str):
  media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
  return FileResponse(file,media_type=media)
 
-@app.get('/assets/index-Dx0_rgE-.js',include_in_schema=False)
-def frontend_entry_js():return FileResponse(STATIC/'assets'/'index-Dx0_rgE-.js',headers={'Cache-Control':'no-cache'})
+class AssembledStaticFiles(StaticFiles):
+ """Serve a hashed asset, or the bytes of its `.partNN` pieces when the whole file is not stored."""
+ async def get_response(self, path, scope):
+  from starlette.exceptions import HTTPException as StarletteHTTPException
+  try:
+   return await super().get_response(path, scope)
+  except StarletteHTTPException as exc:
+   if exc.status_code!=404:raise
+  root=Path(self.directory).resolve()
+  full=(root/path).resolve()
+  if full!=root and root not in full.parents:raise HTTPException(404)
+  parts=sorted(p for p in full.parent.glob(full.name+'.part*') if p.is_file() and re.fullmatch(re.escape(full.name)+r'\.part\d+',p.name)) if full.parent.is_dir() else []
+  if not parts:raise HTTPException(404)
+  media='application/javascript' if full.suffix=='.js' else 'application/wasm' if full.suffix=='.wasm' else 'text/css' if full.suffix=='.css' else 'application/octet-stream'
+  return Response(b''.join(p.read_bytes() for p in parts),media_type=media,headers={'Cache-Control':'public, max-age=31536000, immutable'})
 
-@app.get('/assets/index-DNzJ_WkU.css',include_in_schema=False)
-def frontend_entry_css():return FileResponse(STATIC/'assets'/'index-DNzJ_WkU.css',headers={'Cache-Control':'no-cache'})
+@app.middleware('http')
+async def frontend_entry_cache(request,call_next):
+ response=await call_next(request)
+ html=STATIC/'index.html'
+ if html.is_file() and request.url.path.startswith('/assets/'):
+  if request.url.path in set(re.findall(r'(?:src|href)="(/assets/[^"]+)"',html.read_text(encoding='utf-8'))):
+   response.headers['Cache-Control']='no-cache'
+ return response
 
-if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
+if STATIC.exists():app.mount('/assets',AssembledStaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
  from .common import configure_data

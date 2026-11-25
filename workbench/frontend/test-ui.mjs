@@ -2,7 +2,7 @@
 // Set PLAYWRIGHT_CORE_PATH to a local playwright-core package if it is not installed here.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {createReadStream,existsSync} from 'node:fs';
+import {createReadStream,existsSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -10,12 +10,31 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core');
 const staticRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../polymer_pathway_ui/static');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.json':'application/json'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.json':'application/json','.wasm':'application/wasm'};
+function assembledParts(file){
+ const directory=path.dirname(file),base=path.basename(file);
+ if(!existsSync(directory))return [];
+ const escaped=base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ return readdirSync(directory).filter(name=>new RegExp(`^${escaped}\\.part\\d+$`).test(name)).sort().map(name=>path.join(directory,name));
+}
 const server=createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  const file=name==='/'?path.join(staticRoot,'index.html'):path.resolve(staticRoot,'.'+name);
- if(!file.startsWith(staticRoot+path.sep)||!existsSync(file)){res.writeHead(404);res.end();return}
- res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');createReadStream(file).pipe(res);
+ if(!file.startsWith(staticRoot+path.sep)){res.writeHead(404);res.end();return}
+ const type=mime[path.extname(file)]||'application/octet-stream';
+ if(existsSync(file)){res.setHeader('Content-Type',type);createReadStream(file).pipe(res);return}
+ const parts=assembledParts(file);
+ if(!parts.length){res.writeHead(404);res.end();return}
+ res.setHeader('Content-Type',type);
+ let index=0;
+ const next=()=>{
+  if(index>=parts.length){res.end();return}
+  const stream=createReadStream(parts[index++]);
+  stream.on('error',()=>res.destroy());
+  stream.on('end',next);
+  stream.pipe(res,{end:false});
+ };
+ next();
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${server.address().port}`;
