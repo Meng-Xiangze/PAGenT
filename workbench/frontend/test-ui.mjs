@@ -82,11 +82,11 @@ try{
  // A fresh canvas is empty; an old text or drawing is offered, never loaded implicitly.
  {
   const {context,page}=await newPage();await page.goto(origin);await openEditor(page);assert.equal(await atomCount(page),0);
-  await page.getByRole('button',{name:'关闭绘图'}).click();
+  await page.getByRole('button',{name:'取消绘图'}).click();
   await page.evaluate(({empty,drawn})=>{localStorage.setItem('pagen-new-draft','Earlier research');localStorage.setItem('pagent-drawing-draft-new',JSON.stringify(drawn))},{empty,drawn});
   await page.reload();assert.equal(await page.getByLabel('研究需求').inputValue(),'');
   await page.getByRole('button',{name:'恢复文字'}).click();assert.equal(await page.getByLabel('研究需求').inputValue(),'Earlier research');
-  await openEditor(page);assert.equal(await atomCount(page),0);await page.getByRole('button',{name:'关闭绘图'}).click();
+  await openEditor(page);assert.equal(await atomCount(page),0);await page.getByRole('button',{name:'取消绘图'}).click();
   await page.getByRole('button',{name:'继续草稿'}).click();await waitAtoms(page,1);assert.equal(await atomCount(page),1);
   assert.equal(requests.length,0);
   await context.close();console.log('PASS blank drawing and explicit draft restoration');
@@ -117,7 +117,7 @@ try{
   await page.locator('.drawing-answer-options').getByRole('button',{name:'A',exact:true}).waitFor();
   assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Draw the suggested unit').count(),1);assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Why this unit?').count(),1);
   const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
-  await page.getByRole('button',{name:'返回对话'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
+  await page.getByRole('button',{name:'采用结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.drawing_document.atoms.length,1);assert.equal(requests.filter(r=>r.path==='/api/structures/assist').length,2);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing/adopt')||r.path.endsWith('/drawing/reject')||r.path==='/api/structures/preview'||r.path.endsWith('/search')||r.path.endsWith('/message')).length,0);
@@ -128,12 +128,16 @@ try{
   reset();state={...state,drawing_working_document:incomplete,can_undo_drawing:true};
   const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
   await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.getByRole('button',{name:'取消绘图'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});
+  await page.waitForTimeout(300);
+  assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,0);
+  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
-  await page.getByRole('button',{name:'关闭绘图'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
+  await page.getByRole('button',{name:'采用结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.status,'drawing_saved');assert.equal(state.drawing_working_document.atoms[0].hydrogens,8);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path==='/api/structures/preview'||r.path.endsWith('/drawing/adopt')).length,0);
-  await context.close();console.log('PASS incomplete drawing is saved on close');
+  await context.close();console.log('PASS cancel discards a drawing and Use structure saves it');
  }
  {
   reset();state={...state,drawing_working_document:drawn,can_undo_drawing:true};
@@ -168,6 +172,7 @@ try{
  {
   reset();const {context,page}=await newPage();await page.goto(origin);await page.evaluate(()=>localStorage.setItem('polymer-language','en'));await page.reload();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal((await page.locator('button.language').innerText()).trim(),'中文');
   await page.getByRole('button',{name:'Draw structure',exact:true}).click();await page.getByRole('dialog',{name:'Draw a molecular structure'}).waitFor();
   await page.route('**/api/structures/assist',route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({detail:'internal secret path'})}));
   await page.getByLabel('Drawing assistance request').fill('Draw a unit');await page.getByRole('button',{name:'Ask PAGenT'}).click();
