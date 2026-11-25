@@ -81,7 +81,7 @@ TOOL_ZH = {
 'use_drawn_structure':'按当前图reference保存结构。after_save=finish表示仅保存/确认并结束；prepare表示还要建立用户要求的任务但不搜索；proceed表示还要继续执行用户要求的研究。准备任务可直接用CURRENT，无需先保存。',
 'confirm_material':'在用户明确接受当前结构时确认该版本；不启动搜索。按钮已经确认的版本无需再确认。',
 'confirm_task':'按用户明确的搜索要求确认当前已准备任务版本；用build_search_task实际返回的摘要。',
-'build_search_task':'根据结构、目标、显式试剂库存和用户约束建立真实任务。纯小分子体系的material填null，所有初始分子放入reactants；一个完整目标用target_smiles，一个局部结构用target_smarts。多个产物用targets，每个选formed（途中出现过即可，之后可以消耗）或final（路径结束时仍在混合物里）。全部满足才算找到路径。写明的条件照做；没写的写入 assumptions 后继续。热或热氧、或为到达指定产物而需要的高温通道，设 gas_phase_pyrolysis。不要加用户没说的光或外部活性氧。不要传 clarification。',
+'build_search_task':'根据结构、目标、显式试剂库存和用户约束建立真实任务。纯小分子体系的material填null，所有初始分子放入reactants；一个完整目标用target_smiles，一个局部结构用target_smarts。多个产物用targets，每个选formed（途中出现过即可，之后可以消耗）或final（路径结束时仍在混合物里）。全部满足才算找到路径。写明的条件照做；没写的写入 assumptions 后继续。热或热氧、或为到达指定产物而需要的高温通道，设 gas_phase_pyrolysis。不要加用户没说的光或外部活性氧。不要传 clarification。只想在某个位点反应时，用 focus 填上那里的原子编号；只允许某几类反应时再写 families。不填就搜索整个体系。',
 'verify_step':'核对一个具体步骤。提交改键或已返回的 event_id；不确定的筛选可不填。链中部改键在真实续链展开之前会被 continuation_required 拒绝。若回执给出 continuation_options，先用其中的 event_id、不带改键再调 verify_step（引擎族 polymer.materialize_real_continuation），然后再重试化学步骤。回执给实际状态和不匹配原因。',
 'submit_mechanism':'交付一条完整机理路径：从当前任务起点提交有序映射步骤。通过的回执记下路径；review_paths 只在其后保存正文，不能代替这次交付。不扩大搜索；未通过时回执给出具体步骤。机理、路径、基元步骤（含单独一步或教科书步骤）或产物如何生成或释放，只要用户没有明确说不用工具或不经过引擎，就必须用这次调用交付，不能用示意代替。',
 'search_gap':'只补一个未知的局部缺口，通常 1–2 步。下一步能写就用 verify_step；显式给近中间体，不跨段追终产物。',

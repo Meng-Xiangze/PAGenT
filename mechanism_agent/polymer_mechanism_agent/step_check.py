@@ -314,6 +314,8 @@ def mixture_job(base, network, tokens, target_smiles, depth, budget):
            'conditions': deepcopy(base['conditions']),
            'search': {**base['search'], 'depth': depth, 'budget': budget, 'stop_after_paths': 1,
                       'time_budget_seconds': None, 'strategy': 'adaptive'}}
+    if base.get('focus'):
+        job['focus'] = deepcopy(base['focus'])
     for token in tokens:
         descriptor = network.descriptor(token)
         if token.startswith('C|'):

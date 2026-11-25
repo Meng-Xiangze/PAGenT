@@ -281,6 +281,11 @@ def normalize_job(job):
         raise ValueError('No initial material supplied')
     if result.get('seed_intermediates') or result.get('mandatory_intermediates'):
         raise ValueError('Use explicit constraints, never intermediate seeds')
+    focus = result.get('focus', None)
+    if focus in (None, []):
+        result.pop('focus', None)
+    else:
+        result['focus'] = _normalize_focus(focus)
     return result
 
 
@@ -554,6 +559,8 @@ def _node_key(network, record):
         'unknown_energy': record['unknown_energy']}
     if 'query_history' in record:
         identity['query_history'] = record['query_history']
+    if 'focus_windows' in record:
+        identity['focus_windows'] = record['focus_windows']
     return _digest(identity)
 
 
@@ -628,6 +635,116 @@ def _focus_maps(edge):
     touched.update(e.get('map') for name in ('radical_edits', 'charge_edits') for e in edge.get(name, ()))
     touched.update(edge.get('site_maps', ()))
     return sorted(m for m in touched if isinstance(m, int) and m > 0)
+
+
+def _normalize_focus(focus):
+    """Sites the search may react at. Families, when named, limit that site only."""
+    if not isinstance(focus, list):
+        raise ValueError('focus must be a list of reaction sites')
+    cleaned = []
+    for entry in focus:
+        if not isinstance(entry, dict) or set(entry)-{'atom_maps', 'families'}:
+            raise ValueError('A focus entry needs atom_maps and may name families')
+        maps = entry.get('atom_maps')
+        if (not isinstance(maps, list) or not maps or len(set(maps)) != len(maps)
+                or any(type(number) is not int or number < 1 for number in maps)):
+            raise ValueError('focus atom_maps must be unique positive integers')
+        item = {'atom_maps': sorted(maps)}
+        if 'families' in entry:
+            families = entry['families']
+            if (not isinstance(families, list) or not families or len(set(families)) != len(families)
+                    or any(not isinstance(name, str) or not name.strip() for name in families)):
+                raise ValueError('focus families must be reaction family names or rule ids')
+            item['families'] = sorted(name.strip() for name in families)
+        cleaned.append(item)
+    return cleaned
+
+
+def _opening_focus(job, inventory):
+    """Copy the requested sites onto the root, or leave an unfocused search unmarked."""
+    focus = job.get('focus')
+    if not focus:
+        return None
+    known = {key[2] for key in inventory}
+    missing = sorted({number for entry in focus for number in entry['atom_maps'] if number not in known})
+    if missing:
+        raise ValueError('focus atom maps are not in the starting mixture: '+', '.join(map(str, missing)))
+    return [{'atom_maps': list(entry['atom_maps']),
+             'families': list(entry['families']) if entry.get('families') else None}
+            for entry in focus]
+
+
+def _reaction_centre(edge):
+    """Atoms a rule event changes, plus the atoms a continuation is opened for."""
+    centre = set(_focus_maps(edge))
+    maps = list(edge.get('source_atom_maps') or ())
+    for edit in edge.get('electronic_representation_edits') or ():
+        for index in edit.get('atoms') or ():
+            if isinstance(index, int) and 0 <= index < len(maps):
+                centre.add(maps[index])
+    for number in edge.get('required_maps') or ():
+        centre.add(number)
+    return {number for number in centre if isinstance(number, int) and number > 0}
+
+
+def _event_names(edge):
+    return {name for name in (edge.get('family'), edge.get('rule_id')) if isinstance(name, str) and name}
+
+
+def _window_allows(window, edge, centre):
+    if not centre.intersection(window['atom_maps']):
+        return False
+    allowed = window.get('families')
+    return not allowed or bool(_event_names(edge).intersection(allowed))
+
+
+def _focus_admits(edge, windows):
+    """True when this already-generated rule event may enter a focused search."""
+    centre = _reaction_centre(edge)
+    return any(_window_allows(window, edge, centre) for window in windows)
+
+
+def _maps_in_tokens(network, tokens):
+    found = set()
+    for token in tokens or ():
+        try:
+            molecule = _mol(network, token)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        found.update(atom.GetAtomMapNum() for atom in molecule.GetAtoms() if atom.GetAtomMapNum() > 0)
+    return found
+
+
+def _created_maps(edge, network):
+    """Atom maps that this event introduces. Ordinary bond edits keep the old maps."""
+    created = _maps_in_tokens(network, edge.get('product_tokens'))-_maps_in_tokens(network, edge.get('reactant_tokens'))
+    for item in edge.get('expansion_delta') or ():
+        if isinstance(item, dict) and isinstance(item.get('map'), int) and item['map'] > 0:
+            created.add(item['map'])
+    for number in (edge.get('reservoir') or {}).get('atom_maps') or ():
+        if isinstance(number, int) and number > 0:
+            created.add(number)
+    return created
+
+
+def _next_focus_windows(windows, edge, network):
+    """Keep each site's family limit and add atoms that site just changed or created."""
+    centre = _reaction_centre(edge)
+    extra = centre | _created_maps(edge, network)
+    updated = []
+    for window in windows:
+        maps = set(window['atom_maps'])
+        if _window_allows(window, edge, centre):
+            maps |= extra
+        families = window.get('families')
+        updated.append({'atom_maps': sorted(maps), 'families': list(families) if families else None})
+    return updated
+
+
+def _carry_focus(record, node, edge, network):
+    windows = node.get('focus_windows')
+    if windows:
+        record['focus_windows'] = _next_focus_windows(windows, edge, network)
 
 
 def _electronic_phase(network, tokens):
@@ -1239,6 +1356,9 @@ def _initial_session(job, network):
             'endpoint_distance': _endpoint_distance(network, start, job),
             'endpoint_local_hit': _endpoint_local_hit(network, start, job),
             'focus_maps': [], 'continuity': 0, 'electronic_phase': _electronic_phase(network, start)}
+    windows = _opening_focus(job, inventory)
+    if windows:
+        root['focus_windows'] = windows
     root_id = _node_key(network, root)
     root['chemical_state_id'] = _digest(sorted((_fingerprint(network, t) for t in start), key=str))
     pairs = job.get('ion_pairs', [])
@@ -2088,7 +2208,8 @@ def _ancestor_state(session, record, parent_id):
                 and record['progress'] == old['progress']
                 and record.get('query_history') == old.get('query_history')
                 and record['participation'] == old['participation']
-                and record['unknown_energy'] == old['unknown_energy']):
+                and record['unknown_energy'] == old['unknown_energy']
+                and record.get('focus_windows') == old.get('focus_windows')):
             return current
         current = old['parent']
     return None
@@ -2186,6 +2307,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
                         token=reactants[0], limit=job['conditions']['max_photons'],
                         meaning='Unary absorption request gated; number of eligible channels was not enumerated')
+            if node.get('focus_windows'):
+                edges = [edge for edge in edges if _focus_admits(edge, node['focus_windows'])]
             if hasattr(session, 'disk_fault'):
                 session.disk_fault('after_descriptors')
             for edge in edges:
@@ -2286,6 +2409,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 if hasattr(session, 'disk_fault'):
                     session.disk_fault('after_event')
                 record['event'] = event_id
+                _carry_focus(record, node, edge, network)
                 child_id = _node_key(network, record)
                 if limits['strategy'] in ('adaptive', 'goal_directed'):
                     reused = _ancestor_state(session, record, node_id)
@@ -2383,11 +2507,11 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
 
 
 def enumerate_legal_events(network, job, tokens, photons):
-    """Every event the search would admit from this mixture.
+    """Every legal event from this mixture, before a search focus is applied.
 
-    Same enumeration as the search loop: combinations, candidates, state
-    channels, and absorption while the photon budget allows. Invalid engine
-    results are already omitted by those calls.
+    Same candidate, state-channel and absorption calls as the search loop.
+    Invalid engine results are already omitted. A task focus only drops
+    events later, when the search decides what to admit.
     """
     state = tuple(tokens)
     _set_polar_or_protic_medium(network, job, state)
@@ -2499,6 +2623,7 @@ def follow_edge(session, network, selector, node_id, edge):
     event_id = _digest(edge)
     session['events'].setdefault(event_id, edge)
     record['event'] = event_id
+    _carry_focus(record, node, edge, network)
     child_id = _node_key(network, record)
     transition = {'source': node_id, 'event': event_id, 'target': child_id}
     if transition not in session['transitions']:
