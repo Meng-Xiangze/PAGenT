@@ -68,6 +68,30 @@ def align_named_repeat(name,smiles,language='zh'):
  else:note=f'提交的{name}重复单元与目录中的重复单元不一致，已改用目录单元。提交：{smiles}。目录：{canonical}。'
  return canonical,note
 
+def _explicit_targets(arguments):
+ """Products from the targets list. None when the caller used the single-target fields."""
+ raw=arguments.get('targets')
+ if raw is None:return None
+ if not isinstance(raw, list):raise ValueError('targets must be a list of products')
+ if not raw:return None
+ cleaned=[]
+ for item in raw:
+  if not isinstance(item, dict):raise ValueError('Each target needs a structure and formed or final')
+  mode=item.get('mode')
+  if mode not in ('formed','final'):raise ValueError('Each target mode is formed or final')
+  smiles=item.get('smiles') or None
+  smarts=item.get('smarts') or None
+  if bool(smiles)==bool(smarts):raise ValueError('Each target needs smiles or smarts, not both')
+  scope=item.get('scope') or arguments.get('target_scope') or 'molecule'
+  if scope not in ('molecule','fragment','polymer_fragment'):raise ValueError('Target scope must be molecule, fragment or polymer_fragment')
+  spec={'mode':mode,'scope':scope,**({'smiles':smiles} if smiles else {'smarts':smarts})}
+  name=item.get('name')
+  if isinstance(name, str) and name.strip():spec['name']=name.strip()
+  formula=molecular_formula(smiles) if smiles else None
+  if formula:spec['formula']=formula
+  cleaned.append(spec)
+ return cleaned
+
 def molecular_formula(smiles):
  if not smiles:return None
  from rdkit import Chem
@@ -80,9 +104,21 @@ def molecular_formula(smiles):
 def target_element_problem(job, structure=None, *, facts=None):
  """Reject a target whose elements the feed cannot supply.
 
- Count visible atoms and declared reactants. Known continuations supply an
- element upper bound; an unknown open continuation cannot prove absence.
+ A list of targets is checked one by one. Any one the feed cannot make is rejected.
  """
+ if structure is None and job.get('targets'):
+  collected=[]
+  for spec in job['targets']:
+   one={}
+   failure=target_element_problem(job, spec, facts=one)
+   if failure:
+    if facts is not None:facts.update(one)
+    return failure
+   collected.append(one.get('target_structure'))
+  if facts is not None:
+   facts['target_structure']=collected[0] if len(collected)==1 else collected
+   facts['element_inventory']={'status':'no_missing_element_detected','not_accounted_for':[]}
+  return None
  from collections import Counter
  from rdkit import Chem
  target=structure if structure is not None else (job.get('target') or {})
@@ -222,7 +258,7 @@ def tool_definitions(s):
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
- schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for a complete molecule and target_smarts for a substructure. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
+ schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':boolean,'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':boolean,'timeout_seconds':{'type':['integer','null']},'via':IDS,'ordered':IDS,'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':IDS}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. If the receipt returns continuation_options, call verify_step again with that event_id and no bond edits (engine family polymer.materialize_real_continuation) before retrying the chemical edit. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
@@ -245,6 +281,7 @@ def tool_definitions(s):
  inspect['parameters']['properties']['previous_hit']={'type':'boolean','description':'Read the latest recorded search with verified candidate paths in this conversation, including an earlier search before a change of target. This does not rerun it. Summarize its candidates directly.'}
  build=next(t['function'] for t in tools if t['function']['name']=='build_search_task')
  build['parameters']['properties']['target_smarts']['description']='Substructure in an explicit-H graph. D counts every drawn neighbor including H; use d for heavy-atom degree only when the question specifies it. Avoid adding unrelated degree constraints to functional groups.'
+ build['parameters']['properties']['targets']={'type':['array','null'],'description':'Several products. Each one has smiles or smarts, an optional name, and mode. formed means it only has to appear at some step and may be used up later. final means it must still be in the mixture at the end. A path is found only when every product is satisfied. Leave null to use target_smiles or target_smarts for one product.','items':{'type':'object','additionalProperties':False,'required':['mode'],'properties':{'smiles':{'type':['string','null']},'smarts':{'type':['string','null']},'name':{'type':['string','null']},'scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'mode':{'type':'string','enum':['formed','final']}}}}
  zh=s.get('language','zh')=='zh'
  build['parameters']['properties']['thermal']['default']=True
  build['parameters']['properties']['thermal']['description']=('基态通道。热或热氧为 true，不需要具体温度；排除加热的酸碱过程为 false。' if zh else 'Ordinary heat is always present. Leave true. Do not turn it off only because the user mentioned light. Judge which thermal step is plausible.')
@@ -262,7 +299,7 @@ def tool_definitions(s):
  build['parameters']['properties']['oxygen_reservoir']={'type':['string','null'],'enum':['X3Sigma_g-','a1Delta_g',None],'description':'Open oxygen supply for aging in air/O₂ or photo-oxidation without a finite dose. Use X3Sigma_g- for ambient oxygen, a1Delta_g for a stated singlet supply; leave null for explicitly finite inventory or anoxic conditions. Do not invent a finite O₂ count for an open supply.'}
  build['parameters']['properties']['target_name']={'type':['string','null'],'description':('用户问题里写下的目标名称。没有名称时填null，不要查表或另起名字。' if s.get('language','zh')=='zh' else 'The target name as written by the user. Null when they did not name it. Do not look up or invent a name.')}
  build['parameters']['properties']['research_scope']={'type':'string','enum':['aging_mechanism','other'],'description':'Use aging_mechanism for any aging-mechanism request, even without a target, including photoaging, photo-oxidation and thermo-oxidative aging. Use other only for a genuinely different research goal.'}
- build['parameters']['properties']['user_target_affirmed']={'type':'boolean','description':'True only when the user specifies or affirms this target product in context. A starting structure, example, excluded product or unaccepted suggestion is not a target.'}
+ build['parameters']['properties']['user_target_affirmed']={'type':'boolean','description':'True only when the user specifies or affirms the target product or products. A starting structure, example, excluded product or unaccepted suggestion is not a target.'}
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
@@ -787,7 +824,9 @@ def execute(root,s,name,a,call_id):
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
   if a.get('research_scope')=='aging_mechanism':
-   if a.get('mode','paths')!='paths' or not (a.get('target_smiles') or a.get('target_smarts')) or a.get('user_target_affirmed') is not True:
+   listed=a.get('targets')
+   has_target=bool(a.get('target_smiles') or a.get('target_smarts') or (isinstance(listed, list) and listed))
+   if a.get('mode','paths')!='paths' or not has_target or a.get('user_target_affirmed') is not True:
     zh=s.get('language','zh')=='zh'
     question={'id':'q_'+digest([call_id,'aging_target_required'])[:12],
      'question':('老化机理的目标产物还不明确。你想追踪哪个游离产物，或链上哪个新生成的结构？' if zh else 'The target product for this aging study is not clear. Which free product or newly formed chain-bound structure should I track?'),
@@ -831,18 +870,24 @@ def execute(root,s,name,a,call_id):
   if prior and effective_depth>previous_depth:
    approved=s.get('approved_search_change',{})
    if not isinstance(approved,dict) or effective_depth>approved.get('depth',0):raise ValueError('Increasing depth requires user approval for that specific proposed limit; ask first')
+  listed=_explicit_targets(a)
+  if listed and (a.get('target_smiles') or a.get('target_smarts')):raise ValueError('Use either one target or the targets list')
   if a.get('target_smiles') and a.get('target_smarts'):raise ValueError('Choose either target_smiles or target_smarts')
-  if a.get('mode')=='paths' and not (a.get('target_smiles') or a.get('target_smarts')):
+  if a.get('mode')=='paths' and not listed and not (a.get('target_smiles') or a.get('target_smarts')):
    raise ValueError('A path search needs a target. For an explicitly untargeted network use mode=network with target_smiles=null.')
-  target=({'smarts':a['target_smarts'],'scope':a['target_scope']} if a.get('target_smarts') else {'smiles':a.get('target_smiles'),'scope':a['target_scope']})
-  spoken=(a.get('target_name') or '').strip()
-  if not spoken:
-   remembered=(s.get('research_intent') or {}).get('target')
-   if isinstance(remembered,str) and remembered.strip() and remembered.strip() not in {a.get('target_smiles'),a.get('target_smarts')}:spoken=remembered.strip()
-  if spoken:target['name']=spoken
-  formula=molecular_formula(a.get('target_smiles'))
-  if formula:target['formula']=formula
-  template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'target':target,'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a.get('thermal', True),'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  target=None
+  if not listed:
+   target=({'smarts':a['target_smarts'],'scope':a['target_scope']} if a.get('target_smarts') else {'smiles':a.get('target_smiles'),'scope':a['target_scope']})
+   spoken=(a.get('target_name') or '').strip()
+   if not spoken:
+    remembered=(s.get('research_intent') or {}).get('target')
+    if isinstance(remembered,str) and remembered.strip() and remembered.strip() not in {a.get('target_smiles'),a.get('target_smarts')}:spoken=remembered.strip()
+   if spoken:target['name']=spoken
+   formula=molecular_formula(a.get('target_smiles'))
+   if formula:target['formula']=formula
+  template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a.get('thermal', True),'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  if target is not None:job['target']=target
+  if listed:job['targets']=listed
   if a.get('oxygen_reservoir'):
    job['conditions']['oxygen_reservoir']={'oxygen_term':a['oxygen_reservoir']}
   if a.get('allow_extended_oxygen') is True:
@@ -851,7 +896,8 @@ def execute(root,s,name,a,call_id):
    job['conditions']['gas_phase_pyrolysis']=a['gas_phase_pyrolysis']
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
   if a.get('endpoint'):job['endpoint']=deepcopy(a['endpoint'])
-  if job['mode']=='network':job.pop('target',None)
+  if job['mode']=='network':
+   job.pop('target',None);job.pop('targets',None)
   for key in ('polymer','contexts','display_cutoffs'):
    if key in template:job[key]=deepcopy(template[key])
   if drawn:
@@ -901,7 +947,9 @@ def execute(root,s,name,a,call_id):
   s.pop('current_mixture',None);s.pop('selected_intermediate',None)
   _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
-  return {**facts,'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
+  built={'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
+  if normalized.get('targets'):built['targets']=normalized['targets']
+  return {**facts,**built}
  if name=='continue_search':
   if not s.get('intent') or not s.get('search_directory'):raise ValueError('No saved search to continue')
   if (a.get('resume_requested') is True or a.get('task_digest') is not None) and a.get('task_digest')!=s.get('task_digest'):
@@ -1197,7 +1245,11 @@ def compact_paths(result):
     detail=reader.event(e,details=True)
     item.update(event_id=recorded_event_id(events,e),step_number=number,**detail,atom_roles=_atom_roles(detail.get('atoms')))
    steps.append(item)
-  paths.append({'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'target_smarts':result['job'].get('target',{}).get('smarts'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':steps})
+  row={'rank':i,'path_digest':digest(path),'target_atom_origins':origins,'target_smiles':result['job'].get('target',{}).get('smiles'),'target_smarts':result['job'].get('target',{}).get('smarts'),'photons':path.get('photons'),'target_dependency':path.get('target_dependency'),'steps':steps}
+  if result['job'].get('targets'):
+   row['targets']=[{key:spec.get(key) for key in ('name','smiles','smarts','mode') if spec.get(key) is not None} for spec in result['job']['targets']]
+   row['target_matches']=[{'mode':item.get('mode'),'smiles':(item.get('spec') or {}).get('smiles'),'smarts':(item.get('spec') or {}).get('smarts'),'present':item.get('token') in path.get('final_tokens',[])} for item in path.get('target_matches') or []]
+  paths.append(row)
  return paths
 
 def model_state(s):
@@ -1224,7 +1276,7 @@ def model_state(s):
    'polymer_context_count':len(job.get('contexts') or []),
    'inputs':[{k:row[k] for k in ('smiles','count','role','oxygen_term') if k in row}
              for row in (job.get('reactants') or []) if isinstance(row,dict)],
-   'target':job.get('target'),'endpoint':job.get('endpoint'),
+   'target':job.get('target'),**({'targets':job['targets']} if job.get('targets') else {}),'endpoint':job.get('endpoint'),
    'conditions':{k:v for k,v in (job.get('conditions') or {}).items()
                  if k in ('allow_thermal','max_photons','enable_ionic','oxygen_reservoir','gas_phase_pyrolysis')},
    'search_limits':{k:v for k,v in (job.get('search') or {}).items()

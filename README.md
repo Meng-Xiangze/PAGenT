@@ -52,7 +52,7 @@ uses the local queue. Both use the same reaction rules and product checks.
 
 ### Writing a task prompt
 
-Name the starting material, which reactants are present, and which of them are in unlimited supply. Also name the target product to form or release.
+Name the starting material, which reactants are present, and which of them are in unlimited supply. Also name the product or products to form or release. You can name several. For each one, say whether it only has to appear along the way or must still be in the mixture at the end. A path counts only when every one is satisfied.
 
 A condition you state is followed exactly. A condition you leave out is filled with a reasonable reading and shown as an assumed condition; the run does not stop to ask. State the reactants that matter. You do not need a wavelength, a temperature, a reaction time, or a rate: those absolute kinetics are out of scope. PAGenT does not assign a bond-dissociation energy, a quantum yield, or a required light source. An unlikely path is still reported, with the assumption that says why it was used. A later energy calculation can judge feasibility.
 

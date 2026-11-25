@@ -90,6 +90,54 @@ def _target_spec(spec):
     return value
 
 
+def _clean_targets(raw):
+    """A list of products, each formed along the path or still present at the end."""
+    if not raw:
+        return None
+    if not isinstance(raw, list):
+        raise ValueError('targets must be a list')
+    cleaned = []
+    for spec in raw:
+        if not isinstance(spec, dict):
+            raise ValueError('Each target needs a structure and a mode')
+        mode = spec.get('mode')
+        if mode not in ('formed', 'final'):
+            raise ValueError("Each target mode is formed or final")
+        payload = {key: value for key, value in spec.items() if key != 'mode' and value is not None}
+        parsed = _target_spec(payload)
+        parsed['mode'] = mode
+        cleaned.append(parsed)
+    return cleaned
+
+
+def _merge_goal_dependencies(analyses, steps):
+    """Dependency slice for the union of targets: an event stays if it serves any of them."""
+    chosen = set()
+    maps = []
+    event_maps = defaultdict(set)
+    pending = []
+    for analysis in analyses:
+        chosen.update(analysis.get('event_indices') or [])
+        maps.extend(analysis.get('target_atom_maps') or [])
+        for key, value in (analysis.get('event_atom_maps') or {}).items():
+            event_maps[key].update(value)
+        pending.extend(analysis.get('pending_reasons') or [])
+    selected = sorted(chosen)
+    if analyses and all(item.get('oxygen_involved') is None for item in analyses):
+        oxygen = None
+    else:
+        oxygen = any(item.get('oxygen_involved') for item in analyses)
+    return {'target_atom_maps': sorted(set(maps)), 'event_indices': selected,
+        'side_branch_event_indices': [index for index in range(len(steps)) if index not in chosen],
+        'event_atom_maps': {key: sorted(value) for key, value in event_maps.items()},
+        'photons': sum(steps[index].get('photons', 0) for index in selected),
+        'oxygen_involved': oxygen,
+        'status': 'pending' if pending else 'complete', 'pending_reasons': pending,
+        'scope': 'union of mapped target slices, not PES causality',
+        'full_steps_preserved': True,
+        'note': 'Side-branch classification does not imply exact whole-polymer tokens can be replayed after deleting it.'}
+
+
 def normalize_job(job):
     result = deepcopy(job)
     if result.get('custom_rules'):
@@ -98,13 +146,22 @@ def normalize_job(job):
     result.setdefault('schema_version', 'mechanism-job-v1')
     if result['schema_version'] != 'mechanism-job-v1':
         raise ValueError('Unsupported mechanism job schema')
-    result.setdefault('mode', 'paths' if result.get('target') else 'network')
+    cleaned_targets = _clean_targets(result.get('targets'))
+    if cleaned_targets:
+        result['targets'] = cleaned_targets
+    else:
+        result.pop('targets', None)
+    result.setdefault('mode', 'paths' if result.get('target') or result.get('targets') else 'network')
     if result['mode'] not in ('paths', 'network'):
         raise ValueError('Mode must be paths or network')
-    if result['mode'] == 'paths' and not result.get('target'):
-        raise ValueError('Path mode requires a target')
+    if result['mode'] == 'network' and result.get('targets'):
+        raise ValueError('Network mode does not take a target list')
     if result.get('target'):
         result['target'] = _target_spec(result['target'])
+    elif result.get('targets'):
+        result['target'] = {key: value for key, value in result['targets'][0].items() if key != 'mode'}
+    if result['mode'] == 'paths' and not result.get('target'):
+        raise ValueError('Path mode requires a target')
     limits = {**DEFAULTS, **result.get('search', {})}
     for key in DEFAULTS:
         if key == 'min_photons':
@@ -117,7 +174,7 @@ def normalize_job(job):
     limits.setdefault('strategy', 'adaptive')
     if limits['strategy'] not in ('adaptive', 'layered', 'goal_directed'):
         raise ValueError('Search strategy must be adaptive, layered or goal_directed')
-    if limits['strategy'] == 'goal_directed' and (result['mode'] != 'paths' or not result.get('target')):
+    if limits['strategy'] == 'goal_directed' and (result['mode'] != 'paths' or not (result.get('target') or result.get('targets'))):
         raise ValueError('Goal-directed search requires a target in path mode')
     if limits.get('time_budget_seconds') is not None and limits['time_budget_seconds'] <= 0:
         raise ValueError('time_budget_seconds must be positive when supplied')
@@ -879,7 +936,8 @@ def _select_goal_branch(session, network, selected, deferred):
             break
         if node_id not in offered:
             offered.append(node_id)
-    goal = {'target': session['job']['target'], 'conditions': session['job']['conditions'],
+    goal = {'target': session['job'].get('target'), 'conditions': session['job']['conditions'],
+            **({'targets': session['job']['targets']} if session['job'].get('targets') else {}),
             'constraints': session['job']['constraints'], 'endpoint': session['job']['endpoint'],
             'min_photons': session['job']['search']['min_photons'],
             'feed': [{k: item[k] for k in ('role', 'smiles', 'oxygen_term', 'mapped_smiles')
@@ -1123,6 +1181,47 @@ def _target_distance(network, state, target):
     return best
 
 
+def _note_goal(seen, edge, specs, selector):
+    """Remember formed products. A later step may use one up and it still counts."""
+    if not specs:
+        return seen
+    products = _new_products(edge)
+    for index, spec in enumerate(specs):
+        if spec.get('mode') == 'formed' and any(
+                selector.matches(token, spec) and selector.matches_new(token, spec, edge)
+                for token in products):
+            seen |= 1 << index
+    return seen
+
+
+def _state_target_distance(network, state, job, seen=0):
+    """Distance to the goal. One target is unchanged. Several targets all count.
+
+    A formed product that has already appeared adds nothing more, so using it
+    up does not push the search away from the products that must remain.
+    """
+    specs = job.get('targets')
+    if not specs:
+        return _target_distance(network, state, job.get('target'))
+    total = 0.0
+    for index, spec in enumerate(specs):
+        if spec.get('mode') == 'formed' and seen & (1 << index):
+            continue
+        total += _target_distance(network, state, spec)
+    return total
+
+
+def _goal_present(network, tokens, job, selector):
+    """Whether the current mixture holds the products the endpoint is waiting on."""
+    if job.get('targets'):
+        finals = [spec for spec in job['targets'] if spec.get('mode') != 'formed']
+        goals = finals or job['targets']
+        return all(any(selector.matches(token, spec) for token in tokens) for spec in goals)
+    if job.get('target'):
+        return any(selector.matches(token, job['target']) for token in tokens)
+    return True
+
+
 def _initial_session(job, network):
     start, ledger = _source_roles(job, network)
     inventory = _inventory(network, start)
@@ -1136,7 +1235,7 @@ def _initial_session(job, network):
             'participation': {'oxygen': False, 'ionic': False},
             'root': 'start', 'photo_family': 'none', 'last_family': 'start', 'last_kind': 'start',
             'unknown_energy': False, 'uphill': 0.0,
-            'target_distance': _target_distance(network, start, job.get('target')),
+            'target_distance': _state_target_distance(network, start, job),
             'endpoint_distance': _endpoint_distance(network, start, job),
             'endpoint_local_hit': _endpoint_local_hit(network, start, job),
             'focus_maps': [], 'continuity': 0, 'electronic_phase': _electronic_phase(network, start)}
@@ -1545,12 +1644,15 @@ def _endpoint_status(network, state, job, *, steps=(), initial=(), dependency_in
 
 
 def _endpoint_local_hit(network, state, job):
-    if job.get('endpoint', {}).get('level', 'local') == 'local' or not job.get('target'):
+    if job.get('endpoint', {}).get('level', 'local') == 'local' or not (job.get('target') or job.get('targets')):
         return False
     selector = getattr(network, '_endpoint_selector', None)
     if selector is None:
         selector = network._endpoint_selector = Selector(network)
-    return any(selector.matches(t, job['target']) for t in state)
+    if not job.get('targets'):
+        return any(selector.matches(t, job['target']) for t in state)
+    finals = [spec for spec in job['targets'] if spec.get('mode') != 'formed']
+    return bool(finals) and all(any(selector.matches(token, spec) for token in state) for spec in finals)
 
 
 def _endpoint_distance(network, state, job):
@@ -1562,7 +1664,7 @@ def _endpoint_distance(network, state, job):
         selector = network._endpoint_selector = Selector(network)
     counts = Counter(state)
     # Do not penalize necessary protonated precursors before a local hit.
-    if job.get('target') and not any(selector.matches(t, job['target']) for t in counts):
+    if (job.get('target') or job.get('targets')) and not _goal_present(network, counts, job, selector):
         return 0
     def count(spec):
         return sum(v for t, v in counts.items() if selector.matches(t, spec))
@@ -1640,8 +1742,259 @@ def _admit_target(session, node_id, selector, network, target, steps, record):
     return accepted
 
 
+def _union_constraints_satisfied(steps, matches, constraints, selector, network):
+    """Via and ordered checks against the union of the target dependency slices."""
+    if not constraints['via'] and not constraints['ordered']:
+        return True
+    if constraints.get('scope') != 'target_dependency':
+        return evaluate_constraint_history(network, steps, constraints, selector)['satisfied']
+    reports = [evaluate_constraint_history(network, steps, constraints, selector,
+                    analysis=match['dependency'], target_token=match['token'], target_spec=match['spec'])
+               for match in matches]
+    if any(report['satisfied'] and not report['pending_reasons'] for report in reports):
+        return True
+    if any(report['pending_reasons'] for report in reports):
+        return False
+    mask = 0
+    ordered = 0
+    for report in reports:
+        mask |= report['progress'][0]
+        ordered = max(ordered, report['progress'][1])
+    return mask == (1 << len(constraints['via'])) - 1 and ordered >= len(constraints['ordered'])
+
+
+def _store_admitted_path(session, node_id, network, target, steps, indices, dependency, final, endpoint,
+                         target_matches=None):
+    job = session['job']
+    record = session['nodes'][node_id]
+    provenance = _node_provenance(session, record)
+    participations = [_participation(e, network, provenance) for e in steps]
+    photons = sum(e.get('photons', 0) for e in steps)
+    oxygen = any(p['oxygen'] for p in participations)
+    ionic = any(p['ionic'] for p in participations)
+    dependent_steps = [steps[i] for i in dependency['event_indices']]
+    dependent_participation = [participations[i] for i in dependency['event_indices']]
+    dependency_oxygen = any(p['oxygen'] for p in dependent_participation)
+    dependency_ionic = any(p['ionic'] for p in dependent_participation)
+    category = [dependency['photons'], dependency_oxygen, dependency_ionic]
+    # Keep one fully mapped representative of equivalent ordinary-H
+    # choices; isotope/source differences and all actual maps remain in
+    # that representative. Do not let such copies fill a mechanism quota.
+    def center(edge):
+        maps = edge.get('source_atom_maps', [])
+        real = {a.GetAtomMapNum(): a for t in edge['reactant_tokens']
+                for a in _mol(network, t).GetAtoms() if a.GetAtomicNum()}
+        touched = {maps[i] for edit in edge.get('physical_edits', []) for i in edit['atoms'] if maps[i]}
+        return sorted((m if real[m].GetSymbol() != 'H' else
+                       ('H', real[m].GetIsotope(), provenance.get(str(m), {}).get('source_id'))
+                       for m in touched), key=str)
+    target_heavy = dependency['target_atom_maps']
+    mechanism = [(e['family'], e.get('rule_id')) for e in dependent_steps
+                 if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+    signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
+    if signature in session['path_keys']:
+        _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
+        return
+    if _light_required(job) and not _has_photon_absorption(steps):
+        _trace(session, reason='light-driven question requires a photon absorption step',
+               node_id=node_id, target_token=target)
+        return
+    if _photo_oxidation(job) and not any(_step_consumes_dioxygen(step, network) for step in steps):
+        _trace(session, reason='photo-oxidation requires a step that consumes O2',
+               node_id=node_id, target_token=target)
+        return
+    if job['mode'] == 'paths':
+        def route_mechanism(path):
+            return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
+                    for i in path['target_dependency']['event_indices']
+                    if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+        if any(route_mechanism(path) == mechanism for path in session['paths']):
+            _trace(session, reason='duplicate route', node_id=node_id, target_token=target, mechanism=mechanism)
+            return
+        if _path_count(session, network) >= job['search']['stop_after_paths']:
+            _trace(session, reason='path quota already reached', node_id=node_id, target_token=target)
+            return
+    same_category = [p for p in session['paths'] if p['category'] == category]
+    if len(same_category) >= job['search']['max_paths']:
+        def mechanism_of(path):
+            return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
+                    for i in path['target_dependency']['event_indices']
+                    if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+        counts = Counter(_json(mechanism_of(p)) for p in same_category)
+        if _json(mechanism) not in counts and max(counts.values()) > 1:
+            most = max(counts, key=lambda k: (counts[k], k))
+            victim = max((p for p in same_category if _json(mechanism_of(p)) == most),
+                         key=lambda p: len(p['steps']))
+            session['paths'].remove(victim)
+            session['path_storage_trace'].append({'category': category,
+                'reason': 'reserve storage for a newly discovered mechanism family sequence',
+                'evicted_node': victim['node_id']})
+        else:
+            session['path_storage_trace'].append({'category': category,
+                'reason': 'output path quota', 'mechanism': mechanism})
+            return
+    energies = [e.get('energy', {}).get('dH_bond_kJ_mol') for e in steps
+                if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+    state_energies = [e.get('energy', {}).get('dH_state_aware_kJ_mol') for e in steps
+                      if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+    condition_participation = {
+        'full': summarize_participation(network, steps, session['ledger'], sorted(final.elements())),
+        'target_dependency': summarize_participation(network, steps, session['ledger'],
+            sorted(final.elements()), event_indices=dependency['event_indices'])}
+    candidate_path = {'node_id': node_id, 'target_token': target, 'endpoint': endpoint,
+        'steps': steps, 'original_event_indices': indices,
+        'photons': photons, 'oxygen_involved': oxygen, 'ionic_events': ionic,
+        'target_dependency': dependency,
+        'condition_participation': condition_participation,
+        'dependency_oxygen_involved': dependency_oxygen, 'dependency_ionic_events': dependency_ionic,
+        'category': category, 'category_scope': 'target_dependency', 'final_tokens': sorted(final.elements()),
+        'atom_provenance': {str(k[2]): provenance[str(k[2])]
+                            for k in _inventory(network, list(final.elements()))},
+        'net_dH_bond_kJ_mol': None if any(v is None for v in energies) else sum(energies),
+        'net_dH_state_aware_kJ_mol': None if any(v is None for v in state_energies) else sum(state_energies),
+        'dependency_scope': 'mapped local feature/state backward slice within fully replayable steps; PES causality not asserted',
+        'constraint_scope': job['constraints']['scope'], 'no_DFT': True}
+    if target_matches is not None:
+        candidate_path['target_matches'] = target_matches
+    acceptor = getattr(network, '_path_acceptor', None)
+    if acceptor is not None and not acceptor(candidate_path, network, session):
+        session['path_storage_trace'].append({'reason': 'external path predicate rejected candidate',
+            'node_id': node_id, 'target_token': target, 'mechanism': mechanism})
+        return
+    session['paths'].append(candidate_path)
+    session['path_keys'].append(signature)
+
+
+def _goal_matches(session, node_id, selector, network):
+    """One match per target, or None until every target is satisfied on this path."""
+    specs = session['job']['targets']
+    steps = _path(session, node_id)
+    tokens = session['nodes'][node_id]['tokens']
+    matches = []
+    for spec in specs:
+        plain = {key: value for key, value in spec.items() if key != 'mode'}
+        if spec['mode'] == 'final':
+            hits = [token for token in tokens if selector.matches(token, plain)]
+            if not hits:
+                return None
+            analyses = analyze_target_dependencies(network, steps, hits[0], plain)
+            if not analyses:
+                return None
+            matches.append({'mode': 'final', 'token': hits[0], 'spec': plain, 'dependency': analyses[0]})
+            continue
+        found = None
+        for edge in steps:
+            for token in _new_products(edge):
+                if not (selector.matches(token, plain) and selector.matches_new(token, plain, edge)):
+                    continue
+                analyses = analyze_target_dependencies(network, steps, token, plain)
+                usable = [item for item in analyses if item.get('event_indices')]
+                if usable:
+                    found = {'mode': 'formed', 'token': token, 'spec': plain, 'dependency': usable[0]}
+                    break
+            if found:
+                break
+        if not found:
+            return None
+        matches.append(found)
+    return matches
+
+
+def _register_goal_list(session, node_id, selector, network):
+    """Record a path only when every listed product is satisfied in its own mode."""
+    job = session['job']
+    record = session['nodes'][node_id]
+    record['endpoint_closure_ready'] = False
+    matches = _goal_matches(session, node_id, selector, network)
+    if not matches:
+        return False
+    steps = _path(session, node_id)
+    dependency = _merge_goal_dependencies([item['dependency'] for item in matches], steps)
+    if (dependency.get('status') == 'pending' and job['constraints']['scope'] == 'target_dependency'
+            and (job['constraints']['via'] or job['constraints']['ordered'])):
+        _trace(session, reason='target dependency analysis pending', node_id=node_id)
+        return False
+    if not _union_constraints_satisfied(steps, matches, job['constraints'], selector, network):
+        _trace(session, reason='constraints not satisfied', node_id=node_id)
+        return False
+    final = _replay(session['start'], steps, None, selector)
+    if final is None or Counter(final.elements()) != Counter(record['tokens']):
+        _trace(session, reason='replay failed', node_id=node_id)
+        return False
+    present = next((item['token'] for item in matches if item['mode'] == 'final' and final[item['token']]), None)
+    representative = present or matches[0]['token']
+    endpoint = _endpoint_status(network, final.elements(), job, steps=steps, initial=session['start'],
+                                dependency_indices=dependency['event_indices'])
+    if job.get('endpoint', {}).get('level') == 'cycle':
+        missing_activity = sum(not item['on_target_dependency'] for item in endpoint['catalysts'])
+        if not missing_activity and endpoint['product_skeletons_complete']:
+            record['endpoint_closure_ready'] = True
+        record['endpoint_distance'] = min(
+            record.get('endpoint_distance', _endpoint_distance(network, record['tokens'], job)),
+            _endpoint_distance(network, record['tokens'], job) + 2 * missing_activity)
+    if not endpoint['complete']:
+        _trace(session, reason='local hit; endpoint incomplete', node_id=node_id, endpoint=endpoint)
+        return False
+    _store_admitted_path(session, node_id, network, representative, steps, list(range(len(steps))),
+                         dependency, final, endpoint, matches)
+    return True
+
+
+def goal_still_met(network, path, job, tokens):
+    """Replay check: one target must remain, or every listed target must meet its mode."""
+    counts = tokens if isinstance(tokens, Counter) else Counter(tokens)
+    matches = path.get('target_matches')
+    specs = job.get('targets')
+    if not specs:
+        return bool(counts[path['target_token']])
+    if not matches or len(matches) != len(specs):
+        return False
+    selector = Selector(network)
+    present = list(counts.elements())
+    for spec, match in zip(specs, matches):
+        plain = {key: value for key, value in spec.items() if key != 'mode'}
+        if match.get('mode') != spec.get('mode') or _json(match.get('spec')) != _json(plain):
+            return False
+        if spec['mode'] == 'final':
+            if not any(selector.matches(token, plain) for token in present):
+                return False
+        elif not any(match['token'] in _new_products(edge) and selector.matches_new(match['token'], plain, edge)
+                     for edge in path['steps']):
+            return False
+    return True
+
+
+def goal_dependencies_match(network, path, job):
+    """The saved slice must rebuild. For several targets it is their union."""
+    matches = path.get('target_matches')
+    if not job.get('targets'):
+        analyses = analyze_target_dependencies(network, path['steps'], path['target_token'], job['target'])
+        return _json(path.get('target_dependency')) in {_json(item) for item in analyses}
+    if not matches:
+        return False
+    parts = []
+    for match in matches:
+        analyses = analyze_target_dependencies(network, path['steps'], match['token'], match['spec'])
+        if _json(match.get('dependency')) not in {_json(item) for item in analyses}:
+            return False
+        parts.append(match['dependency'])
+    return _json(_merge_goal_dependencies(parts, path['steps'])) == _json(path.get('target_dependency'))
+
+
+def goal_constraints_met(network, path, job, selector):
+    matches = path.get('target_matches')
+    if not job.get('targets'):
+        return _constraints_satisfied(path['steps'], path['target_dependency'], job['constraints'], selector, network,
+                                      target_token=path['target_token'], target_spec=job['target'])
+    if not matches:
+        return False
+    return _union_constraints_satisfied(path['steps'], matches, job['constraints'], selector, network)
+
+
 def _register_path(session, node_id, selector, network):
     job = session['job']
+    if job.get('targets'):
+        return _register_goal_list(session, node_id, selector, network)
     record = session['nodes'][node_id]
     if not job.get('target'):
         return False
@@ -1669,100 +2022,7 @@ def _register_path(session, node_id, selector, network):
             continue
         found = True
         for dependency, final, endpoint in admitted:
-            provenance = _node_provenance(session, record)
-            participations = [_participation(e, network, provenance) for e in steps]
-            photons = sum(e.get('photons', 0) for e in steps)
-            oxygen = any(p['oxygen'] for p in participations)
-            ionic = any(p['ionic'] for p in participations)
-            dependent_steps = [steps[i] for i in dependency['event_indices']]
-            dependent_participation = [participations[i] for i in dependency['event_indices']]
-            dependency_oxygen = any(p['oxygen'] for p in dependent_participation)
-            dependency_ionic = any(p['ionic'] for p in dependent_participation)
-            category = [dependency['photons'], dependency_oxygen, dependency_ionic]
-            # Keep one fully mapped representative of equivalent ordinary-H
-            # choices; isotope/source differences and all actual maps remain in
-            # that representative. Do not let such copies fill a mechanism quota.
-            def center(edge):
-                maps = edge.get('source_atom_maps', [])
-                real = {a.GetAtomMapNum(): a for t in edge['reactant_tokens']
-                        for a in _mol(network, t).GetAtoms() if a.GetAtomicNum()}
-                touched = {maps[i] for edit in edge.get('physical_edits', []) for i in edit['atoms'] if maps[i]}
-                return sorted((m if real[m].GetSymbol() != 'H' else
-                               ('H', real[m].GetIsotope(), provenance.get(str(m), {}).get('source_id'))
-                               for m in touched), key=str)
-            target_heavy = dependency['target_atom_maps']
-            mechanism = [(e['family'], e.get('rule_id')) for e in dependent_steps
-                         if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
-            signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
-            if signature in session['path_keys']:
-                _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
-                continue
-            if _light_required(job) and not _has_photon_absorption(steps):
-                _trace(session, reason='light-driven question requires a photon absorption step',
-                       node_id=node_id, target_token=target)
-                continue
-            if _photo_oxidation(job) and not any(_step_consumes_dioxygen(step, network) for step in steps):
-                _trace(session, reason='photo-oxidation requires a step that consumes O2',
-                       node_id=node_id, target_token=target)
-                continue
-            if job['mode'] == 'paths':
-                def route_mechanism(path):
-                    return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
-                            for i in path['target_dependency']['event_indices']
-                            if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
-                if any(route_mechanism(path) == mechanism for path in session['paths']):
-                    _trace(session, reason='duplicate route', node_id=node_id, target_token=target, mechanism=mechanism)
-                    continue
-                if _path_count(session, network) >= job['search']['stop_after_paths']:
-                    _trace(session, reason='path quota already reached', node_id=node_id, target_token=target)
-                    continue
-            same_category = [p for p in session['paths'] if p['category'] == category]
-            if len(same_category) >= job['search']['max_paths']:
-                def mechanism_of(path):
-                    return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
-                            for i in path['target_dependency']['event_indices']
-                            if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
-                counts = Counter(_json(mechanism_of(p)) for p in same_category)
-                if _json(mechanism) not in counts and max(counts.values()) > 1:
-                    most = max(counts, key=lambda k: (counts[k], k))
-                    victim = max((p for p in same_category if _json(mechanism_of(p)) == most),
-                                 key=lambda p: len(p['steps']))
-                    session['paths'].remove(victim)
-                    session['path_storage_trace'].append({'category': category,
-                        'reason': 'reserve storage for a newly discovered mechanism family sequence',
-                        'evicted_node': victim['node_id']})
-                else:
-                    session['path_storage_trace'].append({'category': category,
-                        'reason': 'output path quota', 'mechanism': mechanism})
-                    continue
-            energies = [e.get('energy', {}).get('dH_bond_kJ_mol') for e in steps
-                        if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
-            state_energies = [e.get('energy', {}).get('dH_state_aware_kJ_mol') for e in steps
-                              if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
-            condition_participation = {
-                'full': summarize_participation(network, steps, session['ledger'], sorted(final.elements())),
-                'target_dependency': summarize_participation(network, steps, session['ledger'],
-                    sorted(final.elements()), event_indices=dependency['event_indices'])}
-            candidate_path = {'node_id': node_id, 'target_token': target, 'endpoint': endpoint,
-                'steps': steps, 'original_event_indices': indices,
-                'photons': photons, 'oxygen_involved': oxygen, 'ionic_events': ionic,
-                'target_dependency': dependency,
-                'condition_participation': condition_participation,
-                'dependency_oxygen_involved': dependency_oxygen, 'dependency_ionic_events': dependency_ionic,
-                'category': category, 'category_scope': 'target_dependency', 'final_tokens': sorted(final.elements()),
-                'atom_provenance': {str(k[2]): provenance[str(k[2])]
-                                    for k in _inventory(network, list(final.elements()))},
-                'net_dH_bond_kJ_mol': None if any(v is None for v in energies) else sum(energies),
-                'net_dH_state_aware_kJ_mol': None if any(v is None for v in state_energies) else sum(state_energies),
-                'dependency_scope': 'mapped local feature/state backward slice within fully replayable steps; PES causality not asserted',
-                'constraint_scope': job['constraints']['scope'], 'no_DFT': True}
-            acceptor = getattr(network, '_path_acceptor', None)
-            if acceptor is not None and not acceptor(candidate_path, network, session):
-                session['path_storage_trace'].append({'reason': 'external path predicate rejected candidate',
-                    'node_id': node_id, 'target_token': target, 'mechanism': mechanism})
-                continue
-            session['paths'].append(candidate_path)
-            session['path_keys'].append(signature)
+            _store_admitted_path(session, node_id, network, target, steps, indices, dependency, final, endpoint)
     return found
 
 
@@ -1987,10 +2247,13 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     'prephoto_steps': node.get('prephoto_steps', 0) + bool(physical and not node['photons'] and not expansion), 
                     'unknown_energy': node['unknown_energy'] or unknown,
                     'uphill': node['uphill']+(max(0, h) if h is not None and not expansion else 0),
-                    'target_distance': _target_distance(network, after_tokens, job.get('target')),
+                    'target_distance': _state_target_distance(network, after_tokens, job,
+                        _note_goal(node.get('goal_seen', 0), edge, job.get('targets'), selector)),
                     'endpoint_distance': _endpoint_distance(network, after_tokens, job),
                     'endpoint_local_hit': _endpoint_local_hit(network, after_tokens, job),
                     'charge_separation': _charge_separation(network, after_tokens)}
+                if job.get('targets'):
+                    record['goal_seen'] = _note_goal(node.get('goal_seen', 0), edge, job['targets'], selector)
                 if physical and not expansion:
                     activation=edge['activation']
                     record.update(activation_pending=activation.get('value_kJ_mol') is None,
@@ -2204,10 +2467,13 @@ def follow_edge(session, network, selector, node_id, edge):
         'prephoto_steps': node.get('prephoto_steps', 0) + bool(physical and not node['photons'] and not expansion),
         'unknown_energy': node['unknown_energy'] or unknown,
         'uphill': node['uphill'] + (max(0, enthalpy) if enthalpy is not None and not expansion else 0),
-        'target_distance': _target_distance(network, after_tokens, job.get('target')),
+        'target_distance': _state_target_distance(network, after_tokens, job,
+            _note_goal(node.get('goal_seen', 0), edge, job.get('targets'), selector)),
         'endpoint_distance': _endpoint_distance(network, after_tokens, job),
         'endpoint_local_hit': _endpoint_local_hit(network, after_tokens, job),
         'charge_separation': _charge_separation(network, after_tokens)}
+    if job.get('targets'):
+        record['goal_seen'] = _note_goal(node.get('goal_seen', 0), edge, job['targets'], selector)
     if physical and not expansion and edge.get('activation'):
         activation = edge['activation']
         record.update(activation_pending=activation.get('value_kJ_mol') is None,

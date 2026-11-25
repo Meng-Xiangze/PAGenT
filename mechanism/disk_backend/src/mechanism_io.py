@@ -14,12 +14,12 @@ from rdkit import Chem
 
 from .chemical_state import atom_inventory, parse_molecule
 from .mechanism_search import (_make_network, _inventory, _json, _digest,
-                              _constraints_satisfied, Selector, _source_roles,
+                              goal_constraints_met, goal_dependencies_match, goal_still_met,
+                              Selector, _source_roles,
                               _fingerprint, normalize_job, _grow_provenance, _endpoint_status,
                               RESULT_VERSION, _pair_annotations, _intern_edge, _verify_inventory_transition)
 from .oxygen_reservoir import KIND as OXYGEN_SUPPLY, grow_provenance as _grow_oxygen_provenance, supply_edge as _oxygen_supply
 from .reaction_engine import UnifiedReactionNetwork
-from .mechanism_dependency import analyze_target_dependencies
 from .mechanism_conditions import summarize_participation
 
 
@@ -239,7 +239,7 @@ def verify_result(result):
             state.subtract(edge['reactant_tokens'])
             state.update(edge['product_tokens'])
             state += Counter()
-        if state != Counter(path['final_tokens']) or not state[path['target_token']]:
+        if state != Counter(path['final_tokens']) or not goal_still_met(network, path, job, state):
             raise ValueError('Selected path endpoint differs')
         endpoint = mixtures.get(path.get('node_id'))
         if (endpoint is None or Counter(endpoint['tokens']) != state
@@ -256,13 +256,9 @@ def verify_result(result):
             raise ValueError('Selected path photon count differs')
         if photon_limit is not None and path['photons'] > photon_limit:
             raise ValueError('Selected path exceeds the supplied photon budget')
-        analyses = analyze_target_dependencies(network, path['steps'], path['target_token'],
-                                                result['job']['target'])
-        if _json(path.get('target_dependency')) not in {_json(a) for a in analyses}:
+        if not goal_dependencies_match(network, path, job):
             raise ValueError('Selected path target dependency cannot be independently reconstructed')
-        if not _constraints_satisfied(path['steps'], path['target_dependency'],
-                                      result['job']['constraints'], selector, network,
-                                      target_token=path['target_token'], target_spec=job['target']):
+        if not goal_constraints_met(network, path, job, selector):
             raise ValueError('Selected path does not satisfy its saved intermediate constraints')
         endpoint_check = _endpoint_status(network, path['final_tokens'], job,
             steps=path['steps'], initial=result['initial_tokens'],
