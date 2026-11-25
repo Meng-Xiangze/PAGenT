@@ -210,18 +210,13 @@ def ozonolysis_specs(mols):
             has_charged_oxygen = True
         if sum(neighbor.GetSymbol() == 'O' for neighbor in atom.GetNeighbors()) >= 2:
             has_central_ozonide_oxygen = True
-    def dipolar(anion, center, other, left, right, dois, scope, status):
-        """A–B–C + D=E. Bond orders move by +1, +1, −1, −1; terminal charges by +1 and −1.
+    def dipolar(anion, center, changes, dois, scope, status):
+        """A–B–C + D=E. The two new bonds are +1 and the two multiple bonds are −1.
 
-        Product charges are the dipole's own terminal charges plus those deltas.
+        Terminal charges are the dipole's own charges plus +1 and −1. The edit
+        sequence is the one each substrate pair already recorded.
         """
-        if _bond(source, anion, left) or _bond(source, other, right):
-            return
-        bond_bc = int(_bond(source, center, other))
-        bond_de = int(_bond(source, left, right))
-        add('1,3-dipolar cycloaddition', 'dipolar_3_2_cycloaddition',
-            [(anion, left, 1), (other, right, 1),
-             (center, other, bond_bc - 1), (left, right, bond_de - 1)],
+        add('1,3-dipolar cycloaddition', 'dipolar_3_2_cycloaddition', changes,
             [(anion, source.GetAtomWithIdx(anion).GetFormalCharge() + 1),
              (center, source.GetAtomWithIdx(center).GetFormalCharge() - 1)],
             dois, scope, status)
@@ -233,9 +228,16 @@ def ozonolysis_specs(mols):
             if {left, right} & ozone_atoms:
                 continue
             for carbon_minus, carbon_neutral in ((left, right), (right, left)):
-                dipolar(minus, plus, neutral, carbon_minus, carbon_neutral,
-                        CYCLOADDITION_DOIS, CYCLOADDITION_SCOPE,
-                        'elementary concerted 1,3-dipolar cycloaddition')
+                if (_bond(source, carbon_minus, minus) or
+                        _bond(source, carbon_neutral, neutral)):
+                    continue
+                dipolar(minus, plus, [
+                    (carbon_minus, carbon_neutral, int(_bond(source, carbon_minus, carbon_neutral)) - 1),
+                    (plus, neutral, int(_bond(source, plus, neutral)) - 1),
+                    (carbon_minus, minus, 1),
+                    (carbon_neutral, neutral, 1)],
+                    CYCLOADDITION_DOIS, CYCLOADDITION_SCOPE,
+                    'elementary concerted 1,3-dipolar cycloaddition')
 
     ozonides = _primary_ozonides(source) if has_central_ozonide_oxygen else ()
     for central, attached, carbons in ozonides:
@@ -261,7 +263,14 @@ def ozonolysis_specs(mols):
                 'elementary unimolecular ring closure', grade='model_quantum_chemistry')
         for carbonyl_carbon, carbonyl_oxygen in _ketone_bonds(source, oxide_atoms):
             # A is the terminal O−, B the inner O+, C the carbonyl-oxide carbon.
-            dipolar(oxide, oxygen_plus, carbon, carbonyl_carbon, carbonyl_oxygen,
-                    SECONDARY_DOIS, SECONDARY_SCOPE,
-                    'elementary concerted cycloaddition to a 1,2,4-trioxolane')
+            if (_bond(source, oxide, carbonyl_carbon) or
+                    _bond(source, carbonyl_oxygen, carbon)):
+                continue
+            dipolar(oxide, oxygen_plus, [
+                (carbon, oxygen_plus, int(_bond(source, carbon, oxygen_plus)) - 1),
+                (carbonyl_carbon, carbonyl_oxygen, int(_bond(source, carbonyl_carbon, carbonyl_oxygen)) - 1),
+                (oxide, carbonyl_carbon, 1),
+                (carbonyl_oxygen, carbon, 1)],
+                SECONDARY_DOIS, SECONDARY_SCOPE,
+                'elementary concerted cycloaddition to a 1,2,4-trioxolane')
     return events

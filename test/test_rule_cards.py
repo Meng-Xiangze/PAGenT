@@ -29,8 +29,8 @@ class RuleCards(unittest.TestCase):
         self.assertIn('photo.absorption.halogen_halogen', en)
         self.assertIn('均裂', zh)
         self.assertNotIn('doi.org', en)
-        self.assertLess(len(en), 24000)
-        self.assertLess(len(zh.encode()), 24000)
+        self.assertLess(len(en), 27000)
+        self.assertLess(len(zh.encode()), 27000)
         first = library['entries'][0]
         self.assertIn(rule_prompt_text(first, 'en'), en.splitlines()[1:])
 

@@ -120,6 +120,8 @@ def atomic_radical_policy_context(reactant_mols, product_mols, *, reactant_ports
 # Ids named by stored results and by published cases under test/live-cases/.
 # Fresh events use the canonical id. These names are not additional reactions.
 _RULE_ID_ALIASES = {
+    'ozone_alkene_cycloaddition': 'dipolar_3_2_cycloaddition',
+    'protonated_acetal_heterolysis': 'carbonyl_forming_elimination',
     'carbonyl_nucleophilic_addition': 'nucleophilic_carbonyl_addition',
     'tetrahedral_carbonyl_elimination': 'carbonyl_forming_elimination',
     'protonated_siloxane_addition': 'tetracoordinate_silicon_addition',
@@ -129,6 +131,8 @@ _RULE_ID_ALIASES = {
     'concerted.thermal_6pi_electrocyclic_closure': 'concerted.thermal_6pi_electrocyclic',
 }
 _FAMILY_ALIASES = {
+    'ozone alkene cycloaddition': '1,3-dipolar cycloaddition',
+    'protonated acetal heterolysis': 'carbonyl-forming elimination',
     'tetrahedral carbonyl elimination': 'carbonyl-forming elimination',
     'protonated siloxane addition': 'tetracoordinate silicon addition',
     'anionic silicon addition': 'tetracoordinate silicon addition',

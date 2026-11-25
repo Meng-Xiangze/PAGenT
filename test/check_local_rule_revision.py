@@ -23,7 +23,7 @@ assert any(Chem.GetShortestPath(m,x['center'][0],x['center'][2]) for x in raw)
 assert any(e['family']=='proton transfer' for e in events('CC(=O)O.[O-]C'))
 protonated=events('C(O)([OH2+])OC')
 assert any(e['family']=='proton transfer' for e in protonated)
-assert any(e['rule_id']=='protonated_acetal_heterolysis' for e in protonated)
+assert any(e['rule_id']=='carbonyl_forming_elimination' for e in protonated)
 assert not any(e['family']=='nucleophilic substitution' for e in events('C([O-])(O)(OC)OC.[OH-]'))
 assert any(e['family']=='nucleophilic substitution' for e in events('CCl.[OH-]'))
 # Same mapped O-H remains attached: no proton relocation in identity service.
