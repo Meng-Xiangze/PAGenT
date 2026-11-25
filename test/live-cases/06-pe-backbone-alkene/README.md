@@ -4,8 +4,8 @@
 
 [Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
 
-This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-24 at 17:11 Asia/Shanghai (UTC+8). The archived run is 3fc0e5fc05dc, generated on commit 0725489. The figures in mechanism.html were exported from the same tree (0725489). One English prompt, no follow-up and no human steering. The run finished in 1 minute 32 seconds (91.58 s) after 11 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-25 at 14:28 Asia/Shanghai (UTC+8). The archived run is 00a249eb7db5, generated on commit 3dfa791. The figures in mechanism.html were exported from the same tree (3dfa791). One English prompt, no follow-up and no human steering. The run finished in 1 minute 56 seconds (116.48 s) after 17 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
 
-The replayed pathway has 4 verified events, of which 2 are elementary reaction steps. The chemical steps are `radical.sigma_homolysis`, then `radical.radical_disproportionation`.
+The replayed pathway has 5 verified events, of which 3 are elementary reaction steps. The chemical steps are `radical.sigma_homolysis`, then `radical.H_atom_abstraction`, then `radical.beta_scission`.
 
 There were no `verify_step` rejections. 1 `submit_mechanism` attempt was rejected before an accepted submission. A single `submit_mechanism` was accepted. `review_paths` saved the selected path. `catalog`, `inspect_structure`, `search_paths`, `search_gap`, `define_explicit_context`, `draw_chemistry` were not used.
