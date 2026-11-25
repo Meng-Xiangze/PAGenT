@@ -9,6 +9,8 @@ sys.path.insert(0, str(ROOT / 'mechanism'))
 
 from disk_backend.src.chemical_state import (connected_metadata, electron_inventory,
                                             parse_molecule, validate_molecule)
+from disk_backend.src.context_event_bridge import ContextEventBridge
+from disk_backend.src.polymer_context import context_from_repeat_smiles
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 
 
@@ -30,6 +32,50 @@ def test_ozone_and_carbonyl_oxide_are_representable():
     network = UnifiedReactionNetwork()
     ozone = network.initial('[O-][O+]=O')
     assert connected_metadata(network.graph(ozone))[0]['documented_charge_separation'] == 'ozone'
+
+
+def test_2_butene_and_ozone_give_a_primary_ozonide_without_the_oxygen_flag():
+    network = UnifiedReactionNetwork(limit=64, atom_limit=80, allow_thermal=True, enable_ionic=True)
+    alkene = network.initial('CC=CC')
+    ozone = network.initial('[O-][O+]=O')
+    additions = [event for event in network.candidates((alkene, ozone))
+                 if event['rule_id'] == 'dipolar_3_2_cycloaddition']
+    assert additions
+    network.validate_event(additions[0])
+    assert electron_inventory(additions[0]['reactants']) == electron_inventory(additions[0]['products'])
+    assert _plain(additions[0]['products'][0]) == 'CC1OOOC1C'
+
+
+def test_polybutadiene_window_enumerates_ozone_cycloaddition_once_supported():
+    network = UnifiedReactionNetwork(limit=80, atom_limit=180, allow_thermal=True, enable_ionic=True)
+    bridge = ContextEventBridge(network)
+    ozone = bridge.initial('[O-][O+]=O')
+    polymer = bridge.initial(context_from_repeat_smiles(
+        '[*:1]CC=CC[*:2]', minimum_repeats=1, atom_budget=180,
+        reserved_maps=network.initial_maps))
+    initial = bridge.candidates((polymer, ozone))
+    assert initial
+    assert all(event.get('rule_id') != 'dipolar_3_2_cycloaddition'
+               or event.get('event_kind') == 'context_expansion' for event in initial)
+    expansion = next(event for event in initial if event.get('event_kind') == 'context_expansion')
+    expanded = next(token for token in expansion['product_tokens'] if token.startswith('C|'))
+    additions = [event for event in bridge.candidates((expanded, ozone))
+                 if event.get('rule_id') == 'dipolar_3_2_cycloaddition'
+                 and event.get('event_kind') == 'chemical_reaction']
+    assert additions
+    bridge.validate_event(additions[0])
+    assert bridge.inventory(additions[0]['reactant_tokens']) == bridge.inventory(additions[0]['product_tokens'])
+    from disk_backend.src.polymer_context import graph_to_mol
+    product = next(token for token in additions[0]['product_tokens'] if token.startswith('C|'))
+    molecule = graph_to_mol(bridge.context(product), include_boundary_stubs=True)
+    oxygens = [atom.GetIdx() for atom in molecule.GetAtoms() if atom.GetSymbol() == 'O']
+    linked = 0
+    for oxygen in oxygens:
+        partners = [neighbor.GetIdx() for neighbor in molecule.GetAtomWithIdx(oxygen).GetNeighbors()
+                    if neighbor.GetSymbol() == 'O']
+        if len(partners) == 2 and all(partner in oxygens for partner in partners):
+            linked += 1
+    assert linked == 1
 
 
 def test_2_butene_and_ozone_give_a_primary_ozonide():

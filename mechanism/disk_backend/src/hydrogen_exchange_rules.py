@@ -2,19 +2,25 @@
 
 Exactly two explicit hydrogens move in a double shift. After those two new
 H–acceptor contacts are added to the covalent graph, the step is kept only
-when some simple cycle has exactly six atoms and contains both migrating
-hydrogens. Other paths, side chains and rings the molecule already has are
-ignored. Five-, seven- and eight-atom cycles are not this step. At most two
-connected components may lie on the cycle, so there is at most one partner
-molecule. The partner may be regenerated or consumed. The product must still
-pass the caller's valence check, including at most two formal radical centres
-on one connected species. Closed-shell reactants and an unchanged partner
-skeleton are not required.
+when one simple cycle has exactly six atoms and contains both migrating
+hydrogens. A bond between two of those atoms that is not an edge of that
+cycle is a chord, so the walk is not this step. Side chains and rings that
+use an atom outside the six are ignored. Five-, seven- and eight-atom cycles
+are not this step. At most two connected components may lie on the cycle, so
+there is at most one partner molecule. The partner may be regenerated or
+consumed. The product must still pass the caller's valence check, including
+at most two formal radical centres on one connected species. Closed-shell
+reactants and an unchanged partner skeleton are not required.
 
 The heavy-atom change that accompanies the two hydrogen moves is local to
 the acceptor fragment: a pi bond forms or shifts, or a leaving group departs.
-A carbon–carbon bond does not break. A carbon that was not already an end of
-a pi bond does not become a cumulene or an alkyne.
+A carbon–carbon bond does not break. The product is not an alkyne, a ketene,
+or an allene. Carbon dioxide from carbonic acid is kept: that carbon's pi
+bonds are both to oxygen.
+
+A separate four-centre single hydrogen shift moves one hydroxyl hydrogen onto
+a neutral oxygen or nitrogen substituent of the same tetrahedral carbon, breaks
+that carbon–heteroatom bond, and makes the carbonyl. It is not a double shift.
 
 An H–H bond is formed only for a 1,4-cyclohexadiene in a six-membered ring.
 That substrate is emitted once, under the named H2-loss family, with the
@@ -51,11 +57,11 @@ _EVIDENCE = {
         '10.1021/ja00503a007',
         '10.1021/jp020689p',
     ],
-    'scope': ('One double hydrogen shift through a six-atom cycle. The partner, '
-              'if present, may be regenerated or consumed. Each hydrogen moves '
-              'from its donor to its acceptor and the acceptor fragment '
-              'rearranges locally. Acyclic H2 loss and cycles of any other '
-              'size are not emitted.'),
+    'scope': ('One double hydrogen shift through one six-atom cycle with no chord. '
+              'The partner, if present, may be regenerated or consumed. Each '
+              'hydrogen moves from its donor to its acceptor and the acceptor '
+              'fragment rearranges locally. Acyclic H2 loss, a cumulene or alkyne '
+              'product, and cycles of any other size are not emitted.'),
 }
 
 _ENE_EVIDENCE = {
@@ -67,6 +73,18 @@ _ENE_EVIDENCE = {
 }
 
 _LEAVING_GROUPS = {'O', 'N', 'S', 'F', 'Cl', 'Br', 'I'}
+
+_FOUR_FAMILY = 'four-centre hydrogen shift'
+_FOUR_RULE_ID = 'concerted.four_centre_hydrogen_shift'
+_FOUR_EVIDENCE = {
+    'grade': 'structural_template',
+    'doi': [],
+    'scope': ('One hydrogen moves from a hydroxyl oxygen to a neutral oxygen or '
+              'nitrogen substituent of the same tetrahedral carbon. The '
+              'carbon–heteroatom bond breaks and that hydroxyl becomes the '
+              'carbonyl. This is a four-centre single hydrogen shift, not a '
+              'six-atom double hydrogen shift. Barrier and conformation are pending.'),
+}
 
 
 def _component_index(components, atom):
@@ -253,6 +271,25 @@ def _closing_cycles(neighbors, rule, state, info, h1, d1, h2, d2, pool, allow_hh
     return found
 
 
+def _induced_six(rule, state, cycle):
+    """True when the six atoms have no chord.
+
+    Cycle edges are the reactant bonds and the new hydrogen–acceptor contacts
+    along the walk. Another bond between two of those atoms is a shortcut, so
+    the walk is two smaller cycles rather than one six-membered cycle. A side
+    chain or a ring that uses an atom outside these six does not count.
+    """
+    order = {atom: index for index, atom in enumerate(cycle)}
+    for index, left in enumerate(cycle):
+        for right in cycle[index + 1:]:
+            span = min((order[right] - order[left]) % 6, (order[left] - order[right]) % 6)
+            if span <= 1:
+                continue
+            if state[rule.ix(left, right)]:
+                return False
+    return True
+
+
 def _alternation(rule, state, path, h1, d1, h2, d2, a1, a2):
     edges = [(path[i], path[(i + 1) % 6]) for i in range(6)]
     deltas = {}
@@ -314,7 +351,7 @@ def _local_acceptor_rearrangement(rule, state, target, h1, d1, h2, d2, a1, a2):
     it touches a heteroatom leaving group. A new carbon–carbon pi bond is
     kept only when one of its carbons loses that leaving group or a
     heteroatom pi bond in the same step. Carbon–carbon scission, a new
-    carbon cumulene, and an alkyne formed from a carbon are not this step.
+    cumulene, including a ketene C=C=O, and an alkyne are not this step.
     """
     hydrogen_bonds = {
         tuple(sorted((h1, d1))),
@@ -336,21 +373,29 @@ def _local_acceptor_rearrangement(rule, state, target, h1, d1, h2, d2, a1, a2):
                 return False
         if after >= 3 and elements != {'N'}:
             return False
-        if rule.elements[left] == 'C' and rule.elements[right] == 'C':
-            if before >= 2:
+        # Pi partners of a carbon include C=O and C=N, so C=C=O is a cumulene.
+        if before >= 2:
+            if rule.elements[left] == 'C':
                 carbon_pi_before[left].add(right)
+            if rule.elements[right] == 'C':
                 carbon_pi_before[right].add(left)
-            if after >= 2:
+        if after >= 2:
+            if rule.elements[left] == 'C':
                 carbon_pi_after[left].add(right)
+            if rule.elements[right] == 'C':
                 carbon_pi_after[right].add(left)
-            if after >= 3:
-                return False
+        if rule.elements[left] == 'C' and rule.elements[right] == 'C' and after >= 3:
+            return False
     if hydrogen_bonds - changed:
         return False
     for index, element in enumerate(rule.elements):
         if element != 'C':
             continue
-        if len(carbon_pi_after[index]) >= 2 and carbon_pi_after[index] != carbon_pi_before[index]:
+        # O=C=O is the carbonic-acid product and is kept. A carbon with two pi
+        # bonds, one of them to carbon, is a ketene or an allene.
+        after_pi = carbon_pi_after[index]
+        if (len(after_pi) >= 2 and after_pi != carbon_pi_before[index]
+                and any(rule.elements[partner] == 'C' for partner in after_pi)):
             return False
     for (left, right), before, after in zip(rule.pairs, state, target):
         if (rule.elements[left] == rule.elements[right] == 'C' and before == 1 and after == 2
@@ -475,11 +520,84 @@ def _alder_ene(rule, state, info):
                     }
 
 
+def _four_centre_hydrogen_shifts(rule, state, info):
+    """One hydroxyl hydrogen moves onto O or N on the same tetrahedral carbon.
+
+    The carbon–heteroatom bond breaks and the donor oxygen becomes the carbonyl.
+    The bond changes move that one hydrogen. A two-hydrogen relay through the
+    other hydroxyl is not used.
+    """
+    neighbors = info['neighbors']
+    seen = set()
+    for carbon, element in enumerate(rule.elements):
+        if (element != 'C' or info['r'][carbon] or info['q'][carbon]
+                or len(neighbors[carbon]) != 4):
+            continue
+        if any(state[rule.ix(carbon, other)] != 1 for other in neighbors[carbon]):
+            continue
+        donors = []
+        for oxygen in neighbors[carbon]:
+            if rule.elements[oxygen] != 'O' or info['r'][oxygen] or info['q'][oxygen]:
+                continue
+            hydrogens = [atom for atom in neighbors[oxygen]
+                         if rule.elements[atom] == 'H' and state[rule.ix(oxygen, atom)] == 1
+                         and not info['r'][atom] and not info['q'][atom]]
+            if len(neighbors[oxygen]) == 2 and len(hydrogens) == 1:
+                donors.append((oxygen, hydrogens[0]))
+        for oxygen, hydrogen in donors:
+            for leave in neighbors[carbon]:
+                if leave == oxygen or rule.elements[leave] not in ('O', 'N'):
+                    continue
+                if (info['r'][leave] or info['q'][leave]
+                        or state[rule.ix(carbon, leave)] != 1
+                        or state[rule.ix(hydrogen, leave)]):
+                    continue
+                target = list(state)
+                for first, second, delta in (
+                        (oxygen, hydrogen, -1), (leave, hydrogen, 1),
+                        (carbon, oxygen, 1), (carbon, leave, -1)):
+                    slot = rule.ix(first, second)
+                    target[slot] += delta
+                    if target[slot] < 0 or target[slot] > 3:
+                        target = None
+                        break
+                if target is None:
+                    continue
+                target = tuple(target)
+                new = rule.info(target)
+                if new is None or new['key'] == info['key'] or any(new['r']) or any(new['q']):
+                    continue
+                edits = [{'atoms': list(rule.pairs[index]), 'before': state[index], 'after': target[index]}
+                         for index in range(len(state)) if state[index] != target[index]]
+                signature = tuple((tuple(edit['atoms']), edit['before'], edit['after']) for edit in edits)
+                if signature in seen:
+                    continue
+                seen.add(signature)
+                yield target, new, {
+                    'family': _FOUR_FAMILY,
+                    'rule_id': _FOUR_RULE_ID,
+                    'event_kind': 'chemical',
+                    'channel': 'elementary_candidate',
+                    'photons': 0,
+                    'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_order_change'],
+                    'physical_edits': edits,
+                    'resonance_edits': [],
+                    'edits': edits,
+                    'spin_validated': False,
+                    'geometry_unverified': True,
+                    'elementary_status': ('four-centre single hydrogen shift with concerted '
+                                          'carbon–heteroatom cleavage; barrier and conformation pending'),
+                    'evidence': dict(_FOUR_EVIDENCE),
+                    'hydrogen_shift': 'single',
+                }
+
+
 def generate(rule, state, info):
-    """Yield double hydrogen shifts and Alder-ene single hydrogen shifts."""
+    """Yield double hydrogen shifts, the four-centre collapse, and Alder ene."""
     if info is None or 'components' not in info:
         return
     yield from _alder_ene(rule, state, info)
+    yield from _four_centre_hydrogen_shifts(rule, state, info)
     hydrogens = _terminal_hydrogens(rule, state, info)
     if len(hydrogens) < 2:
         return
@@ -503,6 +621,8 @@ def generate(rule, state, info):
             pool = set() if hh else _acceptor_pool(rule, info, d1, d2)
             for path, a1, a2 in _closing_cycles(
                     neighbors, rule, state, info, h1, d1, h2, d2, pool, hh):
+                if not _induced_six(rule, state, path):
+                    continue
                 if len({_component_index(info['components'], atom) for atom in path
                         if _component_index(info['components'], atom) is not None}) > 2:
                     continue
