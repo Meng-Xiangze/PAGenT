@@ -574,7 +574,7 @@ class UnifiedReactionNetwork:
                                      allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
                                      polar_medium=self.polar_or_protic_medium):
                 out.append(self._wrap_local(reactants, edge))
-        if (ordinary and self.allow_thermal and self.enable_ionic and len(reactants) <= 2
+        if (ordinary and self.allow_thermal and len(reactants) <= 2
                 and not _search_cancelled()):
             for spec in ozonolysis_specs([parse_molecule(g) for g in graphs]):
                 event = self._local_chemical_event(reactants, spec)

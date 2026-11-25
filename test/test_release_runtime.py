@@ -46,6 +46,19 @@ class Runtime(unittest.TestCase):
    self.assertEqual(verify_result(result)['status'],'passed')
    self.assertTrue(any(d.get('term')=='a1Delta_g' for d in result['electronic_states'].values()))
    self.assertTrue(result['input_ledger']);self.assertEqual(result['job']['reactants'],reactants)
+ def test_ozone_lewis_form_does_not_enable_ionic(self):
+  from rdkit import Chem
+  self.assertFalse(session._charge_opens_ionic(Chem.MolFromSmiles('[O-][O+]=O')))
+  self.assertFalse(session._charge_opens_ionic(Chem.MolFromSmiles('[C-]#[O+]')))
+  self.assertTrue(session._charge_opens_ionic(Chem.MolFromSmiles('[Cl-]')))
+  self.assertTrue(session._charge_opens_ionic(Chem.MolFromSmiles('[NH3+]CC(=O)[O-]')))
+  with tempfile.TemporaryDirectory() as td:
+   ozone=self.args(material=None,target_smiles='C1OOOC1',reactants=[{'smiles':'C=C','count':1,'role':'reactant'},{'smiles':'[O-][O+]=O','count':1,'role':'reactant'}])
+   state={};built=session.execute(td,state,'build_search_task',ozone,'ozone')
+   self.assertTrue(built['validated'],built);self.assertFalse(built['conditions']['enable_ionic'])
+   ion=self.args(reactants=[{'smiles':'[Cl-]','count':1,'role':'explicit_reagent'}])
+   state={};built=session.execute(td,state,'build_search_task',ion,'ion')
+   self.assertTrue(built['validated'],built);self.assertTrue(built['conditions']['enable_ionic'])
  def test_charged_ros_cannot_carry_a_neutral_oxygen_term(self):
   with tempfile.TemporaryDirectory() as td:
    with self.assertRaisesRegex(ValueError,'neutral O2'):
