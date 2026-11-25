@@ -2,6 +2,45 @@
   "schema": "pagen-rule-library-v1",
   "checked_on": "2026-11-17",
   "references": {
+    "10.1021/ja00257a008": {
+      "doi": "10.1021/ja00257a008",
+      "title": "Transition structures of ene reactions of ethylene and formaldehyde with propene",
+      "authors": "Loncharich, Richard J.; Houk, K. N.",
+      "year": 1987,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "109",
+      "pages": "6947-6952",
+      "url": "https://doi.org/10.1021/ja00257a008",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-25",
+      "review_level": "primary_research"
+    },
+    "10.1021/jp064588t": {
+      "doi": "10.1021/jp064588t",
+      "title": "Theoretical Studies on the Ene Reaction Mechanisms of Propene and Cyclopropene with Ethylene and Cyclopropene: Concerted or Stepwise",
+      "authors": "Sakai, Shogo",
+      "year": 2006,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "110",
+      "pages": "12891-12899",
+      "url": "https://doi.org/10.1021/jp064588t",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-25",
+      "review_level": "primary_research"
+    },
+    "10.1016/j.apcata.2007.07.043": {
+      "doi": "10.1016/j.apcata.2007.07.043",
+      "title": "DFT calculations of the alkylation reaction mechanisms of isobutane and 2-butene catalyzed by Brönsted acids",
+      "authors": "Wang, Peng; Wang, Daxi; Xu, Chunming; Gao, Jinsen",
+      "year": 2007,
+      "journal": "Applied Catalysis A: General",
+      "volume": "332",
+      "pages": "22-26",
+      "url": "https://doi.org/10.1016/j.apcata.2007.07.043",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-25",
+      "review_level": "primary_research"
+    },
     "10.1021/ar50014a003": {
       "doi": "10.1021/ar50014a003",
       "title": "Type II Photoelimination and Photocyclization of Ketones",
@@ -3067,21 +3106,24 @@
         "zh": "1,4-环己二烯型六元碳环消除H₂并芳构化。",
         "en": "A 1,4-cyclohexadiene-type six-membered carbon ring loses H₂ and aromatizes."
       },
+      "source_module": "hydrogen_exchange_rules",
       "aliases": [
-        "thermal 1,4 molecular H2 elimination"
+        "thermal 1,4 molecular H2 elimination",
+        "legacy.thermal_1,4_molecular_H2_elimination",
+        "concerted.thermal_1,4_molecular_H2_elimination"
       ],
       "human": {
         "zh": {
           "name": "六元环二烯芳构化脱H₂",
           "summary": "1,4-环己二烯型六元碳环消除H₂并芳构化。",
           "applicability": "热反应；真实六元碳环须具有C—C=C—C—C=C连接，两处饱和供氢碳各带显式C—H键，消除后形成三个交替双键。普通开链片段、环己烯和1,3-环己二烯不进入这一模板。",
-          "notes": "母体气相Arrhenius活化能参考为183.26±1.67 kJ/mol，原拟合区间603.15—663.15 K；取代环只借作反应族初估，聚合物修正及其不确定度另列。反应焓与活化能分别记录。 同一底物在存在六原子路径时也可记为分子内双氢迁移；开链脱H₂仍不进入这两条规则。"
+          "notes": "母体气相Arrhenius活化能参考为183.26±1.67 kJ/mol，原拟合区间603.15—663.15 K；取代环只借作反应族初估，聚合物修正及其不确定度另列。反应焓与活化能分别记录。这一底物只生成一次：它就是六原子双氢迁移中形成H—H的那一步，旧标识保留为别名。开链脱H₂不进入。"
         },
         "en": {
           "name": "Six-membered diene aromatizing H₂ loss",
           "summary": "A 1,4-cyclohexadiene-type six-membered carbon ring loses H₂ and aromatizes.",
           "applicability": "Thermal channel requiring an actual six-carbon ring with C–C=C–C–C=C connectivity and explicit C–H on both saturated donor carbons. Three alternating pi bonds result. Acyclic fragments, cyclohexene and 1,3-cyclohexadiene are excluded.",
-          "notes": "Parent gas-phase Arrhenius Ea: 183.26 ± 1.67 kJ/mol over 603.15–663.15 K. Substituted rings use a zeroth-order family estimate with polymer/substituent correction and uncertainty pending. Reaction enthalpy and activation data are separate. The same substrate is also an intramolecular double hydrogen shift when a six-atom path exists. Acyclic H2 loss stays outside both rules."
+          "notes": "Parent gas-phase Arrhenius Ea: 183.26 ± 1.67 kJ/mol over 603.15–663.15 K. Substituted rings use a zeroth-order family estimate with polymer/substituent correction and uncertainty pending. Reaction enthalpy and activation data are separate. This substrate is emitted once: it is the six-atom double hydrogen shift that forms H–H, and the legacy identifier is an alias of that same event. Acyclic H2 loss stays outside."
         }
       },
       "sources": [
@@ -3997,13 +4039,13 @@
           "name": "烯丙基或叔碳碳–卤键异裂",
           "summary": "烯丙基或叔碳上的C—Cl或C—Br异裂，生成碳正离子和卤离子。",
           "applicability": "饱和烯丙基碳或叔碳上的C—Cl或C—Br，并且混合物中有明确的极性或质子性介质。不生成C—F。伯碳和仲碳不进入。未声明或非极性介质不提供这一离子对。",
-          "notes": "产物是分开的碳正离子和卤离子。介质可以是带O—H或卤素—H的中性分子，或声明的高介电溶剂。随后可由卤离子夺取β氢。"
+          "notes": "产物是分开的碳正离子和卤离子。介质是水、醇、羧酸等带O—H的中性分子，闭壳层阳离子酸（水合氢离子或铵），或声明的高介电溶剂。氯化氢、溴化氢等卤化氢试剂本身不是这一介质。随后可由卤离子夺取β氢。"
         },
         "en": {
           "name": "Allylic or tertiary carbon–halogen heterolysis",
           "summary": "C–Cl or C–Br at an allylic or tertiary carbon heterolyzes to a carbenium ion and a halide.",
           "applicability": "Allylic or tertiary saturated C–Cl or C–Br, and only when a polar or protic medium is explicit. Not C–F. Primary and secondary centres are excluded. An undeclared or nonpolar mixture does not offer this separated ion pair.",
-          "notes": "The products are a separated carbenium ion and halide. The medium is a neutral molecule with O–H or halogen–H, or a declared high-dielectric solvent. The halide can then abstract a beta hydrogen."
+          "notes": "The products are a separated carbenium ion and halide. The medium is water, an alcohol or a carboxylic acid, a closed-shell cationic acid such as H3O+ or ammonium, or a declared high-dielectric solvent. A hydrogen halide reagent is not this medium. The halide can then abstract a beta hydrogen."
         }
       },
       "sources": [
@@ -4452,13 +4494,13 @@
           "name": "双氢迁移",
           "summary": "恰好两个氢通过一个六原子环迁移。伙伴分子至多一个，可以再生或被消耗。",
           "applicability": "在底物加上至多一个伙伴分子的键图上搜索。两条新的氢—受体接触加入后，若有一条简单环恰好含六个原子且包含这两个迁移氢，则接受该步。侧链和分子原有的环不因此排除。受体可以是O、S、卤素、N，或非芳香π键一端的碳。芳香碳不是受体。五、七、八元环，包括两个水分子的接力，不作为双氢迁移。H—H键只在1,4-环己二烯上形成，这也是两个给体都为碳时唯一允许的双氢迁移。",
-          "notes": "这是统一氢迁移框架中的双氢迁移。产物必须给出合法的键级、电荷和自由基位置，每个相连体系最多两个自由基中心。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。"
+          "notes": "这是统一氢迁移框架中的双氢迁移。每个氢从给体迁到受体，受体片段只在局部重排：π键形成或移位，或者离去基团离开。不断裂C—C键。原来不是π键端点的碳不变成累积烯烃或炔烃。产物必须给出合法的键级、电荷和自由基位置，每个相连体系最多两个自由基中心。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。"
         },
         "en": {
           "name": "Double hydrogen shift",
           "summary": "Exactly two hydrogens move through one six-atom cycle. At most one partner molecule takes part, and it may be regenerated or consumed.",
           "applicability": "Search the bond graph of the substrate plus at most one partner. After the two new hydrogen–acceptor contacts are added, accept the step when one simple cycle has exactly six atoms and contains both migrating hydrogens. Side chains and rings the molecule already has do not reject it. Acceptors are O, S, halogen, N, or a carbon at one end of a nonaromatic pi bond. Aromatic carbon is not an acceptor. Five-, seven- and eight-membered cycles, including a two-water shuttle, are not double hydrogen shifts. An H–H bond is formed only on a 1,4-cyclohexadiene, and that is the only double shift whose two donors are both carbon.",
-          "notes": "This is the double hydrogen shift of the unified framework. The product must have legal bond orders, charges and radical placement, with at most two radical centres on one connected system. Closed-shell reactants and an unchanged partner skeleton are not required."
+          "notes": "This is the double hydrogen shift of the unified framework. Each hydrogen moves from its donor to its acceptor, and the acceptor fragment rearranges locally: a pi bond forms or shifts, or a leaving group departs. A carbon–carbon bond does not break. A carbon that was not already an end of a pi bond does not become a cumulene or an alkyne. The product must have legal bond orders, charges and radical placement, with at most two radical centres on one connected system. Closed-shell reactants and an unchanged partner skeleton are not required."
         }
       },
       "sources": [
@@ -4483,6 +4525,97 @@
         "condition": {
           "zh": "六原子环",
           "en": "six-atom cycle"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "hydrogen_exchange_rules",
+      "model_prompt": {
+        "zh": "烯丙位C—H一次迁到C=C、C=O或C=N的一端，另一端同时形成一根新的重原子键。这不是双氢迁移，也不是已撤回的单线态氧ene。",
+        "en": "One allylic C–H moves to one end of C=C, C=O or C=N while the other end forms one new heavy-atom bond. This is not a double hydrogen shift and not the withdrawn singlet-oxygen ene."
+      },
+      "aliases": [
+        "alder ene",
+        "concerted.alder_ene"
+      ],
+      "hydrogen_shift": "single",
+      "human": {
+        "zh": {
+          "name": "Alder-ene 氢烯反应",
+          "summary": "烯丙位氢一次迁到不饱和键的一端，另一端同时接上一根新的碳键。",
+          "applicability": "给体是饱和烯丙位碳上的一根C—H，紧邻非芳香C=C。受体是另一根非芳香C=C、C=O或C=N。氢迁到C=C的任一端，或迁到C=O、C=N的杂原子；新的重原子键接在另一端与烯丙体系远端碳之间。参与原子闭壳层，至多两个分子。O=O不进入。",
+          "notes": "这是一步单氢迁移加一根新键，不是六原子双氢迁移。已撤回的协同单线态氧ene不恢复；单线态氧与烯烃仍走perepoxide，再由perepoxide夺取烯丙氢。"
+        },
+        "en": {
+          "name": "Alder ene",
+          "summary": "One allylic hydrogen moves to one end of an unsaturated bond while the other end forms a new carbon bond.",
+          "applicability": "The donor is one C–H on a saturated allylic carbon next to a nonaromatic C=C. The acceptor is a different nonaromatic C=C, C=O or C=N. Hydrogen moves to either end of C=C, or to the heteroatom of C=O or C=N; the new heavy-atom bond joins the other end to the distal allylic carbon. The participating atoms are closed-shell and lie on at most two molecules. O=O is not an acceptor.",
+          "notes": "This is one single hydrogen shift plus one new bond, not the six-atom double hydrogen shift. The withdrawn concerted singlet-oxygen ene is not restored; singlet oxygen and an alkene still form a perepoxide, which then abstracts the allylic hydrogen."
+        }
+      },
+      "sources": [
+        "10.1021/ja00257a008",
+        "10.1021/jp064588t"
+      ],
+      "reference_support": {
+        "zh": "Houk定位了丙烯与乙烯、丙烯与甲醛的ene过渡结构；Sakai比较了丙烯与乙烯ene的协同与分步路径。",
+        "en": "Houk located the ene transition structures of propene with ethylene and with formaldehyde. Sakai compared concerted and stepwise paths for the propene–ethylene ene."
+      },
+      "scheme": {
+        "reactants": "C=C–C–H + C=C / C=O / C=N",
+        "products": "C–C=C + H–C–C / H–O–C / H–N–C",
+        "condition": {
+          "zh": "单氢迁移，一根新键",
+          "en": "single H shift, one new bond"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "source_module": "ionic_event_rules",
+      "model_prompt": {
+        "zh": "叔碳C—H以氢负离子形式一次迁到碳正离子。给体碳变为正离子，受体碳被中和。不含金属的六中心MPV不生成。",
+        "en": "A tertiary C–H transfers hydride once to a carbenium carbon. The donor carbon becomes the cation and the acceptor carbon is neutralized. A metal-free six-centre MPV shift is not emitted."
+      },
+      "aliases": [
+        "hydride transfer",
+        "hydride_transfer"
+      ],
+      "hydrogen_shift": "single",
+      "human": {
+        "zh": {
+          "name": "氢负离子转移",
+          "summary": "叔碳上的一根C—H以氢负离子形式迁到碳正离子，电荷随氢对调。",
+          "applicability": "给体是饱和叔碳，只连碳和恰好一根氢，电荷为0且无自由基。受体是电荷为+1、无自由基、键级和不超过3的碳。二者可以在同一分子或两个分子上。氢不能已经连在受体上。羰基碳不作为受体。",
+          "notes": "异丁烷向叔丁基正离子的氢转移是简并原型。丙酮与异丙醇盐的六中心Meerwein–Ponndorf–Verley过渡态在已定位的计算里都含有Lewis酸，因此这里不生成无金属的那一步。"
+        },
+        "en": {
+          "name": "Hydride transfer",
+          "summary": "One tertiary C–H moves as hydride to a carbenium carbon and the charges trade places.",
+          "applicability": "The donor is a saturated tertiary carbon bonded only to carbon and exactly one hydrogen, with charge 0 and no radical. The acceptor is a carbon of charge +1, with no radical and a bond-order sum of at most 3. The two carbons may lie in one molecule or in two. The hydrogen is not already bonded to the acceptor. A carbonyl carbon is not an acceptor.",
+          "notes": "Hydride transfer from isobutane to the tert-butyl cation is the degenerate model. Located six-centre Meerwein–Ponndorf–Verley transition states for acetone and isopropoxide include a Lewis acid, so that metal-free step is not emitted."
+        }
+      },
+      "sources": [
+        "10.1016/j.apcata.2007.07.043"
+      ],
+      "reference_support": {
+        "zh": "Wang等人用DFT QST2定位了Brønsted酸催化下异丁烷向碳正离子转移氢的过渡态。",
+        "en": "Wang and coworkers located, by DFT QST2, the transition state for hydride transfer from isobutane to a carbenium ion under Brønsted-acid catalysis."
+      },
+      "scheme": {
+        "reactants": "R3C–H + R3C+",
+        "products": "R3C+ + R3C–H",
+        "condition": {
+          "zh": "氢负离子，电荷对调",
+          "en": "hydride, charges exchange"
         },
         "caption": {
           "zh": "反应示意",

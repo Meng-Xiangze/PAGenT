@@ -586,6 +586,60 @@ def _e2_eliminations(mol, oxygen):
                                'stereo_centers': [a, b]}
 
 
+_HYDRIDE_EVIDENCE = {
+    'grade': 'model_quantum_chemistry',
+    'doi': ['10.1016/j.apcata.2007.07.043'],
+    'scope': ('Hydride moves from a tertiary C–H to a carbenium carbon. The '
+              'donor carbon becomes the cation and the acceptor carbon is '
+              'neutralized. A metal-free six-centre Meerwein–Ponndorf–Verley '
+              'shift is not emitted; the located six-centre transition states '
+              'include a Lewis acid in the ring.'),
+}
+
+
+def _tertiary_hydride_donor(atom):
+    """Saturated tertiary carbon with exactly one hydrogen and no heteroatom."""
+    if (atom.GetSymbol() != 'C' or atom.GetFormalCharge() or atom.GetNumRadicalElectrons()
+            or atom.GetIsAromatic()):
+        return False
+    if any(bond.GetBondTypeAsDouble() != 1 for bond in atom.GetBonds()):
+        return False
+    hydrogens = [neighbor for neighbor in atom.GetNeighbors()
+                 if neighbor.GetSymbol() == 'H' and not neighbor.GetFormalCharge()
+                 and not neighbor.GetNumRadicalElectrons()]
+    carbons = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() == 'C']
+    return len(hydrogens) == 1 and len(carbons) >= 3 and len(list(atom.GetNeighbors())) == len(hydrogens) + len(carbons)
+
+
+def _carbenium_acceptor(atom):
+    """Carbon cation with room to accept one hydride and no unpaired electron."""
+    if (atom.GetSymbol() != 'C' or atom.GetFormalCharge() != 1
+            or atom.GetNumRadicalElectrons() or atom.GetIsAromatic()):
+        return False
+    return sum(bond.GetBondTypeAsDouble() for bond in atom.GetBonds()) <= 3
+
+
+def hydride_transfers(mol):
+    """Single hydride shift from a tertiary C–H to a carbenium carbon."""
+    donors = [atom for atom in mol.GetAtoms() if _tertiary_hydride_donor(atom)]
+    acceptors = [atom for atom in mol.GetAtoms() if _carbenium_acceptor(atom)]
+    for donor in donors:
+        hydrogen = next(neighbor for neighbor in donor.GetNeighbors() if neighbor.GetSymbol() == 'H')
+        for acceptor in acceptors:
+            if acceptor.GetIdx() in (donor.GetIdx(), hydrogen.GetIdx()):
+                continue
+            if mol.GetBondBetweenAtoms(acceptor.GetIdx(), hydrogen.GetIdx()):
+                continue
+            yield {'rule_id': 'hydride_transfer', 'family': 'hydride transfer',
+                   'bond_changes': [(donor.GetIdx(), hydrogen.GetIdx(), 0),
+                                    (acceptor.GetIdx(), hydrogen.GetIdx(), 1)],
+                   'charge_changes': [(donor.GetIdx(), 1), (acceptor.GetIdx(), 0)],
+                   'center': [donor.GetIdx(), hydrogen.GetIdx(), acceptor.GetIdx()],
+                   'note': 'hydride transfer from a tertiary C–H to a carbenium carbon',
+                   'elementary_status': 'single hydride transfer; geometry and the substrate barrier are pending',
+                   'evidence': dict(_HYDRIDE_EVIDENCE)}
+
+
 def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_dissociation=False,
              polar_medium=False):
     """Generate mapped local events from the *given* 1–3 or more species.
@@ -607,7 +661,7 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
                 _carbonyl_eliminations(mol), _substitutions(mol, oxygen),
                 _e2_eliminations(mol, oxygen),
                 carbon_halogen_heterolyses(mol, polar_medium=polar_medium),
-                halide_beta_abstractions(mol))
+                halide_beta_abstractions(mol), hydride_transfers(mol))
     for generator in families:
         for specification in generator:
             # Do not make a spectator a prerequisite merely because the

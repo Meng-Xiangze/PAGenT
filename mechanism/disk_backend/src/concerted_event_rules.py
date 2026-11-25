@@ -218,14 +218,24 @@ def _pack_concerted(source, rule, candidates):
         if signature in seen:
             continue
         seen.add(signature)
-        result.append({**edge, 'rule_id': 'concerted.'+edge['family'].replace(' ', '_'),
-            'rule_version': 1, 'event_kind': 'chemical_reaction', 'photons': 0,
+        derived = 'concerted.' + edge['family'].replace(' ', '_')
+        rule_id = edge.get('rule_id') or derived
+        aliases = []
+        for name in (*(edge.get('rule_aliases') or ()), derived):
+            if name and name != rule_id and name not in aliases:
+                aliases.append(name)
+        packed = {**edge, 'rule_id': rule_id, 'rule_version': 1, 'event_kind': 'chemical_reaction', 'photons': 0,
             'source_atom_maps': rule.atom_maps,
             'initial_representation_edits': [],
             'physical_edits': physical, 'resonance_edits': rule.alignment,
             'electronic_representation_edits': [], 'charge_edits': [], 'radical_edits': radicals,
             'stereo_center_indices': [i for i in touched if source.GetAtomWithIdx(i).GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED],
-            'elementary_status': edge.get('elementary_status', 'local concerted candidate; surface and geometry pending')})
+            'elementary_status': edge.get('elementary_status', 'local concerted candidate; surface and geometry pending')}
+        if aliases:
+            packed['rule_aliases'] = aliases
+        else:
+            packed.pop('rule_aliases', None)
+        result.append(packed)
     return result
 
 

@@ -1351,15 +1351,27 @@ def _write_checkpoint(session, network, path):
     # Stream the large state table instead of materializing JSON str, UTF-8
     # bytes and compressed bytes concurrently (three large temporary copies).
     def dump(raw):
-        if output.suffix == '.gz':
-            with gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as packed:
-                with io.TextIOWrapper(packed, encoding='utf-8', write_through=True) as stream:
-                    json.dump(payload, stream, ensure_ascii=False, separators=(',', ':'))
-                    stream.flush()
-        else:
-            with io.TextIOWrapper(raw, encoding='utf-8', write_through=True) as stream:
-                json.dump(payload, stream, ensure_ascii=False, separators=(',', ':'))
-                stream.flush()
+        class _LeaveOpen:
+            """File object whose close does not close the caller's buffer."""
+            def __init__(self, binary):
+                self.binary = binary
+            def write(self, data):
+                return self.binary.write(data)
+            def flush(self):
+                return self.binary.flush()
+            def close(self):
+                return None
+
+        binary = gzip.GzipFile(filename='', fileobj=_LeaveOpen(raw), mode='wb', mtime=0) if output.suffix == '.gz' else raw
+        stream = io.TextIOWrapper(binary, encoding='utf-8', write_through=True)
+        try:
+            json.dump(payload, stream, ensure_ascii=False, separators=(',', ':'))
+            stream.flush()
+        finally:
+            # The caller still owns and flushes the binary file.
+            stream.detach()
+            if binary is not raw:
+                binary.close()
     _atomic_write(output, dump)
 
 
