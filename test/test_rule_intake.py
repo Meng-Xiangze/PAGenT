@@ -1,0 +1,173 @@
+"""Added literature and user rules share one standard and the existing template."""
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from disk_backend.src.rule_intake import (
+    assess,
+    enabled_engine_rules,
+    engine_rule,
+    set_enabled,
+    standard_limits,
+    standard_prompt,
+    store_record,
+)
+import mechanism_api as api
+
+CITE = (
+    "Woodward, R. B.; Hoffmann, R. Angew. Chem. Int. Ed. Engl. 1969, 8, 781-853. "
+    "DOI 10.1002/anie.196907811"
+)
+LABEL = "user-asserted, not literature-verified"
+
+
+def _opening():
+    return {
+        "id": "user.cyclobutene_opening",
+        "description": "Cyclobutene opens to butadiene in one electrocyclic step.",
+        "template": {
+            "name": "cyclobutene electrocyclic opening",
+            "condition": "thermal",
+            "reactant_smarts": ["[CH:1]1=[CH:2][CH2:3][CH2:4]1"],
+            "bond_edits": [
+                {"labels": [1, 2], "before": 2, "after": 1},
+                {"labels": [2, 3], "before": 1, "after": 2},
+                {"labels": [3, 4], "before": 1, "after": 0},
+                {"labels": [1, 4], "before": 1, "after": 2},
+            ],
+            "atom_edits": [],
+        },
+        "citations": [CITE],
+        "test_reactants": ["C1=CCC1"],
+        "expected_products": ["C=CC=C"],
+    }
+
+
+def _lumped():
+    return {
+        "id": "user.butane_two_breaks",
+        "description": "Butane breaks two carbon-carbon bonds in one template.",
+        "template": {
+            "name": "lumped butane cleavage",
+            "condition": "thermal",
+            "reactant_smarts": ["[CH3:1][CH2:2][CH2:3][CH3:4]"],
+            "bond_edits": [
+                {"labels": [1, 2], "before": 1, "after": 0},
+                {"labels": [3, 4], "before": 1, "after": 0},
+            ],
+            "atom_edits": [
+                {"label": index, "field": "radicals", "before": 0, "after": 1}
+                for index in (1, 2, 3, 4)
+            ],
+        },
+        "citations": [CITE],
+        "test_reactants": ["CCCC"],
+        "expected_products": ["[CH3]", "C=C", "[CH3]"],
+    }
+
+
+def _search(reactant, target, rules):
+    return api.run_task({
+        "reactants": [reactant],
+        "target": {"smiles": target, "scope": "molecule"},
+        "custom_rules": rules,
+        "search": {"depth": 1, "budget": 4, "stop_after_paths": 1},
+    })
+
+
+class RuleIntake(unittest.TestCase):
+    def test_standard_is_what_the_model_and_checker_share(self):
+        limits = standard_limits()
+        self.assertEqual(limits["max_transition_ring"], 7)
+        self.assertEqual(limits["provenance_label_user"], LABEL)
+        prose = standard_prompt()
+        self.assertIn("A ring of 8 or more is rejected", prose)
+        self.assertNotIn("```standard", prose)
+        from polymer_mechanism_agent.prompts import localized_tools
+        from polymer_mechanism_agent.session import tool_definitions
+        for language in ("en", "zh"):
+            tool = next(item["function"] for item in localized_tools(tool_definitions({"language": language}), language)
+                        if item["function"]["name"] == "propose_added_rule")
+            self.assertIn(prose, tool["description"])
+
+    def test_literature_rule_is_used_and_can_be_left_out(self):
+        checked = assess(_opening(), "literature")
+        self.assertTrue(checked["ok"], checked["errors"])
+        self.assertEqual(checked["record"]["kind"], "literature")
+        rule = engine_rule(checked["record"])
+        found = _search("C1=CCC1", "C=CC=C", [rule])
+        missed = _search("C1=CCC1", "C=CC=C", [])
+        used = [event for event in found["network"]["events"].values() if event.get("rule_id") == rule["id"]]
+        self.assertEqual(len(found["paths"]), 1)
+        self.assertEqual(used[0]["added_rule_kind"], "literature")
+        self.assertEqual(len(missed["paths"]), 0)
+        with tempfile.TemporaryDirectory() as temporary:
+            previous = os.environ.get("POLYMER_UI_DATA")
+            os.environ["POLYMER_UI_DATA"] = temporary
+            try:
+                store_record(checked["record"])
+                self.assertEqual([item["id"] for item in enabled_engine_rules()], [rule["id"]])
+                from polymer_mechanism_agent.session import execute
+                session = {"language": "en"}
+                args = {
+                    "material": None,
+                    "target_smiles": "C=CC=C",
+                    "photons": 0,
+                    "reactants": [{"smiles": "C1=CCC1", "count": 1, "role": "reactant"}],
+                    "research_scope": "other",
+                    "depth": 1,
+                    "thermal": True,
+                }
+                import json
+                with_rule = execute(temporary, session, "build_search_task", args, "with")
+                self.assertTrue(with_rule.get("validated"), with_rule)
+                included = json.loads(Path(session["job_path"]).read_text(encoding="utf-8"))
+                self.assertIn(rule["id"], [item["id"] for item in included.get("custom_rules", [])])
+                self.assertTrue(included.get("include_added_rules"))
+                without = execute(temporary, session, "build_search_task", {**args, "use_added_rules": False}, "without")
+                self.assertTrue(without.get("validated"), without)
+                excluded = json.loads(Path(session["job_path"]).read_text(encoding="utf-8"))
+                self.assertNotIn(rule["id"], [item["id"] for item in excluded.get("custom_rules", [])])
+                self.assertFalse(excluded.get("include_added_rules"))
+            finally:
+                if previous is None:
+                    os.environ.pop("POLYMER_UI_DATA", None)
+                else:
+                    os.environ["POLYMER_UI_DATA"] = previous
+
+    def test_lumped_rule_is_rejected_for_literature(self):
+        checked = assess(_lumped(), "literature")
+        self.assertFalse(checked["ok"])
+        self.assertTrue(any("elementary" in error or "lumps" in error for error in checked["errors"]))
+        self.assertIsNone(checked["record"])
+
+    def test_user_rule_warns_and_is_labelled(self):
+        payload = _lumped()
+        payload["citations"] = []
+        checked = assess(payload, "user")
+        self.assertTrue(checked["ok"], checked["errors"])
+        self.assertEqual(checked["record"]["kind"], "user")
+        self.assertTrue(checked["warnings"])
+        rule = engine_rule(checked["record"])
+        found = _search("CCCC", "C=C", [rule])
+        missed = _search("CCCC", "C=C", [])
+        used = [event for event in found["network"]["events"].values() if event.get("rule_id") == rule["id"]]
+        self.assertEqual(used[0]["provenance_label"], LABEL)
+        self.assertEqual(len(missed["paths"]), 0)
+        from polymer_pathway_ui.exporter import report
+        from polymer_pathway_ui.presentation import view
+        markdown, document = report(view(found), {"status": "passed"}, "en", {})
+        self.assertIn(LABEL, markdown)
+        self.assertIn(LABEL, document)
+
+    def test_library_can_turn_a_stored_rule_off(self):
+        checked = assess(_opening(), "auto")
+        self.assertEqual(checked["record"]["kind"], "literature")
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "added_rules.json"
+            store_record(checked["record"], path)
+            self.assertEqual(len(enabled_engine_rules(path)), 1)
+            set_enabled(checked["record"]["id"], False, path)
+            self.assertEqual(enabled_engine_rules(path), [])
+            self.assertEqual(enabled_engine_rules(path, ids=[checked["record"]["id"]]), [])

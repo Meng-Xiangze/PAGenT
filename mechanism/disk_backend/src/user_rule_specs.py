@@ -3,6 +3,9 @@ import itertools,re
 from rdkit import Chem
 
 def validate_rule(rule):
+ if rule.get('kind') in ('literature','user'):
+  from .rule_intake import validate_engine_rule
+  return validate_engine_rule(rule)
  if not re.fullmatch(r'user\.[a-zA-Z0-9_]+',rule.get('id','')):raise ValueError('Custom rule id must start with user.')
  queries=rule.get('reactant_smarts',[])
  if not 1<=len(queries)<=2:raise ValueError('One or two explicit local reactant patterns are supported')
@@ -51,5 +54,10 @@ def generate(mols,rules,*,allow_thermal=True,enable_ionic=True):
      if before!=e['before']:ok=False;break
      atoms.append((e['field'],{'atom':i,'map':maps[i],'before':before,'after':e['after']}))
     if not ok:continue
-    specs.append({'family':rule['name'],'rule_id':rule['id'],'rule_version':rule['version'],'event_kind':'bond_reaction','physical_event':True,'photons':0,'source_atom_maps':maps,'physical_edits':bonds,'charge_edits':[e for f,e in atoms if f=='charge'],'radical_edits':[e for f,e in atoms if f=='radicals'],'event_operations':['user_declared_local_edit'],'elementary_status':'user-defined candidate; evidence scope applies','evidence':{'grade':'user_defined_candidate','scope':rule.get('scope',''),'references':rule['references']},'user_rule_snapshot':rule})
+    kind=rule.get('kind')
+    evidence={'grade':'literature_sourced' if kind=='literature' else 'user_asserted' if kind=='user' else 'user_defined_candidate','scope':rule.get('scope',''),'references':rule.get('references') or rule.get('citations') or []}
+    spec={'family':rule['name'],'rule_id':rule['id'],'rule_version':rule['version'],'event_kind':'bond_reaction','physical_event':True,'photons':0,'source_atom_maps':maps,'physical_edits':bonds,'charge_edits':[e for f,e in atoms if f=='charge'],'radical_edits':[e for f,e in atoms if f=='radicals'],'event_operations':['user_declared_local_edit'],'elementary_status':'user-defined candidate; evidence scope applies','evidence':evidence,'user_rule_snapshot':rule}
+    if kind in ('literature','user'):spec['added_rule_kind']=kind
+    if kind=='user':spec['provenance_label']=rule.get('provenance_label') or 'user-asserted, not literature-verified'
+    specs.append(spec)
  return specs

@@ -1,42 +1,146 @@
-import {useEffect,useState,useRef} from 'react';
-import {Plus,Search,ArrowUpRight,BookOpen,Check,AlertCircle,X,Sparkles} from 'lucide-react';
+import {useEffect,useState} from 'react';
+import {Plus,Search,BookOpen,AlertCircle,X,Check} from 'lucide-react';
+
 type Any=Record<string,any>;
-const promptLocales=['zh','en'] as const;
-type PromptLocale=typeof promptLocales[number];
-const promptLabels={zh:{zh:'模型提示词（中文）',en:'模型提示词（英文）'},en:{zh:'Model prompt (Chinese)',en:'Model prompt (English)'}};
-function promptText(rule:Any|null,locale:PromptLocale){const text=rule?.model_prompt?.[locale];return typeof text==='string'?text:''}
-function draftObject(json:string):Any|null{
- try{const rule=JSON.parse(json);return rule&&typeof rule==='object'&&!Array.isArray(rule)?rule:null}catch{return null}
+
+async function api(path:string,body?:any){
+ const response=await fetch('/api'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(typeof payload.detail==='string'?payload.detail:JSON.stringify(payload.detail||payload));
+ return payload;
 }
-function RulePrompt({rule,language}:{rule:Any,language:PromptLocale}){
- const text=(locale:PromptLocale)=>{const preview=rule.model_prompt_preview?.[locale];return typeof preview==='string'&&preview.trim()?preview:promptText(rule,locale)};
- const locales=promptLocales.filter(locale=>text(locale).trim());
- if(!locales.length)return null;
- return <details className="rule-references"><summary>{language==='zh'?'模型提示词预览':'Model prompt preview'}</summary>{locales.map(locale=><div key={locale}><h4>{promptLabels[language][locale]}</h4><p lang={locale} style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{text(locale)}</p></div>)}</details>
-}
-async function api(path:string,body?:any){const r=await fetch('/api/rules'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error(JSON.stringify((await r.json()).detail));return r.json()}
-function RuleScheme({scheme,language}:{scheme:Any,language:'zh'|'en'}){if(!scheme)return null;return <div className="rule-scheme" aria-label={language==='zh'?'反应示意':'Reaction scheme'}><div>{scheme.reactants}</div><div className="scheme-arrow"><small>{scheme.condition?.[language]}</small><span>⟶</span></div><div>{scheme.products}</div></div>}
+
+function citationText(item:Any){return item?.formatted_citation||item?.citation||item?.doi||''}
+
 export default function Rules({language}:{language:'zh'|'en'}){
- const zh=language==='zh';const t=zh?{title:'反应规则与文献',intro:'浏览反应机制、适用条件与参考文献，或通过AI创建自己的反应规则。',add:'AI辅助新增规则',search:'搜索名称、规则ID或文献',all:'全部',builtin:'内置',user:'用户规则',pending:'—',recorded:'已记录出处',module:'模块参考（尚未逐条对应）',scope:'适用范围',source:'源码位置',models:'关联验证模型',draft:'草稿',enabled:'已启用',description:'描述一个基元过程及局部约束',refs:'参考文献、DOI或来源链接（每行一条）',generate:'让AI整理草稿',close:'关闭',save:'保存并校验',activate:'确认启用',disable:'停用',checks:'模型分子检查',confirm:'启用后仅加入新建任务；已有任务与检查点使用各自固定的规则版本。',limit:'新增规则支持普通电子态下1／2反应物的局部改键与电子变化；复杂光化学或跨态规则保持草稿。',empty:'没有匹配的规则',working:'AI正在整理…',edit:'编辑规则定义（高级）'}:{title:'Reaction rules & references',intro:'Explore reaction mechanisms, conditions and references, or create your own rules with AI.',add:'Add with AI',search:'Search name, rule ID or reference',all:'All',builtin:'Built in',user:'User rules',pending:'—',recorded:'Recorded source',module:'Module references (not individually assigned)',scope:'Applicability',source:'Source files',models:'Related validation models',draft:'Draft',enabled:'Enabled',description:'Describe one elementary step and its local constraints',refs:'References, DOI or source URL (one per line)',generate:'Draft with AI',close:'Close',save:'Save & validate',activate:'Confirm & enable',disable:'Disable',checks:'Small-model checks',confirm:'Enabled rules enter new tasks only. Existing tasks and checkpoints retain their pinned rule versions.',limit:'Custom templates support ordinary-state local bond/electron edits with one or two reactants. Complex photochemical or cross-state proposals remain drafts.',empty:'No matching rules',working:'AI is drafting…',edit:'Edit rule definition (advanced)'};
- const cache=(()=>{try{return JSON.parse(localStorage.getItem('pagen-rule-editor')||'{}')}catch{return {}}})();
- const [items,setItems]=useState<Any[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[dialog,setDialog]=useState(false),[description,setDescription]=useState(cache.description||''),[refs,setRefs]=useState(cache.refs||''),[draft,setDraft]=useState<Any|null>(cache.draft||null),[json,setJson]=useState<string>(typeof cache.json==='string'?cache.json:''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[clarify,setClarify]=useState('');
- useEffect(()=>{localStorage.setItem('pagen-rule-editor',JSON.stringify({description,refs,json,draft}))},[description,refs,json,draft]);
- const load=()=>api('').then(setItems);useEffect(()=>{load().catch(e=>setError(String(e)))},[]);
- const inFlight=useRef(false);
- const editedDraft=draftObject(json);
- function openDraft(rule:Any){const editable={...rule};delete editable.model_prompt_preview;setDraft(editable);setJson(JSON.stringify(editable,null,2))}
- function changePrompt(locale:PromptLocale,value:string){
-  setJson(previous=>{
-   const rule=draftObject(previous);if(!rule)return previous;
-   const prompt={zh:promptText(rule,'zh'),en:promptText(rule,'en'),[locale]:value};
-   if(promptLocales.some(lang=>prompt[lang].trim()))rule.model_prompt=prompt;else delete rule.model_prompt;
-   return JSON.stringify(rule,null,2);
-  })
+ const zh=language==='zh';
+ const text=zh?{
+  title:'规则库',intro:'这里列出内置规则和你添加的规则。点加号，用平常的话描述一步反应，和模型一起写成规则。',
+  add:'新规则',search:'搜索名称、说明或文献',all:'全部',builtin:'内置',added:'已添加',empty:'没有匹配的规则',
+  literature:'文献规则',user:'用户断言',enabled:'已启用',disabled:'已停用',validation:'检查',warning:'有提醒',passed:'已通过',rejected:'未通过',
+  citations:'文献',description:'说明',confirm:'确认保存',sending:'发送',placeholder:'用平常的话描述你要的那一步反应。',
+  close:'关闭对话',saved:'这条规则已保存。',waiting:'模型正在检查…',none:'还没有添加的规则。',
+  userLabel:'用户断言，未经文献核验',
+ }:{
+  title:'Rule library',intro:'Built-in rules and rules you add are listed here. Use + to describe a step in plain language and draft it with the model.',
+  add:'New rule',search:'Search name, description or citation',all:'All',builtin:'Built in',added:'Added',empty:'No matching rules',
+  literature:'Literature',user:'User-asserted',enabled:'Enabled',disabled:'Off',validation:'Check',warning:'Warning',passed:'Passed',rejected:'Rejected',
+  citations:'Citations',description:'Description',confirm:'Save this rule',sending:'Send',placeholder:'Describe the one step you want, in plain language.',
+  close:'Close chat',saved:'This rule is saved.',waiting:'The model is checking…',none:'No added rules yet.',
+  userLabel:'user-asserted, not literature-verified',
+ };
+ const [catalog,setCatalog]=useState<Any[]>([]);
+ const [added,setAdded]=useState<Any[]>([]);
+ const [query,setQuery]=useState('');
+ const [filter,setFilter]=useState('all');
+ const [error,setError]=useState('');
+ const [chatOpen,setChatOpen]=useState(false);
+ const [chatId,setChatId]=useState<string|null>(()=>sessionStorage.getItem('pagent-rule-chat'));
+ const [task,setTask]=useState<Any|null>(null);
+ const [draft,setDraft]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [savedNote,setSavedNote]=useState('');
+
+ async function reload(){
+  const [library,extra]=await Promise.all([api('/rules'),api('/added-rules')]);
+  setCatalog(library);setAdded(extra);
  }
- async function act(fn:()=>Promise<any>){if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');try{await fn();await load()}catch(e){setError(String(e))}finally{inFlight.current=false;setBusy(false)}}
- const unique=items.filter((r,i,a)=>!r.builtin||!r.documentation_id||a.findIndex(x=>x.builtin&&x.documentation_id===r.documentation_id)===i);
- const shown=unique.filter(r=>(filter==='modules'?r.entry_kind==='module':r.entry_kind!=='module'&&(filter==='all'||(filter==='builtin'?r.builtin:!r.builtin)))&&JSON.stringify(r).toLowerCase().includes(query.toLowerCase()));
- return <main className="rules-page"><div className="eyebrow">RULE LIBRARY / PROVENANCE</div><div className="page-heading"><h1>{t.title}</h1><button className="primary" onClick={()=>{setDialog(true);setError('');setClarify('')}}><Plus size={14}/>{t.add}</button></div><p className="muted">{t.intro}</p><p className="scheme-legend">{zh?'R、R′表示有机取代基；·表示自由基；*表示激发态；c-[…]表示环状连接。':'R and R′ denote organic substituents; · a radical; * an excited state; c-[…] a ring.'}</p>{error&&<div className="error-card"><AlertCircle size={16}/>{error}</div>}<div className="rule-toolbar"><label><Search size={14}/><input placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{t.all}</option><option value="builtin">{t.builtin}</option><option value="user">{t.user}</option></select><small>{shown.length} / {unique.filter(r=>r.entry_kind!=='module').length}</small></div><div className="rule-list">{shown.map(r=><article key={r.rule_id||r.id}><div className="rule-title"><BookOpen size={16}/><div><h3>{r.human?.[language]?.name||r.name||r.family}</h3></div><span className="status">{r.builtin?t.builtin:r.status==='enabled'?t.enabled:t.draft}</span></div><RuleScheme scheme={r.scheme} language={language}/><p className="rule-description">{r.human?.[language]?.summary}</p><dl className="rule-reading"><dt>{zh?'适用条件':'Applicability'}</dt><dd>{r.human?.[language]?.applicability}</dd>{r.human?.[language]?.notes&&<><dt>{zh?'反应要点':'Mechanism'}</dt><dd>{r.human[language].notes}</dd></>}</dl><RulePrompt rule={r} language={language}/><div className="rule-references"><h4>{zh?'参考文献':'References'}</h4>{r.references?.length?r.references.map((ref:Any,i:number)=><div className="rule-citation" key={i}><a href={ref.url} target="_blank" rel="noreferrer">{ref.formatted_citation||ref.citation}<ArrowUpRight size={12}/></a></div>):<span className="muted">—</span>}</div>{!r.builtin&&<footer><small>{r.status==='enabled'?t.enabled:t.draft}</small><button onClick={()=>{openDraft(r);setDialog(true)}}>{t.edit}</button><button disabled={busy||r.validation?.status!=='passed'} onClick={()=>act(()=>api('/'+r.id+'/activate',{confirmed:true,version:r.version,enabled:r.status!=='enabled'}))}>{r.status==='enabled'?t.disable:t.activate}<Check size={12}/></button></footer>}</article>)}</div>{!shown.length&&<p>{t.empty}</p>}
- {dialog&&<div className="modal-backdrop"><div className="modal rule-modal"><header><h2>{t.add}</h2><button onClick={()=>setDialog(false)}><X size={17}/></button></header><p className="muted">{t.limit}</p><p className="muted">{zh?'编辑内容会留在本机草稿中。关闭窗口不会丢失；AI生成中的请求会继续执行。':'Edits stay in your local draft. Closing preserves them; an in-flight AI request continues.'}</p><label>{t.description}<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4}/></label><label>{t.refs}<textarea value={refs} onChange={e=>setRefs(e.target.value)} rows={3}/></label><button className="primary" disabled={busy||!description.trim()||!refs.trim()} onClick={()=>act(async()=>{const d=await api('/draft',{description,references:refs.split('\n').filter(Boolean),language});if(d.clarification){setClarify(d.clarification);return}openDraft(d);setClarify('')})}><Sparkles size={14}/>{busy?t.working:t.generate}</button>{clarify&&<p>{clarify}</p>}{error&&<p className="error-text">{error}</p>}{draft&&<><h3>{draft.human_description?.[language]?.name||draft.name}</h3><RuleScheme scheme={draft.scheme} language={language}/><p>{draft.human_description?.[language]?.summary||draft.scope}</p><p>{draft.human_description?.[language]?.applicability}</p><p>{draft.human_description?.[language]?.notes}</p><div className="rule-references"><h4>{zh?'参考文献':'References'}</h4>{draft.references?.map((ref:Any,i:number)=><p key={i}><a href={ref.url} target="_blank" rel="noreferrer">{ref.formatted_citation||ref.citation}</a></p>)}</div><fieldset><legend>{zh?'本条规则的模型提示词':'Model prompt for this rule'}</legend><p className="muted">{zh?'在本条规则维护即可，启用后会提供给模型，不必在总提示词里再写一遍。':'Edit it here. When enabled, the rule supplies this text to the model; do not duplicate it in the master prompt.'}</p>{!editedDraft&&<p className="muted">{zh?'先修正高级编辑区的 JSON，再编辑提示词。':'Fix the advanced JSON before editing the prompt fields.'}</p>}{promptLocales.map(locale=><label key={locale}>{promptLabels[language][locale]}<textarea lang={locale} rows={3} disabled={!editedDraft} value={promptText(editedDraft,locale)} onChange={event=>changePrompt(locale,event.target.value)}/></label>)}</fieldset><details><summary>{t.edit}</summary><textarea className="rule-json" value={json} onChange={e=>setJson(e.target.value)}/></details><p className="muted">{t.confirm}</p><footer><button disabled={busy} onClick={()=>act(async()=>{const d=await api('/save',JSON.parse(json));openDraft(d)})}>{t.save}</button><button className="primary" disabled={busy||draft.validation?.status!=='passed'||json!==JSON.stringify(draft,null,2)} onClick={()=>act(async()=>{await api('/'+draft.id+'/activate',{confirmed:true,version:draft.version,enabled:true});setDialog(false)})}>{t.activate}<Check size={13}/></button></footer></>}</div></div>}
- </main>
+ useEffect(()=>{reload().catch(reason=>setError(String(reason)))},[]);
+ useEffect(()=>{
+  if(!chatId)return;
+  let stop=false;
+  const pull=()=>api('/tasks/'+chatId).then(row=>{if(!stop)setTask(row)}).catch(()=>{});
+  pull();
+  const timer=setInterval(pull,1000);
+  return ()=>{stop=true;clearInterval(timer)};
+ },[chatId]);
+
+ const builtin=catalog.filter(rule=>rule.builtin&&!String(rule.rule_id||rule.id||'').startsWith('module:'));
+ const uniqueBuiltin=builtin.filter((rule,index,all)=>!rule.documentation_id||all.findIndex(item=>item.documentation_id===rule.documentation_id)===index);
+ const needle=query.toLowerCase();
+ const shownBuiltin=uniqueBuiltin.filter(rule=>JSON.stringify(rule).toLowerCase().includes(needle));
+ const shownAdded=added.filter(rule=>JSON.stringify(rule).toLowerCase().includes(needle));
+ const pending=task?.pending_added_rule;
+
+ async function send(){
+  const message=draft.trim();
+  if(!message||busy)return;
+  setBusy(true);setError('');setSavedNote('');
+  try{
+   if(!chatId){
+    const created=await api('/tasks',{text:message,language,origin:'rule_intake'});
+    sessionStorage.setItem('pagent-rule-chat',created.id);setChatId(created.id);
+   }else await api('/tasks/'+chatId+'/message',{text:message,language});
+   setDraft('');
+  }catch(reason){setError(String(reason))}
+  finally{setBusy(false)}
+ }
+ async function confirm(){
+  if(!chatId||busy)return;
+  setBusy(true);setError('');
+  try{
+   await api('/tasks/'+chatId+'/added-rule/confirm',{confirmed:true});
+   setSavedNote(text.saved);await reload();
+  }catch(reason){setError(String(reason))}
+  finally{setBusy(false)}
+ }
+ async function toggle(rule:Any){
+  setError('');
+  try{await api('/added-rules/'+encodeURIComponent(rule.id)+'/enabled',{enabled:!rule.enabled});await reload()}
+  catch(reason){setError(String(reason))}
+ }
+
+ return <main className="rules-page">
+  <div className="eyebrow">RULE LIBRARY</div>
+  <div className="page-heading"><h1>{text.title}</h1><button className="primary" onClick={()=>{setChatOpen(true);setSavedNote('')}}><Plus size={14}/>{text.add}</button></div>
+  <p className="muted">{text.intro}</p>
+  {error&&<div className="error-card"><AlertCircle size={16}/>{error}</div>}
+  <div className="rule-toolbar"><label><Search size={14}/><input placeholder={text.search} value={query} onChange={event=>setQuery(event.target.value)}/></label>
+   <select value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">{text.all}</option><option value="builtin">{text.builtin}</option><option value="added">{text.added}</option></select>
+  </div>
+  {filter!=='builtin'&&<section className="added-rules">
+   <h2>{text.added}</h2>
+   {!shownAdded.length&&<p className="muted">{text.none}</p>}
+   <div className="rule-list">{shownAdded.map(rule=>{
+    const validation=rule.validation||{};
+    const warned=validation.status==='passed_with_warning'||(validation.warnings||[]).length;
+    return <article key={rule.id}>
+     <div className="rule-title"><BookOpen size={16}/><div><h3>{rule.template?.name||rule.id}</h3><code>{rule.id}</code></div>
+      <span className={'status '+(rule.kind==='user'?'user-asserted':'')}>{rule.kind==='literature'?text.literature:text.user}</span></div>
+     <p className="rule-description">{rule.description}</p>
+     {rule.kind==='user'&&<p className="added-rule-label">{text.userLabel}</p>}
+     <p><strong>{text.validation}：</strong>{validation.status==='rejected'?text.rejected:warned?text.warning:text.passed}
+      {(validation.warnings||validation.elementary_issues||[]).length?` — ${(validation.warnings||validation.elementary_issues).join(' ')}`:''}</p>
+     <div className="rule-references"><h4>{text.citations}</h4>{rule.citations?.length?rule.citations.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
+     <footer><span>{rule.enabled?text.enabled:text.disabled}</span><button onClick={()=>toggle(rule)}>{rule.enabled?text.disabled:text.enabled}<Check size={12}/></button></footer>
+    </article>})}
+   </div>
+  </section>}
+  {filter!=='added'&&<section>
+   <h2>{text.builtin}</h2>
+   <div className="rule-list">{shownBuiltin.map(rule=><article key={rule.rule_id||rule.id}>
+    <div className="rule-title"><BookOpen size={16}/><div><h3>{rule.human?.[language]?.name||rule.name||rule.family}</h3></div><span className="status">{text.builtin}</span></div>
+    <p className="rule-description">{rule.human?.[language]?.summary}</p>
+    <div className="rule-references"><h4>{text.citations}</h4>{rule.references?.length?rule.references.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
+   </article>)}</div>
+   {!shownBuiltin.length&&!shownAdded.length&&<p>{text.empty}</p>}
+  </section>}
+  {chatOpen&&<div className="modal-backdrop"><div className="modal rule-chat">
+   <header><h2>{text.add}</h2><button onClick={()=>setChatOpen(false)} aria-label={text.close}><X size={17}/></button></header>
+   <div className="rule-chat-log">
+    {(task?.messages||[]).map((message:Any)=><p key={message.id} className={message.role==='user'?'rule-chat-user':'rule-chat-assistant'}>{message.content}</p>)}
+    {task?.live&&<p className="muted">{text.waiting}</p>}
+    {pending&&<div className="rule-proposal">
+     <strong>{pending.kind==='literature'?text.literature:text.user}</strong>
+     <p>{pending.description}</p>
+     {pending.kind==='user'&&<p className="added-rule-label">{text.userLabel}</p>}
+     {(pending.validation?.warnings||[]).map((warning:string,index:number)=><p key={index} className="rule-warning">{warning}</p>)}
+     <button className="primary" disabled={busy||task?.live} onClick={confirm}><Check size={13}/>{text.confirm}</button>
+    </div>}
+    {savedNote&&<p>{savedNote}</p>}
+   </div>
+   <label className="rule-chat-compose"><textarea rows={3} value={draft} placeholder={text.placeholder} onChange={event=>setDraft(event.target.value)}/>
+    <button className="primary" disabled={busy||task?.live||!draft.trim()} onClick={send}>{text.sending}</button></label>
+  </div></div>}
+ </main>;
 }

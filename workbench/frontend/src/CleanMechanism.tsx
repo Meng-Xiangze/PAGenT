@@ -4,7 +4,7 @@ import type {Language} from './i18n';
 import './clean-mechanism.css';
 
 type Drawing={svg?:string};
-type Step={index?:number; chemical_index?:number; physical?:boolean; title?:Partial<Record<Language,string>>; reactants?:Drawing[]; products?:Drawing[]; photons?:number};
+type Step={index?:number; chemical_index?:number; physical?:boolean; title?:Partial<Record<Language,string>>; reactants?:Drawing[]; products?:Drawing[]; photons?:number; added_kind?:string; provenance_label?:string};
 
 export default function CleanMechanism({steps,lang,titleFor,onEnlarge}:{steps:Step[];lang:Language;titleFor:(step:Step)=>string;onEnlarge:(drawing:Drawing)=>void}){
  const zh=lang==='zh';
@@ -26,6 +26,8 @@ export default function CleanMechanism({steps,lang,titleFor,onEnlarge}:{steps:St
  return <div className="clean-mechanism">
   {steps.filter(step=>step.physical!==false).map((step,i)=><article className="clean-mechanism-step" id={'mechanism-step-'+(step.index??i)} key={step.index??i}>
    <h3><span>{zh?`第 ${step.chemical_index||i+1} 步`:`Step ${step.chemical_index||i+1}`}</span>{titleFor(step)}</h3>
+   {step.provenance_label&&<p className="added-rule-label">{step.provenance_label}{zh?'（用户断言，未经文献核验）':''}</p>}
+   {!step.provenance_label&&step.added_kind==='literature'&&<p className="added-rule-label">{zh?'文献规则':'Literature rule'}</p>}
    <div className="clean-mechanism-reaction">
     {group(step.reactants,zh?'反应前':'Before reaction')}
     <div className="clean-mechanism-arrow">{(step.photons??0)>0&&<small>hν{step.photons!>1?' × '+step.photons:''}</small>}<ArrowRight size={25} aria-hidden="true"/></div>

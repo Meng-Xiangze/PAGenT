@@ -70,11 +70,13 @@ def run(directory,action):
  try:
   if action in ('ask','prepare'):
    from .rules import activated
+   from disk_backend.src.rule_intake import enabled_engine_rules
    state=read(root/'session.json',{})
    pinned_rules=state.get('custom_rules')
    if pinned_rules is None:
     job=read(state['job_path'],{}) if state.get('job_path') else None
     pinned_rules=job.get('custom_rules',[]) if job is not None else activated()
+   pinned_rules=[rule for rule in pinned_rules if rule.get('kind') not in ('literature','user')]+enabled_engine_rules()
    phase('model_waiting',stage='agent')
    raw=request.get('text','')
    title_context=None
@@ -84,7 +86,7 @@ def run(directory,action):
                                      and not read(root/'archive.json',{}).get('title')
                                      and not (root/'conversation_title.json').exists())}
    response=session.ask(raw,root,language=request.get('language'),require_task_review=True,stop_requested=stopped,
-                        custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' else 'research',
+                        custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' or request.get('origin')=='rule_intake' else 'research',
                         title_context=title_context)
   elif action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False
