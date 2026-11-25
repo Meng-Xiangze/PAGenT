@@ -286,3 +286,14 @@
  .export-modal .export-actions button{font-size:12px;padding:6px;gap:5px}
  .export-modal .export-actions button svg:last-child{display:none}
 }
+.added-rules{margin-bottom:28px}
+.added-rules h2,.rules-page section>h2{font-size:16px;margin:8px 0 12px}
+.added-rule-label{color:#8a5a12;font-size:12px}
+.rule-warning{color:#8a5a12}
+.rule-chat{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;gap:12px}
+.rule-chat-log{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:180px}
+.rule-chat-user,.rule-chat-assistant{margin:0;white-space:pre-wrap}
+.rule-chat-user{align-self:flex-end;background:#e7efe4;border-radius:8px;padding:8px 10px;max-width:90%}
+.rule-proposal{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+.rule-chat-compose{display:flex;flex-direction:column;gap:8px}
+.status.user-asserted{background:#f4ead4}

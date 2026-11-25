@@ -100,6 +100,8 @@ def mechanism_finish(session, text):
     """
     user = session.get('last_user_text') or ''
     language = session.get('language') or 'zh'
+    if session.get('rule_intake'):
+        return 'deliver', text
     if not asks_for_mechanism(user):
         return 'deliver', text
     if explicit_engine_opt_out(user):

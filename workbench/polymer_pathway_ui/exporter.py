@@ -42,7 +42,13 @@ def _event_heading(step,language):
   return ('外部氧气供给' if zh else 'External oxygen supply','从外部储库加入氧分子，不计入化学反应步骤。' if zh else 'Dioxygen enters from an external reservoir. This is not a chemical step.',('', '加入体系' if zh else 'Added to system'))
  if kind=='representation':
   return (l['representation']+' · '+title,'表示发生变化，不计入化学反应步骤。' if zh else 'The representation changes, not the chemistry.',('展开前','展开后') if zh else ('Before expansion','After expansion'))
- return (f"{l['step']} {step.get('chemical_index') or step['index']+1} · {title}",'',(l['reactants'],l['products']))
+ note=''
+ label=step.get('provenance_label')
+ if label:
+  note=label if language=='en' else label+'（用户断言，未经文献核验）'
+ elif step.get('added_kind')=='literature':
+  note='Added literature rule' if language=='en' else '新增文献规则'
+ return (f"{l['step']} {step.get('chemical_index') or step['index']+1} · {title}",note,(l['reactants'],l['products']))
 
 def _drawing_size(d,bond=31):
  # Both sides use one bond-scale. Fallback preserves older stored drawings.

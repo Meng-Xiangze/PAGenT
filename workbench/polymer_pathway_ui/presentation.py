@@ -388,7 +388,7 @@ def view(result,trace=(),settings=None,network=None):
    spectators=inventory-Counter(edge['reactant_tokens'])
    inventory.subtract(edge['reactant_tokens']);inventory.update(edge['product_tokens']);inventory=+inventory
    shown_event={k:v for k,v in edge.items() if k!='energy'}
-   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'physical':physical,'photons':edge.get('photons',0),'edits':edits,'evidence':edge.get('evidence'),'reactants':reactants,'products':products,'spectators':[{'drawing':default(t,before_cutoffs),'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
+   steps.append({'index':index,'title':event_title(edge),'chemical_index':chemical_index if physical else None,'event_id':event_id,'rule':edge['rule_id'],'kind':edge.get('event_kind'),'added_kind':edge.get('added_rule_kind'),'provenance_label':edge.get('provenance_label'),'physical':physical,'photons':edge.get('photons',0),'edits':edits,'evidence':edge.get('evidence'),'reactants':reactants,'products':products,'spectators':[{'drawing':default(t,before_cutoffs),'count':n} for t,n in spectators.items()],'inventory':dict(inventory),'raw_event':shown_event})
    prior.append(edge)
   for step in steps:
    step['equation']=equation(step) if step['physical'] else None

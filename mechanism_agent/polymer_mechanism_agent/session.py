@@ -318,6 +318,8 @@ def tool_definitions(s):
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
+ build['parameters']['properties']['use_added_rules']={'type':'boolean','description':'Set false to run this task on the built-in rules only. Omit it to include enabled added rules. Use this when the user wants the same case with and without an added rule.'}
+ build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of added rule ids. Null uses every enabled added rule. Ignored when use_added_rules is false.'}
  build['parameters']['required']=['material','target_smiles','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
@@ -367,6 +369,21 @@ def tool_definitions(s):
   {'required':['prefix_digest'],'not':{'anyOf':[{'required':['path_digest']},{'required':['step_number']}]}},
   {'required':['path_digest','step_number'],'not':{'required':['prefix_digest']}}])
  tools.append(branch_tool)
+ load_kernel()
+ from .web_sources import configured as _web_configured
+ web_note=(' This session has a web search tool. You may use it to find a citation. A snippet is only a lead; put a DOI or a full reference in citations.'
+            if _web_configured() else
+            ' This session has no web search tool. Name the citation yourself. The checker only requires the citation field; it does not look up the paper.')
+ from disk_backend.src.rule_intake import standard_prompt
+ tools.append(schema('propose_added_rule',
+  'Propose one added reaction rule when the built-in steps do not contain the step you need. The checker uses the rule standard below. It parses the template, checks atoms and charge, checks that a literature rule is one elementary step, and runs it on the test reactant. A literature rule is stored only when every check passes. In a rule-library chat the same checks prepare the rule and the user confirms before it is saved.'
+  +web_note+'\n\n'+standard_prompt(),
+  {'id':{'type':'string','pattern':'^user\\.[a-z][a-z0-9_]{0,80}$'},
+   'description':{'type':'string','minLength':1,'maxLength':500},
+   'template':{'type':'object','additionalProperties':True},
+   'citations':{'type':'array','items':{'type':'string','minLength':1,'maxLength':500}},
+   'test_reactants':{'type':'array','minItems':1,'maxItems':2,'items':{'type':'string','minLength':1,'maxLength':400}},
+   'expected_products':{'type':'array','minItems':1,'maxItems':6,'items':{'type':'string','minLength':1,'maxLength':400}}}))
  if s.get('title_context') is not None:
   title_tool=schema(conversation_title.TOOL,
    ('仅设置当前对话标题。仅在用户本轮明确要求改对话标题时将 rename_requested 设为 true。'
@@ -606,6 +623,27 @@ def _mixture_view(s, *, offset=0, compact=False):
          'next_species_offset':next_offset if next_offset<len(rows) else None}
 
 
+def _propose_added_rule(s, arguments):
+ """Validate one added rule. Literature calls store it; a rule-library chat waits."""
+ load_kernel()
+ from disk_backend.src.rule_intake import assess, store_record
+ mode='auto' if s.get('rule_intake') else 'literature'
+ result=assess(arguments, mode)
+ if not result['ok']:
+  return {'status':'rejected','stored':False,'errors':result['errors'],'warnings':result.get('warnings') or [],
+          'validation':result.get('validation')}
+ record=result['record']
+ if s.get('rule_intake'):
+  s['pending_added_rule']=record
+  return {'status':'ready_to_confirm','stored':False,'id':record['id'],'kind':record['kind'],
+          'description':record['description'],'citations':record['citations'],
+          'warnings':result['warnings'],'validation':record['validation'],
+          'next_action':'Explain this result in plain language. Do not say the rule is saved. The user confirms it in the rule library.'}
+ stored=store_record(record)
+ return {'status':'stored','stored':True,'id':stored['id'],'kind':stored['kind'],
+         'description':stored['description'],'citations':stored['citations'],'validation':stored['validation']}
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
@@ -623,6 +661,8 @@ def execute(root,s,name,a,call_id):
  if name in ('web_search','read_source'):
   from .web_sources import read_public_source,search_public_web
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
+ if name=='propose_added_rule':
+  return _propose_added_rule(s,a)
  if name=='inspect_current_mixture':
   view=_mixture_view(s,offset=a.get('species_offset',0))
   if not view:return {'status':'no_recorded_mixture',
@@ -933,7 +973,17 @@ def execute(root,s,name,a,call_id):
    if mol is None:raise ValueError('Invalid explicit reactant structure: '+r['smiles'])
    if r.get('oxygen_term') is not None and not (mol.GetNumAtoms()==2 and all(atom.GetAtomicNum()==8 and atom.GetFormalCharge()==0 for atom in mol.GetAtoms())):raise ValueError('oxygen_term is a neutral O2 term only. Omit it for superoxide [O-][O] and other reactants; their charge and radicals already define their identity.')
    if _charge_opens_ionic(mol):job['conditions']['enable_ionic']=True
-  if s.get('custom_rules'):job['custom_rules']=deepcopy(s['custom_rules'])
+  load_kernel()
+  legacy=[rule for rule in (s.get('custom_rules') or []) if rule.get('kind') not in ('literature','user')]
+  include=a.get('use_added_rules') is not False
+  added_ids=a.get('added_rule_ids')
+  added=[]
+  if include:
+   from disk_backend.src.rule_intake import enabled_engine_rules
+   added=enabled_engine_rules(ids=added_ids if isinstance(added_ids,list) else None)
+  chosen=legacy+added
+  if chosen:job['custom_rules']=chosen
+  job['include_added_rules']=bool(include and added)
   from disk_backend.src.mechanism_search import normalize_job
   from .step_check import open_ledger, species_view, available_oxygen_supply
   normalized=normalize_job(job)
@@ -1404,6 +1454,14 @@ def provider_messages(s):
  from .rule_cards import prompt_rule_cards
  cards=prompt_rule_cards(language,s.get('custom_rules'))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
+ if s.get('rule_intake'):
+  rules+='\n\n'+('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户确认之前，不要说规则已经保存。'
+                 if language=='zh' else
+                 'This conversation is only for writing one reaction rule. Call propose_added_rule and follow the rule standard in that tool. Do not build a search. Explain the check in everyday language. Do not say the rule is saved before the user confirms it.')
+ else:
+  rules+='\n\n'+('如果内置步骤里没有用户需要的那一步，调用 propose_added_rule。工具按规则标准检查。只有文献规则通过全部检查才会保存。'
+                 if language=='zh' else
+                 'If the built-in steps have no step the user needs, call propose_added_rule. The tool checks the rule standard. It stores the rule only when that proposal passes as a literature rule.')
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(
@@ -1443,8 +1501,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
    s['preferred_search_strategy']=search_strategy
   s['require_task_review']=require_task_review
   if custom_rules is not None:s['custom_rules']=deepcopy(custom_rules)
+  if origin=='rule_intake':s['rule_intake']=True
   if text or origin is not None:
-   s['turn_origin']='drawing' if origin=='drawing' else 'research'
+   s['turn_origin']='rule_intake' if s.get('rule_intake') else 'drawing' if origin=='drawing' else 'research'
   # Metadata-only messages must not answer research questions or reset a resumable turn.
   research_keys=('status','error','question','pending_question','answered_questions',
                  'turn_started','last_user_text','approved_search_change')

@@ -220,6 +220,9 @@ def state(p):
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
  meta['drawing_working_document']=s.get('drawing_working_document');meta['drawing_assistance_document']=s.get('drawing_assistance_document');meta['drawing_assistance_issues']=s.get('drawing_assistance_issues',[]);meta['drawing_document']=s.get('drawing_document');meta['drawing_pending']=bool(s.get('drawing_pending'));meta['drawing_proposal']=s.get('drawing_proposal')
+ pending=s.get('pending_added_rule')
+ if isinstance(pending,dict):
+  meta['pending_added_rule']={key:pending.get(key) for key in ('id','kind','description','citations','validation','template')}
  last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
  meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
  if s.get('material_draft') and not s.get('drawing_pending'):
@@ -517,9 +520,44 @@ def create(body:dict):
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
- write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':True})
+ write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':body.get('origin')!='rule_intake','purpose':'rule_intake' if body.get('origin')=='rule_intake' else 'research'})
  if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
  return launch(p,'prepare',body)
+
+@app.get('/api/added-rules')
+def list_added_rules():
+ from disk_backend.src.rule_intake import load_records
+ return load_records()
+
+@app.post('/api/added-rules')
+@serialized
+def create_added_rule(body:dict):
+ from disk_backend.src.rule_intake import assess, store_record
+ mode=body.get('kind') if body.get('kind') in ('literature','user') else 'auto'
+ result=assess(body, mode)
+ if not result['ok']:raise HTTPException(422,{'errors':result['errors'],'warnings':result.get('warnings') or []})
+ try:return store_record(result['record'])
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/added-rules/{rule_id}/enabled')
+@serialized
+def enable_added_rule(rule_id:str, body:dict):
+ from disk_backend.src.rule_intake import set_enabled
+ try:return set_enabled(rule_id, body.get('enabled'))
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/tasks/{task_id}/added-rule/confirm')
+@serialized
+def confirm_added_rule(task_id:str, body:dict):
+ if body.get('confirmed') is not True:raise HTTPException(422,'Confirm the checked rule before saving it')
+ p=directory(task_id);s=read(p/'session.json',{})
+ record=s.get('pending_added_rule')
+ if not isinstance(record, dict):raise HTTPException(409,'No checked rule is waiting for confirmation')
+ from disk_backend.src.rule_intake import store_record
+ try:saved=store_record(record)
+ except ValueError as exc:raise HTTPException(422,str(exc))
+ s.pop('pending_added_rule', None);write(p/'session.json',s)
+ return saved
 
 @app.get('/api/tasks/{task_id}')
 def get_task(task_id:str):return state(directory(task_id))
