@@ -4,8 +4,8 @@
 
 [Final explanation and structure diagrams](mechanism.html) · [Run and verification record](verified-run.json) · [Original engine result](result.json.gz)
 
-This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-25 at 10:43 Asia/Shanghai (UTC+8). The archived run is 2672d7aab3a8, generated on commit 74453cd. The figures in mechanism.html were exported from the same tree (74453cd). One English prompt, no follow-up and no human steering. The run finished in 5 minutes 55 seconds (354.87 s) after 46 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
+This is a fresh run of the PAGenT agent with DeepSeek Flash, thinking enabled and maximum reasoning, on 2026-11-25 at 15:47 Asia/Shanghai (UTC+8). The archived run is a02888e08174, generated on commit 3dfa791. The figures in mechanism.html were exported from the same tree (3dfa791). One English prompt, no follow-up and no human steering. The run finished in 2 minutes 51 seconds (171.39 s) after 17 API calls. The model produced the final explanation in the same run, not in a separate rewrite. It submitted the mapped path with `submit_mechanism`, which the engine accepted and independently replayed.
 
-The replayed pathway has 2 verified events, of which 2 are elementary reaction steps. The chemical steps are `protonated_acetal_heterolysis`, then `proton_transfer_hetero`.
+The replayed pathway has 4 verified events, of which 3 are elementary reaction steps. The chemical steps are `proton_transfer_hetero`, then `carbonyl_forming_elimination`, then `proton_transfer_hetero`.
 
-5 `verify_step` proposals were rejected. A single `submit_mechanism` was accepted. `catalog`, `inspect_structure`, `search_gap`, `draw_chemistry`, `define_material` were not used.
+2 `verify_step` proposals were rejected. 1 `submit_mechanism` attempt was rejected before an accepted submission. A single `submit_mechanism` was accepted. `review_paths` saved the selected path. `catalog`, `inspect_structure`, `search_paths`, `search_gap`, `define_material` were not used.
