@@ -17,7 +17,7 @@ class RuleDocumentationTests(unittest.TestCase):
   self.assertIn('beta',r['human']['en']['notes'].lower())
  def test_dynamic_templates_are_indexed(self):
   families={r.get('family') for r in catalog()}
-  self.assertIn('thermal 6pi electrocyclic closure',families)
+  self.assertIn('thermal 6pi electrocyclic',families)
   self.assertIn('Korcek cyclic peroxide concerted fragmentation',families)
  def test_singlet_oxygen_scope(self):
   rows=catalog()

@@ -35,6 +35,6 @@ for o in c.GetNeighbors():
   b.GetAtomWithIdx(o.GetIdx()).SetFormalCharge(0)
 assert canonical_key(a)['mapped_key']==canonical_key(b.GetMol())['mapped_key']
 for e in events('CC([O-])(O)OC'):
- if e['family']=='tetrahedral carbonyl elimination':
+ if e['family']=='carbonyl-forming elimination':
   assert not any('[OH+' in p and '[O-' in p for p in e['products'])
 print('local rule regressions passed')

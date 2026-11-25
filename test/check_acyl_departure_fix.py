@@ -22,12 +22,12 @@ def cuts_alkoxy(e):
  return False
 # Local tetrahedral models, not named-polymer exceptions.
 for smi in ('COC([O-])([OH2+])NC','COC([O-])([OH2+])C','COC(O)(O)C'):
- assert not any(e['family']=='tetrahedral carbonyl elimination' and cuts_alkoxy(e) for e in events(smi)),smi
+ assert not any(e['family']=='carbonyl-forming elimination' and cuts_alkoxy(e) for e in events(smi)),smi
 for smi in ('COC([O-])(O)NC','COC(O)(O)[OH+]C','COC([O-])(O)C'):
  es=events(smi)
- assert any(e['family']=='tetrahedral carbonyl elimination' and cuts_alkoxy(e) for e in es),smi
+ assert any(e['family']=='carbonyl-forming elimination' and cuts_alkoxy(e) for e in es),smi
 # A locally conjugated phenoxy leaving group is not treated as plain alkoxy.
-assert any(e['family']=='tetrahedral carbonyl elimination' for e in events('c1ccccc1OC([O-])(O)C'))
+assert any(e['family']=='carbonyl-forming elimination' for e in events('c1ccccc1OC([O-])(O)C'))
 print('PASS generic acyl leaving-group regressions: oxonium/poor group, base collapse, activated alcohol and aryl exception')
 
 from disk_backend.src.mechanism_search import _target_distance

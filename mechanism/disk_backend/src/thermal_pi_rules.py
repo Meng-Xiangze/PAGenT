@@ -153,25 +153,26 @@ def generate(rule,state,info):
             if signature in seen:return None
             seen.add(signature);return result
 
-        # Three contiguous double bonds undergo a single bond-forming thermal
-        # 6蟺 electrocyclic event; no free ring fragment is invented.
+        # One thermal 6π electrocyclic step, in either direction. Closure needs
+        # an explicit Z central double bond and no existing ring chord. Opening
+        # needs the closing sigma bond of that six-membered ring. Neither
+        # direction invents a free fragment or drops its own gate.
         for atoms in _paths(rule,form,current,6,(2,1,2,1,2)):
             a,b,c,d,e,f=atoms
             if _chain_configuration(rule, b, c, d, e) != 'Z':
                 continue
             if any(i in aromatic for i in atoms) or not _induced_six(rule,form,atoms):continue
             changes=[(a,b,-1),(b,c,1),(c,d,-1),(d,e,1),(e,f,-1),(a,f,1)]
-            item=emit(changes,'thermal 6pi electrocyclic closure','six_pi',
+            item=emit(changes,'thermal 6pi electrocyclic','six_pi',
                       reactive_atom_indices=list(atoms),thermal_stereochemistry='disrotatory model; geometry and E/Z eligibility pending',
                       new_ring_size=6)
             if item:yield item
 
-        # Microscopic reverse: the closing sigma bond must actually exist.
         for atoms in _paths(rule,form,current,6,(1,2,1,2,1)):
             a,b,c,d,e,f=atoms
             if any(i in aromatic for i in atoms) or form[rule.ix(a,f)]!=1 or not _induced_six(rule,form,atoms,True):continue
             changes=[(a,b,1),(b,c,-1),(c,d,1),(d,e,-1),(e,f,1),(a,f,-1)]
-            item=emit(changes,'thermal 6pi electrocyclic ring opening','six_pi',
+            item=emit(changes,'thermal 6pi electrocyclic','six_pi',
                       reactive_atom_indices=list(atoms),thermal_stereochemistry='disrotatory model; geometry pending',
                       source_ring_size=6)
             if item:yield item

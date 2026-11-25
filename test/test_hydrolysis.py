@@ -15,7 +15,7 @@ BASE = (
 
 CLEAVAGE = {
     "nucleophilic carbonyl addition",
-    "tetrahedral carbonyl elimination",
+    "carbonyl-forming elimination",
     "nucleophilic substitution",
     "proton transfer",
     "sigma homolysis",

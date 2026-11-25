@@ -37,7 +37,7 @@ def test_2_butene_and_ozone_give_a_primary_ozonide():
     alkene = network.initial('CC=CC')
     ozone = network.initial('[O-][O+]=O')
     additions = [event for event in network.candidates((alkene, ozone))
-                 if event['rule_id'] == 'ozone_alkene_cycloaddition']
+                 if event['rule_id'] == 'dipolar_3_2_cycloaddition']
     assert additions
     network.validate_event(additions[0])
     assert electron_inventory(additions[0]['reactants']) == electron_inventory(additions[0]['products'])
@@ -64,7 +64,7 @@ def test_carbonyl_oxide_forms_a_secondary_ozonide_or_a_dioxirane():
     oxide = network.initial('C=[O+][O-]')
     formaldehyde = network.initial('C=O')
     additions = [event for event in network.candidates((oxide, formaldehyde))
-                 if event['rule_id'] == 'carbonyl_oxide_carbonyl_cycloaddition']
+                 if event['rule_id'] == 'dipolar_3_2_cycloaddition']
     assert additions
     network.validate_event(additions[0])
     assert _plain(additions[0]['products'][0]) == 'C1OCOO1'
@@ -75,13 +75,16 @@ def test_carbonyl_oxide_forms_a_secondary_ozonide_or_a_dioxirane():
     network.validate_event(closures[0])
     assert _plain(closures[0]['products'][0]) == 'C1OO1'
     assert '10.1002/anie.198804271' in closures[0]['evidence']['doi']
+    ester = network.initial('CC(=O)OC')
+    assert not [event for event in network.candidates((oxide, ester))
+                if event['rule_id'] == 'dipolar_3_2_cycloaddition']
 
 
 def test_protonated_hemiacetal_and_pom_end_cleave_and_reform():
     network = UnifiedReactionNetwork(limit=64, atom_limit=80)
     methoxy_protonated = network.initial('C[OH+]CO')
     cleavages = [event for event in network.candidates((methoxy_protonated,))
-                 if event['rule_id'] == 'protonated_acetal_heterolysis']
+                 if event['rule_id'] == 'carbonyl_forming_elimination']
     assert cleavages
     network.validate_event(cleavages[0])
     assert {_plain(product) for product in cleavages[0]['products']} == {'C=[OH+]', 'CO'}
@@ -90,7 +93,7 @@ def test_protonated_hemiacetal_and_pom_end_cleave_and_reform():
 
     chain = network.initial('COC[OH+]CO')
     unzip = [event for event in network.candidates((chain,))
-             if event['rule_id'] == 'protonated_acetal_heterolysis'
+             if event['rule_id'] == 'carbonyl_forming_elimination'
              and {_plain(product) for product in event['products']} == {'C=[OH+]', 'COCO'}]
     assert unzip
     network.validate_event(unzip[0])
@@ -98,7 +101,7 @@ def test_protonated_hemiacetal_and_pom_end_cleave_and_reform():
     oxocarbenium = network.initial('C=[OH+]')
     water = network.initial('O')
     additions = [event for event in network.candidates((oxocarbenium, water))
-                 if event['rule_id'] == 'oxocarbenium_nucleophilic_addition']
+                 if event['rule_id'] == 'nucleophilic_carbonyl_addition']
     assert additions
     network.validate_event(additions[0])
     assert _plain(additions[0]['products'][0]) == 'OC[OH2+]'

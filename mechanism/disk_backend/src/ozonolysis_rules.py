@@ -3,9 +3,11 @@
 Ozone is the neutral Lewis structure [O−][O+]=O. These records are not the
 singlet-oxygen ene or [4+2] channels.
 
-The concerted cycloaddition, primary-ozonide cycloreversion and secondary-
-ozonide formation are the three Criegee steps. Carbonyl-oxide ring closure
-to dioxirane is the unimolecular isomerization whose saddle point has been
+Ozone addition to an alkene and carbonyl-oxide addition to an aldehyde or
+ketone are one 1,3-dipolar cycloaddition. The two substrate pairs keep their
+own recognition, regiochemistry and citations. Primary-ozonide cycloreversion
+is not that reverse step and stays separate. Carbonyl-oxide ring closure to
+dioxirane is the unimolecular isomerization whose saddle point has been
 located; O-atom loss and the vinyl-hydroperoxide tautomerization are not
 added here.
 
@@ -208,6 +210,22 @@ def ozonolysis_specs(mols):
             has_charged_oxygen = True
         if sum(neighbor.GetSymbol() == 'O' for neighbor in atom.GetNeighbors()) >= 2:
             has_central_ozonide_oxygen = True
+    def dipolar(anion, center, other, left, right, dois, scope, status):
+        """A–B–C + D=E. Bond orders move by +1, +1, −1, −1; terminal charges by +1 and −1.
+
+        Product charges are the dipole's own terminal charges plus those deltas.
+        """
+        if _bond(source, anion, left) or _bond(source, other, right):
+            return
+        bond_bc = int(_bond(source, center, other))
+        bond_de = int(_bond(source, left, right))
+        add('1,3-dipolar cycloaddition', 'dipolar_3_2_cycloaddition',
+            [(anion, left, 1), (other, right, 1),
+             (center, other, bond_bc - 1), (left, right, bond_de - 1)],
+            [(anion, source.GetAtomWithIdx(anion).GetFormalCharge() + 1),
+             (center, source.GetAtomWithIdx(center).GetFormalCharge() - 1)],
+            dois, scope, status)
+
     ozone = _ozone_groups(source) if has_charged_oxygen else []
     ozone_atoms = {index for group in ozone for index in group}
     for minus, plus, neutral in ozone:
@@ -215,13 +233,9 @@ def ozonolysis_specs(mols):
             if {left, right} & ozone_atoms:
                 continue
             for carbon_minus, carbon_neutral in ((left, right), (right, left)):
-                if _bond(source, carbon_minus, minus) or _bond(source, carbon_neutral, neutral):
-                    continue
-                add('ozone alkene cycloaddition', 'ozone_alkene_cycloaddition',
-                    [(left, right, 1), (plus, neutral, 1),
-                     (carbon_minus, minus, 1), (carbon_neutral, neutral, 1)],
-                    [(minus, 0), (plus, 0)], CYCLOADDITION_DOIS, CYCLOADDITION_SCOPE,
-                    'elementary concerted 1,3-dipolar cycloaddition')
+                dipolar(minus, plus, neutral, carbon_minus, carbon_neutral,
+                        CYCLOADDITION_DOIS, CYCLOADDITION_SCOPE,
+                        'elementary concerted 1,3-dipolar cycloaddition')
 
     ozonides = _primary_ozonides(source) if has_central_ozonide_oxygen else ()
     for central, attached, carbons in ozonides:
@@ -246,11 +260,8 @@ def ozonolysis_specs(mols):
                 [(oxygen_plus, 0), (oxide, 0)], DIOXIRANE_DOIS, DIOXIRANE_SCOPE,
                 'elementary unimolecular ring closure', grade='model_quantum_chemistry')
         for carbonyl_carbon, carbonyl_oxygen in _ketone_bonds(source, oxide_atoms):
-            if _bond(source, oxide, carbonyl_carbon) or _bond(source, carbonyl_oxygen, carbon):
-                continue
-            add('carbonyl oxide carbonyl cycloaddition', 'carbonyl_oxide_carbonyl_cycloaddition',
-                [(carbon, oxygen_plus, 1), (carbonyl_carbon, carbonyl_oxygen, 1),
-                 (oxide, carbonyl_carbon, 1), (carbonyl_oxygen, carbon, 1)],
-                [(oxygen_plus, 0), (oxide, 0)], SECONDARY_DOIS, SECONDARY_SCOPE,
-                'elementary concerted cycloaddition to a 1,2,4-trioxolane')
+            # A is the terminal O−, B the inner O+, C the carbonyl-oxide carbon.
+            dipolar(oxide, oxygen_plus, carbon, carbonyl_carbon, carbonyl_oxygen,
+                    SECONDARY_DOIS, SECONDARY_SCOPE,
+                    'elementary concerted cycloaddition to a 1,2,4-trioxolane')
     return events

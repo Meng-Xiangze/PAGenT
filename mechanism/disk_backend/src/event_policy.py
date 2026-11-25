@@ -117,6 +117,54 @@ def atomic_radical_policy_context(reactant_mols, product_mols, *, reactant_ports
                       'documented_photo_rule' if created and documented_photo else 'no_new_atomic_radical')}
 
 
+# Ids named by stored results and by published cases under test/live-cases/.
+# Fresh events use the canonical id. These names are not additional reactions.
+_RULE_ID_ALIASES = {
+    'carbonyl_nucleophilic_addition': 'nucleophilic_carbonyl_addition',
+    'tetrahedral_carbonyl_elimination': 'carbonyl_forming_elimination',
+    'protonated_siloxane_addition': 'tetracoordinate_silicon_addition',
+    'anionic_silicon_addition': 'tetracoordinate_silicon_addition',
+    'pentacoordinate_silicon_collapse': 'pentacoordinate_silicon_ligand_departure',
+    'anionic_pentacoordinate_silicon_collapse': 'pentacoordinate_silicon_ligand_departure',
+    'concerted.thermal_6pi_electrocyclic_closure': 'concerted.thermal_6pi_electrocyclic',
+}
+_FAMILY_ALIASES = {
+    'tetrahedral carbonyl elimination': 'carbonyl-forming elimination',
+    'protonated siloxane addition': 'tetracoordinate silicon addition',
+    'anionic silicon addition': 'tetracoordinate silicon addition',
+    'pentacoordinate silicon collapse': 'pentacoordinate silicon ligand departure',
+    'anionic pentacoordinate silicon collapse': 'pentacoordinate silicon ligand departure',
+    'thermal 6pi electrocyclic closure': 'thermal 6pi electrocyclic',
+}
+
+
+def canonical_rule_id(rule_id):
+    return _RULE_ID_ALIASES.get(rule_id, rule_id)
+
+
+def canonical_family(family):
+    return _FAMILY_ALIASES.get(family, family)
+
+
+def canonical_rule_fields(event):
+    """Copy an event with a stored member id rewritten to the merged rule.
+
+    The stored object is left unchanged. Graph edits are not rewritten.
+    """
+    if not isinstance(event, dict):
+        return event
+    rule_id = canonical_rule_id(event.get('rule_id'))
+    family = canonical_family(event.get('family'))
+    if rule_id == event.get('rule_id') and family == event.get('family'):
+        return event
+    copied = dict(event)
+    if 'rule_id' in copied:
+        copied['rule_id'] = rule_id
+    if 'family' in copied:
+        copied['family'] = family
+    return copied
+
+
 def validate_event(edge, *, policy='restricted_ions'):
     """Independently replay one fully mapped chemical or electronic event.
 

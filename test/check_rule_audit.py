@@ -21,10 +21,10 @@ class AuditChecks(unittest.TestCase):
             self.assertTrue(any(e['family']=='thermal 1,5 hydrogen sigmatropic shift' for e in self.thermal('C=C/C=C\\C',typed)))
     def test_explicit_trans_triene_excluded_both_backends(self):
         for typed in (False,True):
-            self.assertFalse(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=C/C=C/C=C',typed)))
-            self.assertTrue(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=C/C=C\\C=C',typed)))
+            self.assertFalse(any(e['family']=='thermal 6pi electrocyclic' for e in self.thermal('C=C/C=C/C=C',typed)))
+            self.assertTrue(any(e['family']=='thermal 6pi electrocyclic' for e in self.thermal('C=C/C=C\\C=C',typed)))
     def test_unspecified_geometry_kept(self):
-        self.assertFalse(any(e['family']=='thermal 6pi electrocyclic closure' for e in self.thermal('C=CC=CC=C',True)))
+        self.assertFalse(any(e['family']=='thermal 6pi electrocyclic' for e in self.thermal('C=CC=CC=C',True)))
     def test_chemical_charge_change_is_pending(self):
         a=annotate_activation({'event_kind':'chemical_reaction','physical_edits':[], 'charge_edits':[{'before':0,'after':1}]})['activation']
         self.assertEqual(a['status'],'pending');self.assertIsNone(a['value_kJ_mol'])

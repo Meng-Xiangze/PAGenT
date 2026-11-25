@@ -177,7 +177,7 @@
     ]
   },
   {
-    "rule_id": "carbonyl_nucleophilic_addition",
+    "rule_id": "nucleophilic_carbonyl_addition",
     "family": "nucleophilic carbonyl addition",
     "evidence": {
       "grade": "pending",
@@ -192,8 +192,8 @@
     ]
   },
   {
-    "rule_id": "tetrahedral_carbonyl_elimination",
-    "family": "tetrahedral carbonyl elimination",
+    "rule_id": "carbonyl_forming_elimination",
+    "family": "carbonyl-forming elimination",
     "evidence": {
       "grade": "pending",
       "scope": "Geometry, surface, barrier and nonbonded environment are not established."

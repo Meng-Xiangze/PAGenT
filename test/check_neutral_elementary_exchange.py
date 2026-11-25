@@ -92,7 +92,7 @@ with TemporaryDirectory() as tmp:
     assert res['status']=='accepted',res
     path,=session.read(ctx['result_path'])['paths']
     assert [s['family'] for s in path['steps'] if s['event_kind']=='chemical_reaction']==[
-        'nucleophilic carbonyl addition','proton transfer','tetrahedral carbonyl elimination']
+        'nucleophilic carbonyl addition','proton transfer','carbonyl-forming elimination']
     from disk_backend.src.chemical_state import ChemicalStateError, validate_molecule
     for bad in ('[NH3+]CC(=O)[O-]', 'C[OH+]C([O-])(OC)C'):
         try:

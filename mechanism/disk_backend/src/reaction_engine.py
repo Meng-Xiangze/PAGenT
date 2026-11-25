@@ -20,7 +20,8 @@ from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
 from .screening_energy import ScreeningEnergy
-from .event_policy import atomic_radical_policy, oxygen_component_policy, validate_event as replay_event
+from .event_policy import (atomic_radical_policy, canonical_rule_fields,
+                           oxygen_component_policy, validate_event as replay_event)
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import (perepoxide_abstraction_specs, singlet_oxygen_deactivation_details,
@@ -32,9 +33,10 @@ from .concerted_event_rules import generate_context_specs as concerted_specs
 from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 try:
-    from .hetero_event_rules import generate as hetero_events
+    from .hetero_event_rules import IONIC_SILICON_RULES, generate as hetero_events
 except ImportError:
     hetero_events = None
+    IONIC_SILICON_RULES = frozenset()
 
 
 ENGINE_POLICY = {
@@ -215,6 +217,7 @@ class UnifiedReactionNetwork:
         if len(reactants) == 1:
             allowed = allowed + self.excitation(reactants[0])
         def signature(value):
+            value = canonical_rule_fields(value)
             return json.dumps({k: v for k, v in value.items()
                 if k not in ('validation', 'external_assessment_ids')},
                 sort_keys=True, separators=(',', ':'))
@@ -595,13 +598,9 @@ class UnifiedReactionNetwork:
                     out.append(event)
         if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
                 a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
-            ionic_silicon = ('protonated_siloxane_addition',
-                             'pentacoordinate_silicon_collapse',
-                             'anionic_silicon_addition',
-                             'anionic_pentacoordinate_silicon_collapse')
             for edge in hetero_events(graphs, policy=self.policy,
                                       allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
-                if (self.allow_thermal or edge.get('rule_id') in ionic_silicon) and (
+                if (self.allow_thermal or edge.get('rule_id') in IONIC_SILICON_RULES) and (
                         self.enable_ionic or not edge.get('charge_edits')):
                     out.append(self._wrap_local(reactants, edge))
         if not _search_cancelled() and len(reactants) == 2 and all(t.startswith(('G|', 'O|')) for t in reactants):

@@ -8,8 +8,8 @@ def enrich(items):
  for item in items:
   family=item.get('family','');key=item.get('rule_id',item.get('id',''))
   if key=='user.neutral_hexatriene_6pi_electrocyclization' and not item.get('human_description'):
-   item['human_description']=aliases['thermal 6pi electrocyclic closure']['human']
-   item.setdefault('scheme',aliases['thermal 6pi electrocyclic closure'].get('scheme'))
+   item['human_description']=aliases['thermal 6pi electrocyclic']['human']
+   item.setdefault('scheme',aliases['thermal 6pi electrocyclic'].get('scheme'))
   entry=aliases.get(family) or aliases.get(key) or aliases.get(key.split(':')[-1])
   if entry:
    item['human']=entry['human'];item['scheme']=entry.get('scheme');item['documentation_id']=entry['aliases'][0]

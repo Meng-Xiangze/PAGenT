@@ -2001,37 +2001,39 @@
     },
     {
       "model_prompt": {
-        "zh": "亲核试剂与羰基碳成键，C=O变为C—O单键。中性链端醇进攻同一分子内的酯，可开启离子步骤来表示局部四面体内盐，无需加入试剂。",
-        "en": "A nucleophile bonds to carbonyl carbon and reduces C=O to single. For a tethered neutral alcohol attacking an ester, enable ionic steps to represent the local tetrahedral ion pair without adding a reagent."
+        "en": "C=O or C=O+ addition.",
+        "zh": "加成到C=O或C=O+。"
       },
       "aliases": [
         "nucleophilic carbonyl addition",
-        "carbonyl_nucleophilic_addition"
+        "nucleophilic_carbonyl_addition"
       ],
       "human": {
         "zh": {
           "name": "羰基亲核加成",
-          "summary": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中间体。",
-          "applicability": "需要醛、酮或酰基衍生物中的非芳香C=O，氧可以已经质子化。亲核试剂为阴离子，或水、醇、胺等合格孤对供体。水或醇加成到C=O+属于单独的氧鎓亲核加成。中性醚氧和酰胺氮不是一般亲核试剂。",
-          "notes": "加成后羰基氧成为烷氧负离子或保持中性，取决于其质子化状态。"
+          "summary": "亲核试剂与羰基碳成键，C=O变为C—O单键，生成四面体中心。",
+          "applicability": "醛、酮或酰基的C=O或C=O+。亲核试剂为阴离子或水、醇、胺。水或醇对C=O+须为带氢中性氧且至少隔四个键。",
+          "notes": "电荷按各原子的初始电荷计算。水或醇对C=O+与质子化缩醛异裂是同一鞍点的两个方向。"
         },
         "en": {
           "name": "Nucleophilic carbonyl addition",
-          "summary": "A nucleophile bonds to carbonyl carbon and reduces the C–O double bond to a single bond, forming a tetrahedral centre.",
-          "applicability": "Requires a nonaromatic C=O group in an aldehyde, ketone or acyl derivative; its oxygen may already be protonated. The nucleophile is an anion or an eligible lone-pair donor such as water, alcohol or amine. Water or an alcohol adding to C=O+ is the separate oxocarbenium addition. Neutral ether oxygen and amide nitrogen are not general nucleophiles.",
-          "notes": "The carbonyl oxygen becomes an alkoxide or remains neutral depending on its protonation state."
+          "summary": "A nucleophile bonds to carbonyl carbon and reduces C=O to a single bond, forming a tetrahedral centre.",
+          "applicability": "C=O or C=O+; Nu is an anion, water, alcohol or amine. Water on C=O+ is O–H at least four bonds away.",
+          "notes": "Charges are taken from each atom’s starting charge. Water or alcohol addition to C=O+ and protonated-acetal heterolysis are the two directions of one saddle."
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch16"
+        "10.1002/9780470084960.ch16",
+        "10.1021/cr60291a004",
+        "10.1021/jp304495f"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
         "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
       },
       "scheme": {
-        "reactants": "HO⁻ + R—C(=O)—OR′",
-        "products": "R—C(O⁻)(OH)—OR′",
+        "reactants": "Nu + C=O",
+        "products": "Nu–C–O",
         "condition": {
           "zh": "",
           "en": ""
@@ -2039,42 +2041,49 @@
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "Nu + C=O → Nu–C–O"
+      },
+      "reference_support": {
+        "zh": "Azofra、Alkorta、Elguero与Toro-Labbé定位了酸催化甲醇加成甲醛的B3LYP过渡态。Cordes与Bull综述了缩醛的酸催化水解。",
+        "en": "Azofra, Alkorta, Elguero, and Toro-Labbé located the B3LYP transition states for acid-catalyzed addition of methanol to formaldehyde. Cordes and Bull review acid-catalyzed acetal hydrolysis."
       }
     },
     {
       "model_prompt": {
-        "zh": "四面体中心重新形成羰基并断开离去基；有局部内盐时可先用质子转移将氢移到酯的离去氧，再单独核验塌陷。",
-        "en": "The tetrahedral centre reforms C=O and releases a leaving group. A local ion pair can first transfer the proton to the ester leaving oxygen; check collapse separately."
+        "en": "Carbonyl-forming elimination.",
+        "zh": "氧孤对成羰，离去基离开。"
       },
       "aliases": [
-        "tetrahedral carbonyl elimination",
-        "tetrahedral_carbonyl_elimination"
+        "carbonyl-forming elimination",
+        "carbonyl_forming_elimination"
       ],
       "human": {
         "zh": {
-          "name": "四面体中间体消除",
-          "summary": "四面体中心重新形成羰基并断开离去基；需核对质子位置与离去基形态。",
-          "applicability": "需要四面体羰基加成中心：一根单键氧能恢复C=O，另一O/N/S或卤素基团能离去。质子化缩醛或半缩醛中OH+的C–O异裂属于单独的质子化缩醛异裂。枚举取决于离去基质子化与共轭稳定化。",
-          "notes": "该步为亲核加成的逆过程，构成加成—消除途径中的消除段。"
+          "name": "成羰基消除",
+          "summary": "供电子氧的孤对形成C=O，同时离去基离开。",
+          "applicability": "电中性碳，四根单键。供体为O−或中性氧。离去基须已合格。缩醛离去氧为带氢O+。",
+          "notes": "质子化和随后去质子仍是单独的质子转移。"
         },
         "en": {
-          "name": "Tetrahedral-intermediate elimination",
-          "summary": "The tetrahedral centre reforms a carbonyl and releases a leaving group; proton location and leaving-group state are checked separately.",
-          "applicability": "Requires a tetrahedral carbonyl-addition centre where a singly bonded oxygen can reform C=O and another O/N/S or halogen group can depart. C–O heterolysis of a protonated acetal or hemiacetal, with OH+ as the leaving oxygen, is the separate protonated-acetal rule. Enumeration depends on leaving-group protonation and conjugative stabilisation.",
-          "notes": "This step is the reverse of nucleophilic addition and forms the elimination half of an addition–elimination pathway."
+          "name": "Carbonyl-forming elimination",
+          "summary": "An oxygen lone pair forms C=O as the leaving group departs.",
+          "applicability": "Uncharged carbon, four single bonds. Donor is O− or neutral O. Acetal leaving group is O+ with H.",
+          "notes": "Protonation and later deprotonation remain separate proton transfers."
         }
       },
       "sources": [
-        "10.1002/9780470084960.ch16"
+        "10.1002/9780470084960.ch16",
+        "10.1021/cr60291a004",
+        "10.1021/jp304495f"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
         "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
       },
       "scheme": {
-        "reactants": "R—C(O⁻)(OH)—OR′",
-        "products": "R—C(=O)—OR′ + HO⁻",
+        "reactants": "O–C–X",
+        "products": "O=C + X",
         "condition": {
           "zh": "",
           "en": ""
@@ -2082,7 +2091,12 @@
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "O–C–X → O=C + X"
+      },
+      "reference_support": {
+        "zh": "Azofra、Alkorta、Elguero与Toro-Labbé定位了酸催化甲醇加成甲醛的B3LYP过渡态。Cordes与Bull综述了缩醛的酸催化水解。",
+        "en": "Azofra, Alkorta, Elguero, and Toro-Labbé located the B3LYP transition states for acid-catalyzed addition of methanol to formaldehyde. Cordes and Bull review acid-catalyzed acetal hydrolysis."
       }
     },
     {
@@ -2282,133 +2296,39 @@
     },
     {
       "model_prompt": {
-        "zh": "硅氧烷氧先经独立的质子转移被质子化。水或醇再加成到该硅上，得到五配位硅中间体（硅上五根单键），不是过渡态。进攻氧为+1，硅为-1。",
-        "en": "After a separate proton transfer has protonated the siloxane oxygen, water or an alcohol adds to that silicon. The product is a pentacoordinate silicon intermediate with five single bonds, not a transition state. Attacking oxygen is +1 and silicon is -1."
+        "en": "Addition to Si(4).",
+        "zh": "加成到四配位硅。"
       },
       "aliases": [
-        "protonated siloxane addition",
-        "protonated_siloxane_addition"
+        "tetracoordinate silicon addition",
+        "tetracoordinate_silicon_addition"
       ],
+      "source_module": "hetero_event_rules",
       "human": {
         "zh": {
-          "name": "质子化硅氧烷加成",
-          "summary": "水或醇加成到已质子化的硅氧烷硅上，生成五配位硅中间体。",
-          "applicability": "需要中性四配位硅，其上有质子化硅氧烷氧（O+，带H和另一个非氢取代基）。亲核氧来自水或含O–H的醇。",
-          "notes": "五配位硅是中间体，不是过渡态。质子化属于更早的质子转移，本步没有H3O+边进攻边递质子。"
+          "name": "四配位硅亲核加成",
+          "summary": "亲核试剂加成到四配位硅，生成五配位硅中间体。",
+          "applicability": "中性四配位硅。酸性为O+加水或醇。碱性为中性Si–O加HO−、RO−或F−。",
+          "notes": "硅电荷−1，亲核原子+1。质子转移另计。五配位硅是中间体。"
         },
         "en": {
-          "name": "Addition to a protonated siloxane",
-          "summary": "Water or an alcohol adds to silicon of an already protonated siloxane and gives a pentacoordinate silicon intermediate.",
-          "applicability": "Requires neutral tetracoordinate silicon bearing a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). The nucleophilic oxygen comes from water or an O–H alcohol.",
-          "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Protonation is an earlier proton transfer; hydronium does not deliver H during this addition."
+          "name": "Nucleophilic addition to tetracoordinate silicon",
+          "summary": "A nucleophile adds to tetracoordinate silicon and gives a pentacoordinate silicon intermediate.",
+          "applicability": "Neutral Si(4). Acid: O+ plus water or alcohol. Base: Si–O plus HO−, RO− or F−.",
+          "notes": "Silicon’s charge falls by 1 and the nucleophile’s rises by 1. Proton transfer is separate. Pentacoordinate silicon is an intermediate."
         }
       },
       "sources": [
-        "10.1021/om011055s"
-      ],
-      "source_review_notes": {
-        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
-        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
-      },
-      "scheme": {
-        "reactants": "R₃Si—O⁺(H)R′ + H₂O",
-        "products": "R₃Si⁻(OH₂⁺)—O⁺(H)R′",
-        "condition": {
-          "zh": "",
-          "en": ""
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      },
-      "evidence_scope": {
-        "direct_model": "Protonated siloxane plus explicit water or alcohol",
-        "extension": "Other Si substituents and local polymer geometry",
-        "barrier_transfer": "not automatic"
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "五配位硅中间体断开与质子化硅氧烷氧的键。该氧变为中性羟基，硅回到四配位。五配位硅是中间体，不是过渡态。",
-        "en": "A pentacoordinate silicon intermediate cleaves the bond to its protonated siloxane oxygen. That oxygen becomes a neutral OH group and silicon returns to four bonds. The pentacoordinate species is an intermediate, not a transition state."
-      },
-      "aliases": [
-        "pentacoordinate silicon collapse",
-        "pentacoordinate_silicon_collapse"
-      ],
-      "human": {
-        "zh": {
-          "name": "五配位硅中间体解离",
-          "summary": "五配位硅中间体断开Si—O+键，质子化的硅氧烷氧变为中性羟基。",
-          "applicability": "需要电荷为−1且有五根单键的硅，并连有质子化硅氧烷氧（O+，带H和另一个非氢取代基）。本步只断开该Si–O键。",
-          "notes": "五配位硅是中间体。解离后离去氧成为中性的Si—OH或ROH，而不是在同一步里由H3O+递质子。"
-        },
-        "en": {
-          "name": "Collapse of a pentacoordinate silicon intermediate",
-          "summary": "A pentacoordinate silicon intermediate breaks Si–O+, and the protonated siloxane oxygen becomes a neutral hydroxyl group.",
-          "applicability": "Requires silicon with charge -1 and five single bonds, bonded to a protonated siloxane oxygen (O+ with H and one other non-hydrogen substituent). This step only breaks that Si–O bond.",
-          "notes": "Pentacoordinate silicon is an intermediate. The leaving oxygen becomes neutral Si–OH or ROH; hydronium does not deliver the proton in this step."
-        }
-      },
-      "sources": [
-        "10.1021/om011055s"
-      ],
-      "source_review_notes": {
-        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
-        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
-      },
-      "scheme": {
-        "reactants": "R₃Si⁻(OH₂⁺)—O⁺(H)R′",
-        "products": "R₃Si—OH₂⁺ + R′OH",
-        "condition": {
-          "zh": "",
-          "en": ""
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      },
-      "evidence_scope": {
-        "direct_model": "Pentacoordinate silicon intermediate from a protonated siloxane",
-        "extension": "Other Si substituents and local polymer geometry",
-        "barrier_transfer": "not automatic"
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "氢氧根、烷氧负离子或氟离子加成到中性硅氧烷的硅上，得到带负电的五配位硅中间体。形成该阴离子的质子转移是另一步。",
-        "en": "Hydroxide, alkoxide or fluoride adds to silicon of a neutral siloxane, giving an anionic pentacoordinate silicon intermediate. Any proton transfer that forms the anion is a separate step."
-      },
-      "aliases": [
-        "anionic silicon addition",
-        "anionic_silicon_addition"
-      ],
-      "human": {
-        "zh": {
-          "name": "阴离子对硅加成",
-          "summary": "阴离子加成到中性硅氧烷的硅上，生成带负电的五配位硅中间体。",
-          "applicability": "需要带可离去中性氧配体的中性四配位硅，例如Si–OR或Si–OH。亲核试剂为已带负电的氧或卤离子，例如HO−、烷氧负离子或F−。",
-          "notes": "五配位硅是中间体，不是过渡态。水若作为亲核体，须先经单独的质子转移变成阴离子，不能在同一步里去质子并成键。"
-        },
-        "en": {
-          "name": "Anionic addition at silicon",
-          "summary": "An anion adds to silicon of a neutral siloxane and gives an anionic pentacoordinate silicon intermediate.",
-          "applicability": "Requires neutral tetracoordinate silicon with a neutral oxygen ligand that can leave, such as Si–OR or Si–OH. The nucleophile is an already anionic oxygen or halide, for example HO−, alkoxide or F−.",
-          "notes": "The pentacoordinate silicon species is an intermediate, not a transition state. Water becomes a nucleophile only after a separate proton transfer; deprotonation and bond formation are not one step."
-        }
-      },
-      "sources": [
+        "10.1021/om011055s",
         "10.1039/c9nj03719e"
       ],
-      "source_review_notes": {
-        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
-        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      "reference_support": {
+        "zh": "酸性模型见质子化硅氧烷的计算。碱性模型为氟离子催化的甲基三烷氧基硅烷在甲醇中的水解。",
+        "en": "The acidic model is the computed protonated siloxane. The basic model is fluoride-catalysed hydrolysis of a methyltrialkoxysilane in methanol."
       },
       "scheme": {
-        "reactants": "R₃Si—OR′ + Nu⁻",
-        "products": "R₃Si⁻(Nu)—OR′",
+        "reactants": "Si + Nu",
+        "products": "Si–Nu",
         "condition": {
           "zh": "",
           "en": ""
@@ -2416,51 +2336,50 @@
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "Si(4) + Nu → Si(5)"
       },
       "evidence_scope": {
-        "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
-        "extension": "Other anions and siloxane networks",
+        "direct_model": "Protonated siloxane plus water or alcohol; anionic addition to a neutral siloxane",
+        "extension": "Other Si substituents, anions and local polymer geometry",
         "barrier_transfer": "not automatic"
-      },
-      "reference_support": {
-        "zh": "计算体系：氟离子催化甲基三烷氧基硅烷水解，介质为甲醇。",
-        "en": "Study scope: F- catalysis of methyltrialkoxysilane hydrolysis in methanol."
       }
     },
     {
       "model_prompt": {
-        "zh": "带负电的五配位硅中间体把一个中性氧配体以负离子形式排出，硅回到四配位。质子只在单独的质子转移步骤中移动。",
-        "en": "An anionic pentacoordinate silicon intermediate expels a neutral oxygen ligand as an anion, and silicon returns to four bonds. Protons move only in separate proton-transfer steps."
+        "en": "Ligand leaves Si(5).",
+        "zh": "五配位硅断开氧配体。"
       },
       "aliases": [
-        "anionic pentacoordinate silicon collapse",
-        "anionic_pentacoordinate_silicon_collapse"
+        "pentacoordinate silicon ligand departure",
+        "pentacoordinate_silicon_ligand_departure"
       ],
+      "source_module": "hetero_event_rules",
       "human": {
         "zh": {
-          "name": "五配位硅阴离子离去",
-          "summary": "带负电的五配位硅中间体排出中性氧配体，该氧变为负离子。",
-          "applicability": "硅带-1电荷和五根单键，并连有中性的二价氧配体（如Si—OR或Si—OH）。本步只断开这根Si—O键：硅电荷变为0，离去氧电荷变为-1。卤素配体不由这一步排出。",
-          "notes": "五配位硅是中间体。质子转移不并入这一步。"
+          "name": "五配位硅配体离去",
+          "summary": "五配位硅中间体断开一个氧配体，硅回到四配位。",
+          "applicability": "硅电荷−1且有五根单键。酸只断开带氢的O+。碱只排出中性氧。卤素不排出。",
+          "notes": "硅电荷+1，离去氧−1。五配位硅是中间体。"
         },
         "en": {
-          "name": "Collapse of an anionic pentacoordinate silicon intermediate",
-          "summary": "An anionic pentacoordinate silicon intermediate expels a neutral oxygen ligand, which leaves as an anion.",
-          "applicability": "Requires silicon with charge -1 and five single bonds, plus a neutral divalent oxygen ligand such as Si–OR or Si–OH. This step only breaks that Si–O bond: silicon becomes 0 and the leaving oxygen becomes -1. A halide ligand is not expelled here.",
-          "notes": "Pentacoordinate silicon is an intermediate. Proton transfer is not part of this step."
+          "name": "Ligand departure from pentacoordinate silicon",
+          "summary": "A pentacoordinate silicon intermediate loses one oxygen ligand and silicon returns to four bonds.",
+          "applicability": "Si−, five bonds. Acid expels O+; base expels neutral oxygen. Halides stay.",
+          "notes": "Silicon’s charge rises by 1 and the leaving oxygen’s falls by 1. Pentacoordinate silicon is an intermediate."
         }
       },
       "sources": [
+        "10.1021/om011055s",
         "10.1039/c9nj03719e"
       ],
-      "source_review_notes": {
-        "zh": "计算文献支持特定小分子和介质；推广到其他亲核体和高分子属于模型外推。",
-        "en": "Calculations concern specific small molecules and media; other nucleophiles and polymers are an extrapolation."
+      "reference_support": {
+        "zh": "酸性模型见质子化硅氧烷的计算。碱性模型为氟离子催化的甲基三烷氧基硅烷在甲醇中的水解。",
+        "en": "The acidic model is the computed protonated siloxane. The basic model is fluoride-catalysed hydrolysis of a methyltrialkoxysilane in methanol."
       },
       "scheme": {
-        "reactants": "R₃Si⁻(Nu)—OR′",
-        "products": "R₃Si—Nu + R′O⁻",
+        "reactants": "Si–X",
+        "products": "Si + X",
         "condition": {
           "zh": "",
           "en": ""
@@ -2468,16 +2387,13 @@
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "Si(5)–X → Si(4) + X"
       },
       "evidence_scope": {
-        "direct_model": "F- catalysis of methyltrialkoxysilane hydrolysis in methanol",
-        "extension": "Other anions and siloxane networks",
+        "direct_model": "Protonated siloxane plus water or alcohol; anionic addition to a neutral siloxane",
+        "extension": "Other Si substituents, anions and local polymer geometry",
         "barrier_transfer": "not automatic"
-      },
-      "reference_support": {
-        "zh": "计算体系：氟离子催化甲基三烷氧基硅烷水解，介质为甲醇。",
-        "en": "Study scope: F- catalysis of methyltrialkoxysilane hydrolysis in methanol."
       }
     },
     {
@@ -2887,78 +2803,39 @@
     },
     {
       "model_prompt": {
-        "zh": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
-        "en": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene."
+        "en": "6π closure or opening.",
+        "zh": "可闭环或开环，键级反号。"
       },
       "aliases": [
-        "thermal 6pi electrocyclic closure"
+        "thermal 6pi electrocyclic",
+        "concerted.thermal_6pi_electrocyclic"
       ],
+      "source_module": "thermal_pi_rules",
       "human": {
         "zh": {
-          "name": "热6π电环化闭环",
-          "summary": "共轭三烯两端形成一根单键，三个π键重排，生成环二烯。",
-          "applicability": "中性共轭三烯的中央双键必须明确为Z。未指定立体化学或E构型不生成。基态热过程。",
-          "notes": ""
+          "name": "热6π电环化",
+          "summary": "共轭三烯闭环为环二烯，或环二烯开环为共轭三烯。两个方向的键级变化互为相反数。",
+          "applicability": "闭环须为明确Z型的共轭三烯，且六个碳非芳香。开环须为已有该σ键的六元碳环。",
+          "notes": "两个方向保留各自原有的共轭、芳香性和立体条件。"
         },
         "en": {
-          "name": "Thermal 6π electrocyclic closure",
-          "summary": "The ends of a conjugated triene form a single bond while the three pi bonds rearrange, yielding a cyclic diene.",
-          "applicability": "The central double bond of a neutral conjugated triene must be explicitly Z. Unspecified or E stereochemistry is not emitted.",
-          "notes": ""
+          "name": "Thermal 6π electrocyclization",
+          "summary": "A conjugated triene closes to a cyclic diene, or a cyclic diene opens to a conjugated triene. The bond-order changes of the two directions are opposite.",
+          "applicability": "Closure needs a Z triene. Opening needs a six-carbon ring that already has the sigma bond.",
+          "notes": "Each direction keeps its existing conjugation, aromaticity and stereochemistry gate."
         }
       },
       "sources": [
-        "10.1021/jp984710r"
-      ],
-      "source_review_notes": {
-        "zh": "文献对应的是这里写明的结构条件，不是一条不区分底物的待定模板。",
-        "en": "The cited work supports the structural condition stated here, not an undifferentiated pending template."
-      },
-      "scheme": {
-        "reactants": "CH₂=CH—CH=CH—CH=CH₂",
-        "products": "c-[CH₂—CH=CH—CH=CH—CH₂]",
-        "condition": {
-          "zh": "",
-          "en": ""
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "环二烯的一根环单键断裂，π键重排，生成共轭三烯。",
-        "en": "A ring bond of a cyclic diene opens and pi bonds rearrange to form a conjugated triene."
-      },
-      "aliases": [
-        "thermal 6pi electrocyclic ring opening"
-      ],
-      "human": {
-        "zh": {
-          "name": "热6π电环化开环",
-          "summary": "环二烯的一根环单键断裂，π键重排，生成共轭三烯。",
-          "applicability": "热反应；底物含非芳香性六元碳环，环内为1,3-二烯排列，待断单键连接共轭路径两端。六个反应碳均为中性闭壳层，开环后形成连续共轭三烯。",
-          "notes": ""
-        },
-        "en": {
-          "name": "Thermal 6π electrocyclic opening",
-          "summary": "A ring bond of a cyclic diene opens and pi bonds rearrange to form a conjugated triene.",
-          "applicability": "Thermal channel for a nonaromatic six-carbon ring with a 1,3-diene arrangement and a single ring bond joining the ends of the conjugated path. All six reacting carbons are neutral and closed-shell; opening must yield a continuous conjugated triene.",
-          "notes": ""
-        }
-      },
-      "sources": [
+        "10.1021/jp984710r",
         "10.1021/acs.joc.3c02103"
       ],
-      "source_review_notes": {
-        "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
-        "en": "A candidate-generation approximation; substrate-specific barriers and competing channels remain unresolved."
+      "reference_support": {
+        "zh": "两篇计算分别给出己三烯/环己二烯电环化的CASSCF势能面，以及开环方向的驻点结构。",
+        "en": "The two calculations report CASSCF surfaces for hexatriene/cyclohexadiene electrocyclization and stationary structures for the opening direction."
       },
       "scheme": {
-        "reactants": "c-[CH₂—CH=CH—CH=CH—CH₂]",
-        "products": "CH₂=CH—CH=CH—CH=CH₂",
+        "reactants": "triene",
+        "products": "diene",
         "condition": {
           "zh": "",
           "en": ""
@@ -2966,7 +2843,8 @@
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "hexatriene ⇌ cyclohexadiene"
       }
     },
     {
@@ -4168,47 +4046,49 @@
     },
     {
       "model_prompt": {
-        "zh": "臭氧以[O−][O+]=O表示。它与非芳香C=C发生协同1,3-偶极环加成，生成1,2,3-三氧杂环戊烷。两种端氧连接方式都会枚举。这不是单线态氧反应。",
-        "en": "Ozone is drawn [O−][O+]=O. It adds concertedly to a nonaromatic C=C, giving a 1,2,3-trioxolane. Both orientations of the terminal oxygens are enumerated. This is not a singlet-oxygen step."
+        "en": "[3+2]; charges from the dipole.",
+        "zh": "协同[3+2]，电荷按偶极体。"
       },
       "aliases": [
-        "ozone alkene cycloaddition",
-        "ozone_alkene_cycloaddition"
+        "1,3-dipolar cycloaddition",
+        "dipolar_3_2_cycloaddition"
       ],
       "source_module": "ozonolysis_rules",
       "human": {
         "zh": {
-          "name": "臭氧与烯烃的环加成",
-          "summary": "臭氧对非芳香碳碳双键做协同1,3-偶极环加成，生成初级臭氧化物1,2,3-三氧杂环戊烷。",
-          "applicability": "需要中性Lewis结构[O−][O+]=O，以及两端碳都不带电荷、不成芳香键、各只有一根重键的C=C。两个端氧接到两个碳上的两种取向都会给出。",
-          "notes": "产物含三个相连的氧，仍受已有氧连通性约束；只有允许扩展氧组分时，该产物才进入后续搜索。"
+          "name": "1,3-偶极[3+2]环加成",
+          "summary": "臭氧对非芳香C=C，或羰基氧化物对醛、酮C=O，做同一种协同1,3-偶极环加成。",
+          "applicability": "只允许臭氧加非芳香C=C，或羰基氧化物加醛或酮。酯和羧酸除外。两种取向都给出。",
+          "notes": "初级臭氧化物裂环不是逆反应，仍单独记录。臭氧产物仍受氧连通性约束。"
         },
         "en": {
-          "name": "Ozone–alkene cycloaddition",
-          "summary": "Ozone undergoes concerted 1,3-dipolar cycloaddition to a nonaromatic C=C bond and gives the primary ozonide, a 1,2,3-trioxolane.",
-          "applicability": "Requires neutral ozone in the Lewis drawing [O−][O+]=O and a C=C whose carbons are uncharged, nonaromatic and each have only one multiple bond. Both ways of attaching the terminal oxygens are emitted.",
-          "notes": "The product contains three connected oxygens and remains subject to the existing oxygen-connectivity gate. Later search sees it when extended oxygen components are allowed."
+          "name": "1,3-dipolar [3+2] cycloaddition",
+          "summary": "Ozone plus a nonaromatic C=C, or a carbonyl oxide plus an aldehyde or ketone C=O, is the same concerted 1,3-dipolar cycloaddition.",
+          "applicability": "Only ozone plus C=C, or carbonyl oxide plus an aldehyde or ketone. Esters excluded.",
+          "notes": "Primary-ozonide cycloreversion is not the reverse and stays separate. The ozone product remains under the oxygen-connectivity gate."
         }
       },
       "sources": [
         "10.1002/anie.197507451",
-        "10.1021/jp710104d"
+        "10.1021/jp710104d",
+        "10.1039/c3cp52598h"
       ],
       "reference_support": {
-        "zh": "Wheeler、Ess与Houk用焦点方法给出臭氧与乙烯协同环加成的势垒。",
-        "en": "Wheeler, Ess, and Houk report the focal-point barrier for concerted cycloaddition of ozone to ethylene."
+        "zh": "Wheeler、Ess与Houk给出臭氧与乙烯的焦点方法势垒。Jalan、Allen与Green优化了CH2OO与甲醛、乙醛和丙酮的驻点。",
+        "en": "Wheeler, Ess, and Houk report the focal-point barrier for ozone plus ethylene. Jalan, Allen, and Green optimized the stationary points for CH2OO plus formaldehyde, acetaldehyde and acetone."
       },
       "scheme": {
-        "reactants": "[O−][O+]=O + R2C=CR2",
-        "products": "1,2,3-trioxolane",
+        "reactants": "dipole + π",
+        "products": "ring",
         "condition": {
-          "zh": "热，协同",
-          "en": "thermal, concerted"
+          "zh": "",
+          "en": ""
         },
         "caption": {
           "zh": "反应示意",
           "en": "Reaction scheme"
-        }
+        },
+        "edit": "[O−][O+]=O + C=C or C=[O+][O−] + C=O"
       }
     },
     {
@@ -4259,51 +4139,6 @@
     },
     {
       "model_prompt": {
-        "zh": "羰基氧化物C=[O+]–[O−]对醛或酮的C=O做协同1,3-偶极环加成，生成1,2,4-三氧杂环戊烷。",
-        "en": "A carbonyl oxide, C=[O+]–[O−], adds concertedly to an aldehyde or ketone C=O and gives a 1,2,4-trioxolane."
-      },
-      "aliases": [
-        "carbonyl oxide carbonyl cycloaddition",
-        "carbonyl_oxide_carbonyl_cycloaddition"
-      ],
-      "source_module": "ozonolysis_rules",
-      "human": {
-        "zh": {
-          "name": "羰基氧化物与羰基的环加成",
-          "summary": "羰基氧化物对醛或酮做协同1,3-偶极环加成，生成次级臭氧化物1,2,4-三氧杂环戊烷。",
-          "applicability": "需要C=[O+]–[O−]，以及醛或酮中羰基碳的其余邻原子仅为碳或氢。酯和羧酸不是该偶极受体。",
-          "notes": "两端的连接方式都会枚举。电荷在成环时同时淬灭。"
-        },
-        "en": {
-          "name": "Carbonyl-oxide cycloaddition to a carbonyl",
-          "summary": "A carbonyl oxide undergoes concerted 1,3-dipolar cycloaddition to an aldehyde or ketone and gives the secondary ozonide, a 1,2,4-trioxolane.",
-          "applicability": "Requires C=[O+]–[O−] and an aldehyde or ketone whose carbonyl carbon has only carbon or hydrogen as its other neighbours. Esters and carboxylic acids are not this dipolarophile.",
-          "notes": "Both orientations are enumerated. The two formal charges are quenched as the ring forms."
-        }
-      },
-      "sources": [
-        "10.1002/anie.197507451",
-        "10.1039/c3cp52598h"
-      ],
-      "reference_support": {
-        "zh": "Jalan、Allen与Green优化了CH2OO与甲醛、乙醛和丙酮形成次级臭氧化物路径上的驻点。",
-        "en": "Jalan, Allen, and Green optimized the stationary points for CH2OO addition to formaldehyde, acetaldehyde and acetone."
-      },
-      "scheme": {
-        "reactants": "R2C=[O+][O−] + R2C=O",
-        "products": "1,2,4-trioxolane",
-        "condition": {
-          "zh": "热，协同",
-          "en": "thermal, concerted"
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "model_prompt": {
         "zh": "羰基氧化物C=[O+]–[O−]单分子关环为二氧杂环丙烷。端氧与碳成键，两处电荷同时消失。这不是氧原子脱离。",
         "en": "A carbonyl oxide, C=[O+]–[O−], closes unimolecularly to a dioxirane. The terminal oxygen bonds to carbon and both charges disappear. This is not loss of an oxygen atom."
       },
@@ -4339,96 +4174,6 @@
         "condition": {
           "zh": "热，单分子",
           "en": "thermal, unimolecular"
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "质子化缩醛、半缩醛或缩醛的醚氧发生C–O异裂，质子化氧以醇或水离去，剩余氧成为氧鎓C=O+。半缩醛链端由此放出质子化甲醛，去质子是另一步质子转移。",
-        "en": "A protonated acetal, hemiacetal or acetal ether oxygen undergoes C–O heterolysis. The protonated oxygen leaves as the alcohol or water and the remaining oxygen becomes the oxocarbenium C=O+. A hemiacetal end thereby releases protonated formaldehyde; deprotonation is a separate proton transfer."
-      },
-      "aliases": [
-        "protonated acetal heterolysis",
-        "protonated_acetal_heterolysis"
-      ],
-      "source_module": "ionic_event_rules",
-      "human": {
-        "zh": {
-          "name": "质子化缩醛的C–O异裂",
-          "summary": "质子化的缩醛或半缩醛断裂C–O，生成氧鎓离子和醇或水。",
-          "applicability": "饱和碳上至少有两个氧。离去氧带+1电荷且连有氢，保留的氧为中性单键氧并变为C=O+。半缩醛端基HO–CH2–OR质子化在链氧上时，产物含CH2=OH+。",
-          "notes": "质子化本身用已有质子转移。CH2=OH+再经质子转移得到甲醛。酯上仍带氧负离子的塌陷仍走四面体消除。"
-        },
-        "en": {
-          "name": "Protonated-acetal C–O heterolysis",
-          "summary": "A protonated acetal or hemiacetal cleaves one C–O bond and gives an oxocarbenium ion plus an alcohol or water.",
-          "applicability": "The saturated carbon has at least two oxygen neighbours. The leaving oxygen has charge +1 and at least one hydrogen; the retained oxygen is a neutral singly bonded oxygen and becomes C=O+. A hemiacetal end HO–CH2–OR protonated on the chain oxygen gives CH2=OH+.",
-          "notes": "Protonation uses the existing proton transfer. A further proton transfer converts CH2=OH+ to formaldehyde. Ester collapse that still has an oxyanion remains the tetrahedral-elimination rule."
-        }
-      },
-      "sources": [
-        "10.1021/cr60291a004",
-        "10.1021/jp304495f"
-      ],
-      "reference_support": {
-        "zh": "Azofra、Alkorta、Elguero与Toro-Labbé在B3LYP下定位了酸催化甲醇加成甲醛的过渡态，逆过程即质子化半缩醛的C–O异裂。",
-        "en": "Azofra, Alkorta, Elguero, and Toro-Labbé located the B3LYP transition states for acid-catalyzed addition of methanol to formaldehyde. The reverse is C–O heterolysis of the protonated hemiacetal."
-      },
-      "scheme": {
-        "reactants": "R2C(OR′)(OHR″+)",
-        "products": "R2C=OR′+ + HOR″",
-        "condition": {
-          "zh": "已质子化，异裂",
-          "en": "already protonated, heterolysis"
-        },
-        "caption": {
-          "zh": "反应示意",
-          "en": "Reaction scheme"
-        }
-      }
-    },
-    {
-      "model_prompt": {
-        "zh": "水或醇的氧加成到氧鎓C=O+上，C=O变为单键，亲核氧得到质子化的醇或水。这是质子化缩醛C–O异裂的逆反应。阴离子加成仍用一般羰基加成。",
-        "en": "Water or an alcohol adds through oxygen to an oxocarbenium C=O+. The C=O bond becomes a single bond and the nucleophilic oxygen becomes the protonated alcohol or water. This is the reverse of protonated-acetal C–O heterolysis. Anionic addition stays with ordinary carbonyl addition."
-      },
-      "aliases": [
-        "oxocarbenium nucleophilic addition",
-        "oxocarbenium_nucleophilic_addition"
-      ],
-      "source_module": "ionic_event_rules",
-      "human": {
-        "zh": {
-          "name": "氧鎓离子的亲核加成",
-          "summary": "水或醇加成到C=O+，生成质子化的半缩醛或缩醛。",
-          "applicability": "需要非芳香C=O+，亲核试剂为电荷为0且至少连一个氢的氧，即水或醇。亲核原子不能已经与该碳成键，且与羰基碳的最短路径不少于四个键。",
-          "notes": "该鞍点与质子化半缩醛的C–O异裂是同一过渡态的两个方向。阴离子对C=O或C=O+的加成仍记为一般羰基亲核加成。"
-        },
-        "en": {
-          "name": "Oxocarbenium nucleophilic addition",
-          "summary": "Water or an alcohol adds to C=O+ and gives a protonated hemiacetal or acetal.",
-          "applicability": "Requires a nonaromatic C=O+ and a neutral oxygen nucleophile that bears at least one hydrogen, namely water or an alcohol. The nucleophile is not already bonded to that carbon, and the shortest path to the carbonyl carbon is at least four bonds.",
-          "notes": "This saddle point and protonated-hemiacetal C–O heterolysis are the two directions of the same addition. Anion addition to C=O or C=O+ remains ordinary nucleophilic carbonyl addition."
-        }
-      },
-      "sources": [
-        "10.1021/cr60291a004",
-        "10.1021/jp304495f"
-      ],
-      "reference_support": {
-        "zh": "Azofra等人定位了Brønsted酸存在下甲醇与甲醛形成半缩醛的B3LYP过渡态结构。",
-        "en": "Azofra and coworkers located the B3LYP transition-state structures for hemiacetal formation from methanol and formaldehyde in the presence of a Brønsted acid."
-      },
-      "scheme": {
-        "reactants": "R2C=OH+ + R′OH",
-        "products": "R2C(OH)(OHR′+)",
-        "condition": {
-          "zh": "离子加成",
-          "en": "ionic addition"
         },
         "caption": {
           "zh": "反应示意",
