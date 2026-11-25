@@ -34,16 +34,36 @@ def test_ozone_and_carbonyl_oxide_are_representable():
     assert connected_metadata(network.graph(ozone))[0]['documented_charge_separation'] == 'ozone'
 
 
-def test_2_butene_and_ozone_give_a_primary_ozonide_without_the_oxygen_flag():
-    network = UnifiedReactionNetwork(limit=64, atom_limit=80, allow_thermal=True, enable_ionic=True)
-    alkene = network.initial('CC=CC')
+def _oxygen_run(network, smiles):
+    alkene = network.initial(smiles)
     ozone = network.initial('[O-][O+]=O')
     additions = [event for event in network.candidates((alkene, ozone))
                  if event['rule_id'] == 'dipolar_3_2_cycloaddition']
     assert additions
+    assert not any(item.get('rule_id') == 'dipolar_3_2_cycloaddition'
+                   for item in network.deferred)
     network.validate_event(additions[0])
     assert electron_inventory(additions[0]['reactants']) == electron_inventory(additions[0]['products'])
-    assert _plain(additions[0]['products'][0]) == 'CC1OOOC1C'
+    return additions
+
+
+def test_2_butene_and_a_triene_give_a_primary_ozonide_without_the_oxygen_flag():
+    for smiles, product in (('CC=CC', 'CC1OOOC1C'), ('CC=CCCC=CCCC=CCC', None)):
+        network = UnifiedReactionNetwork(limit=64, atom_limit=80, allow_thermal=True, enable_ionic=True)
+        additions = _oxygen_run(network, smiles)
+        if product is not None:
+            assert _plain(additions[0]['products'][0]) == product
+        else:
+            # The triene still forms one 1,2,3-trioxolane. Alder ene O–O–O products stay deferred.
+            molecule = parse_molecule(additions[0]['products'][0])
+            oxygens = [atom.GetIdx() for atom in molecule.GetAtoms() if atom.GetSymbol() == 'O']
+            linked = [atom for atom in oxygens
+                      if sum(neighbor.GetIdx() in oxygens
+                             for neighbor in molecule.GetAtomWithIdx(atom).GetNeighbors()) == 2]
+            assert len(linked) == 1
+            assert any(item.get('rule_id') == 'concerted.alder_ene'
+                       and item.get('status') == 'deferred_oxygen_component'
+                       for item in network.deferred)
 
 
 def test_polybutadiene_window_enumerates_ozone_cycloaddition_once_supported():

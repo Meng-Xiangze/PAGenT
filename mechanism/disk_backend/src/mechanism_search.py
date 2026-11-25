@@ -1912,7 +1912,19 @@ def _store_admitted_path(session, node_id, network, target, steps, indices, depe
     mechanism = [(e['family'], e.get('rule_id')) for e in dependent_steps
                  if e.get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
     signature = _digest([category, target_heavy, mechanism, [center(e) for e in dependent_steps]])
-    if signature in session['path_keys']:
+    def route_mechanism(path):
+        return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
+                for i in path['target_dependency']['event_indices']
+                if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+    # Search keeps the first copy of a route. A submitted chain keeps the latest
+    # mixture that still meets the goal, including a step after the product appeared.
+    extending = bool(session.get('keep_goal_extension'))
+    if extending and len(session['paths']) == len(session['path_keys']):
+        kept = [(path, key) for path, key in zip(session['paths'], session['path_keys'])
+                if key != signature and route_mechanism(path) != mechanism]
+        session['paths'] = [path for path, _ in kept]
+        session['path_keys'] = [key for _, key in kept]
+    elif signature in session['path_keys']:
         _trace(session, reason='duplicate mechanism signature', node_id=node_id, target_token=target)
         return
     if _light_required(job) and not _has_photon_absorption(steps):
@@ -1923,11 +1935,7 @@ def _store_admitted_path(session, node_id, network, target, steps, indices, depe
         _trace(session, reason='photo-oxidation requires a step that consumes O2',
                node_id=node_id, target_token=target)
         return
-    if job['mode'] == 'paths':
-        def route_mechanism(path):
-            return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
-                    for i in path['target_dependency']['event_indices']
-                    if path['steps'][i].get('event_kind') not in ('context_expansion', OXYGEN_SUPPLY)]
+    if job['mode'] == 'paths' and not extending:
         if any(route_mechanism(path) == mechanism for path in session['paths']):
             _trace(session, reason='duplicate route', node_id=node_id, target_token=target, mechanism=mechanism)
             return
@@ -1935,7 +1943,7 @@ def _store_admitted_path(session, node_id, network, target, steps, indices, depe
             _trace(session, reason='path quota already reached', node_id=node_id, target_token=target)
             return
     same_category = [p for p in session['paths'] if p['category'] == category]
-    if len(same_category) >= job['search']['max_paths']:
+    if not extending and len(same_category) >= job['search']['max_paths']:
         def mechanism_of(path):
             return [(path['steps'][i]['family'], path['steps'][i].get('rule_id'))
                     for i in path['target_dependency']['event_indices']
@@ -2122,7 +2130,10 @@ def _register_path(session, node_id, selector, network):
     candidates = ((list((Counter(last['product_tokens'])-Counter(last['reactant_tokens'])).elements())
                    if job.get('target', {}).get('term') else _new_products(last)) if last else
                   [])
-    if job.get('endpoint', {}).get('level', 'local') != 'local':
+    # A submitted chain is judged on its final mixture. The target may already
+    # have been formed by an earlier step; the last step need not create it again.
+    if (job.get('endpoint', {}).get('level', 'local') != 'local'
+            or session.get('keep_goal_extension')):
         candidates = list(dict.fromkeys(record['tokens']))
     targets = [t for t in candidates if selector.matches(t, job['target'])]
     record['endpoint_closure_ready'] = False
@@ -2653,6 +2664,9 @@ def publish_chain(network, initial_session, edges):
     # Context/electronic tokens are opaque keys, unlike graph tokens. Their
     # descriptors exist only in the network that enumerated these edges.
     session = deepcopy(initial_session)
+    # The submitted steps are one chain. Record the final mixture when it still
+    # holds the target, instead of keeping only the first step that reached it.
+    session['keep_goal_extension'] = True
     selector = Selector(network)
     node_id = session['root_id']
     for edge in edges:

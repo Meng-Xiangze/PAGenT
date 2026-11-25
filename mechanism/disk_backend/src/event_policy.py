@@ -146,6 +146,17 @@ def canonical_rule_id(rule_id):
     return _RULE_ID_ALIASES.get(rule_id, rule_id)
 
 
+def admits_connected_oxygen(rule_id, *, allow_extended_oxygen=False):
+    """The 1,2,3-trioxolane is the dipolar cycloaddition product.
+
+    That one rule is admitted wherever it is emitted. Every other generated
+    product with more than two directly connected oxygens stays deferred.
+    """
+    if allow_extended_oxygen:
+        return True
+    return canonical_rule_id(rule_id) == 'dipolar_3_2_cycloaddition'
+
+
 def canonical_family(family):
     return _FAMILY_ALIASES.get(family, family)
 

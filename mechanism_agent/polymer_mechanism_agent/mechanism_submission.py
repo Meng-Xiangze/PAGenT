@@ -8,7 +8,7 @@ def submit_mechanism(root, state, args):
     from disk_backend.src.mechanism_search import publish_chain
     from polymer_pathway_ui.common import load_result, save_search_result
     from .session import compact_paths, load_kernel
-    from .step_check import check_step, open_ledger
+    from .step_check import check_step, ledger_for, open_ledger
 
     if not state.get('job_path'):
         return {'status': 'deferred', 'reason': 'missing_task',
@@ -19,7 +19,11 @@ def submit_mechanism(root, state, args):
                 'next_action': 'Use the digest of the current task.'}
     if job.get('mode') != 'paths':
         return {'status': 'deferred', 'reason': 'path_task_required'}
-    ledger = open_ledger(job)
+    # Reuse the network and event list from verify_step. A fresh ledger
+    # re-enumerates every mixture, which is what made a repeat submit take minutes.
+    directory = state.get('search_directory') or (
+        str(Path(state['job_path']).parent) if state.get('job_path') else None)
+    ledger = ledger_for(directory, job, (), start=True) if directory else open_ledger(job)
     for index, proposal in enumerate(args['steps'], 1):
         try:
             outcome = check_step(ledger, proposal)

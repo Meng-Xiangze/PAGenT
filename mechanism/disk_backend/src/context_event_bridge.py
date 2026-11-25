@@ -21,7 +21,7 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError,
     ConnectedRadicalLimit, MAX_UNPAIRED_PER_COMPONENT, is_biradical, observe_electronic_limit)
 from .generic_radical_rules import generate_context_specs
-from .event_policy import (atomic_radical_policy_context, canonical_family,
+from .event_policy import (admits_connected_oxygen, atomic_radical_policy_context, canonical_family,
                            canonical_rule_fields, canonical_rule_id, oxygen_component_policy)
 from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
@@ -1279,8 +1279,8 @@ class ContextEventBridge:
         # The primary ozonide is three directly connected oxygens. That product is
         # the defined outcome of the dipolar cycloaddition, so the generic
         # oxygen-connectivity gate does not defer it.
-        if (not self.network.allow_extended_oxygen
-                and spec.get('rule_id') != 'dipolar_3_2_cycloaddition'):
+        if not admits_connected_oxygen(spec.get('rule_id'),
+                                       allow_extended_oxygen=self.network.allow_extended_oxygen):
             oxygen_decision = oxygen_component_policy([product])
             if not oxygen_decision['allowed']:
                 self.deferred.append({'status': oxygen_decision['status'],
