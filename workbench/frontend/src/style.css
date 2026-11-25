@@ -294,6 +294,13 @@
 .rule-chat-log{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:180px}
 .rule-chat-user,.rule-chat-assistant{margin:0;white-space:pre-wrap}
 .rule-chat-user{align-self:flex-end;background:#e7efe4;border-radius:8px;padding:8px 10px;max-width:90%}
-.rule-proposal{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+.rule-proposal{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px;margin:12px 0;min-width:0}
+.rule-proposal header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.rule-proposal header strong{font-size:14px;font-weight:550;overflow-wrap:anywhere}
+.rule-proposal p{margin:0;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.rule-checks{margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:#3d5348}
+.rule-checks .fail{color:#8a5a3a}
+.rule-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.rule-warning{color:#8a5a12}
 .rule-chat-compose{display:flex;flex-direction:column;gap:8px}
 .status.user-asserted{background:#f4ead4}

@@ -34,7 +34,7 @@ The products must contain the same atoms as the reactants. The total charge does
 
 ## The test
 
-The checker runs your template on `test_reactants`. It stores the rule only when that run produces `expected_products`. A description of the reaction is not a substitute for this test.
+The checker runs your template on `test_reactants`. It accepts the proposal only when that run produces `expected_products`. A description of the reaction is not a substitute for this test. Acceptance still does not save the rule.
 
 ## Literature or user
 
@@ -42,9 +42,11 @@ A literature rule needs a citation and must pass the elementary-step check. You 
 
 A user rule is one the user asserts. It can be unpublished, and it does not have to be elementary. It still has to parse, stay atom- and charge-balanced, and fire on the test. If it fails the elementary-step check, the program keeps it and warns. The step is marked user-asserted, not literature-verified.
 
-In the rule-library chat, say what you found. The program chooses literature when the elementary check passes and a citation is present. Otherwise it chooses user and shows the warning. Nothing is saved until the user confirms.
+In the rule-library chat, say what you found. The program chooses literature when the elementary check passes and a citation is present. Otherwise it chooses user and shows the warning.
 
-Outside that chat, `propose_added_rule` stores a rule only when it passes as a literature rule.
+In every session, research or rule-intake, `propose_added_rule` only prepares the rule. The workbench shows the proposal and the check. The user confirms or discards it. Nothing is saved before that confirmation.
+
+If the user has disabled an added rule, do not submit that reaction again under a new id. The checker treats two templates as the same after canonicalisation (atom maps and SMARTS writing order do not matter). It replies that the user turned that rule off, and it does not save or apply an equivalent replacement on a task.
 
 ```standard
 {

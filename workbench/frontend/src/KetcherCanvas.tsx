@@ -1,6 +1,6 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useMemo,useRef,useState} from 'react';
 import {Editor} from 'ketcher-react';
-import {StandaloneStructServiceProvider} from 'ketcher-standalone';
+import {StandaloneStructServiceProvider} from 'ketcher-standalone/dist/binaryWasmNoRender';
 import {MolSerializer,fromAtomsAttrs} from 'ketcher-core';
 import 'ketcher-react/dist/index.css';
 import {friendlyError} from './errors';

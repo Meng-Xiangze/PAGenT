@@ -15,6 +15,7 @@ from rdkit import Chem
 
 _FENCE = re.compile(r"```standard\s*\n(.*?)\n```", re.DOTALL)
 _USER_LABEL = "user-asserted, not literature-verified"
+DISABLED_RULE_MESSAGE = "The user turned that rule off."
 
 
 def standard_path():
@@ -561,7 +562,172 @@ def validate_engine_rule(rule):
     return rule
 
 
+def _jsonable(value):
+    if isinstance(value, tuple):
+        return [_jsonable(item) for item in value]
+    return value
+
+
+def _canonical_signature(nodes, edges):
+    """Label a small reaction graph so map numbers and input order drop out."""
+    count = len(nodes)
+    if not count or count > 48:
+        return None
+    adjacent = [[] for _ in range(count)]
+    for left, right, kind in edges:
+        adjacent[left].append((right, kind))
+        adjacent[right].append((left, kind))
+
+    def refine(colors):
+        colors = list(colors)
+        for _ in range(count + 1):
+            grouped = []
+            for index in range(count):
+                neighbours = tuple(sorted((colors[other], kind) for other, kind in adjacent[index]))
+                grouped.append((colors[index], neighbours))
+            ranks = {item: rank for rank, item in enumerate(sorted(set(grouped)))}
+            nxt = [ranks[item] for item in grouped]
+            if nxt == colors:
+                return nxt
+            colors = nxt
+        return colors
+
+    distinct = {node: index for index, node in enumerate(sorted(set(nodes)))}
+    best = {"signature": None, "steps": 0}
+
+    def pack(colors):
+        if len(set(colors)) != count:
+            return None
+        order = sorted(range(count), key=lambda index: colors[index])
+        renumber = {old: new for new, old in enumerate(order)}
+        atoms = tuple(nodes[old] for old in order)
+        seen = set()
+        bonds = []
+        for left, right, kind in edges:
+            a, b = renumber[left], renumber[right]
+            if a > b:
+                a, b = b, a
+            item = (a, b, kind)
+            if item not in seen:
+                seen.add(item)
+                bonds.append(item)
+        return (atoms, tuple(sorted(bonds)))
+
+    def search(colors):
+        if best["steps"] > 30000:
+            return
+        best["steps"] += 1
+        colors = refine(colors)
+        packed = pack(colors)
+        if packed is not None:
+            if best["signature"] is None or packed < best["signature"]:
+                best["signature"] = packed
+            return
+        counts = {}
+        for color in colors:
+            counts[color] = counts.get(color, 0) + 1
+        tied = min(color for color, size in counts.items() if size > 1)
+        fresh = max(colors) + 1
+        for member in [index for index, color in enumerate(colors) if color == tied]:
+            trial = list(colors)
+            trial[member] = fresh
+            search(trial)
+
+    search(refine([distinct[node] for node in nodes]))
+    return best["signature"]
+
+
+def template_key(template):
+    """Canonical identity of a reaction template. None when it cannot be read."""
+    if not isinstance(template, dict):
+        return None
+    try:
+        patterns = template.get("reactant_smarts") or []
+        mols = []
+        for text in patterns:
+            if not isinstance(text, str):
+                return None
+            mol = Chem.MolFromSmarts(text)
+            if mol is None:
+                return None
+            mols.append(mol)
+        if not mols:
+            return None
+        atom_edits = {}
+        for edit in template.get("atom_edits") or []:
+            atom_edits.setdefault(int(edit["label"]), []).append(
+                (edit.get("field"), int(edit["before"]), int(edit["after"])))
+        nodes = []
+        edges = []
+        label_to_node = {}
+        for mol in mols:
+            hub = len(nodes)
+            nodes.append(("hub",))
+            for atom in mol.GetAtoms():
+                node = len(nodes)
+                label = int(atom.GetAtomMapNum())
+                if label <= 0 or label in label_to_node:
+                    return None
+                label_to_node[label] = node
+                smarts = re.sub(r":\d+", "", atom.GetSmarts())
+                nodes.append((
+                    "atom", smarts, int(atom.GetFormalCharge()), int(atom.GetIsotope()),
+                    int(atom.GetIsAromatic()), tuple(sorted(atom_edits.get(label, []))),
+                ))
+                edges.append((hub, node, ("member",)))
+            for bond in mol.GetBonds():
+                left = label_to_node[int(bond.GetBeginAtom().GetAtomMapNum())]
+                right = label_to_node[int(bond.GetEndAtom().GetAtomMapNum())]
+                edges.append((left, right, ("bond", str(bond.GetBondType()))))
+        if any(label not in label_to_node for label in atom_edits):
+            return None
+        for edit in template.get("bond_edits") or []:
+            labels = edit.get("labels") or []
+            if len(labels) != 2:
+                return None
+            left, right = int(labels[0]), int(labels[1])
+            if left not in label_to_node or right not in label_to_node:
+                return None
+            edges.append((label_to_node[left], label_to_node[right], (
+                "edit", int(edit["before"]), int(edit["after"]))))
+        signature = _canonical_signature(nodes, edges)
+        if signature is None:
+            return None
+        return json.dumps({
+            "condition": template.get("condition"),
+            "atoms": _jsonable(signature[0]),
+            "bonds": _jsonable(signature[1]),
+        }, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def disabled_equivalent(template, path=None):
+    """A stored rule the user switched off with this same canonical template."""
+    key = template_key(template)
+    if not key:
+        return None
+    for record in load_records(path):
+        if record.get("enabled", True) is not False:
+            continue
+        if template_key(record.get("template")) == key:
+            return record
+    return None
+
+
+def _disabled_template_keys(path=None):
+    keys = set()
+    for record in load_records(path):
+        if record.get("enabled", True) is False:
+            key = template_key(record.get("template"))
+            if key:
+                keys.add(key)
+    return keys
+
+
 def store_record(record, path=None):
+    if disabled_equivalent(record.get("template"), path):
+        raise ValueError(DISABLED_RULE_MESSAGE)
     rows = load_records(path)
     if any(row.get("id") == record["id"] for row in rows):
         raise ValueError("A rule with this id is already stored. Use a new id")
@@ -587,8 +753,12 @@ def set_enabled(identifier, enabled, path=None):
 
 def enabled_engine_rules(path=None, ids=None):
     chosen = []
+    blocked = _disabled_template_keys(path)
     for record in load_records(path):
         if not record.get("enabled", True):
+            continue
+        key = template_key(record.get("template"))
+        if key and key in blocked:
             continue
         if ids is not None and record.get("id") not in ids:
             continue

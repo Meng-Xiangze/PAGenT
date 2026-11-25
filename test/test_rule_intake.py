@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from disk_backend.src.rule_intake import (
+    DISABLED_RULE_MESSAGE,
     assess,
     enabled_engine_rules,
     engine_rule,
@@ -12,6 +13,8 @@ from disk_backend.src.rule_intake import (
     standard_limits,
     standard_prompt,
     store_record,
+    template_key,
+    write_records,
 )
 import mechanism_api as api
 
@@ -160,6 +163,89 @@ class RuleIntake(unittest.TestCase):
         markdown, document = report(view(found), {"status": "passed"}, "en", {})
         self.assertIn(LABEL, markdown)
         self.assertIn(LABEL, document)
+
+    def _relabelled(self):
+        import copy
+        import re
+        data = copy.deepcopy(_opening())
+        data["id"] = "user.cyclobutene_opening_again"
+        data["template"]["name"] = "same opening under another id"
+        shift = 10
+
+        def bump(text):
+            return re.sub(r":(\d+)", lambda match: ":" + str(int(match.group(1)) + shift), text)
+
+        data["template"]["reactant_smarts"] = [bump(text) for text in data["template"]["reactant_smarts"]]
+        for edit in data["template"]["bond_edits"]:
+            edit["labels"] = [label + shift for label in reversed(edit["labels"])]
+        data["template"]["bond_edits"].reverse()
+        return data
+
+    def test_every_session_proposes_until_the_user_confirms(self):
+        from polymer_mechanism_agent.session import _propose_added_rule
+        proposal = _opening()
+        with tempfile.TemporaryDirectory() as temporary:
+            previous = os.environ.get("POLYMER_UI_DATA")
+            os.environ["POLYMER_UI_DATA"] = temporary
+            try:
+                for intake in (False, True):
+                    session = {"language": "en", "rule_intake": intake}
+                    result = _propose_added_rule(session, proposal)
+                    self.assertEqual(result["status"], "ready_to_confirm", result)
+                    self.assertFalse(result["stored"])
+                    self.assertEqual(session["pending_added_rule"]["id"], proposal["id"])
+                    self.assertEqual(len(list(Path(temporary).glob("added_rules.json"))), 0)
+                saved = store_record(session["pending_added_rule"])
+                self.assertEqual(saved["id"], proposal["id"])
+                self.assertEqual([item["id"] for item in enabled_engine_rules()], [proposal["id"]])
+            finally:
+                if previous is None:
+                    os.environ.pop("POLYMER_UI_DATA", None)
+                else:
+                    os.environ["POLYMER_UI_DATA"] = previous
+
+    def test_a_disabled_rule_blocks_an_equivalent_replacement(self):
+        from polymer_mechanism_agent.session import _propose_added_rule, execute
+        checked = assess(_opening(), "auto")
+        replacement = self._relabelled()
+        self.assertEqual(template_key(checked["record"]["template"]), template_key(assess(replacement, "auto")["record"]["template"]))
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "added_rules.json"
+            store_record(checked["record"], path)
+            disabled = set_enabled(checked["record"]["id"], False, path)
+            previous = os.environ.get("POLYMER_UI_DATA")
+            os.environ["POLYMER_UI_DATA"] = temporary
+            try:
+                session = {"language": "en"}
+                refused = _propose_added_rule(session, replacement)
+                self.assertEqual(refused["message"], DISABLED_RULE_MESSAGE)
+                self.assertFalse(refused["stored"])
+                self.assertNotIn("pending_added_rule", session)
+                with self.assertRaises(ValueError) as caught:
+                    store_record(assess(replacement, "auto")["record"], path)
+                self.assertEqual(str(caught.exception), DISABLED_RULE_MESSAGE)
+                sneaked = assess(replacement, "auto")["record"]
+                sneaked["enabled"] = True
+                write_records([disabled, sneaked], path)
+                self.assertEqual(enabled_engine_rules(path), [])
+                args = {
+                    "material": None,
+                    "target_smiles": "C=CC=C",
+                    "photons": 0,
+                    "reactants": [{"smiles": "C1=CCC1", "count": 1, "role": "reactant"}],
+                    "research_scope": "other",
+                    "depth": 1,
+                    "thermal": True,
+                }
+                built = execute(temporary, session, "build_search_task", args, "without-replacement")
+                self.assertTrue(built.get("validated"), built)
+                job = __import__("json").loads(Path(session["job_path"]).read_text(encoding="utf-8"))
+                self.assertEqual(job.get("custom_rules") or [], [])
+            finally:
+                if previous is None:
+                    os.environ.pop("POLYMER_UI_DATA", None)
+                else:
+                    os.environ["POLYMER_UI_DATA"] = previous
 
     def test_library_can_turn_a_stored_rule_off(self):
         checked = assess(_opening(), "auto")
