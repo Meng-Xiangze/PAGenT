@@ -66,7 +66,7 @@ The procedure is:
 2. Enumerate locally supported events on coexisting reactants; expand real support before chemistry when needed.
 3. Apply common event policy, update mixture/query history and retain truncation diagnostics.
 4. Rank/admit candidates under the declared budget and diversity limits.
-5. On a new target, check the requested endpoint and acceptance conditions; stop at the requested number of accepted representatives.
+5. A path is kept when every requested product is satisfied. Formed means that product appeared on the path, even if a later step used it up. Final means it is still in the mixture at the end. With one product this is the same as before. The dependency slice is the union of those products: a step stays if it serves any of them. Stop at the requested number of accepted representatives.
 6. Save actual progress for compatible continuation and independently replay exported representatives.
 
 Untargeted network mode does not stop because a particular product appeared. Targets and optional unordered/ordered intermediates are queries, never implicit stock. Intermediate constraints distinguish appearance anywhere from the target-feature dependency chain.

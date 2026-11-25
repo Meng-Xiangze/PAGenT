@@ -156,7 +156,17 @@ def task_report(job,language='zh'):
  target=job.get('target') or {}
  def light_label(n):
   return ('无光' if zh else 'Dark') if n==0 else ('光照' if zh else 'Light')
- named=target.get('name') or target.get('formula') or target.get('smiles') or target.get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')
+ def one_target(spec):
+  name=spec.get('name') or spec.get('formula') or spec.get('smiles') or spec.get('smarts') or ''
+  if spec.get('mode')=='formed':
+   return name+(('（途中出现即可）' if zh else ' (only has to appear along the way)'))
+  if spec.get('mode')=='final':
+   return name+(('（结束时仍在）' if zh else ' (still present at the end)'))
+  return name
+ if job.get('targets'):
+  named='；'.join(one_target(spec) for spec in job['targets']) if zh else '; '.join(one_target(spec) for spec in job['targets'])
+ else:
+  named=target.get('name') or target.get('formula') or target.get('smiles') or target.get('smarts') or ('无目标网络展开' if zh else 'Untargeted network')
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
   ('目标：' if zh else 'Target: ')+str(named),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),

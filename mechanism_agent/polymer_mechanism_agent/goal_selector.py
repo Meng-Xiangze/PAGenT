@@ -8,6 +8,7 @@ from .provider import invoke, progress_sink
 
 _SYSTEM = """You prioritize the search queue of a polymer reaction generator.
 Use only the research request, target, conditions, and candidate states provided.
+If targets is present, the goal is every product in that list. A path is useful only when each one is satisfied in its own way: formed if it only has to appear, final if it must still be there at the end.
 Select the most promising existing states for reaching that goal. Consider actual
 bond changes, polymer connectivity, radicals, charge, oxygen and photon use when
 relevant. A state that prepares a necessary reactive species can be worth pursuing

@@ -56,6 +56,19 @@ class AgingTarget(unittest.TestCase):
             self.assertIn('目标产物还不明确', result['question']['question'])
             self.assertNotIn('job_path', state)
 
+    def test_aging_accepts_a_list_when_the_user_affirms_it(self):
+        text = {'messages': [{'role': 'user', 'content': 'The products I want are acetaldehyde and formaldehyde.'}]}
+        with tempfile.TemporaryDirectory() as directory:
+            missing = self.build(Path(directory), dict(text), target_smiles=None,
+                                 targets=[{'smiles': 'CC=O', 'mode': 'final'}])
+            self.assertEqual(missing['reason'], 'aging_target_required')
+        with tempfile.TemporaryDirectory() as directory:
+            accepted = self.build(Path(directory), dict(text), target_smiles=None, user_target_affirmed=True,
+                                  targets=[{'smiles': 'CC=O', 'mode': 'final', 'name': 'acetaldehyde'},
+                                           {'smiles': 'C=O', 'mode': 'formed'}])
+            self.assertTrue(accepted['validated'])
+            self.assertEqual([item['mode'] for item in accepted['targets']], ['final', 'formed'])
+
     def test_assistant_quote_does_not_count(self):
         with tempfile.TemporaryDirectory() as directory:
             state = {'messages': [{'role': 'user', 'content': 'Study PE aging.'},

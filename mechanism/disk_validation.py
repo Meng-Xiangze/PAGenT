@@ -247,12 +247,11 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
     """
     if services is None:services=importlib.import_module('mechanism_search')
     RESULT_VERSION=services.RESULT_VERSION;Selector=services.Selector
-    _constraints_satisfied=services._constraints_satisfied;_digest=services._digest
+    _digest=services._digest
     _fingerprint=services._fingerprint;_inventory=services._inventory;_json=services._json
     _make_network=services._make_network;_pair_annotations=services._pair_annotations
     _source_roles=services._source_roles;normalize_job=services.normalize_job
     source_manifest=services.source_manifest
-    analyze_target_dependencies=services.analyze_target_dependencies
     summarize_participation=services.summarize_participation
     oxygen_supply=services.OXYGEN_SUPPLY
     _oxygen_supply=services._oxygen_supply;_intern_edge=services._intern_edge
@@ -427,7 +426,7 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                     if Counter(edge['reactant_tokens'])-state:
                         raise ValueError('Selected path cannot replay from initial material')
                     state.subtract(edge['reactant_tokens']);state.update(edge['product_tokens']);state+=Counter()
-                if state!=Counter(path['final_tokens']) or not state[path['target_token']]:
+                if state!=Counter(path['final_tokens']) or not services.goal_still_met(network, path, job, state):
                     raise ValueError('Selected path endpoint differs')
                 endpoint=_get_or_none(view.get_mixture,path.get('node_id'))
                 if endpoint is None or Counter(endpoint['tokens'])!=state or endpoint['photons']!=path['photons']:
@@ -441,11 +440,9 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                     raise ValueError('Selected path photon count differs')
                 if photon_limit is not None and path['photons']>photon_limit:
                     raise ValueError('Selected path exceeds the supplied photon budget')
-                analyses=analyze_target_dependencies(network,path['steps'],path['target_token'],job['target'])
-                if _json(path.get('target_dependency')) not in {_json(a) for a in analyses}:
+                if not services.goal_dependencies_match(network, path, job):
                     raise ValueError('Selected path target dependency cannot be independently reconstructed')
-                if not _constraints_satisfied(path['steps'],path['target_dependency'],job['constraints'],
-                        selector,network,target_token=path['target_token'],target_spec=job['target']):
+                if not services.goal_constraints_met(network, path, job, selector):
                     raise ValueError('Selected path does not satisfy its saved intermediate constraints')
                 participation={'full':summarize_participation(network,path['steps'],ledger,path['final_tokens']),
                     'target_dependency':summarize_participation(network,path['steps'],ledger,
