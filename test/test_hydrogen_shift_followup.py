@@ -48,6 +48,43 @@ def _double(smiles):
     return _events("concerted.double_hydrogen_shift", *smiles)
 
 
+def _migrating_hydrogens(event, source):
+    lost, gained = set(), set()
+    for edit in event["physical_edits"]:
+        left, right = edit["atoms"]
+        symbols = (source.GetAtomWithIdx(left).GetSymbol(), source.GetAtomWithIdx(right).GetSymbol())
+        if "H" not in symbols:
+            continue
+        hydrogen = left if symbols[0] == "H" else right
+        if edit["before"] and not edit["after"]:
+            lost.add(hydrogen)
+        if edit["after"] and not edit["before"]:
+            gained.add(hydrogen)
+    return lost & gained
+
+
+def test_tetrahedral_collapse_is_one_hydrogen_shift():
+    network, events, bags = _events("concerted.four_centre_hydrogen_shift", "CNC(O)(O)OC")
+    amine, carbonate = _explicit("CN"), _explicit("COC(=O)O")
+    assert (amine, carbonate) in bags or (carbonate, amine) in bags
+    collapse = next(event for event in events
+                    if {_plain(network.graph(token)) for token in event["product_tokens"]} == {amine, carbonate})
+    source = parse_molecule(network.graph(collapse["reactant_tokens"][0]))
+    assert len(_migrating_hydrogens(collapse, source)) == 1
+    assert collapse["hydrogen_shift"] == "single"
+    network.validate_event(collapse)
+    _, _, double_bags = _double(("CNC(O)(O)OC",))
+    assert (amine, carbonate) not in double_bags and (carbonate, amine) not in double_bags
+
+
+def test_double_shift_does_not_make_ketene():
+    _, events, bags = _double(("CC(=O)N", "O"))
+    flat = {value for bag in bags for value in bag}
+    assert _explicit("C=C=O") not in flat
+    assert all("=C=" not in value and "#" not in value for value in flat)
+    assert all(event["hydrogen_shift"] == "double" for event in events)
+
+
 def test_double_shift_keeps_only_the_local_rearrangement():
     _, events, bags = _double(("C=CC(C)Cl", "Cl"))
     assert (_explicit("C=CC=C"), _explicit("Cl"), _explicit("Cl")) in bags

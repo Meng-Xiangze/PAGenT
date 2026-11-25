@@ -18,6 +18,7 @@ RULE_TITLES.update({
  'complete multiple-bond dissociation':'多重键完全断裂',
  'intramolecular H migration':'分子内氢迁移',
  'double hydrogen shift':'双氢迁移',
+ 'four-centre hydrogen shift':'四中心单氢迁移',
  'alder ene':'Alder-ene 氢烯反应',
  'hydride transfer':'氢负离子转移',
  'thermal 1,4 molecular H2 elimination':'六元环二烯芳构化脱 H₂',

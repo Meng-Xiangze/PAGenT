@@ -618,7 +618,8 @@ class UnifiedReactionNetwork:
                 event=self._local_chemical_event(reactants,spec)
                 if event is not None:out.append(event)
         for edge in out:
-            if not self.allow_extended_oxygen:
+            if (not self.allow_extended_oxygen
+                    and edge.get('rule_id') != 'dipolar_3_2_cycloaddition'):
                 oxygen_decision = oxygen_component_policy(edge['products'])
                 if not oxygen_decision['allowed']:
                     self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge['family'],

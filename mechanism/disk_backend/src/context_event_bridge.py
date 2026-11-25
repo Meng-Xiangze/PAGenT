@@ -1276,7 +1276,11 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
-        if not self.network.allow_extended_oxygen:
+        # The primary ozonide is three directly connected oxygens. That product is
+        # the defined outcome of the dipolar cycloaddition, so the generic
+        # oxygen-connectivity gate does not defer it.
+        if (not self.network.allow_extended_oxygen
+                and spec.get('rule_id') != 'dipolar_3_2_cycloaddition'):
             oxygen_decision = oxygen_component_policy([product])
             if not oxygen_decision['allowed']:
                 self.deferred.append({'status': oxygen_decision['status'],
