@@ -27,6 +27,17 @@ class WindowInsufficient(Exception):
     """The supplied external structure or atom budget cannot resolve a port."""
 
 
+def _search_stopped():
+    from search_observer import cancelled
+    return cancelled()
+
+
+def _cancelled_window(context):
+    return {'status': 'cancelled', 'reason': 'stop requested', 'context': None,
+            'snapshot': context.snapshot(), 'added_atoms': [], 'activated_atoms': [],
+            'expansion_ledger': []}
+
+
 def _id_order(value):
     return (type(value).__name__, repr(value))
 
@@ -933,16 +944,22 @@ class PolymerContext:
         support, frontier = set(required), set(required)
         try:
             for depth in range(radius + 1):
+                if _search_stopped():
+                    return _cancelled_window(self)
                 # Resolve every shared external instance touching this shell;
                 # newly introduced ports on an already visited atom are also
                 # resolved before this atom is considered complete.
                 while True:
+                    if _search_stopped():
+                        return _cancelled_window(self)
                     external = sorted({p['external_id'] for p in candidate.open_ports.values()
                                        if p['anchor_map'] in frontier})
                     if not external:
                         break
                     progressed = False
                     for instance in external:
+                        if _search_stopped():
+                            return _cancelled_window(self)
                         progressed = candidate._expand_instance(
                             instance, support=required, support_radius=radius) or progressed
                     if not progressed:
@@ -957,6 +974,8 @@ class PolymerContext:
             else:
                 active_support, frontier = set(activate), set(activate)
                 for _ in range(radius):
+                    if _search_stopped():
+                        return _cancelled_window(self)
                     frontier = {v for u in frontier for v in candidate.graph.neighbors(u)} - active_support
                     active_support.update(frontier)
                 active_support.update(v for u in list(active_support) for v in candidate.graph.neighbors(u)

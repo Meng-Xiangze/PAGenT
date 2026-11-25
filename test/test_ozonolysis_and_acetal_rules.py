@@ -98,6 +98,30 @@ def test_polybutadiene_window_enumerates_ozone_cycloaddition_once_supported():
     assert linked == 1
 
 
+def test_small_alkene_ozone_cycloaddition_with_ionic_off():
+    network = UnifiedReactionNetwork(limit=64, atom_limit=80, allow_thermal=True, enable_ionic=False)
+    additions = _oxygen_run(network, 'CC=CC')
+    assert _plain(additions[0]['products'][0]) == 'CC1OOOC1C'
+
+
+def test_polybutadiene_window_ozone_cycloaddition_with_ionic_off():
+    network = UnifiedReactionNetwork(limit=80, atom_limit=180, allow_thermal=True, enable_ionic=False)
+    assert network.enable_ionic is False
+    bridge = ContextEventBridge(network)
+    ozone = bridge.initial('[O-][O+]=O')
+    polymer = bridge.initial(context_from_repeat_smiles(
+        '[*:1]CC=CC[*:2]', minimum_repeats=1, atom_budget=180,
+        reserved_maps=network.initial_maps))
+    initial = bridge.candidates((polymer, ozone))
+    expansion = next(event for event in initial if event.get('event_kind') == 'context_expansion')
+    expanded = next(token for token in expansion['product_tokens'] if token.startswith('C|'))
+    additions = [event for event in bridge.candidates((expanded, ozone))
+                 if event.get('rule_id') == 'dipolar_3_2_cycloaddition'
+                 and event.get('event_kind') == 'chemical_reaction']
+    assert additions
+    bridge.validate_event(additions[0])
+
+
 def test_2_butene_and_ozone_give_a_primary_ozonide():
     network = UnifiedReactionNetwork(limit=64, atom_limit=80, allow_extended_oxygen=True)
     alkene = network.initial('CC=CC')

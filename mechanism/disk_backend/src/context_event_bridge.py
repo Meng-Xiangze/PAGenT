@@ -977,6 +977,8 @@ class ContextEventBridge:
         allocator, commit_allocator = self._allocator_transaction(ctx)
         ctx._map_allocator = allocator
         result = ctx.materialize(required, radius=radius, activate=activate)
+        if result.get('status') == 'cancelled':
+            return None
         if result['status'] != 'ready':
             deferred = {'event_kind': 'context_expansion', 'physical_event': False,
                         'status': 'window_insufficient', 'reason': result['reason'],
@@ -1147,15 +1149,20 @@ class ContextEventBridge:
         if cache is not None and cache_key in cache:
             cache['hits'] += 1
             return cache[cache_key]
+        from search_observer import cancelled as _search_cancelled
         shell = set(required)
         frontier = set(required)
         for _ in range(self.support_radius):
+            if _search_cancelled():
+                return False
             frontier = {v for u in frontier for v in ctx.graph.neighbors(u)} - shell
             shell.update(frontier)
         needs_activation = bool(local_active_site - ctx.active)
         needs_continuation = any(p['anchor_map'] in shell for p in ctx.open_ports.values())
         if not needs_activation and not needs_continuation:
             result = None
+        elif _search_cancelled():
+            result = False
         else:
             failures = []
             try:
@@ -1170,7 +1177,7 @@ class ContextEventBridge:
                 result = None
             if result is None:
                 result = failures[0] if failures else False
-        if cache is not None:
+        if cache is not None and not _search_cancelled():
             cache[cache_key] = result
         return result
 
@@ -1373,6 +1380,18 @@ class ContextEventBridge:
                 'evidence': evidence})
         return specs
 
+    def _record_stop(self, reactants):
+        """True when the caller has asked to stop. One deferred note is enough."""
+        from search_observer import cancelled
+        if not cancelled():
+            return False
+        record = {'status': 'cancelled',
+                  'reason': 'stop requested during event enumeration',
+                  'reactants': reactants, 'proposals_persisted': False}
+        if record not in self.deferred:
+            self.deferred.append(record)
+        return True
+
     def _event_specs_raw(self, reactants, mols, source):
         contexts = [self.descriptor(t) for t in reactants if t.startswith('C|')]
         context_state = contexts[0]
@@ -1411,37 +1430,44 @@ class ContextEventBridge:
             return []
         terms = [self.descriptor(t).get('term') if t.startswith('O|') else None for t in reactants]
         oxygen = [term for term in terms if term is not None]
-        specs = []
+        builders = []
         if any(term in ('unknown', 'b1Sigma_g+') for term in oxygen):
             self.deferred.append({'status': 'oxygen_surface_pending',
                 'reason': 'No chemical rule is authorized for the supplied O2 term',
                 'terms': oxygen})
         elif 'a1Delta_g' in oxygen:
             if len(reactants) == 2:
-                specs.extend(singlet_oxygen_specs(mols, oxygen_term='a1Delta_g'))
+                builders.append(lambda: singlet_oxygen_specs(mols, oxygen_term='a1Delta_g'))
         elif self.network.allow_thermal or is_biradical(source):
             # A biradical may use the ordinary radical rules whether or not
             # the thermal switch is on. Closed-shell thermal chemistry stays
             # behind that switch. Products with three or more radical centres
             # are rejected by the connected-species limit.
-            specs.extend(self._radical_context_specs(mols, terms))
-            specs.extend(concerted_context_specs(mols, policy=self.policy,
+            builders.append(lambda: self._radical_context_specs(mols, terms))
+            builders.append(lambda: concerted_context_specs(mols, policy=self.policy,
                 gas_phase_pyrolysis=getattr(self.network, 'gas_phase_pyrolysis', False)))
         if self.network.enable_ionic and not oxygen:
-            specs.extend(self._ionic_specs(source, mols, reactants))
-        if self.network.allow_thermal and self.network.enable_ionic and not oxygen:
-            specs.extend(ozonolysis_specs(mols))
+            builders.append(lambda: self._ionic_specs(source, mols, reactants))
+        if self.network.allow_thermal and not oxygen:
+            builders.append(lambda: ozonolysis_specs(mols))
         if not oxygen:
             if self.network.allow_thermal:
-                specs.extend(ros_continuation_specs(mols, policy=self.policy))
-                specs.extend(perepoxide_abstraction_specs(mols))
+                builders.append(lambda: ros_continuation_specs(mols, policy=self.policy))
+                builders.append(lambda: perepoxide_abstraction_specs(mols))
             if self.network.allow_thermal or self.network.enable_ionic:
-                specs.extend(raw for raw in hetero_context_specs(mols, policy=self.policy)
+                builders.append(lambda: [raw for raw in hetero_context_specs(mols, policy=self.policy)
                              if (self.network.allow_thermal or raw.get('rule_id') in IONIC_SILICON_RULES)
-                             and (self.network.enable_ionic or not raw.get('charge_edits')))
+                             and (self.network.enable_ionic or not raw.get('charge_edits'))])
         if getattr(self.network,'custom_rules',None) and not oxygen and not any(t.startswith('E|') for t in reactants):
             from .user_rule_specs import generate
-            specs.extend(generate(mols,self.network.custom_rules,allow_thermal=self.network.allow_thermal,enable_ionic=self.network.enable_ionic))
+            builders.append(lambda generate=generate: generate(
+                mols, self.network.custom_rules, allow_thermal=self.network.allow_thermal,
+                enable_ionic=self.network.enable_ionic))
+        specs = []
+        for build in builders:
+            if self._record_stop(reactants):
+                return specs
+            specs.extend(build())
         return specs
 
     def _event_specs(self, reactants, mols, source):
@@ -1590,12 +1616,8 @@ class ContextEventBridge:
         # duplicate signatures are one event. Nothing legal is dropped for width.
         support_cache = {'hits': 0}
         self._snapshot_cache = {}
-        from search_observer import cancelled as _search_cancelled
         while family_queues:
-            if _search_cancelled():
-                self.deferred.append({'status': 'cancelled',
-                    'reason': 'stop requested during event enumeration',
-                    'reactants': reactants, 'proposals_persisted': False})
+            if self._record_stop(reactants):
                 break
             family = next(iter(family_queues))
             classes = family_queues.pop(family)
@@ -1613,8 +1635,13 @@ class ContextEventBridge:
             activation_attempts += bool(needs_activation)
             supports = []
             for current in context_tokens:
+                if self._record_stop(reactants):
+                    supports = None
+                    break
                 supports.append(self._support(current, source, spec, reserved[current],
                                               ctx=contexts[current], cache=support_cache))
+            if supports is None:
+                break
             blocked = [s for s in supports if s is False or
                        (isinstance(s, dict) and s.get('status') == 'window_insufficient')]
             if blocked:
@@ -1716,6 +1743,8 @@ class ContextEventBridge:
         attempted, by_family, activation_attempts, activation_events = 0, Counter(), 0, 0
         support_cache = {'hits': 0}
         while groups:
+            if self._record_stop((token,)):
+                break
             family = next(iter(groups))
             classes = groups.pop(family)
             category, queue = classes.popleft()
