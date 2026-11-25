@@ -4,6 +4,26 @@
 
 Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. PAGenT’s purpose is to give at least one plausible, comparable reference pathway under the supplies you state, for example why material A releases CO₂ and material B does not, so the pathway does not have to be guessed. That pathway is explicit and may be non-definitive; you check it afterwards by quantum chemistry or characterization, such as EPR of intermediates. A lab that measures CO₂ from aging but cannot explain its origin can use the proposed pathway’s intermediates, such as alkoxyl radicals and carbonyl products, as concrete targets for EPR or pyrolysis-GC/MS. Detecting them fills in the CO₂ pathway, and calculation and experiment cross-validate each other. The workbench is in Chinese or English. The language control in the top bar changes the interface and is remembered in the browser. The written answer follows the language of the question.
 
+## Research vision: extensible chemical knowledge
+
+Polymer ageing research often investigates individual reactions, products, or material-specific mechanisms in isolation. Demonstrating that a reaction is possible does not establish that it is the unique or dominant pathway. PAGenT aims to make these scattered findings reusable as explicit chemical knowledge, so that researchers can generate comparable mechanistic hypotheses under stated conditions rather than having to guess a complete pathway from scratch.
+
+The current toolkit focuses on generating traceable candidate pathways. The longer-term goal is to let researchers extend the reaction rules according to their own scientific questions, without requiring the original developers to anticipate every polymer, reaction family, or ageing environment.
+
+A proposed workflow is:
+
+1. Describe a material, reaction conditions, and a research target.
+2. Explore candidate pathways using the existing rules.
+3. If a relevant reaction is missing, use the agent to help formulate a new local rule, including its applicability, bond and electronic-state changes, evidence, and positive and negative test cases.
+4. Test and review the rule before enabling it, then use it together with existing rules to explore further pathways.
+5. Refine the chemical hypothesis and its supporting rules in light of quantum-chemical calculations and experimental characterization.
+
+The aim is to turn individual research findings into executable, versioned and reusable chemical rules. A rule developed for one polymer may thereby support investigations of other materials with compatible local chemistry. Over time, shared and independently reviewed rules could help connect previously isolated studies and build a growing body of polymer ageing knowledge. Rule sharing, attribution and community review are longer-term directions, not established services.
+
+**Development status.** An initial declarative custom-rule interface and agent-facing rule cards exist, but agent-assisted rule creation and the complete extension workflow have not yet been fully tested and validated end to end. The current custom-rule implementation is restricted to ordinary thermal and ionic events involving one or two explicit reactant patterns. Broader reaction classes, reliable integration with existing rules, transfer across polymers and reproducibility of extended-rule searches remain development and validation tasks.
+
+A rule passing software checks is not proof of physical feasibility, and a generated pathway is not a unique mechanism or a prediction of its contribution to ageing. Quantum chemistry and experiments remain essential to distinguish competing hypotheses. This distinction is central to the polymer ageing genome vision: from isolated explanations toward cumulative, testable chemical knowledge that may ultimately support lifetime control.
+
 ## Quick start
 
 From the repository root. The first line is needed once. The recorded environment uses Python 3.14. The web interface ships with the package.
