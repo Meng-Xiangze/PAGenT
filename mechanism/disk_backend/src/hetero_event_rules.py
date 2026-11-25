@@ -21,11 +21,13 @@ from .ionic_event_rules import (_base_site, _event, _is_neutral_dioxygen,
 
 
 RULE_VERSION = 'hetero_local_events_v3'
+IONIC_SILICON_RULES = frozenset({
+    'tetracoordinate_silicon_addition',
+    'pentacoordinate_silicon_ligand_departure',
+})
 RULE_REACTANT_ARITIES = {
-    'protonated_siloxane_addition': (1, 2),
-    'pentacoordinate_silicon_collapse': (1,),
-    'anionic_silicon_addition': (1, 2),
-    'anionic_pentacoordinate_silicon_collapse': (1,),
+    'tetracoordinate_silicon_addition': (1, 2),
+    'pentacoordinate_silicon_ligand_departure': (1,),
     'sulfide_peroxide_oxygen_transfer': (1, 2),
 }
 SILICON_ACID_REFERENCE = 'https://pubs.acs.org/doi/10.1021/om011055s'
@@ -33,11 +35,15 @@ SILICON_BASE_REFERENCE = 'https://pubs.rsc.org/en/content/articlehtml/2019/nj/c9
 SULFIDE_OXIDATION_REFERENCE = 'https://pubs.acs.org/doi/10.1021/ja036762m'
 
 
+def _charge_after(atom, delta):
+    return atom.GetIdx(), atom.GetFormalCharge() + delta
+
+
 def _scoped_evidence(spec, mol):
     rule=spec['rule_id']
     grade=spec.get('evidence_grade','model_quantum_chemistry_partial')
     scope='Acid-catalysed siloxane model. Protonation is a separate proton transfer; addition then gives a pentacoordinate silicon intermediate that cleaves Si–O+. Other local Si environments are structural extensions.'
-    if rule in ('anionic_silicon_addition', 'anionic_pentacoordinate_silicon_collapse'):
+    if spec.get('reference')==SILICON_BASE_REFERENCE:
         scope='Reference: fluoride-catalysed methyltrialkoxysilane hydrolysis in methanol. Anionic addition gives a pentacoordinate silicon intermediate that expels the leaving oxygen. Other bases and siloxane networks are structural extensions; no barrier is transferred.'
     elif rule=='sulfide_peroxide_oxygen_transfer':
         sulfur=mol.GetAtomWithIdx(spec['center'][0])
@@ -105,10 +111,10 @@ def _protonated_siloxane_additions(mol):
             n = nuc.GetIdx()
             if n == s or mol.GetBondBetweenAtoms(s, n):
                 continue
-            yield {'rule_id': 'protonated_siloxane_addition',
-                'family': 'protonated siloxane addition',
+            yield {'rule_id': 'tetracoordinate_silicon_addition',
+                'family': 'tetracoordinate silicon addition',
                 'bond_changes': [(s, n, 1)],
-                'charge_changes': [(s, -1), (n, 1)],
+                'charge_changes': [_charge_after(si, -1), _charge_after(nuc, 1)],
                 'center': [s, n, bridges[0].GetIdx()], 'stereo_centers': [s],
                 'note': 'addition to protonated siloxane; pentacoordinate silicon is an intermediate, geometry pending',
                 'reference': SILICON_ACID_REFERENCE}
@@ -124,10 +130,10 @@ def _pentacoordinate_silicon_collapses(mol):
             if not _protonated_bridge_oxygen(leave, si):
                 continue
             l = leave.GetIdx()
-            yield {'rule_id': 'pentacoordinate_silicon_collapse',
-                'family': 'pentacoordinate silicon collapse',
+            yield {'rule_id': 'pentacoordinate_silicon_ligand_departure',
+                'family': 'pentacoordinate silicon ligand departure',
                 'bond_changes': [(s, l, 0)],
-                'charge_changes': [(s, 0), (l, 0)],
+                'charge_changes': [_charge_after(si, 1), _charge_after(leave, -1)],
                 'center': [s, l], 'stereo_centers': [s],
                 'note': 'cleavage of Si–O+ from a pentacoordinate silicon intermediate; geometry pending',
                 'reference': SILICON_ACID_REFERENCE}
@@ -148,10 +154,10 @@ def _anionic_silicon_additions(mol, oxygen):
             n = nuc.GetIdx()
             if n == s or any(n == leave.GetIdx() for leave in leaving) or mol.GetBondBetweenAtoms(s, n):
                 continue
-            yield {'rule_id': 'anionic_silicon_addition',
-                'family': 'anionic silicon addition',
+            yield {'rule_id': 'tetracoordinate_silicon_addition',
+                'family': 'tetracoordinate silicon addition',
                 'bond_changes': [(s, n, 1)],
-                'charge_changes': [(s, -1), (n, 0)],
+                'charge_changes': [_charge_after(si, -1), _charge_after(nuc, 1)],
                 'center': [s, n, leaving[0].GetIdx()], 'stereo_centers': [s],
                 'note': 'anionic addition to siloxane silicon; pentacoordinate silicon is an intermediate, geometry pending',
                 'reference': SILICON_BASE_REFERENCE}
@@ -167,10 +173,10 @@ def _anionic_pentacoordinate_collapses(mol):
             if not _neutral_leaving_oxygen(leave, si):
                 continue
             l = leave.GetIdx()
-            yield {'rule_id': 'anionic_pentacoordinate_silicon_collapse',
-                'family': 'anionic pentacoordinate silicon collapse',
+            yield {'rule_id': 'pentacoordinate_silicon_ligand_departure',
+                'family': 'pentacoordinate silicon ligand departure',
                 'bond_changes': [(s, l, 0)],
-                'charge_changes': [(s, 0), (l, -1)],
+                'charge_changes': [_charge_after(si, 1), _charge_after(leave, -1)],
                 'center': [s, l], 'stereo_centers': [s],
                 'note': 'expulsion of leaving oxygen from an anionic pentacoordinate silicon intermediate; geometry pending',
                 'reference': SILICON_BASE_REFERENCE}

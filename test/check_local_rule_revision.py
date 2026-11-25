@@ -23,7 +23,7 @@ assert any(Chem.GetShortestPath(m,x['center'][0],x['center'][2]) for x in raw)
 assert any(e['family']=='proton transfer' for e in events('CC(=O)O.[O-]C'))
 protonated=events('C(O)([OH2+])OC')
 assert any(e['family']=='proton transfer' for e in protonated)
-assert any(e['rule_id']=='protonated_acetal_heterolysis' for e in protonated)
+assert any(e['rule_id']=='carbonyl_forming_elimination' for e in protonated)
 assert not any(e['family']=='nucleophilic substitution' for e in events('C([O-])(O)(OC)OC.[OH-]'))
 assert any(e['family']=='nucleophilic substitution' for e in events('CCl.[OH-]'))
 # Same mapped O-H remains attached: no proton relocation in identity service.
@@ -35,6 +35,6 @@ for o in c.GetNeighbors():
   b.GetAtomWithIdx(o.GetIdx()).SetFormalCharge(0)
 assert canonical_key(a)['mapped_key']==canonical_key(b.GetMol())['mapped_key']
 for e in events('CC([O-])(O)OC'):
- if e['family']=='tetrahedral carbonyl elimination':
+ if e['family']=='carbonyl-forming elimination':
   assert not any('[OH+' in p and '[O-' in p for p in e['products'])
 print('local rule regressions passed')

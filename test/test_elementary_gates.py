@@ -42,9 +42,13 @@ def test_explicit_z_and_ring_locked_pericyclic_gates():
         rule = EsterRules(smiles)
         return {edge["family"] for _, _, edge in thermal_generate(rule, rule.initial, rule.info(rule.initial))}
 
-    assert "thermal 6pi electrocyclic closure" in families("C=C/C=C\\C=C")
-    assert "thermal 6pi electrocyclic closure" not in families("C=CC=CC=C")
-    assert "thermal 6pi electrocyclic closure" not in families("C=C/C=C/C=C")
+    assert "thermal 6pi electrocyclic" in families("C=C/C=C\\C=C")
+    assert "thermal 6pi electrocyclic" not in families("C=CC=CC=C")
+    assert "thermal 6pi electrocyclic" not in families("C=C/C=C/C=C")
+    ring = EsterRules("C1C=CC=CC1")
+    opening = [edge for _, _, edge in thermal_generate(ring, ring.initial, ring.info(ring.initial))
+               if edge["family"] == "thermal 6pi electrocyclic"]
+    assert opening and all(edge.get("source_ring_size") == 6 for edge in opening)
     assert "thermal 1,5 hydrogen sigmatropic shift" in families("C=C/C=C\\C")
     assert "thermal 1,5 hydrogen sigmatropic shift" not in families("C=C/C=C/C")
     assert "thermal 1,5 hydrogen sigmatropic shift" in families("CC1=CC=CC1")

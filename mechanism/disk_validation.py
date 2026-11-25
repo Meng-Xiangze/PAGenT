@@ -116,6 +116,8 @@ def _validate_context_event(network,edge):
         return
     if kind not in ('photon_absorption','chemical_reaction','bond_reaction'):
         raise ValueError('Unknown context event kind: '+str(kind))
+    from disk_backend.src.event_policy import canonical_family, canonical_rule_fields, canonical_rule_id
+    recorded_rule=canonical_registered_event(canonical_rule_fields(edge))
     bridge_module=importlib.import_module(type(network).__module__)
     photo_absorption_specs=bridge_module.photo_absorption_specs
     mols,source,ports=network._molecules(reactants)
@@ -135,14 +137,16 @@ def _validate_context_event(network,edge):
                     ids=(mapping if mapping is not None else maps[idx],)
                 entries.append((ids,edit['before'],edit['after']))
             values.append((field,tuple(sorted(entries))))
-        return spec.get('rule_id'),tuple(sorted(spec.get('site_maps',()))),tuple(values)
+        return canonical_rule_id(spec.get('rule_id')),tuple(sorted(spec.get('site_maps',()))),tuple(values)
     specs=(photo_absorption_specs(source) if kind=='photon_absorption'
            else network._event_specs(reactants,mols,source))
     expected=signature(edge)
-    matching=[spec for spec in specs if signature(spec)==expected]
+    recorded_family=canonical_family(edge.get('family'))
+    matching=[spec for spec in specs if signature(spec)==expected
+              and canonical_family(spec.get('family'))==recorded_family]
     for spec in matching:
         candidate=network._emit(reactants,mols,source,ports,spec)
-        if candidate is not None and canonical_registered_event(candidate)==recorded:return
+        if candidate is not None and canonical_registered_event(canonical_rule_fields(candidate))==recorded_rule:return
     raise ValueError('Stored context event fields differ from the registered mapped rule')
 
 

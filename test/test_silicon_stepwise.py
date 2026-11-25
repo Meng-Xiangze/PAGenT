@@ -100,9 +100,9 @@ def test_acid_route_is_protonation_then_addition_then_collapse():
                       if 'Si' in network.graph(token))
 
     assert not [event for event in network.candidates((siloxane, water))
-                if event['rule_id'] == 'protonated_siloxane_addition']
+                if event['rule_id'] == 'tetracoordinate_silicon_addition']
     additions = [event for event in network.candidates((protonated, water))
-                 if event['rule_id'] == 'protonated_siloxane_addition']
+                 if event['rule_id'] == 'tetracoordinate_silicon_addition']
     assert len(additions) == 1
     network.validate_event(additions[0])
     assert additions[0]['products'] and len(additions[0]['product_tokens']) == 1
@@ -114,7 +114,7 @@ def test_acid_route_is_protonation_then_addition_then_collapse():
     _render(network, intermediate)
 
     collapses = [event for event in network.candidates((intermediate,))
-                 if event['rule_id'] == 'pentacoordinate_silicon_collapse' and _breaks_methoxy(event)]
+                 if event['rule_id'] == 'pentacoordinate_silicon_ligand_departure' and _breaks_methoxy(event)]
     assert len(collapses) == 1
     network.validate_event(collapses[0])
     assert electron_inventory(collapses[0]['reactants']) == electron_inventory(collapses[0]['products'])
@@ -134,7 +134,7 @@ def test_base_route_adds_an_anion_then_expels_oxygen():
                                      network.initial('[OH-]'), network.initial('[F-]'))
     for anion in (hydroxide, fluoride):
         additions = [event for event in network.candidates((siloxane, anion))
-                     if event['rule_id'] == 'anionic_silicon_addition']
+                     if event['rule_id'] == 'tetracoordinate_silicon_addition']
         assert len(additions) == 1
         network.validate_event(additions[0])
         intermediate = additions[0]['product_tokens'][0]
@@ -143,7 +143,7 @@ def test_base_route_adds_an_anion_then_expels_oxygen():
         assert not any(atom.GetFormalCharge() > 0 for atom in parse_molecule(network.graph(intermediate)).GetAtoms())
         _render(network, intermediate)
         collapses = [event for event in network.candidates((intermediate,))
-                     if event['rule_id'] == 'anionic_pentacoordinate_silicon_collapse' and _breaks_methoxy(event)]
+                     if event['rule_id'] == 'pentacoordinate_silicon_ligand_departure' and _breaks_methoxy(event)]
         assert len(collapses) == 1
         network.validate_event(collapses[0])
         assert electron_inventory(collapses[0]['reactants']) == electron_inventory(collapses[0]['products'])

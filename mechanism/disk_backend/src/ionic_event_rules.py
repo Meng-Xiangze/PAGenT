@@ -362,32 +362,26 @@ def _carbonyl_additions(mol, oxygen):
             path = Chem.GetShortestPath(mol, c, n)
             if path and len(path) < 5:
                 continue
-            # Water or alcohol adding to C=O+ is the reverse of acetal heterolysis.
-            # Anionic addition to the same carbon stays with the generic rule.
+            # Water or alcohol adding to C=O+ is one sub-case. Anion addition
+            # to the same carbon keeps the ordinary nucleophile gate.
             oxocarbenium = (oxo.GetFormalCharge() == 1 and nuc.GetSymbol() == 'O'
                             and nuc.GetFormalCharge() == 0
                             and any(atom.GetSymbol() == 'H' and not atom.GetFormalCharge()
                                     for atom in nuc.GetNeighbors()))
+            event = {'rule_id': 'nucleophilic_carbonyl_addition',
+                     'family': 'nucleophilic carbonyl addition',
+                     'bond_changes': [(c, o, 1), (c, n, 1)],
+                     'charge_changes': [(o, oxo.GetFormalCharge() - 1),
+                                        (n, nuc.GetFormalCharge() + 1)],
+                     'center': [c, o, n],
+                     'note': 'tetrahedral product and spin surface are provisional',
+                     'stereo_centers': [c]}
             if oxocarbenium:
-                yield {'rule_id': 'oxocarbenium_nucleophilic_addition',
-                       'family': 'oxocarbenium nucleophilic addition',
-                       'bond_changes': [(c, o, 1), (c, n, 1)],
-                       'charge_changes': [(o, 0), (n, 1)],
-                       'center': [c, o, n],
-                       'note': 'water or alcohol addition to an oxocarbenium ion',
-                       'elementary_status': 'elementary addition; the reverse is protonated acetal C–O heterolysis',
-                       'evidence': {'grade': 'model_experiment_and_quantum',
-                                    'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE},
-                       'stereo_centers': [c]}
-                continue
-            yield {'rule_id': 'carbonyl_nucleophilic_addition',
-                   'family': 'nucleophilic carbonyl addition',
-                   'bond_changes': [(c, o, 1), (c, n, 1)],
-                   'charge_changes': [(o, oxo.GetFormalCharge() - 1),
-                                      (n, nuc.GetFormalCharge() + 1)],
-                   'center': [c, o, n],
-                   'note': 'tetrahedral product and spin surface are provisional',
-                   'stereo_centers': [c]}
+                event.update(note='water or alcohol addition to an oxocarbenium ion',
+                             elementary_status='elementary addition; the reverse is protonated acetal C–O heterolysis',
+                             evidence={'grade': 'model_experiment_and_quantum',
+                                       'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE})
+            yield event
 
 
 def _stabilized_hetero_leaving(atom, center):
@@ -449,27 +443,21 @@ def _carbonyl_eliminations(mol):
                           and sum(atom.GetSymbol() == 'O' for atom in neighbors) >= 2
                           and any(atom.GetSymbol() == 'H' and not atom.GetFormalCharge()
                                   for atom in leave.GetNeighbors()))
+                event = {'rule_id': 'carbonyl_forming_elimination',
+                         'family': 'carbonyl-forming elimination',
+                         'bond_changes': [(c, o, 2), (c, x, 0)],
+                         'charge_changes': [(o, oxo.GetFormalCharge() + 1),
+                                            (x, leave.GetFormalCharge() - 1)],
+                         'center': [c, o, x],
+                         'note': 'leaving-group viability and tetrahedral minimum are provisional',
+                         'stereo_centers': [c]}
                 if acetal:
-                    yield {'rule_id': 'protonated_acetal_heterolysis',
-                           'family': 'protonated acetal heterolysis',
-                           'bond_changes': [(c, o, 2), (c, x, 0)],
-                           'charge_changes': [(o, 1), (x, 0)],
-                           'center': [c, o, x],
-                           'note': 'protonated acetal or hemiacetal C–O heterolysis to an oxocarbenium ion',
-                           'elementary_status': ('elementary C–O heterolysis; protonation and oxocarbenium '
-                                                 'deprotonation are separate proton transfers'),
-                           'evidence': {'grade': 'model_experiment_and_quantum',
-                                        'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE},
-                           'stereo_centers': [c]}
-                    continue
-                yield {'rule_id': 'tetrahedral_carbonyl_elimination',
-                       'family': 'tetrahedral carbonyl elimination',
-                       'bond_changes': [(c, o, 2), (c, x, 0)],
-                       'charge_changes': [(o, oxo.GetFormalCharge() + 1),
-                                          (x, leave.GetFormalCharge() - 1)],
-                       'center': [c, o, x],
-                       'note': 'leaving-group viability and tetrahedral minimum are provisional',
-                       'stereo_centers': [c]}
+                    event.update(note='protonated acetal or hemiacetal C–O heterolysis to an oxocarbenium ion',
+                                 elementary_status=('elementary C–O heterolysis; protonation and oxocarbenium '
+                                                    'deprotonation are separate proton transfers'),
+                                 evidence={'grade': 'model_experiment_and_quantum',
+                                           'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE})
+                yield event
 
 
 def _saturated_carbon(atom):

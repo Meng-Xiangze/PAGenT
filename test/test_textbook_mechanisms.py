@@ -55,7 +55,7 @@ def _acyl_elimination(path):
             if edit["before"] < edit["after"]
         }
         for later in steps[index + 1:]:
-            if later.get("family") != "tetrahedral carbonyl elimination":
+            if later.get("family") != "carbonyl-forming elimination":
                 continue
             leaving = {
                 edit["map"] for edit in later.get("charge_edits", [])
@@ -182,7 +182,7 @@ def test_pdms_acid_hydrolysis_is_siloxane_substitution():
     ))
     _assert_verified(result)
     families = [_families(path) for path in result["paths"]]
-    assert any("protonated siloxane addition" in found and "pentacoordinate silicon collapse" in found
+    assert any("tetracoordinate silicon addition" in found and "pentacoordinate silicon ligand departure" in found
                for found in families)
     assert all("acid-assisted siloxane substitution" not in found and "siloxane substitution" not in found
                for found in families)
@@ -207,7 +207,7 @@ def _forward_eliminations(addition, events):
     }
     chosen = []
     for event in events:
-        if event["family"] != "tetrahedral carbonyl elimination":
+        if event["family"] != "carbonyl-forming elimination":
             continue
         leaving = {
             edit["map"] for edit in event.get("charge_edits", [])
@@ -233,7 +233,7 @@ def test_base_acyl_substitution_covers_ester_amide_carbonate_and_urethane():
         for element in elements:
             assert any(_breaks(event, element) for event in forward), (smiles, element)
     # A neutral hemiaminal is not a carbonyl-collapse substrate.
-    assert not any(event["family"] == "tetrahedral carbonyl elimination"
+    assert not any(event["family"] == "carbonyl-forming elimination"
                    for event in _mapped_events("CC(O)(N)C"))
 
 
