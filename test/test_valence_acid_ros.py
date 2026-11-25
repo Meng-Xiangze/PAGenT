@@ -50,11 +50,11 @@ def test_unknown_neutral_pairs_do_not_gain_a_spontaneous_ion_channel():
     assert not transfers(network, water, ester)
 
 
-def test_short_intramolecular_transfer_and_remote_transfer():
+def test_intramolecular_proton_transfer_has_no_ring_size_cutoff():
     five = Chem.AddHs(Chem.MolFromSmiles('[O-]CCO'))
     six = Chem.AddHs(Chem.MolFromSmiles('[O-]CCCO'))
     seven = Chem.AddHs(Chem.MolFromSmiles('[O-]CCCCO'))
-    assert not list(_proton_transfers(five, set()))
+    assert list(_proton_transfers(five, set()))
     assert list(_proton_transfers(six, set()))
     assert list(_proton_transfers(seven, set()))
 

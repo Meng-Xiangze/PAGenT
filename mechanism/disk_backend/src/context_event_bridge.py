@@ -1097,7 +1097,9 @@ class ContextEventBridge:
             offset += mol.GetNumAtoms()
         generators = (_proton_transfers(source, oxygen), _carbonyl_additions(source, oxygen),
                       _carbonyl_eliminations(source), _substitutions(source, oxygen),
-                      _e2_eliminations(source, oxygen), carbon_halogen_heterolyses(source),
+                      _e2_eliminations(source, oxygen),
+                      carbon_halogen_heterolyses(source, polar_medium=bool(
+                          getattr(self.network, 'polar_or_protic_medium', False))),
                       halide_beta_abstractions(source))
         maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
         for generator in generators:
@@ -1153,8 +1155,16 @@ class ContextEventBridge:
             result = None
         else:
             failures = []
-            result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
-                                    activate=local_active_site, failures=failures)
+            try:
+                result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
+                                        activate=local_active_site, failures=failures)
+            except ConnectedRadicalLimit:
+                # A six-atom double shift can ask for support on both sides of a
+                # short radical repeat. That window is not a legal reactant, so
+                # the proposal is dropped. Other rules still raise this limit.
+                if spec.get('rule_id') != 'concerted.double_hydrogen_shift':
+                    raise
+                result = None
             if result is None:
                 result = failures[0] if failures else False
         if cache is not None:

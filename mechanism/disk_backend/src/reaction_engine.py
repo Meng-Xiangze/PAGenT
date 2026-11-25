@@ -94,6 +94,7 @@ class UnifiedReactionNetwork:
         self.allow_atomic_radical_dissociation = bool(allow_atomic_radical_dissociation)
         self.allow_extended_oxygen = bool(allow_extended_oxygen)
         self.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
+        self.polar_or_protic_medium = False
         self.guard_maps = set(guard_maps)
         self.legacy = ElementaryBondNetwork(max(self.limit, 64), atom_limit=atom_limit,
                                             guard_maps=guard_maps)
@@ -481,16 +482,17 @@ class UnifiedReactionNetwork:
 
     def candidates(self, reactants):
         reactants = tuple(sorted(reactants))
+        cache_key = (reactants, bool(self.polar_or_protic_medium))
         observing = electronic_limit_sink.get() is not None
-        if not observing and reactants in self.cache:
-            return self.cache[reactants]
+        if not observing and cache_key in self.cache:
+            return self.cache[cache_key]
         graphs = tuple(self.graph(t) for t in reactants)
         size = sum(parse_molecule(g).GetNumAtoms() for g in graphs)
         if size > self.atom_limit:
             self.deferred.append({'reactants': reactants, 'status': 'window_insufficient',
                                   'reason': 'local atom budget', 'atoms': size})
             if not observing:
-                self.cache[reactants] = []
+                self.cache[cache_key] = []
             return []
         ordinary = all(t.startswith('G|') for t in reactants)
         local_excited = [t for t in reactants if t.startswith('E|') and
@@ -566,7 +568,8 @@ class UnifiedReactionNetwork:
         from search_observer import cancelled as _search_cancelled
         if ordinary and self.enable_ionic and not _search_cancelled():
             for edge in ionic_events(graphs, policy=self.policy,
-                                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
+                                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
+                                     polar_medium=self.polar_or_protic_medium):
                 out.append(self._wrap_local(reactants, edge))
         if (ordinary and self.allow_thermal and self.enable_ionic and len(reactants) <= 2
                 and not _search_cancelled()):
@@ -679,7 +682,7 @@ class UnifiedReactionNetwork:
         if _search_cancelled():
             return kept
         if not observing:
-            self.cache[reactants] = kept
+            self.cache[cache_key] = kept
         return kept
 
     def state_channels(self, reactants):

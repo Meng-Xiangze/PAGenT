@@ -1,9 +1,14 @@
 """Carbon–halogen heterolysis and declared gas-phase HX elimination.
 
-Condensed-phase loss of HCl or HBr from an allylic or tertiary halide is two
-elementary steps: C–X heterolysis to a carbenium/X− pair, then abstraction of
-a beta hydrogen by the halide. A concerted four-centre elimination is emitted
-only when gas-phase pyrolysis is declared. Fluoride has neither channel.
+Separated C–X heterolysis of an allylic or tertiary chloride or bromide is
+emitted only in an explicit polar or protic medium: a neutral molecule with
+hydrogen on oxygen or a halogen, or conditions.high_dielectric_solvent.
+An undeclared or nonpolar mixture, including a dry polymer bulk, does not
+offer the ion pair. The following halide abstraction of a beta hydrogen is
+unchanged. A concerted four-centre elimination is emitted only when gas-phase
+pyrolysis is declared. A six-atom double hydrogen shift is a separate rule
+and runs when an H–Y partner is present. Fluoride has neither heterolysis
+nor the four-centre channel.
 
 Starnes, Prog. Polym. Sci. 2002, 27, 2133 (10.1016/S0079-6700(02)00063-1)
 describes the ionic allylic and tertiary chloride sequence. Maccoll,
@@ -18,7 +23,8 @@ _HETEROLYSIS_EVIDENCE = {
     'grade': 'literature',
     'doi': ['10.1016/S0079-6700(02)00063-1', '10.1021/cr60257a002'],
     'scope': ('Allylic or tertiary C–Cl and C–Br heterolysis to a separated '
-              'carbenium/halide pair. C–F heterolysis is not emitted.'),
+              'carbenium/halide pair, only in an explicit polar or protic medium. '
+              'C–F heterolysis is not emitted.'),
 }
 _ABSTRACTION_EVIDENCE = {
     'grade': 'literature',
@@ -69,8 +75,47 @@ def _component(mol, index):
     return ()
 
 
-def carbon_halogen_heterolyses(mol):
-    """C–Cl or C–Br heterolysis at an allylic or tertiary saturated carbon."""
+_PROTIC_HEAVY = {'O', 'F', 'Cl', 'Br', 'I'}
+
+
+def molecule_is_protic_medium(mol):
+    """Neutral closed-shell molecule with hydrogen on oxygen or a halogen."""
+    if mol is None:
+        return False
+    if isinstance(mol, str):
+        from .chemical_state import parse_molecule
+        mol = parse_molecule(mol)
+    atoms = list(mol.GetAtoms())
+    if any(atom.GetFormalCharge() or atom.GetNumRadicalElectrons() for atom in atoms):
+        return False
+    for atom in atoms:
+        if atom.GetSymbol() not in _PROTIC_HEAVY:
+            continue
+        if any(neighbor.GetSymbol() == 'H' for neighbor in atom.GetNeighbors()):
+            return True
+    return False
+
+
+def mixture_is_polar_or_protic(tokens, graphs, conditions=None):
+    """True when the whole mixture declares a polar or protic medium.
+
+    A polymer token is not itself the medium. A neutral molecule with O–H or
+    halogen–H is. conditions['high_dielectric_solvent'] is an explicit declaration.
+    """
+    if conditions and conditions.get('high_dielectric_solvent') is True:
+        return True
+    for token, graph in zip(tokens, graphs):
+        if str(token).startswith('C|'):
+            continue
+        if molecule_is_protic_medium(graph):
+            return True
+    return False
+
+
+def carbon_halogen_heterolyses(mol, *, polar_medium=False):
+    """C–Cl or C–Br heterolysis at an allylic or tertiary carbon, in a polar medium."""
+    if not polar_medium:
+        return
     for halogen in mol.GetAtoms():
         symbol = halogen.GetSymbol()
         if symbol not in ('Cl', 'Br'):
