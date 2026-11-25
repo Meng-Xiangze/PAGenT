@@ -1,14 +1,15 @@
 """Carbon–halogen heterolysis and declared gas-phase HX elimination.
 
 Separated C–X heterolysis of an allylic or tertiary chloride or bromide is
-emitted only in an explicit polar or protic medium: a neutral molecule with
-hydrogen on oxygen or a halogen, or conditions.high_dielectric_solvent.
-An undeclared or nonpolar mixture, including a dry polymer bulk, does not
-offer the ion pair. The following halide abstraction of a beta hydrogen is
-unchanged. A concerted four-centre elimination is emitted only when gas-phase
-pyrolysis is declared. A six-atom double hydrogen shift is a separate rule
-and runs when an H–Y partner is present. Fluoride has neither heterolysis
-nor the four-centre channel.
+emitted only in an explicit polar or protic medium: water, an alcohol or a
+carboxylic acid, a closed-shell cationic acid such as H3O+ or ammonium, or
+conditions.high_dielectric_solvent. A hydrogen halide present as a reagent
+is not that medium. An undeclared or nonpolar mixture, including a dry
+polymer bulk, does not offer the ion pair. The following halide abstraction
+of a beta hydrogen is unchanged. A concerted four-centre elimination is
+emitted only when gas-phase pyrolysis is declared. A six-atom double hydrogen
+shift is a separate rule and runs when an H–Y partner is present. Fluoride
+has neither heterolysis nor the four-centre channel.
 
 Starnes, Prog. Polym. Sci. 2002, 27, 2133 (10.1016/S0079-6700(02)00063-1)
 describes the ionic allylic and tertiary chloride sequence. Maccoll,
@@ -75,32 +76,44 @@ def _component(mol, index):
     return ()
 
 
-_PROTIC_HEAVY = {'O', 'F', 'Cl', 'Br', 'I'}
+_HALOGENS = {'F', 'Cl', 'Br', 'I'}
+_NEUTRAL_PROTIC = {'O'}
+_CATIONIC_ACID = {'O', 'N', 'S'}
+
+
+def _bears_hydrogen(atom):
+    return any(neighbor.GetSymbol() == 'H' for neighbor in atom.GetNeighbors())
 
 
 def molecule_is_protic_medium(mol):
-    """Neutral closed-shell molecule with hydrogen on oxygen or a halogen."""
+    """Water, alcohol, carboxylic acid, or a closed-shell cationic acid.
+
+    A hydrogen halide, a free halide ion, and an alkyl halide are not this
+    medium. A declared high-dielectric solvent is a mixture condition.
+    """
     if mol is None:
         return False
     if isinstance(mol, str):
         from .chemical_state import parse_molecule
         mol = parse_molecule(mol)
-    atoms = list(mol.GetAtoms())
-    if any(atom.GetFormalCharge() or atom.GetNumRadicalElectrons() for atom in atoms):
+    atoms = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum()]
+    if not atoms or any(atom.GetNumRadicalElectrons() for atom in atoms):
         return False
-    for atom in atoms:
-        if atom.GetSymbol() not in _PROTIC_HEAVY:
-            continue
-        if any(neighbor.GetSymbol() == 'H' for neighbor in atom.GetNeighbors()):
-            return True
-    return False
+    if any(atom.GetSymbol() in _HALOGENS for atom in atoms):
+        return False
+    if any(atom.GetFormalCharge() < 0 for atom in atoms):
+        return False
+    if any(atom.GetFormalCharge() for atom in atoms):
+        return any(atom.GetSymbol() in _CATIONIC_ACID and _bears_hydrogen(atom) for atom in atoms)
+    return any(atom.GetSymbol() in _NEUTRAL_PROTIC and _bears_hydrogen(atom) for atom in atoms)
 
 
 def mixture_is_polar_or_protic(tokens, graphs, conditions=None):
     """True when the whole mixture declares a polar or protic medium.
 
-    A polymer token is not itself the medium. A neutral molecule with O–H or
-    halogen–H is. conditions['high_dielectric_solvent'] is an explicit declaration.
+    A polymer token is not itself the medium. Water, an alcohol, a carboxylic
+    acid, or a closed-shell cationic acid is. A hydrogen halide reagent is
+    not. conditions['high_dielectric_solvent'] is an explicit declaration.
     """
     if conditions and conditions.get('high_dielectric_solvent') is True:
         return True

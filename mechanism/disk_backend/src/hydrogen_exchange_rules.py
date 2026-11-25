@@ -1,20 +1,31 @@
-"""Double hydrogen shift through one six-atom cycle.
+"""Double hydrogen shift, and the Alder-ene single hydrogen shift.
 
-Exactly two explicit hydrogens move. After those two new H–acceptor contacts
-are added to the covalent graph, the step is kept only when some simple cycle
-has exactly six atoms and contains both migrating hydrogens. Other paths, side
-chains and rings the molecule already has are ignored. Five-, seven- and
-eight-atom cycles are not this step. At most two connected components may lie
-on the cycle, so there is at most one partner molecule. The partner may be
-regenerated or consumed. The product must still pass the caller's valence
-check, including at most two formal radical centres on one connected species.
-Closed-shell reactants and an unchanged partner skeleton are not required.
+Exactly two explicit hydrogens move in a double shift. After those two new
+H–acceptor contacts are added to the covalent graph, the step is kept only
+when some simple cycle has exactly six atoms and contains both migrating
+hydrogens. Other paths, side chains and rings the molecule already has are
+ignored. Five-, seven- and eight-atom cycles are not this step. At most two
+connected components may lie on the cycle, so there is at most one partner
+molecule. The partner may be regenerated or consumed. The product must still
+pass the caller's valence check, including at most two formal radical centres
+on one connected species. Closed-shell reactants and an unchanged partner
+skeleton are not required.
 
-An H–H bond is formed only for a 1,4-cyclohexadiene in a six-membered ring,
-the same substrate limit as the named H2-loss rule. An acyclic fragment is
-not emitted as H2 loss. Two carbon donors are that H–H case only. A carbon
-acceptor must already be an end of a nonaromatic pi bond. Aromatic carbons
-are not acceptors.
+The heavy-atom change that accompanies the two hydrogen moves is local to
+the acceptor fragment: a pi bond forms or shifts, or a leaving group departs.
+A carbon–carbon bond does not break. A carbon that was not already an end of
+a pi bond does not become a cumulene or an alkyne.
+
+An H–H bond is formed only for a 1,4-cyclohexadiene in a six-membered ring.
+That substrate is emitted once, under the named H2-loss family, with the
+legacy identifier kept as an alias. An acyclic fragment is not emitted as H2
+loss. Two carbon donors are that H–H case only. A carbon acceptor must
+already be an end of a nonaromatic pi bond. Aromatic carbons are not acceptors.
+
+The Alder ene is a separate single hydrogen shift: an allylic C–H moves to
+one end of a C=C, C=O or C=N, and the other end forms one new heavy-atom
+bond. It is not a double hydrogen shift and it is not the withdrawn
+concerted singlet-oxygen ene.
 
 This is a graph heuristic. Barriers are not copied from the model studies.
 """
@@ -41,9 +52,21 @@ _EVIDENCE = {
         '10.1021/jp020689p',
     ],
     'scope': ('One double hydrogen shift through a six-atom cycle. The partner, '
-              'if present, may be regenerated or consumed. Acyclic H2 loss and '
-              'cycles of any other size are not emitted.'),
+              'if present, may be regenerated or consumed. Each hydrogen moves '
+              'from its donor to its acceptor and the acceptor fragment '
+              'rearranges locally. Acyclic H2 loss and cycles of any other '
+              'size are not emitted.'),
 }
+
+_ENE_EVIDENCE = {
+    'grade': 'model_quantum_chemistry',
+    'doi': ['10.1021/ja00257a008', '10.1021/jp064588t'],
+    'scope': ('One allylic C–H moves to one end of a C=C, C=O or C=N while '
+              'the other end forms one new heavy-atom bond. Concerted '
+              'singlet-oxygen ene addition is not this step.'),
+}
+
+_LEAVING_GROUPS = {'O', 'N', 'S', 'F', 'Cl', 'Br', 'I'}
 
 
 def _component_index(components, atom):
@@ -112,12 +135,12 @@ def _acceptor_pool(rule, info, d1, d2):
 def _is_14_cyclohexadiene_pair(rule, state, info, d1, d2):
     """Both saturated carbons of a six-membered 1,4-diene, side chains allowed."""
     if rule.elements[d1] != 'C' or rule.elements[d2] != 'C' or d1 == d2:
-        return False
+        return None
     neighbors = info['neighbors']
     if any(state[rule.ix(d1, other)] != 1 for other in neighbors[d1]):
-        return False
+        return None
     if any(state[rule.ix(d2, other)] != 1 for other in neighbors[d2]):
-        return False
+        return None
     for b in neighbors[d1]:
         if rule.elements[b] != 'C' or state[rule.ix(d1, b)] != 1:
             continue
@@ -135,8 +158,8 @@ def _is_14_cyclohexadiene_pair(rule, state, info, d1, d2):
                     if (f in ring[:-1] or rule.elements[f] != 'C' or len(set(ring)) != 6
                             or state[rule.ix(e, f)] != 2 or state[rule.ix(f, d1)] != 1):
                         continue
-                    return True
-    return False
+                    return ring
+    return None
 
 
 def _aromatic_carbons(rule):
@@ -273,10 +296,190 @@ def _terminal_hydrogens(rule, state, info):
     return hydrogens
 
 
-def generate(rule, state, info):
-    """Yield one double hydrogen shift for each distinct six-atom alternation."""
+def _loses_heteroatom_bond(rule, state, target, carbon):
+    """True when this carbon loses a leaving group or a heteroatom pi bond."""
+    for other, element in enumerate(rule.elements):
+        if element not in _LEAVING_GROUPS:
+            continue
+        if target[rule.ix(carbon, other)] < state[rule.ix(carbon, other)]:
+            return True
+    return False
+
+
+def _local_acceptor_rearrangement(rule, state, target, h1, d1, h2, d2, a1, a2):
+    """Keep the bond changes the six-atom hydrogen moves actually describe.
+
+    Each migrating hydrogen leaves its donor and bonds to its acceptor. A
+    bond may fall to zero only when it is one of those hydrogen contacts or
+    it touches a heteroatom leaving group. A new carbon–carbon pi bond is
+    kept only when one of its carbons loses that leaving group or a
+    heteroatom pi bond in the same step. Carbon–carbon scission, a new
+    carbon cumulene, and an alkyne formed from a carbon are not this step.
+    """
+    hydrogen_bonds = {
+        tuple(sorted((h1, d1))),
+        tuple(sorted((h1, a1))),
+        tuple(sorted((h2, d2))),
+        tuple(sorted((h2, a2))),
+    }
+    changed = set()
+    carbon_pi_before = [set() for _ in rule.elements]
+    carbon_pi_after = [set() for _ in rule.elements]
+    for (left, right), before, after in zip(rule.pairs, state, target):
+        elements = {rule.elements[left], rule.elements[right]}
+        key = tuple(sorted((left, right)))
+        if before != after:
+            changed.add(key)
+            if 'H' in elements and key not in hydrogen_bonds:
+                return False
+            if after == 0 and before and 'H' not in elements and not (elements & _LEAVING_GROUPS):
+                return False
+        if after >= 3 and elements != {'N'}:
+            return False
+        if rule.elements[left] == 'C' and rule.elements[right] == 'C':
+            if before >= 2:
+                carbon_pi_before[left].add(right)
+                carbon_pi_before[right].add(left)
+            if after >= 2:
+                carbon_pi_after[left].add(right)
+                carbon_pi_after[right].add(left)
+            if after >= 3:
+                return False
+    if hydrogen_bonds - changed:
+        return False
+    for index, element in enumerate(rule.elements):
+        if element != 'C':
+            continue
+        if len(carbon_pi_after[index]) >= 2 and carbon_pi_after[index] != carbon_pi_before[index]:
+            return False
+    for (left, right), before, after in zip(rule.pairs, state, target):
+        if (rule.elements[left] == rule.elements[right] == 'C' and before == 1 and after == 2
+                and not (_loses_heteroatom_bond(rule, state, target, left)
+                         or _loses_heteroatom_bond(rule, state, target, right))):
+            return False
+    return True
+
+
+def _pi_acceptors(rule, state, info, aromatic):
+    """Nonaromatic C=C, C=O and C=N bonds. Dioxygen is not an acceptor."""
+    neighbors = info['neighbors']
+    found = []
+    for left in range(rule.n):
+        left_element = rule.elements[left]
+        if left_element not in ('C', 'N', 'O'):
+            continue
+        for right in neighbors[left]:
+            if right < left:
+                continue
+            right_element = rule.elements[right]
+            if right_element not in ('C', 'N', 'O') or state[rule.ix(left, right)] != 2:
+                continue
+            pair = {left_element, right_element}
+            if pair not in ({'C'}, {'C', 'O'}, {'C', 'N'}):
+                continue
+            if (left_element == 'C' and left in aromatic) or (right_element == 'C' and right in aromatic):
+                continue
+            found.append((left, right))
+    return found
+
+
+def _alder_ene(rule, state, info):
+    """Allylic C–H to one end of C=C, C=O or C=N, plus one new heavy bond."""
     if info is None or 'components' not in info:
         return
+    neighbors = info['neighbors']
+    aromatic = _aromatic_carbons(rule)
+    acceptors = _pi_acceptors(rule, state, info, aromatic)
+    if not acceptors:
+        return
+    seen = set()
+    for hydrogen in _terminal_hydrogens(rule, state, info):
+        donor = neighbors[hydrogen][0]
+        if rule.elements[donor] != 'C' or donor in aromatic:
+            continue
+        if any(state[rule.ix(donor, other)] != 1 for other in neighbors[donor]):
+            continue
+        if any(info['r'][atom] or info['q'][atom] for atom in (hydrogen, donor)):
+            continue
+        attachments = []
+        for bonded in neighbors[donor]:
+            if rule.elements[bonded] != 'C' or bonded in aromatic or state[rule.ix(donor, bonded)] != 1:
+                continue
+            for distal in neighbors[bonded]:
+                if distal == donor or rule.elements[distal] != 'C' or distal in aromatic:
+                    continue
+                if state[rule.ix(bonded, distal)] != 2:
+                    continue
+                if any(info['r'][atom] or info['q'][atom] for atom in (bonded, distal)):
+                    continue
+                attachments.append((bonded, distal))
+        for bonded, distal in attachments:
+            for left, right in acceptors:
+                if {left, right} & {hydrogen, donor, bonded, distal}:
+                    continue
+                if rule.elements[left] == 'C' and rule.elements[right] == 'C':
+                    orientations = ((left, right), (right, left))
+                else:
+                    carbon = left if rule.elements[left] == 'C' else right
+                    heteroatom = right if carbon == left else left
+                    orientations = ((carbon, heteroatom),)
+                for heavy, acceptor in orientations:
+                    if any(info['r'][atom] or info['q'][atom] for atom in (heavy, acceptor)):
+                        continue
+                    involved = (hydrogen, donor, bonded, distal, heavy, acceptor)
+                    if len(set(involved)) != 6:
+                        continue
+                    if state[rule.ix(heavy, distal)] or state[rule.ix(acceptor, hydrogen)]:
+                        continue
+                    owners = {_component_index(info['components'], atom) for atom in involved}
+                    if None in owners or len(owners) > 2:
+                        continue
+                    target = list(state)
+                    legal = True
+                    for first, second, delta in (
+                            (donor, hydrogen, -1), (acceptor, hydrogen, 1),
+                            (donor, bonded, 1), (bonded, distal, -1),
+                            (heavy, acceptor, -1), (heavy, distal, 1)):
+                        slot = rule.ix(first, second)
+                        target[slot] += delta
+                        if target[slot] < 0 or target[slot] > 3:
+                            legal = False
+                            break
+                    if not legal:
+                        continue
+                    target = tuple(target)
+                    new = rule.info(target)
+                    if new is None or new['key'] == info['key']:
+                        continue
+                    edits = [{'atoms': list(rule.pairs[index]), 'before': state[index], 'after': target[index]}
+                             for index in range(len(state)) if state[index] != target[index]]
+                    signature = tuple((tuple(edit['atoms']), edit['before'], edit['after']) for edit in edits)
+                    if signature in seen:
+                        continue
+                    seen.add(signature)
+                    yield target, new, {
+                        'family': 'alder ene',
+                        'rule_id': 'concerted.alder_ene',
+                        'event_kind': 'chemical',
+                        'channel': 'elementary_candidate',
+                        'photons': 0,
+                        'event_operations': ['hydrogen_transfer', 'bond_formation', 'bond_order_change'],
+                        'physical_edits': edits,
+                        'resonance_edits': [],
+                        'edits': edits,
+                        'spin_validated': False,
+                        'geometry_unverified': True,
+                        'elementary_status': 'Alder-ene single hydrogen shift; barrier and conformation pending',
+                        'evidence': dict(_ENE_EVIDENCE),
+                        'hydrogen_shift': 'single',
+                    }
+
+
+def generate(rule, state, info):
+    """Yield double hydrogen shifts and Alder-ene single hydrogen shifts."""
+    if info is None or 'components' not in info:
+        return
+    yield from _alder_ene(rule, state, info)
     hydrogens = _terminal_hydrogens(rule, state, info)
     if len(hydrogens) < 2:
         return
@@ -290,7 +493,8 @@ def generate(rule, state, info):
             if _component_index(info['components'], d1) == _component_index(info['components'], d2):
                 if _distance(neighbors, d1, d2, 4) is None:
                     continue
-            hh = _is_14_cyclohexadiene_pair(rule, state, info, d1, d2)
+            ring = _is_14_cyclohexadiene_pair(rule, state, info, d1, d2)
+            hh = ring is not None
             # Two carbon donors are the 1,4-cyclohexadiene H–H loss only.
             # Every other carbon–hydrogen pair on a chain is a different
             # rearrangement and is left to the named single-shift rules.
@@ -308,15 +512,40 @@ def generate(rule, state, info):
                 new = rule.info(target)
                 if new is None or new['key'] == info['key']:
                     continue
+                if not hh and not _local_acceptor_rearrangement(
+                        rule, state, target, h1, d1, h2, d2, a1, a2):
+                    continue
                 edits = [{'atoms': list(rule.pairs[k]), 'before': state[k], 'after': target[k]}
                          for k in range(len(state)) if state[k] != target[k]]
                 signature = tuple((tuple(edit['atoms']), edit['before'], edit['after']) for edit in edits)
                 if signature in seen:
                     continue
                 seen.add(signature)
+                if hh:
+                    parent = all(rule.elements[neighbor] == 'H' or neighbor in ring
+                                 for atom in ring for neighbor in neighbors[atom])
+                    payload = {
+                        'family': 'thermal 1,4 molecular H2 elimination',
+                        'rule_id': 'concerted.double_hydrogen_shift',
+                        'rule_aliases': [
+                            'legacy.thermal_1,4_molecular_H2_elimination',
+                            'concerted.thermal_1,4_molecular_H2_elimination',
+                        ],
+                        'activation_family': 'six_membered_diene_aromatizing_H2_loss',
+                        'activation_reference_match': 'parent' if parent else 'substituted',
+                        'source_ring_size': 6,
+                        'geometry': 'concerted model; conformation and substituent effects pending',
+                        'elementary_status': ('1,4-cyclohexadiene H–H loss through the six-atom '
+                                              'double hydrogen shift; legacy identifier kept as an alias'),
+                    }
+                else:
+                    payload = {
+                        'family': FAMILY,
+                        'rule_id': 'concerted.double_hydrogen_shift',
+                        'elementary_status': 'six-atom double hydrogen shift; barrier and conformation pending',
+                    }
                 yield target, new, {
-                    'family': FAMILY,
-                    'rule_id': 'concerted.double_hydrogen_shift',
+                    **payload,
                     'event_kind': 'chemical',
                     'channel': 'elementary_candidate',
                     'photons': 0,
@@ -326,7 +555,6 @@ def generate(rule, state, info):
                     'edits': edits,
                     'spin_validated': False,
                     'geometry_unverified': True,
-                    'elementary_status': 'six-atom double hydrogen shift; barrier and conformation pending',
                     'evidence': dict(_EVIDENCE),
                     'hydrogen_shift': 'double',
                 }

@@ -26,7 +26,7 @@ from .event_policy import (atomic_radical_policy_context, canonical_family,
 from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
-    _carbonyl_eliminations, _substitutions, _e2_eliminations)
+    _carbonyl_eliminations, _substitutions, _e2_eliminations, hydride_transfers)
 from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
@@ -1103,7 +1103,7 @@ class ContextEventBridge:
                       _e2_eliminations(source, oxygen),
                       carbon_halogen_heterolyses(source, polar_medium=bool(
                           getattr(self.network, 'polar_or_protic_medium', False))),
-                      halide_beta_abstractions(source))
+                      halide_beta_abstractions(source), hydride_transfers(source))
         maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
         for generator in generators:
             for raw in generator:

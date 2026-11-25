@@ -242,35 +242,6 @@ def generate(rule,state,info):
                             if item:
                                 yield item
 
-        # 1,4-H2 elimination: H-a-b=c-d-H -> H2 + a=b-c=d.
-        # A 1,3-cyclohexadiene does NOT meet this positional template.
-        for atoms in _paths(rule,form,current,4,(1,2,1)):
-            a,b,c,d=atoms
-            if any(i in aromatic for i in atoms):continue
-            if any(form[rule.ix(x,y)]!=1 for x in (a,d) for y in nb[x]):continue
-            # Require the other side of the actual six-membered diene ring.
-            # H-a-b=c-d-H alone does not establish an accessible H2-loss TS.
-            rings=[]
-            for e in nb[d]:
-                if rule.elements[e]!='C' or e in atoms or form[rule.ix(d,e)]!=1:continue
-                for f in nb[e]:
-                    ring=(a,b,c,d,e,f)
-                    if (rule.elements[f]!='C' or len(set(ring))!=6 or
-                        form[rule.ix(e,f)]!=2 or form[rule.ix(f,a)]!=1):continue
-                    if any(current['r'][x] or current['q'][x] for x in ring):continue
-                    if _induced_six(rule,form,ring,True):rings.append(ring)
-            if not rings:continue
-            ring=rings[0]
-            parent=all(rule.elements[y]=='H' or y in ring for x in ring for y in nb[x])
-            for h in nb[a]:
-                if rule.elements[h]!='H' or form[rule.ix(a,h)]!=1:continue
-                for j in nb[d]:
-                    if j==h or rule.elements[j]!='H' or form[rule.ix(d,j)]!=1 or form[rule.ix(h,j)]:continue
-                    changes=[(a,h,-1),(d,j,-1),(h,j,1),(a,b,1),(b,c,-1),(c,d,1)]
-                    item=emit(changes,'thermal 1,4 molecular H2 elimination','dehydrogenation',
-                              reactive_atom_indices=list(atoms),hydrogen_atom_indices=[h,j],
-                              activation_family='six_membered_diene_aromatizing_H2_loss',
-                              activation_reference_match='parent' if parent else 'substituted',
-                              source_ring_size=6,
-                              geometry='concerted model; conformation and substituent effects pending')
-                    if item:yield item
+        # 1,4-Cyclohexadiene H2 loss is the intramolecular double hydrogen
+        # shift on that ring. hydrogen_exchange emits it once and keeps this
+        # family's legacy identifier as an alias. It is not yielded again here.
