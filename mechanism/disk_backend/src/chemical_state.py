@@ -298,12 +298,117 @@ def _perepoxide_sites(mol, indices):
     return 'perepoxide'
 
 
+def carbonyl_oxide_pairs(mol):
+    """Neutral carbonyl oxide, drawn C=[O+]–[O−].
+
+    The carbon is uncharged, the inner oxygen carries the double bond and
+    charge +1, and the terminal oxygen is a singly bonded O−. Other O+/O−
+    drawings are not carbonyl oxides.
+    """
+    pairs = []
+    for oxygen_plus in mol.GetAtoms():
+        if (oxygen_plus.GetSymbol() != 'O' or oxygen_plus.GetFormalCharge() != 1
+                or oxygen_plus.GetNumRadicalElectrons() or oxygen_plus.GetIsAromatic()
+                or oxygen_plus.GetDegree() != 2):
+            continue
+        oxide = carbon = None
+        ok = True
+        for neighbor in oxygen_plus.GetNeighbors():
+            bond = mol.GetBondBetweenAtoms(oxygen_plus.GetIdx(), neighbor.GetIdx())
+            if (neighbor.GetNumRadicalElectrons() or neighbor.GetIsAromatic()
+                    or not neighbor.GetAtomicNum()):
+                ok = False
+                break
+            if (neighbor.GetSymbol() == 'O' and neighbor.GetFormalCharge() == -1
+                    and neighbor.GetDegree() == 1 and bond.GetBondTypeAsDouble() == 1):
+                if oxide is not None:
+                    ok = False
+                    break
+                oxide = neighbor.GetIdx()
+            elif (neighbor.GetSymbol() == 'C' and neighbor.GetFormalCharge() == 0
+                    and bond.GetBondTypeAsDouble() == 2):
+                if carbon is not None:
+                    ok = False
+                    break
+                carbon = neighbor.GetIdx()
+            else:
+                ok = False
+                break
+        if ok and oxide is not None and carbon is not None:
+            pairs.append((carbon, oxygen_plus.GetIdx(), oxide))
+    return pairs
+
+
+def _ozone_sites(mol, indices):
+    """Neutral ozone as the Lewis structure [O−][O+]=O.
+
+    Exactly three oxygen atoms: the central O+ is singly bonded to O− and
+    doubly bonded to the remaining oxygen. A diradical or cyclic drawing is
+    not this representation.
+    """
+    atoms = [mol.GetAtomWithIdx(i) for i in indices]
+    if (len(atoms) != 3 or any(atom.GetSymbol() != 'O' or atom.GetNumRadicalElectrons()
+                               or not atom.GetAtomicNum() for atom in atoms)):
+        return None
+    if sorted(atom.GetFormalCharge() for atom in atoms) != [-1, 0, 1]:
+        return None
+    plus = next(atom for atom in atoms if atom.GetFormalCharge() == 1)
+    minus = next(atom for atom in atoms if atom.GetFormalCharge() == -1)
+    neutral = next(atom for atom in atoms if atom.GetFormalCharge() == 0)
+    if plus.GetDegree() != 2 or minus.GetDegree() != 1 or neutral.GetDegree() != 1:
+        return None
+    to_minus = mol.GetBondBetweenAtoms(plus.GetIdx(), minus.GetIdx())
+    to_neutral = mol.GetBondBetweenAtoms(plus.GetIdx(), neutral.GetIdx())
+    if (to_minus is None or to_neutral is None
+            or mol.GetBondBetweenAtoms(minus.GetIdx(), neutral.GetIdx()) is not None):
+        return None
+    if to_minus.GetBondTypeAsDouble() != 1 or to_neutral.GetBondTypeAsDouble() != 2:
+        return None
+    return 'ozone'
+
+
+def _carbonyl_oxide_sites(mol, indices):
+    """A component whose only formal charges are carbonyl-oxide O+/O− pairs."""
+    allowed = set(indices)
+    covered = set()
+    found = False
+    for carbon, oxygen_plus, oxide in carbonyl_oxide_pairs(mol):
+        if not {carbon, oxygen_plus, oxide} <= allowed:
+            continue
+        found = True
+        covered.update((oxygen_plus, oxide))
+    if not found:
+        return None
+    charged = {index for index in indices if mol.GetAtomWithIdx(index).GetFormalCharge()}
+    if not charged or not charged <= covered:
+        return None
+    return 'carbonyl_oxide'
+
+
+def _preserved_charge_sites(mol):
+    """Atoms whose documented Lewis charges must not be paired away."""
+    preserved = set()
+    for part in Chem.GetMolFrags(mol, asMols=False):
+        if _co_encoding(mol, part):
+            preserved.update(part)
+        if (len(part) == 2 and all(mol.GetAtomWithIdx(i).GetSymbol() == 'O' for i in part)
+                and not any(mol.GetAtomWithIdx(i).GetFormalCharge() for i in part)):
+            preserved.update(part)
+        if _ozone_sites(mol, part):
+            preserved.update(part)
+    for carbon, oxygen_plus, oxide in carbonyl_oxide_pairs(mol):
+        preserved.update((oxygen_plus, oxide))
+    return preserved
+
+
 def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
     return (charge_separation_exception(mol, indices)
             or _cyclic_tetrahedral_ion_pair(mol, indices)
             or _pentacoordinate_silicon_sites(mol, indices)
-            or _perepoxide_sites(mol, indices))
+            or _perepoxide_sites(mol, indices)
+            or _ozone_sites(mol, indices)
+            or _carbonyl_oxide_sites(mol, indices))
 
 
 def _connected_metadata(mol, *, omit_stubs=False):
@@ -417,13 +522,6 @@ def normalize_ordinary_pairs(value, *, check_remaining=True, pair_radicals=True)
     dedicated Lewis/term services. Every change keeps maps, H and sigma edges.
     """
     mol = Chem.Mol(value) if isinstance(value, Chem.Mol) else parse_molecule(value)
-    exceptions = set()
-    for part in Chem.GetMolFrags(mol, asMols=False):
-        if _co_encoding(mol, part):
-            exceptions.update(part)
-        if (len(part)==2 and all(mol.GetAtomWithIdx(i).GetSymbol()=='O' for i in part)
-                and not any(mol.GetAtomWithIdx(i).GetFormalCharge() for i in part)):
-            exceptions.update(part)
     # Reuse the existing acid Lewis identity service before forbidding a
     # charge-separated *state*. No proton is moved by this redraw.
     redrawn=normalize_acid_resonance(mol)
@@ -437,6 +535,9 @@ def normalize_ordinary_pairs(value, *, check_remaining=True, pair_radicals=True)
         if a.GetFormalCharge()!=after:acid_atoms.append({'atom':i,'map':a.GetAtomMapNum(),'before':a.GetFormalCharge(),'after':after})
     changes=([{'kind':'carboxylic_Lewis_normalization','bond_edits':acid_bonds,'atomic_edits':acid_atoms}] if acid_bonds else [])
     mol=redrawn
+    # CO, neutral O2, ozone and carbonyl oxide keep the Lewis charges required
+    # by their representations. Adjacent pairing must not redraw them.
+    exceptions=_preserved_charge_sites(mol)
     while True:
         changed=False
         bonds=sorted(mol.GetBonds(),key=lambda b:tuple(sorted((b.GetBeginAtom().GetAtomMapNum() or b.GetBeginAtomIdx()+1,b.GetEndAtom().GetAtomMapNum() or b.GetEndAtomIdx()+1))))

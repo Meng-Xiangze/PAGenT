@@ -19,7 +19,20 @@ from .acid_base_reference import proton_transfer_reference
 from .stereo_policy import apply_bond_stereo_edits, stereo_edits_for
 
 
-RULE_VERSION = 'ionic_local_events_v8'
+RULE_VERSION = 'ionic_local_events_v9'
+# Azofra, Alkorta, Elguero, and Toro-Labbé located B3LYP transition states for
+# acid-catalyzed addition of methanol to formaldehyde, including the structures
+# of those transition states. That saddle point is the reverse of C–O
+# heterolysis of the protonated hemiacetal. Cordes and Bull review the
+# experimental specific-acid cleavage of acetals, ketals and ortho esters.
+ACETAL_DOIS = ('10.1021/jp304495f', '10.1021/cr60291a004')
+ACETAL_SCOPE = ('B3LYP transition-state structures for acid-catalyzed addition of methanol '
+                'to formaldehyde (Azofra, Alkorta, Elguero, and Toro-Labbé). The same saddle '
+                'point is C–O heterolysis of the protonated hemiacetal in the reverse '
+                'direction. Cordes and Bull review the experimental cleavage of a protonated '
+                'acetal or hemiacetal to an oxocarbenium ion plus an alcohol or water. '
+                'Protonation and later deprotonation of the oxocarbenium are separate '
+                'proton transfers.')
 HETERO = {'N', 'O', 'S'}
 HALOGEN = {'F', 'Cl', 'Br'}
 BASE_ATOMS = HETERO | HALOGEN
@@ -356,6 +369,24 @@ def _carbonyl_additions(mol, oxygen):
             path = Chem.GetShortestPath(mol, c, n)
             if path and len(path) < 5:
                 continue
+            # Water or alcohol adding to C=O+ is the reverse of acetal heterolysis.
+            # Anionic addition to the same carbon stays with the generic rule.
+            oxocarbenium = (oxo.GetFormalCharge() == 1 and nuc.GetSymbol() == 'O'
+                            and nuc.GetFormalCharge() == 0
+                            and any(atom.GetSymbol() == 'H' and not atom.GetFormalCharge()
+                                    for atom in nuc.GetNeighbors()))
+            if oxocarbenium:
+                yield {'rule_id': 'oxocarbenium_nucleophilic_addition',
+                       'family': 'oxocarbenium nucleophilic addition',
+                       'bond_changes': [(c, o, 1), (c, n, 1)],
+                       'charge_changes': [(o, 0), (n, 1)],
+                       'center': [c, o, n],
+                       'note': 'water or alcohol addition to an oxocarbenium ion',
+                       'elementary_status': 'elementary addition; the reverse is protonated acetal C–O heterolysis',
+                       'evidence': {'grade': 'model_experiment_and_quantum',
+                                    'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE},
+                       'stereo_centers': [c]}
+                continue
             yield {'rule_id': 'carbonyl_nucleophilic_addition',
                    'family': 'nucleophilic carbonyl addition',
                    'bond_changes': [(c, o, 1), (c, n, 1)],
@@ -414,6 +445,30 @@ def _carbonyl_eliminations(mol):
                          any(a.GetFormalCharge() > 0 for a in neighbors))):
                     continue
                 c, o, x = center.GetIdx(), oxo.GetIdx(), leave.GetIdx()
+                # Protonated acetal, hemiacetal, or the ether oxygen of an acetal.
+                # The protonated oxygen leaves as the alcohol or water, and the
+                # remaining oxygen becomes the oxocarbenium C=O+. A hemiacetal
+                # end thereby releases protonated formaldehyde; the existing
+                # proton transfer deprotonates it. Ester collapse that still
+                # has an oxyanion keeps the generic tetrahedral rule.
+                acetal = (not anionic_oxo and leave.GetSymbol() == 'O' and leave.GetFormalCharge() == 1
+                          and oxo.GetFormalCharge() == 0 and oxo.GetSymbol() == 'O'
+                          and sum(atom.GetSymbol() == 'O' for atom in neighbors) >= 2
+                          and any(atom.GetSymbol() == 'H' and not atom.GetFormalCharge()
+                                  for atom in leave.GetNeighbors()))
+                if acetal:
+                    yield {'rule_id': 'protonated_acetal_heterolysis',
+                           'family': 'protonated acetal heterolysis',
+                           'bond_changes': [(c, o, 2), (c, x, 0)],
+                           'charge_changes': [(o, 1), (x, 0)],
+                           'center': [c, o, x],
+                           'note': 'protonated acetal or hemiacetal C–O heterolysis to an oxocarbenium ion',
+                           'elementary_status': ('elementary C–O heterolysis; protonation and oxocarbenium '
+                                                 'deprotonation are separate proton transfers'),
+                           'evidence': {'grade': 'model_experiment_and_quantum',
+                                        'doi': list(ACETAL_DOIS), 'scope': ACETAL_SCOPE},
+                           'stereo_centers': [c]}
+                    continue
                 yield {'rule_id': 'tetrahedral_carbonyl_elimination',
                        'family': 'tetrahedral carbonyl elimination',
                        'bond_changes': [(c, o, 2), (c, x, 0)],
