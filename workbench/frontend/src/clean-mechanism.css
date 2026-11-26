@@ -11,7 +11,7 @@
 .clean-mechanism-species-item{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 button.clean-mechanism-molecule{display:block;border:0;padding:8px;border-radius:14px;background:#f3f3f4;max-width:100%;min-width:0;cursor:zoom-in}
 button.clean-mechanism-molecule:hover{background:#fff;outline:1px solid #d4ded5;outline-offset:2px}
-.clean-mechanism-molecule img{display:block;width:auto;height:92px;max-height:92px;max-width:180px;object-fit:contain;border-radius:10px}
+.clean-mechanism-molecule img{display:block;width:auto;height:auto;max-height:168px;max-width:min(340px,100%);object-fit:contain;border-radius:10px}
 .clean-mechanism-plus,.clean-mechanism-arrow{color:#424d45}
 .clean-mechanism-arrow{display:grid;justify-items:center;gap:2px}
 .clean-mechanism-arrow small{white-space:nowrap;color:inherit}
