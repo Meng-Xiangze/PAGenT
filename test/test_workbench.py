@@ -1,5 +1,5 @@
 """Deterministic local acceptance; no model API or quantum execution."""
-import io,json,gzip,tempfile,unittest,zipfile,sys
+import io,json,gzip,re,tempfile,unittest,zipfile,sys
 from pathlib import Path
 sys.path.insert(0,str((Path(__file__).resolve().parents[1] / 'workbench')))
 from polymer_pathway_ui.common import load_result,KERNEL
@@ -39,7 +39,7 @@ class Workbench(unittest.TestCase):
    qm=json.loads(z.read('handoff/requests.json'));self.assertTrue(qm['requests']);self.assertTrue(qm['path_inventory']);self.assertTrue(qm['states']);self.assertTrue(qm['no_calculation_performed'])
    self.assertNotIn('api_key',','.join(names));self.assertNotIn('session.json',','.join(names))
    for r in qm['requests']:self.assertIsNone(r['coordinates'])
-   self.assertIn('width="85mm"',z.read('figures/path-1.zh.svg').decode())
+   figure=z.read('figures/path-1.zh.svg').decode();self.assertLessEqual(float(re.search(r'width="([\d.]+)mm"',figure)[1]),85)
    self.assertIn('<text',z.read('figures/path-1.zh.svg').decode())
    self.assertIn('未记录',z.read('figures/search-history.zh.svg').decode())
  def test_drawn_steps_are_chemical_and_omit_energy(self):

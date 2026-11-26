@@ -49,11 +49,12 @@ def _caption(settings):
  parts=[str(settings.get('document_title') or '').strip(), str(settings.get('document_date') or '').strip()]
  return ' · '.join(part for part in parts if part)
 
-def _banner(primary, secondary=''):
+def _banner(primary, secondary='', width=None):
  rows=[primary]
  if secondary:rows.append(secondary)
  height=28+len(rows)*26
- body=f'<rect class="figure-banner" width="100%" height="{height}" fill="#f3f6f1"/><rect width="5" height="{height}" fill="{ACCENT}"/>'
+ span=f'{width:.2f}' if width else '100%'
+ body=f'<rect class="figure-banner" width="{span}" height="{height}" fill="#f3f6f1"/><rect width="5" height="{height}" fill="{ACCENT}"/>'
  body+=text(28,26,'PAGenT',12,MUTED)
  y=52
  for i,row in enumerate(rows):
@@ -61,9 +62,13 @@ def _banner(primary, secondary=''):
   y+=24 if i==0 else 20
  return body, height+12
 
+def _mm(value):
+ text=f'{value:.3f}'.rstrip('0').rstrip('.')
+ return text or '0'
+
 def canvas(body,w=1200,h=800,width_mm=180,title='',embed=True,fill='white'):
  style=(embedded_font() if embed else '')+'text{font-family:Research,"Noto Sans CJK SC",sans-serif}svg{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}'
- return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width_mm}mm" height="{width_mm*h/w:.3f}mm" viewBox="0 0 {w} {h}"><title>{html.escape(title)}</title><style>{style}</style><rect width="100%" height="100%" fill="{fill}"/>{body}</svg>'
+ return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{_mm(width_mm)}mm" height="{_mm(width_mm*h/w)}mm" viewBox="0 0 {w:.2f} {h:.2f}"><title>{html.escape(title)}</title><style>{style}</style><rect width="{w:.2f}" height="{h:.2f}" fill="{fill}"/>{body}</svg>'
 
 def inner(svg):
  body=re.sub(r'^.*?<svg[^>]*>','',svg,flags=re.S).rsplit('</svg>',1)[0]
@@ -103,20 +108,22 @@ def _light(step):
  count=step.get('photons',0)
  return (str(count) if count>1 else '')+'hν' if count else ''
 
-def step_svg(step,language='zh',settings=None):
+def _advance(char):
+ return 1 if ord(char)>255 else .58
+
+def _line_units(value):
+ return sum(_advance(char) for char in value)
+
+def step_svg(step,language='zh',settings=None,canvas_width=None):
+ """Draw one step. The canvas is the content width plus the usual side margin.
+
+ A wider canvas_width, used when several steps share one pathway figure, keeps
+ this step's card and accent rule the full width of that figure.
+ """
  settings=settings or {};width=settings.get('width_mm',180);kind=_event_kind(step)
  fontsize=settings.get('font_size',9)*1200/(width*72/25.4)
  offset=settings.get('label_offset',0);heading,note,roles=_event_heading(step,language)
- lines=[];line='';units=0
- for char in heading:
-  advance=1 if ord(char)>255 else .58
-  if units+advance>1120/fontsize and line:lines.append(line);line='';units=0
-  line+=char;units+=advance
- if line:lines.append(line)
- y=max(fontsize+5,35+offset,fontsize+12+offset)
- body=f'<rect width="1200" height="4" fill="{ACCENT}"/>'+''.join(text(32,y+i*fontsize*1.25,line,fontsize,ACCENT) for i,line in enumerate(lines))
- y+=len(lines)*fontsize*1.25
- if note:body+=text(32,y,note,fontsize*.78,MUTED);y+=fontsize*1.2
+ margin=32;arrow_gap=136
  sides=tuple(_ordered(drawings) for drawings in (step['reactants'],step['products']))
  vertical=width==85
  groups=(sides[1],) if kind=='supply' else sides
@@ -124,6 +131,34 @@ def step_svg(step,language='zh',settings=None):
  gap=28; max_height=180 if not vertical else 235
  raw=[[_drawing_size(d,48 if vertical else 37) for d in g] for g in groups]
  scale=min([1]+[(capacity-min(gap*max(0,len(row)-1),capacity*.32))/sum(w for w,h in row) for row in raw if row]+[max_height/h for row in raw for w,h in row])
+ def group_width(sizes):
+  if len(sizes)<2:return sum(w*scale for w,h in sizes)
+  gap_size=min(gap,capacity*.32/(len(sizes)-1))
+  return sum(w*scale for w,h in sizes)+gap_size*(len(sizes)-1)
+ spans=[group_width(sizes) for sizes in raw]
+ if vertical or kind=='supply':
+  mol_fitted=max(spans+[0])+2*margin
+  centers=[mol_fitted/2 for _ in spans]
+ else:
+  left=spans[0] if spans else 0;right=spans[1] if len(spans)>1 else 0
+  mol_fitted=margin+left+arrow_gap+right+margin
+  centers=[margin+left/2, mol_fitted-margin-right/2]
+ width_px=max(mol_fitted, float(canvas_width or 0))
+ available=max(width_px-2*margin, 1)
+ lines=[];line='';units=0
+ for char in heading:
+  advance=_advance(char)
+  if units+advance>available/fontsize and line:lines.append(line);line='';units=0
+  line+=char;units+=advance
+ if line:lines.append(line)
+ text_span=max([_line_units(line)*fontsize for line in lines]+([_line_units(note)*fontsize*.78] if note else [0]))
+ width_px=max(width_px, text_span+2*margin)
+ shift=(width_px-mol_fitted)/2
+ centers=[center+shift for center in centers]
+ y=max(fontsize+5,35+offset,fontsize+12+offset)
+ body=f'<rect class="figure-step" width="{width_px:.2f}" height="4" fill="{ACCENT}"/>'+''.join(text(margin,y+i*fontsize*1.25,line,fontsize,ACCENT) for i,line in enumerate(lines))
+ y+=len(lines)*fontsize*1.25
+ if note:body+=text(margin,y,note,fontsize*.78,MUTED);y+=fontsize*1.2
  def row(drawings,sizes,center,top):
   gap_size=min(gap,capacity*.32/max(1,len(sizes)-1))
   sizes=[(w*scale,h*scale) for w,h in sizes]
@@ -143,24 +178,28 @@ def step_svg(step,language='zh',settings=None):
  if vertical or kind=='supply':
   for j,group in enumerate(groups):
    label=roles[1] if kind=='supply' else roles[j]
-   body+=text(32,y,label,fontsize*.82,MUTED);y+=fontsize*.5
-   part,h=row(group,raw[j],600,y);body+=part;y+=h+fontsize*.85
+   body+=text(margin,y,label,fontsize*.82,MUTED);y+=fontsize*.5
+   part,h=row(group,raw[j],centers[j],y);body+=part;y+=h+fontsize*.85
    if j==0 and kind=='reaction':
-    body+=f'<path class="reaction-direction" d="M600 {y-4:.2f} v32 m-8 -8 l8 8 l8 -8" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
-    if _light(step):body+=text(617,y+17,_light(step),fontsize*.72)
+    body+=f'<path class="reaction-direction" d="M{centers[0]:.2f} {y-4:.2f} v32 m-8 -8 l8 8 l8 -8" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
+    if _light(step):body+=text(centers[0]+17,y+17,_light(step),fontsize*.72)
     y+=46
    elif j==0 and kind=='representation':y+=18
  else:
-  for x,label in zip((32,668),roles):body+=text(x,y,label,fontsize*.82,MUTED)
-  top=y+fontsize*.4;h=max([36]+[h*scale for g in raw for w,h in g])
-  for center,group,sizes in zip((282,918),groups,raw):
+  edges=[centers[i]-(spans[i]/2 if i<len(spans) else 0) for i in range(len(roles))]
+  for x,label in zip(edges,roles):body+=text(x,y,label,fontsize*.82,MUTED)
+  top=y+fontsize*.4;h=max([36]+[hh*scale for g in raw for w,hh in g])
+  for center,group,sizes in zip(centers,groups,raw):
    local_height=max((hh*scale for _,hh in sizes),default=36)
    part,end=row(group,sizes,center,top+(h-local_height)/2);body+=part;h_caption=end-local_height
    y=max(y,top+(h+local_height)/2+h_caption)
-  if kind=='reaction':
-   mid=top+h/2;body+=f'<path class="reaction-direction" d="M567 {mid:.2f} H633 m-10 -7 l10 7 l-10 7" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
-   if _light(step):body+=f'<text x="600" y="{mid-14:.2f}" text-anchor="middle" font-size="{fontsize*.72}">{_light(step)}</text>'
- return canvas(body,h=max(120,y+28),width_mm=width,title=heading,embed=settings.get('embed_font',True))
+  if kind=='reaction' and len(centers)==2:
+   mid=top+h/2;mid_x=(centers[0]+spans[0]/2+centers[1]-spans[1]/2)/2
+   body+=f'<path class="reaction-direction" d="M{mid_x-33:.2f} {mid:.2f} H{mid_x+33:.2f} m-10 -7 l10 7 l-10 7" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
+   if _light(step):body+=f'<text x="{mid_x:.2f}" y="{mid-14:.2f}" text-anchor="middle" font-size="{fontsize*.72}">{_light(step)}</text>'
+ height=max(120,y+28)
+ # Same user-unit scale as the former 1200-wide column, so a tighter canvas is narrower on the page.
+ return canvas(body,w=width_px,h=height,width_mm=width*width_px/1200,title=heading,embed=settings.get('embed_font',True))
 
 def _report_step(step,language,extra=''):
  kind=_event_kind(step);heading,note,roles=_event_heading(step,language)
@@ -217,20 +256,44 @@ td,th{border-color:#e3e7df;padding:8px 12px}
 .report-plus,.report-direction{color:#245c50}
 """
 
+def _svg_box(svg):
+ match=re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
+ return float(match[1]), float(match[2])
+
 def path_svg(path,language='zh',settings=None):
- settings=settings or {};parts=[];x=0;horizontal=settings.get('orientation')=='horizontal'
+ settings=settings or {};horizontal=settings.get('orientation')=='horizontal'
+ column=settings.get('width_mm',180)
+ drawn=[step_svg(step,language,settings) for step in path['steps']]
+ boxes=[_svg_box(svg) for svg in drawn]
+ if horizontal:
+  gap=24
+  w=sum(box[0] for box in boxes)+gap*max(0,len(boxes)-1)
+  # The previous horizontal canvas was one 1200-wide slot per step, plus the 24-unit gutter.
+  reference=max(1200, len(boxes)*1224-24) if boxes else 1200
+ else:
+  w=max((box[0] for box in boxes), default=1200)
+  reference=1200
+  drawn=[step_svg(step,language,settings,canvas_width=w) for step in path['steps']]
+  boxes=[_svg_box(svg) for svg in drawn]
+  shared=max((box[0] for box in boxes), default=w)
+  if shared>w+.01:
+   w=shared
+   drawn=[step_svg(step,language,settings,canvas_width=w) for step in path['steps']]
+   boxes=[_svg_box(svg) for svg in drawn]
+  w=max((box[0] for box in boxes), default=w)
  heading=f"{LABELS[language]['title']} · {path['rank']:02d}"
- banner,top=_banner(heading,_caption(settings))
- y=top+8
- for step in path['steps']:
-  svg=step_svg(step,language,settings);height=float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',svg)[1]);parts.append(f'<svg x="{x}" y="{y}" width="1200" height="{height}" viewBox="0 0 1200 {height}">{inner(svg)}</svg>')
-  if horizontal:x+=1224
+ banner,top=_banner(heading,_caption(settings),width=w)
+ parts=[];x=0;y=top+8
+ for svg,(width,height) in zip(drawn,boxes):
+  parts.append(f'<svg x="{x:.2f}" y="{y:.2f}" width="{width:.2f}" height="{height:.2f}" viewBox="0 0 {width:.2f} {height:.2f}">{inner(svg)}</svg>')
+  if horizontal:x+=width+gap
   else:y+=height+18
- h=(max([float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',step_svg(s,language,settings))[1]) for s in path['steps']]+[100])+top+36) if horizontal else y+12
- w=max(1200,x-24) if horizontal else 1200
+ h=(max((box[1] for box in boxes), default=100)+top+36) if horizontal else y+12
+ if horizontal and boxes:w=max(w, x-gap)
+ if w<=0:w=1200
  identity={'path_id':path['id'],'event_ids':[step['event_id'] for step in path['steps']]}
  metadata='<metadata id="pagent-path">'+html.escape(json.dumps(identity,ensure_ascii=False))+'</metadata>'
- return canvas(metadata+banner+''.join(parts),w=w,h=h,width_mm=settings.get('width_mm',180),title=heading,fill=PAPER)
+ return canvas(metadata+banner+''.join(parts),w=w,h=h,width_mm=column*w/reference,title=heading,fill=PAPER)
 
 def history_svg(trace,language='zh',settings=None,history=()):
  points=[t for t in trace if t.get('kind')=='progress'];l=LABELS[language];settings=settings or {}
