@@ -1,7 +1,65 @@
 """Validate an explicitly submitted path without changing an unfinished route."""
+import re
 from pathlib import Path
 
 from .store import digest, read, write
+
+# Admission notes, including an incomplete endpoint, are not storage gates.
+# The endpoint mismatch keeps its existing reason unless a storage gate fired.
+_IGNORED_TRACE_REASONS = {
+    'local hit; endpoint incomplete',
+    'reserve storage for a newly discovered mechanism family sequence',
+    'replay failed',
+    'target has no mapped atoms',
+    'intermediate dependency query pending',
+    'target dependency analysis pending',
+    'carried from initial state',
+    'constraints not satisfied',
+}
+
+# Every return path in _store_admitted_path that records a reason and does not store.
+_STORAGE_GATES = {
+    'light-driven question requires a photon absorption step': (
+        'light_required_no_photon_absorption',
+        'The task allows photons (max_photons is not zero), so a stored path must include at least one photon_absorption step.'),
+    'photo-oxidation requires a step that consumes O2': (
+        'photo_oxidation_no_dioxygen_step',
+        'Photo-oxidation requires a step that consumes O2 before the path can be stored.'),
+    'duplicate mechanism signature': (
+        'duplicate_mechanism_signature',
+        'An equivalent mechanism is already stored, so this copy was not kept.'),
+    'duplicate route': (
+        'duplicate_route',
+        'An equivalent route is already stored, so this copy was not kept.'),
+    'path quota already reached': (
+        'path_quota_reached',
+        'The path quota is already filled, so this candidate was not stored.'),
+    'output path quota': (
+        'output_path_quota',
+        'The output path quota for this category is full, so this candidate was not stored.'),
+    'external path predicate rejected candidate': (
+        'external_path_predicate_rejected',
+        'An external path predicate rejected this candidate, so it was not stored.'),
+}
+
+
+def _gate_code(reason):
+    slug = re.sub(r'[^a-z0-9]+', '_', reason.lower()).strip('_')
+    return slug or 'storage_gate'
+
+
+def storage_rejection(trace):
+    """Last storage-gate reason, or None when the trace does not name one."""
+    found = None
+    for item in trace or []:
+        if not isinstance(item, dict):
+            continue
+        reason = item.get('reason')
+        if not isinstance(reason, str) or reason in _IGNORED_TRACE_REASONS:
+            continue
+        found = _STORAGE_GATES.get(reason) or (
+            _gate_code(reason), 'The path was not stored: ' + reason.rstrip('.') + '.')
+    return found
 
 
 def submit_mechanism(root, state, args):
@@ -37,10 +95,15 @@ def submit_mechanism(root, state, args):
     path = next((p for p in data['paths'] if len(p['steps']) == len(ledger['edges'])
                  and p['node_id'] == ledger['node_id']), None)
     if path is None:
-        return {'status': 'rejected', 'reason': 'final_state_does_not_match_endpoint',
-                'target': job.get('target'), 'endpoint': job.get('endpoint'),
-                'step_number': len(args['steps']),
-                'final_state': outcome.get('state', [])}
+        gate = storage_rejection(data.get('path_storage_trace'))
+        receipt = {'status': 'rejected',
+                   'reason': gate[0] if gate else 'final_state_does_not_match_endpoint',
+                   'target': job.get('target'), 'endpoint': job.get('endpoint'),
+                   'step_number': len(args['steps']),
+                   'final_state': outcome.get('state', [])}
+        if gate:
+            receipt['explanation'] = gate[1]
+        return receipt
     data['paths'] = [path]
     directory = Path(root) / 'submissions' / digest(args)[:16]
     result_path = save_search_result(data, directory)

@@ -117,6 +117,7 @@ def public_messages(s):
    elif entry.get('tool') in ('propose_drawing_edit','resolve_drawn_structure'):content=result.get('explanation') or (result.get('proposal') or {}).get('explanation','');legacy=False
    elif isinstance(result.get('question'),dict):content=result['question'].get('question','');legacy=False
    elif entry.get('tool')=='request_user_decision':content=result.get('question','');legacy=False
+   elif entry.get('tool')=='report_infeasible' and result.get('status')=='not_achievable':content=result.get('report') or result.get('reason') or '';legacy=False
    else:continue
    role='assistant'
   if role not in ('user','assistant') or not isinstance(content,str) or not content:continue
