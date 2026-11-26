@@ -273,13 +273,13 @@ def tool_definitions(s):
  schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. If the receipt returns continuation_options, call verify_step again with that event_id and no bond edits (engine family polymer.materialize_real_continuation) before retrying the chemical edit. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
- schema('search_paths','Reuse verified results or search only when the prepared target is itself nearby. Verify a candidate first. A local miss is not a reason for global search; exhaustive/network runs use the workbench.',{'task_digest':{'type':['string','null']}}),
+ schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':{'type':'boolean'},'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
  schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':strings(),'source':{'type':'string','enum':['research','drawing']}}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn.',{}),
  schema('review_paths','After submit_mechanism or search_paths has recorded a replayed pathway, save the reader-facing mechanism report in the original rank order and explain each elementary reaction in figure order. This does not verify or deliver the pathway.',{'selected_ranks':{'type':'array','items':number},'excluded':strings(),'report':S}),
  schema('request_user_decision','Ask and wait only when a request is contradictory or impossible, or when a search-limit change needs approval. An unstated condition belongs in assumptions. Do not ask about it, and do not stall on an unlikely path. An aging target still must come from the user. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
- schema('report_infeasible','End the run after a real attempt when the task as stated cannot be satisfied. The reason is the final answer and must name the constraint that blocks the task.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
+ schema('report_infeasible','End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is verify_step, submit_mechanism, search_gap, search_paths, continue_search, or build_search_task whose element inventory is insufficient. The reason is the final answer and must name the constraint that blocks the task.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
  explicit=next(t['function'] for t in tools if t['function']['name']=='define_explicit_context')
  explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Preserves finite-chain identity and drawing marks; does not change reactions.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
@@ -461,8 +461,27 @@ def verified_paths(root,s,api,data):
  return verification
 
 
+def _inherit_previous_target(s, arguments):
+ """A rebuilt task that omits its target keeps the previous task's target."""
+ if arguments.get('target_smiles') or arguments.get('target_smarts') or (isinstance(arguments.get('targets'), list) and arguments.get('targets')):
+  return arguments
+ if not s.get('job_path'):return arguments
+ try:job=read(s['job_path'])
+ except (ValueError,OSError):return arguments
+ if job.get('targets'):return {**arguments,'targets':job['targets']}
+ target=job.get('target') or {}
+ if not isinstance(target, dict):return arguments
+ extra={}
+ if target.get('smiles'):extra['target_smiles']=target['smiles']
+ elif target.get('smarts'):extra['target_smarts']=target['smarts']
+ else:return arguments
+ if target.get('scope'):extra['target_scope']=target['scope']
+ if target.get('name') and not arguments.get('target_name'):extra['target_name']=target['name']
+ return {**arguments, **extra}
+
+
 def _route_fallback(s,name,a):
- """Do not turn a rejected step or a local miss into a new automatic global run."""
+ """A rejected or representation-only step does not start a search. Chat search keeps the prepared depth and budgets."""
  if name not in ('search_paths','search_gap','continue_search') or not s.get('job_path'):return None
  def defer(reason,en):
   return {'status':'deferred','reason':reason,'next_action':en,'task_changed':False}
@@ -492,12 +511,41 @@ def _route_fallback(s,name,a):
    return defer('gap_not_local',
     'Give a concrete nearby target_smiles and depth 1–2, or continue with verify_step. Do not substitute a free molecule for an unsupported chain-bound selector.')
   return None
- try:prepared_depth=(read(s['job_path']).get('search') or {}).get('depth')
- except (ValueError,OSError,AttributeError):prepared_depth=None
- if route.get('gap_miss_prefix')==digest(s.get('verified_signatures') or []) or type(prepared_depth) is not int or not 1<=prepared_depth<=2:
-  return defer('global_search_not_automatic',
-   'Continue verifying from the current mixture or use a local gap. A local miss does not authorize a new global search. Use the workbench for an explicit larger search.')
  return None
+
+
+def chat_search_note(s):
+ """Why a chat search is outside the old local window, or None when depth is already 1–2 and no local miss is open."""
+ if not s.get('job_path'):return None
+ try:depth=(read(s['job_path']).get('search') or {}).get('depth')
+ except (ValueError,OSError,AttributeError,KeyError):depth=None
+ route=s.get('route_check') or {}
+ causes=[]
+ if route.get('gap_miss_prefix')==digest(s.get('verified_signatures') or []) and route.get('accepted_call_id'):
+  causes.append('repeated_local_miss')
+ if type(depth) is not int:causes.append('depth_unset')
+ elif depth>2:causes.append('depth_above_local')
+ if not causes:return None
+ from .search_policy import search_limits
+ applied=search_limits()['depth'] if 'depth_unset' in causes else depth
+ messages={
+  'repeated_local_miss':'A local gap missed on this verified prefix, so this chat search keeps the prepared depth and the existing budgets.',
+  'depth_unset':'Search depth was unset, so this chat search uses depth 12 and leaves the existing budgets unchanged.',
+  'depth_above_local':'The prepared depth is above 2, so this chat search runs at that depth and keeps the existing budgets.'}
+ return {'reason_code':causes[0],'message':messages[causes[0]],
+         'detail':{'causes':causes,'prepared_depth':depth if type(depth) is int else None,'applied_depth':applied}}
+
+
+def apply_chat_search_depth(s):
+ """Use the task-builder default depth when none is stored. Budgets stay as they are."""
+ note=chat_search_note(s)
+ if not note or 'depth_unset' not in note['detail']['causes']:return note
+ from .search_policy import search_limits
+ job=read(s['job_path']);search=dict(job.get('search') or {});search['depth']=search_limits()['depth'];job['search']=search
+ write(s['job_path'],job)
+ if isinstance(s.get('intent'),dict):s['intent']['depth']=search['depth']
+ s['task_digest']=digest(job)
+ return note
 
 
 def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
@@ -518,7 +566,10 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
        'search_limits':result['job']['search']}
  if reason=='user_stopped':return {**base,'status':'interrupted'}
  if not rows:
-  return {**base,'status':'no_hit','next_action':('This bounded branch did not reach the target. The verified steps remain available.')}
+  from .mechanism_submission import unstored_search_note
+  missed={**base,'status':'no_hit','next_action':('This bounded branch did not reach the target. The verified steps remain available.')}
+  note=unstored_search_note(result.get('path_storage_trace'), stored=False)
+  return {**missed, **note} if note else missed
  path=save_search_result(result,Path(root)/'branches'/digest({'call_id':call_id,'prefix':signatures})[:16])
  from .intermediate_selection import remember_result
  remember_result(s)
@@ -879,16 +930,17 @@ def execute(root,s,name,a,call_id):
   caps=api.query_capabilities()
   return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
+  a=_inherit_previous_target(s,a)
   if a.get('research_scope')=='aging_mechanism':
+   from .tool_feedback import refusal
    listed=a.get('targets')
    has_target=bool(a.get('target_smiles') or a.get('target_smarts') or (isinstance(listed, list) and listed))
-   if a.get('mode','paths')!='paths' or not has_target or a.get('user_target_affirmed') is not True:
-    zh=s.get('language','zh')=='zh'
-    question={'id':'q_'+digest([call_id,'aging_target_required'])[:12],
-     'question':('老化机理的目标产物还不明确。你想追踪哪个游离产物，或链上哪个新生成的结构？' if zh else 'The target product for this aging study is not clear. Which free product or newly formed chain-bound structure should I track?'),
-     'options':[],'reason':'aging_target_required','proposed_changes':{}}
-    s.update(question=question,status='waiting_user')
-    return {'status':'waiting_user','question':question,'reason':'aging_target_required','validated':False}
+   if a.get('mode','paths')!='paths':
+    return refusal('rejected','mode_not_paths','An aging mechanism search must use mode paths.',{'mode':a.get('mode','paths')})
+   if not has_target:
+    return refusal('rejected','target_missing','An aging mechanism search needs a target product the user named.',{'research_scope':'aging_mechanism'})
+   if a.get('user_target_affirmed') is not True:
+    return refusal('rejected','target_not_affirmed','An aging mechanism search needs user_target_affirmed set to true for a target the user stated.',{'user_target_affirmed':a.get('user_target_affirmed')})
   a={'mode':'paths','target_scope':'molecule','target_smarts':None,'target_name':None,'path_count':1,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
   oxygen_molecules=int(a.pop('oxygen_molecules',0) or 0)
   if s.get('preferred_search_strategy'):a['search_strategy']=s['preferred_search_strategy']
@@ -1139,7 +1191,9 @@ def execute(root,s,name,a,call_id):
   else:verification=verified_paths(root,s,api,data)
   summary={**s['search_summary'],'mode':data['job']['mode'],'candidates':compact_paths(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}}
   if data['job']['mode']=='network':summary['network_summary']=compact_network(data)
-  return summary
+  from .mechanism_submission import unstored_search_note
+  note=unstored_search_note(data.get('path_storage_trace'), stored=bool(data.get('paths')))
+  return {**summary, **note} if note else summary
  if name=='inspect_paths':
   view=a.get('view','summary');saved=None;source=s.get('result_path')
   if a.get('previous_hit'):
@@ -1187,17 +1241,24 @@ def execute(root,s,name,a,call_id):
   reason=str(a.get('reason') or '').strip()
   if not reason:raise ValueError('State which constraint blocks the task')
   since=s.get('turn_started') or 0
+  qualifying=('verify_step','submit_mechanism','search_gap','search_paths','continue_search','build_search_task')
   attempted=False
   for entry in (s.get('journal') or {}).values():
-   if entry.get('tool') not in ('verify_step','submit_mechanism','search_gap','search_paths','continue_search'):continue
+   tool=entry.get('tool')
+   if tool not in qualifying:continue
    if entry.get('status')!='complete':continue
    if since and (entry.get('completed_at') or 0)<since:continue
    result=entry.get('result') or {}
+   if tool=='build_search_task':
+    if (result.get('element_inventory') or {}).get('status')=='insufficient':attempted=True;break
+    continue
    if result.get('error') or result.get('status') in ('deferred','interrupted'):continue
    attempted=True;break
   if not attempted:
-   return {'status':'rejected','reason':'attempt_required',
-           'explanation':'Conclude that the task cannot be done only after a real engine attempt, and name the constraint that blocks it.'}
+   from .tool_feedback import refusal
+   return refusal('rejected','attempt_required',
+    'A real attempt is verify_step, submit_mechanism, search_gap, search_paths, continue_search, or build_search_task when element_inventory.status is insufficient.',
+    {'qualifying_tools':list(qualifying),'build_search_task_counts_when':'element_inventory.status is insufficient'})
   s['question']=None;s['status']='not_achievable';s['report']=reason
   return {'status':'not_achievable','reason':reason,'report':reason}
  if name=='request_user_decision':
@@ -1442,7 +1503,7 @@ def model_tool_result(name,result,language='zh'):
      steps.append(step)
     rows.append({**path,'steps':steps})
    return rows
-  view={k:v for k,v in result.items() if k in ('next_action','path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists','oxygen_flow','local_structure','reply','task_used','reason','task_changed')}
+  view={k:v for k,v in result.items() if k in ('next_action','path_count','stop_reason','depth_limit','requested_path_count','input_ledger','from_saved_search','status','checkpoint_exists','oxygen_flow','local_structure','reply','task_used','reason','reason_code','message','detail','task_changed')}
   if 'candidates' in result:view['paths']=paths(result['candidates'])
   if 'paths' in result:view['paths']=paths(result['paths'])
   if 'verification' in result:view['replay_status']=result['verification'].get('status')
@@ -1661,10 +1722,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        if not historical and not deferred:deferred=_route_fallback(working,name,arguments)
        if deferred:result=deferred
        else:
+        note=apply_chat_search_depth(working) if not historical and name=='search_paths' else None
         result=execute(root,working,name,arguments,cid)
         _record_route_check(working,name,arguments,result,cid)
-       if s.get('task_digest') is not None and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism'):
-        result={**result,'task_used':s['task_digest']}
+        if note and isinstance(result,dict) and not result.get('error') and not result.get('reason_code'):
+         result={**result,'reason_code':note['reason_code'],'message':note['message'],'detail':note['detail']}
+       if working.get('task_digest') is not None and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism'):
+        result={**result,'task_used':working['task_digest']}
       s.clear();s.update(working)
      except ModelStopped:raise
      except Exception as exc:

@@ -144,6 +144,7 @@ class _EventSet(dict):
         self.support_causes = {}
         self.window_failures = []
         self.policy_rejections = []
+        self.rule_skips = []
 
 
 def _events_for(ledger):
@@ -160,9 +161,11 @@ def _events_for(ledger):
         return cache[key]
     from disk_backend.src.context_event_bridge import support_cause_sink, support_failure_sink
     from disk_backend.src.chemical_state import electronic_limit_sink
+    from disk_backend.src.photochemical_event_rules import rule_skip_sink
     causes_by_object = {}
     rejected = {}
     window_failures = {}
+    skipped = {}
     def observe_window_failure(failure, spec):
         bonds = _bond_key(spec)
         if not bonds:
@@ -175,6 +178,8 @@ def _events_for(ledger):
         window_failures.setdefault(_digest(record), record)
     def observe_rejection(row):
         rejected.setdefault(_digest(row), row)
+    def observe_skip(row):
+        skipped.setdefault(_digest(row), row)
     def observe(edge, spec):
         bonds = _bond_key(spec)
         if bonds and spec.get('event_kind') == 'chemical_reaction' and not spec.get('photons'):
@@ -182,9 +187,11 @@ def _events_for(ledger):
     observer = support_cause_sink.set(observe)
     window_observer = support_failure_sink.set(observe_window_failure)
     policy_observer = electronic_limit_sink.set(observe_rejection)
+    skip_observer = rule_skip_sink.set(observe_skip)
     try:
         raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
     finally:
+        rule_skip_sink.reset(skip_observer)
         electronic_limit_sink.reset(policy_observer)
         support_cause_sink.reset(observer)
         support_failure_sink.reset(window_observer)
@@ -193,6 +200,7 @@ def _events_for(ledger):
     # This is exact identity, not the older family/bonds-only replay signature.
     events = _EventSet()
     events.policy_rejections = list(rejected.values())
+    events.rule_skips = list(skipped.values())
     events.window_failures = list(window_failures.values())
     for edge in raw:
         identity = _digest(edge)
@@ -443,16 +451,74 @@ def _bond_edit_feedback(wanted, related):
         scores.append(((pairs, sites, sum((actual & proposed).values()),
                         -sum(missing.values())-sum(extra.values())), identity, missing, extra))
     scores.sort(key=lambda item: item[0], reverse=True)
-    if not scores or (len(scores) > 1 and scores[0][0] == scores[1][0]):
+    if not scores:
         return {}
-    _, identity, missing, extra = scores[0]
-    if not missing and not extra:
-        return {}
+    best = scores[0][0]
+    tied = [item for item in scores if item[0] == best]
     def describe(changes):
         return [{'atom_maps': list(pair), 'before': before, 'after': after}
                 for pair, before, after in sorted(changes.elements(), key=str)]
-    return {'bond_edit_feedback': {'event_id': identity, 'missing_bond_changes': describe(missing),
-                                   'extra_bond_changes': describe(extra)}}
+    rows = [{'event_id': identity, 'missing_bond_changes': describe(missing),
+             'extra_bond_changes': describe(extra)}
+            for _, identity, missing, extra in tied if missing or extra]
+    if not rows:
+        return {}
+    if len(tied) == 1:
+        row = rows[0]
+        return {'bond_edit_feedback': {'event_id': row['event_id'],
+                                       'missing_bond_changes': row['missing_bond_changes'],
+                                       'extra_bond_changes': row['extra_bond_changes']}}
+    return {'bond_edit_feedback': {
+        'tied_event_ids': [row['event_id'] for row in rows],
+        'missing_bond_changes': rows[0]['missing_bond_changes'],
+        'extra_bond_changes': rows[0]['extra_bond_changes'],
+        'events': rows}}
+
+
+def _matching_rule_skips(events, proposal, wanted_bonds):
+    """Rule skips recorded while enumerating, when they apply to this proposal."""
+    sites = {site for pair, _, _ in (wanted_bonds or ()) for site in pair}
+    family = proposal.get('family') or ''
+    photons = proposal.get('photons')
+    photo_request = photons not in (None, 0) or 'photo' in family.lower() or 'absorption' in family.lower()
+    matched = []
+    for row in getattr(events, 'rule_skips', ()) or ():
+        row_sites = {site for site in row.get('atom_maps') or [] if site}
+        if sites and row_sites and sites.isdisjoint(row_sites):
+            continue
+        if family and family not in (row.get('family'), row.get('rule_id'), row.get('code')):
+            if not (photo_request and str(row.get('code') or '').startswith('photo_')):
+                continue
+        if not sites and not photo_request:
+            continue
+        if photons is not None and row.get('photons') is not None and int(photons) != int(row['photons']):
+            if not (photo_request and str(row.get('code') or '').startswith('photo_')):
+                continue
+        matched.append(row)
+    return matched
+
+
+def _window_continuation_ids(events, wanted_bonds, proposal, continuation):
+    """Continuation events when this window cannot host the proposed edit yet."""
+    if continuation.get('continuation_reason') == 'only_expansion_events':
+        return [identity for identity, edge in events.items()
+                if edge.get('event_kind') == 'context_expansion']
+    if proposal.get('photons') not in (None, 0) or proposal.get('consumes_oxygen') not in (None, False):
+        return []
+    if not wanted_bonds:
+        return []
+    family = proposal.get('family')
+    identities = []
+    for (bonds, cause_family, rule_id), found in getattr(events, 'support_causes', {}).items():
+        if bonds != wanted_bonds or (family and family not in (cause_family, rule_id)):
+            continue
+        for identity in found:
+            if identity not in identities:
+                identities.append(identity)
+    # A single exact continuation is already reported as continuation_required.
+    if len(identities) < 2:
+        return []
+    return identities
 
 
 def check_step(ledger, proposal):
@@ -616,12 +682,25 @@ def check_step(ledger, proposal):
                         'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
                         'window_failures': blocked[:4], 'nearby_legal_events': [],
                         'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'}
-        if not diagnosis and continuation:
-            diagnosis = {'reason_code': 'continuation_required',
-                         'reason': 'Only preparatory continuation events are available from this window.'}
+        if not diagnosis:
+            skipped = _matching_rule_skips(events, proposal, wanted_bonds)
+            if skipped:
+                diagnosis = {'reason_code': skipped[0]['code'],
+                             'reason': skipped[0].get('message') or skipped[0]['code'],
+                             'message': skipped[0].get('message') or 'A reaction rule skipped this event.',
+                             'detail': {'rule_skips': skipped[:8]}}
+        if not diagnosis:
+            continuation_ids = _window_continuation_ids(events, wanted_bonds, proposal, continuation)
+            if continuation_ids:
+                diagnosis = {'reason_code': 'window_too_small',
+                             'reason': 'The current window cannot host this event yet.',
+                             'message': 'The current window cannot host this event yet.',
+                             'detail': {'continuation_event_ids': continuation_ids}}
         if not diagnosis:
             diagnosis = {'reason_code': 'no_enumerated_event',
-                         'reason': 'No enumerated event has those bond changes or products'}
+                         'reason': 'No enumerated event has those bond changes or products',
+                         'message': 'No enumerated event has those bond changes or products.',
+                         'detail': {}}
         return {**facts, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
                 **diagnosis, 'status': 'rejected',
                 'nearby_legal_events': [describe_event(network, edge, identity)
@@ -713,9 +792,12 @@ def run_gap(ledger, target_smiles, depth, budget):
                                    for candidate in ledger['session']['paths']))
     result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
     status = 'hit' if gap_reached else 'partial' if applied else 'unreplayed' if path else 'no_hit'
-    return {**facts, 'status': status, 'stop_reason': found.get('stop_reason'),
-            'expanded': found.get('expanded'), 'applied_steps': applied,
-            'unapplied_families': pending, 'gap_target_reached': gap_reached,
-            'target_reached': reached, 'result': result,
-            'state': species_view(ledger['network'], final_node['tokens']),
-            'signatures': [step['signature'] for step in applied]}
+    receipt = {**facts, 'status': status, 'stop_reason': found.get('stop_reason'),
+               'expanded': found.get('expanded'), 'applied_steps': applied,
+               'unapplied_families': pending, 'gap_target_reached': gap_reached,
+               'target_reached': reached, 'result': result,
+               'state': species_view(ledger['network'], final_node['tokens']),
+               'signatures': [step['signature'] for step in applied]}
+    from .mechanism_submission import unstored_search_note
+    note = unstored_search_note(found.get('path_storage_trace'), stored=bool(found.get('paths')))
+    return {**receipt, **note} if note else receipt

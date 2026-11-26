@@ -3,6 +3,12 @@
 RECEIPT_SCHEMA = 'pagent.tool-receipt.v1'
 
 
+def refusal(status, reason_code, message, detail=None):
+    """One English refusal. message is a single line; detail holds the structured data."""
+    return {'status': status, 'reason_code': reason_code, 'message': message,
+            'detail': {} if detail is None else detail}
+
+
 def outcome(result):
     if result.get('error'):
         return 'error'

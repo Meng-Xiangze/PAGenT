@@ -3,18 +3,37 @@ import re
 from pathlib import Path
 
 from .store import digest, read, write
+from .tool_feedback import refusal
 
-# Admission notes, including an incomplete endpoint, are not storage gates.
-# The endpoint mismatch keeps its existing reason unless a storage gate fired.
+# An eviction that still stores the new family is not a rejection.
 _IGNORED_TRACE_REASONS = {
-    'local hit; endpoint incomplete',
     'reserve storage for a newly discovered mechanism family sequence',
-    'replay failed',
-    'target has no mapped atoms',
-    'intermediate dependency query pending',
-    'target dependency analysis pending',
-    'carried from initial state',
-    'constraints not satisfied',
+}
+
+# Causes written by _admit_target. Each keeps its own reason code.
+# A storage gate still wins when one fired after admission.
+_ADMISSION = {
+    'target has no mapped atoms': (
+        'target_never_matched',
+        'The target never matched a mapped product of this chain.'),
+    'carried from initial state': (
+        'target_already_present',
+        'The target was already present at the start, so this chain did not form it.'),
+    'constraints not satisfied': (
+        'constraints_unmet',
+        'The path does not satisfy the via or ordered constraints.'),
+    'intermediate dependency query pending': (
+        'constraints_unmet',
+        'The via or ordered constraints are still unresolved, so the path was not stored.'),
+    'target dependency analysis pending': (
+        'constraints_unmet',
+        'The via or ordered dependency is still pending, so the path was not stored.'),
+    'replay failed': (
+        'replay_failed',
+        'The chain could not be replayed onto the target.'),
+    'local hit; endpoint incomplete': (
+        'endpoint_incomplete',
+        'The target was reached, but the endpoint is not complete.'),
 }
 
 # Every return path in _store_admitted_path that records a reason and does not store.
@@ -48,18 +67,51 @@ def _gate_code(reason):
     return slug or 'storage_gate'
 
 
-def storage_rejection(trace):
-    """Last storage-gate reason, or None when the trace does not name one."""
-    found = None
+def _trace_items(trace):
     for item in trace or []:
         if not isinstance(item, dict):
             continue
         reason = item.get('reason')
         if not isinstance(reason, str) or reason in _IGNORED_TRACE_REASONS:
             continue
-        found = _STORAGE_GATES.get(reason) or (
+        yield reason, item
+
+
+def _trace_detail(item):
+    return {key: value for key, value in item.items() if key != 'reason'}
+
+
+def _receipt(code, message, item):
+    return refusal('rejected', code, message, _trace_detail(item))
+
+
+def storage_rejection(trace):
+    """Last storage-gate receipt, or None when the trace does not name one."""
+    found = None
+    for reason, item in _trace_items(trace):
+        if reason in _ADMISSION:
+            continue
+        code, message = _STORAGE_GATES.get(reason) or (
             _gate_code(reason), 'The path was not stored: ' + reason.rstrip('.') + '.')
+        found = _receipt(code, message, item)
     return found
+
+
+def admission_rejection(trace):
+    """Last target-admission receipt, or None when the trace does not name one."""
+    found = None
+    for reason, item in _trace_items(trace):
+        mapped = _ADMISSION.get(reason)
+        if mapped:
+            found = _receipt(mapped[0], mapped[1], item)
+    return found
+
+
+def unstored_search_note(trace, *, stored):
+    """Storage-gate receipt when a search kept nothing, else None."""
+    if stored:
+        return None
+    return storage_rejection(trace)
 
 
 def submit_mechanism(root, state, args):
@@ -95,15 +147,14 @@ def submit_mechanism(root, state, args):
     path = next((p for p in data['paths'] if len(p['steps']) == len(ledger['edges'])
                  and p['node_id'] == ledger['node_id']), None)
     if path is None:
-        gate = storage_rejection(data.get('path_storage_trace'))
-        receipt = {'status': 'rejected',
-                   'reason': gate[0] if gate else 'final_state_does_not_match_endpoint',
-                   'target': job.get('target'), 'endpoint': job.get('endpoint'),
-                   'step_number': len(args['steps']),
-                   'final_state': outcome.get('state', [])}
-        if gate:
-            receipt['explanation'] = gate[1]
-        return receipt
+        trace = data.get('path_storage_trace')
+        gate = storage_rejection(trace) or admission_rejection(trace) or refusal(
+            'rejected', 'target_never_matched',
+            'The submitted chain never matched the requested target.', {})
+        detail = dict(gate['detail'])
+        detail.update(target=job.get('target'), step_number=len(args['steps']),
+                      final_state=outcome.get('state', []))
+        return {**gate, 'detail': detail}
     data['paths'] = [path]
     directory = Path(root) / 'submissions' / digest(args)[:16]
     result_path = save_search_result(data, directory)

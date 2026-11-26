@@ -48,10 +48,12 @@ class TestSemanticIntent(unittest.TestCase):
             result = session.execute(tmp_path, state, 'build_search_task',
                                      {'research_scope':'aging_mechanism','target_smiles':'CC',
                                       'target_quote':'ethane'}, 'a')
-            assert result['reason'] == 'aging_target_required'
+            assert result['reason_code'] == 'target_not_affirmed'
+            assert result['status'] == 'rejected'
+            assert 'question' not in state or state.get('question') is None
             # A genuine contextual affirmation advances to the ordinary structured task checks.
             state['messages'].append({'role':'user','content':'Yes, the second product instead.'})
-            state.pop('question')  # ask() clears a completed clarification at the new turn boundary.
+            state.pop('question', None)
             with self.assertRaisesRegex(ValueError, 'Choose either target_smiles or target_smarts'):
                 session.execute(tmp_path, state, 'build_search_task',
                                 {'research_scope':'aging_mechanism','target_smiles':'CO',

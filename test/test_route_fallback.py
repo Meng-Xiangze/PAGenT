@@ -62,10 +62,15 @@ class RouteFallback(unittest.TestCase):
                 patch.object(provider, 'invoke', side_effect=invoke), patch.object(session, 'execute', side_effect=execute):
             result = session.ask('Find how PE could produce ethene.', tmp)
         self.assertEqual(result['report'], 'No verified path.')
-        self.assertEqual(ran, ['build', 'bare', 'plan', 'gap'])
-        for cid in ('early', 'gap_early', 'after_bare', 'same_batch', 'prefix', 'wide', 'same_gap_batch', 'global'):
+        self.assertEqual(ran, ['build', 'bare', 'plan', 'prefix', 'gap', 'same_gap_batch', 'global'])
+        for cid in ('early', 'gap_early', 'after_bare', 'same_batch', 'wide'):
             self.assertEqual(seen[cid]['outcome'], 'deferred', cid)
             self.assertTrue(seen[cid]['next_action'], cid)
+        self.assertEqual(seen['prefix']['evidence']['reason_code'], 'depth_above_local')
+        self.assertNotIn('\n', seen['prefix']['evidence']['message'])
+        self.assertEqual(seen['global']['evidence']['reason_code'], 'repeated_local_miss')
+        self.assertIn('repeated_local_miss', seen['global']['evidence']['detail']['causes'])
+        self.assertNotIn('workbench', seen['global']['evidence']['message'].lower())
         self.assertIn('route_hypothesis', seen['plan']['evidence'])
 
     def test_representation_and_rejection_do_not_authorize_search(self):
@@ -98,7 +103,17 @@ class RouteFallback(unittest.TestCase):
                  'route_check':{'task_digest':'t', 'accepted_call_id':'v'}}
             self.assertIsNone(session._route_fallback(s, 'search_paths', {}))
             session._record_route_check(s,'search_gap',{'target_smiles':'CC'},{'status':'no_hit'},'miss')
-            self.assertEqual(session._route_fallback(s,'search_paths',{})['reason'],'global_search_not_automatic')
+            self.assertIsNone(session._route_fallback(s,'search_paths',{}))
+            note = session.chat_search_note(s)
+            self.assertEqual(note['reason_code'], 'repeated_local_miss')
+            self.assertEqual(note['detail']['applied_depth'], 2)
+            s['route_check'].pop('gap_miss_prefix')
+            session.write(job, {'target': {'smiles': 'C=C'}, 'search': {}})
+            unset = session.apply_chat_search_depth(s)
+            self.assertEqual(unset['reason_code'], 'depth_unset')
+            self.assertEqual(session.read(job)['search']['depth'], 12)
+            self.assertNotIn('budget', session.read(job)['search'])
+            self.assertEqual(session.chat_search_note(s)['reason_code'], 'depth_above_local')
             self.assertIsNotNone(session._route_fallback(s,'continue_search',{}))
             s['last_user_text']='请继续上一轮搜索'
             self.assertIsNone(session._route_fallback(s,'continue_search',{'approval_quote':s['last_user_text'],'resume_requested':True}))

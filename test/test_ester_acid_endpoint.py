@@ -2,7 +2,7 @@
 
 The neutral acid can appear before the last step. A following transfer that
 leaves that acid in the mixture used to be rejected as
-final_state_does_not_match_endpoint.
+a specific reason_code.
 """
 import sys
 from pathlib import Path
@@ -87,13 +87,16 @@ def test_later_proton_transfer_keeps_a_mixture_that_still_holds_the_acid():
     job = _job()
     formed = _chain(job, HYDROLYSIS)
     extended = formed + _chain(job, HYDROLYSIS + (LATER_TRANSFER,))[-1:]
-    assert _submit(job, formed[:4])['reason'] == 'final_state_does_not_match_endpoint'
+    early = _submit(job, formed[:4])
+    assert early['reason_code'] == 'target_never_matched', early
+    assert 'endpoint' not in early['detail'] or early['detail'].get('endpoint') is None
     assert _submit(job, formed)['status'] == 'accepted'
     kept = _submit(job, extended)
     assert kept['status'] == 'accepted', kept
     assert kept['step_count'] == 6
     consumed = formed + _chain(job, HYDROLYSIS + (CONSUMES_ACID,))[-1:]
-    assert _submit(job, consumed)['reason'] == 'final_state_does_not_match_endpoint'
+    consumed_receipt = _submit(job, consumed)
+    assert consumed_receipt['reason_code'] == 'target_never_matched', consumed_receipt
 
 
 def test_one_acid_molecule_does_not_satisfy_a_count_of_two():
@@ -101,7 +104,9 @@ def test_one_acid_molecule_does_not_satisfy_a_count_of_two():
     steps = _chain(job, HYDROLYSIS + (LATER_TRANSFER,))
     counted = _job()
     counted['endpoint']['product_states'][0]['count'] = 2
-    assert _submit(counted, steps)['reason'] == 'final_state_does_not_match_endpoint'
+    counted_receipt = _submit(counted, steps)
+    assert counted_receipt['reason_code'] == 'endpoint_incomplete', counted_receipt
+    assert counted_receipt['detail']['endpoint']['complete'] is False
 
 
 def test_local_endpoint_accepts_the_acid_after_a_later_proton_transfer():
@@ -110,4 +115,5 @@ def test_local_endpoint_accepts_the_acid_after_a_later_proton_transfer():
     steps = _chain(job, HYDROLYSIS + (LATER_TRANSFER,))
     accepted = _submit(job, steps)
     assert accepted['status'] == 'accepted', accepted
-    assert _submit(job, steps[:4])['reason'] == 'final_state_does_not_match_endpoint'
+    partial = _submit(job, steps[:4])
+    assert partial['reason_code'] == 'target_never_matched', partial

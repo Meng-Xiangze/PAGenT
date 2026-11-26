@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from polymer_mechanism_agent.mechanism_submission import storage_rejection
+from polymer_mechanism_agent.mechanism_submission import admission_rejection, storage_rejection, unstored_search_note
 from polymer_mechanism_agent.prompts import system_prompt
 from polymer_mechanism_agent.receipt_guidance import receipt_guidance
 from polymer_mechanism_agent.session import ask, execute, tool_definitions
@@ -22,18 +22,50 @@ REASON = ('The target is already present before any photon absorption can occur,
 class StorageGateTests(unittest.TestCase):
     def test_known_and_unknown_storage_gates_keep_their_own_reasons(self):
         photon = storage_rejection([
-            {'reason': 'local hit; endpoint incomplete'},
+            {'reason': 'local hit; endpoint incomplete', 'endpoint': {'complete': False}},
             {'reason': PHOTON}])
-        self.assertEqual(photon[0], 'light_required_no_photon_absorption')
-        self.assertIn('photon_absorption', photon[1])
+        self.assertEqual(photon['status'], 'rejected')
+        self.assertEqual(photon['reason_code'], 'light_required_no_photon_absorption')
+        self.assertIn('photon_absorption', photon['message'])
+        self.assertNotIn('\n', photon['message'])
         oxygen = storage_rejection([{'reason': 'photo-oxidation requires a step that consumes O2'}])
-        self.assertEqual(oxygen[0], 'photo_oxidation_no_dioxygen_step')
-        self.assertIn('O2', oxygen[1])
+        self.assertEqual(oxygen['reason_code'], 'photo_oxidation_no_dioxygen_step')
+        self.assertIn('O2', oxygen['message'])
         unknown = storage_rejection([{'reason': 'a new storage gate refused the candidate'}])
-        self.assertEqual(unknown[0], 'a_new_storage_gate_refused_the_candidate')
-        self.assertTrue(unknown[1].endswith('.'))
+        self.assertEqual(unknown['reason_code'], 'a_new_storage_gate_refused_the_candidate')
+        self.assertTrue(unknown['message'].endswith('.'))
         self.assertIsNone(storage_rejection([{'reason': 'local hit; endpoint incomplete'}]))
         self.assertIsNone(storage_rejection([]))
+        empty = {'path_count': 0, 'stop_reason': 'frontier_exhausted'}
+        self.assertEqual(unstored_search_note([{'reason': PHOTON}], stored=False)['reason_code'],
+                         'light_required_no_photon_absorption')
+        self.assertIsNone(unstored_search_note([{'reason': PHOTON}], stored=True))
+        self.assertEqual(unstored_search_note([], stored=False), None)
+        self.assertNotIn('reason_code', empty)
+
+    def test_admission_traces_keep_separate_reason_codes(self):
+        endpoint = {'complete': False, 'product_states': []}
+        cases = (
+            ('target has no mapped atoms', 'target_never_matched'),
+            ('carried from initial state', 'target_already_present'),
+            ('constraints not satisfied', 'constraints_unmet'),
+            ('intermediate dependency query pending', 'constraints_unmet'),
+            ('target dependency analysis pending', 'constraints_unmet'),
+            ('replay failed', 'replay_failed'),
+            ('local hit; endpoint incomplete', 'endpoint_incomplete'),
+        )
+        for reason, code in cases:
+            item = {'reason': reason, 'endpoint': endpoint}
+            note = admission_rejection([item])
+            self.assertEqual(note['reason_code'], code, reason)
+            self.assertEqual(note['status'], 'rejected')
+            self.assertNotIn('\n', note['message'])
+            self.assertEqual(note['detail']['endpoint'], endpoint)
+            self.assertNotIn('reason', note['detail'])
+        self.assertIsNone(admission_rejection([{'reason': PHOTON}]))
+        self.assertEqual(storage_rejection([
+            {'reason': 'replay failed'}, {'reason': PHOTON}])['reason_code'],
+            'light_required_no_photon_absorption')
 
     def test_light_task_without_absorption_names_the_photon_gate(self):
         from disk_backend.src.mechanism_search import normalize_job
@@ -62,13 +94,16 @@ class StorageGateTests(unittest.TestCase):
             session.write(Path(state['job_path']), job)
             blocked = session.execute(root, state, 'submit_mechanism',
                                       {'task_digest': session.digest(job), 'steps': steps}, 'light')
-        self.assertEqual(blocked['reason'], 'light_required_no_photon_absorption')
-        self.assertNotEqual(blocked['reason'], 'final_state_does_not_match_endpoint')
-        self.assertIn('photon_absorption', blocked['explanation'])
+        self.assertEqual(blocked['reason_code'], 'light_required_no_photon_absorption')
+        self.assertNotEqual(blocked['reason_code'], 'target_never_matched')
+        self.assertNotEqual(blocked['reason_code'], 'endpoint_incomplete')
+        self.assertIn('photon_absorption', blocked['message'])
+        self.assertNotIn('\n', blocked['message'])
         self.assertEqual(blocked['status'], 'rejected')
+        self.assertIn('final_state', blocked['detail'])
         guide = receipt_guidance('submit_mechanism', blocked, 'en')
         self.assertEqual(guide['next_action']['code'], 'read_storage_gate')
-        self.assertIn('explanation', guide['usable_facts'])
+        self.assertIn('message', guide['usable_facts'])
 
 
 class InfeasibleExitTests(unittest.TestCase):
@@ -87,12 +122,31 @@ class InfeasibleExitTests(unittest.TestCase):
         saved = {'language': 'en', 'journal': {}, 'turn_started': 10}
         result = execute(Path('/unused'), saved, 'report_infeasible', {'reason': REASON}, 'early')
         self.assertEqual(result['status'], 'rejected')
-        self.assertEqual(result['reason'], 'attempt_required')
+        self.assertEqual(result['reason_code'], 'attempt_required')
+        self.assertIn('verify_step', result['message'])
+        self.assertIn('element_inventory.status is insufficient', result['message'])
+        self.assertEqual(result['detail']['qualifying_tools'], [
+            'verify_step', 'submit_mechanism', 'search_gap', 'search_paths',
+            'continue_search', 'build_search_task'])
+        self.assertNotIn('\n', result['message'])
         self.assertNotEqual(saved.get('status'), 'not_achievable')
         self.assertIsNone(saved.get('question'))
         self.assertNotIn('error', result)
         guide = receipt_guidance('report_infeasible', result, 'zh')
         self.assertEqual(guide['next_action']['code'], 'attempt_before_concluding')
+
+    def test_insufficient_inventory_is_a_real_attempt(self):
+        built = {'validated': False, 'element_inventory': {'status': 'insufficient', 'not_accounted_for': ['S']}}
+        saved = {'language': 'en', 'turn_started': 0, 'journal': {
+            'build': {'tool': 'build_search_task', 'status': 'complete', 'completed_at': 1, 'result': built}}}
+        result = execute(Path('/unused'), saved, 'report_infeasible', {'reason': REASON}, 'done')
+        self.assertEqual(result['status'], 'not_achievable')
+        self.assertEqual(saved['status'], 'not_achievable')
+        closed = {'validated': True, 'element_inventory': {'status': 'no_missing_element_detected', 'not_accounted_for': []}}
+        quiet = {'language': 'en', 'turn_started': 0, 'journal': {
+            'build': {'tool': 'build_search_task', 'status': 'complete', 'completed_at': 1, 'result': closed}}}
+        blocked = execute(Path('/unused'), quiet, 'report_infeasible', {'reason': REASON}, 'early')
+        self.assertEqual(blocked['reason_code'], 'attempt_required')
 
     def test_a_real_attempt_ends_the_run_as_a_model_conclusion(self):
         calls = []

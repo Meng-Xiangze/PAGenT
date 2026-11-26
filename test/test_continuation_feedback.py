@@ -60,3 +60,35 @@ class ContinuationFeedback(unittest.TestCase):
         self.assertEqual(feedback['missing_bond_changes'], [{**mapped, 'atom_maps': sorted(mapped['atom_maps'])}])
         self.assertEqual(feedback['extra_bond_changes'], [{**proposed, 'atom_maps': sorted(mapped['atom_maps'])}])
         self.assertFalse(ledger['edges'])
+        self.assertNotIn('tied_event_ids', feedback)
+
+    def test_tied_sites_still_return_missing_and_extra_edits(self):
+        def edge(left, right):
+            return {'event_kind': 'chemical_reaction', 'source_atom_maps': [left, right],
+                    'physical_edits': [{'atoms': [0, 1], 'before': 1, 'after': 0}]}
+        wanted = (((5, 7), 1, 2),)
+        feedback = step_check._bond_edit_feedback(wanted, [
+            ('event-a', edge(5, 6)), ('event-b', edge(5, 8))])['bond_edit_feedback']
+        self.assertEqual(feedback['tied_event_ids'], ['event-a', 'event-b'])
+        self.assertEqual({row['event_id'] for row in feedback['events']}, {'event-a', 'event-b'})
+        self.assertTrue(all(row['missing_bond_changes'] and row['extra_bond_changes'] for row in feedback['events']))
+
+    def test_window_too_small_lists_continuation_ids(self):
+        events = step_check._EventSet()
+        events.update({
+            'c1': {'event_kind': 'context_expansion'},
+            'c2': {'event_kind': 'context_expansion'},
+            'chem': {'event_kind': 'chemical_reaction'},
+        })
+        events.support_causes = {((((1, 2), 1, 0),), 'sigma homolysis', 'rule.a'): {'c1', 'c2'}}
+        proposal = {'photons': 0, 'consumes_oxygen': False, 'family': 'sigma homolysis'}
+        ids = step_check._window_continuation_ids(events, (((1, 2), 1, 0),), proposal, {})
+        self.assertEqual(set(ids), {'c1', 'c2'})
+        only = step_check._EventSet()
+        only.update({
+            'c1': {'event_kind': 'context_expansion'},
+            'c2': {'event_kind': 'context_expansion'},
+        })
+        listed = step_check._window_continuation_ids(
+            only, None, {}, {'continuation_reason': 'only_expansion_events'})
+        self.assertEqual(listed, ['c1', 'c2'])

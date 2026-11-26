@@ -9,20 +9,20 @@ SEARCH = {'search_paths', 'continue_search'}
 DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
-                          'structure_source', 'search', 'focus', 'reason', 'message'),
+                          'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
     'verify_step': ('event', 'state', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count', 'window_failures',
-                    'invalid_product_indices', 'reason_code', 'policy_rejections', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+                    'invalid_product_indices', 'reason_code', 'message', 'detail', 'policy_rejections', 'rule_skips', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections', 'window_failures'),
-    'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state'),
-    'report_infeasible': ('reason', 'explanation', 'report'),
+    'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state', 'reason_code', 'message', 'detail'),
+    'report_infeasible': ('reason', 'explanation', 'report', 'reason_code', 'message', 'detail'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
-                   'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
+                   'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason', 'reason_code', 'message', 'detail'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
-                     'stop_reason', 'network_summary', 'checkpoint_exists', 'task_used'),
+                     'stop_reason', 'network_summary', 'checkpoint_exists', 'task_used', 'reason_code', 'message', 'detail'),
     'inspect_paths': ('status', 'reason', 'source', 'paths', 'replay_status', 'verification', 'local_structure',
                       'reply', 'oxygen_flow', 'network_summary', 'input_ledger'),
     'propose_drawing_edit': ('actual_structure', 'reference', 'completion_required', 'changes'),
@@ -40,6 +40,15 @@ FACTS = {
 }
 FACTS['continue_search'] = FACTS['search_paths']
 FACTS['resolve_drawn_structure'] = FACTS['propose_drawing_edit']
+_STORAGE_REASON_CODES = {
+    'light_required_no_photon_absorption',
+    'photo_oxidation_no_dioxygen_step',
+    'duplicate_mechanism_signature',
+    'duplicate_route',
+    'path_quota_reached',
+    'output_path_quota',
+    'external_path_predicate_rejected',
+}
 
 
 def receipt_guidance(tool, result, language='zh', evidence=None):
@@ -110,14 +119,16 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     '说明反应提案已匹配，但有连通产物片段超过形式未成对电子上限。用回执中的实际数量说明；不要说反应规则被禁用，也不要重试相同状态。',
                     'Explain that a proposal matched but a connected product fragment exceeds the formal unpaired-electron limit. Use the recorded counts; do not call this a disabled rule or retry the same state.',
                     required=('policy_rejections',))
-    if tool == 'report_infeasible' and reason == 'attempt_required':
+    if tool == 'report_infeasible' and (result.get('reason_code') or reason) == 'attempt_required':
         return give('attempt_before_concluding',
-                    '先用引擎真正试过这条任务，再判断无法完成，并写明挡住它的约束。',
-                    'Make a real engine attempt before concluding the task cannot be done, and name the constraint that blocks it.')
-    if tool == 'submit_mechanism' and status == 'rejected' and result.get('explanation'):
+                    '先做回执 detail 里列出的真实尝试，再判断无法完成，并写明挡住任务的约束。',
+                    'Make one of the attempts listed in detail before concluding the task cannot be done, and name the constraint that blocks it.',
+                    required=('detail',))
+    if result.get('reason_code') in _STORAGE_REASON_CODES and tool in ('submit_mechanism', 'search_paths', 'continue_search', 'search_gap'):
         return give('read_storage_gate',
-                    'reason 和 explanation 写出路径未能保存的门。能满足该门就改步骤；若所述约束无法同时满足，在真实尝试后用 report_infeasible 写明挡住任务的约束。',
-                    'reason and explanation name the storage gate that blocked this path. Change the steps if they can meet that gate. If the stated constraints cannot be satisfied together, call report_infeasible after a real attempt and name the blocking constraint.')
+                    'message 写出路径未能保存的门。能满足该门就改步骤；若所述约束无法同时满足，在真实尝试后用 report_infeasible 写明挡住任务的约束。',
+                    'message names the storage gate that blocked this path. Change the steps if they can meet that gate. If the stated constraints cannot be satisfied together, call report_infeasible after a real attempt and name the blocking constraint.',
+                    required=('message', 'reason_code'))
     if status == 'waiting_user' or (tool == 'request_user_decision' and result.get('question')):
         return wait()
     if status == 'interrupted' or result.get('stop_reason') == 'user_stopped':

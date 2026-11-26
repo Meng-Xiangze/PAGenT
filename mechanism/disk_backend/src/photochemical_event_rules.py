@@ -6,6 +6,7 @@ a stable intermediate. The typed-Mol interface also accepts validated
 polymer-context ``*`` stubs without ever using them as reactive centers.
 """
 import json
+from contextvars import ContextVar
 
 from rdkit import Chem
 from .chemical_state import canonical_key, parse_molecule, validate_molecule, normalize_ordinary_pairs
@@ -14,6 +15,14 @@ from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
 
 SUPPORTED_HALOGENS = frozenset(('F', 'Cl', 'Br'))
+rule_skip_sink = ContextVar('pagent_rule_skip_sink', default=None)
+
+
+def observe_rule_skip(row):
+    """Record one rule that declined to emit an event. Without a sink, store nothing."""
+    sink = rule_skip_sink.get()
+    if sink is not None:
+        sink(row)
 
 SOURCES = {
     'carbonyl': {'url': ['https://pubmed.ncbi.nlm.nih.gov/18154378/',
@@ -249,9 +258,19 @@ def _photo_absorption_form_specs(mol):
     allowed = {}
     for number, indices in enumerate(Chem.GetMolFrags(mol, asMols=False)):
         real = [mol.GetAtomWithIdx(i) for i in indices if _real(mol.GetAtomWithIdx(i))]
+        radical = any(a.GetNumRadicalElectrons() for a in real)
         allowed[number] = (bool(real) and sum(a.GetFormalCharge() for a in real) == 0
-                           and not any(a.GetNumRadicalElectrons() for a in real)
+                           and not radical
                            and not (len(real) == 2 and all(a.GetSymbol() == 'O' for a in real)))
+        if radical:
+            observe_rule_skip({
+                'code': 'photo_absorption_forbidden_radical',
+                'rule_id': 'photo.absorption',
+                'family': 'photon absorption',
+                'atom_maps': sorted(a.GetAtomMapNum() for a in real if a.GetAtomMapNum()),
+                'photons': 1,
+                'message': 'Photon absorption is not generated for a radical-bearing molecule.',
+            })
         for i in indices:
             component_of[i] = number
     result = []
@@ -332,6 +351,7 @@ def photo_absorption_specs(mol):
 
     A connected molecule may contain compensating formal charges; actual
     nonzero component charge or any unpaired electron forbids absorption.
+    A radical-bearing component records photo_absorption_forbidden_radical.
     C+-O- single-bond drawings are also examined in the locally
     equivalent double-bond notation, with the redrawing explicitly recorded.
     """
