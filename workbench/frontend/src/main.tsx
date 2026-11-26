@@ -41,7 +41,7 @@ function chatListDate(value:unknown,lang:Language){
 }
 const number=(v:any)=>v===null||v===undefined?'—':Number(v).toLocaleString();
 function duration(s:number){const value=Math.max(0,Number(s)||0);if(value>=60)return `${Math.floor(value/60)}m ${Math.round(value%60)}s`;if(value>0&&value<0.5)return '<1s';return `${Math.round(value)}s`}
-function Logo(){return <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><g stroke="#1c1c1c" strokeWidth="3.6" strokeLinecap="butt" strokeLinejoin="round"><path d="M3.8 3.63V28.6"/><path d="M5.6 11.6 10.2 3.63 19.4 3.63 24 11.6 21.61 15.74"/><path d="M20.69 17.34 19.4 19.57 10.2 19.57 5.6 11.6"/><path d="M19.4 19.57 21.27 22.82"/></g><circle cx="21.27" cy="22.82" r="2.05" fill="#E85C32"/></svg>}
+function Logo(){return <img src="/favicon.svg" width="28" height="28" alt=""/>}
 function reactionName(step:Any,lang:Language){
  if(step.title?.[lang])return step.title[lang];
  const family=(step.raw_event?.family||step.rule.split('.').slice(-1)[0]).replaceAll('_',' ');

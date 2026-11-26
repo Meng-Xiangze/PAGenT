@@ -272,11 +272,12 @@ button:hover {
   padding: 0;
 }
 
-.sidebar-bottom .brand > svg {
+.sidebar-bottom .brand > img {
+  display: block;
   width: 28px;
   height: 28px;
   margin: 0;
-  color: var(--accent);
+  border-radius: 22%;
 }
 
 .profile-copy {
@@ -1143,7 +1144,7 @@ button.clean-mechanism-molecule {
     flex: 0 1 auto;
   }
 
-  .sidebar-bottom .brand > svg {
+  .sidebar-bottom .brand > img {
     width: 22px;
     height: 22px;
   }
