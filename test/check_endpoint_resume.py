@@ -15,8 +15,8 @@ assert a['paths']==b['paths'] and a['network']==b['network']
 assert a['paths'][0]['endpoint']['complete']
 verify_result(a)
 # Check the saved historical cycle input against its own manifest, then replay it.
-fixture=ROOT.parent/'test/pla_acid_lactic_acid.result.json.gz'
-manifest=json.loads((ROOT.parent/'test/current_fixture_manifest.json').read_text(encoding='utf-8'))
+fixture=ROOT.parent/'test/fixtures/pla_acid_lactic_acid.result.json.gz'
+manifest=json.loads((ROOT.parent/'test/fixtures/current_fixture_manifest.json').read_text(encoding='utf-8'))
 compressed=fixture.read_bytes()
 assert hashlib.sha256(compressed).hexdigest()==manifest['files'][fixture.name]
 r=json.loads(gzip.decompress(compressed))

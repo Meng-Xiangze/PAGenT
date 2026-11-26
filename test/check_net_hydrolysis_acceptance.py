@@ -35,7 +35,7 @@ assert not hydrolysis_path(p,n,start,j)
 # Check both acyl-side and alkyl-side CURRENT, independently replayed paths.
 import hashlib
 families_seen=set()
-fixtures=ROOT.parent/'test'
+fixtures=ROOT.parent/'test/fixtures'
 manifest=json.loads((fixtures/'current_fixture_manifest.json').read_text(encoding='utf-8'))
 def historical_result(label):
  path=fixtures/(label+'.result.json.gz')

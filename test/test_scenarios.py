@@ -1,9 +1,12 @@
 """The scenario list is stable, and the runner can record a stub result offline."""
 import gzip
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'cases'))
 
 from run_scenarios import (
     classify, folder_name, is_done, load_scenarios, redact, run_suite, select_scenarios, write_record,
@@ -58,7 +61,7 @@ class ScenarioList(unittest.TestCase):
         self.assertEqual(len({item['id'] for item in scenarios}), 26)
         self.assertEqual([item['slug'] for item in scenarios], SLUGS)
         self.assertEqual([item['group'] for item in scenarios], GROUPS)
-        page = Path(__file__).with_name('scenarios.md').read_text(encoding='utf-8')
+        page = (Path(__file__).resolve().parents[1] / 'cases' / 'scenarios.md').read_text(encoding='utf-8')
         for item in scenarios:
             self.assertEqual(item['question'], QUESTIONS[item['id']])
             self.assertIn(item['question'], page)

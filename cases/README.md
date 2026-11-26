@@ -1,0 +1,16 @@
+# Cases
+
+This folder holds the AI agent case material. The code tests and their fixtures stay in `test/`.
+
+- `live-cases/` is the archive of end-to-end agent runs kept in this repository: the prompt, the written report, and a replayable result. Those folders are records of particular runs. They are not the scenario question list, and they are not the earlier catalog in `deepseek-cases.md`.
+- `scenarios.json` is the fixed question list (S1–S26). `scenarios.md` is the same list as a table. `run_scenarios.py` runs that list through the agent.
+- `deepseek-cases.md` and `deepseek-cases.jsonl.gz` are the earlier DeepSeek catalog. The records contain one JSON object per case.
+
+## Scenario runner
+
+`python cases/run_scenarios.py` runs the question list through the agent. The default result directory is `scenario-scratch/results` in the per-user PAGenT data directory, outside this repository. `--out DIR` selects another directory. The runner does not grade the chemistry, does not add a time limit, and does not write a result archive into the repository. It reads `DEEPSEEK_API_KEY` from the environment and does not store the key. Search checkpoints stay in the same per-user directory.
+
+```sh
+python cases/run_scenarios.py --only S3 --effort max
+python cases/run_scenarios.py --skip-done --effort max
+```
