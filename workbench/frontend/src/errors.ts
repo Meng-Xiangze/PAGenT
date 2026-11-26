@@ -1,7 +1,7 @@
 export const MODEL_KEY_MISSING='pagent_model_key_missing';
 export const MODEL_CONFIG_UNREADABLE='pagent_model_config_unreadable';
 export function modelKeyMissingMessage(zh:boolean):string {
- return zh?'还没有配置 DeepSeek API 密钥。研究草稿已保留；请先到模型设置配置，再返回提交。':'No DeepSeek API key is configured. Your research draft is kept. Configure the key in Model settings, then return to submit.';
+ return zh?'还没有配置 DeepSeek API 密钥。研究草稿已保留；请先到设置里配置，再返回提交。':'No DeepSeek API key is configured. Your research draft is kept. Configure the key in Settings, then return to submit.';
 }
 export function disconnectedMessage(zh:boolean):string {
  return zh?'连接已断开。默认配置运行 python PAGenT.py。自定义配置请使用终端显示的重开命令，此页会自动重连。':'Connection lost. For default settings, run python PAGenT.py. For custom settings, use the restart command shown in the terminal. This page will reconnect automatically.';
@@ -22,8 +22,8 @@ export function friendlyError(error:unknown,zh:boolean):string{
  if(/invalid continuation ports/i.test(text))return zh?'续链连接引用了已移除的端点。请在“结构与连接设置”中重新配对。':'A continuation refers to an endpoint that was removed. Update the pairs in Structure & connection settings.';
  if(/valence|hydrogen count|hydrogens.*inconsistent/i.test(text))return zh?'请检查绘图中的化学键、氢数和电荷。':'Check the bonds, hydrogens and charges in the drawing.';
  if(text.includes(MODEL_KEY_MISSING)||/Missing DeepSeek API key|Please enter API key/i.test(text))return modelKeyMissingMessage(zh);
- if(text.includes(MODEL_CONFIG_UNREADABLE))return zh?'无法读取模型设置或已保存的密钥。请检查模型设置后重试。':'Model settings or the saved key could not be read. Check Model settings and retry.';
- if(/pagent_provider_authentication|authentication|unauthori[sz]ed|invalid.api.key|incorrect.api.key|\b401\b/i.test(text))return zh?'DeepSeek 拒绝了当前密钥。请检查或更换模型设置里的密钥。':'DeepSeek rejected the current key. Check or replace it in Model settings.';
+ if(text.includes(MODEL_CONFIG_UNREADABLE))return zh?'无法读取模型配置或已保存的密钥。请检查设置后重试。':'The model configuration or saved key could not be read. Check Settings and retry.';
+ if(/pagent_provider_authentication|authentication|unauthori[sz]ed|invalid.api.key|incorrect.api.key|\b401\b/i.test(text))return zh?'DeepSeek 拒绝了当前密钥。请检查或更换设置里的密钥。':'DeepSeek rejected the current key. Check or replace it in Settings.';
  if(/pagent_provider_balance|\b402\b|insufficient[ _-]*(?:balance|credits)|payment required/i.test(text))return zh?'DeepSeek 账户余额不足。充值后可重试，研究记录仍在。':'The DeepSeek account has insufficient balance. Add credit and retry; the research record is kept.';
  if(/pagent_provider_rate_limit|rate.?limit|too many requests|\b429\b/i.test(text))return zh?'模型请求过于频繁，请稍后重试。':'The model is receiving too many requests. Try again later.';
  if(/pagent_provider_timeout|time.?out|timed out/i.test(text))return zh?'等待时间过长，请检查连接后重试。':'The request timed out. Check the connection and retry.';

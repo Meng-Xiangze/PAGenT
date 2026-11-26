@@ -497,6 +497,7 @@ button:hover {
 .progress-strip small,
 .status,
 .eyebrow,
+.settings-group > p,
 .conversation-label,
 .conversation-label > span {
   color: var(--muted);
@@ -507,6 +508,23 @@ button:hover {
   background: var(--bubble);
   color: #4a4a4a;
   border-radius: var(--radius-pill);
+}
+
+.settings-group + .settings-group {
+  margin-top: 36px;
+}
+
+.settings-group h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.settings-group > p {
+  margin: 0 0 16px;
+  line-height: 1.5;
 }
 
 .progress-strip {

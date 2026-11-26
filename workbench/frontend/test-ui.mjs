@@ -174,7 +174,7 @@ try{
   reset();const {context,page}=await newPage();await page.goto(origin);await page.evaluate(()=>localStorage.setItem('polymer-language','en'));await page.reload();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await page.locator('button.language').count(),0);
-  await page.getByRole('button',{name:'Model settings'}).click();
+  await page.getByRole('button',{name:'Settings'}).click();
   assert.equal(await page.getByLabel('Interface language').inputValue(),'en');
   await page.getByRole('button',{name:'Research',exact:true}).click();
   await page.getByRole('button',{name:'Draw structure',exact:true}).click();await page.getByRole('dialog',{name:'Draw a molecular structure'}).waitFor();
