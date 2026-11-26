@@ -168,7 +168,7 @@ class StartupRecovery(unittest.TestCase):
             conflict = subprocess.run(command, cwd=root, env=env, capture_output=True,
                                       text=True, encoding='utf-8', timeout=20)
             self.assertNotEqual(conflict.returncode, 0)
-            self.assertIn('PAGenT.py --port', conflict.stderr)
+            self.assertIn('already running', conflict.stdout + conflict.stderr)
             process.terminate()
             process.wait(timeout=10)
             restarted = subprocess.Popen(command, cwd=root, env=env,

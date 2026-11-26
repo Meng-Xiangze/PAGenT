@@ -103,12 +103,16 @@ class MechanismDisplay(unittest.TestCase):
      self.assertTrue(all(d['infinite'] for d in step['reactants']+step['products'] if d['polymer']))
  def test_shared_finite_exterior_is_not_labelled_infinite(self):
   r=load_result((Path(__file__).resolve().parents[1] / 'workbench')/'examples/Shared_network.json.gz')
-  drawings=[d for p in view(r)['paths'] for s in p['steps'] for d in s['reactants']+s['products'] if d['polymer']]
-  self.assertTrue(drawings);self.assertTrue(all(not d['infinite'] for d in drawings))
+  drawings=[d for p in view(r)['paths'] for s in p['steps'] for d in s['reactants']+s['products']]
+  self.assertTrue(drawings)
+  self.assertTrue(all(not d['infinite'] for d in drawings))
+  self.assertTrue(any('⟨1⟩' in d['condensed']['text'] for d in drawings))
   for d in drawings:
-   self.assertIn('cut-continuation',d['svg'])
    self.assertNotIn('dashed-continuation',d['svg'])
-   self.assertEqual(len(set(c['label'] for c in d['connections'])),1)
+   self.assertNotIn('∞',d['svg'])
+   if d['polymer']:
+    self.assertIn('cut-continuation',d['svg'])
+    self.assertEqual(len(set(c['label'] for c in d['connections'])),1)
  def test_reports_preserve_normalized_intermediate_selectors(self):
   from copy import deepcopy
   from polymer_pathway_ui.exporter import report
@@ -136,8 +140,6 @@ class MechanismDisplay(unittest.TestCase):
   from rdkit import Chem
   for name in ('PMMA','PBAT_AA','PBAT_AT','PBAT_TT','Shared_network'):
    r=load_result((Path(__file__).resolve().parents[1] / 'workbench')/'examples'/(name+'.json.gz'))
-   from disk_backend.src.mechanism_io import _network
-   network=_network(r)
    for p in view(r)['paths']:
     for step in p['steps']:
      self.assertEqual(step['equation'] is not None,step['physical'])
@@ -145,7 +147,8 @@ class MechanismDisplay(unittest.TestCase):
       text=d['condensed']['text'];text=re.sub(r'J[0-9A-F]{3}','',text).translate(str.maketrans('₀₁₂₃₄₅₆₇₈₉','0123456789'))
       actual=Counter()
       for element,count in re.findall(r'([A-Z][a-z]?)(\d*)',text):actual[element]+=int(count or 1)
-      full=network.graph(d['token']);m=Chem.Mol(full) if isinstance(full,Chem.Mol) else Chem.MolFromSmiles(full);expected=Counter(a.GetSymbol() for a in m.GetAtoms() if a.GetAtomicNum())
+      params=Chem.SmilesParserParams();params.removeHs=False
+      m=Chem.MolFromSmiles(d['mapped_smiles'],params);expected=Counter(a.GetSymbol() for a in m.GetAtoms() if a.GetAtomicNum())
       expected['H']+=sum(a.GetTotalNumHs() for a in m.GetAtoms() if a.GetAtomicNum()!=1)
       self.assertEqual(+actual,+expected,(name,d['condensed']['text']))
   mma=next(d for d in self.path['steps'][-1]['products'] if not d['polymer'])

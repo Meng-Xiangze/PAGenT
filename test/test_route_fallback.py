@@ -65,7 +65,7 @@ class RouteFallback(unittest.TestCase):
         self.assertEqual(ran, ['build', 'bare', 'plan', 'gap'])
         for cid in ('early', 'gap_early', 'after_bare', 'same_batch', 'prefix', 'wide', 'same_gap_batch', 'global'):
             self.assertEqual(seen[cid]['outcome'], 'deferred', cid)
-            self.assertTrue(seen[cid]['evidence']['next_action'], cid)
+            self.assertTrue(seen[cid]['next_action'], cid)
         self.assertIn('route_hypothesis', seen['plan']['evidence'])
 
     def test_representation_and_rejection_do_not_authorize_search(self):
@@ -101,4 +101,4 @@ class RouteFallback(unittest.TestCase):
             self.assertEqual(session._route_fallback(s,'search_paths',{})['reason'],'global_search_not_automatic')
             self.assertIsNotNone(session._route_fallback(s,'continue_search',{}))
             s['last_user_text']='请继续上一轮搜索'
-            self.assertIsNone(session._route_fallback(s,'continue_search',{'approval_quote':s['last_user_text']}))
+            self.assertIsNone(session._route_fallback(s,'continue_search',{'approval_quote':s['last_user_text'],'resume_requested':True}))

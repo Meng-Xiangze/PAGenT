@@ -1,7 +1,11 @@
+import sys
 import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanism"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanism_agent"))
 
 from disk_backend.src.mechanism_io import verify_result
 from polymer_mechanism_agent.session import _route_fallback, execute
@@ -48,7 +52,7 @@ class VerifiedBranchTests(unittest.TestCase):
                      'verified_job_digest': digest(job), 'verified_signatures': ledger['saved_signatures'],
                      'last_user_text': 'Look a bit further from here.'}
             original = deepcopy(state)
-            args = {'approval_quote': state['last_user_text'], 'depth': 2, 'path_count': 1}
+            args = {'approval_quote': state['last_user_text'], 'resume_requested': True, 'task_digest': state['task_digest'], 'depth': 2, 'path_count': 1}
             self.assertEqual(_route_fallback(state, 'continue_search', {})['reason'], 'resume_not_requested')
             self.assertIsNone(_route_fallback(state, 'continue_search', args))
             outcome = execute(root, state, 'continue_search', args, 'branch')

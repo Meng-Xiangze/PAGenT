@@ -39,7 +39,8 @@ class PolicyReceipts(unittest.TestCase):
         draw={'reactants':['[CH2]C(OOCC)[CH2]'],'products':['[CH2]C([O])[CH2]','[O]CC'],'caption':'提案，尚未通过验证'}
         before=deepcopy(draw)
         r=draw_chemistry(draw)
-        self.assertEqual(r['chemical_drawing'],{'kind':'reaction',**draw})
+        shown={**draw,'caption':'独立示意，未验证。 '+draw['caption']}
+        self.assertEqual(r['chemical_drawing'],{'kind':'reaction',**shown})
         self.assertFalse(r['reaction_verified'])
         self.assertFalse(r['state_changed'])
         self.assertEqual(draw,before)
