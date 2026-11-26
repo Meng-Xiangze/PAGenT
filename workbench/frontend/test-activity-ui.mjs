@@ -77,6 +77,7 @@ try{
  const proposalFallback=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...proposalTask,messages:[]},lang:'zh',clock:now,compact:true}));
  assert.match(proposalFallback,/结构修改草稿已生成/);assert.match(proposalFallback,/建议 未吸光/);
  assert.equal(toolName('inspect_structure',true),'查看结构');assert.equal(toolName('use_drawn_structure',false),'Use the drawing');
+ assert.equal(toolName('report_infeasible',true),'报告无法完成');assert.equal(toolName('report_infeasible',false),'Report not achievable');
  const failedTool=activityRecords([{kind:'tool_start',time:30,tool:'build_search_task',call_id:'bad',arguments:{material:'PET',path_count:1}},{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',error:'missing target'},{kind:'tool_start',time:32,tool:'build_search_task',call_id:'retry',arguments:{material:'PET',target_smiles:'O=C(O)c1ccc(C(=O)O)cc1'}},{kind:'tool_end',time:33,tool:'build_search_task',call_id:'retry',result:{validated:true}}]);
  assert.equal(failedTool[0].state,'error');assert.equal(failedTool[0].error,'missing target');assert.equal(failedTool[1].state,'complete');assert.equal(failedTool[0].tool,'build_search_task');
  const duplicateThinking=activityRecords([{kind:'model_start',turn:'a',time:40,thinking:true},{kind:'model_reasoning',turn:'a',time:41,text:'same thought'},{kind:'model_end',turn:'a',time:42,tools:[]},{kind:'model_start',turn:'b',time:43,thinking:true},{kind:'model_reasoning',turn:'b',time:44,text:'same thought'},{kind:'model_end',turn:'b',time:45,tools:[]}]);

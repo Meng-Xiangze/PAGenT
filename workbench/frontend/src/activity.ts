@@ -41,6 +41,7 @@ const toolLabels:Record<string,[string,string]>={
  resolve_drawn_structure:['核对连接','Resolve connections'],
  use_drawn_structure:['采用结构','Use the drawing'],
  submit_mechanism:['提交机理','Submit the mechanism'],
+ report_infeasible:['报告无法完成','Report not achievable'],
  select_intermediate:['选择中间体','Select an intermediate'],
  propose_added_rule:['提议规则','Propose a rule'],
  web_search:['检索资料','Search sources'],

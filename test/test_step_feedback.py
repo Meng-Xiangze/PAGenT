@@ -137,6 +137,8 @@ class StepFeedback(unittest.TestCase):
         self.assertTrue(conflict['mismatches']['products']['actual_event_products'])
         supported_shape = step_check.check_step(ledger, {'bond_changes': [{**changes[0], 'after': 2}]})
         self.assertEqual(supported_shape['reason_code'], 'no_enumerated_event')
+        self.assertTrue(supported_shape['message'])
+        self.assertNotIn('\n', supported_shape['message'])
         self.assertFalse(ledger['edges'])
         self.assertEqual(ledger['node_id'], seed)
 
@@ -186,6 +188,25 @@ class StepFeedback(unittest.TestCase):
         self.assertFalse(ledger['edges'])
         self.assertEqual(events[0]['kind'], 'search_progress')
         self.assertEqual(events[0]['expanded'], 2)
+
+    def test_radical_absorption_skip_and_empty_gap_storage_gate(self):
+        ledger = step_check.open_ledger({
+            'mode': 'paths', 'reactants': ['CC(=O)[CH2]'],
+            'target': {'smiles': 'C=O', 'scope': 'molecule'},
+            'conditions': {'allow_thermal': True, 'max_photons': 1},
+            'search': {'depth': 2, 'budget': 4},
+        })
+        skipped = step_check.check_step(ledger, {'photons': 1, 'products': ['C']})
+        self.assertEqual(skipped['reason_code'], 'photo_absorption_forbidden_radical')
+        self.assertIn('radical', skipped['message'])
+        self.assertEqual(skipped['detail']['rule_skips'][0]['code'], 'photo_absorption_forbidden_radical')
+        found = {'paths': [], 'stop_reason': 'frontier_exhausted', 'expanded': 0,
+                 'path_storage_trace': [{'reason': 'path quota already reached'}]}
+        with patch('mechanism_api.run_task', return_value=found):
+            gap = step_check.run_gap(ledger, 'C', 1, 1)
+        self.assertEqual(gap['status'], 'rejected')
+        self.assertEqual(gap['reason_code'], 'path_quota_reached')
+        self.assertIn('quota', gap['message'])
 
 
 if __name__ == '__main__':

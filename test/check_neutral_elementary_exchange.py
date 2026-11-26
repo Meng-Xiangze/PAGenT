@@ -39,7 +39,8 @@ with TemporaryDirectory() as tmp:
     wrong = session.execute(root, state, 'submit_mechanism', {**args, 'steps': [steps[1]]}, 'wrong')
     assert wrong['reason'] == 'step_not_accepted' and wrong['step_number'] == 1
     short = session.execute(root, state, 'submit_mechanism', {**args, 'steps': steps[:-1]}, 'short')
-    assert short['reason'] == 'final_state_does_not_match_endpoint', short
+    assert short['reason_code'] == 'target_never_matched', short
+    assert '\n' not in short['message']
     assert state == previous and not (root / 'verification.json').exists()
     correct = session.execute(root, state, 'submit_mechanism', args, 'correct')
     assert correct['status'] == 'accepted', correct
