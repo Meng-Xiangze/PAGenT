@@ -56,7 +56,8 @@ class SearchReplayCache(unittest.TestCase):
   def run(*args,**kwargs):stop.set();return partial
   def export(result,path,**kwargs):write(path,result)
   ask_text='Continue after the checked route.'
-  self.state.update(task_digest='fixture',route_check={'task_digest':'fixture','call_id':'initial'})
+  job=read(self.directory/'job.json');job['search']['depth']=2;write(self.directory/'job.json',job)
+  self.state.update(task_digest='fixture',route_check={'task_digest':'fixture','call_id':'initial','accepted_call_id':'initial'})
   call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':json.dumps({'task_digest':'fixture'})}}]}
   write(self.root/'session.json',self.state)
   with patch.object(self.api,'run_task',side_effect=run),patch.object(self.api,'export_result',side_effect=export),patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})):
@@ -73,10 +74,18 @@ class SearchReplayCache(unittest.TestCase):
   write(self.root/'session.json',self.state)
   call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':'{}'}}]}
   answer={'role':'assistant','content':'Fabricated atom claim'}
-  with patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[(call,{}),(answer,{})]):
+  with patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[(call,{}),(answer,{})]) as invoke:
    result=session.ask('Review the saved search',self.root)
+   prompt=json.dumps(invoke.call_args_list[-1].args[2],ensure_ascii=False)
   verify.assert_not_called();self.assertEqual(result['status'],'generation_reviewed')
-  saved=read(self.root/'session.json');self.assertNotEqual(saved['review']['report'],answer['content'])
+  saved=read(self.root/'session.json')
+  from polymer_mechanism_agent.reporting import pathway_report
+  facts=pathway_report(self.data,[1],'zh')
+  self.assertEqual(saved['review']['report'],answer['content'])
+  self.assertEqual(saved['review']['model_summary'],answer['content'])
+  self.assertNotIn(answer['content'],facts)
+  self.assertIn('已回放的路径事实',prompt)
+  self.assertIn('σ键均裂',prompt)
   self.assertEqual(saved['messages'][-1]['public_content'],saved['review']['report'])
 
 

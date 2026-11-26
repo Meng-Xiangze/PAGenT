@@ -19,8 +19,9 @@ for name in ('pla_acid_lactic_acid','pu_acid_carbamic_fragment'):
  assert _endpoint_status(n,p['final_tokens'],local,steps=p['steps'])['complete']
  assert _endpoint_local_hit(n,p['final_tokens'],job) and _endpoint_distance(n,p['final_tokens'],job)>0
 # A deliberate charged-product query is valid; neutrality is not imposed.
+# The current acid path holds the charge on the carbonyl oxygen.
 r,n=load('outputs/rule_revision/pu_acid_carbamic_fragment.result.json.gz');p=r['paths'][0]
-charged=normalize_job({**r['job'],'endpoint':{'level':'products','product_states':[{'smarts':'[C](=[O])[O;+1;H2]','scope':'polymer_fragment'}]}})
+charged=normalize_job({**r['job'],'endpoint':{'level':'products','product_states':[{'smarts':'[C](=[O;+1;H1])[OH]','scope':'polymer_fragment'}]}})
 assert _endpoint_status(n,p['final_tokens'],charged,steps=p['steps'])['complete']
 # Merely swapping protons between the supplied acid and spectator water is not catalysis.
 r,n=load('outputs/endpoint_revision/diagnostic_pu_acid_carbamic_fragment_cycle.result.json.gz');p=r['paths'][0]

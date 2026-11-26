@@ -10,7 +10,7 @@ from polymer_mechanism_agent.provider import progress_sink, stop_check
 from polymer_mechanism_agent.session import execute, tool_definitions
 from polymer_pathway_ui.common import write
 
-from test.test_model_led_steps import _job
+from test_model_led_steps import _job
 
 
 def job():

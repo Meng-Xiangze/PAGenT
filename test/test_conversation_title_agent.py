@@ -8,11 +8,13 @@ from polymer_mechanism_agent import conversation_title, session
 from polymer_mechanism_agent.store import read, write
 
 
-def title_call(title, quote=None, rename_only=False):
+def title_call(title, quote=None, rename_only=False, rename_requested=False):
+    arguments = {'title': title, 'request_quote': quote, 'rename_only': rename_only}
+    if rename_requested:
+        arguments['rename_requested'] = True
     return {'role': 'assistant', 'content': '', 'tool_calls': [
         {'id': 'title_call', 'type': 'function', 'function': {
-            'name': conversation_title.TOOL, 'arguments': json.dumps({
-                'title': title, 'request_quote': quote, 'rename_only': rename_only})}}
+            'name': conversation_title.TOOL, 'arguments': json.dumps(arguments)}}
     ]}, {}
 
 
@@ -32,7 +34,7 @@ class ConversationTitleTest(unittest.TestCase):
             result, calls = self.run_model(root, '乙烯的结构是什么？', output, language='en',
                                            title_context={'current_title': '乙烯的结构是什么？', 'allow_auto': True})
             first_call = calls[0].args
-            self.assertIn('create a short English title', first_call[2][0]['content'])
+            self.assertIn('short English title taken from the first message', first_call[2][0]['content'])
             self.assertIn(conversation_title.TOOL, [item['function']['name'] for item in first_call[3]])
             self.assertIn('Do not rename automatically', calls[1].args[2][0]['content'])
             self.assertEqual(result['report'], 'Ethene is C₂H₄.')
@@ -46,7 +48,7 @@ class ConversationTitleTest(unittest.TestCase):
             question = {'question': 'What is the target product?'}
             write(root / 'session.json', {'api_calls': 0, 'journal': {}, 'messages': [], 'question': question})
             text = '请把这段对话的标题改成「Ethene 乙烯」'
-            result, calls = self.run_model(root, text, [title_call('Ethene 乙烯', text, True)], language='zh',
+            result, calls = self.run_model(root, text, [title_call('Ethene 乙烯', text, True, True)], language='zh',
                                           title_context={'current_title': '旧标题', 'allow_auto': False})
             state = read(root / 'session.json')
             self.assertEqual(len(calls), 1)
@@ -63,7 +65,7 @@ class ConversationTitleTest(unittest.TestCase):
                                           'status': 'paused', 'last_user_text': 'Prior research request',
                                           'turn_started': 1, 'approved_search_change': {'depth': 3}})
             text = 'Rename this conversation to Ethene'
-            result, _ = self.run_model(root, text, [title_call('Ethene', text, True)], language='en',
+            result, _ = self.run_model(root, text, [title_call('Ethene', text, True, True)], language='en',
                                       title_context={'current_title': 'Old title', 'allow_auto': False})
             state = read(root / 'session.json')
             self.assertEqual((result['status'], state['status']), ('paused', 'paused'))
@@ -81,7 +83,7 @@ class ConversationTitleTest(unittest.TestCase):
             for quote in (None, '', 'A previous request', 'Rename this chat to Pyrolysis'):
                 self.assertEqual(conversation_title.apply(root, state, {'title': 'Oxidation', 'request_quote': quote})['status'], 'unchanged')
             self.assertFalse((root / 'conversation_title.json').exists())
-            result = conversation_title.apply(root, state, {'title': 'Oxidation', 'request_quote': state['last_user_text']})
+            result = conversation_title.apply(root, state, {'title': 'Oxidation', 'request_quote': state['last_user_text'], 'rename_requested': True})
             self.assertEqual(result['status'], 'updated')
 
     def test_newer_manual_edit_wins_and_invalid_multiline_title_is_rejected(self):
@@ -90,7 +92,7 @@ class ConversationTitleTest(unittest.TestCase):
             write(root / 'archive.json', {'title': 'New manual title', 'title_updated_at': 21})
             text = 'Rename this chat to Oxidation'
             state = {'title_context': {'allow_auto': False}, 'turn_started': 20, 'last_user_text': text}
-            result = conversation_title.apply(root, state, {'title': 'Oxidation', 'request_quote': text})
+            result = conversation_title.apply(root, state, {'title': 'Oxidation', 'request_quote': text, 'rename_requested': True})
             self.assertEqual(result['reason'], 'newer_manual_title')
             self.assertFalse((root / 'conversation_title.json').exists())
             self.assertEqual(conversation_title.apply(root, state, {'title': 'Bad\nTitle'})['reason'], 'invalid_title')

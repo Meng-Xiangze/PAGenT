@@ -220,17 +220,20 @@ class InteractionTests(unittest.TestCase):
   state={'api_calls':0,'journal':{},'messages':[],'limits':{'max_api_calls':1},'language':'zh'}
   stage_assistance(state,doc)
   call={'role':'assistant','content':'hidden preamble','tool_calls':[{'id':'read','type':'function',
-        'function':{'name':'inspect_structure','arguments':json.dumps({'focus':'atoms','atom_ids':['a1','a2']})}}]}
+        'function':{'name':'inspect_structure','arguments':json.dumps({'focus':'atoms','atom_ids':['a1','a2'],'source':'drawing'})}}]}
+  follow={'role':'assistant','content':'每个碳连接氢 3。'}
   with tempfile.TemporaryDirectory() as tmp:
    path=Path(tmp)/'session.json';write(path,state)
-   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})) as invoke:
+   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[(call,{}),(follow,{})]) as invoke:
     result=session.ask('每个碳有几个氢？',tmp,language='zh')
-   saved=read(path);invoke.assert_called_once()
-   self.assertEqual(result['status'],'reported');self.assertTrue(result['read_only'])
-   self.assertIn('连接氢 3',result['report']);self.assertEqual(saved['drawing_working_document'],doc)
+   saved=read(path);self.assertEqual(invoke.call_count,2)
+   self.assertEqual(result['status'],'reported');self.assertEqual(result['report'],follow['content'])
+   self.assertEqual(saved['drawing_working_document'],doc)
    self.assertNotIn('drawing_document',saved);self.assertNotIn('material_draft',saved)
-   self.assertTrue(saved['journal']['read']['result']['read_only'])
+   receipt=saved['journal']['read']['result']
+   self.assertTrue(receipt['read_only']);self.assertIn('连接氢 3',receipt['reply'])
    messages=public_messages(saved)
+   self.assertIn(receipt['reply'],[m['content'] for m in messages])
    self.assertIn(result['report'],[m['content'] for m in messages])
    self.assertNotIn('hidden preamble',[m['content'] for m in messages])
  def test_running_session_rejects_followup_without_queue(self):

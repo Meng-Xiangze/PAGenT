@@ -132,9 +132,12 @@ class HarnessWorkflow(unittest.TestCase):
     self.assertTrue(model_state(restored)['当前可见画布']['saved_draft_issues'])
     self.assertEqual(restored['api_calls'],0)
     args=dict(mode='paths',material='current',target_smiles='C=C',target_scope='molecule',path_count=1,thermal=True,photons=0,depth=1,stop_mode='fixed_depth',timeout_enabled=True,timeout_seconds=120,via=[],ordered=[],assumptions=[],reactants=[])
-    with self.assertRaisesRegex(ValueError,'Current drawing needs'):
-     session.execute(root,restored,'build_search_task',args,'bad-current')
-    self.assertEqual(restored['result_path'],before['result_path'])
+    receipt=session.execute(root,restored,'build_search_task',args,'bad-current')
+    self.assertEqual(receipt['structure_source'],'current_drawing')
+    self.assertEqual(restored['drawing_document'],before['drawing_document'])
+    self.assertEqual(restored['drawing_assistance_document'],sketch)
+    self.assertEqual(restored['task_history'][-1]['result_path'],before['result_path'])
+    self.assertNotIn('result_path',restored)
  def test_malformed_sketch_is_not_saved(self):
   from fastapi import HTTPException
   from polymer_pathway_ui import server
@@ -179,12 +182,13 @@ class HarnessWorkflow(unittest.TestCase):
   state.update(job_path='old-job.json',result_path='old-result.json')
   with tempfile.TemporaryDirectory() as tmp:
    session.execute(tmp,state,'propose_drawing_edit',dict(kind='replace',mapped_smiles='[*:1]CCC[*:2]',mode='periodic',connections=None,explanation='更新链段'),'edit')
-   current=deepcopy(state['drawing_working_document']);expected=prepare_document(current)
+   edited=deepcopy(state['drawing_working_document']);expected=prepare_document(original)
    args=dict(mode='paths',material='current',target_smiles='C=C',target_scope='molecule',path_count=1,thermal=True,photons=0,depth=1,stop_mode='fixed_depth',timeout_enabled=True,timeout_seconds=120,via=[],ordered=[],assumptions=[],reactants=[])
    receipt=session.execute(tmp,state,'build_search_task',args,'current')
    self.assertEqual(receipt['structure_source'],'current_drawing')
    self.assertEqual(read(state['job_path'])['contexts'][0]['provider']['sha256'],expected['model_inputs']['contexts'][0]['provider']['sha256'])
-   self.assertEqual(state['search_structure']['drawing_document'],current)
+   self.assertEqual(state['search_structure']['drawing_document'],original)
+   self.assertEqual(state['drawing_working_document'],edited)
    self.assertEqual(state['drawing_document'],original)
    self.assertEqual(state['task_history'][-1]['result_path'],'old-result.json')
    session.confirm_task(state,receipt['task_digest'],source='test')

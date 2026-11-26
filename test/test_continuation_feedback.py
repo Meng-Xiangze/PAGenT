@@ -2,7 +2,7 @@
 import unittest
 
 from polymer_mechanism_agent import step_check
-from test.test_model_led_steps import _job
+from test_model_led_steps import _job
 
 
 class ContinuationFeedback(unittest.TestCase):

@@ -1,4 +1,4 @@
-import json,sys,tempfile,unittest
+import json,os,sys,tempfile,unittest
 from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
@@ -119,7 +119,7 @@ class DrawingTests(unittest.TestCase):
         from polymer_pathway_ui import server
         from polymer_pathway_ui.common import read
         doc=document('[*:1]CC(=O)OCC[*:2]')
-        with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DATA',Path(tmp)),patch.object(server,'launch',lambda p,a,r:{'id':p.name,'status':'prepared'}):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DATA',Path(tmp)),patch.object(server,'launch',lambda p,a,r:{'id':p.name,'status':'prepared'}),patch.dict(os.environ,{'DEEPSEEK_API_KEY':'fixture-key'}):
             client=TestClient(server.app)
             response=client.post('/api/tasks',json={'text':'研究绘制链段的无光无氧热解，生成烯烃。','drawing_document':doc})
             self.assertEqual(response.status_code,200,response.text);task_id=response.json()['id']

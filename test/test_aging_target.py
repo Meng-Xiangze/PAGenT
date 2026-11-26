@@ -38,8 +38,8 @@ class AgingTarget(unittest.TestCase):
 
     def test_fixed_explicit_product_and_chain_bound_target(self):
         for text, options in (
-            ('The product I want is acetaldehyde.', {'target_quote': 'acetaldehyde'}),
-            ('目标是链上新生成的末端醛基。', {'target_quote': '末端醛基',
+            ('The product I want is acetaldehyde.', {'target_quote': 'acetaldehyde', 'user_target_affirmed': True}),
+            ('目标是链上新生成的末端醛基。', {'target_quote': '末端醛基', 'user_target_affirmed': True,
               'target_smiles': None, 'target_smarts': '[CX3H1]=[OX1]',
               'target_scope': 'polymer_fragment'}),
         ):

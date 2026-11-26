@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from polymer_mechanism_agent import step_check
-from test.test_model_led_steps import _job
+from test_model_led_steps import _job
 
 
 class GapReceipt(unittest.TestCase):

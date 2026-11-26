@@ -8,7 +8,7 @@ from unittest.mock import patch
 from polymer_mechanism_agent.session import provider_messages
 from polymer_mechanism_agent.store import read
 from polymer_pathway_ui import rules
-from test.test_user_rules import RULE
+from test_user_rules import RULE
 
 
 class RuleInjectionFlow(unittest.TestCase):

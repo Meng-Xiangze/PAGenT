@@ -22,11 +22,16 @@ def resolved_cutoffs(job, edges):
             if event.get('event') != 'real_continuation_materialized':
                 continue
             external = event.get('external_id')
+            # A support-radius slice keeps the same exterior under id~atoms.
+            bases = [external]
+            if isinstance(external, str) and '~' in external:
+                bases.append(external.split('~', 1)[0])
             for atom in event.get('local_to_global') or []:
-                key = (source, external, atom.get('local_id'))
                 number = atom.get('map')
-                if type(number) is int and number > 0:
-                    instances.setdefault(key, set()).add(number)
+                if type(number) is not int or number <= 0:
+                    continue
+                for base in bases:
+                    instances.setdefault((source, base, atom.get('local_id')), set()).add(number)
     def resolve(source, identity):
         if not isinstance(identity, dict):
             return None

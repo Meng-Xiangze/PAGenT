@@ -138,7 +138,15 @@ def local_formula(drawing,focus,labels):
   maps={mol.GetAtomWithIdx(i).GetAtomMapNum() for i in component if mol.GetAtomWithIdx(i).GetAtomicNum()}
   maps.update(a.GetAtomMapNum() for a in full.GetAtoms() if a.GetAtomicNum()==1 and any(n.GetAtomMapNum() in maps for n in a.GetNeighbors()));maps=sorted(maps)
   exteriors=sorted(c['label'] for c in drawing['connections'] if any(mol.GetAtomWithIdx(i).GetAtomicNum()==0 and any(n.GetAtomMapNum() in c['anchor_maps'] for n in mol.GetAtomWithIdx(i).GetNeighbors()) for i in component))
-  key=(tuple(maps),tuple(exteriors));label=labels.setdefault(key,'P'+str(len(labels)+1))
+  # The same omitted atoms keep one label across the equation. A display
+  # window may add further continuation atoms to that same tail.
+  key=tuple(maps)
+  if key in labels:label=labels[key]
+  else:
+   known=set(maps)
+   label=next((name for existing,name in labels.items() if known & set(existing)), None)
+   if label is None:label='P'+str(len(set(labels.values()))+1)
+   labels[key]=label
   attachments=[]
   for external,inside,bond in cuts:
    dummy=Chem.Atom(0);dummy.SetProp('_omitted_chain_label',label);j=projected.AddAtom(dummy);projected.AddBond(indices[inside],j,bond.GetBondType());attachments.append(mol.GetAtomWithIdx(inside).GetAtomMapNum())

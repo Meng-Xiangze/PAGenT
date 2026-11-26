@@ -72,7 +72,9 @@ class Archive(unittest.TestCase):
     self.assertIn('set_conversation_title',available)
     emit('model_tool_preparing',tool='set_conversation_title',turn='title')
     emit('model_end',tools=['set_conversation_title'],turn='title')
-    arguments=json.dumps({'title':title,'request_quote':quote,'rename_only':bool(quote)})
+    payload={'title':title,'request_quote':quote,'rename_only':bool(quote)}
+    if quote:payload['rename_requested']=True
+    arguments=json.dumps(payload)
     return ({'role':'assistant','content':'','tool_calls':[{'id':action,'type':'function','function':{'name':'set_conversation_title','arguments':arguments}}]}, {})
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=invoke):
     worker.run(self.p,action)

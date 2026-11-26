@@ -89,7 +89,7 @@ class DrawingUseContract(unittest.TestCase):
                   patch('polymer_mechanism_agent.provider.invoke', return_value=(question, {})) as invoke):
                 result = session.ask('Epoxy segment in resin network', root, language='en', origin='drawing')
             self.assertEqual(result['status'], 'waiting_user')
-            self.assertIn('actual connectivity', invoke.call_args.args[2][0]['content'])
+            self.assertIn('missing fact would change the connectivity', invoke.call_args.args[2][0]['content'])
             self.assertEqual(read(root / 'session.json')['drawing_working_document'], drawing())
             invoke.assert_called_once()
 
@@ -111,7 +111,7 @@ class DrawingUseContract(unittest.TestCase):
                 'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'CCO', 'explanation': 'Redraw.'})
             task = call('build', 'build_search_task', {
                 'material': 'CURRENT', 'target_smiles': 'O=C=O',
-                'research_scope': 'aging_mechanism', 'target_quote': 'CO2',
+                'research_scope': 'aging_mechanism', 'target_quote': 'CO2', 'user_target_affirmed': True,
                 'thermal': True, 'photons': 24, 'min_photons': 1,
                 'reactants': [{'smiles': 'O=O', 'count': 2, 'role': 'oxidant', 'oxygen_term': 'X3Sigma_g-'}]})
             answer = {'role': 'assistant', 'content': '任务已准备。'}
@@ -142,7 +142,7 @@ class DrawingUseContract(unittest.TestCase):
             text = '请把画布改成乙烯。'
             edit = call('edit', 'propose_drawing_edit', {
                 'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'C=C',
-                'explanation': '乙烯', 'edit_request_quote': text})
+                'explanation': '乙烯', 'edit_request_quote': text, 'edit_requested': True})
             with (patch('polymer_mechanism_agent.connection.api_settings', return_value=(
                       {'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
                   patch('openai.OpenAI'),

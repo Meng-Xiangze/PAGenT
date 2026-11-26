@@ -1,10 +1,14 @@
 """Actual chemical feed participation and endpoint evidence regressions."""
+import sys
 from copy import deepcopy
+from pathlib import Path
 from rdkit import Chem
 
-from chemical_state import parse_molecule
-from mechanism_conditions import assess_condition_participation, summarize_participation
-from reaction_engine import UnifiedReactionNetwork
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanism"))
+
+from disk_backend.src.chemical_state import parse_molecule
+from disk_backend.src.mechanism_conditions import assess_condition_participation, summarize_participation
+from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 
 
 def maps(network,token):
@@ -134,7 +138,7 @@ def reagent_policy():
 
 def split_salt_occurrences():
     from collections import Counter
-    from mechanism_search import normalize_job, _make_network, _source_roles
+    from disk_backend.src.mechanism_search import normalize_job, _make_network, _source_roles
     job=normalize_job({'mode':'network','reactants':[
         {'id':'salt','smiles':'[OH3+].[Cl-]','count':2,'role':'explicit_reagent'},
         {'id':'counter','smiles':'[OH-]','role':'counterion'},

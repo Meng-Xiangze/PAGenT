@@ -733,7 +733,7 @@ def execute(root,s,name,a,call_id):
    wanted=set(a.get('atom_ids') or ())
    return {'status':'recorded','facts':{'source':'research','available':True,**facts},
            'unmatched_atom_ids':sorted(wanted-{row['id'] for row in facts['atoms']})}
-  result=inspect_structure({**s,'language':'en'},a.get('focus','summary'),a.get('atom_ids',[]))
+  result=inspect_structure(s,a.get('focus','summary'),a.get('atom_ids',[]))
   result['facts']['requested_source']='drawing'
   if not result['facts'].get('available') or result['facts'].get('empty'):
    result.update(status='unavailable',next_action='If you meant the model-defined research input, call inspect_structure with source=research.')

@@ -17,8 +17,10 @@ class Workbench(unittest.TestCase):
     from polymer_pathway_ui.server import historical_verification
     r=load_result(file);self.assertIn(historical_verification(r)['status'],('passed','historical_version'));v=view(r)
     self.assertTrue(v['paths']);self.assertTrue(all(s['event_id'] for p in v['paths'] for s in p['steps']))
-    # Visual boundaries survive all supported substrate examples.
-    self.assertTrue(any(d['connections'] for p in v['paths'] for s in p['steps'] for d in s['reactants']+s['products']))
+    # Repeating substrates keep a visible continuation. A finite shared ring is drawn in full.
+    drawings=[d for p in v['paths'] for s in p['steps'] for d in s['reactants']+s['products']]
+    if any(d['polymer'] for d in drawings):
+     self.assertTrue(any(d['connections'] for d in drawings if d['polymer']))
  def test_maps_resolve_local_indices(self):
   edge=self.result['paths'][0]['steps'][0];edit=mapped_edits(edge)[0]
   self.assertEqual(edit['maps'],[edge['source_atom_maps'][i] for i in edit['atoms']])
