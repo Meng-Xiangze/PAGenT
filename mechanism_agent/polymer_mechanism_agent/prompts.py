@@ -114,7 +114,7 @@ TEXT={
 'engine_not_used':('这个问题在问机理、路径、基元步骤，或产物如何生成或释放。它没有经过机理引擎核验，因此没有可报告的已核验答案。','This request asks for a mechanism, pathway, elementary step, or how a product forms or is released. It was not checked by the mechanism engine, so there is no verified answer to report.')}
 def system_prompt(language='zh'):
  base=SYSTEM_EN if language=='en' else SYSTEM_ZH
- return base+'\n\n'+instruction('tool_result',language)
+ return base+'\n\n'+instruction('tool_result',language)+'\nEvery string value in tool arguments, including Chinese text, must be a JSON double-quoted string.'
 def instruction(key,language='zh'):return TEXT[key][1 if language=='en' else 0]
 def localized_tools(tools,language='zh'):
  result=deepcopy(tools)
