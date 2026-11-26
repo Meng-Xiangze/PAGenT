@@ -3,7 +3,7 @@ import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Sparkl
 import Markdown from './Markdown';
 import VerifyStepActivity from './VerifyStepActivity';
 import ChatChemistry,{chatDrawing} from './ChatChemistry';
-import {activityRecords,activityTimeline,activityKey,argumentSummary,formatEventDuration,liveRecordState,toolName,ActivityRecord} from './activity';
+import {activityRecords,activityTimeline,activityKey,formatEventDuration,liveRecordState,toolName,toolSummary,ActivityRecord} from './activity';
 import {friendlyError} from './errors';
 import {presentReply} from './presentation';
 import type {Language} from './i18n';
@@ -32,6 +32,34 @@ function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,cl
  </details>
 }
 
+function plainTool(row:ActivityRecord){
+ if(row.type!=='tool'||row.tool==='verify_step'||row.tool==='draw_chemistry')return false;
+ return true;
+}
+function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
+ const [open,setOpen]=useState(false);
+ const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
+ const took=eventDuration(row.time,row.end,active,clock);
+ const labels:any={running:connectionLost?(zh?'状态待更新':'Status unavailable'):(zh?'进行中':'Running'),complete:'',waiting:zh?'等待':'Waiting',error:zh?'失败':'Failed',interrupted:zh?'已中断':'Interrupted'};
+ const summary=toolSummary(row.tool,row.arguments,r,zh);
+ const meta=state==='complete'?(took||(zh?'完成':'Done')):(labels[state||'complete']||(zh?'完成':'Done'));
+ const search=['search_paths','continue_search'].includes(row.tool||'')&&active&&task.progress;
+ const silent=search&&Number(task.progress?.silent_seconds)>15;
+ const io={input:row.arguments??null,output:row.error?{error:row.error}:(row.result??null)};
+ return <div className={'tool-line '+state}>
+  <button type="button" className="tool-line-main" aria-expanded={open} onClick={()=>setOpen(value=>!value)}>
+   {active?<LoaderCircle size={13} className="agent-spinner"/>:state==='error'?<AlertCircle size={13}/>:state==='complete'?<Check size={13}/>:<Wrench size={13}/>}
+   <span className="tool-line-label">{toolName(row.tool,zh)}</span>
+   {summary&&<span className="tool-line-summary">{summary}</span>}
+   <span className="tool-line-meta">{meta}{state==='complete'&&took?'':state!=='complete'&&took?` ${took}`:''}</span>
+   <ChevronDown size={12} className={open?'expanded':''}/>
+  </button>
+  {search&&<div className="tool-search-progress"><span>{zh?'已展开':'Expanded'} <b>{Number(search.expanded||0).toLocaleString()}</b></span><span>{zh?'候选路径':'Candidates'} <b>{search.candidate_paths??0}</b></span>{search.depth!==undefined&&<span>{zh?'当前深度':'Depth'} <b>{search.depth}</b></span>}</div>}
+  {silent&&<p className="tool-heartbeat">{zh?`仍在搜索，${elapsed(task.progress.silent_seconds)} 没有新的展开状态`:`Still searching. No new expanded state for ${elapsed(task.progress.silent_seconds)}`}</p>}
+  {row.error&&<p className="tool-failure">{row.error}</p>}
+  {open&&<pre className="tool-raw">{JSON.stringify(io,null,2)}</pre>}
+ </div>
+}
 function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean,attempt?:number}){
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const took=eventDuration(row.time,row.end,active,clock);
@@ -39,32 +67,16 @@ function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRe
  if(row.tool==='draw_chemistry'){
   const drawing=chatDrawing(r.chemical_drawing);
   if(drawing)return <ChatChemistry drawing={drawing} zh={zh}/>;
-  if(state==='error')return <p className="chat-chemistry-issue">{zh?'这次未能绘制化学结构。':'Could not draw this chemical structure.'}</p>;
-  return null;
+  return <p className="chat-chemistry-issue">{zh?'这次未能绘制化学结构。':'Could not draw this chemical structure.'}</p>;
  }
- const labels:any={running:connectionLost?(zh?'状态待更新':'Status unavailable'):(zh?'进行中':'Running'),complete:zh?'完成':'Done',waiting:zh?'等待确认':'Awaiting input',error:zh?'失败':'Failed',interrupted:zh?'已中断':'Interrupted'};
- let summary=argumentSummary(row.arguments);
- if(!summary){
-  if(row.tool==='propose_drawing_edit'&&state==='complete')summary=r.status==='drawing_working'?(zh?'画布已更新':'Canvas updated'):(zh?'结构修改草稿已生成':'The structure edit draft was generated');
-  else if(r.question)summary=zh?'已提出需要补充的问题':'A clarification question is ready';
-  else if(typeof r.path_count==='number')summary=r.path_count?(zh?`已找到 ${r.path_count} 条候选路径`:`Found ${r.path_count} candidate pathways`):(zh?'本轮未命中目标':'No target hit in this search');
-  else if(r.verification_status==='passed')summary=zh?'路径回放与物料核对通过':'Path replay and inventory checks passed';
-  else if(r.model_count!==undefined)summary=zh?'可用结构模型已读取':'Available structure models loaded';
-  else if(r.review_saved)summary=zh?'结果与审阅意见已保存':'Results and review saved';
-  else if(r.requires_confirmation||state==='waiting')summary=zh?'已准备好，请核对后继续':'Ready for your review';
- }
- const search=['search_paths','continue_search'].includes(row.tool||'')&&task.progress;
- const silent=active&&search&&Number(task.progress?.silent_seconds)>15;
- const io={input:row.arguments??null,output:row.error?{error:row.error}:(row.result??null)};
- return <article className={'agent-tool-row '+state} aria-label={row.tool||'tool'}>
-  <span className="activity-node">{active?<LoaderCircle size={14} className="agent-spinner"/>:state==='complete'?<Check size={14}/>:state==='waiting'?<Wrench size={13}/>:<span className="tool-mark">{state==='error'?'×':'·'}</span>}</span>
-  <div className="tool-content"><div className="tool-title"><strong>{row.tool||'tool'}</strong><span className="tool-state">{labels[state||'complete']}</span>{took&&<span className="activity-duration">{took}</span>}</div>
-   {summary&&<p className="tool-args">{summary}</p>}{search&&active&&<div className="tool-search-progress"><span>{zh?'已展开':'Expanded'} <b>{Number(search.expanded||0).toLocaleString()}</b></span><span>{zh?'候选路径':'Candidates'} <b>{search.candidate_paths??0}</b></span>{search.depth!==undefined&&<span>{zh?'当前深度':'Depth'} <b>{search.depth}</b></span>}</div>}
-   {silent&&<p className="tool-heartbeat">{zh?`仍在搜索，${elapsed(task.progress.silent_seconds)} 没有新的展开状态`:`Still searching. No new expanded state for ${elapsed(task.progress.silent_seconds)}`}</p>}
-   {row.error&&<p className="tool-failure">{row.error}</p>}
-   <details className="tool-io"><summary>{zh?'输入与输出':'Input and output'}</summary><pre>{JSON.stringify(io,null,2)}</pre></details>
-  </div>
- </article>
+ return <ToolLine row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>
+}
+function ToolGroup({rows,task,clock,zh,connectionLost}:{rows:ActivityRecord[],task:any,clock:number,zh:boolean,connectionLost:boolean}){
+ const n=rows.length;
+ return <details className="tool-group">
+  <summary><Wrench size={13}/><span>{zh?`已调用 ${n} 个工具`:`Used ${n} tools`}</span><ChevronDown size={12}/></summary>
+  {rows.map(row=><ToolLine key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>)}
+ </details>
 }
 
 export default function ModelActivity({task,lang,clock,compact=false,connectionLost=false,suppressReport=false,followRequest=0,followEnabled=true}:{task:any,lang:Language,clock:number,compact?:boolean,connectionLost?:boolean,suppressReport?:boolean,followRequest?:number,followEnabled?:boolean}){
@@ -84,7 +96,7 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
  const latest=events[events.length-1],sinceUpdate=latest?Math.max(0,clock-latest.time):0;
  const stalled=task.live&&!connectionLost&&!!latest&&sinceUpdate>15&&['model_waiting','model_thinking','model_reply'].includes(phase);
  const hasActive=current.some(r=>(r.type==='tool'&&r.tool!=='draw_chemistry'&&r.state==='running'&&liveFor(r,task))||(r.type==='model'&&r.state==='running'&&liveFor(r,task)&&!r.pendingTool&&(!!r.text||(phase==='model_thinking'&&(r.thinking||!!r.reasoning)))));
- const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?(task.active_tool==='draw_chemistry'?(zh?'正在准备化学结构':'Preparing chemical structures'):(zh?'准备':'Preparing ')+toolName(task.active_tool,zh)):phase==='tool'?(task.active_tool==='draw_chemistry'?(zh?'正在绘制化学结构':'Drawing chemical structures'):toolName(task.active_tool,zh)):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
+ const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?(task.active_tool==='draw_chemistry'?(zh?'正在准备化学结构':'Preparing chemical structures'):(zh?'正在准备：':'Preparing: ')+toolName(task.active_tool,zh)):phase==='tool'?(task.active_tool==='draw_chemistry'?(zh?'正在绘制化学结构':'Drawing chemical structures'):toolName(task.active_tool,zh)):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
  function message(m:any,key:string){return <article className={m.role==='user'?'user-message':'model-text legacy-reply'} key={key}><small>{m.role==='user'?(zh?'你':'You'):'PAGenT'}</small>{m.role==='user'?<div>{m.content}</div>:m.legacy?<details className="legacy-transcript"><summary>{zh?'展开历史回复':'Read historical reply'}</summary><Markdown text={presentReply(m.content||'',lang)}/></details>:<Markdown text={presentReply(m.content||'',lang)}/>}</article>}
  function model(row:ActivityRecord){
   const state=liveRecordState(row,liveFor(row,task)),unfinished=state==='interrupted'||state==='error',running=state==='running'&&liveFor(row,task)&&!connectionLost;
@@ -100,7 +112,7 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
  return <section className="model-activity agent-conversation" aria-label={zh?'研究对话':'Research conversation'} ref={section}>
   <div className="conversation-content">
   {!compact&&<div className="conversation-label"><Sparkles size={13}/>PAGenT · {zh?'研究对话':'Research conversation'}</div>}
-  <div className="agent-timeline">{timeline.map(row=>row.type==='message'?(row!==reportRow&&message(row.message,activityKey(row))):row.type==='tool'?<ToolActivity key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost} attempt={attemptNumbers.get(row.id)}/>:model(row))}</div>
+  <div className="agent-timeline">{(()=>{const nodes:React.ReactNode[]=[];for(let i=0;i<timeline.length;){const row=timeline[i];if(plainTool(row)){let j=i;while(j<timeline.length&&plainTool(timeline[j]))j++;const group=timeline.slice(i,j);nodes.push(group.length>1?<ToolGroup key={activityKey(group[0])} rows={group} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>:<ToolActivity key={activityKey(group[0])} row={group[0]} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>);i=j;continue}if(row!==reportRow)nodes.push(row.type==='message'?message(row.message,activityKey(row)):row.type==='tool'?<ToolActivity key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost} attempt={attemptNumbers.get(row.id)}/>:model(row));i++}return nodes})()}</div>
   {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&(!task.drawing_proposal.explanation||!messages.some((m:any)=>m.role==='assistant'&&presentReply(m.content||'',lang)===presentReply(task.drawing_proposal.explanation,lang)))&&<article className="model-text drawing-result"><small>PAGenT</small><p>{zh?'结构修改草稿已生成，请查看画布。':'The revised structure is ready on the canvas.'}</p><Markdown text={presentReply(task.drawing_proposal.explanation||'',lang)}/></article>}
   {!task.live&&['paused','interrupted'].includes(task.status)&&<p role="status">{zh?'本轮已停止，进度已保存。':'This run stopped; progress is saved.'}</p>}
   {!suppressReport&&!compact&&!task.live&&task.response?.report&&!current.some(row=>presentReply(assistantText(row)||'',lang)===presentReply(task.response.report,lang))&&<article className="model-text legacy-reply"><Markdown text={presentReply(task.response.report,lang)}/></article>}

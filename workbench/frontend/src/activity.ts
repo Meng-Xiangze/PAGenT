@@ -19,7 +19,69 @@ export function formatEventDuration(seconds:number){
  const total=Math.round(value),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
  return `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
 }
-export function toolName(name:string|undefined,_zh?:boolean){return name||'tool'}
+const toolLabels:Record<string,[string,string]>={
+ define_material:['定义材料','Define material'],
+ define_explicit_context:['定义结构','Define structure'],
+ request_user_decision:['请求确认','Ask to confirm'],
+ build_search_task:['构建搜索任务','Build search task'],
+ review_paths:['审阅路径','Review pathways'],
+ search_paths:['搜索路径','Search pathways'],
+ continue_search:['继续搜索','Continue search'],
+ search_gap:['局部搜索','Search a local gap'],
+ verify_step:['核验步骤','Check a step'],
+ draw_chemistry:['绘制结构','Draw structure'],
+ catalog:['查看材料库','Open the catalog'],
+ inspect_structure:['查看结构','Inspect structure'],
+ inspect_paths:['查看路径','Inspect pathways'],
+ inspect_current_mixture:['查看混合物','Inspect the mixture'],
+ inspect_tool_receipt:['查看回执','Read a receipt'],
+ confirm_task:['确认任务','Confirm the task'],
+ confirm_material:['确认材料','Confirm the material'],
+ propose_drawing_edit:['修改结构','Edit the structure'],
+ resolve_drawn_structure:['核对连接','Resolve connections'],
+ use_drawn_structure:['采用结构','Use the drawing'],
+ submit_mechanism:['提交机理','Submit the mechanism'],
+ select_intermediate:['选择中间体','Select an intermediate'],
+ propose_added_rule:['提议规则','Propose a rule'],
+ web_search:['检索资料','Search sources'],
+ read_source:['阅读来源','Read a source'],
+};
+export function toolName(name:string|undefined,zh=false){
+ if(!name)return zh?'工具':'Tool';
+ return toolLabels[name]?.[zh?0:1]||(zh?'工具':'Tool');
+}
+function clip(value:unknown,limit=48){
+ const text=typeof value==='string'?value.trim():typeof value==='number'||typeof value==='boolean'?String(value):'';
+ if(!text)return '';
+ return text.length>limit?text.slice(0,limit-1)+'…':text;
+}
+export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean){
+ const a=args&&typeof args==='object'&&!Array.isArray(args)?args:{};
+ const r=result&&typeof result==='object'?result:{};
+ if(tool==='define_material'||tool==='define_explicit_context')return clip(a.name)||clip(a.repeat_smiles)||clip(a.mapped_smiles);
+ if(tool==='request_user_decision')return clip(a.question||r.question,64);
+ if(tool==='build_search_task'){
+  const material=clip(a.material,24),target=clip(a.target_name||a.target_smiles,24);
+  return [material,target].filter(Boolean).join(zh?' → ':' → ');
+ }
+ if(tool==='review_paths'){
+  const ranks=Array.isArray(a.selected_ranks)?a.selected_ranks:Array.isArray(r.selected_ranks)?r.selected_ranks:[];
+  return ranks.length?(zh?`路径 ${ranks.join('、')}`:`Path ${ranks.join(', ')}`):'';
+ }
+ if(tool==='search_paths'||tool==='continue_search'||tool==='search_gap'){
+  if(typeof r.path_count==='number')return r.path_count?(zh?`${r.path_count} 条候选`:`${r.path_count} candidate${r.path_count===1?'':'s'}`):(zh?'未命中':'No hit');
+  return clip(a.target_smiles);
+ }
+ if(tool==='propose_drawing_edit'){
+  if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
+  if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
+ }
+ if(tool==='verify_step')return clip(a.step_summary||a.family);
+ if(tool==='submit_mechanism')return clip(a.title||a.summary);
+ if(r.question)return clip(r.question,64);
+ if(typeof r.path_count==='number')return r.path_count?(zh?`${r.path_count} 条候选`:`${r.path_count} candidates`):(zh?'未命中':'No hit');
+ return clip(a.name)||clip(a.question)||'';
+}
 export function argumentSummary(args:any){
  if(!args||typeof args!=='object'||Array.isArray(args))return '';
  const parts:string[]=[];

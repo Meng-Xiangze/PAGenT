@@ -37,10 +37,10 @@ try{
  await svg.waitFor({state:'visible'});
  const oldNode=await card.elementHandle();
  task={...task,live:true,status:'running',structure_pending:false,phase:'model_tool_preparing',active_tool:'build_search_task'};
- await page.getByText(/准备.*build_search_task/).waitFor();
+ await page.getByText('正在准备：构建搜索任务').waitFor();
  assert.equal(await svg.isVisible(),true);
  task={...task,job,phase:'search',active_tool:'search_paths',model_events:[{time:now+1,kind:'tool_start',tool:'search_paths',call_id:'call_one'}]};
- await page.locator('[aria-label="search_paths"]').waitFor();
+ await page.getByText('搜索路径',{exact:true}).waitFor();
  assert.equal(await svg.isVisible(),true);
  assert.equal(await oldNode.evaluate(node=>node.isConnected),true);
  task={...task,live:false,status:'reported',phase:'model_reply'};
@@ -58,7 +58,7 @@ try{
  const header=page.locator('.task-sticky-header');
  assert.equal(await header.locator('.task-heading').count(),1);
  assert.equal(await header.locator('.progress-strip').count(),1);
- assert.equal(await header.getByRole('button',{name:'对话',exact:true}).count(),1);
+ assert.equal(await header.getByRole('button',{name:'回到最新',exact:true}).count(),1);
  assert.equal(await header.locator('.material-card').count(),0);
  await page.evaluate(()=>window.scrollTo(0,650));
  await page.waitForFunction(()=>window.scrollY>=640);
@@ -85,7 +85,7 @@ try{
 
  await page.setViewportSize({width:1000,height:820});
  await page.emulateMedia({reducedMotion:'reduce'});
- await header.getByRole('button',{name:'对话',exact:true}).click();
+ await header.getByRole('button',{name:'回到最新',exact:true}).click();
  await page.waitForFunction(()=>{
    const header=document.querySelector('.task-sticky-header').getBoundingClientRect();
    const dialogue=document.querySelector('#research-dialogue').getBoundingClientRect();

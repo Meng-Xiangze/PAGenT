@@ -128,11 +128,11 @@ try{
  {
   reset();state={...state,drawing_working_document:incomplete,can_undo_drawing:true};
   const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
-  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   await page.getByRole('button',{name:'取消绘图'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});
   await page.waitForTimeout(300);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,0);
-  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
   await page.getByRole('button',{name:'采用结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.status,'drawing_saved');assert.equal(state.drawing_working_document.atoms[0].hydrogens,8);
@@ -143,7 +143,7 @@ try{
  {
   reset();state={...state,drawing_working_document:drawn,can_undo_drawing:true};
   const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
-  await page.getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   await page.getByRole('button',{name:'撤销AI修改'}).click();await waitAtoms(page,0);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing/undo')).length,1);
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path.endsWith('/drawing/adopt')).length,0);

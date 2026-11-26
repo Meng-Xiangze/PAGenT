@@ -44,6 +44,25 @@ def task_added_rules(state):
  from disk_backend.src.rule_intake import added_rule_snapshot, engine_rules_for_ids
  return engine_rules_for_ids(added_rule_snapshot(state or {}))
 
+def prepare_only(state):
+ """A drawing save asked to prepare a task and stop before search."""
+ started=state.get('turn_started') or 0
+ for entry in (state.get('journal') or {}).values():
+  if (entry.get('completed_at') or 0)<started:continue
+  if entry.get('tool')=='use_drawn_structure' and (entry.get('arguments') or {}).get('after_save')=='prepare':
+   return True
+ return False
+
+def should_search_now(state,response):
+ """A research turn that built a task continues into search without a confirmation click."""
+ if not isinstance(response,dict) or not isinstance(state,dict):return False
+ if response.get('metadata_only') or response.get('question') or state.get('question'):return False
+ if response.get('status') in ('waiting_user','paused','needs_attention','drawing_working','drawing_proposed','structure_confirmed','error','no_hit','generation_reviewed','network_explored'):
+  return False
+ if not state.get('task_review_pending') or not state.get('job_path') or state.get('result_path'):return False
+ if prepare_only(state):return False
+ return True
+
 def run(directory,action):
  from polymer_mechanism_agent import session
  from polymer_mechanism_agent.provider import progress_sink,stop_check
@@ -129,7 +148,8 @@ def run(directory,action):
    response=session.ask(raw,root,language=request.get('language'),require_task_review=True,stop_requested=stopped,
                         custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' or request.get('origin')=='rule_intake' else 'research',
                         title_context=title_context)
-  elif action in ('search','resume'):
+   if should_search_now(read(root/'session.json',{}),response) and not stopped():action='search'
+  if action in ('search','resume'):
    s=read(root/'session.json');s['task_review_pending']=False
    if request.get('language') in ('zh','en'):s['language']=request['language']
    write(root/'session.json',s)
@@ -173,7 +193,7 @@ def run(directory,action):
     # The model reviews the genuine result through the existing read/replay tools.
     phase('review',stage='review')
     response=session.ask('',root,stop_requested=stopped,origin='research')
-  else:raise ValueError('Unknown worker action')
+  elif action not in ('ask','prepare'):raise ValueError('Unknown worker action')
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']
   meta.update(status=response['status'],finished=time.time(),result_path=state.get('result_path'),question=state.get('question'))
