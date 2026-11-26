@@ -1,5 +1,5 @@
 .clean-mechanism{display:grid;gap:14px}
-.clean-mechanism-step{padding:15px clamp(12px,2vw,20px) 18px;border:1px solid #dce5de;border-radius:8px;background:#fff;min-width:0;scroll-margin-top:calc(var(--task-overlay,0px) + 14px)}
+.clean-mechanism-step{padding:8px 0 20px;border:0;border-radius:0;background:transparent;min-width:0;scroll-margin-top:calc(var(--task-overlay,0px) + 14px)}
 .clean-mechanism-step h3{margin:0 0 12px;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;color:#263b30;font-size:14px}
 .clean-mechanism-step h3>span{color:#55695d;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .clean-mechanism-reaction{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,28px)}
@@ -9,9 +9,9 @@
 .clean-mechanism-side:first-child .clean-mechanism-species{justify-content:flex-end}
 .clean-mechanism-side:last-child .clean-mechanism-species{justify-content:flex-start}
 .clean-mechanism-species-item{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
-button.clean-mechanism-molecule{display:block;border:0;padding:0;border-radius:3px;background:#fff;max-width:100%;min-width:0;cursor:zoom-in}
+button.clean-mechanism-molecule{display:block;border:0;padding:8px;border-radius:14px;background:#f3f3f4;max-width:100%;min-width:0;cursor:zoom-in}
 button.clean-mechanism-molecule:hover{background:#fff;outline:1px solid #d4ded5;outline-offset:2px}
-.clean-mechanism-molecule img{display:block;width:auto;height:auto;max-height:min(220px,32vh);max-width:min(440px,46vw)}
+.clean-mechanism-molecule img{display:block;width:auto;height:92px;max-height:92px;max-width:180px;object-fit:contain;border-radius:10px}
 .clean-mechanism-plus,.clean-mechanism-arrow{color:#424d45}
 .clean-mechanism-arrow{display:grid;justify-items:center;gap:2px}
 .clean-mechanism-arrow small{white-space:nowrap;color:inherit}

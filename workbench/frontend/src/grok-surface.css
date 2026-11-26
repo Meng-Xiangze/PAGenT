@@ -1,0 +1,1043 @@
+/* Grok-style chat surface. Spacing, radius and type share one scale.
+   Feature markup is unchanged; this file only paints it. */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --font-sm: 12px;
+  --font-body: 15px;
+  --font-title: 15px;
+  --ink: #161616;
+  --muted: #8a8a8a;
+  --paper: #ffffff;
+  --sidebar: #f3f3f4;
+  --pill: #ececed;
+  --bubble: #f3f3f4;
+  --user-bubble: #1c1c1c;
+  --line: transparent;
+  --accent: #1c1c1c;
+  --sidebar-width: 280px;
+  --column: 680px;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Research, "PingFang SC", "Noto Sans SC", sans-serif;
+  font-size: var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--font-body);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+button {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button:hover {
+  border-color: transparent;
+}
+
+.primary {
+  background: var(--user-bubble);
+  border-color: var(--user-bubble);
+  color: #fff;
+}
+
+.primary:hover {
+  background: #000;
+  border-color: #000;
+}
+
+.app {
+  background: var(--paper);
+}
+
+/* Left conversation list */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--sidebar);
+  border-right: 0;
+  padding: var(--space-2) var(--space-2) 0;
+  gap: 0;
+}
+
+.workspace {
+  margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  background: var(--paper);
+}
+
+.sidebar-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-2);
+}
+
+.sidebar-tools .sidebar-icon,
+.sidebar-tools .new-button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 0;
+  justify-content: center;
+}
+
+.sidebar-tools .sidebar-icon.active,
+.sidebar-tools .sidebar-icon:hover,
+.sidebar-tools .new-button:hover {
+  background: var(--pill);
+}
+
+.sidebar-tools .new-button > span {
+  display: none;
+}
+
+.sidebar-filter {
+  display: block;
+  width: calc(100% - var(--space-4));
+  margin: 0 var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  padding: 9px 14px;
+  font-size: var(--font-body);
+  color: var(--ink);
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 2px;
+  padding: 0 var(--space-1);
+}
+
+.sidebar nav button {
+  border: 0;
+  background: transparent;
+  color: #3a3a3a;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 10px;
+  justify-content: flex-start;
+}
+
+.sidebar nav button small {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: var(--font-sm);
+  color: var(--muted);
+}
+
+.sidebar nav button.active {
+  background: var(--pill);
+  color: var(--ink);
+}
+
+.sidebar-label {
+  padding: var(--space-4) 14px var(--space-2);
+  letter-spacing: 0;
+  font-size: var(--font-sm);
+  color: var(--muted);
+}
+
+.recent-tasks {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-1) var(--space-3);
+}
+
+.sidebar .recent-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  margin: 2px 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: transparent;
+}
+
+.sidebar .recent-row.selected {
+  background: #e6e6e7;
+}
+
+.sidebar .recent-row:hover {
+  background: #eaeaea;
+}
+
+.sidebar .recent-row.selected:hover {
+  background: #e0e0e1;
+}
+
+.chat-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: #4a4a4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar .recent-tasks .recent-open {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  border-radius: 0;
+  gap: 1px;
+}
+
+.chat-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.chat-preview {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-sm);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.sidebar .recent-tasks .recent-archive {
+  align-self: center;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border: 0;
+  padding: var(--space-3) var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sidebar-bottom .brand {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.sidebar-bottom .brand > svg {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  color: #3a3a3a;
+}
+
+.profile-copy {
+  min-width: 0;
+}
+
+.profile-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.sidebar .brand small.brand-fullname,
+.sidebar .brand small.brand-wordplay {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-sm);
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .brand-fullname > span {
+  display: inline;
+}
+
+.sidebar .brand-fullname > span + span::before {
+  content: " · ";
+}
+
+.sidebar-bottom > button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #3a3a3a;
+  font-size: 0;
+  flex: none;
+}
+
+.sidebar-bottom > button.active,
+.sidebar-bottom > button:hover {
+  background: var(--pill);
+  color: var(--ink);
+}
+
+/* Quiet top bar. Height stays 61px so the sticky task header still clears it. */
+.topbar {
+  height: 61px;
+  background: var(--paper);
+  border-bottom: 0;
+  padding: 0 var(--space-6);
+}
+
+.topbar span,
+.topbar strong,
+.language {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.workspace:has(.task-page) > .topbar {
+  background: var(--paper);
+}
+
+/* Centered reading column */
+.new-page,
+.task-page .research-main,
+.history-page,
+.settings-page {
+  max-width: var(--column);
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+}
+
+.rules-page {
+  max-width: 760px;
+  padding: var(--space-7) var(--space-5) 80px;
+}
+
+.new-page {
+  padding-top: 12vh;
+}
+
+.new-page h1 {
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.new-page .intro,
+.rules-page .muted,
+.history-page .muted {
+  font-size: var(--font-body);
+  line-height: 1.6;
+  color: #6e6e6e;
+}
+
+.request-box,
+.rule-list article,
+.ready-card,
+.step,
+.process-panel,
+.record-panel,
+.question-card,
+.history-list,
+.rule-toolbar label {
+  border: 0;
+  box-shadow: none;
+}
+
+.request-box {
+  background: var(--bubble);
+  border-radius: 28px;
+}
+
+.request-label,
+.request-box textarea,
+.request-footer {
+  background: transparent;
+}
+
+.request-box textarea {
+  font-size: var(--font-body);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.request-footer {
+  border-top: 0;
+}
+
+.example-list button,
+.quick-start button {
+  border: 0;
+  background: var(--bubble);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.rule-list {
+  gap: var(--space-3);
+}
+
+.rule-list article {
+  background: var(--bubble);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.rule-toolbar label {
+  background: var(--bubble);
+  border-radius: var(--radius-pill);
+}
+
+.rule-title h3,
+.rules-page h1,
+.rules-page h2 {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rule-description {
+  font-size: var(--font-body);
+  line-height: 1.6;
+  color: #2a2a2a;
+}
+
+/* Conversation reads as a document of bubbles */
+.task-page {
+  background: var(--paper);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.task-sticky-header,
+.task-page > .error-card,
+.task-page .research-main {
+  width: min(var(--column), calc(100% - var(--space-6)));
+  max-width: var(--column);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.task-sticky-header {
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.task-heading h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+
+.task-tags > span,
+.progress-strip,
+.progress-strip > div,
+.progress-strip small,
+.status,
+.eyebrow,
+.conversation-label,
+.conversation-label > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  background: var(--bubble);
+  color: #4a4a4a;
+  border-radius: var(--radius-pill);
+}
+
+.progress-strip {
+  border: 0;
+}
+
+.task-actions button,
+.view-tabs > button,
+.path-select button,
+.display-controls button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #3a3a3a;
+}
+
+.task-actions button.primary,
+.view-tabs > button.active {
+  background: var(--pill);
+  color: var(--ink);
+}
+
+.view-tabs {
+  border-bottom: 0;
+  gap: var(--space-2);
+}
+
+.view-tabs > button.active {
+  border-bottom-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
+.model-activity {
+  max-width: var(--column);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.agent-timeline {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.task-conversation .user-message {
+  align-self: flex-end;
+  width: fit-content;
+  max-width: min(86%, 520px);
+  margin: var(--space-2) 0 var(--space-2) auto;
+  padding: 10px 14px;
+  background: var(--user-bubble);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-body);
+  line-height: 1.55;
+}
+
+.task-conversation .user-message small {
+  color: #c8c8c8;
+  font-size: var(--font-sm);
+  margin-bottom: var(--space-1);
+}
+
+.task-conversation .legacy-reply,
+.task-conversation .model-text.legacy-reply,
+.task-conversation .drawing-result {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: var(--space-2) 0;
+  padding: 12px 16px;
+  background: var(--bubble);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  font-size: var(--font-body);
+  line-height: 1.6;
+}
+
+.task-conversation .legacy-reply small,
+.task-conversation .drawing-result small {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.task-conversation .markdown-body,
+.task-conversation .markdown-body p,
+.task-conversation .markdown-body li {
+  font-size: var(--font-body);
+  line-height: 1.6;
+  color: inherit;
+}
+
+.task-conversation .markdown-body a {
+  color: inherit;
+}
+
+.task-conversation .agent-reasoning,
+.task-conversation .agent-tool-row,
+.task-conversation .agent-live-status,
+.task-conversation .earlier-activity,
+.task-conversation .model-activity > p,
+.task-conversation .conversation-content > p {
+  align-self: center;
+  width: 100%;
+  margin: var(--space-1) 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+.task-conversation .agent-tool-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  animation: none;
+}
+
+.task-conversation .agent-tool-row + .agent-tool-row::before {
+  display: none;
+}
+
+.task-conversation .activity-node {
+  width: auto;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.task-conversation .tool-content {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.task-conversation .tool-title {
+  justify-content: center;
+  flex-wrap: wrap;
+  min-height: 0;
+}
+
+.task-conversation .tool-title strong,
+.task-conversation .tool-state,
+.task-conversation .activity-duration,
+.task-conversation .tool-content > p,
+.task-conversation .agent-reasoning > summary,
+.task-conversation .agent-live-status strong,
+.task-conversation .agent-live-status small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+}
+
+.task-conversation .status-orbit,
+.task-conversation .live-wave {
+  display: none;
+}
+
+.task-conversation .reasoning-content {
+  margin: var(--space-2) auto 0;
+  max-width: var(--column);
+  text-align: left;
+  border-left: 0;
+  mask-image: none;
+}
+
+.task-conversation .reasoning-content .markdown-body {
+  font-size: 13px;
+  color: #6c6c6c;
+}
+
+.task-conversation .interrupted-output {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.task-conversation .error-card {
+  border: 0;
+  background: var(--bubble);
+  color: #5c4032;
+  border-radius: var(--radius-md);
+}
+
+/* Figures sit in the reading flow as a row of rounded thumbnails. */
+.clean-mechanism {
+  gap: var(--space-6);
+}
+
+.clean-mechanism-step {
+  border: 0;
+  background: transparent;
+  padding: var(--space-3) 0 var(--space-4);
+  border-radius: 0;
+}
+
+.clean-mechanism-step h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.clean-mechanism-reaction {
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.clean-mechanism-side h4,
+.chat-chemistry-side small,
+.species-state,
+.continuation-caption {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.clean-mechanism-species,
+.chat-chemistry-species,
+.overview-mixture,
+.verify-species {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+button.clean-mechanism-molecule,
+.chat-chemistry,
+.chat-chemistry-species img,
+.verify-species-structure img,
+.overview-species,
+.material-card > .drawing,
+.small-molecule,
+.polymer-drawing {
+  border: 0;
+  background: var(--bubble);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+button.clean-mechanism-molecule {
+  padding: var(--space-2);
+}
+
+.clean-mechanism-molecule img,
+.chat-chemistry-species img,
+.verify-species-structure img {
+  height: 92px;
+  width: auto;
+  max-width: 180px;
+  max-height: 92px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.chat-chemistry {
+  padding: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.chat-chemistry figcaption {
+  color: #3a3a3a;
+  font-size: 13px;
+}
+
+.material-card,
+.ready-card {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.material-card > .drawing,
+.polymer-drawing,
+.small-molecule {
+  padding: var(--space-3);
+}
+
+.drawing > div > svg {
+  border-radius: 12px;
+}
+
+/* Fixed pill composer */
+.task-conversation .conversation-label,
+.agent-conversation .conversation-label {
+  position: static;
+  justify-content: center;
+  background: transparent;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.section-head,
+.request-footer {
+  border-top: 0;
+}
+
+.request-label button,
+.drawing-entry button,
+.attached-structure button {
+  border: 0;
+  background: #fff;
+  box-shadow: none;
+}
+
+.conversation-dock {
+  left: var(--sidebar-width);
+  right: 0;
+  padding: var(--space-3) var(--space-5) max(var(--space-3), env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 0;
+}
+
+.conversation-dock .conversation {
+  max-width: var(--column);
+  margin: 0 auto;
+  background: transparent;
+}
+
+.conversation-dock .reply-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 6px 6px 6px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bubble);
+  box-shadow: none;
+}
+
+.composer-add,
+.conversation-dock .reply-row button.primary {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  flex: none;
+  box-shadow: none;
+}
+
+.composer-add {
+  align-self: flex-end;
+  margin-bottom: 4px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.composer-add:hover {
+  background: #e2e2e3;
+}
+
+.conversation-dock .reply-row button.primary {
+  align-self: flex-end;
+  margin-bottom: 4px;
+  background: var(--user-bubble);
+  color: #fff;
+}
+
+.conversation-dock .reply-row button.primary:disabled {
+  background: #d5d5d6;
+  color: #fff;
+  opacity: 1;
+}
+
+.composer-send-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.conversation-dock .reply-row textarea {
+  flex: 1;
+  min-height: 40px;
+  height: 44px;
+  max-height: min(160px, 25dvh);
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  font-size: var(--font-body);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.conversation-dock .reply-row textarea[readonly] {
+  background: transparent;
+  color: #9a9a9a;
+}
+
+.follow-output {
+  border: 0;
+  background: var(--pill);
+  color: #3a3a3a;
+  box-shadow: none;
+}
+
+/* The sketch panel keeps its own compact transcript. */
+.drawing-live-activity .user-message,
+.drawing-live-activity .legacy-reply,
+.drawing-live-activity .model-text {
+  width: auto;
+  max-width: 100%;
+  margin-left: 0;
+  align-self: stretch;
+  background: var(--bubble);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.drawing-live-activity .user-message small,
+.drawing-live-activity .legacy-reply small {
+  color: var(--muted);
+}
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .sidebar {
+    width: var(--sidebar-width);
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .workspace {
+    margin-left: var(--sidebar-width);
+    width: calc(100% - var(--sidebar-width));
+  }
+
+  .conversation-dock {
+    left: var(--sidebar-width);
+  }
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    width: 100%;
+    height: var(--mobile-toolbar-height, 52px);
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    bottom: auto;
+    overflow: hidden;
+  }
+
+  .sidebar-tools {
+    order: 3;
+    margin-left: auto;
+    padding: 0;
+  }
+
+  .sidebar-filter,
+  .sidebar-label,
+  .recent-tasks,
+  .sidebar .brand small {
+    display: none;
+  }
+
+  .sidebar nav {
+    display: flex;
+    order: 2;
+    gap: 0;
+    padding: 0;
+  }
+
+  .sidebar nav button,
+  .sidebar-tools .new-button,
+  .sidebar-tools .sidebar-icon,
+  .sidebar-bottom > button,
+  .sidebar .mobile-language {
+    width: 36px;
+    min-width: 36px;
+    height: 42px;
+    font-size: 0;
+    padding: 0;
+  }
+
+  .sidebar nav small {
+    display: none;
+  }
+
+  .sidebar-bottom {
+    order: 1;
+    margin: 0;
+    padding: 0;
+    flex: 0 1 auto;
+  }
+
+  .sidebar-bottom .brand > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .profile-copy strong,
+  .sidebar-bottom .brand strong {
+    font-size: 15px;
+  }
+
+  .workspace {
+    margin: var(--mobile-toolbar-height, 52px) 0 0;
+    width: 100%;
+  }
+
+  .conversation-dock {
+    left: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .new-page,
+  .task-page .research-main,
+  .rules-page,
+  .history-page,
+  .settings-page {
+    max-width: none;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .new-page {
+    padding-top: var(--space-6);
+  }
+
+  .clean-mechanism-molecule img,
+  .chat-chemistry-species img {
+    height: 76px;
+    max-height: 76px;
+  }
+}
