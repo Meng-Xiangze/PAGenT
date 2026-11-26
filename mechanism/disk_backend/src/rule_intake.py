@@ -766,3 +766,47 @@ def enabled_engine_rules(path=None, ids=None):
             continue
         chosen.append(engine_rule(record))
     return chosen
+
+
+def engine_rules_for_ids(ids, path=None):
+    """Load added rules by id, including ones switched off after a task started."""
+    rows = {row.get("id"): row for row in load_records(path)}
+    chosen = []
+    seen = set()
+    for identifier in ids or ():
+        if identifier in seen or not isinstance(identifier, str):
+            continue
+        seen.add(identifier)
+        record = rows.get(identifier)
+        if not isinstance(record, dict) or record.get("kind") not in ("literature", "user"):
+            continue
+        try:
+            chosen.append(engine_rule({**record, "enabled": True}))
+        except (TypeError, ValueError, KeyError):
+            continue
+    return chosen
+
+
+def added_rule_snapshot(session=None, job=None):
+    """Ids of added rules a task should keep using.
+
+    A list already stored on the session wins. Otherwise a saved job that
+    recorded added rules supplies them. A task with neither freezes whatever
+    is enabled in the library right now.
+    """
+    session = session or {}
+    stored = session.get("enabled_added_rule_ids")
+    if isinstance(stored, list):
+        return [item for item in stored if isinstance(item, str)]
+    if job is None and isinstance(session.get("job_path"), str):
+        try:
+            job = json.loads(Path(session["job_path"]).read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            job = None
+    if isinstance(job, dict):
+        recorded = [rule.get("id") for rule in job.get("custom_rules") or ()
+                    if isinstance(rule, dict) and rule.get("kind") in ("literature", "user")
+                    and isinstance(rule.get("id"), str)]
+        if recorded or job.get("include_added_rules") is True:
+            return recorded
+    return [item["id"] for item in enabled_engine_rules()]

@@ -7,7 +7,7 @@ import {createServer} from 'vite';
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'error',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
  const {default:ModelActivity}=await vite.ssrLoadModule('/src/ModelActivity.tsx');
- const {activityRecords,activityTimeline,activityKey,toolName}=await vite.ssrLoadModule('/src/activity.ts');
+ const {activityRecords,activityTimeline,activityKey,formatEventDuration,toolName}=await vite.ssrLoadModule('/src/activity.ts');
  const {friendlyError,disconnectedMessage}=await vite.ssrLoadModule('/src/errors.ts');
  const {presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
  const now=100;
@@ -22,10 +22,14 @@ try{
  assert.equal(activityRecords(events)[0].state,'interrupted');
  const task={live:false,status:'reported',started:5,turn_started:1,model_events:events,messages:[]};
  const html=renderToStaticMarkup(React.createElement(ModelActivity,{task,lang:'zh',clock:now,compact:true}));
- assert.match(html,/<details class="model-text interrupted-output"><summary>未完成的输出<\/summary>/);
+ assert.match(html,/<details class="model-text interrupted-output"><summary>未完成的输出<span class="activity-duration">1s<\/span><\/summary>/);
  assert.match(html,/unfinished fragment/);assert.match(html,/finished answer/);
  const en=renderToStaticMarkup(React.createElement(ModelActivity,{task,lang:'en',clock:now,compact:true}));
- assert.match(en,/<summary>Interrupted output<\/summary>/);
+ assert.match(en,/<summary>Interrupted output<span class="activity-duration">1s<\/span><\/summary>/);
+ assert.equal(formatEventDuration(8.4),'8.4s');
+ assert.equal(formatEventDuration(42),'42s');
+ assert.equal(formatEventDuration(192),'3m 12s');
+ assert.equal(formatEventDuration(3903),'1h 05m 03s');
 
  const toolEvents=[
   {kind:'model_start',turn:'tool-turn',time:10,thinking:true},

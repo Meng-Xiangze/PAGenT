@@ -156,6 +156,9 @@ def attach_tool_io(events,journal):
   name=entry.get('tool') or event.get('tool')
   args=entry.get('arguments') or {}
   if entry.get('arguments') is not None and event.get('arguments') is None:event['arguments']=public_tool_value(args)
+  if event.get('kind') in ('tool_end','tool_error'):
+   if not isinstance(event.get('started_at'),(int,float)) and isinstance(entry.get('started_at'),(int,float)):event['started_at']=entry['started_at']
+   if not isinstance(event.get('ended_at'),(int,float)) and isinstance(entry.get('completed_at'),(int,float)):event['ended_at']=entry['completed_at']
   record=dict(entry.get('result') or {})
   if record.get('withheld_answer'):record.pop('chemical_drawing',None)
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
@@ -783,7 +786,7 @@ def test_model_connection():
 
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):
- from .exporter import bundle,standalone_html
+ from .exporter import bundle,export_identity,standalone_html
  p=directory(task_id)
  if body.get('language','zh') not in ('zh','en','both') or body.get('width_mm',180) not in (85,180):raise HTTPException(422,'Unsupported export settings')
  result=current_result(p)
@@ -802,17 +805,21 @@ def export(task_id:str,body:dict):
   if (verification.get('result_sha256')!=fingerprint or
       (verification.get('status')=='passed' and verification.get('paths_replayed')!=len(paths))):
    verification={'status':'pending'}
-  out=standalone_html(result,verification,body,review=read(p/'session.json',{}).get('review'))
+  title,date=export_identity(read(p/'task.json',{}),read(p/'archive.json',{}),result.get('job'))
+  out=standalone_html(result,verification,{**body,'document_title':title,'document_date':date},review=read(p/'session.json',{}).get('review'))
   return Response(out,media_type='text/html',headers={'Content-Disposition':f'attachment; filename="PAGenT-{task_id}.html"','X-Content-Type-Options':'nosniff'})
  s=read(p/'session.json',{});checkpoint=Path(s['search_directory'])/'checkpoint.json.gz' if body.get('checkpoint') and s.get('search_directory') else None
- out=bundle(result,verification,rows(p/'trace.jsonl'),body,read(p/'layout.json',{}),checkpoint)
+ title,date=export_identity(read(p/'task.json',{}),read(p/'archive.json',{}),result.get('job'))
+ out=bundle(result,verification,rows(p/'trace.jsonl'),{**body,'document_title':title,'document_date':date},read(p/'layout.json',{}),checkpoint)
  return Response(out,media_type='application/zip',headers={'Content-Disposition':f'attachment; filename="polymer-{task_id}.zip"'})
 
 @app.get('/api/tasks/{task_id}/figure')
 def figure(task_id:str,kind:str='path',rank:int=1,language:str='zh',width_mm:int=180,font_size:int=9,orientation:str='vertical',mono:bool=False,maps:bool=False,label_offset:int=0,family:str='',phase:str='',network_limit:int=24,max_depth:int=100):
- from .exporter import path_svg,history_svg,network_svg
+ from .exporter import export_identity,path_svg,history_svg,network_svg
  if language not in ('zh','en') or width_mm not in (85,180) or not 6<=font_size<=18 or not -30<=label_offset<=30 or not 10<=network_limit<=1000:raise HTTPException(422)
- v=result_view(task_id,maps,mono);options={'width_mm':width_mm,'font_size':font_size,'orientation':orientation,'label_offset':label_offset,'family':family,'phase':phase,'network_limit':network_limit,'max_depth':max_depth}
+ v=result_view(task_id,maps,mono);p=directory(task_id)
+ title,date=export_identity(read(p/'task.json',{}),read(p/'archive.json',{}),v.get('job'))
+ options={'width_mm':width_mm,'font_size':font_size,'orientation':orientation,'label_offset':label_offset,'family':family,'phase':phase,'network_limit':network_limit,'max_depth':max_depth,'document_title':title,'document_date':date}
  if kind=='path':
   if not 1<=rank<=len(v['paths']):raise HTTPException(404)
   svg=path_svg(v['paths'][rank-1],language,options)
@@ -834,13 +841,14 @@ def png(body:dict):
 
 @app.get('/api/tasks/{task_id}/print')
 def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_size:int=9,mono:bool=False,maps:bool=False,label_offset:int=0,orientation:str='vertical'):
- from .exporter import report,LABELS
+ from .exporter import export_identity,report,LABELS
  if (language not in LABELS or width_mm not in (85,180) or orientation not in ('vertical','horizontal')
      or not 6<=font_size<=18 or not -30<=label_offset<=30):raise HTTPException(422)
  v=result_view(task_id,maps,mono)
  if not 1<=rank<=len(v['paths']):raise HTTPException(404)
  v['paths']=[v['paths'][rank-1]]
- options={'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset,'mono':mono,'orientation':orientation}
+ p=directory(task_id);title,date=export_identity(read(p/'task.json',{}),read(p/'archive.json',{}),v.get('job'))
+ options={'width_mm':width_mm,'font_size':font_size,'label_offset':label_offset,'mono':mono,'orientation':orientation,'document_title':title,'document_date':date}
  return Response(report(v,v['verification'],language,options)[1],media_type='text/html')
 
 @app.get('/')

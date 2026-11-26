@@ -1,8 +1,10 @@
 """Added literature and user rules share one standard and the existing template."""
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from disk_backend.src.rule_intake import (
     DISABLED_RULE_MESSAGE,
@@ -241,6 +243,56 @@ class RuleIntake(unittest.TestCase):
                 self.assertTrue(built.get("validated"), built)
                 job = __import__("json").loads(Path(session["job_path"]).read_text(encoding="utf-8"))
                 self.assertEqual(job.get("custom_rules") or [], [])
+            finally:
+                if previous is None:
+                    os.environ.pop("POLYMER_UI_DATA", None)
+                else:
+                    os.environ["POLYMER_UI_DATA"] = previous
+
+    def test_task_snapshot_keeps_added_rules_after_a_library_toggle(self):
+        checked = assess(_opening(), "literature")
+        self.assertTrue(checked["ok"], checked["errors"])
+        rule_id = checked["record"]["id"]
+        args = {
+            "material": None,
+            "target_smiles": "C=CC=C",
+            "photons": 0,
+            "reactants": [{"smiles": "C1=CCC1", "count": 1, "role": "reactant"}],
+            "research_scope": "other",
+            "depth": 1,
+            "thermal": True,
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            previous = os.environ.get("POLYMER_UI_DATA")
+            os.environ["POLYMER_UI_DATA"] = temporary
+            try:
+                store_record(checked["record"])
+                from polymer_mechanism_agent.session import ask, execute
+                from polymer_mechanism_agent.store import read
+                from disk_backend.src.rule_intake import added_rule_snapshot
+                self.assertEqual(added_rule_snapshot({}), [rule_id])
+                settings = ({"api_format": "chat", "base_url": "http://unused"}, "test-key")
+                with patch("polymer_mechanism_agent.connection.api_settings", return_value=settings), patch("openai.OpenAI"), patch(
+                    "polymer_mechanism_agent.provider.invoke", return_value=({"role": "assistant", "content": "Noted."}, {})
+                ):
+                    ask("Find a pathway.", temporary, language="en")
+                state = read(Path(temporary) / "session.json")
+                self.assertEqual(state["enabled_added_rule_ids"], [rule_id])
+                set_enabled(rule_id, False)
+                self.assertEqual(added_rule_snapshot({}), [])
+                self.assertEqual(added_rule_snapshot(state), [rule_id])
+                kept = execute(temporary, state, "build_search_task", args, "kept")
+                self.assertTrue(kept.get("validated"), kept)
+                job = json.loads(Path(state["job_path"]).read_text(encoding="utf-8"))
+                self.assertIn(rule_id, [item["id"] for item in job.get("custom_rules", [])])
+                fresh = {"language": "en"}
+                without = execute(temporary, fresh, "build_search_task", args, "fresh")
+                self.assertTrue(without.get("validated"), without)
+                later = json.loads(Path(fresh["job_path"]).read_text(encoding="utf-8"))
+                self.assertNotIn(rule_id, [item["id"] for item in later.get("custom_rules") or []])
+                from polymer_pathway_ui.worker import task_added_rules
+                self.assertEqual([item["id"] for item in task_added_rules(state)], [rule_id])
+                self.assertEqual(task_added_rules({"enabled_added_rule_ids": []}), [])
             finally:
                 if previous is None:
                     os.environ.pop("POLYMER_UI_DATA", None)

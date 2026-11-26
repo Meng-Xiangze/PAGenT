@@ -146,6 +146,23 @@ class ActivityTests(unittest.TestCase):
    self.assertEqual(next(e for e in emitted if e['kind']=='model_text')['turn'],'saved-turn')
    self.assertTrue(all('activity_turn' not in message for message in session.provider_messages(state)))
   finally:progress_sink.reset(token)
+ def test_recorded_events_carry_start_and_end(self):
+  from polymer_pathway_ui.worker import stamp_activity
+  spans={}
+  start=stamp_activity({'kind':'model_start','turn':'t','thinking':True}, 10, spans)
+  stamp_activity({'kind':'model_reasoning','turn':'t','text':'look'}, 12, spans)
+  stamp_activity({'kind':'model_reply_preparing','turn':'t'}, 18.4, spans)
+  end=stamp_activity({'kind':'model_end','turn':'t','tools':[]}, 60.4, spans)
+  self.assertEqual(start['kind'],'model_start')
+  self.assertEqual(end['thinking_started'],10)
+  self.assertEqual(end['thinking_ended'],18.4)
+  self.assertEqual(end['reply_started'],18.4)
+  self.assertEqual(end['reply_ended'],60.4)
+  tool={}
+  stamp_activity({'kind':'tool_start','tool':'catalog','call_id':'c'}, 60.4, tool)
+  done=stamp_activity({'kind':'tool_end','tool':'catalog','call_id':'c'}, 252.4, tool)
+  self.assertEqual(done['started_at'],60.4)
+  self.assertEqual(done['ended_at'],252.4)
  def test_public_message_timestamps_are_preserved(self):
   from polymer_pathway_ui.server import public_messages
   messages=public_messages({'messages':[{'role':'user','content':'hello','created_at':12},{'role':'assistant','content':'answer','created_at':14,'public_format':2}]})

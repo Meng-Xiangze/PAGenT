@@ -1,5 +1,5 @@
 """Editable publication figures and traceable, unexecuted handoff packages."""
-import csv,io,json,zipfile,html,re,base64
+import csv,io,json,time,zipfile,html,re,base64
 from pathlib import Path
 from .common import digest,read,load_result,rows,KERNEL
 from .presentation import view
@@ -24,8 +24,46 @@ def embedded_font():
  if not p.exists():return ''
  return '@font-face{font-family:Research;src:url(data:font/woff2;base64,'+base64.b64encode(p.read_bytes()).decode()+') format("woff2");}'
 
-def canvas(body,w=1200,h=800,width_mm=180,title='',embed=True):
- return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width_mm}mm" height="{width_mm*h/w:.3f}mm" viewBox="0 0 {w} {h}"><title>{html.escape(title)}</title><style>{embedded_font() if embed else ""}text{{font-family:Research,"Noto Sans CJK SC",sans-serif}}</style><rect width="100%" height="100%" fill="white"/>{body}</svg>'
+INK,ACCENT,MUTED,PAPER='#243831','#245c50','#6d7f74','#f6f7f3'
+
+def display_formula(value):
+ """Show isolated dioxygen as O=O. Stored chemistry is left unchanged."""
+ text=str(value).strip()
+ if text in ('[O][O]','O=O','O2','O₂'):return 'O=O'
+ return str(value)
+
+def export_identity(meta, archive, job):
+ """Polymer or task name, plus the task's calendar date, for figure headers."""
+ task=str((archive or {}).get('title') or (meta or {}).get('title') or '').strip()
+ material=(job or {}).get('polymer') or (job or {}).get('polymer_definition') or {}
+ polymer=str(material.get('id') or material.get('name') or '').strip() if isinstance(material, dict) else ''
+ if polymer and task and polymer.casefold() not in task.casefold():label=f'{polymer} · {task}'
+ else:label=task or polymer
+ if len(label)>96:label=label[:93].rstrip()+'…'
+ created=(meta or {}).get('created')
+ date=time.strftime('%Y-%m-%d', time.localtime(created)) if isinstance(created,(int,float)) and created>0 else ''
+ return label, date
+
+def _caption(settings):
+ settings=settings or {}
+ parts=[str(settings.get('document_title') or '').strip(), str(settings.get('document_date') or '').strip()]
+ return ' · '.join(part for part in parts if part)
+
+def _banner(primary, secondary=''):
+ rows=[primary]
+ if secondary:rows.append(secondary)
+ height=28+len(rows)*26
+ body=f'<rect class="figure-banner" width="100%" height="{height}" fill="#f3f6f1"/><rect width="5" height="{height}" fill="{ACCENT}"/>'
+ body+=text(28,26,'PAGenT',12,MUTED)
+ y=52
+ for i,row in enumerate(rows):
+  body+=text(28,y,row,20 if i==0 else 13,INK if i==0 else MUTED)
+  y+=24 if i==0 else 20
+ return body, height+12
+
+def canvas(body,w=1200,h=800,width_mm=180,title='',embed=True,fill='white'):
+ style=(embedded_font() if embed else '')+'text{font-family:Research,"Noto Sans CJK SC",sans-serif}svg{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}'
+ return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width_mm}mm" height="{width_mm*h/w:.3f}mm" viewBox="0 0 {w} {h}"><title>{html.escape(title)}</title><style>{style}</style><rect width="100%" height="100%" fill="{fill}"/>{body}</svg>'
 
 def inner(svg):
  body=re.sub(r'^.*?<svg[^>]*>','',svg,flags=re.S).rsplit('</svg>',1)[0]
@@ -76,9 +114,9 @@ def step_svg(step,language='zh',settings=None):
   line+=char;units+=advance
  if line:lines.append(line)
  y=max(fontsize+5,35+offset,fontsize+12+offset)
- body=''.join(text(32,y+i*fontsize*1.25,line,fontsize) for i,line in enumerate(lines))
+ body=f'<rect width="1200" height="4" fill="{ACCENT}"/>'+''.join(text(32,y+i*fontsize*1.25,line,fontsize,ACCENT) for i,line in enumerate(lines))
  y+=len(lines)*fontsize*1.25
- if note:body+=text(32,y,note,fontsize*.72);y+=fontsize*1.15
+ if note:body+=text(32,y,note,fontsize*.78,MUTED);y+=fontsize*1.2
  sides=tuple(_ordered(drawings) for drawings in (step['reactants'],step['products']))
  vertical=width==85
  groups=(sides[1],) if kind=='supply' else sides
@@ -96,33 +134,33 @@ def step_svg(step,language='zh',settings=None):
    yy=top+(height-h)/2
    content+=f'<svg x="{x:.2f}" y="{yy:.2f}" width="{w:.2f}" height="{h:.2f}" viewBox="{d.get("view_box","0 0 680 235")}">{inner(d["svg"])}</svg>'
    label=(d.get('electronic_label') or {}).get(language)
-   if label:content+=text(x,top+height+fontsize*.65,label,fontsize*.65);has_state=True
+   if label:content+=text(x,top+height+fontsize*.72,label,fontsize*.72,MUTED);has_state=True
    x+=w
    if i+1<len(sizes):
-    content+=f'<text x="{x+gap_size/2:.2f}" y="{top+height/2+fontsize*.3:.2f}" text-anchor="middle" font-size="{min(fontsize,gap_size):.2f}">+</text>'
+    content+=f'<text x="{x+gap_size/2:.2f}" y="{top+height/2+fontsize*.3:.2f}" text-anchor="middle" font-size="{min(fontsize,gap_size):.2f}" fill="{MUTED}">+</text>'
     x+=gap_size
   return content,height+(fontsize if has_state else 0)
  if vertical or kind=='supply':
   for j,group in enumerate(groups):
    label=roles[1] if kind=='supply' else roles[j]
-   body+=text(32,y,label,fontsize*.8);y+=fontsize*.4
+   body+=text(32,y,label,fontsize*.82,MUTED);y+=fontsize*.5
    part,h=row(group,raw[j],600,y);body+=part;y+=h+fontsize*.85
    if j==0 and kind=='reaction':
-    body+=f'<path class="reaction-direction" d="M600 {y-4:.2f} v32 m-8 -8 l8 8 l8 -8" fill="none" stroke="#243634" stroke-width="2"/>'
+    body+=f'<path class="reaction-direction" d="M600 {y-4:.2f} v32 m-8 -8 l8 8 l8 -8" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
     if _light(step):body+=text(617,y+17,_light(step),fontsize*.72)
     y+=46
    elif j==0 and kind=='representation':y+=18
  else:
-  for x,label in zip((32,668),roles):body+=text(x,y,label,fontsize*.8)
+  for x,label in zip((32,668),roles):body+=text(x,y,label,fontsize*.82,MUTED)
   top=y+fontsize*.4;h=max([36]+[h*scale for g in raw for w,h in g])
   for center,group,sizes in zip((282,918),groups,raw):
    local_height=max((hh*scale for _,hh in sizes),default=36)
    part,end=row(group,sizes,center,top+(h-local_height)/2);body+=part;h_caption=end-local_height
    y=max(y,top+(h+local_height)/2+h_caption)
   if kind=='reaction':
-   mid=top+h/2;body+=f'<path class="reaction-direction" d="M567 {mid:.2f} H633 m-10 -7 l10 7 l-10 7" fill="none" stroke="#243634" stroke-width="2"/>'
+   mid=top+h/2;body+=f'<path class="reaction-direction" d="M567 {mid:.2f} H633 m-10 -7 l10 7 l-10 7" fill="none" stroke="{ACCENT}" stroke-width="2.25"/>'
    if _light(step):body+=f'<text x="600" y="{mid-14:.2f}" text-anchor="middle" font-size="{fontsize*.72}">{_light(step)}</text>'
- return canvas(body,h=max(110,y+15),width_mm=width,title=heading,embed=settings.get('embed_font',True))
+ return canvas(body,h=max(120,y+28),width_mm=width,title=heading,embed=settings.get('embed_font',True))
 
 def _report_step(step,language,extra=''):
  kind=_event_kind(step);heading,note,roles=_event_heading(step,language)
@@ -161,41 +199,60 @@ REPORT_CSS += """
 .report-narrow .report-direction span{transform:rotate(90deg)}
 @media(min-width:800px){.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.report-horizontal .report-path .report-step{margin:0}.report-horizontal .report-diagram{flex-direction:column;align-items:stretch}.report-horizontal .report-direction{flex-direction:row;gap:.4rem}.report-horizontal .report-direction span{transform:rotate(90deg)}}
 @media print{.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.report-horizontal .report-diagram{flex-direction:column;align-items:stretch}.report-horizontal .report-direction span{transform:rotate(90deg)}.report-narrow .report-side+.report-side{padding-top:2mm}}
+body{max-width:980px;margin:40px auto;padding:0 28px 48px;background:#f5f6f2;color:#243831}
+button{border:1px solid #d7e0d6;background:#fff;color:#245c50;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+h1{font-weight:560;letter-spacing:-.4px;color:#1c3d32}
+h2{font-size:1.15rem;font-weight:560;color:#245c50}
+.report-banner{margin:8px 0 22px;padding:22px 26px 18px;background:#fff;border:1px solid #e3e7df;border-left:4px solid #245c50;border-radius:12px}
+.report-kicker{margin:0 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#6d7f74}
+.report-banner h1{margin:0;font-size:26px;line-height:1.25}
+.report-meta,.report-lede{margin:8px 0 0;color:#5c7264;font-size:13px}
+.note,.model-summary{background:#fff;border:1px solid #e3e7df}
+table{background:#fff;border-radius:10px;overflow:hidden}
+th{background:#f3f6f1;color:#1e4f44;font-weight:560}
+td,th{border-color:#e3e7df;padding:8px 12px}
+.report-step{margin:14px 0;padding:18px 20px 16px;border:1px solid #e3e7df;border-radius:12px;background:#fff;box-shadow:0 1px 2px #2438310a}
+.report-step h3{color:#1e4f44;font-size:1.05rem;font-weight:560;letter-spacing:-.2px}
+.report-side h4{color:#5c7264;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.report-plus,.report-direction{color:#245c50}
 """
 
 def path_svg(path,language='zh',settings=None):
- settings=settings or {};parts=[];y=100;x=0;horizontal=settings.get('orientation')=='horizontal'
+ settings=settings or {};parts=[];x=0;horizontal=settings.get('orientation')=='horizontal'
+ heading=f"{LABELS[language]['title']} · {path['rank']:02d}"
+ banner,top=_banner(heading,_caption(settings))
+ y=top+8
  for step in path['steps']:
   svg=step_svg(step,language,settings);height=float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',svg)[1]);parts.append(f'<svg x="{x}" y="{y}" width="1200" height="{height}" viewBox="0 0 1200 {height}">{inner(svg)}</svg>')
-  if horizontal:x+=1200
-  else:y+=height+15
- h=max([float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',step_svg(s,language,settings))[1]) for s in path['steps']]+[100])+120 if horizontal else y
- w=max(1200,x) if horizontal else 1200
+  if horizontal:x+=1224
+  else:y+=height+18
+ h=(max([float(re.search(r'viewBox="0 0 1200 ([\d.]+)"',step_svg(s,language,settings))[1]) for s in path['steps']]+[100])+top+36) if horizontal else y+12
+ w=max(1200,x-24) if horizontal else 1200
  identity={'path_id':path['id'],'event_ids':[step['event_id'] for step in path['steps']]}
  metadata='<metadata id="pagent-path">'+html.escape(json.dumps(identity,ensure_ascii=False))+'</metadata>'
- body=metadata+text(38,48,f"{LABELS[language]['title']} · {path['rank']:02d}",26)+''.join(parts)
- return canvas(body,w=w,h=h,width_mm=settings.get('width_mm',180),title=LABELS[language]['title'])
+ return canvas(metadata+banner+''.join(parts),w=w,h=h,width_mm=settings.get('width_mm',180),title=heading,fill=PAPER)
 
 def history_svg(trace,language='zh',settings=None,history=()):
- points=[t for t in trace if t.get('kind')=='progress'];l=LABELS[language]
- body=text(35,45,l['history'],26)
+ points=[t for t in trace if t.get('kind')=='progress'];l=LABELS[language];settings=settings or {}
+ banner,shift=_banner(l['history'],_caption(settings))
+ body=''
  if not points:
   layers=[r for r in history if 'candidate_states' in r and 'expanded' in r]
-  if not layers:return canvas(body+text(35,95,l['missing']),h=220,width_mm=(settings or {}).get('width_mm',180))
+  if not layers:return canvas(banner+f'<g transform="translate(0,{shift})">'+body+text(35,48,l['missing'],16,MUTED)+'</g>',h=220+shift,width_mm=settings.get('width_mm',180),title=l['history'],fill=PAPER)
   maximum=max(1,max(r['candidate_states'] for r in layers));xmax=max(1,max(r['expanded'] for r in layers))
   body+=text(35,83,l['missing']+' · x = expanded states; y = candidate states',16)
   coords=' '.join(f"{90+r['expanded']/xmax*1000:.2f},{430-r['candidate_states']/maximum*300:.2f}" for r in layers)
   body+=f'<path d="M90 110 V430 H1130" fill="none" stroke="#71807b"/><polyline data-series="saved_layer_candidates" points="{coords}" stroke="#275e55" fill="none" stroke-width="2"/>'
   for r in layers:body+=text(90+r['expanded']/xmax*1000,460,f"{r['expanded']} / {r['candidate_states']}",13)
-  return canvas(body,h=510,width_mm=(settings or {}).get('width_mm',180))
+  return canvas(banner+f'<g transform="translate(0,{shift})">{body}</g>',h=510+shift,width_mm=settings.get('width_mm',180),title=l['history'],fill=PAPER)
  origin=min(r['time'] for r in trace if r.get('time') is not None)
  elapsed=lambda r:max(0,r['time']-origin)
  xmax=max(1,max(elapsed(r) for r in trace if r.get('time') is not None));ymax=max(1,max(t['expanded'] for t in points));pmax=max(1,max(t['candidate_paths'] for t in points))
- body+='<path d="M90 115 V430 H1090 V115" fill="none" stroke="#71807b"/>'
+ body+='<path d="M90 115 V430 H1090 V115" fill="none" stroke="#8aa094"/>'
  for i in range(6):
   x=90+i*200;y=430-i*60
-  body+=f'<path d="M{x} 430 v5 M90 {y} H1090" stroke="#e3e7e1" fill="none"/>'+text(x-8,454,f'{xmax*i/5:.0f}',13)+text(45,y+4,f'{ymax*i/5:.1f}',12)+text(1100,y+4,f'{pmax*i/5:.1f}',12)
- for key,maximum,color,dash in [('expanded',ymax,'#275e55',''),('candidate_paths',pmax,'#927553','6 4')]:
+  body+=f'<path d="M{x} 430 v5 M90 {y} H1090" stroke="#e6ebe4" fill="none"/>'+text(x-8,454,f'{xmax*i/5:.0f}',13,MUTED)+text(45,y+4,f'{ymax*i/5:.1f}',12,MUTED)+text(1100,y+4,f'{pmax*i/5:.1f}',12,MUTED)
+ for key,maximum,color,dash in [('expanded',ymax,ACCENT,''),('candidate_paths',pmax,'#9a7b45','6 4')]:
   coords=[];previous=None
   for point in points:
    x=90+elapsed(point)/xmax*1000;y=430-point[key]/maximum*300
@@ -209,9 +266,9 @@ def history_svg(trace,language='zh',settings=None,history=()):
  events=[r for r in trace if r['kind']!='progress' and r.get('time') is not None]
  for i,event in enumerate(events):
   x=90+elapsed(event)/xmax*1000;label=event['kind'];label={'prepare':'解析','task_ready':'待确认','search':'搜索','resume':'续搜','paused':'暂停','generation_reviewed':'完成'}.get(label,label) if language=='zh' else label
-  body+=f'<path d="M{x:.2f} 125 V430" stroke="#b5bcb3" stroke-dasharray="3 5"/>'+text(min(1060,x),485+(i%3)*18,label,11)
- body+=text(90,560,'任务墙钟时间 / s · 实际采样' if language=='zh' else 'Task wall time / s · recorded samples',16)
- return canvas(body,h=595,width_mm=(settings or {}).get('width_mm',180))
+  body+=f'<path d="M{x:.2f} 125 V430" stroke="#c5d0c6" stroke-dasharray="3 5"/>'+text(min(1060,x),485+(i%3)*18,label,11,MUTED)
+ body+=text(90,560,'任务墙钟时间 / s · 实际采样' if language=='zh' else 'Task wall time / s · recorded samples',15,MUTED)
+ return canvas(banner+f'<g transform="translate(0,{shift})">{body}</g>',h=595+shift,width_mm=settings.get('width_mm',180),title=l['history'],fill=PAPER)
 
 def network_svg(graph,language='zh',settings=None):
  settings=settings or {};family=settings.get('family');phase=settings.get('phase');limit=settings.get('network_limit',24)
@@ -224,21 +281,22 @@ def network_svg(graph,language='zh',settings=None):
  for n in sorted(ordered,key=lambda n:n['depth']):
   row=layers.get(n['depth'],0);layers[n['depth']]=row+1;positions[n['id']]=(75+n['depth']*225,110+row*68)
  w=max([x for x,y in positions.values()]+[1000])+100;h=max([y for x,y in positions.values()]+[200])+95
- body=text(35,40,LABELS[language]['network'],24)
+ banner,shift=_banner(LABELS[language]['network'],_caption(settings))
+ body=''
  for link in links:
   if link['source'] not in positions or link['target'] not in positions:continue
-  x,y=positions[link['source']];a,b=positions[link['target']];color='#28665b' if link['selected'] else '#d2d8d5'
+  x,y=positions[link['source']];a,b=positions[link['target']];color=ACCENT if link['selected'] else '#d5ddd6'
   body+=f'<path data-event="{link["event"]}" d="M{x} {y} L{a} {b}" stroke="{color}" fill="none" stroke-width="{2 if link["selected"] else 1}"/>'
   mx,my=(x+a)/2,(y+b)/2
   body+=f'<rect x="{mx-3}" y="{my-3}" width="6" height="6" fill="{color}"><title>{html.escape(link["rule"])} | {link["event"]}</title></rect>'
  for node in ordered:
-  x,y=positions[node['id']];body+=f'<circle data-mixture="{node["id"]}" cx="{x}" cy="{y}" r="7" fill="{"#28665b" if node["selected"] else "#d2d8d5"}"><title>{html.escape(node["id"])}</title></circle>'+text(x-15,y+25,node['id'][:6],11)
- body+=text(35,h-20,f'{len(ordered)} / {len(graph["nodes"])} mixtures · event squares · depth →',14)
- return canvas(body,w=w,h=h,width_mm=settings.get('width_mm',180))
+  x,y=positions[node['id']];body+=f'<circle data-mixture="{node["id"]}" cx="{x}" cy="{y}" r="7" fill="{ACCENT if node["selected"] else "#d5ddd6"}"><title>{html.escape(node["id"])}</title></circle>'+text(x-15,y+25,node['id'][:6],11,MUTED)
+ body+=text(35,h-20,f'{len(ordered)} / {len(graph["nodes"])} mixtures · event squares · depth →',13,MUTED)
+ return canvas(banner+f'<g transform="translate(0,{shift})">{body}</g>',w=w,h=h+shift,width_mm=settings.get('width_mm',180),title=LABELS[language]['network'],fill=PAPER)
 
 def energy_svg(path,language='zh',settings=None):
  note='不显示键能或反应焓数值。' if language!='en' else 'Bond-energy and reaction-enthalpy numbers are not shown.'
- return canvas(text(40,80,note,22),w=900,h=160,width_mm=(settings or {}).get('width_mm',180))
+ return canvas(text(40,80,note,18,MUTED),w=900,h=160,width_mm=(settings or {}).get('width_mm',180),fill=PAPER)
 
 def selector_label(value,language='zh'):
  if isinstance(value,str):return value
@@ -246,6 +304,12 @@ def selector_label(value,language='zh'):
  scope=value.get('scope','fragment' if value.get('smarts') else 'molecule')
  labels={'molecule':('独立游离分子','Separate molecule'),'polymer_fragment':('仍连接高分子的片段','Polymer-connected fragment'),'fragment':('任意组分中的局部结构','Local motif in any component')}
  return pattern+' · '+labels.get(scope,('范围待核验','Scope pending'))[0 if language=='zh' else 1]
+
+def _report_header(title, settings, lede=''):
+ meta=html.escape(_caption(settings))
+ return (f'<header class="report-banner"><p class="report-kicker">PAGenT</p><h1>{html.escape(title)}</h1>'
+         +(f'<p class="report-meta">{meta}</p>' if meta else '')
+         +(f'<p class="report-lede">{html.escape(lede)}</p>' if lede else '')+'</header>')
 
 def report(v,verification,language,settings,*,fragment=False):
  l=LABELS[language];job=v['job'];zh=language=='zh';conditions=job.get('conditions',{});limits=job.get('search',{})
@@ -257,7 +321,7 @@ def report(v,verification,language,settings,*,fragment=False):
          (('光照条件' if zh else 'Illumination'),('光照' if zh else 'Light') if conditions.get('max_photons',0)!=0 else ('无光' if zh else 'Dark')),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
          (('氧气来源' if zh else 'Oxygen source'),('外部氧气储库' if zh else 'External dioxygen reservoir') if conditions.get('oxygen_reservoir') else ('无外部氧气供给' if zh else 'No external oxygen supply')),
-         (('显式试剂' if zh else 'Explicit reagents'),' ; '.join((str(r.get('smiles',''))+' × '+str(r.get('count',1))) if isinstance(r,dict) else str(r)+' × 1' for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
+         (('显式试剂' if zh else 'Explicit reagents'),' ; '.join((display_formula(r.get('smiles',''))+' × '+str(r.get('count',1))) if isinstance(r,dict) else display_formula(r)+' × 1' for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
          (('重复结构' if zh else 'Repeat structure'),material.get('repeat_smiles') or ('真实续链上下文，见结构数据' if zh else 'Real continuation context; see structure data')),
          (('搜索深度' if zh else 'Search depth'),limits.get('depth','—')),
          (('状态展开上限' if zh else 'State expansion limit'),limits.get('budget','—')),
@@ -276,7 +340,10 @@ def report(v,verification,language,settings,*,fragment=False):
   ('重复结构' if zh else 'Repeat structure'):bool(material.get('repeat_smiles')),
   ('无序必经结构' if zh else 'Unordered required structures'):bool(constraints.get('via')),
   ('有序必经结构' if zh else 'Ordered required structures'):bool(constraints.get('ordered'))}
- md=[f'# PAGenT · {l["title"]}',f'## {l["conditions"]}']
+ caption=_caption(settings)
+ md=[f'# PAGenT · {l["title"]}']
+ if caption:md.append(caption)
+ md.append(f'## {l["conditions"]}')
  for label,value in fields:
   rendered='`'+str(value)+'`' if chemical_fields.get(label) else str(value)
   md.append(f'- **{label}**：{rendered}')
@@ -317,8 +384,8 @@ def report(v,verification,language,settings,*,fragment=False):
    '<meta name="viewport" content="width=device-width, initial-scale=1">'
    f'<title>PAGenT · {l["title"]}</title><style>{embedded_font() + REPORT_CSS + _paper(settings)}</style></head><body class="{_report_classes(settings)}">'
    '<button type="button" onclick="window.print()">'+('打印 / PDF' if zh else 'Print / PDF')+'</button>'
-   f'<h1>PAGenT · {l["title"]}</h1><p>{l["stop"]}：{html.escape(stop)} · {l["verify"]}：{html.escape(status)}</p>'
-   f'<h2>{l["conditions"]}</h2>{table}'+''.join(figures)
+   +_report_header(f'PAGenT · {l["title"]}',settings,f'{l["stop"]}：{stop} · {l["verify"]}：{status}')
+   +f'<h2>{l["conditions"]}</h2>{table}'+''.join(figures)
    +'<details class="raw"><summary>'+('原始技术记录' if zh else 'Raw technical records')+'</summary><pre>'
    +html.escape(json.dumps({'job':job,'verification':verification},ensure_ascii=False,indent=2))+'</pre></details></body></html>')
 
@@ -417,7 +484,7 @@ def standalone_html(result, verification, settings, *, review=None):
         if zh else 'The embedded JSON (pagent-handoff) contains atom maps, formal charges, radical states, reaction edits and polymer boundaries. Figures are 2D depictions; 3D geometries were not generated and no DFT was run. Replay verifies recorded graph, state and inventory, not the potential energy surface or reaction rate.')
   legend='虚线：无限续链；双斜杠：省略的有限链段。' if zh else 'Dashed line: infinite continuation. Double slash: omitted finite segment.'
   _,body=report(projection,verification,lang,settings,fragment=True)
-  fragments.append(f'<article lang="{lang}"><h1>PAGenT · {title}</h1><p class="note">{note}</p><p class="note">{legend}</p>{body}</article>')
+  fragments.append(f'<article lang="{lang}">{_report_header("PAGenT · "+title,settings)}<p class="note">{note}</p><p class="note">{legend}</p>{body}</article>')
  css=embedded_font()+REPORT_CSS+_paper(settings)
  csp="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:;"
  return (f'<!doctype html><html lang="{languages[0]}"><head><meta charset="utf-8">'
