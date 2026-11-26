@@ -226,7 +226,7 @@
 }
 
 /* Keep the task composer in reach while the conversation and results scroll. */
-.task-page{padding-bottom:calc(var(--task-composer-height,120px) + 30px)}
+.task-page{padding-bottom:calc(var(--task-composer-height,120px) + var(--task-sticky-height,0px) + 30px)}
 .conversation-dock{position:fixed;z-index:12;left:228px;right:0;bottom:0;padding:8px 34px max(8px,env(safe-area-inset-bottom));background:#f5f6f2;border-top:1px solid #dce4da}
 .conversation-dock .conversation{max-width:960px;margin:0 auto;padding:0;border:0}
 .conversation-dock .reply-row textarea{min-width:0;min-height:44px;height:54px;max-height:min(160px,25dvh);resize:vertical;font-size:14px}

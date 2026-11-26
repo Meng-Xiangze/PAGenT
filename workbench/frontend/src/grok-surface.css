@@ -627,11 +627,13 @@ button:hover {
 
 .task-conversation .agent-reasoning,
 .task-conversation .agent-tool-row,
+.task-conversation .tool-group,
+.task-conversation .tool-line,
 .task-conversation .agent-live-status,
 .task-conversation .earlier-activity,
 .task-conversation .model-activity > p,
 .task-conversation .conversation-content > p {
-  align-self: center;
+  align-self: flex-start;
   width: 100%;
   margin: var(--space-1) 0;
   padding: 0;
@@ -639,15 +641,79 @@ button:hover {
   background: transparent;
   box-shadow: none;
   color: var(--muted);
-  text-align: center;
+  text-align: left;
   font-size: 13px;
 }
 
-.task-conversation .agent-tool-row {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
+.task-conversation .agent-tool-row,
+.task-conversation .tool-line {
+  display: block;
   animation: none;
+}
+
+.task-conversation .tool-group > summary,
+.task-conversation .tool-line-main {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  text-align: left;
+  cursor: pointer;
+}
+
+.task-conversation .tool-line-label {
+  flex: 0 0 auto;
+  color: #4a4a4a;
+}
+
+.task-conversation .tool-line-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-conversation .tool-line-meta {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.task-conversation .tool-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.task-conversation .tool-raw {
+  margin: 6px 0 8px 22px;
+  padding: 8px 10px;
+  max-height: 240px;
+  overflow: auto;
+  background: #f3f3f1;
+  border-radius: 8px;
+  color: #3a3a3a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.task-conversation .tool-failure,
+.task-conversation .tool-search-progress,
+.task-conversation .tool-heartbeat {
+  margin: 2px 0 0 22px;
+  text-align: left;
 }
 
 .task-conversation .agent-tool-row + .agent-tool-row::before {
@@ -668,7 +734,7 @@ button:hover {
 }
 
 .task-conversation .tool-title {
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   min-height: 0;
 }
@@ -692,9 +758,13 @@ button:hover {
   display: none;
 }
 
+.task-conversation .agent-reasoning > summary {
+  justify-content: flex-start;
+}
+
 .task-conversation .reasoning-content {
-  margin: var(--space-2) auto 0;
-  max-width: var(--column);
+  margin: var(--space-2) 0 0;
+  max-width: 100%;
   text-align: left;
   border-left: 0;
   mask-image: none;
@@ -709,7 +779,11 @@ button:hover {
   background: transparent;
   border: 0;
   color: var(--muted);
-  text-align: center;
+  text-align: left;
+}
+
+.task-sticky-header .view-tabs {
+  margin-top: 8px;
 }
 
 .task-conversation .error-card {

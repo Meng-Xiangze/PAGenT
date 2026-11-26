@@ -328,7 +328,7 @@ def history_svg(trace,language='zh',settings=None,history=()):
   body+=text(110,76 if key=='expanded' else 101,label,16,color)
  events=[r for r in trace if r['kind']!='progress' and r.get('time') is not None]
  for i,event in enumerate(events):
-  x=90+elapsed(event)/xmax*1000;label=event['kind'];label={'prepare':'解析','task_ready':'待确认','search':'搜索','resume':'续搜','paused':'暂停','generation_reviewed':'完成'}.get(label,label) if language=='zh' else label
+  x=90+elapsed(event)/xmax*1000;label=event['kind'];label={'prepare':'解析','task_ready':'搜索','search':'搜索','resume':'续搜','paused':'暂停','generation_reviewed':'完成'}.get(label,label) if language=='zh' else label
   body+=f'<path d="M{x:.2f} 125 V430" stroke="#c5d0c6" stroke-dasharray="3 5"/>'+text(min(1060,x),485+(i%3)*18,label,11,MUTED)
  body+=text(90,560,'任务墙钟时间 / s · 实际采样' if language=='zh' else 'Task wall time / s · recorded samples',15,MUTED)
  return canvas(banner+f'<g transform="translate(0,{shift})">{body}</g>',h=595+shift,width_mm=settings.get('width_mm',180),title=l['history'],fill=PAPER)

@@ -76,13 +76,13 @@ try{
  assert.equal((proposalHtml.match(/建议 未吸光/g)||[]).length,1);assert.doesNotMatch(proposalHtml,/结构修改草稿已生成/);
  const proposalFallback=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...proposalTask,messages:[]},lang:'zh',clock:now,compact:true}));
  assert.match(proposalFallback,/结构修改草稿已生成/);assert.match(proposalFallback,/建议 未吸光/);
- assert.equal(toolName('inspect_structure',true),'inspect_structure');assert.equal(toolName('use_drawn_structure',false),'use_drawn_structure');
+ assert.equal(toolName('inspect_structure',true),'查看结构');assert.equal(toolName('use_drawn_structure',false),'Use the drawing');
  const failedTool=activityRecords([{kind:'tool_start',time:30,tool:'build_search_task',call_id:'bad',arguments:{material:'PET',path_count:1}},{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',error:'missing target'},{kind:'tool_start',time:32,tool:'build_search_task',call_id:'retry',arguments:{material:'PET',target_smiles:'O=C(O)c1ccc(C(=O)O)cc1'}},{kind:'tool_end',time:33,tool:'build_search_task',call_id:'retry',result:{validated:true}}]);
  assert.equal(failedTool[0].state,'error');assert.equal(failedTool[0].error,'missing target');assert.equal(failedTool[1].state,'complete');assert.equal(failedTool[0].tool,'build_search_task');
  const duplicateThinking=activityRecords([{kind:'model_start',turn:'a',time:40,thinking:true},{kind:'model_reasoning',turn:'a',time:41,text:'same thought'},{kind:'model_end',turn:'a',time:42,tools:[]},{kind:'model_start',turn:'b',time:43,thinking:true},{kind:'model_reasoning',turn:'b',time:44,text:'same thought'},{kind:'model_end',turn:'b',time:45,tools:[]}]);
  assert.equal(duplicateThinking.filter(row=>row.type==='model').length,2);
  const failedRow=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,started:30,turn_started:30,model_events:[{kind:'tool_error',time:31,tool:'build_search_task',call_id:'bad',arguments:{material:'PET'},error:'missing target'}],messages:[]},lang:'en',clock:now,compact:true}));
- assert.match(failedRow,/build_search_task/);assert.match(failedRow,/missing target/);assert.match(failedRow,/Failed/);
+ assert.match(failedRow,/Build search task/);assert.match(failedRow,/missing target/);assert.match(failedRow,/Failed/);assert.doesNotMatch(failedRow,/build_search_task/);
  assert.deepEqual(taskTiming({live:true,phase:'model_reply',started:90,progress:{total_elapsed_seconds:800,time:10}},100),{kind:'turn',seconds:10});
  assert.deepEqual(taskTiming({live:true,phase:'model_reply',started:90,progress:{total_elapsed_seconds:800,time:10}},103),{kind:'turn',seconds:13});
  assert.deepEqual(taskTiming({live:true,phase:'search',started:90,phase_since:94,progress:{total_elapsed_seconds:42,time:98}},100),{kind:'search',seconds:44});
@@ -125,7 +125,7 @@ try{
   {role:'user',content:'old query 2'}, {role:'assistant',content:'old answer 2'},
  ]).map(row=>row.message.content),['old query','old answer','old query 2','old answer 2']);
  const mixed=renderToStaticMarkup(React.createElement(ModelActivity,{task:{...task,turn_started:20,started:20,model_events:[...mixedEvents,{kind:'model_end',time:26,turn:'second-reply'},{kind:'model_text',time:28,turn:'second-reply',text:'Repeated reply'}],messages:[...mixedMessages,finalMessage]},lang:'en',clock:now}));
- assert.match(mixed,/First query.*lookup_earlier.*Repeated reply.*Second query.*lookup_current.*Repeated reply/s);
+ assert.match(mixed,/First query.*Tool.*Repeated reply.*Second query.*Tool.*Repeated reply/s);assert.doesNotMatch(mixed,/lookup_earlier|lookup_current/);
  assert.doesNotMatch(mixed,/Earlier activity/);
 
  const waiting={...task,live:true,started:1,turn_started:1,phase:'model_reply',phase_since:1,model_events:events.slice(0,2)};
