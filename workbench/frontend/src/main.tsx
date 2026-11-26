@@ -41,7 +41,7 @@ function chatListDate(value:unknown,lang:Language){
 }
 const number=(v:any)=>v===null||v===undefined?'—':Number(v).toLocaleString();
 function duration(s:number){const value=Math.max(0,Number(s)||0);if(value>=60)return `${Math.floor(value/60)}m ${Math.round(value%60)}s`;if(value>0&&value<0.5)return '<1s';return `${Math.round(value)}s`}
-function Logo(){return <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><g stroke="#1c1c1c" strokeLinecap="butt" strokeLinejoin="round"><path d="M7.4 4.4V27.6" strokeWidth="4.2"/><path d="M8.4 11.8 12.3 5.05 20.1 5.05 24 11.8 22.44 14.5" strokeWidth="4.2"/><path d="M12.3 18.55H20.1" strokeWidth="4.2"/><path d="M20.1 18.55 22.53 22.75" strokeWidth="3.4"/></g><circle cx="22.53" cy="22.75" r="2.55" fill="#E85C32"/></svg>}
+function Logo(){return <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><g stroke="#1c1c1c" strokeWidth="3.6" strokeLinecap="butt" strokeLinejoin="round"><path d="M3.8 3.63V28.6"/><path d="M5.6 11.6 10.2 3.63 19.4 3.63 24 11.6 21.61 15.74"/><path d="M20.69 17.34 19.4 19.57 10.2 19.57 5.6 11.6"/><path d="M19.4 19.57 21.27 22.82"/></g><circle cx="21.27" cy="22.82" r="2.05" fill="#E85C32"/></svg>}
 function reactionName(step:Any,lang:Language){
  if(step.title?.[lang])return step.title[lang];
  const family=(step.raw_event?.family||step.rule.split('.').slice(-1)[0]).replaceAll('_',' ');
