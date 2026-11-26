@@ -318,8 +318,8 @@ def tool_definitions(s):
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
- build['parameters']['properties']['use_added_rules']={'type':'boolean','description':'Set false to run this task on the built-in rules only. Omit it to include enabled added rules. Use this when the user wants the same case with and without an added rule.'}
- build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of added rule ids. Null uses every enabled added rule. Ignored when use_added_rules is false.'}
+ build['parameters']['properties']['use_added_rules']={'type':'boolean','description':'Set false to run this search on the built-in rules only. Omit it to include the added rules that were enabled when this task was created. Use this when the user wants the same case with and without an added rule.'}
+ build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of the added rule ids snapshotted for this task. Null uses every added rule enabled when the task was created. Ignored when use_added_rules is false. Rules toggled after the task started are not included.'}
  build['parameters']['required']=['material','target_smiles','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
@@ -979,8 +979,15 @@ def execute(root,s,name,a,call_id):
   added_ids=a.get('added_rule_ids')
   added=[]
   if include:
-   from disk_backend.src.rule_intake import enabled_engine_rules
-   added=enabled_engine_rules(ids=added_ids if isinstance(added_ids,list) else None)
+   from disk_backend.src.rule_intake import enabled_engine_rules, engine_rules_for_ids
+   snapshot=s.get('enabled_added_rule_ids')
+   if isinstance(snapshot, list):
+    added=engine_rules_for_ids(snapshot)
+    if isinstance(added_ids, list):
+     wanted=set(added_ids)
+     added=[rule for rule in added if rule.get('id') in wanted]
+   else:
+    added=enabled_engine_rules(ids=added_ids if isinstance(added_ids,list) else None)
   chosen=legacy+added
   if chosen:job['custom_rules']=chosen
   job['include_added_rules']=bool(include and added)
@@ -1494,6 +1501,11 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
  with lock(root):
   state_path=root/'session.json'
   s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready'}
+  if not isinstance(s.get('enabled_added_rule_ids'), list):
+   from disk_backend.src.rule_intake import added_rule_snapshot
+   s['enabled_added_rule_ids']=added_rule_snapshot(s)
+   if state_path.exists():
+    current=read(state_path);current['enabled_added_rule_ids']=s['enabled_added_rule_ids'];write(state_path,current)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
   if search_strategy is not None:
@@ -1536,7 +1548,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     if checkpoint.exists():
      import uuid
      call_id='resume_'+uuid.uuid4().hex
-     s['journal'][call_id]={'status':'started','tool':'search_paths','arguments':{}}
+     s['journal'][call_id]={'status':'started','tool':'search_paths','arguments':{},'started_at':time.time()}
      s['status']='running';write(state_path,s);emit('tool_start',tool='search_paths',call_id=call_id)
      token=stop_check.set(stop_requested)
      try:result=execute(root,s,'search_paths',{},call_id)
@@ -1604,7 +1616,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        expected=s.get('task_digest')
        if expected is not None and arguments.get('task_digest')!=expected:
         raise ValueError('Use the current task_digest returned by build_search_task or shown in the session state')
-      s['journal'][cid]={'status':'started','tool':name,'arguments':arguments};write(state_path,s)
+      s['journal'][cid]={'status':'started','tool':name,'arguments':arguments,'started_at':time.time()};write(state_path,s)
       emit('tool_start',tool=name,call_id=cid)
       if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
       working=deepcopy(s)

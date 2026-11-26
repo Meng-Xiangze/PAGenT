@@ -43,6 +43,22 @@ class MechanismDisplay(unittest.TestCase):
     for x,y in re.findall(r'class="map-hit[^>]+cx="([\d.]+)" cy="([\d.]+)"',d['svg']):
      self.assertLessEqual(box[0],float(x)+.1);self.assertLessEqual(float(x),box[0]+box[2]+.1)
      self.assertLessEqual(box[1],float(y)+.1);self.assertLessEqual(float(y),box[1]+box[3]+.1)
+ def test_export_header_names_the_task_and_draws_dioxygen_as_a_double_bond(self):
+  from polymer_pathway_ui.exporter import display_formula, export_identity, path_svg, report
+  self.assertEqual(display_formula('[O][O]'), 'O=O')
+  self.assertEqual(display_formula('O2'), 'O=O')
+  label, date = export_identity({'title': 'PMMA pyrolysis', 'created': 1764115200}, {}, {'polymer': {'id': 'PMMA'}})
+  self.assertIn('PMMA', label)
+  self.assertRegex(date, r'\d{4}-\d{2}-\d{2}')
+  svg = path_svg(self.path, 'en', {'width_mm': 180, 'document_title': label, 'document_date': date})
+  self.assertIn(label, svg)
+  self.assertIn(date, svg)
+  self.assertIn('PAGenT', svg)
+  self.assertNotIn('<polyline data-series="energy"', svg)
+  _, document = report(view(self.result), {'status': 'passed'}, 'en', {'document_title': 'PMMA', 'document_date': date})
+  self.assertIn('class="report-banner"', document)
+  self.assertIn('PMMA', document)
+  self.assertIn(date, document)
  def test_publication_svg_keeps_vectors_and_one_font_copy(self):
   svg=path_svg(self.path,'zh',{'width_mm':85,'font_size':9})
   ET.fromstring(svg);self.assertIn('width="85mm"',svg);self.assertIn('<path',svg)

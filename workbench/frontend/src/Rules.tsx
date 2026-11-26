@@ -136,6 +136,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
   <div className="eyebrow">{zh?'规则库':'Rule library'}</div>
   <div className="page-heading"><h1>{text.title}</h1><button className="primary" onClick={()=>{setChatOpen(true);setSavedNote('')}}><Plus size={14}/>{text.add}</button></div>
   <p className="muted">{text.intro}</p>
+  <p className="muted">{zh?'开关只对之后开始的任务生效。':'Toggles apply to tasks started afterwards.'}</p>
   {error&&<div className="error-card"><AlertCircle size={16}/>{error}</div>}
   <div className="rule-toolbar"><label><Search size={14}/><input placeholder={text.search} value={query} onChange={event=>setQuery(event.target.value)}/></label>
    <select value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">{text.all}</option><option value="builtin">{text.builtin}</option><option value="added">{text.added}</option></select>

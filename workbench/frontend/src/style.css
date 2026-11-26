@@ -304,3 +304,5 @@
 .rule-warning{color:#8a5a12}
 .rule-chat-compose{display:flex;flex-direction:column;gap:8px}
 .status.user-asserted{background:#f4ead4}
+.legacy-reply>small,.interrupted-output>summary{display:flex;align-items:center;gap:8px}
+.legacy-reply>small .activity-duration,.interrupted-output>summary .activity-duration,.agent-reasoning summary .activity-duration{margin-left:auto;font-size:10px;color:#92a08d;font-variant-numeric:tabular-nums;font-weight:400}

@@ -3,7 +3,7 @@ import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Sparkl
 import Markdown from './Markdown';
 import VerifyStepActivity from './VerifyStepActivity';
 import ChatChemistry,{chatDrawing} from './ChatChemistry';
-import {activityRecords,activityTimeline,activityKey,argumentSummary,liveRecordState,toolName,ActivityRecord} from './activity';
+import {activityRecords,activityTimeline,activityKey,argumentSummary,formatEventDuration,liveRecordState,toolName,ActivityRecord} from './activity';
 import {friendlyError} from './errors';
 import {presentReply} from './presentation';
 import type {Language} from './i18n';
@@ -13,21 +13,29 @@ const emptyActivity:any[]=[];
 const elapsed=(s:number)=>s<1?'<1s':s>=60?`${Math.floor(s/60)}m ${Math.floor(s%60)}s`:`${Math.max(0,Math.floor(s))}s`;
 // A resumed run has a new started time, but may retain events from the earlier attempt.
 const liveFor=(row:ActivityRecord,task:any)=>!!task.live&&(!task.started||row.time>=task.started);
+function eventDuration(start:number|undefined,end:number|undefined,running:boolean,clock:number){
+ if(start==null||!Number.isFinite(start))return '';
+ const stop=end!=null&&Number.isFinite(end)?end:running?clock:NaN;
+ if(!Number.isFinite(stop))return '';
+ return formatEventDuration(Math.max(0,stop-start));
+}
 
 function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,clock:number,zh:boolean}){
  const body=useRef<HTMLDivElement>(null),[track,setTrack]=useState(true);
  const [choice,setChoice]=useState<boolean|null>(null),hasText=!!row.reasoning||!!row.summaries?.length,open=choice??false;
  useEffect(()=>{if(running&&track&&body.current)body.current.scrollTop=body.current.scrollHeight},[row.reasoning,track,running]);
  if(!hasText&&(!running||!row.thinking))return null;
+ const thinkingTime=eventDuration(row.thinkingStart,row.thinkingEnd,running,clock);
  return <details className={'agent-reasoning '+(running?'is-active':'')} open={open&&hasText}>
-  <summary onClick={e=>{e.preventDefault();if(hasText)setChoice(!open)}}><BrainCircuit size={14}/><span className={running?'status-shimmer':''}>{running?(zh?'正在思考':'Thinking'):(zh?'思考过程':'Reasoning')}</span><span className="activity-duration">{row.end||running?elapsed((row.end||clock)-row.time):'—'}</span>{hasText&&<ChevronDown size={13} className={open?'expanded':''}/>}</summary>
+  <summary onClick={e=>{e.preventDefault();if(hasText)setChoice(!open)}}><BrainCircuit size={14}/><span className={running?'status-shimmer':''}>{running?(zh?'正在思考':'Thinking'):(zh?'思考过程':'Reasoning')}</span>{thinkingTime&&<span className="activity-duration">{thinkingTime}</span>}{hasText&&<ChevronDown size={13} className={open?'expanded':''}/>}</summary>
   {hasText&&<div className="reasoning-content" ref={body} onWheel={e=>{if(e.deltaY<0)setTrack(false)}} onScroll={e=>{const el=e.currentTarget;if(el.scrollHeight-el.scrollTop-el.clientHeight<24)setTrack(true)}}>{row.reasoning?<Markdown text={presentReply(row.reasoning,zh?'zh':'en')}/>:row.summaries?.map((s,i)=><Markdown key={i} text={presentReply(s,zh?'zh':'en')}/>)}</div>}
  </details>
 }
 
 function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean,attempt?:number}){
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
- if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={row.end||active?elapsed((row.end||clock)-row.time):'—'} attempt={attempt}/>;
+ const took=eventDuration(row.time,row.end,active,clock);
+ if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={took} attempt={attempt}/>;
  if(row.tool==='draw_chemistry'){
   const drawing=chatDrawing(r.chemical_drawing);
   if(drawing)return <ChatChemistry drawing={drawing} zh={zh}/>;
@@ -50,7 +58,7 @@ function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRe
  const io={input:row.arguments??null,output:row.error?{error:row.error}:(row.result??null)};
  return <article className={'agent-tool-row '+state} aria-label={row.tool||'tool'}>
   <span className="activity-node">{active?<LoaderCircle size={14} className="agent-spinner"/>:state==='complete'?<Check size={14}/>:state==='waiting'?<Wrench size={13}/>:<span className="tool-mark">{state==='error'?'×':'·'}</span>}</span>
-  <div className="tool-content"><div className="tool-title"><strong>{row.tool||'tool'}</strong><span className="tool-state">{labels[state||'complete']}</span><span className="activity-duration">{row.end||active?elapsed((row.end||clock)-row.time):'—'}</span></div>
+  <div className="tool-content"><div className="tool-title"><strong>{row.tool||'tool'}</strong><span className="tool-state">{labels[state||'complete']}</span>{took&&<span className="activity-duration">{took}</span>}</div>
    {summary&&<p className="tool-args">{summary}</p>}{search&&active&&<div className="tool-search-progress"><span>{zh?'已展开':'Expanded'} <b>{Number(search.expanded||0).toLocaleString()}</b></span><span>{zh?'候选路径':'Candidates'} <b>{search.candidate_paths??0}</b></span>{search.depth!==undefined&&<span>{zh?'当前深度':'Depth'} <b>{search.depth}</b></span>}</div>}
    {silent&&<p className="tool-heartbeat">{zh?`仍在搜索，${elapsed(task.progress.silent_seconds)} 没有新的展开状态`:`Still searching. No new expanded state for ${elapsed(task.progress.silent_seconds)}`}</p>}
    {row.error&&<p className="tool-failure">{row.error}</p>}
@@ -80,9 +88,11 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
  function message(m:any,key:string){return <article className={m.role==='user'?'user-message':'model-text legacy-reply'} key={key}><small>{m.role==='user'?(zh?'你':'You'):'PAGenT'}</small>{m.role==='user'?<div>{m.content}</div>:m.legacy?<details className="legacy-transcript"><summary>{zh?'展开历史回复':'Read historical reply'}</summary><Markdown text={presentReply(m.content||'',lang)}/></details>:<Markdown text={presentReply(m.content||'',lang)}/>}</article>}
  function model(row:ActivityRecord){
   const state=liveRecordState(row,liveFor(row,task)),unfinished=state==='interrupted'||state==='error',running=state==='running'&&liveFor(row,task)&&!connectionLost;
+  const replyTime=eventDuration(row.replyStart,row.replyEnd,running&&!!row.text,clock);
+  const byline=<small>PAGenT{replyTime&&<span className="activity-duration">{replyTime}</span>}</small>;
   return <React.Fragment key={activityKey(row)}>
    <Reasoning row={row} running={running&&!row.text&&!row.pendingTool&&phase==='model_thinking'} clock={clock} zh={zh}/>
-   {row.text&&!row.pendingTool&&row!==reportRow&&(unfinished?<details className="model-text interrupted-output"><summary>{zh?'未完成的输出':'Interrupted output'}</summary><Markdown text={presentReply(row.text,lang)}/></details>:<article className={'model-text legacy-reply '+(running?'is-streaming':'')}><small>PAGenT</small><Markdown text={presentReply(row.text,lang)}/></article>)}
+   {row.text&&!row.pendingTool&&row!==reportRow&&(unfinished?<details className="model-text interrupted-output"><summary>{zh?'未完成的输出':'Interrupted output'}{replyTime&&<span className="activity-duration">{replyTime}</span>}</summary><Markdown text={presentReply(row.text,lang)}/></details>:<article className={'model-text legacy-reply '+(running?'is-streaming':'')}>{byline}<Markdown text={presentReply(row.text,lang)}/></article>)}
   </React.Fragment>
  }
  if(!messages.length&&!events.length&&!task.live&&!task.response?.report&&!task.drawing_proposal)return null;
