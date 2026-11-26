@@ -1,7 +1,7 @@
 """Replay 53 pending fragments recorded in an earlier PMMA light search.
 
-When copied to mechanism/validation, the repository and fixture are found
-automatically. An external checkout can be supplied explicitly with --repo.
+The default fixture is test/fixtures/historical_pmma_pending_53.json beside
+this script. An external checkout can be supplied explicitly with --repo.
 No reaction-network search is started.
 """
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('--repo', type=Path, default=Path(__file__).resolve().parents[1])
 parser.add_argument('--fixture', type=Path,
-                    default=Path(__file__).resolve().parent / 'historical_pmma_pending_53.json')
+                    default=Path(__file__).resolve().parent / 'fixtures' / 'historical_pmma_pending_53.json')
 parser.add_argument('--output', type=Path)
 args = parser.parse_args()
 sys.path.insert(0, str(args.repo.resolve() / 'mechanism'))

@@ -1,6 +1,6 @@
 # Scenario suite
 
-Stable ids S1–S26. The wording of a question does not change, and an id is not renamed. `test/scenarios.json` is the file the runner reads. This table is the question list. The archive of live agent runs is `live-cases/`. The runner writes a new run outside the repository unless `--out` is set. S3 is the flagship thermal case: free MMA from PMMA in the dark, without oxygen. S26 is optional and qualitative; it has no fixed target.
+Stable ids S1–S26. The wording of a question does not change, and an id is not renamed. `cases/scenarios.json` is the file the runner reads. This table is the question list. The archive of live agent runs is `live-cases/`. The runner writes a new run outside the repository unless `--out` is set. S3 is the flagship thermal case: free MMA from PMMA in the dark, without oxygen. S26 is optional and qualitative; it has no fixed target.
 
 | Id | Title | Group | Question | Target | Preset intermediate | Source |
 | --- | --- | --- | --- | --- | --- | --- |

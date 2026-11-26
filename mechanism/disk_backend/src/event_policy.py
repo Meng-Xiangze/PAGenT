@@ -117,7 +117,7 @@ def atomic_radical_policy_context(reactant_mols, product_mols, *, reactant_ports
                       'documented_photo_rule' if created and documented_photo else 'no_new_atomic_radical')}
 
 
-# Ids named by stored results and by published cases under test/live-cases/.
+# Ids named by stored results and by published cases under cases/live-cases/.
 # Fresh events use the canonical id. These names are not additional reactions.
 _RULE_ID_ALIASES = {
     'ozone_alkene_cycloaddition': 'dipolar_3_2_cycloaddition',

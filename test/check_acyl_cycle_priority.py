@@ -17,7 +17,7 @@ target={'smarts':'[O;+0;H1]-[CX4;H2]','scope':'fragment'}
 a=_target_distance(n,[token('CCOC(O)([OH2+])NC')],target)
 b=_target_distance(n,[token('CC[OH+]C(O)(O)NC')],target)
 assert b<a,(a,b)
-s=_restore(ROOT.parent/'test/acyl_departure_pu_cycle.checkpoint.json.gz');p=s['paths'][0];parent=s['nodes'][p['node_id']]['parent'];node=s['nodes'][parent]
+s=_restore(ROOT.parent/'test/fixtures/acyl_departure_pu_cycle.checkpoint.json.gz');p=s['paths'][0];parent=s['nodes'][p['node_id']]['parent'];node=s['nodes'][parent]
 print('closure parent',node.get('endpoint_closure_ready'),parent in s['expanded_ids'],node.get('endpoint_distance'))
 assert node['endpoint_closure_ready'] and (parent in s['expanded_ids'] or (s.get('work') or {}).get('node_id')==parent)
 assert p['endpoint']['cycle_complete'] and p['endpoint']['catalysts'][0]['on_target_dependency']
