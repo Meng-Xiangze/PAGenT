@@ -85,6 +85,12 @@ button:hover {
   background: var(--paper);
 }
 
+.workspace:has(> .new-page) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
 .sidebar-tools {
   display: flex;
   justify-content: flex-end;
@@ -352,18 +358,31 @@ button:hover {
 }
 
 .new-page {
-  max-width: 760px;
-  padding-top: 16vh;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 860px;
+  width: 100%;
   margin-left: auto;
   margin-right: auto;
+  padding-top: 0;
+  padding-bottom: 8vh;
+  box-sizing: border-box;
+}
+
+.new-chat {
+  width: 100%;
 }
 
 .new-page h1 {
-  font-size: 28px;
-  font-weight: 560;
-  letter-spacing: -0.4px;
-  color: var(--ink);
-  line-height: 1.35;
+  margin: 0 0 22px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 450;
+  letter-spacing: -0.2px;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .new-page .intro,
@@ -873,7 +892,8 @@ button.clean-mechanism-molecule {
   background: transparent;
 }
 
-.conversation-dock .reply-row {
+.conversation-dock .reply-row,
+.new-page .reply-row {
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -886,7 +906,9 @@ button.clean-mechanism-molecule {
 }
 
 .composer-add,
-.conversation-dock .reply-row button.primary {
+.composer-draw,
+.conversation-dock .reply-row button.primary,
+.new-page .reply-row button.primary {
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -898,25 +920,29 @@ button.clean-mechanism-molecule {
   box-shadow: none;
 }
 
-.composer-add {
+.composer-add,
+.composer-draw {
   align-self: flex-end;
   margin-bottom: 4px;
   background: transparent;
   color: var(--ink);
 }
 
-.composer-add:hover {
+.composer-add:hover,
+.composer-draw:hover {
   background: #e2e2e3;
 }
 
-.conversation-dock .reply-row button.primary {
+.conversation-dock .reply-row button.primary,
+.new-page .reply-row button.primary {
   align-self: flex-end;
   margin-bottom: 4px;
   background: var(--user-bubble);
   color: #fff;
 }
 
-.conversation-dock .reply-row button.primary:disabled {
+.conversation-dock .reply-row button.primary:disabled,
+.new-page .reply-row button.primary:disabled {
   background: #d5d5d6;
   color: #fff;
   opacity: 1;
@@ -934,7 +960,8 @@ button.clean-mechanism-molecule {
   border: 0;
 }
 
-.conversation-dock .reply-row textarea {
+.conversation-dock .reply-row textarea,
+.new-page .reply-row textarea {
   flex: 1;
   min-height: 40px;
   height: 44px;
@@ -945,6 +972,54 @@ button.clean-mechanism-molecule {
   font-size: var(--font-body);
   line-height: 1.45;
   color: var(--ink);
+}
+
+.new-page .reply-row textarea::placeholder {
+  color: #b0b0b0;
+}
+
+.new-page .new-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.new-page .attached-structure {
+  margin: 4px 8px 0;
+}
+
+.new-page .draft-resume,
+.new-page .text-draft-resume {
+  align-self: center;
+  margin-top: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 4px 8px;
+}
+
+.example-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.example-chips button {
+  border: 0;
+  background: transparent;
+  color: #a3a3a3;
+  font-size: 13px;
+  font-weight: 450;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.example-chips button:hover {
+  background: var(--bubble);
+  color: #6a6a6a;
 }
 
 .conversation-dock .reply-row textarea[readonly] {
@@ -1081,7 +1156,13 @@ button.clean-mechanism-molecule {
   }
 
   .new-page {
-    padding-top: var(--space-6);
+    padding-top: 0;
+    padding-bottom: var(--space-6);
+    justify-content: center;
+  }
+
+  .new-page h1 {
+    font-size: 20px;
   }
 
   .clean-mechanism-molecule img,
