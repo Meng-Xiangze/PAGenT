@@ -276,7 +276,7 @@ button:hover {
   width: 28px;
   height: 28px;
   margin: 0;
-  color: #3a3a3a;
+  color: var(--accent);
 }
 
 .profile-copy {

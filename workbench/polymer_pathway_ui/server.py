@@ -855,10 +855,13 @@ def print_report(task_id:str,language:str='zh',rank:int=1,width_mm:int=180,font_
 def home():return FileResponse(STATIC/'index.html',headers={'Cache-Control':'no-cache'})
 
 @app.get('/favicon.ico',include_in_schema=False)
-def favicon():
- file=STATIC/'favicon.ico'
+@app.get('/favicon.svg',include_in_schema=False)
+def favicon(request:Request):
+ name=request.url.path.rsplit('/',1)[-1]
+ if name not in {'favicon.ico','favicon.svg'}:raise HTTPException(404)
+ file=STATIC/name
  if not file.is_file():raise HTTPException(404)
- return FileResponse(file,media_type='image/x-icon')
+ return FileResponse(file,media_type='image/svg+xml' if name.endswith('.svg') else 'image/x-icon')
 
 @app.get('/fonts/{name}',include_in_schema=False)
 def font_file(name:str):
