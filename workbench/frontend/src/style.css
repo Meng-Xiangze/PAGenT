@@ -186,28 +186,30 @@
 @media(min-width:1250px){.research-layout{grid-template-columns:minmax(0,1.05fr) minmax(440px,.92fr) !important}}
 
 /* Archive is a separate action, not a clickable region inside the title button. */
-.recent-row{display:flex;align-items:center;border-radius:7px}
+.recent-row{display:flex;align-items:center;min-width:0;border-radius:7px}
 .recent-row.selected{background:#e5eade}.recent-row.selected .recent-open{color:#294f3d}
-.recent-tasks .recent-open{min-width:0;flex:1}
-.recent-tasks .recent-archive{width:36px;min-height:36px;padding:0;flex:0 0 36px;display:flex;justify-content:center;color:#52695f;opacity:0}
+.recent-tasks .recent-open{min-width:0;flex:1 1 auto;overflow:hidden}
+.recent-tasks .chat-title,.recent-tasks .chat-preview{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-tasks .recent-archive{width:36px;min-width:36px;max-width:36px;min-height:36px;padding:0;flex:0 0 36px;display:flex;justify-content:center;color:#52695f;opacity:0}
 .recent-row:hover .recent-archive,.recent-row:focus-within .recent-archive,.recent-archive:focus-visible{opacity:1}
 .recent-tasks .recent-archive:hover:not(:disabled){background:#dce7dc;color:#23473a}
 .recent-tasks .recent-archive:disabled{color:#89948e;cursor:not-allowed}
 @media (hover:none),(pointer:coarse){.recent-tasks .recent-archive{opacity:1}}
 .history-list{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.chat-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:clamp(8px,2vw,20px);min-height:46px;padding:0 8px;border-bottom:1px solid var(--line)}
+.chat-list-row{display:flex;align-items:center;gap:clamp(8px,2vw,20px);min-width:0;min-height:46px;padding:0 8px;border-bottom:1px solid var(--line)}
 .chat-list-row:hover,.chat-list-row:focus-within{background:#eef2ed}
 .chat-list-row button{background:transparent;border:0;min-height:36px;padding:4px 5px;border-radius:3px}
-.chat-list-row .archive-open{min-width:0;justify-content:flex-start;color:var(--ink);text-align:left}
-.archive-open span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.chat-list-row .chat-list-date{color:#637369;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.chat-list-row .archive-open{flex:1 1 auto;min-width:0;overflow:hidden;justify-content:flex-start;color:var(--ink);text-align:left}
+.archive-open span{display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chat-list-row .chat-list-date{flex:0 0 auto;color:#637369;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.chat-list-row .restore-chat,.chat-list-row .archive-actions{flex:0 0 auto}
 .chat-list-row .restore-chat,.chat-list-row .archive-actions button{white-space:nowrap;color:#46655a;font-size:12px}
 .chat-list-row button:hover:not(:disabled){background:transparent;text-decoration:underline}
 .archive-actions{display:flex;gap:6px;align-items:center}
 @media(max-width:740px){
  .chat-list-row{padding-inline:0;gap:3px 6px}
- .history-chat-row{grid-template-columns:minmax(0,1fr) auto}
- .history-chat-row .archive-actions{grid-column:1/-1;justify-self:end}
+ .history-chat-row{flex-wrap:wrap}
+ .history-chat-row .archive-actions{flex:1 0 100%;justify-content:flex-end}
  .archive-tools input{min-width:0}
 }
 
