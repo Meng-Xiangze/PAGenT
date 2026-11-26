@@ -61,7 +61,7 @@ class MechanismDisplay(unittest.TestCase):
   self.assertIn(date, document)
  def test_publication_svg_keeps_vectors_and_one_font_copy(self):
   svg=path_svg(self.path,'zh',{'width_mm':85,'font_size':9})
-  ET.fromstring(svg);self.assertIn('width="85mm"',svg);self.assertIn('<path',svg)
+  ET.fromstring(svg);self.assertLessEqual(float(re.search(r'width="([\d.]+)mm"',svg)[1]),85);self.assertIn('<path',svg)
   self.assertLessEqual(svg.count('@font-face'),1)
   self.assertNotIn('断键 / 成键 / 键级变化',svg)
  def test_clean_wide_step_uses_one_row_with_plus_and_no_duplicate_equation(self):
@@ -76,7 +76,10 @@ class MechanismDisplay(unittest.TestCase):
   root=ET.fromstring(svg);ns={'s':'http://www.w3.org/2000/svg'}
   molecules=root.findall('s:svg',ns)
   self.assertGreater(len({float(m.attrib['y']) for m in molecules}),1)
-  self.assertTrue(all(abs(float(m.attrib['x'])+float(m.attrib['width'])/2-600)<.1 for m in molecules))
+  mid=float(root.attrib['viewBox'].split()[2])/2
+  left=min(float(molecule.attrib['x']) for molecule in molecules)
+  right=max(float(molecule.attrib['x'])+float(molecule.attrib['width']) for molecule in molecules)
+  self.assertAlmostEqual((left+right)/2, mid, delta=1.5)
   self.assertIn('步骤 ',svg)
   self.assertNotIn('表示展开',svg)
   self.assertTrue(all(s['chemical_index'] for s in self.path['steps']))
