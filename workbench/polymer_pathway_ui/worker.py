@@ -57,7 +57,7 @@ def should_search_now(state,response):
  """A research turn that built a task continues into search without a confirmation click."""
  if not isinstance(response,dict) or not isinstance(state,dict):return False
  if response.get('metadata_only') or response.get('question') or state.get('question'):return False
- if response.get('status') in ('waiting_user','paused','needs_attention','drawing_working','drawing_proposed','structure_confirmed','error','no_hit','generation_reviewed','network_explored'):
+ if response.get('status') in ('waiting_user','paused','needs_attention','drawing_working','drawing_proposed','structure_confirmed','error','no_hit','generation_reviewed','network_explored','not_achievable'):
   return False
  if not state.get('task_review_pending') or not state.get('job_path') or state.get('result_path'):return False
  if prepare_only(state):return False

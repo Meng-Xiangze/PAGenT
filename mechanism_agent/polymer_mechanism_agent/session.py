@@ -278,7 +278,8 @@ def tool_definitions(s):
  schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':strings(),'source':{'type':'string','enum':['research','drawing']}}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn.',{}),
  schema('review_paths','After submit_mechanism or search_paths has recorded a replayed pathway, save the reader-facing mechanism report in the original rank order and explain each elementary reaction in figure order. This does not verify or deliver the pathway.',{'selected_ranks':{'type':'array','items':number},'excluded':strings(),'report':S}),
- schema('request_user_decision','Ask and wait only when a request is contradictory or impossible, or when a search-limit change needs approval. An unstated condition belongs in assumptions. Do not ask about it, and do not stall on an unlikely path. An aging target still must come from the user. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}})]
+ schema('request_user_decision','Ask and wait only when a request is contradictory or impossible, or when a search-limit change needs approval. An unstated condition belongs in assumptions. Do not ask about it, and do not stall on an unlikely path. An aging target still must come from the user. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
+ schema('report_infeasible','End the run after a real attempt when the task as stated cannot be satisfied. The reason is the final answer and must name the constraint that blocks the task.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
  explicit=next(t['function'] for t in tools if t['function']['name']=='define_explicit_context')
  explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Preserves finite-chain identity and drawing marks; does not change reactions.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
@@ -1182,6 +1183,23 @@ def execute(root,s,name,a,call_id):
   summary=authored_summary(s,data,a['report']) if ranks and verification.get('status')=='passed' else {}
   s['review']={**a,'report':a['report'],'raw_report':a['report'],**summary}
   return {'review_saved':True,'selected_ranks':ranks,'report':a['report'],'report_format':2}
+ if name=='report_infeasible':
+  reason=str(a.get('reason') or '').strip()
+  if not reason:raise ValueError('State which constraint blocks the task')
+  since=s.get('turn_started') or 0
+  attempted=False
+  for entry in (s.get('journal') or {}).values():
+   if entry.get('tool') not in ('verify_step','submit_mechanism','search_gap','search_paths','continue_search'):continue
+   if entry.get('status')!='complete':continue
+   if since and (entry.get('completed_at') or 0)<since:continue
+   result=entry.get('result') or {}
+   if result.get('error') or result.get('status') in ('deferred','interrupted'):continue
+   attempted=True;break
+  if not attempted:
+   return {'status':'rejected','reason':'attempt_required',
+           'explanation':'Conclude that the task cannot be done only after a real engine attempt, and name the constraint that blocks it.'}
+  s['question']=None;s['status']='not_achievable';s['report']=reason
+  return {'status':'not_achievable','reason':reason,'report':reason}
  if name=='request_user_decision':
   summary=s.get('search_summary') or {};inspection=s.get('inspection') or {}
   if (summary.get('path_count')==0 and summary.get('stop_reason') not in (None,'user_stopped')
@@ -1732,6 +1750,10 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     # Rejected/ambiguous chemistry is valid feedback, not a broken tool call.
     errors_only=all(outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='error' for x in calls)
     failed_batches=failed_batches+1 if errors_only else 0
+    concluded=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='report_infeasible' and s['journal'][x['id']]['result'].get('status')=='not_achievable']
+    if concluded:
+     s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report']
+     write(state_path,s);return {'status':'not_achievable','report':s['report'],'api_calls':s['api_calls']}
     if failed_batches>=3:
      repeat_error=next((s['journal'][x['id']]['result'] for x in calls
                         if s['journal'][x['id']]['result'].get('error_code') in ('repeat_expansion_radical_limit','electronic_state_scope')),None)

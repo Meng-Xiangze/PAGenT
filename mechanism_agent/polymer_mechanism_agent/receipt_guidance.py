@@ -17,7 +17,8 @@ FACTS = {
                     'invalid_product_indices', 'reason_code', 'policy_rejections', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections', 'window_failures'),
-    'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'step_number', 'step_receipt', 'final_state'),
+    'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state'),
+    'report_infeasible': ('reason', 'explanation', 'report'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
                    'unapplied_families', 'unreplayed', 'gap_target_reached', 'target_structure', 'stop_reason', 'expanded', 'reason'),
     'search_paths': ('paths', 'candidates', 'path_count', 'replay_status', 'verification',
@@ -109,6 +110,14 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     '说明反应提案已匹配，但有连通产物片段超过形式未成对电子上限。用回执中的实际数量说明；不要说反应规则被禁用，也不要重试相同状态。',
                     'Explain that a proposal matched but a connected product fragment exceeds the formal unpaired-electron limit. Use the recorded counts; do not call this a disabled rule or retry the same state.',
                     required=('policy_rejections',))
+    if tool == 'report_infeasible' and reason == 'attempt_required':
+        return give('attempt_before_concluding',
+                    '先用引擎真正试过这条任务，再判断无法完成，并写明挡住它的约束。',
+                    'Make a real engine attempt before concluding the task cannot be done, and name the constraint that blocks it.')
+    if tool == 'submit_mechanism' and status == 'rejected' and result.get('explanation'):
+        return give('read_storage_gate',
+                    'reason 和 explanation 写出路径未能保存的门。能满足该门就改步骤；若所述约束无法同时满足，在真实尝试后用 report_infeasible 写明挡住任务的约束。',
+                    'reason and explanation name the storage gate that blocked this path. Change the steps if they can meet that gate. If the stated constraints cannot be satisfied together, call report_infeasible after a real attempt and name the blocking constraint.')
     if status == 'waiting_user' or (tool == 'request_user_decision' and result.get('question')):
         return wait()
     if status == 'interrupted' or result.get('stop_reason') == 'user_stopped':
