@@ -11,6 +11,9 @@ from rdkit import Chem
 from .halogen_rules import generate as halogen_candidates
 from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
 from .generic_radical_rules import transfer_topology_allowed
+from .thermal_pi_rules import phenoxy_ring_hydrogen_transfer, photo_fries_coupling
+
+PHOTO_FRIES = 'photo-Fries radical-pair recombination'
 
 VAL={'C':4,'H':1,'O':2,'Cl':1}
 VE={'C':4,'H':1,'O':6,'Cl':7}
@@ -124,7 +127,10 @@ class Rules:
             if s[k]==1 and (i,j) not in self.aromatic_bonds:
                 add('sigma homolysis',[(k,-1)],'dissociation')
             if s[k]<3 and r[i] and r[j] and not q[i] and not q[j]:
-                add('radical recombination',[(k,1)],'association')
+                if photo_fries_coupling(self, s, info, i, j):
+                    add(PHOTO_FRIES, [(k, 1)], 'association')
+                else:
+                    add('radical recombination',[(k,1)],'association')
             if not s[k]: continue
             for donor,shared in ((i,j),(j,i)):
                 for accept in range(self.n):
@@ -133,8 +139,12 @@ class Rules:
                     if (s[k]==1 and not s[p] and len(nb[shared])==1
                             and not r[shared] and not any(q[x] for x in (donor,shared,accept))
                             and transfer_allowed(accept,donor,1 if self.elements[shared]=='H' else 3)):
-                        family='H atom abstraction' if self.elements[shared]=='H' else 'atom abstraction'
-                        add(family,[(k,-1),(p,1)])
+                        if (self.elements[shared] == 'H'
+                                and phenoxy_ring_hydrogen_transfer(self, s, info, accept, donor)):
+                            pass
+                        else:
+                            family='H atom abstraction' if self.elements[shared]=='H' else 'atom abstraction'
+                            add(family,[(k,-1),(p,1)])
                     if s[k]>=2 and not s[p] and self.elements[shared]!='H':
                         add('radical addition to pi bond',[(k,-1),(p,1)],'association')
                     if s[k]==1 and s[p] in (1,2) and self.elements[shared]!='H':
@@ -237,8 +247,19 @@ class Rules:
             signature=(new['key'],family)
             if signature in emitted: continue
             emitted.add(signature)
-            yield t,new,{'family':family,'channel':priority,'spin_validated':False,
-                         'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k,d in changes]}
+            edge = {'family':family,'channel':priority,'spin_validated':False,
+                    'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]} for k,d in changes]}
+            if family == PHOTO_FRIES:
+                edge['rule_id'] = 'radical.photo_fries_recombination'
+                edge['photons'] = 0
+                edge['elementary_status'] = ('thermal acyl coupling at a phenoxy ortho or para carbon; '
+                                              'the cyclohexadienone is the product')
+                edge['evidence'] = {
+                    'grade': 'literature',
+                    'doi': ['10.1063/1.1752885', '10.1021/ja00809a021'],
+                    'scope': ('Acyl radical couples to the ortho or para carbon of a phenoxy '
+                              'radical. The product is the cyclohexadienone. No photon.')}
+            yield t, new, edge
         yield from halogen_candidates(self,s,info)
         yield from hydrogen_exchange_candidates(self,s,info)
 
