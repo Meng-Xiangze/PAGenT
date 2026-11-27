@@ -27,6 +27,8 @@ from rdkit import Chem
 FAMILY = 'X-Y pi addition/elimination'
 CONCERTED_ELIMINATION = 'concerted.pi_xy_elimination'
 CONCERTED_ADDITION = 'concerted.pi_xy_addition'
+CONCERTED_CYCLIZATION = 'concerted.pi_xy_cyclization'
+IONIC_NITRILE_PROTONATION = 'ionic.pi_xy_nitrile_protonation'
 IONIC_PROTONATION = 'ionic.pi_xy_protonation'
 IONIC_CAPTURE = 'ionic.pi_xy_capture'
 IONIC_DEPARTURE = 'ionic.pi_xy_departure'
@@ -322,6 +324,98 @@ def _additions(rule, state, info, aromatic):
                 yield target, new, payload
 
 
+_CYCLIZATION_EVIDENCE = {
+    'grade': 'literature',
+    'doi': ['10.1021/acs.iecr.8b01162', '10.1002/app.40834'],
+    'scope': ('Intramolecular addition of an O–H or N–H already in the molecule across '
+              'C≡N or C=N. The transition state is six atoms, including the transferred '
+              'hydrogen. Fu, Liu and coworkers map this cyclization for polyacrylonitrile '
+              'and poly(acrylonitrile-co-itaconic acid). No extra reagent is introduced.'),
+}
+
+
+def nitrile_cyclization_candidates(rule, state, info):
+    """Ring-forming X–H addition across C≡N or C=N with a six-atom transition state.
+
+    Runs for a thermal intramolecular step. It does not require a pyrolysis
+    declaration and does not add a reactant.
+    """
+    if info is None or 'components' not in info:
+        return
+    aromatic = _aromatic_atoms(rule)
+    neighbors = info['neighbors']
+    pi_bonds = []
+    for (left, right), order in zip(rule.pairs, state):
+        if order not in (2, 3) or left in aromatic or right in aromatic:
+            continue
+        pair = _pair(rule, left, right)
+        if pair != frozenset(('C', 'N')):
+            continue
+        if order == 3 and pair not in _TRIPLE:
+            continue
+        if not _closed(info, left, right):
+            continue
+        carbon, nitrogen = (left, right) if rule.elements[left] == 'C' else (right, left)
+        pi_bonds.append((carbon, nitrogen, order))
+    donors = []
+    for heavy in range(rule.n):
+        if rule.elements[heavy] not in ('O', 'N') or heavy in aromatic or not _closed(info, heavy):
+            continue
+        hydrogens = [atom for atom in neighbors[heavy]
+                     if rule.elements[atom] == 'H' and state[rule.ix(heavy, atom)] == 1
+                     and _closed(info, atom)]
+        if hydrogens:
+            donors.append((heavy, hydrogens[0]))
+    seen = set()
+    for carbon, nitrogen, order in pi_bonds:
+        owner = _owner(info, carbon)
+        for heavy, hydrogen in donors:
+            if _owner(info, heavy) != owner or heavy in (carbon, nitrogen):
+                continue
+            if state[rule.ix(heavy, carbon)] or state[rule.ix(hydrogen, nitrogen)]:
+                continue
+            path = _heavy_path(rule, state, info, heavy, carbon)
+            if path is None or len(path) != 4 or nitrogen in path:
+                continue
+            sites = path + [hydrogen, nitrogen]
+            if len(set(sites)) != 6:
+                continue
+            edited = _edit(rule, state, info, (
+                (carbon, nitrogen, -1), (heavy, hydrogen, -1),
+                (carbon, heavy, 1), (nitrogen, hydrogen, 1)))
+            if edited is None:
+                continue
+            target, new = edited
+            payload = _edge(rule, state, target, rule_id=CONCERTED_CYCLIZATION,
+                operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
+                status='intramolecular X–H addition across C≡N or C=N; six-atom transition state')
+            payload['evidence'] = dict(_CYCLIZATION_EVIDENCE)
+            signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
+                              for edit in payload['physical_edits'])
+            if signature in seen:
+                continue
+            seen.add(signature)
+            yield target, new, payload
+
+
+def _heavy_path(rule, state, info, start, end):
+    from collections import deque
+    queue = deque([(start, [start])])
+    seen = {start}
+    while queue:
+        atom, path = queue.popleft()
+        if atom == end:
+            return path
+        if len(path) >= 4:
+            continue
+        for nxt in info['neighbors'][atom]:
+            if nxt in seen or rule.elements[nxt] == 'H' or not state[rule.ix(atom, nxt)]:
+                continue
+            seen.add(nxt)
+            queue.append((nxt, path + [nxt]))
+    return None
+
+
 def generate(rule, state, info):
     """Neutral four-centre elimination and addition. Pyrolysis declaration required."""
     if info is None or 'components' not in info or not getattr(rule, 'gas_phase_pyrolysis', False):
@@ -536,3 +630,39 @@ def ionic_specs(mol, oxygen=()):
                 [(carbon.GetIdx(), 1), (leaving.GetIdx(), 0)],
                 [carbon.GetIdx(), leaving.GetIdx()],
                 'protonated O, N or S leaves a saturated carbon; C–F heterolysis is not emitted')
+
+
+def nitrile_ionic_specs(mol, oxygen=()):
+    """Protonate C≡N or C=N when an acid molecule is already present.
+
+    The acid has to be a separate molecule. Addition of an O–H or N–H that is
+    already in the same molecule is the concerted six-atom cyclization.
+    """
+    masked = set(oxygen or ())
+    for bond in mol.GetBonds():
+        if bond.GetIsAromatic() or bond.GetBondTypeAsDouble() not in (2, 3):
+            continue
+        left, right = bond.GetBeginAtom(), bond.GetEndAtom()
+        if {left.GetSymbol(), right.GetSymbol()} != {'C', 'N'}:
+            continue
+        if any(atom.GetFormalCharge() or atom.GetNumRadicalElectrons() for atom in (left, right)):
+            continue
+        carbon, nitrogen = (left, right) if left.GetSymbol() == 'C' else (right, left)
+        for acid in mol.GetAtoms():
+            if not _ionic_acid(acid) or acid.GetIdx() in masked:
+                continue
+            if not _separate(mol, acid.GetIdx(), carbon.GetIdx()):
+                continue
+            for hydrogen in acid.GetNeighbors():
+                if hydrogen.GetSymbol() != 'H' or hydrogen.GetFormalCharge():
+                    continue
+                spec = _spec(IONIC_NITRILE_PROTONATION,
+                    [(acid.GetIdx(), hydrogen.GetIdx(), 0),
+                     (nitrogen.GetIdx(), hydrogen.GetIdx(), 1),
+                     (carbon.GetIdx(), nitrogen.GetIdx(), int(bond.GetBondTypeAsDouble()) - 1)],
+                    [(acid.GetIdx(), acid.GetFormalCharge() - 1),
+                     (carbon.GetIdx(), carbon.GetFormalCharge() + 1)],
+                    [acid.GetIdx(), hydrogen.GetIdx(), nitrogen.GetIdx(), carbon.GetIdx()],
+                    'an acid already in the mixture protonates C≡N or C=N')
+                spec['evidence'] = dict(_CYCLIZATION_EVIDENCE)
+                yield spec

@@ -618,6 +618,16 @@ class UnifiedReactionNetwork:
                 event=self._local_chemical_event(reactants,spec)
                 if event is not None:out.append(event)
         for edge in out:
+            dienone_edits = edge.get('physical_edits') or edge.get('edits') or []
+            if dienone_edits:
+                from .thermal_pi_rules import moves_dienone_ring_hydrogen_to_carbonyl
+                dienone_mol = parse_molecule(graphs[0])
+                for graph in graphs[1:]:
+                    dienone_mol = Chem.CombineMols(dienone_mol, parse_molecule(graph))
+                if moves_dienone_ring_hydrogen_to_carbonyl(dienone_mol, dienone_edits):
+                    self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge.get('family'),
+                        'status': 'dienone_rearomatization_requires_external_proton_transfer'})
+                    continue
             if not admits_connected_oxygen(edge.get('rule_id'),
                                            allow_extended_oxygen=self.allow_extended_oxygen):
                 oxygen_decision = oxygen_component_policy(edge['products'])

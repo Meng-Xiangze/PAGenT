@@ -884,90 +884,6 @@ def normalize_acid_resonance(mol):
     return rw.GetMol()
 
 
-def _local_resonance(mol, invariants):
-    """Yield conservative radical-pi shifts and neutral oxo Lewis drawings.
-
-    A•-B=C <-> A=B-C• moves one formal radical and changes no sigma connection.
-    S=O <-> [S+]-[O-] and C=O <-> [C+]-[O-] preserve component charge,
-    radicals, sigma connectivity, and electron count. The
-    generator is deliberately local and does not claim an exhaustive electronic
-    structure model. Stereochemically specified centers/bonds are skipped.
-    """
-    base = Chem.Mol(mol)
-    with rdBase.BlockLogs():
-        Chem.Kekulize(base, clearAromaticFlags=True)
-    for atom in base.GetAtoms():
-        if not atom.GetNumRadicalElectrons():
-            continue
-        if atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
-            continue
-        for first in atom.GetBonds():
-            if first.GetBondType() != Chem.BondType.SINGLE or first.GetBondDir() != Chem.BondDir.NONE:
-                continue
-            middle = first.GetOtherAtom(atom)
-            if middle.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
-                continue
-            for second in middle.GetBonds():
-                if second.GetBondType() != Chem.BondType.DOUBLE or second.GetStereo() != Chem.BondStereo.STEREONONE:
-                    continue
-                dest = second.GetOtherAtom(middle)
-                if dest.GetIdx() == atom.GetIdx() or dest.GetNumRadicalElectrons():
-                    continue
-                if dest.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
-                    continue
-                rw = Chem.RWMol(base)
-                rw.GetBondBetweenAtoms(atom.GetIdx(), middle.GetIdx()).SetBondType(Chem.BondType.DOUBLE)
-                rw.GetBondBetweenAtoms(middle.GetIdx(), dest.GetIdx()).SetBondType(Chem.BondType.SINGLE)
-                rw.GetAtomWithIdx(atom.GetIdx()).SetNumRadicalElectrons(atom.GetNumRadicalElectrons() - 1)
-                rw.GetAtomWithIdx(dest.GetIdx()).SetNumRadicalElectrons(1)
-                candidate = _sanitized_candidate(rw, invariants)
-                if candidate is not None:
-                    yield candidate
-    for bond in base.GetBonds():
-        left, right = bond.GetBeginAtom(), bond.GetEndAtom()
-        if {left.GetSymbol(), right.GetSymbol()} == {'C', 'O'}:
-            carbon, oxygen = (left, right) if left.GetSymbol() == 'C' else (right, left)
-            if (carbon.GetNumRadicalElectrons() or oxygen.GetNumRadicalElectrons()
-                    or oxygen.GetDegree() != 1
-                    or carbon.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED
-                    or bond.GetStereo() != Chem.BondStereo.STEREONONE):
-                continue
-            if (bond.GetBondType() == Chem.BondType.DOUBLE and
-                    carbon.GetFormalCharge() == oxygen.GetFormalCharge() == 0):
-                order, cq, oq = Chem.BondType.SINGLE, 1, -1
-            elif (bond.GetBondType() == Chem.BondType.SINGLE and
-                    carbon.GetFormalCharge() == 1 and oxygen.GetFormalCharge() == -1):
-                order, cq, oq = Chem.BondType.DOUBLE, 0, 0
-            else:
-                continue
-            rw = Chem.RWMol(base)
-            rw.GetBondBetweenAtoms(carbon.GetIdx(), oxygen.GetIdx()).SetBondType(order)
-            rw.GetAtomWithIdx(carbon.GetIdx()).SetFormalCharge(cq)
-            rw.GetAtomWithIdx(oxygen.GetIdx()).SetFormalCharge(oq)
-            candidate = _sanitized_candidate(rw, invariants)
-            if candidate is not None:
-                yield candidate
-            continue
-        if {left.GetSymbol(), right.GetSymbol()} != {'S', 'O'}:
-            continue
-        sulfur, oxygen = (left, right) if left.GetSymbol() == 'S' else (right, left)
-        if sulfur.GetNumRadicalElectrons() or oxygen.GetNumRadicalElectrons():
-            continue
-        if bond.GetBondType() == Chem.BondType.DOUBLE and sulfur.GetFormalCharge() < 2 and oxygen.GetFormalCharge() == 0:
-            order, sq, oq = Chem.BondType.SINGLE, sulfur.GetFormalCharge() + 1, -1
-        elif bond.GetBondType() == Chem.BondType.SINGLE and sulfur.GetFormalCharge() > 0 and oxygen.GetFormalCharge() == -1:
-            order, sq, oq = Chem.BondType.DOUBLE, sulfur.GetFormalCharge() - 1, 0
-        else:
-            continue
-        rw = Chem.RWMol(base)
-        rw.GetBondBetweenAtoms(sulfur.GetIdx(), oxygen.GetIdx()).SetBondType(order)
-        rw.GetAtomWithIdx(sulfur.GetIdx()).SetFormalCharge(sq)
-        rw.GetAtomWithIdx(oxygen.GetIdx()).SetFormalCharge(oq)
-        candidate = _sanitized_candidate(rw, invariants)
-        if candidate is not None:
-            yield candidate
-
-
 def canonical_key(value, *, resonance=True, max_forms=128):
     """Return map-free and mapped graph keys, plus bounded resonance forms.
 
@@ -990,34 +906,41 @@ def canonical_key(value, *, resonance=True, max_forms=128):
         # polymer stubs; their port-preserving service is separate.
         mol = parse_molecule(_mapped_smiles(mol))
     invariants = _component_invariants(mol)
-    initial = _mapped_smiles(mol)
-    seen = {initial: mol}
-    queue = deque([mol]) if resonance else deque()
+    from .resonance import enumerate_resonance
+    seen = {}
+
+    def consider(candidate):
+        candidate = normalize_acid_resonance(candidate)
+        try:
+            checked = Chem.Mol(candidate)
+            with rdBase.BlockLogs():
+                Chem.SanitizeMol(checked)
+            validate_molecule(checked, policy='restricted_ions', state_scope='representation')
+        except (ChemicalStateError, ValueError, RuntimeError):
+            return
+        if _component_invariants(checked) != invariants:
+            return
+        mapped = _mapped_smiles(checked)
+        if mapped not in seen and len(seen) < max_forms:
+            seen[mapped] = checked
+
     truncated = False
-    while queue and not truncated:
-        current = queue.popleft()
-        with rdBase.BlockLogs():
-            supplier = Chem.ResonanceMolSupplier(current, 0, max_forms + 1)
-            standard = list(supplier)
-        for candidate in list(standard) + list(_local_resonance(current, invariants)):
-            candidate = normalize_acid_resonance(candidate)
-            if _component_invariants(candidate) != invariants:
-                continue
-            mapped = _mapped_smiles(candidate)
-            if mapped in seen:
-                continue
-            if len(seen) >= max_forms:
-                truncated = True
-                break
-            seen[mapped] = candidate
-            queue.append(candidate)
+    if resonance:
+        drawn = enumerate_resonance(mol, max_forms=max_forms)
+        truncated = drawn['truncated']
+        for form in drawn['forms']:
+            consider(form)
+    if not seen:
+        consider(mol)
+    if not seen:
+        seen[_mapped_smiles(mol)] = mol
     mapped_forms = sorted(seen)
     unmapped_forms = sorted({_unmapped_smiles(x) for x in seen.values()})
     return {'key': unmapped_forms[0], 'mapped_key': mapped_forms[0],
             'selected_smiles': unmapped_forms[0], 'mapped_selected_smiles': mapped_forms[0],
             'resonance_forms': mapped_forms, 'forms_count': len(mapped_forms),
             'resonance_truncated': truncated,
-            'resonance_scope': 'RDKit Lewis forms plus local radical-pi and carbon/sulfur-oxo drawings; not an exhaustive electronic-structure calculation'}
+            'resonance_scope': 'Lewis forms from bond-order, lone-pair and radical redistribution; connectivity, total charge and radical count fixed'}
 
 
 def electronic_state_key(graph_key, *, kind='ordinary', spin=None, term=None, manifold=None):

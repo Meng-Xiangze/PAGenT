@@ -4639,8 +4639,8 @@
     },
     {
       "model_prompt": {
-        "zh": "酰基自由基与苯氧自由基的邻位或对位碳偶合，得到环己二烯酮。热步骤，不消耗光子。",
-        "en": "Acyl radical couples at a phenoxy ortho or para carbon. Product: the cyclohexadienone. No photon."
+        "zh": "酰基自由基与苯氧自由基的邻位或对位碳偶合，得到环己二烯酮。苯氧基写成 Ar–O· 或环己二烯酮都可以。热步骤，不消耗光子。",
+        "en": "Acyl radical couples at a phenoxy ortho or para carbon, whether the phenoxy is drawn Ar–O· or as the cyclohexadienone. Product: the cyclohexadienone. No photon."
       },
       "aliases": [
         "photo-Fries radical-pair recombination",
@@ -4651,13 +4651,13 @@
         "zh": {
           "name": "光Fries自由基对偶合",
           "summary": "酰基自由基与苯氧自由基共振式上的邻位或对位环碳成键，得到带酰基的环己二烯酮。",
-          "applicability": "热步骤，不消耗光子。两个自由基可以在两个碎片上，也可以在同一条链上。偶合位点是已有自由基共振给出的邻位或对位碳，该碳上带氢。产物是环己二烯酮，不是酚。氧上的偶合仍记为普通自由基偶合。",
+          "applicability": "热步骤，不消耗光子。两个自由基可以在两个碎片上，也可以在同一条链上。苯氧基画成 Ar–O· 或环己二烯酮时，都能找到带氢的邻位或对位碳；对位已被取代时该位点不偶合。产物是环己二烯酮，不是酚。氧上的偶合仍记为普通自由基偶合。",
           "notes": "不使用环内氢迁移来制造偶合位点。环己二烯酮变为酚只走两步质子转移，并且混合物里必须有外部酸或碱。"
         },
         "en": {
           "name": "Photo-Fries radical-pair recombination",
           "summary": "An acyl radical bonds to the ortho or para ring carbon of a phenoxy resonance form and gives the acyl cyclohexadienone.",
-          "applicability": "Thermal step, no photon. The two radicals may lie on separate fragments or on the same chain. The coupling site is the ortho or para carbon already present in the radical resonance forms, and that carbon bears a hydrogen. The product is the cyclohexadienone, not the phenol. Coupling at oxygen remains ordinary radical recombination.",
+          "applicability": "Thermal step, no photon. The two radicals may lie on separate fragments or on the same chain. The ortho or para carbon that bears a hydrogen is found whether the phenoxy is drawn Ar–O· or as the cyclohexadienone. A substituted para carbon does not couple. The product is the cyclohexadienone, not the phenol. Coupling at oxygen remains ordinary radical recombination.",
           "notes": "No intramolecular ring-hydrogen shift is used to create the coupling site. The cyclohexadienone becomes a phenol only by two proton transfers, and only when an external acid or base is in the mixture."
         }
       },
@@ -4688,8 +4688,8 @@
     {
       "source_module": "pi_xy_rules",
       "model_prompt": {
-        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。四中心仅在声明气相热解时生成。离子步骤仅当酸、碱或 X–Y 已在混合物中。不得凭空加入 X–Y。不生成 C–F 异裂。",
-        "en": "X–Y adds across a pi bond (C=C, C=O, C=N, C≡N, C≡C) or leaves by 1,2-elimination. X–Y comes from the structure. Four-centre only under declared pyrolysis. Ionic steps only when the acid, base or X–Y is already present. Do not invent X–Y. No C–F heterolysis."
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。四中心仅在声明气相热解时生成。分子内 O–H 或 N–H 对 C≡N 或 C=N 的六元过渡态环化在热条件下生成，不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。",
+        "en": "X–Y adds across a pi bond (C=C, C=O, C=N, C≡N, C≡C) or leaves by 1,2-elimination. X–Y comes from the structure. Four-centre only under declared pyrolysis. Intramolecular O–H or N–H addition across C≡N or C=N with a six-atom transition state is thermal and adds no reactant. An acid already present may protonate C≡N or C=N. Do not invent X–Y. No C–F heterolysis."
       },
       "aliases": [
         "X-Y pi addition/elimination",
@@ -4698,20 +4698,22 @@
         "ionic.pi_xy_protonation",
         "ionic.pi_xy_capture",
         "ionic.pi_xy_departure",
-        "ionic.pi_xy_deprotonation"
+        "ionic.pi_xy_deprotonation",
+        "concerted.pi_xy_cyclization",
+        "ionic.pi_xy_nitrile_protonation"
       ],
       "human": {
         "zh": {
           "name": "π 键上的 X–Y 加成与消除",
           "summary": "任意 X–Y 对非芳香 π 键加成，或反过来经 1,2-消除形成该 π 键。X–Y 由局部结构读出，不靠物种名单。",
           "applicability": "π 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心只在声明气相或本体热解时生成，不需要额外加碱。离子型质子化、捕获、离去和去质子化只在允许离子过程、并且所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
-          "notes": "未声明热解时不生成中性四中心步骤。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
+          "notes": "未声明热解时不生成分子间中性四中心步骤。同一分子里已有的 O–H 或 N–H 对 C≡N 或 C=N 加成、过渡态正好六个原子（含转移的氢）时，热条件下生成环化，不另加反应物。聚丙烯腈与衣康酸共聚物的羧基成环和随后的亚胺成环走这一步。混合物里已有另一分子酸时，该酸可质子化 C≡N 或 C=N。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
         },
         "en": {
           "name": "X–Y addition across a pi bond, and the reverse elimination",
           "summary": "Any X–Y adds across a nonaromatic pi bond, or the reverse 1,2-elimination forms that pi bond. X–Y is read from the local structure, not from a species list.",
           "applicability": "The pi bond may be C=C, C=O, C=N, C≡N or C≡C. X–Y covers HF, HCl, HBr, HI, water, an alcohol, ammonia or an amine, HCN, and a carboxylic acid adding to a carbonyl, imine or nitrile or leaving a tetrahedral centre. The neutral four-centre step is emitted only for declared gas-phase or neat pyrolysis, without an additional base. Ionic protonation, capture, departure and deprotonation are emitted only when ionic processes are enabled and the needed acid, base or X–Y is already in the mixture. Addition consumes only an X–Y that is already present.",
-          "notes": "Without a pyrolysis declaration the neutral four-centre step is not used. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
+          "notes": "Without a pyrolysis declaration the intermolecular neutral four-centre step is not used. An O–H or N–H already in the molecule may add across C≡N or C=N when the transition state has six atoms, including the transferred hydrogen. That thermal cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
         }
       },
       "sources": [
@@ -4719,11 +4721,13 @@
         "10.1016/j.molstruc.2009.03.026",
         "10.1021/jp046020v",
         "10.1016/j.fuel.2025.136459",
-        "10.1021/acscatal.2c03978"
+        "10.1021/acscatal.2c03978",
+        "10.1021/acs.iecr.8b01162",
+        "10.1002/app.40834"
       ],
       "source_review_notes": {
-        "zh": "Maccoll 综述气相卤代烷的四中心消除。Moc、Simmie 与 Curran 定位了正丁醇气相脱水的四中心过渡态。Kalra 等人给出叔丁醇热消除水的实验与过渡结构。Wang 等人对气相 PVDF 模型得到 1,2-HF 消除。Tran、Milner 与 Janik 计算了叔丁醇的酸催化 E1 脱水。",
-        "en": "Maccoll reviews four-centre elimination in gas-phase alkyl halide pyrolysis. Moc, Simmie and Curran locate the four-centre transition state for gas-phase dehydration of n-butanol. Kalra and coworkers report the thermal elimination of water from tert-butyl alcohol and its transition structure. Wang and coworkers find 1,2-HF elimination for a gas-phase PVDF model. Tran, Milner and Janik compute the acid-catalysed E1 dehydration of tert-butanol."
+        "zh": "Maccoll 综述气相卤代烷的四中心消除。Moc、Simmie 与 Curran 定位了正丁醇气相脱水的四中心过渡态。Kalra 等人给出叔丁醇热消除水的实验与过渡结构。Wang 等人对气相 PVDF 模型得到 1,2-HF 消除。Tran、Milner 与 Janik 计算了叔丁醇的酸催化 E1 脱水。Fu、Liu 等人用原位红外区分了聚丙烯腈和丙烯腈–衣康酸共聚物的环化路径；Fu、Gui 等人说明衣康酸共聚单体参与环化。",
+        "en": "Maccoll reviews four-centre elimination in gas-phase alkyl halide pyrolysis. Moc, Simmie and Curran locate the four-centre transition state for gas-phase dehydration of n-butanol. Kalra and coworkers report the thermal elimination of water from tert-butyl alcohol and its transition structure. Wang and coworkers find 1,2-HF elimination for a gas-phase PVDF model. Tran, Milner and Janik compute the acid-catalysed E1 dehydration of tert-butanol. Fu, Liu and coworkers distinguish the cyclization paths of polyacrylonitrile and poly(acrylonitrile-co-itaconic acid) by in situ FTIR. Fu, Gui and coworkers report the itaconic-acid comonomer in that cyclization."
       },
       "reference_support": {
         "zh": "Tran 等人用多尺度 DFT/MD 计算了混合溶剂中醇的酸催化脱水，叔丁醇走 E1。",

@@ -22,31 +22,43 @@ class Rules(BaseRules):
     def raw(self,s):
         if s not in self.raw_cache: self.raw_cache[s]=super().info(s)
         return self.raw_cache[s]
+    def _state_mol(self,s,inf):
+        rw=Chem.RWMol()
+        for i,element in enumerate(self.elements):
+            atom=Chem.Atom(element)
+            atom.SetNoImplicit(True)
+            atom.SetFormalCharge(inf['q'][i])
+            atom.SetNumRadicalElectrons(inf['r'][i])
+            rw.AddAtom(atom)
+        for (i,j),order in zip(self.pairs,s):
+            if order:
+                rw.AddBond(i,j,{1:Chem.BondType.SINGLE,2:Chem.BondType.DOUBLE,3:Chem.BondType.TRIPLE}[order])
+        mol=rw.GetMol()
+        Chem.SanitizeMol(mol,sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL^Chem.SanitizeFlags.SANITIZE_FINDRADICALS)
+        for i,radical in enumerate(inf['r']):
+            mol.GetAtomWithIdx(i).SetNumRadicalElectrons(radical)
+        return mol
     def info(self,s):
         if s in self.cache: return self.cache[s]
         first=self.raw(s)
         if first is None: self.cache[s]=None; return None
-        # A radical shifts along A-B=C without changing sigma connectivity.
-        # These are resonance encodings, never separate reaction steps.
-        forms={s:first}; todo=[s]
-        while todo and len(forms)<12:
-            v=todo.pop(); inf=forms[v]
-            for a in range(self.n):
-                if not inf['r'][a]: continue
-                for b in inf['neighbors'][a]:
-                    if v[self.ix(a,b)]!=1: continue
-                    for c in inf['neighbors'][b]:
-                        if c==a or v[self.ix(b,c)]!=2: continue
-                        t=list(v); t[self.ix(a,b)]+=1; t[self.ix(b,c)]-=1; t=tuple(t)
-                        if t in forms: continue
-                        new=self.raw(t)
-                        if new and new['q']==inf['q'] and sum(new['r'])==sum(inf['r']):
-                            forms[t]=new; todo.append(t)
+        # Resonance encodings share one species. They are not reaction steps.
+        from .resonance import bond_order_states
+        try:
+            states,truncated=bond_order_states(self._state_mol(s,first),self.pairs,max_forms=24)
+        except (ValueError,RuntimeError):
+            states,truncated=(s,),False
+        forms={}
+        for t in states:
+            new=first if t==s else self.raw(t)
+            if new and new['q']==first['q'] and sum(new['r'])==sum(first['r']):
+                forms[t]=new
+        if s not in forms: forms[s]=first
         normalized=min(inf['key'] for inf in forms.values())
         form_states=tuple(forms)
         for v,inf in forms.items():
             self.cache[v]={**inf,'key':normalized,'resonance_forms':form_states,
-                           'resonance_truncated':len(forms)>=12}
+                           'resonance_truncated':truncated}
         return self.cache[s]
     def generate(self,s,info):
         emitted=set()

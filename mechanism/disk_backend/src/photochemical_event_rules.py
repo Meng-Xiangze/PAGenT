@@ -420,7 +420,8 @@ def _photo_chemical_form_specs(mol, state, *, reactant_mols=None):
     if kind in ('localized_carbonyl_excited', 'localized_alkene_excited',
                 'localized_aromatic_excited', 'localized_other_pi_excited'):
         active = set(state.get('active_radical_maps') or sites)
-        for spec in generate_context_specs(reactant_mols if reactant_mols is not None else [mol]):
+        for spec in generate_context_specs(reactant_mols if reactant_mols is not None else [mol],
+                                           _from_resonance=True):
             if spec['family'] not in ('H atom abstraction', 'atom abstraction',
                                       'radical addition to pi bond', 'beta scission'):
                 continue

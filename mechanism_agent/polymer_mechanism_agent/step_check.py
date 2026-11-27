@@ -261,6 +261,35 @@ def open_ledger(job):
             'event_cache': OrderedDict()}
 
 
+def redraw_species(rows, selector):
+    """Show one resonance drawing. The stored state is unchanged."""
+    if selector is None or not rows:
+        return rows
+    from rdkit import Chem
+    from disk_backend.src.chemical_state import parse_molecule
+    from disk_backend.src.resonance import drawing_for
+    drawn = []
+    for row in rows:
+        mapped = row.get('mapped_smiles')
+        if not isinstance(mapped, str) or not mapped:
+            drawn.append(row)
+            continue
+        try:
+            form = drawing_for(parse_molecule(mapped), selector)
+        except (ValueError, RuntimeError):
+            form = None
+        if form is None:
+            drawn.append({**row, 'resonance_form_applied': False})
+            continue
+        plain = Chem.Mol(form)
+        for atom in plain.GetAtoms():
+            atom.SetAtomMapNum(0)
+        drawn.append({**row, 'smiles': Chem.MolToSmiles(plain),
+                      'mapped_smiles': Chem.MolToSmiles(form),
+                      'resonance_form': selector, 'resonance_form_applied': True})
+    return drawn
+
+
 def species_view(network, tokens):
     rows = []
     for token in tokens:
