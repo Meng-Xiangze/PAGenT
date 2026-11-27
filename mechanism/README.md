@@ -43,13 +43,13 @@ These are successive frozen-source experiments and are not additive. That releas
 
 
 
-The recorded environment uses Python 3.14 and the pinned packages in `requirements.txt`.
+The recorded environment uses Python 3.14 and the pinned packages in the repository-root `requirements.txt`.
 
 
 
 ```bash
 
-python -m pip install -r requirements.txt
+python -m pip install -r ../requirements.txt
 
 python search_reaction_paths.py capabilities
 

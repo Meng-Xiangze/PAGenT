@@ -85,7 +85,7 @@ The first hydrolysis regression run failed while replaying a historical PET fixt
 
 ## Reproduction and data
 
-From `mechanism/`, install `requirements.txt`, then run:
+Install the repository-root `requirements.txt`, then from `mechanism/` run:
 
 Current checks, from `mechanism/`:
 

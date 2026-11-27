@@ -1,5 +1,9 @@
 # Change history
 
+## Single engine (2026-11-27)
+
+There is one mechanism engine. The archived tree `mechanism/legacy_engine_661c/` and the `--legacy` / `--legacy-engine` launchers are removed. Checkpoints written by that engine are not supported. Python dependencies are listed once, in the repository-root `requirements.txt`.
+
 ## Generation-only scope (2026-11-16)
 
 Remove the DFT execution prototype and protocol plan. Retain the mechanism kernel, historical chemistry checks and a generation-only natural-language tool entrypoint. Stop online pilot computations and release cluster nodes. Eight local agent contract tests pass; no paid API or chemistry rerun is included in this cleanup.

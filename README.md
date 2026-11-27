@@ -29,7 +29,7 @@ A rule passing software checks is not proof of physical feasibility, and a gener
 From the repository root. The first line is needed once. The recorded environment uses Python 3.14. The web interface ships with the package.
 
 ```sh
-python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench
+python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench
 python PAGenT.py
 ```
 

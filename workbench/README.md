@@ -9,7 +9,7 @@ Use the local workbench in Chinese or English to draw a polymer, search for a pr
 From the repository root:
 
 ```sh
-python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench
+python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench
 python PAGenT.py
 ```
 

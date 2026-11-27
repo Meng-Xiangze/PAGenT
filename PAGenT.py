@@ -8,7 +8,7 @@ def main():
     except ModuleNotFoundError as exc:
         print(
             f"缺少依赖 {exc.name}。请在仓库目录运行：\n"
-            "python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench\n"
+            "python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench\n"
             f"Missing dependency {exc.name}. Run the installation command above.",
             file=sys.stderr,
         )
