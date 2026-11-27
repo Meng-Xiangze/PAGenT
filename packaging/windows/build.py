@@ -37,7 +37,7 @@ def copy_source(source, out):
         "work", ".env", ".env.*", "*.tmp", "*.log", "node_modules", "connection.json", "credentials", "chat_history", ".git")
     # Package only the runtime and supported sample data, not the repo's reports.
     runtime_dirs = (
-        "mechanism/disk_backend", "mechanism/examples", "mechanism/legacy_engine_661c",
+        "mechanism/disk_backend", "mechanism/examples",
         "mechanism_agent/polymer_mechanism_agent",
         "workbench/polymer_pathway_ui", "workbench/examples",
     )

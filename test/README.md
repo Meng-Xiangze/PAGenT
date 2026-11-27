@@ -5,7 +5,7 @@ The examples run the in-memory reaction generator on supplied molecular structur
 With Python 3.14, run from the repository root:
 
 ```sh
-python -m pip install -r mechanism/requirements.txt -e ./mechanism_agent -e ./workbench pytest
+python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest
 pytest test/
 python test/check_kernel.py
 ```

@@ -258,7 +258,7 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
     _verify_inventory_transition=services._verify_inventory_transition
     meta=view.metadata()
     if meta.get('schema_version')!=RESULT_VERSION:
-        raise ValueError('Unsupported mechanism result schema; regenerate through the current or explicit legacy entry point')
+        raise ValueError('Unsupported mechanism result schema; regenerate with the current engine')
     if meta.get('input_sha256')!=_digest({k:v for k,v in meta['job'].items() if k!='search'}):
         raise ValueError('Saved result query/material input digest differs')
     expected_source=source_manifest() if expected_source_sha256 is None else expected_source_sha256

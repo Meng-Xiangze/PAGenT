@@ -276,8 +276,7 @@ def query_capabilities():
         'intra_task_parallelism': False,
         'parallel_execution': parallel,
         'disk_result': 'light receipt, fixed-snapshot view and streaming export',
-        'memory_compatibility': 'result dictionary with current rules; no silent checkpoint migration',
-        'legacy_cli': {'neutral': '--legacy', 'archived_unified': '--legacy-engine'},
+        'memory_compatibility': 'result dictionary with current rules; previous-engine checkpoints are not supported',
         'cache_budget_scope': 'encoded row cache, not total process memory'}}
 
 

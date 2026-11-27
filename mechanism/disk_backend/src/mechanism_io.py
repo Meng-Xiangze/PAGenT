@@ -114,7 +114,7 @@ def _network(result):
 def verify_result(result):
     """Independently replay every stored edge and full-mixture transition."""
     if result.get('schema_version') != RESULT_VERSION:
-        raise ValueError('Unsupported mechanism result schema; regenerate through the current or explicit legacy entry point')
+        raise ValueError('Unsupported mechanism result schema; regenerate with the current engine')
     if result.get('input_sha256') != _digest({k: v for k, v in result['job'].items() if k != 'search'}):
         raise ValueError('Saved result query/material input digest differs')
     job = normalize_job(result['job'])
