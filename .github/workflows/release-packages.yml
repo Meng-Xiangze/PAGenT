@@ -1,0 +1,59 @@
+name: Release packages
+on:
+  push:
+    branches: ['release/v0.7.1']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Stage the shared runtime payload
+        run: python packaging/check_payload.py
+      - name: Check whether an APK can be built
+        run: python packaging/android/preflight.py --status dist/android-apk-status.txt
+      - name: Record the preflight on the job summary
+        run: |
+          {
+            echo '## Android APK'
+            echo
+            cat dist/android-apk-status.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the APK preflight
+        uses: actions/upload-artifact@v4
+        with:
+          name: PAGenT-0.7.1-Android-preflight
+          path: dist/android-apk-status.txt
+          if-no-files-found: error
+  windows-portable:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Assemble portable ZIP from the shared payload
+        run: python packaging/windows/build.py --source . --out dist --source-ref "${{ github.sha }}"
+      - name: Start the packaged workbench and run an offline search
+        run: python packaging/windows/smoke.py dist/PAGenT-0.7.1-Windows-x64.zip
+      - name: Save verified portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PAGenT-0.7.1-Windows-x64
+          path: |
+            dist/PAGenT-0.7.1-Windows-x64.zip
+            dist/PAGenT-0.7.1-Windows-x64.sha256
+          if-no-files-found: error

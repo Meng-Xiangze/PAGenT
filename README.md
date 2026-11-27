@@ -121,9 +121,13 @@ python cases/run_scenarios.py --skip-done --effort max
 
 `--out DIR` chooses another result directory. The default, and the search checkpoints, stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later.
 
-## Windows portable build
+## Windows and Android packages
 
-`packaging/windows/build.py` assembles the Windows x64 portable package. The package name on this line is `PAGenT-0.7.1-Windows-x64`. GitHub Actions builds it when `release/v0.7.1` is updated. See [packaging/windows/README.md](packaging/windows/README.md).
+Both packages take the file list in `packaging/runtime_manifest.py`: the mechanism engine, the `mechanism_agent` and `workbench` packages, bundled examples, and `PAGenT.py`. The workbench listens on `127.0.0.1:8765`. Reports, the removed legacy engine, and API keys are not packaged.
+
+`packaging/windows/build.py` assembles the Windows x64 portable zip. The package name on this line is `PAGenT-0.7.1-Windows-x64`. GitHub Actions builds it when `release/v0.7.1` is updated, and on a pull request or a manual run. See [packaging/windows/README.md](packaging/windows/README.md).
+
+An Android APK is not produced. The locked compiled dependencies, including RDKit, have no Android wheels on PyPI, and this repository has no Android project. The same workflow records that preflight. See [packaging/android/README.md](packaging/android/README.md). The package version stays 0.7.1 so the zip name and the `release/v0.7.1` branch stay aligned; the pip packages themselves are still version 0.1.0.
 
 ## Research and reproduction
 
@@ -135,6 +139,7 @@ python cases/run_scenarios.py --skip-done --effort max
 - [Earlier DeepSeek catalog](cases/deepseek-cases.md)
 - [Chemistry tests](test/README.md)
 - [Windows portable build](packaging/windows/README.md)
+- [Android APK](packaging/android/README.md)
 
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”
 
