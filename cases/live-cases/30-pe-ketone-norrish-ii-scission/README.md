@@ -1,4 +1,4 @@
-# Case 30: 30-pe-ketone-norrish-ii-scission
+# Case 30: Norrish type II scission of a polyethylene ketone
 
 > Polyethylene containing an occasional ketone group in the backbone is left in sunlight at ordinary temperature. Propose a plausible elementary pathway by which the chain breaks at that ketone via intramolecular hydrogen abstraction (Norrish type II), giving a methyl-ketone chain end on one fragment and a vinyl chain end on the other.
 

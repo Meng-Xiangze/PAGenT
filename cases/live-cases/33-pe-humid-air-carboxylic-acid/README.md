@@ -1,4 +1,4 @@
-# Case 33: 33-pe-humid-air-carboxylic-acid
+# Case 33: Carboxylic acid from hydroperoxidized polyethylene in humid air
 
 > Polyethylene aging in warm, humid air in the dark; some hydroperoxide groups have already formed on the chain. Propose a plausible elementary pathway that forms a carboxylic acid on or from the chain.
 

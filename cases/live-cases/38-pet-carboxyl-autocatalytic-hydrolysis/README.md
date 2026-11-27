@@ -1,4 +1,4 @@
-# Case 38: 38-pet-carboxyl-autocatalytic-hydrolysis
+# Case 38: PET ester cleavage led by an existing carboxylic-acid end
 
 > A PET chain that already has a carboxylic-acid end is kept in moist air. Propose a plausible elementary pathway in which that acid end leads to cleavage of a backbone ester, giving a new carboxylic-acid end and a hydroxyl end.
 

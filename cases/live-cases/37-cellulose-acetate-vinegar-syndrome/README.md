@@ -1,4 +1,4 @@
-# Case 37: 37-cellulose-acetate-vinegar-syndrome
+# Case 37: Acetic acid cleaving another acetate group on cellulose acetate
 
 > A cellulose acetate film is stored in moist air. Some acetic acid has already formed. Propose a plausible elementary pathway by which that acetic acid leads to cleavage of another acetate side group, releasing a free acetic acid molecule and leaving a hydroxyl group on the chain.
 

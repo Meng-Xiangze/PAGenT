@@ -1,4 +1,4 @@
-# Case 32: 32-thioether-singlet-oxygen-sulfoxide
+# Case 32: Singlet-oxygen oxidation of a backbone thioether to a sulfoxide
 
 > Consider a polymer with aliphatic thioether (sulfide) groups in the backbone reacting with singlet molecular oxygen (¹O₂). Singlet oxygen is freely available. Propose a plausible elementary pathway that oxidizes the sulfide to a sulfoxide.
 

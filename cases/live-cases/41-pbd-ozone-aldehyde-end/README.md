@@ -1,4 +1,4 @@
-# Case 41: 41-pbd-ozone-aldehyde-end
+# Case 41: Ozone cleavage of polybutadiene to an aldehyde chain end
 
 > A polybutadiene rubber is exposed to air containing a small amount of ozone at room temperature, in the dark. Propose a plausible elementary pathway by which ozone cuts the chain and leaves an aldehyde chain end.
 
