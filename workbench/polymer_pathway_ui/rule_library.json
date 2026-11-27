@@ -1356,6 +1356,45 @@
       "review_level": "primary_research",
       "volume": "106",
       "pages": "9512-9519"
+    },
+    "10.1016/j.molstruc.2009.03.026": {
+      "doi": "10.1016/j.molstruc.2009.03.026",
+      "title": "The elimination of water from a conformationally complex alcohol: A computational study of the gas phase dehydration of n-butanol",
+      "authors": "Moc, Jerzy; Simmie, John M.; Curran, Henry J.",
+      "year": 2009,
+      "journal": "Journal of Molecular Structure",
+      "volume": "928",
+      "pages": "149-157",
+      "url": "https://doi.org/10.1016/j.molstruc.2009.03.026",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "primary_research"
+    },
+    "10.1021/jp046020v": {
+      "doi": "10.1021/jp046020v",
+      "title": "Thermal Unimolecular Elimination of Water from tert-Butyl Alcohol: Deuterium Kinetic Isotope Effects, Transition Structure, Reaction Path, and Mechanism",
+      "authors": "Kalra, Bansi L.; Lewis, David K.; Singer, Stephanie R.; Raghavan, Anuradha S.; Baldwin, John E.; Hess, B. Andes",
+      "year": 2004,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "108",
+      "pages": "11554-11558",
+      "url": "https://doi.org/10.1021/jp046020v",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "primary_research"
+    },
+    "10.1021/acscatal.2c03978": {
+      "doi": "10.1021/acscatal.2c03978",
+      "title": "Kinetics of Acid-Catalyzed Dehydration of Alcohols in Mixed Solvent Modeled by Multiscale DFT/MD",
+      "authors": "Tran, Bolton; Milner, Scott T.; Janik, Michael J.",
+      "year": 2022,
+      "journal": "ACS Catalysis",
+      "volume": "12",
+      "pages": "13193-13206",
+      "url": "https://doi.org/10.1021/acscatal.2c03978",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "primary_research"
     }
   },
   "entries": [
@@ -3350,7 +3389,8 @@
           "en": "Reaction scheme"
         }
       },
-      "hydrogen_shift": "single"
+      "hydrogen_shift": "single",
+      "catalog_retired": true
     },
     {
       "source_module": "singlet_oxygen_rules",
@@ -4105,7 +4145,8 @@
           "en": "Reaction scheme"
         }
       },
-      "hydrogen_shift": "single"
+      "hydrogen_shift": "single",
+      "catalog_retired": true
     },
     {
       "model_prompt": {
@@ -4480,7 +4521,8 @@
           "en": "Reaction scheme"
         }
       },
-      "hydrogen_shift": "single"
+      "hydrogen_shift": "single",
+      "catalog_retired": true
     },
     {
       "model_prompt": {
@@ -4526,6 +4568,64 @@
           "en": "Reaction scheme"
         }
       }
+    },
+    {
+      "source_module": "pi_xy_rules",
+      "model_prompt": {
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。四中心仅在声明气相热解时生成。离子步骤仅当酸、碱或 X–Y 已在混合物中。不得凭空加入 X–Y。不生成 C–F 异裂。",
+        "en": "X–Y adds across a pi bond (C=C, C=O, C=N, C≡N, C≡C) or leaves by 1,2-elimination. X–Y comes from the structure. Four-centre only under declared pyrolysis. Ionic steps only when the acid, base or X–Y is already present. Do not invent X–Y. No C–F heterolysis."
+      },
+      "aliases": [
+        "X-Y pi addition/elimination",
+        "concerted.pi_xy_elimination",
+        "concerted.pi_xy_addition",
+        "ionic.pi_xy_protonation",
+        "ionic.pi_xy_capture",
+        "ionic.pi_xy_departure",
+        "ionic.pi_xy_deprotonation"
+      ],
+      "human": {
+        "zh": {
+          "name": "π 键上的 X–Y 加成与消除",
+          "summary": "任意 X–Y 对非芳香 π 键加成，或反过来经 1,2-消除形成该 π 键。X–Y 由局部结构读出，不靠物种名单。",
+          "applicability": "π 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心只在声明气相或本体热解时生成，不需要额外加碱。离子型质子化、捕获、离去和去质子化只在允许离子过程、并且所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
+          "notes": "未声明热解时不生成中性四中心步骤。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
+        },
+        "en": {
+          "name": "X–Y addition across a pi bond, and the reverse elimination",
+          "summary": "Any X–Y adds across a nonaromatic pi bond, or the reverse 1,2-elimination forms that pi bond. X–Y is read from the local structure, not from a species list.",
+          "applicability": "The pi bond may be C=C, C=O, C=N, C≡N or C≡C. X–Y covers HF, HCl, HBr, HI, water, an alcohol, ammonia or an amine, HCN, and a carboxylic acid adding to a carbonyl, imine or nitrile or leaving a tetrahedral centre. The neutral four-centre step is emitted only for declared gas-phase or neat pyrolysis, without an additional base. Ionic protonation, capture, departure and deprotonation are emitted only when ionic processes are enabled and the needed acid, base or X–Y is already in the mixture. Addition consumes only an X–Y that is already present.",
+          "notes": "Without a pyrolysis declaration the neutral four-centre step is not used. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
+        }
+      },
+      "sources": [
+        "10.1021/cr60257a002",
+        "10.1016/j.molstruc.2009.03.026",
+        "10.1021/jp046020v",
+        "10.1016/j.fuel.2025.136459",
+        "10.1021/acscatal.2c03978"
+      ],
+      "source_review_notes": {
+        "zh": "Maccoll 综述气相卤代烷的四中心消除。Moc、Simmie 与 Curran 定位了正丁醇气相脱水的四中心过渡态。Kalra 等人给出叔丁醇热消除水的实验与过渡结构。Wang 等人对气相 PVDF 模型得到 1,2-HF 消除。Tran、Milner 与 Janik 计算了叔丁醇的酸催化 E1 脱水。",
+        "en": "Maccoll reviews four-centre elimination in gas-phase alkyl halide pyrolysis. Moc, Simmie and Curran locate the four-centre transition state for gas-phase dehydration of n-butanol. Kalra and coworkers report the thermal elimination of water from tert-butyl alcohol and its transition structure. Wang and coworkers find 1,2-HF elimination for a gas-phase PVDF model. Tran, Milner and Janik compute the acid-catalysed E1 dehydration of tert-butanol."
+      },
+      "reference_support": {
+        "zh": "Tran 等人用多尺度 DFT/MD 计算了混合溶剂中醇的酸催化脱水，叔丁醇走 E1。",
+        "en": "Tran and coworkers model acid-catalysed alcohol dehydration in mixed solvent by multiscale DFT/MD; tert-butanol follows E1."
+      },
+      "scheme": {
+        "reactants": "C=C + X–Y",
+        "products": "X–C–C–Y",
+        "condition": {
+          "zh": "中性四中心须声明热解；离子型须已有酸、碱或 X–Y",
+          "en": "neutral four-centre only under declared pyrolysis; ionic only when the acid, base or X–Y is already present"
+        },
+        "caption": {
+          "zh": "逆反应是 1,2-消除，重新形成该 π 键",
+          "en": "The reverse is 1,2-elimination, which reforms the pi bond"
+        }
+      },
+      "hydrogen_shift": "single"
     }
   ]
 }

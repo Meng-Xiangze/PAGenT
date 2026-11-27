@@ -30,8 +30,10 @@ def _plain(smiles):
     return Chem.MolToSmiles(molecule)
 
 
-def _events(rule_id, *smiles, ionic=False):
-    network = UnifiedReactionNetwork(limit=128, atom_limit=180, allow_thermal=True, enable_ionic=ionic)
+def _events(rule_id, *smiles, ionic=False, pyrolysis=False):
+    network = UnifiedReactionNetwork(
+        limit=128, atom_limit=180, allow_thermal=True, enable_ionic=ionic,
+        gas_phase_pyrolysis=pyrolysis)
     tokens = tuple(network.initial(value) for value in smiles)
     events = [event for event in network.candidates(tokens) if event.get("rule_id") == rule_id]
 
@@ -64,7 +66,11 @@ def _migrating_hydrogens(event, source):
 
 
 def test_tetrahedral_collapse_is_one_hydrogen_shift():
-    network, events, bags = _events("concerted.four_centre_hydrogen_shift", "CNC(O)(O)OC")
+    network, events, bags = _events(
+        "concerted.pi_xy_elimination", "CNC(O)(O)OC", pyrolysis=True)
+    assert events
+    _, cold, _ = _events("concerted.pi_xy_elimination", "CNC(O)(O)OC", pyrolysis=False)
+    assert not cold
     amine, carbonate = _explicit("CN"), _explicit("COC(=O)O")
     assert (amine, carbonate) in bags or (carbonate, amine) in bags
     collapse = next(event for event in events

@@ -1,4 +1,4 @@
-"""Carbon–halogen heterolysis and declared gas-phase HX elimination.
+"""Allylic or tertiary C–Cl and C–Br heterolysis, then halide abstraction.
 
 Separated C–X heterolysis of an allylic or tertiary chloride or bromide is
 emitted only in an explicit polar or protic medium: water, an alcohol or a
@@ -6,12 +6,9 @@ carboxylic acid, a closed-shell cationic acid such as H3O+ or ammonium, or
 conditions.high_dielectric_solvent. A hydrogen halide present as a reagent
 is not that medium. An undeclared or nonpolar mixture, including a dry
 polymer bulk, does not offer the ion pair. The following halide abstraction
-of a beta hydrogen is unchanged. A concerted four-centre elimination is
-emitted only when gas-phase pyrolysis is declared. A six-atom double hydrogen
-shift is a separate rule and runs when an H–Y partner is present. Fluoride
-has no heterolysis. Four-centre HF elimination uses the same saturated
-carbon–halogen plus beta-hydrogen pattern as HCl and HBr, and only when
-gas-phase pyrolysis is declared.
+of a beta hydrogen is unchanged. Fluoride has no heterolysis. Neutral
+four-centre loss of HX, water, an alcohol or another X–Y, and the reverse
+addition, are the general pi-bond family, not a halogen-specific rule.
 
 Starnes, Prog. Polym. Sci. 2002, 27, 2133 (10.1016/S0079-6700(02)00063-1)
 describes the ionic allylic and tertiary chloride sequence. Maccoll,
@@ -36,22 +33,6 @@ _ABSTRACTION_EVIDENCE = {
               'to the carbenium, giving the alkene and HX. The halide and the '
               'carbenium are separate components.'),
 }
-_HF_EVIDENCE = {
-    'grade': 'literature',
-    'doi': ['10.1016/j.fuel.2025.136459'],
-    'scope': ('Concerted four-centre elimination of HF from a saturated C–F and '
-              'a beta hydrogen, emitted only when gas-phase pyrolysis is declared. '
-              'The PVDF model is 1,2-HF elimination of –CH2–CF2–. C–F heterolysis '
-              'is not emitted.'),
-}
-_GAS_PHASE_EVIDENCE = {
-    'grade': 'literature',
-    'doi': ['10.1021/cr60257a002'],
-    'scope': ('Concerted four-centre elimination of HCl or HBr, emitted only '
-              'when gas-phase pyrolysis is declared. HF is a separate channel.'),
-}
-
-
 def _saturated_carbon(atom):
     return (atom.GetSymbol() == 'C' and not atom.GetIsAromatic()
             and not atom.GetFormalCharge() and not atom.GetNumRadicalElectrons()
@@ -210,57 +191,3 @@ def halide_beta_abstractions(mol):
                            'elementary_status': f'elementary {symbol}− beta-hydrogen abstraction from a carbenium',
                            'evidence': dict(_ABSTRACTION_EVIDENCE)}
 
-
-_HX_FAMILY = {'F': 'neutral beta-HF elimination',
-               'Cl': 'neutral beta-HCl elimination',
-               'Br': 'neutral beta-HBr elimination'}
-
-
-def generate(rule, s, info):
-    """Four-centre HF, HCl or HBr elimination, only for declared gas-phase pyrolysis."""
-    if not getattr(rule, 'gas_phase_pyrolysis', False):
-        return
-    nb = info['neighbors']; r = info['r']; q = info['q']; seen = set()
-    for x in range(rule.n):
-        element = rule.elements[x]
-        if element not in ('F', 'Cl', 'Br') or r[x] or q[x] or len(nb[x]) != 1:
-            continue
-        a = nb[x][0]
-        if rule.elements[a] != 'C' or s[rule.ix(a, x)] != 1:
-            continue
-        component = next(c for c in info['components'] if a in c)
-        if any(r[k] or q[k] for k in component):
-            continue
-        for b in nb[a]:
-            if b == x or rule.elements[b] != 'C' or s[rule.ix(a, b)] != 1:
-                continue
-            if any(s[rule.ix(a, k)] != 1 for k in nb[a]):
-                continue
-            if any(s[rule.ix(b, k)] != 1 for k in nb[b]):
-                continue
-            for h in nb[b]:
-                if rule.elements[h] != 'H' or h in (a, b, x) or s[rule.ix(b, h)] != 1:
-                    continue
-                if s[rule.ix(x, h)]:
-                    continue
-                target = list(s)
-                for i, j, d in ((a, x, -1), (b, h, -1), (a, b, 1), (x, h, 1)):
-                    target[rule.ix(i, j)] += d
-                target = tuple(target); new = rule.info(target)
-                if new is None or new['key'] == info['key']:
-                    continue
-                edits = [{'atoms': list(rule.pairs[k]), 'before': s[k], 'after': target[k]}
-                         for k in range(len(s)) if s[k] != target[k]]
-                sig = (new['key'], tuple((tuple(e['atoms']), e['before'], e['after']) for e in edits))
-                if sig in seen:
-                    continue
-                seen.add(sig)
-                family = _HX_FAMILY[element]
-                evidence = _HF_EVIDENCE if element == 'F' else _GAS_PHASE_EVIDENCE
-                yield target, new, {'family': family,
-                    'event_kind': 'chemical', 'channel': 'dissociation', 'photons': 0,
-                    'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                    'physical_edits': edits, 'resonance_edits': [], 'edits': edits,
-                    'spin_validated': False, 'geometry_unverified': True,
-                    'elementary_status': f'gas-phase four-centre H{element} elimination; declared pyrolysis only',
-                    'evidence': dict(evidence)}

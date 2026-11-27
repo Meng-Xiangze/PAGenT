@@ -813,12 +813,14 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
     validate_molecule(mol, policy=policy)
     events, seen = [], set()
     from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
+    from .pi_xy_rules import ionic_specs as pi_xy_ionic_specs
     families = (_proton_transfers(mol, oxygen), _dienone_ch_transfers(mol),
                 _carbonyl_additions(mol, oxygen),
                 _carbonyl_eliminations(mol), _substitutions(mol, oxygen),
                 _e2_eliminations(mol, oxygen),
                 carbon_halogen_heterolyses(mol, polar_medium=polar_medium),
-                halide_beta_abstractions(mol), hydride_transfers(mol))
+                halide_beta_abstractions(mol), hydride_transfers(mol),
+                pi_xy_ionic_specs(mol, oxygen))
     for generator in families:
         for specification in generator:
             # Do not make a spectator a prerequisite merely because the

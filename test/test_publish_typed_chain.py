@@ -18,7 +18,7 @@ class PublishTypedChain(unittest.TestCase):
         })
         events = _events_for(ledger)
         event_id, event = next((key, value) for key, value in events.items()
-                               if value['family'] == 'neutral beta-HCl elimination')
+                               if value['rule_id'] == 'concerted.pi_xy_elimination')
         typed = {token for token in event['product_tokens'] if token.startswith('C|')}
         self.assertTrue(typed)
         self.assertTrue(typed.isdisjoint(ledger['initial_session']['start']))

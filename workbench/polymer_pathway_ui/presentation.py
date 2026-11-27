@@ -25,6 +25,7 @@ RULE_TITLES.update({
  'neutral beta-HCl elimination':'中性 β-HCl 消除',
  'neutral beta-HBr elimination':'中性 β-HBr 消除',
  'neutral beta-HF elimination':'中性 β-HF 消除',
+ 'X-Y pi addition/elimination':'π 键上的 X–Y 加成与消除',
  'photo-Fries radical-pair recombination':'光 Fries 自由基对偶合',
  'allylic or tertiary carbon–halogen heterolysis':'烯丙基或叔碳碳–卤键异裂',
  'halide beta-hydrogen abstraction':'卤离子夺取 β 氢',

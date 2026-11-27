@@ -35,7 +35,7 @@ class RuleDocumentationTests(unittest.TestCase):
  def test_neutral_elimination_and_e2_have_distinct_conditions(self):
   rows=catalog()
   e2=next(r for r in rows if r.get('family')=='beta_elimination_e2')
-  neutral=next(r for r in rows if r.get('family')=='neutral beta-HCl elimination')
+  neutral=next(r for r in rows if r.get('family')=='X-Y pi addition/elimination')
   self.assertNotEqual(e2['documentation_id'],neutral['documentation_id'])
   self.assertIn('base',e2['human']['en']['applicability'])
   self.assertIn('without an additional base',neutral['human']['en']['applicability'])
