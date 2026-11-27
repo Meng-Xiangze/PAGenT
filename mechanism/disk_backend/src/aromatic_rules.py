@@ -78,31 +78,17 @@ class AromaticRules(LocalRules):
         if s in self.cache:return self.cache[s]
         first=self.raw(s)
         if first is None:self.cache[s]=None;return None
-        forms={s:first};todo=[s];truncated=False
-        while todo:
-            if len(forms)>=64:truncated=True;break
-            v=todo.pop();inf=forms[v]
-            for t in self.kekule_forms(v,inf):
-                if t not in forms and self._preserves_defined_stereo(v,t):
-                    new=self.raw(t)
-                    if new:forms[t]=new;todo.append(t)
-            for a in range(self.n):
-                if not inf['r'][a]:continue
-                # First-order p-radical resonance requires an initially
-                # sigma-bonded center, not an aryl/vinyl sigma radical.
-                if any(v[self.ix(a,b)]>1 for b in inf['neighbors'][a]):continue
-                for b in inf['neighbors'][a]:
-                    if v[self.ix(a,b)]!=1:continue
-                    for c in inf['neighbors'][b]:
-                        if c==a or v[self.ix(b,c)]!=2:continue
-                        # The shifted radical must remain a p-radical at the
-                        # other end, making this equivalence reversible. Do
-                        # not merge cumulene/alkynyl sigma states one-way.
-                        if any(v[self.ix(c,d)]>1 for d in inf['neighbors'][c] if d!=b):continue
-                        t=list(v);t[self.ix(a,b)]+=1;t[self.ix(b,c)]-=1;t=tuple(t)
-                        if t in forms or not self._preserves_defined_stereo(v,t):continue
-                        new=self.raw(t)
-                        if new and new['q']==inf['q'] and sum(new['r'])==sum(inf['r']):forms[t]=new;todo.append(t)
+        from .resonance import bond_order_states
+        try:
+            states,truncated=bond_order_states(self.graph_mol(s,first),self.pairs,max_forms=48)
+        except (ValueError,RuntimeError):
+            states,truncated=(s,),False
+        forms={}
+        for t in states:
+            if t!=s and not self._preserves_defined_stereo(s,t):continue
+            new=first if t==s else self.raw(t)
+            if new and new['q']==first['q'] and sum(new['r'])==sum(first['r']):forms[t]=new
+        if s not in forms:forms[s]=first
         normalized=min(forms.values(),key=lambda inf:(-inf['aromatic_atoms'],inf['key']))['key']
         for v,inf in forms.items():
             self.cache[v]={**inf,'key':normalized,'resonance_forms':tuple(forms),

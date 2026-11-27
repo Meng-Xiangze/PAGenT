@@ -54,12 +54,73 @@ def transfer_topology_allowed(neighbors, acceptor, donor, min_bonds=3):
     return True
 
 
+def _slice_mol(mol, start, end):
+    editable = Chem.EditableMol(Chem.Mol(mol))
+    for index in range(mol.GetNumAtoms() - 1, -1, -1):
+        if index < start or index >= end:
+            editable.RemoveAtom(index)
+    return editable.GetMol()
+
+
+def _spec_signature(item):
+    edits = item.get('physical_edits') or item.get('bond_changes') or ()
+    return (item.get('family'), item.get('rule_id'),
+            tuple((tuple(edit.get('atoms', ())), edit.get('before'), edit.get('after')) for edit in edits))
+
+
+def _bond_table(mol):
+    table = {}
+    for bond in mol.GetBonds():
+        key = tuple(sorted((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx())))
+        table[key] = bond.GetBondTypeAsDouble()
+    return table
+
+
 def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
-             allow_atomic_radical_dissociation=False, _return_specs=False, families=None):
+             allow_atomic_radical_dissociation=False, _return_specs=False, families=None,
+             _from_resonance=False, _parent_orders=None, _parent_radicals=None):
     mols = [Chem.Mol(s) if _return_specs and isinstance(s, Chem.Mol)
             else parse_molecule(s) for s in reactants]
     if not mols or len(mols) > 2:
         return []
+    if not _from_resonance:
+        from .resonance import matching_forms
+        combined = Chem.Mol(mols[0])
+        for mol in mols[1:]:
+            combined = Chem.CombineMols(combined, mol)
+        try:
+            expanded = matching_forms(combined, max_forms=12)
+        except (ValueError, RuntimeError):
+            expanded = {'forms': [combined], 'count': 1}
+        if expanded['count'] > 1:
+            sizes = [mol.GetNumAtoms() for mol in mols]
+            parent_orders = _bond_table(combined)
+            parent_radicals = tuple(atom.GetNumRadicalElectrons() for atom in combined.GetAtoms())
+            collected, seen = [], set()
+            for form in expanded['forms']:
+                pieces, cursor = [], 0
+                for size in sizes:
+                    pieces.append(_slice_mol(form, cursor, cursor + size))
+                    cursor += size
+                try:
+                    produced = generate(
+                        pieces, policy=policy, oxygen_terms=oxygen_terms,
+                        allow_atomic_radical_dissociation=allow_atomic_radical_dissociation,
+                        _return_specs=_return_specs, families=families, _from_resonance=True,
+                        _parent_orders=parent_orders, _parent_radicals=parent_radicals)
+                except (ValueError, RuntimeError, ChemicalStateError):
+                    continue
+                for item in produced:
+                    if not _return_specs:
+                        item = {**item, 'reactants': tuple(reactants)}
+                    key = (item.get('family'), item.get('products')) if not _return_specs else _spec_signature(item)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    collected.append(item)
+            if _return_specs:
+                return collected
+            return sorted(collected, key=lambda event: (event['family'], event['products']))
     source = Chem.Mol(mols[0])
     owners = [0] * source.GetNumAtoms()
     for owner, mol in enumerate(mols[1:], 1):
@@ -72,6 +133,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
     atoms = list(source.GetAtoms())
     maps = [a.GetAtomMapNum() for a in atoms]
     aromatic_atoms = {index for index, atom_map in enumerate(maps) if atom_map in aromatic_maps}
+    from .thermal_pi_rules import phenoxy_hydrogen_acceptors
+    phenoxy_blocked = phenoxy_hydrogen_acceptors(source)
     real_maps = [maps[i] for i, atom in enumerate(atoms) if atom.GetSymbol() != '*']
     if not all(real_maps) or len(set(real_maps)) != len(real_maps):
         raise ValueError('Radical rules require globally unique explicit atom maps')
@@ -108,7 +171,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         return transfer_topology_allowed(neighbors, acceptor, donor, minimum)
 
     def emit(family, changes, radical_delta, *, operations, oxygen=False, co_pair=None,
-             evidence=None):
+             evidence=None, rule_id=None):
         if families is not None and family not in families:
             return
         affected = {i for a, b, _ in changes for i in (a, b)} | set(radical_delta)
@@ -132,17 +195,37 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             return
         changed_bonds = [{'atoms': [a, b], 'before': order(a, b), 'after': after}
                          for a, b, after in changes if order(a, b) != after]
+        from .thermal_pi_rules import moves_dienone_ring_hydrogen_to_carbonyl
+        if moves_dienone_ring_hydrogen_to_carbonyl(source, changed_bonds):
+            return
+        resonance_bonds = []
+        resonance_radicals = []
+        if _parent_orders is not None:
+            current_orders = _bond_table(source)
+            keys = set(_parent_orders) | set(current_orders)
+            for key in sorted(keys):
+                before = _parent_orders.get(key, 0)
+                after = current_orders.get(key, 0)
+                if before != after:
+                    resonance_bonds.append({'atoms': list(key), 'before': before, 'after': after})
+            for index, radical in enumerate(radicals):
+                before = _parent_radicals[index]
+                if before != radical:
+                    resonance_radicals.append({'atom': index, 'map': maps[index],
+                                               'before': before, 'after': radical})
         stereo = stereo_edits_for(source, changed_bonds)
         charges = ({co_pair[0]: -1, co_pair[1]: 1} if co_pair else {})
         charge_edits = [{'atom': i, 'map': maps[i], 'before': atoms[i].GetFormalCharge(), 'after': q} for i, q in charges.items()]
         if _return_specs:
-            specifications.append({'family': family,
+            specifications.append({'family': family, 'rule_id': rule_id,
                 'physical_edits': [{'atoms': [a, b], 'before': order(a, b), 'after': after}
                                    for a, b, after in changes if order(a, b) != after],
                 'radical_edits': [{'atom': i, 'map': maps[i], 'before': radicals[i],
                                     'after': radicals[i] + delta}
                                    for i, delta in radical_delta.items()],
                 'charge_edits': charge_edits, 'source_atom_maps': maps,
+                'resonance_edits': resonance_bonds,
+                'resonance_radical_edits': resonance_radicals,
                 'co_representation_exception': bool(co_pair),
                 'stereo_center_indices': [i for i in affected if
                     atoms[i].GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED],
@@ -229,7 +312,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                             for i in range(len(atoms))
                             if radicals[i] != result.GetAtomWithIdx(i).GetNumRadicalElectrons()]
         events[key] = {
-            'rule_id': 'radical.' + family.replace(' ', '_').replace('/', '_'),
+            'rule_id': rule_id or ('radical.' + family.replace(' ', '_').replace('/', '_')),
             'rule_version': 2, 'family': family, 'event_kind': 'chemical_reaction',
             'reactants': tuple(reactants), 'products': products,
             'source_atom_maps': maps, 'physical_edits': physical, 'edits': physical,
@@ -239,7 +322,9 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             'stereo_edits': completed.get('stereo_edits',stereo_edits),
             'stereo_bond_edits': stereo['stereo_bond_edits'],
             'stereo_direction_edits': stereo['stereo_direction_edits'],
-            'resonance_edits': [], 'electronic_representation_edits': [],
+            'resonance_edits': resonance_bonds,
+            'resonance_radical_edits': resonance_radicals,
+            'electronic_representation_edits': [],
             'event_operations': operations, 'photons': 0, 'physical_event': True,
             'oxygen_required_term': 'X3Sigma_g-' if oxygen else None,
             'aromatic_or_conjugated_edit': bool(aromatic_maps & {maps[i] for i in affected}),
@@ -264,8 +349,17 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             break
         for b in radical_sites[p + 1:]:
             if order(a, b) < 3:
-                emit('radical recombination', [(a, b, order(a, b) + 1)], {a: -1, b: -1},
-                     operations=['bond_formation', 'electron_pairing'])
+                from .thermal_pi_rules import acyl_dienone_coupling
+                fries = acyl_dienone_coupling(source, a, b)
+                emit('photo-Fries radical-pair recombination' if fries else 'radical recombination',
+                     [(a, b, order(a, b) + 1)], {a: -1, b: -1},
+                     operations=['bond_formation', 'electron_pairing'],
+                     rule_id='radical.photo_fries_recombination' if fries else None,
+                     evidence=({'grade': 'literature',
+                                'doi': ['10.1063/1.1752885', '10.1021/ja00809a021'],
+                                'scope': ('Acyl radical coupling at an ortho or para carbon of a '
+                                          'phenoxy resonance form. The product is the cyclohexadienone.')}
+                               if fries else None))
     for center in radical_sites:
         if atoms[center].GetSymbol() != 'C' or len(neighbors[center]) != 2:
             continue
@@ -291,7 +385,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                     or not transfer_allowed(accept, donor, minimum)):
                 continue
             if (atom.GetSymbol() == 'H'
-                    and _phenoxy_ring_hydrogen(atoms, neighbors, aromatic_atoms, accept, donor)):
+                    and ((accept, donor) in phenoxy_blocked
+                         or _phenoxy_ring_hydrogen(atoms, neighbors, aromatic_atoms, accept, donor))):
                 continue
             family = 'H atom abstraction' if atom.GetSymbol() == 'H' else 'atom abstraction'
             operation = 'hydrogen_atom_transfer' if atom.GetSymbol() == 'H' else 'atom_transfer'
@@ -348,6 +443,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                 for h in neighbors[carbon]:
                     if atoms[h].GetSymbol() != 'H' or order(accept, h):
                         continue
+                    if (accept, carbon) in phenoxy_blocked:
+                        continue
                     emit('radical disproportionation',
                          [(carbon, h, 0), (other, carbon, 2), (accept, h, 1)],
                          {accept: -1, other: -1},
@@ -374,7 +471,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
     return sorted(events.values(), key=lambda e: (e['family'], e['products']))
 
 
-def generate_context_specs(reactant_mols, *, oxygen_terms=None):
+def generate_context_specs(reactant_mols, *, oxygen_terms=None, _from_resonance=False):
     """Enumerate radical topology on prevalidated typed polymer-context Mols.
 
     Atom indices address the ordered concatenation of the supplied molecules;
@@ -384,4 +481,5 @@ def generate_context_specs(reactant_mols, *, oxygen_terms=None):
     """
     if not all(isinstance(m, Chem.Mol) for m in reactant_mols):
         raise TypeError('Context topology requires typed RDKit Mol objects')
-    return generate(reactant_mols, oxygen_terms=oxygen_terms, _return_specs=True)
+    return generate(reactant_mols, oxygen_terms=oxygen_terms, _return_specs=True,
+                    _from_resonance=_from_resonance)

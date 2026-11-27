@@ -161,6 +161,141 @@ def photo_fries_coupling(rule, state, info, left, right):
     return (acyl(left) and ring_site(right)) or (acyl(right) and ring_site(left))
 
 
+def _edit_lookup(edits):
+    found = {}
+    for edit in edits or ():
+        atoms = edit.get('atoms')
+        if not atoms or len(atoms) != 2:
+            continue
+        found[tuple(sorted(atoms))] = (edit.get('before'), edit.get('after'))
+    return found
+
+
+def _dienone_sites(mol):
+    """(ring atoms, carbonyl oxygen) for each cyclohexadienone drawing."""
+    info = mol.GetRingInfo()
+    sites = []
+    for ring in info.AtomRings():
+        if len(ring) != 6 or any(mol.GetAtomWithIdx(atom).GetSymbol() != 'C' for atom in ring):
+            continue
+        doubles = 0
+        for index, atom in enumerate(ring):
+            bond = mol.GetBondBetweenAtoms(atom, ring[(index + 1) % 6])
+            if bond is not None and bond.GetBondTypeAsDouble() == 2:
+                doubles += 1
+        if doubles != 2:
+            continue
+        ringset = set(ring)
+        carbonyls = []
+        for atom in ring:
+            for neighbor in mol.GetAtomWithIdx(atom).GetNeighbors():
+                if neighbor.GetIdx() in ringset or neighbor.GetSymbol() != 'O':
+                    continue
+                bond = mol.GetBondBetweenAtoms(atom, neighbor.GetIdx())
+                if (bond is not None and bond.GetBondTypeAsDouble() == 2
+                        and neighbor.GetDegree() == 1 and not neighbor.GetNumRadicalElectrons()):
+                    carbonyls.append(neighbor.GetIdx())
+        if len(carbonyls) == 1:
+            sites.append((ringset, carbonyls[0]))
+    return sites
+
+
+def phenoxy_hydrogen_acceptors(mol):
+    """(acceptor, ring carbon) pairs that would move a phenoxy ring hydrogen.
+
+    The acceptor may be the phenolic oxygen or a carbon of the same ring, in
+    any resonance drawing. A hydrogen on a side chain is not included.
+    """
+    from .resonance import enumerate_resonance
+    blocked = set()
+    drawn = enumerate_resonance(mol, max_forms=16, charge_separation=False)
+    for form in drawn['forms']:
+        for ring, oxygen in _dienone_sites(form):
+            for donor in ring:
+                blocked.add((oxygen, donor))
+                for site in ring:
+                    blocked.add((site, donor))
+    return blocked
+
+
+def moves_dienone_ring_hydrogen_to_carbonyl(mol, edits):
+    """True when one event moves a dienone ring H onto that ring's carbonyl O.
+
+    The dienone is recognized in every resonance drawing. Two proton transfers
+    do not match: one step does not both remove the ring H and add it to oxygen.
+    """
+    changes = _edit_lookup(edits)
+    if not changes:
+        return False
+    from .resonance import enumerate_resonance
+    drawn = enumerate_resonance(mol, max_forms=24, charge_separation=False)
+    for form in drawn['forms']:
+        for ring, oxygen in _dienone_sites(form):
+            gained = False
+            lost = False
+            for atom in form.GetAtoms():
+                if atom.GetSymbol() != 'H':
+                    continue
+                change = changes.get(tuple(sorted((oxygen, atom.GetIdx()))))
+                if change == (0, 1):
+                    gained = True
+            if not gained:
+                continue
+            for carbon in ring:
+                for neighbor in form.GetAtomWithIdx(carbon).GetNeighbors():
+                    if neighbor.GetSymbol() != 'H':
+                        continue
+                    if changes.get(tuple(sorted((carbon, neighbor.GetIdx())))) == (1, 0):
+                        lost = True
+            if lost:
+                return True
+    return False
+
+
+def acyl_dienone_coupling(mol, left, right):
+    """Acyl carbon radical plus an ortho or para C–H of a cyclohexadienone."""
+    def radical(atom):
+        return mol.GetAtomWithIdx(atom).GetNumRadicalElectrons() == 1
+
+    def order(a, b):
+        bond = mol.GetBondBetweenAtoms(a, b)
+        return int(bond.GetBondTypeAsDouble()) if bond else 0
+
+    def acyl(atom):
+        center = mol.GetAtomWithIdx(atom)
+        if center.GetSymbol() != 'C' or not radical(atom):
+            return False
+        neighbors = [other.GetIdx() for other in center.GetNeighbors()]
+        oxygens = [other for other in neighbors
+                   if mol.GetAtomWithIdx(other).GetSymbol() == 'O' and order(atom, other) == 2
+                   and mol.GetAtomWithIdx(other).GetDegree() == 1]
+        if len(oxygens) != 1:
+            return False
+        return all(order(atom, other) == 1 for other in neighbors if other != oxygens[0])
+
+    def ring_site(atom):
+        center = mol.GetAtomWithIdx(atom)
+        if center.GetSymbol() != 'C' or not radical(atom):
+            return False
+        if not any(other.GetSymbol() == 'H' for other in center.GetNeighbors()):
+            return False
+        for ring, oxygen in _dienone_sites(mol):
+            if atom not in ring or radical(oxygen):
+                continue
+            for cycle in mol.GetRingInfo().AtomRings():
+                if set(cycle) != ring or len(cycle) != 6:
+                    continue
+                carbonyl = next(site for site in cycle
+                                if mol.GetBondBetweenAtoms(site, oxygen) is not None)
+                here, there = cycle.index(atom), cycle.index(carbonyl)
+                distance = min((here - there) % 6, (there - here) % 6)
+                if distance in (1, 3):
+                    return True
+        return False
+
+    return (acyl(left) and ring_site(right)) or (acyl(right) and ring_site(left))
+
+
 def phenoxy_ring_hydrogen_transfer(rule, state, info, radical, donor):
     """Intramolecular H move inside a phenoxy ring or its dienone resonance form."""
     if rule.elements[donor] != 'C':

@@ -480,78 +480,24 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
             if not changed:
                 return current
 
-    def local(value):
-        copy = Chem.Mol(value)
-        try:
-            Chem.Kekulize(copy, clearAromaticFlags=True)
-        except ValueError:
-            return
-        for atom in copy.GetAtoms():
-            if (atom.GetAtomicNum() == 0 or not atom.GetNumRadicalElectrons()
-                    or atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED):
-                continue
-            for first in atom.GetBonds():
-                if first.GetBondType() != Chem.BondType.SINGLE or first.GetBondDir() != Chem.BondDir.NONE:
-                    continue
-                middle = first.GetOtherAtom(atom)
-                if middle.GetAtomicNum() == 0 or middle.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
-                    continue
-                for second in middle.GetBonds():
-                    if second.GetBondType() != Chem.BondType.DOUBLE or second.GetStereo() != Chem.BondStereo.STEREONONE:
-                        continue
-                    dest = second.GetOtherAtom(middle)
-                    if (dest.GetIdx() == atom.GetIdx() or dest.GetAtomicNum() == 0 or
-                            dest.GetNumRadicalElectrons() or dest.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED):
-                        continue
-                    rw = Chem.RWMol(copy)
-                    rw.GetBondBetweenAtoms(atom.GetIdx(), middle.GetIdx()).SetBondType(Chem.BondType.DOUBLE)
-                    rw.GetBondBetweenAtoms(middle.GetIdx(), dest.GetIdx()).SetBondType(Chem.BondType.SINGLE)
-                    rw.GetAtomWithIdx(atom.GetIdx()).SetNumRadicalElectrons(atom.GetNumRadicalElectrons() - 1)
-                    rw.GetAtomWithIdx(dest.GetIdx()).SetNumRadicalElectrons(1)
-                    candidate = rw.GetMol()
-                    if acceptable(candidate):
-                        yield candidate
-        for bond in copy.GetBonds():
-            left, right = bond.GetBeginAtom(), bond.GetEndAtom()
-            if {left.GetSymbol(), right.GetSymbol()} != {'S', 'O'}:
-                continue
-            sulfur, oxygen = (left, right) if left.GetSymbol() == 'S' else (right, left)
-            if sulfur.GetNumRadicalElectrons() or oxygen.GetNumRadicalElectrons():
-                continue
-            if bond.GetBondType() == Chem.BondType.DOUBLE and sulfur.GetFormalCharge() < 2 and oxygen.GetFormalCharge() == 0:
-                order, sq, oq = Chem.BondType.SINGLE, sulfur.GetFormalCharge() + 1, -1
-            elif bond.GetBondType() == Chem.BondType.SINGLE and sulfur.GetFormalCharge() > 0 and oxygen.GetFormalCharge() == -1:
-                order, sq, oq = Chem.BondType.DOUBLE, sulfur.GetFormalCharge() - 1, 0
-            else:
-                continue
-            rw = Chem.RWMol(copy)
-            rw.GetBondBetweenAtoms(sulfur.GetIdx(), oxygen.GetIdx()).SetBondType(order)
-            rw.GetAtomWithIdx(sulfur.GetIdx()).SetFormalCharge(sq)
-            rw.GetAtomWithIdx(oxygen.GetIdx()).SetFormalCharge(oq)
-            candidate = rw.GetMol()
-            if acceptable(candidate):
-                yield candidate
-
     normalized = normalize_carbonyl(original)
-    seen = {encode(normalized, True): normalized}
-    queue = deque([normalized])
-    truncated = False
-    while queue and not truncated:
-        current = queue.popleft()
-        with rdBase.BlockLogs():
-            standard = list(Chem.ResonanceMolSupplier(current, 0, max_forms + 1))
-        for candidate in standard + list(local(current)):
-            if not acceptable(candidate):
-                continue
-            candidate = normalize_carbonyl(candidate)
-            mapped = encode(candidate, True)
-            if mapped in seen:
-                continue
-            if len(seen) >= max_forms:
-                truncated = True
-                break
-            seen[mapped] = candidate
-            queue.append(candidate)
+    from .resonance import enumerate_resonance
+    drawn = enumerate_resonance(normalized, max_forms=max_forms, charge_separation=False)
+    seen = {}
+    truncated = drawn['truncated']
+    for candidate in drawn['forms']:
+        if not acceptable(candidate):
+            continue
+        candidate = normalize_carbonyl(candidate)
+        mapped = encode(candidate, True)
+        if mapped in seen:
+            continue
+        if len(seen) >= max_forms:
+            truncated = True
+            break
+        seen[mapped] = candidate
+    if not seen:
+        seen[encode(normalized, True)] = normalized
     return {'forms': [seen[key] for key in sorted(seen)],
             'mapped_key': min(seen), 'key': min(encode(value, False) for value in seen.values()),
             'truncated': truncated, 'forms_count': len(seen),
@@ -1375,7 +1321,7 @@ class ContextEventBridge:
             evidence = raw.get('evidence') or {
                 'grade': 'structural_template',
                 'scope': 'No polymer-specific transition state or rate is asserted.'}
-            specs.append({**raw, 'rule_id': 'radical.' + raw['family'].replace(' ', '_'),
+            specs.append({**raw, 'rule_id': raw.get('rule_id') or ('radical.' + raw['family'].replace(' ', '_')),
                 'rule_version': 2, 'event_kind': 'chemical_reaction', 'photons': 0,
                 'physical_event': True,
                 'elementary_status': 'Local radical topology; substrate surface and barrier pending.',
@@ -1476,6 +1422,11 @@ class ContextEventBridge:
         result=[];rejected=Counter()
         for spec in self._event_specs_raw(reactants,mols,source):
             try:
+                from .thermal_pi_rules import moves_dienone_ring_hydrogen_to_carbonyl
+                if moves_dienone_ring_hydrogen_to_carbonyl(
+                        source, spec.get('physical_edits') or spec.get('edits') or []):
+                    rejected['dienone rearomatization requires an external proton source'] += 1
+                    continue
                 if not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved':
                     spec=complete_ordinary_spec(source,spec)
                 result.append(_with_stereo_records(source,spec))

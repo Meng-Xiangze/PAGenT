@@ -10,7 +10,7 @@ from rdkit import Chem, rdBase
 
 from .chemical_state import VALENCE_ELECTRONS, validate_molecule, validate_context_molecule
 from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
-from .pi_xy_rules import generate as pi_xy_candidates
+from .pi_xy_rules import generate as pi_xy_candidates, nitrile_cyclization_candidates
 from .quantum_elementary_rules import generate as quantum_candidates
 from .thermal_pi_rules import generate as thermal_candidates
 
@@ -270,6 +270,7 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase
     if info is None:
         return []
     candidates = itertools.chain(pi_xy_candidates(rule, rule.initial, info),
+        nitrile_cyclization_candidates(rule, rule.initial, info),
         thermal_candidates(rule, rule.initial, info), quantum_candidates(rule, rule.initial, info),
         hydrogen_exchange_candidates(rule, rule.initial, info),
         _ester_eliminations(rule, rule.initial, info))
