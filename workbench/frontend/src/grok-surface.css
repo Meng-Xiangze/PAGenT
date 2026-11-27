@@ -1174,7 +1174,7 @@ button.clean-mechanism-molecule {
 @media (max-width: 700px) {
   .sidebar {
     width: 100%;
-    height: var(--mobile-toolbar-height, 52px);
+    height: var(--compact-toolbar-height, 52px);
     flex-direction: row;
     align-items: center;
     gap: 2px;
@@ -1207,7 +1207,7 @@ button.clean-mechanism-molecule {
   .sidebar-tools .new-button,
   .sidebar-tools .sidebar-icon,
   .sidebar-bottom > button,
-  .sidebar .mobile-language {
+  .sidebar .compact-language {
     width: 36px;
     min-width: 36px;
     height: 42px;
@@ -1237,7 +1237,7 @@ button.clean-mechanism-molecule {
   }
 
   .workspace {
-    margin: var(--mobile-toolbar-height, 52px) 0 0;
+    margin: var(--compact-toolbar-height, 52px) 0 0;
     width: 100%;
   }
 

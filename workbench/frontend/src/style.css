@@ -217,7 +217,7 @@
 /* Keep the task heading and live controls together; leave research content in the page flow. */
 .task-page{--task-overlay:0px}
 .task-page .research-dialogue{scroll-margin-top:calc(var(--task-overlay) + 12px)}
-@media(max-width:700px){.task-page{--task-overlay:var(--mobile-toolbar-height)}}
+@media(max-width:700px){.task-page{--task-overlay:var(--compact-toolbar-height)}}
 @media (min-width:701px) and (min-height:620px){
  .workspace:has(.task-page)>.topbar{position:sticky;top:0;z-index:9}
  .task-page{--task-overlay:calc(61px + var(--task-sticky-height,0px))}
@@ -246,21 +246,21 @@
 
 
 /* Narrow workbench: one fixed, labeled icon rail above the viewport content. */
-.mobile-language{display:none}
+.compact-language{display:none}
 @media(max-width:700px){
- :root{--mobile-toolbar-height:52px}
- .sidebar{height:var(--mobile-toolbar-height);gap:2px;padding-inline:7px;align-items:center;white-space:nowrap}
+ :root{--compact-toolbar-height:52px}
+ .sidebar{height:var(--compact-toolbar-height);gap:2px;padding-inline:7px;align-items:center;white-space:nowrap}
  .sidebar .brand{flex:0 1 auto;min-width:0;align-items:center;gap:4px;margin-right:auto}
  .sidebar .brand strong{font-size:15px;letter-spacing:-.35px;line-height:1;white-space:nowrap}
  .sidebar .brand>svg{width:19px;height:21px;margin-top:0}
  .sidebar .brand small{display:none}
  .sidebar nav,.sidebar-bottom{flex:none;display:flex;gap:1px;margin:0}
- .sidebar nav button,.sidebar .new-button,.sidebar-bottom>button,.sidebar .mobile-language{flex:none;width:36px;min-width:36px;height:42px;min-height:42px;margin:0;padding:0;display:inline-flex;justify-content:center;align-items:center;font-size:0;border:0;border-radius:7px;color:#375c4d;background:transparent}
- .sidebar nav button>svg,.sidebar .new-button>svg,.sidebar-bottom>button>svg,.sidebar .mobile-language>svg{width:17px;height:17px;flex:none}
+ .sidebar nav button,.sidebar .new-button,.sidebar-bottom>button,.sidebar .compact-language{flex:none;width:36px;min-width:36px;height:42px;min-height:42px;margin:0;padding:0;display:inline-flex;justify-content:center;align-items:center;font-size:0;border:0;border-radius:7px;color:#375c4d;background:transparent}
+ .sidebar nav button>svg,.sidebar .new-button>svg,.sidebar-bottom>button>svg,.sidebar .compact-language>svg{width:17px;height:17px;flex:none}
  .sidebar .new-button{color:#fff;background:#275c4e}
  .sidebar nav button.active,.sidebar-bottom>button.active{background:#dae8dd;color:#254e3f}
  .sidebar button:focus-visible{outline:2px solid #236b54;outline-offset:-2px}
- .workspace{margin-top:var(--mobile-toolbar-height)}
+ .workspace{margin-top:var(--compact-toolbar-height)}
  .workspace>.topbar{display:none}
  .new-page h1>span{max-width:100%;white-space:normal}
  .task-actions,.path-select,.display-controls,.view-tabs,.export-actions{max-width:100%;flex-wrap:wrap;gap:7px}
@@ -276,7 +276,7 @@
 }
 @media(max-width:365px){
  .sidebar .brand>svg{display:none}
- .sidebar nav button,.sidebar .new-button,.sidebar-bottom>button,.sidebar .mobile-language{width:33px;min-width:33px}
+ .sidebar nav button,.sidebar .new-button,.sidebar-bottom>button,.sidebar .compact-language{width:33px;min-width:33px}
 }
 @media(max-width:700px){
  .native-sketch [data-testid="top-toolbar"],.native-sketch [data-testid="bottom-toolbar"]{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x}

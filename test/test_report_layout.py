@@ -13,7 +13,7 @@ SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70"><text x="20" y
 SMALL={'svg':SVG,'view_box':'0 0 100 70','natural_width':100,'natural_height':70,'bond_px':20}
 LARGE={**SMALL,'svg':SVG.replace('100 70','390 156'),'view_box':'0 0 390 156','natural_width':390,'natural_height':156,'bond_px':26}
 
-class MobileReportLayout(unittest.TestCase):
+class ReportLayout(unittest.TestCase):
  def step(self,**changes):
   return {'index':0,'chemical_index':1,'rule':'fixture.chemical','physical':True,'photons':1,
    'reactants':[LARGE],'products':[SMALL,SMALL],**changes}
@@ -35,7 +35,7 @@ class MobileReportLayout(unittest.TestCase):
    self.assertNotIn('report-direction',report);self.assertNotIn('reaction-direction',svg)
    self.assertNotIn('Before expansion',report)
 
- def test_standalone_has_semantic_mobile_layout_and_full_inert_handoff(self):
+ def test_standalone_has_semantic_narrow_layout_and_full_inert_handoff(self):
   result=load_result(Path(__file__).parents[1]/'workbench/examples/PMMA.json.gz')
   document=standalone_html(result,{'status':'historical_version'},{'language':'both','width_mm':180,'ranks':[1]})
   self.assertIn('<meta name="viewport"',document)

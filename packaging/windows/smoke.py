@@ -45,7 +45,7 @@ def system_exe(name):
 def clean_launch_env(data):
     env = {k: v for k, v in os.environ.items() if
            k.upper() not in ("PATH", "COMSPEC", "VIRTUAL_ENV") and not k.upper().startswith(
-           ("OPENAI_", "DEEPSEEK_", "TAVILY_", "POLYMER_", "PAGENT_EMBEDDED_ANDROID", "PYTHON"))}
+           ("OPENAI_", "DEEPSEEK_", "TAVILY_", "POLYMER_", "PYTHON"))}
     sysroot = Path(os.environ["SystemRoot"])
     env.update(PATH=os.pathsep.join(str(p) for p in (sysroot/"System32", sysroot)),
                COMSPEC=system_exe("cmd.exe"),
@@ -99,8 +99,11 @@ def run(archive):
             for member in z.namelist():
                 parts = member.casefold().split("/")
                 if parts[1:2] == ["app"]:
-                    assert not set(parts[2:]) & {"reports", "chat_history", ".env", "connection.json", "credentials", ".git"}, member
+                    assert not set(parts[2:]) & {"reports", "chat_history", ".env", "connection.json", "credentials", ".git", "frontend", "node_modules"}, member
+                    assert not any(part.startswith("legacy_engine") for part in parts), member
+                    assert parts[-1] != "requirements.txt", member
                     assert not parts[-1].endswith(".log") and not parts[-1].startswith(".env."), member
+                    assert not parts[-1].endswith((".pem", ".keystore", ".jks", ".p12", ".dpapi")), member
             z.extractall(installation)
         (root,) = [p for p in installation.iterdir() if p.is_dir()]
         data = temp/"测试 研究工作区"
@@ -110,7 +113,7 @@ def run(archive):
                                capture_output=True, timeout=15)
         assert check.returncode == 1, check.stdout.decode(errors="replace")
         command = [system_exe("cmd.exe"), "/d", "/c", "call", str(root/"PAGenT.cmd"),
-                   "--no-browser", "--data", str(data)]
+                   "--port", "0", "--no-browser", "--data", str(data)]
         with launched(command, log, env) as process:
             origin = find_origin(log, process)
             html = request(origin, "/").decode()
