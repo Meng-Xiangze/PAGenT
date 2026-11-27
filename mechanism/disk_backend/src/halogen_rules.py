@@ -9,7 +9,9 @@ polymer bulk, does not offer the ion pair. The following halide abstraction
 of a beta hydrogen is unchanged. A concerted four-centre elimination is
 emitted only when gas-phase pyrolysis is declared. A six-atom double hydrogen
 shift is a separate rule and runs when an H–Y partner is present. Fluoride
-has neither heterolysis nor the four-centre channel.
+has no heterolysis. Four-centre HF elimination uses the same saturated
+carbon–halogen plus beta-hydrogen pattern as HCl and HBr, and only when
+gas-phase pyrolysis is declared.
 
 Starnes, Prog. Polym. Sci. 2002, 27, 2133 (10.1016/S0079-6700(02)00063-1)
 describes the ionic allylic and tertiary chloride sequence. Maccoll,
@@ -34,11 +36,19 @@ _ABSTRACTION_EVIDENCE = {
               'to the carbenium, giving the alkene and HX. The halide and the '
               'carbenium are separate components.'),
 }
+_HF_EVIDENCE = {
+    'grade': 'literature',
+    'doi': ['10.1016/j.fuel.2025.136459'],
+    'scope': ('Concerted four-centre elimination of HF from a saturated C–F and '
+              'a beta hydrogen, emitted only when gas-phase pyrolysis is declared. '
+              'The PVDF model is 1,2-HF elimination of –CH2–CF2–. C–F heterolysis '
+              'is not emitted.'),
+}
 _GAS_PHASE_EVIDENCE = {
     'grade': 'literature',
     'doi': ['10.1021/cr60257a002'],
     'scope': ('Concerted four-centre elimination of HCl or HBr, emitted only '
-              'when gas-phase pyrolysis is declared. HF is not emitted.'),
+              'when gas-phase pyrolysis is declared. HF is a separate channel.'),
 }
 
 
@@ -201,14 +211,19 @@ def halide_beta_abstractions(mol):
                            'evidence': dict(_ABSTRACTION_EVIDENCE)}
 
 
+_HX_FAMILY = {'F': 'neutral beta-HF elimination',
+               'Cl': 'neutral beta-HCl elimination',
+               'Br': 'neutral beta-HBr elimination'}
+
+
 def generate(rule, s, info):
-    """Four-centre HCl or HBr elimination, only for declared gas-phase pyrolysis."""
+    """Four-centre HF, HCl or HBr elimination, only for declared gas-phase pyrolysis."""
     if not getattr(rule, 'gas_phase_pyrolysis', False):
         return
     nb = info['neighbors']; r = info['r']; q = info['q']; seen = set()
     for x in range(rule.n):
         element = rule.elements[x]
-        if element not in ('Cl', 'Br') or r[x] or q[x] or len(nb[x]) != 1:
+        if element not in ('F', 'Cl', 'Br') or r[x] or q[x] or len(nb[x]) != 1:
             continue
         a = nb[x][0]
         if rule.elements[a] != 'C' or s[rule.ix(a, x)] != 1:
@@ -240,11 +255,12 @@ def generate(rule, s, info):
                 if sig in seen:
                     continue
                 seen.add(sig)
-                family = 'neutral beta-HCl elimination' if element == 'Cl' else 'neutral beta-HBr elimination'
+                family = _HX_FAMILY[element]
+                evidence = _HF_EVIDENCE if element == 'F' else _GAS_PHASE_EVIDENCE
                 yield target, new, {'family': family,
                     'event_kind': 'chemical', 'channel': 'dissociation', 'photons': 0,
                     'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
                     'physical_edits': edits, 'resonance_edits': [], 'edits': edits,
                     'spin_validated': False, 'geometry_unverified': True,
                     'elementary_status': f'gas-phase four-centre H{element} elimination; declared pyrolysis only',
-                    'evidence': dict(_GAS_PHASE_EVIDENCE)}
+                    'evidence': dict(evidence)}

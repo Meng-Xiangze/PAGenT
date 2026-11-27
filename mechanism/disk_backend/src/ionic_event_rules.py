@@ -302,9 +302,173 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
                        'interpretation': 'Neutral homolytic average BDEs do not define this ionic event'}}
 
 
+def _fragment_index(mol):
+    mapping = {}
+    for index, component in enumerate(Chem.GetMolFrags(mol)):
+        for atom in component:
+            mapping[atom] = index
+    return mapping
+
+
+def _ordered_ring(mol, ringset):
+    start = min(ringset)
+    order = [start]
+    previous = None
+    while len(order) < len(ringset):
+        nxt = None
+        for bond in mol.GetAtomWithIdx(order[-1]).GetBonds():
+            other = bond.GetOtherAtomIdx(order[-1])
+            if other in ringset and other != previous and other not in order:
+                nxt = other
+                break
+        if nxt is None:
+            return None
+        previous = order[-1]
+        order.append(nxt)
+    return order
+
+
+def _dienone_records(mol):
+    """Cyclohexadienones, including the O-protonated carbonyl."""
+    records = []
+    for ring in Chem.GetSymmSSSR(mol):
+        if len(ring) != 6 or any(mol.GetAtomWithIdx(i).GetSymbol() != 'C' for i in ring):
+            continue
+        ringset = set(ring)
+        ordered = _ordered_ring(mol, ringset)
+        if ordered is None:
+            continue
+        doubles = sum(1 for index, atom in enumerate(ordered)
+                      if mol.GetBondBetweenAtoms(atom, ordered[(index + 1) % 6]).GetBondTypeAsDouble() == 2)
+        if doubles != 2:
+            continue
+        carbonyls = []
+        for index in ordered:
+            atom = mol.GetAtomWithIdx(index)
+            for bond in atom.GetBonds():
+                other = bond.GetOtherAtom(atom)
+                if other.GetIdx() in ringset or other.GetSymbol() != 'O' or other.GetNumRadicalElectrons():
+                    continue
+                heavies = [neighbor.GetIdx() for neighbor in other.GetNeighbors() if neighbor.GetSymbol() != 'H']
+                if (bond.GetBondTypeAsDouble() == 2 and heavies == [atom.GetIdx()]
+                        and other.GetFormalCharge() in (0, 1)):
+                    carbonyls.append(other)
+        if len(carbonyls) != 1:
+            continue
+        oxygen = carbonyls[0]
+        carbonyl_carbon = next(neighbor.GetIdx() for neighbor in oxygen.GetNeighbors()
+                               if neighbor.GetSymbol() != 'H')
+        sp3 = []
+        for index in ordered:
+            if index == carbonyl_carbon:
+                continue
+            atom = mol.GetAtomWithIdx(index)
+            if atom.GetFormalCharge() or atom.GetNumRadicalElectrons() or atom.GetIsAromatic():
+                continue
+            ring_bonds = [bond for bond in atom.GetBonds() if bond.GetOtherAtomIdx(atom.GetIdx()) in ringset]
+            if len(ring_bonds) != 2 or any(bond.GetBondTypeAsDouble() != 1 for bond in ring_bonds):
+                continue
+            hydrogens = [neighbor.GetIdx() for neighbor in atom.GetNeighbors()
+                         if neighbor.GetSymbol() == 'H' and not neighbor.GetFormalCharge()
+                         and not neighbor.GetNumRadicalElectrons()]
+            if hydrogens:
+                sp3.append((index, hydrogens[0]))
+        if len(sp3) != 1:
+            continue
+        records.append({'ring': ordered, 'carbonyl_c': carbonyl_carbon, 'oxygen': oxygen.GetIdx(),
+                        'protonated': oxygen.GetFormalCharge() == 1, 'sp3': sp3[0][0],
+                        'hydrogen': sp3[0][1]})
+    return records
+
+
+def _dienone_carbonyl_oxygen(atom):
+    mol = atom.GetOwningMol()
+    return any(record['oxygen'] == atom.GetIdx() and not record['protonated']
+               for record in _dienone_records(mol))
+
+
+def _explicit_protic_oxygen(atom):
+    """Water, an alcohol or a phenol. The partner must be a real molecule."""
+    if atom.GetSymbol() != 'O' or atom.GetFormalCharge() or atom.GetNumRadicalElectrons():
+        return False
+    hydrogens = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() == 'H']
+    if not hydrogens:
+        return False
+    heavies = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() != 'H']
+    if not heavies:
+        return len(hydrogens) == 2
+    return len(heavies) == 1 and heavies[0].GetSymbol() == 'C'
+
+
+def _phenolate_oxygen(atom):
+    if (atom.GetSymbol() != 'O' or not atom.GetIsAromatic() or atom.GetFormalCharge() != -1
+            or atom.GetNumRadicalElectrons()):
+        return False
+    heavies = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() != 'H']
+    return len(heavies) == 1 and heavies[0].GetSymbol() == 'C'
+
+
+def _medium_base(atom):
+    """An external protic base or an O/N anion. A ketone carbonyl is not enough."""
+    if atom.GetNumRadicalElectrons():
+        return False
+    if not (_base_site(atom, set()) or _phenolate_oxygen(atom)):
+        return False
+    if atom.GetFormalCharge() == -1:
+        return atom.GetSymbol() in ('O', 'N')
+    return any(neighbor.GetSymbol() == 'H' for neighbor in atom.GetNeighbors())
+
+
+def _phenol_bond_orders(mol, record, pattern):
+    ordered = record['ring']
+    start = ordered.index(record['carbonyl_c'])
+    ordered = ordered[start:] + ordered[:start]
+    changes = []
+    for index, order in enumerate(pattern):
+        left, right = ordered[index], ordered[(index + 1) % 6]
+        current = mol.GetBondBetweenAtoms(left, right).GetBondTypeAsDouble()
+        if current != order:
+            changes.append((left, right, order))
+    carbonyl = mol.GetBondBetweenAtoms(record['carbonyl_c'], record['oxygen']).GetBondTypeAsDouble()
+    if carbonyl != 1:
+        changes.append((record['carbonyl_c'], record['oxygen'], 1))
+    return changes
+
+
+def _dienone_ch_transfers(mol):
+    """External base removes the sp3 ring hydrogen; the ring pi bonds follow it."""
+    fragments = _fragment_index(mol)
+    bases = [atom for atom in mol.GetAtoms() if _medium_base(atom)]
+    for record in _dienone_records(mol):
+        oxygen = mol.GetAtomWithIdx(record['oxygen'])
+        if oxygen.GetFormalCharge() not in (0, 1):
+            continue
+        for base in bases:
+            if fragments[base.GetIdx()] == fragments[record['oxygen']]:
+                continue
+            for pattern in ((2, 1, 2, 1, 2, 1),):
+                bond_changes = _phenol_bond_orders(mol, record, pattern)
+                bond_changes.append((record['sp3'], record['hydrogen'], 0))
+                bond_changes.append((base.GetIdx(), record['hydrogen'], 1))
+                oxygen_charge = -1 if oxygen.GetFormalCharge() == 0 else 0
+                yield {'rule_id': 'proton_transfer_dienone_ch', 'family': 'proton transfer',
+                       'bond_changes': bond_changes,
+                       'charge_changes': [(record['oxygen'], oxygen_charge),
+                                          (base.GetIdx(), base.GetFormalCharge() + 1)],
+                       'center': [record['sp3'], record['hydrogen'], base.GetIdx(), record['oxygen']],
+                       'note': ('cyclohexadienone C–H deprotonation by an external base; '
+                                'the ring pi bonds follow the proton'),
+                       'elementary_status': ('elementary proton transfer; cyclohexadienone C–H '
+                                              'deprotonation with the ring pi bonds following the proton'),
+                       'evidence': {'grade': 'structural_template',
+                                    'scope': ('One proton leaves the sp3 carbon of a cyclohexadienone '
+                                              'for a different molecule. The ring pi bonds follow that '
+                                              'proton. Not an intramolecular hydrogen shift.')}}
+
+
 def _proton_transfers(mol, oxygen):
     donors = [a for a in mol.GetAtoms() if _acid_site(a)]
-    acceptors = [a for a in mol.GetAtoms() if _base_site(a, oxygen)]
+    acceptors = [a for a in mol.GetAtoms() if _base_site(a, oxygen) or _phenolate_oxygen(a)]
     for donor, acceptor in product(donors, acceptors):
         d, a = donor.GetIdx(), acceptor.GetIdx()
         if d == a:
@@ -319,7 +483,11 @@ def _proton_transfers(mol, oxygen):
             # form separated ions.  Keep the pKa direction on the event so
             # an unfavorable equilibrium is never mistaken for zero cost.
             referenced_pair = reference['donor'] and reference['acceptor_conjugate_acid']
-            if not neutral_acid and not referenced_pair:
+            # Water, an alcohol or a phenol may protonate a cyclohexadienone
+            # carbonyl. The two molecules are both real inventory.
+            medium_dienone = (_explicit_protic_oxygen(donor) and _dienone_carbonyl_oxygen(acceptor)
+                              and _fragment_index(mol)[d] != _fragment_index(mol)[a])
+            if not neutral_acid and not referenced_pair and not medium_dienone:
                 continue
         for h in donor.GetNeighbors():
             if h.GetSymbol() != 'H' or h.GetFormalCharge() or h.GetNumRadicalElectrons():
@@ -645,7 +813,8 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
     validate_molecule(mol, policy=policy)
     events, seen = [], set()
     from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
-    families = (_proton_transfers(mol, oxygen), _carbonyl_additions(mol, oxygen),
+    families = (_proton_transfers(mol, oxygen), _dienone_ch_transfers(mol),
+                _carbonyl_additions(mol, oxygen),
                 _carbonyl_eliminations(mol), _substitutions(mol, oxygen),
                 _e2_eliminations(mol, oxygen),
                 carbon_halogen_heterolyses(mol, polar_medium=polar_medium),

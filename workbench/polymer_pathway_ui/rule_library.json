@@ -962,6 +962,48 @@
       "checked_on": "2026-11-24",
       "review_level": "abstract"
     },
+    "10.1016/j.fuel.2025.136459": {
+      "doi": "10.1016/j.fuel.2025.136459",
+      "title": "Pyrolysis kinetics of gas-phase polyvinylidene fluoride (PVDF): a DFT study",
+      "authors": "Wang, Yongjin; Wen, Mingjie; Han, Jiahe; Chu, Qingzhao; Chen, Dongping",
+      "year": 2026,
+      "journal": "Fuel",
+      "volume": "405",
+      "pages": "136459",
+      "url": "https://doi.org/10.1016/j.fuel.2025.136459",
+      "metadata_source": "https://doi.org/10.1016/j.fuel.2025.136459",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "abstract"
+    },
+    "10.1063/1.1752885": {
+      "doi": "10.1063/1.1752885",
+      "title": "Real time observation of the photo-Fries rearrangement",
+      "authors": "Lochbrunner, S.; Zissler, M.; Piel, J.; Riedle, E.; Spiegel, A.; Bach, T.",
+      "year": 2004,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "120",
+      "pages": "11634-11639",
+      "url": "https://doi.org/10.1063/1.1752885",
+      "metadata_source": "https://doi.org/10.1063/1.1752885",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "abstract"
+    },
+    "10.1021/ja00809a021": {
+      "doi": "10.1021/ja00809a021",
+      "title": "Mechanistic study of the photo-Fries rearrangement of phenyl acetate",
+      "authors": "Kalmus, C. E.; Hercules, David M.",
+      "year": 1974,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "96",
+      "pages": "449-456",
+      "url": "https://doi.org/10.1021/ja00809a021",
+      "metadata_source": "https://doi.org/10.1021/ja00809a021",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-27",
+      "review_level": "abstract"
+    },
     "10.1063/1.458081": {
       "doi": "10.1063/1.458081",
       "title": "Photodissociation of H2O2 and CH3OOH at 248 nm and 298 K: Quantum yields for OH, O(3P) and H(2S)",
@@ -1956,20 +1998,21 @@
       },
       "aliases": [
         "proton transfer",
-        "proton_transfer_hetero"
+        "proton_transfer_hetero",
+        "proton_transfer_dienone_ch"
       ],
       "human": {
         "zh": {
           "name": "质子转移",
           "summary": "供体把一个质子转移给受体，供体电荷减一，受体电荷加一。",
-          "applicability": "分子内和分子间转移都生成，不按环大小取舍。供体和受体须是电荷规则允许的酸、碱位点；中性对仍需要明确的酸或已有文献对照的酸碱对。",
-          "notes": "单次H+迁移。质子转移改变氢的位置和电荷，不改变重原子之间的连接。"
+          "applicability": "分子内和分子间转移都生成，不按环大小取舍。供体和受体须是电荷规则允许的酸、碱位点；中性对仍需要明确的酸或已有文献对照的酸碱对。环己二烯酮的羰基还可以接受另一分子中水、醇或酚的质子。其sp3环碳上的氢只交给外部碱，环上π键随该质子重排。混合物里没有外部酸或碱时，二烯酮不会芳构化。",
+          "notes": "单次H+迁移。通常的质子转移改变氢的位置和电荷，不改变重原子之间的连接。环己二烯酮的芳构化是例外：它仍是这一质子转移，并且只有外部伙伴在场时才发生，同时重置环上π键。它不是1,3-氢迁移。"
         },
         "en": {
           "name": "Local proton transfer",
           "summary": "A proton moves from donor to acceptor. The donor charge decreases by one and the acceptor charge increases by one.",
-          "applicability": "Intramolecular and intermolecular transfers are both emitted. Ring size is not a cutoff. The donor and acceptor must already be allowed acid and base sites; a neutral pair still needs an explicit acid or a referenced acid-base pair.",
-          "notes": "A single H+ shift. Proton transfer changes the hydrogen position and charges without altering heavy-atom connectivity."
+          "applicability": "Intramolecular and intermolecular transfers are both emitted. Ring size is not a cutoff. The donor and acceptor must already be allowed acid and base sites; a neutral pair still needs an explicit acid or a referenced acid-base pair. A cyclohexadienone carbonyl may also take a proton from water, an alcohol or a phenol in another molecule. Its sp3 ring C–H leaves only for an external base, and the ring pi bonds follow that proton. With no external acid or base the dienone is not rearomatized.",
+          "notes": "A single H+ shift. The usual proton transfer changes the hydrogen position and charges without altering heavy-atom connectivity. Cyclohexadienone rearomatization is the exception: it is still this proton transfer, only when an external partner is present, and the ring pi bonds follow the proton. It is not a 1,3-hydrogen shift."
         }
       },
       "sources": [
@@ -2696,13 +2739,13 @@
           "name": "激发态羰基α-裂解",
           "summary": "S1/T1羰基双自由基断开与羰基碳直接相连的C—C或酰基C—O，恢复C=O，并生成酰基自由基和离去自由基。",
           "applicability": "仅S1/T1羰基双自由基。断开羰基C—C或酰基C—O，不含C—H。基态羰基不进入。",
-          "notes": "这一步本身就是α断裂，并消耗该次激发。"
+          "notes": "这一步本身就是α断裂，并消耗该次激发。同一双自由基的β断裂也同时列出。两步都不优先于对方。"
         },
         "en": {
           "name": "Excited-carbonyl alpha cleavage",
           "summary": "An S1/T1 carbonyl diradical breaks the C–C or acyl C–O bond attached to the carbonyl carbon, restores C=O, and gives an acyl radical plus the leaving radical.",
           "applicability": "S1/T1 only. Breaks carbonyl C–C or acyl C–O, not C–H.",
-          "notes": "This step is the alpha cleavage and it consumes the excitation."
+          "notes": "This step is the alpha cleavage and it consumes the excitation. Beta cleavage of the same diradical is enumerated as well. Neither step is ranked above the other."
         }
       },
       "sources": [
@@ -2974,13 +3017,13 @@
           "name": "1,3-氢互变异构",
           "summary": "氢在氧或氮与β-碳之间迁移，π键在C=C与C=X之间对调。",
           "applicability": "中性闭壳层。烯醇的O—H迁到β-碳得到酮或醛；酮或醛的α-C—H迁到羰基氧得到烯醇。烯胺与亚胺按同一键级变化互变。不生成离子对，也不按环大小过滤。",
-          "notes": "这是一步基元反应。乙烯醇到乙醛的单分子1,3-氢迁移是文献原型。"
+          "notes": "这是一步基元反应。乙烯醇到乙醛的单分子1,3-氢迁移是文献原型。环己二烯酮不靠这一步芳构化，环上的氢也不会迁到该环羰基上。"
         },
         "en": {
           "name": "1,3-hydrogen tautomerization",
           "summary": "Hydrogen moves between oxygen or nitrogen and the beta carbon while the pi bond swaps between C=C and C=X.",
           "applicability": "Neutral closed shell. An enol O–H moves to the beta carbon to give a ketone or aldehyde, and an alpha C–H of a ketone or aldehyde moves to the carbonyl oxygen to give the enol. An enamine and an imine use the same bond-order change. No ion pair is formed, and ring size is not a filter.",
-          "notes": "One elementary step. The unimolecular 1,3-hydrogen shift of vinyl alcohol to acetaldehyde is the literature model."
+          "notes": "One elementary step. The unimolecular 1,3-hydrogen shift of vinyl alcohol to acetaldehyde is the literature model. A cyclohexadienone is not rearomatized by this step, and a ring hydrogen is not moved onto that carbonyl."
         }
       },
       "sources": [
@@ -3882,8 +3925,8 @@
     },
     {
       "model_prompt": {
-        "zh": "S1/T1羰基断开Cα—Y。",
-        "en": "Breaks Cα–Y."
+        "zh": "S1/T1羰基双自由基断开羰基碳的β键。α原子可以是C、O或N。与α断裂并列，不分先后。",
+        "en": "S1/T1 only. Breaks the beta bond; alpha may be C, O or N. Beside alpha cleavage, not above it."
       },
       "aliases": [
         "excited carbonyl beta cleavage",
@@ -3893,15 +3936,15 @@
       "human": {
         "zh": {
           "name": "激发态羰基β断裂",
-          "summary": "S1/T1羰基双自由基断开Cα—Y，形成C=Cα，并释放Y·。",
-          "applicability": "仅S1/T1羰基。Y为O、S、Cl、Br、I或共振稳定的碳。基态羰基不进入。",
-          "notes": "当离去的自由基或片段较稳定时（弱的Cα—杂原子键，或共振稳定的碳自由基），β断裂更为有利。这是后续DFT校验的候选步骤。"
+          "summary": "S1/T1羰基双自由基断开羰基碳的β键并释放离去自由基。α原子可以是碳、氧或氮。",
+          "applicability": "仅S1/T1羰基双自由基。α为碳时，Y为O、S、Cl、Br、I或共振稳定的碳。α为氧或氮时，断开O—R或N—R，R不是氢。基态羰基不进入。α断裂同时列出。",
+          "notes": "α断裂和β断裂都生成。两步都不优先于对方。这是后续DFT校验的候选步骤。"
         },
         "en": {
           "name": "Excited-carbonyl beta cleavage",
-          "summary": "An S1/T1 carbonyl diradical breaks Cα–Y, forms C=Cα, and releases Y·.",
-          "applicability": "S1/T1 only. Y is O, S, Cl, Br, I or stabilised carbon.",
-          "notes": "Beta cleavage is favoured when the released radical or fragment is stabilised, by a weak Cα–heteroatom bond or a resonance-stabilised carbon radical. This is a candidate for later DFT validation."
+          "summary": "An S1/T1 carbonyl diradical breaks the bond beta to the carbonyl carbon and releases the leaving radical. The alpha atom may be carbon, oxygen or nitrogen.",
+          "applicability": "S1/T1 carbonyl diradical only. A carbon alpha breaks Cα–Y when Y is O, S, Cl, Br, I or a stabilised carbon. An oxygen or nitrogen alpha breaks O–R or N–R, and R is not hydrogen. Ground-state carbonyls are not emitted. Alpha cleavage is enumerated as well.",
+          "notes": "Alpha cleavage and beta cleavage are both enumerated. Neither step is ranked above the other. This is a candidate for later DFT validation."
         }
       },
       "sources": [
@@ -3912,12 +3955,12 @@
         "10.1021/cr300177k"
       ],
       "source_review_notes": {
-        "zh": "苯甲酰甲基硫醚、芳氧基苯乙酮和苯甲酰甲基衍生物支持弱Cα—Y的激发态断裂。Banerjee与Falvey描述的是部分底物的激发态夺氢。酯和烷氧基常走酮基路线，因此保留为后续校验候选。",
-        "en": "Phenacyl sulfides, aryloxyacetophenones and phenylphenacyl derivatives support excited-state cleavage of a weak Cα–Y. Banerjee and Falvey describe excited-state hydrogen abstraction for some phenacyl groups. Esters and alkoxy groups often follow a ketyl route, so they remain candidates for later validation."
+        "zh": "苯甲酰甲基硫醚、芳氧基苯乙酮和苯甲酰甲基衍生物是激发态Cα—Y断裂的文献例子。α原子为氧或氮时，同一步β断裂断开O—R或N—R，并与α断裂并列生成。两步不分先后。",
+        "en": "Phenacyl sulfides, aryloxyacetophenones and phenylphenacyl derivatives are literature examples of excited-state Cα–Y cleavage. When the alpha atom is oxygen or nitrogen, the same beta cleavage breaks O–R or N–R and is enumerated beside alpha cleavage. The two steps are not ranked."
       },
       "scheme": {
-        "reactants": "R—C·(—O·)—Cα—Y",
-        "products": "R—C(O·)=Cα + Y·",
+        "reactants": "R—C·(—O·)—X—Y",
+        "products": "R—C(O·)=X + Y·",
         "condition": {
           "zh": "",
           "en": ""
@@ -4047,8 +4090,8 @@
         "10.1021/cr60257a002"
       ],
       "source_review_notes": {
-        "zh": "Maccoll的气相热解范围包括溴代烷。氟化物没有对应的四中心通道。",
-        "en": "Maccoll's gas-phase pyrolysis scope includes alkyl bromides. Fluorides have no corresponding four-centre channel."
+        "zh": "Maccoll的气相热解范围包括溴代烷。氟化物的四中心消除另列，只覆盖饱和C—F与β氢，例如–CH2–CF2–。C—F异裂仍然不生成。",
+        "en": "Maccoll's gas-phase pyrolysis scope includes alkyl bromides. Four-centre HF elimination is a separate entry and covers a saturated C–F with a beta hydrogen, such as –CH2–CF2–. C–F heterolysis is still not emitted."
       },
       "scheme": {
         "reactants": "R—CH2—CH2—Br",
@@ -4265,13 +4308,13 @@
           "name": "双氢迁移",
           "summary": "恰好两个氢通过一个六原子环迁移。伙伴分子至多一个，可以再生或被消耗。",
           "applicability": "在底物加上至多一个伙伴分子的键图上搜索。两条新的氢—受体接触加入后，若有一条简单环恰好含六个原子且包含这两个迁移氢，则接受该步。侧链和分子原有的环不因此排除。受体可以是O、S、卤素、N，或非芳香π键一端的碳。芳香碳不是受体。五、七、八元环，包括两个水分子的接力，不作为双氢迁移。H—H键只在1,4-环己二烯上形成，这也是两个给体都为碳时唯一允许的双氢迁移。",
-          "notes": "这是统一氢迁移框架中的双氢迁移。每个氢从给体迁到受体，受体片段只在局部重排：π键形成或移位，或者离去基团离开。不断裂C—C键。原来不是π键端点的碳不变成累积烯烃或炔烃。产物必须给出合法的键级、电荷和自由基位置，每个相连体系最多两个自由基中心。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。"
+          "notes": "这是统一氢迁移框架中的双氢迁移。每个氢从给体迁到受体，受体片段只在局部重排：π键形成或移位，或者离去基团离开。不断裂C—C键。原来不是π键端点的碳不变成累积烯烃或炔烃。产物必须给出合法的键级、电荷和自由基位置，每个相连体系最多两个自由基中心。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。环己二烯酮不靠这一步一次芳构化。"
         },
         "en": {
           "name": "Double hydrogen shift",
           "summary": "Exactly two hydrogens move through one six-atom cycle. At most one partner molecule takes part, and it may be regenerated or consumed.",
           "applicability": "Search the bond graph of the substrate plus at most one partner. After the two new hydrogen–acceptor contacts are added, accept the step when one simple cycle has exactly six atoms and contains both migrating hydrogens. Side chains and rings the molecule already has do not reject it. Acceptors are O, S, halogen, N, or a carbon at one end of a nonaromatic pi bond. Aromatic carbon is not an acceptor. Five-, seven- and eight-membered cycles, including a two-water shuttle, are not double hydrogen shifts. An H–H bond is formed only on a 1,4-cyclohexadiene, and that is the only double shift whose two donors are both carbon.",
-          "notes": "This is the double hydrogen shift of the unified framework. Each hydrogen moves from its donor to its acceptor, and the acceptor fragment rearranges locally: a pi bond forms or shifts, or a leaving group departs. A carbon–carbon bond does not break. A carbon that was not already an end of a pi bond does not become a cumulene or an alkyne. The product must have legal bond orders, charges and radical placement, with at most two radical centres on one connected system. Closed-shell reactants and an unchanged partner skeleton are not required."
+          "notes": "This is the double hydrogen shift of the unified framework. Each hydrogen moves from its donor to its acceptor, and the acceptor fragment rearranges locally: a pi bond forms or shifts, or a leaving group departs. A carbon–carbon bond does not break. A carbon that was not already an end of a pi bond does not become a cumulene or an alkyne. The product must have legal bond orders, charges and radical placement, with at most two radical centres on one connected system. Closed-shell reactants and an unchanged partner skeleton are not required. A cyclohexadienone is not rearomatized by one double hydrogen shift."
         }
       },
       "sources": [
@@ -4387,6 +4430,96 @@
         "condition": {
           "zh": "氢负离子，电荷对调",
           "en": "hydride, charges exchange"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "声明气相热解时，饱和C—F与β氢四中心消除HF。C—F异裂不生成。",
+        "en": "Gas-phase pyrolysis: saturated C–F plus a beta H gives HF. No C–F heterolysis."
+      },
+      "aliases": [
+        "neutral beta-HF elimination",
+        "concerted.neutral_beta-HF_elimination"
+      ],
+      "source_module": "halogen_rules",
+      "human": {
+        "zh": {
+          "name": "中性热脱氟化氢",
+          "summary": "相邻碳上的C—F与C—H在声明的气相热解中协同断裂，形成C=C并释放HF。",
+          "applicability": "仅声明气相热解、热、暗、无氧时生成。饱和C—F与β氢，例如–CH2–CF2–给出–CH=CF–和HF。不需额外加碱。C—F异裂不生成。",
+          "notes": "未声明气相热解时，不使用四中心消除。氟化物没有异裂通道。"
+        },
+        "en": {
+          "name": "Neutral thermal HF elimination",
+          "summary": "Neighbouring C–F and C–H break in one declared gas-phase step, forming C=C and HF.",
+          "applicability": "Declared gas-phase pyrolysis only, thermal, dark and without oxygen. A saturated C–F and a beta hydrogen, so –CH2–CF2– gives –CH=CF– and HF, without an additional base. C–F heterolysis is not emitted.",
+          "notes": "Without a gas-phase declaration the four-centre step is not used. Fluoride has no heterolysis channel."
+        }
+      },
+      "sources": [
+        "10.1016/j.fuel.2025.136459"
+      ],
+      "source_review_notes": {
+        "zh": "Wang等人对气相PVDF模型的计算表明，1,2-HF消除控制初始分解。Maccoll的综述不覆盖简单氟代烷。",
+        "en": "Wang and coworkers find that 1,2-HF elimination controls the initial decomposition of a gas-phase PVDF model. Maccoll's review does not cover simple alkyl fluorides."
+      },
+      "scheme": {
+        "reactants": "–CH2–CF2–",
+        "products": "–CH=CF– + HF",
+        "condition": {
+          "zh": "气相热解",
+          "en": "gas-phase pyrolysis"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      },
+      "hydrogen_shift": "single"
+    },
+    {
+      "model_prompt": {
+        "zh": "酰基自由基与苯氧自由基的邻位或对位碳偶合，得到环己二烯酮。热步骤，不消耗光子。",
+        "en": "Acyl radical couples at a phenoxy ortho or para carbon. Product: the cyclohexadienone. No photon."
+      },
+      "aliases": [
+        "photo-Fries radical-pair recombination",
+        "radical.photo_fries_recombination"
+      ],
+      "source_module": "reaction_rules_v3",
+      "human": {
+        "zh": {
+          "name": "光Fries自由基对偶合",
+          "summary": "酰基自由基与苯氧自由基共振式上的邻位或对位环碳成键，得到带酰基的环己二烯酮。",
+          "applicability": "热步骤，不消耗光子。两个自由基可以在两个碎片上，也可以在同一条链上。偶合位点是已有自由基共振给出的邻位或对位碳，该碳上带氢。产物是环己二烯酮，不是酚。氧上的偶合仍记为普通自由基偶合。",
+          "notes": "不使用环内氢迁移来制造偶合位点。环己二烯酮变为酚只走两步质子转移，并且混合物里必须有外部酸或碱。"
+        },
+        "en": {
+          "name": "Photo-Fries radical-pair recombination",
+          "summary": "An acyl radical bonds to the ortho or para ring carbon of a phenoxy resonance form and gives the acyl cyclohexadienone.",
+          "applicability": "Thermal step, no photon. The two radicals may lie on separate fragments or on the same chain. The coupling site is the ortho or para carbon already present in the radical resonance forms, and that carbon bears a hydrogen. The product is the cyclohexadienone, not the phenol. Coupling at oxygen remains ordinary radical recombination.",
+          "notes": "No intramolecular ring-hydrogen shift is used to create the coupling site. The cyclohexadienone becomes a phenol only by two proton transfers, and only when an external acid or base is in the mixture."
+        }
+      },
+      "sources": [
+        "10.1063/1.1752885",
+        "10.1021/ja00809a021"
+      ],
+      "source_review_notes": {
+        "zh": "Lochbrunner等人实时观测了光Fries重排中的自由基对。Kalmus与Hercules研究了乙酸苯酯的光Fries机理。这里只生成环己二烯酮偶合。",
+        "en": "Lochbrunner and coworkers observed the radical pair of the photo-Fries rearrangement in real time. Kalmus and Hercules studied the photo-Fries mechanism of phenyl acetate. This step emits the cyclohexadienone coupling."
+      },
+      "scheme": {
+        "reactants": "Ar–O· + ·C(=O)R",
+        "products": "cyclohexadienone",
+        "condition": {
+          "zh": "热，无光子",
+          "en": "thermal, no photon"
         },
         "caption": {
           "zh": "反应示意",

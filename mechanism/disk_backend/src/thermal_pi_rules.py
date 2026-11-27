@@ -25,9 +25,163 @@ SOURCES={
     'tautomer':{
         'doi':['10.1021/ja00017a015','10.1135/cccc19821897'],
         'method':'Ab initio unimolecular 1,3-hydrogen shift connecting vinyl alcohol and acetaldehyde.',
-        'reference_scope':'Closed-shell 1,3-H shift between an enol and a ketone or aldehyde; the same bond change is used for an enamine and an imine. No barrier is asserted.',
+        'reference_scope':'Closed-shell 1,3-H shift between an enol and a ketone or aldehyde; the same bond change is used for an enamine and an imine. A cyclohexadienone is not rearomatized by this step. No barrier is asserted.',
     },
 }
+
+
+def _heavy_neighbors(rule, state):
+    neighbors = [[] for _ in rule.elements]
+    for (left, right), order in zip(rule.pairs, state):
+        if order:
+            neighbors[left].append(right)
+            neighbors[right].append(left)
+    return neighbors
+
+
+def _six_carbon_rings(rule, state):
+    """Simple 6-carbon rings in cyclic order, each ring once."""
+    neighbors = _heavy_neighbors(rule, state)
+    found, seen = [], set()
+
+    def walk(start, path):
+        if len(path) == 6:
+            if start in neighbors[path[-1]]:
+                key = tuple(sorted(path))
+                if key not in seen:
+                    seen.add(key)
+                    found.append(list(path))
+            return
+        for nxt in neighbors[path[-1]]:
+            if rule.elements[nxt] != 'C' or nxt in path or nxt < start:
+                continue
+            walk(start, path + [nxt])
+
+    for start, element in enumerate(rule.elements):
+        if element == 'C':
+            walk(start, [start])
+    return found
+
+
+def _dienone_carbonyl(rule, state, ring):
+    """Exocyclic C=O of a cyclohexadienone, or None.
+
+    The ring has exactly two endocyclic double bonds and exactly one
+    degree-1 exocyclic carbonyl oxygen.
+    """
+    ringset = set(ring)
+    doubles = 0
+    for index, atom in enumerate(ring):
+        other = ring[(index + 1) % 6]
+        if state[rule.ix(atom, other)] == 2:
+            doubles += 1
+    if doubles != 2:
+        return None
+    neighbors = _heavy_neighbors(rule, state)
+    carbonyls = []
+    for atom in ring:
+        for other in neighbors[atom]:
+            if other in ringset or rule.elements[other] != 'O':
+                continue
+            if state[rule.ix(atom, other)] == 2 and len(neighbors[other]) == 1:
+                carbonyls.append((atom, other))
+    if len(carbonyls) != 1:
+        return None
+    return carbonyls[0]
+
+
+def exocyclic_carbonyl_gains_ring_hydrogen(rule, before, after):
+    """True when one step moves a ring hydrogen onto a dienone carbonyl.
+
+    That is the forbidden unimolecular rearomatization, and the same
+    hydrogen move onto the ring carbonyl that leaves a cumulene enol.
+    Two proton transfers do not match: the oxygen step does not remove a
+    ring hydrogen, and the carbon step does not add a hydrogen to oxygen.
+    """
+    if any(order < 0 or order > 3 for order in after):
+        return False
+    before_neighbors = _heavy_neighbors(rule, before)
+    for ring in _six_carbon_rings(rule, before):
+        hit = _dienone_carbonyl(rule, before, ring)
+        if hit is None:
+            continue
+        _carbon, oxygen = hit
+        gained = any(rule.elements[hydrogen] == 'H'
+                     and rule.ix(oxygen, hydrogen) < len(before)
+                     and before[rule.ix(oxygen, hydrogen)] == 0
+                     and after[rule.ix(oxygen, hydrogen)] == 1
+                     for hydrogen in range(len(rule.elements)))
+        if not gained:
+            continue
+        for atom in ring:
+            for hydrogen in before_neighbors[atom]:
+                if (rule.elements[hydrogen] == 'H'
+                        and before[rule.ix(atom, hydrogen)] == 1
+                        and after[rule.ix(atom, hydrogen)] == 0):
+                    return True
+    return False
+
+
+def photo_fries_coupling(rule, state, info, left, right):
+    """Acyl radical plus an ortho or para carbon of a phenoxy resonance form."""
+    radicals = info['r']
+
+    def acyl(atom):
+        if rule.elements[atom] != 'C' or radicals[atom] != 1:
+            return False
+        neighbors = info['neighbors'][atom]
+        oxygens = [other for other in neighbors
+                   if rule.elements[other] == 'O' and state[rule.ix(atom, other)] == 2
+                   and len(info['neighbors'][other]) == 1]
+        if len(oxygens) != 1:
+            return False
+        return all(state[rule.ix(atom, other)] == 1 for other in neighbors if other != oxygens[0])
+
+    def ring_site(atom):
+        if rule.elements[atom] != 'C' or radicals[atom] != 1:
+            return False
+        if not any(rule.elements[other] == 'H' for other in info['neighbors'][atom]):
+            return False
+        for ring in _six_carbon_rings(rule, state):
+            if atom not in ring:
+                continue
+            hit = _dienone_carbonyl(rule, state, ring)
+            if hit is None:
+                continue
+            carbonyl_carbon, oxygen = hit
+            if radicals[oxygen]:
+                continue
+            here = ring.index(atom)
+            there = ring.index(carbonyl_carbon)
+            distance = min((here - there) % 6, (there - here) % 6)
+            if distance in (1, 3):
+                return True
+        return False
+
+    return (acyl(left) and ring_site(right)) or (acyl(right) and ring_site(left))
+
+
+def phenoxy_ring_hydrogen_transfer(rule, state, info, radical, donor):
+    """Intramolecular H move inside a phenoxy ring or its dienone resonance form."""
+    if rule.elements[donor] != 'C':
+        return False
+    if not any(radical in component and donor in component for component in info['components']):
+        return False
+    for ring in _six_carbon_rings(rule, state):
+        if donor not in ring:
+            continue
+        ringset = set(ring)
+        for atom in ring:
+            for oxygen in info['neighbors'][atom]:
+                if oxygen in ringset or rule.elements[oxygen] != 'O' or len(info['neighbors'][oxygen]) != 1:
+                    continue
+                order = state[rule.ix(atom, oxygen)]
+                phenoxy = ((order == 1 and info['r'][oxygen] == 1)
+                           or (order == 2 and not info['r'][oxygen]
+                               and any(info['r'][site] for site in ring)))
+                if phenoxy and (radical == oxygen or radical in ringset):
+                    return True
+    return False
 
 
 def _chain_configuration(rule, left, a, b, right):
@@ -224,6 +378,11 @@ def generate(rule,state,info):
                                     or form[rule.ix(a, h)]):
                                 continue
                             changes = [(x, h, -1), (a, h, 1), (b, a, -1), (x, b, 1)]
+                            projected = list(form)
+                            for atom_i, atom_j, delta in changes:
+                                projected[rule.ix(atom_i, atom_j)] += delta
+                            if exocyclic_carbonyl_gains_ring_hydrogen(rule, form, tuple(projected)):
+                                continue
                             item = emit(changes, '1,3-hydrogen tautomerization', 'tautomer',
                                         reactive_atom_indices=[x, b, a, h], transferred_hydrogen=h)
                             if item:
@@ -237,6 +396,11 @@ def generate(rule,state,info):
                                     or current['r'][h] or current['q'][h] or form[rule.ix(x, h)]):
                                 continue
                             changes = [(a, h, -1), (x, h, 1), (b, a, 1), (x, b, -1)]
+                            projected = list(form)
+                            for atom_i, atom_j, delta in changes:
+                                projected[rule.ix(atom_i, atom_j)] += delta
+                            if exocyclic_carbonyl_gains_ring_hydrogen(rule, form, tuple(projected)):
+                                continue
                             item = emit(changes, '1,3-hydrogen tautomerization', 'tautomer',
                                         reactive_atom_indices=[x, b, a, h], transferred_hydrogen=h)
                             if item:

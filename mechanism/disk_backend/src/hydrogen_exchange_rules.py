@@ -38,6 +38,8 @@ This is a graph heuristic. Barriers are not copied from the model studies.
 
 from collections import deque
 
+from .thermal_pi_rules import exocyclic_carbonyl_gains_ring_hydrogen
+
 FAMILY = 'double hydrogen shift'
 RULE_ID = 'concerted.double_hydrogen_shift'
 
@@ -634,6 +636,8 @@ def generate(rule, state, info):
                     continue
                 if not hh and not _local_acceptor_rearrangement(
                         rule, state, target, h1, d1, h2, d2, a1, a2):
+                    continue
+                if exocyclic_carbonyl_gains_ring_hydrogen(rule, state, target):
                     continue
                 edits = [{'atoms': list(rule.pairs[k]), 'before': state[k], 'after': target[k]}
                          for k in range(len(state)) if state[k] != target[k]]

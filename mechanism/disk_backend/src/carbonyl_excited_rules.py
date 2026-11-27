@@ -95,17 +95,20 @@ def generate(rule, initial, info, guard_maps=()):
                         'evidence': dict(_ACYL_O if kind == 'O' else _KETONE),
                         'meaning': 'C=O restoration closes the formal excited depiction during alpha cleavage.'}
                 for alpha in raw['neighbors'][c]:
-                    if alpha == o or rule.elements[alpha] != 'C' or form[rule.ix(c, alpha)] != 1:
+                    if alpha == o or rule.elements[alpha] not in ('C', 'O', 'N') or form[rule.ix(c, alpha)] != 1:
                         continue
                     if any(form[rule.ix(alpha, n)] != 1 for n in raw['neighbors'][alpha]):
                         continue
+                    hetero_alpha = rule.elements[alpha] in ('O', 'N')
                     for leaving in raw['neighbors'][alpha]:
                         if leaving == c or form[rule.ix(alpha, leaving)] != 1:
                             continue
                         symbol = rule.elements[leaving]
                         if raw['r'][leaving] or raw['q'][leaving]:
                             continue
-                        if symbol not in ('O', 'S', 'Cl', 'Br', 'I') and not _resonance_stabilized_carbon(
+                        if symbol == 'H':
+                            continue
+                        if not hetero_alpha and symbol not in ('O', 'S', 'Cl', 'Br', 'I') and not _resonance_stabilized_carbon(
                                 rule, form, raw, leaving, alpha):
                             continue
                         if any(rule.atom_maps[i] in guard_maps for i in (c, o, alpha, leaving)):

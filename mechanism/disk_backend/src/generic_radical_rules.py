@@ -16,6 +16,24 @@ from .event_policy import atomic_radical_policy
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
 
+def _phenoxy_ring_hydrogen(atoms, neighbors, aromatic_atoms, radical, donor):
+    """Phenoxy oxygen abstracting a hydrogen from its own aromatic ring."""
+    if atoms[radical].GetSymbol() != 'O' or len(neighbors[radical]) != 1:
+        return False
+    ipso = neighbors[radical][0]
+    if ipso not in aromatic_atoms or atoms[ipso].GetSymbol() != 'C':
+        return False
+    ring = set()
+    stack = [ipso]
+    while stack:
+        atom = stack.pop()
+        if atom in ring or atom not in aromatic_atoms or atoms[atom].GetSymbol() != 'C':
+            continue
+        ring.add(atom)
+        stack.extend(neighbors[atom])
+    return donor in ring
+
+
 def transfer_topology_allowed(neighbors, acceptor, donor, min_bonds=3):
     """Allow intermolecular transfer and intramolecular transfer along a path.
 
@@ -53,6 +71,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
     Chem.Kekulize(source, clearAromaticFlags=True)
     atoms = list(source.GetAtoms())
     maps = [a.GetAtomMapNum() for a in atoms]
+    aromatic_atoms = {index for index, atom_map in enumerate(maps) if atom_map in aromatic_maps}
     real_maps = [maps[i] for i, atom in enumerate(atoms) if atom.GetSymbol() != '*']
     if not all(real_maps) or len(set(real_maps)) != len(real_maps):
         raise ValueError('Radical rules require globally unique explicit atom maps')
@@ -270,6 +289,9 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             if (donor == accept or radicals[donor] or radicals[transferred]
                     or order(accept, transferred) or order(donor, transferred) != 1
                     or not transfer_allowed(accept, donor, minimum)):
+                continue
+            if (atom.GetSymbol() == 'H'
+                    and _phenoxy_ring_hydrogen(atoms, neighbors, aromatic_atoms, accept, donor)):
                 continue
             family = 'H atom abstraction' if atom.GetSymbol() == 'H' else 'atom abstraction'
             operation = 'hydrogen_atom_transfer' if atom.GetSymbol() == 'H' else 'atom_transfer'

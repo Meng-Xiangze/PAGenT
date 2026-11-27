@@ -46,12 +46,13 @@ NORRISH_ACYL_O = {'grade': 'extrapolated',
 BETA_CLEAVAGE = {'grade': 'literature',
     'doi': ['10.1021/ja00244a032', '10.1021/jo00288a019', '10.1021/jp805593m',
             '10.1021/ja971431t', '10.1021/cr300177k'],
-    'scope': ('S1/T1 carbonyl only. Beta cleavage breaks Cα–Y and gives the '
-              'enoxyl or phenacyl radical plus Y•. Favoured when Y• is '
-              'stabilised: O, S, Cl, Br or I with any substituent, or a '
-              'resonance-stabilised carbon (benzylic, allylic, or adjacent to '
-              'C=C, aryl or C=O). H, N, F and plain alkyl carbon are not '
-              'emitted. A candidate for later DFT validation.')}
+    'scope': ('S1/T1 carbonyl diradical only. Breaks the bond beta to the '
+              'carbonyl carbon. When the alpha atom is carbon, Y is O, S, Cl, '
+              'Br, I, or a resonance-stabilised carbon. When the alpha atom is '
+              'O or N, the beta bond is O–R or N–R and R is not hydrogen. H and '
+              'F on carbon, and a plain alkyl carbon alpha, are not emitted. '
+              'Ground-state carbonyls are not emitted. Alpha cleavage is a '
+              'separate step and is enumerated as well.')}
 
 
 def _conjugated_alkene(mol, left, right):
@@ -179,13 +180,14 @@ def _excited_carbonyl_cleavages(mol, sites, maps):
                                   'excited carbonyl alpha cleavage (S1/T1); ketone C–C'),
             'evidence': dict(NORRISH_ACYL_O if acyl_oxygen else NORRISH_CC)}
     for alpha in mol.GetAtomWithIdx(carbon).GetNeighbors():
-        if alpha.GetIdx() == oxygen or alpha.GetSymbol() != 'C' or not _real(alpha):
+        if alpha.GetIdx() == oxygen or alpha.GetSymbol() not in ('C', 'O', 'N') or not _real(alpha):
             continue
         link = mol.GetBondBetweenAtoms(carbon, alpha.GetIdx())
         if link is None or link.GetBondTypeAsDouble() != 1:
             continue
         if any(bond.GetBondTypeAsDouble() != 1 for bond in alpha.GetBonds()):
             continue
+        hetero_alpha = alpha.GetSymbol() in ('O', 'N')
         for leaving in alpha.GetNeighbors():
             if leaving.GetIdx() == carbon or not _real(leaving):
                 continue
@@ -195,7 +197,9 @@ def _excited_carbonyl_cleavages(mol, sites, maps):
             symbol = leaving.GetSymbol()
             if leaving.GetNumRadicalElectrons() or leaving.GetFormalCharge():
                 continue
-            if symbol not in ('O', 'S', 'Cl', 'Br', 'I') and not _resonance_stabilized_carbon(leaving, alpha.GetIdx()):
+            if symbol == 'H':
+                continue
+            if not hetero_alpha and symbol not in ('O', 'S', 'Cl', 'Br', 'I') and not _resonance_stabilized_carbon(leaving, alpha.GetIdx()):
                 continue
             x = leaving.GetIdx()
             atomic = symbol in ('Cl', 'Br', 'I') and leaving.GetDegree() == 1
