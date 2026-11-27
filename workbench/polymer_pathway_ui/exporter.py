@@ -24,7 +24,7 @@ def embedded_font():
  if not p.exists():return ''
  return '@font-face{font-family:Research;src:url(data:font/woff2;base64,'+base64.b64encode(p.read_bytes()).decode()+') format("woff2");}'
 
-INK,ACCENT,MUTED,PAPER='#243831','#245c50','#6d7f74','#f6f7f3'
+INK,ACCENT,MUTED,PAPER='#161616','#1c1c1c','#8a8a8a','#f3f3f4'
 
 def display_formula(value):
  """Show isolated dioxygen as O=O. Stored chemistry is left unchanged."""
@@ -54,7 +54,7 @@ def _banner(primary, secondary='', width=None):
  if secondary:rows.append(secondary)
  height=28+len(rows)*26
  span=f'{width:.2f}' if width else '100%'
- body=f'<rect class="figure-banner" width="{span}" height="{height}" fill="#f3f6f1"/><rect width="5" height="{height}" fill="{ACCENT}"/>'
+ body=f'<rect class="figure-banner" width="{span}" height="{height}" fill="{PAPER}"/><rect width="5" height="{height}" fill="{ACCENT}"/>'
  body+=text(28,26,'PAGenT',12,MUTED)
  y=52
  for i,row in enumerate(rows):
@@ -232,29 +232,36 @@ def _paper(settings):
  return '@page{size:A4 landscape;margin:12mm}' if settings.get('orientation')=='horizontal' else ''
 
 REPORT_CSS += """
+:root{--ink:#161616;--muted:#8a8a8a;--paper:#ffffff;--sidebar:#f3f3f4;--pill:#ececed;--bubble:#f3f3f4;--accent:#1c1c1c;--radius-sm:10px;--radius-md:16px;--radius-lg:22px}
 .report-path{display:grid;grid-template-columns:minmax(0,1fr)}
 .report-narrow .report-diagram{grid-template-columns:minmax(0,1fr)}
 .report-narrow .report-direction{flex-direction:row;gap:.4rem}
 .report-narrow .report-direction span{transform:rotate(90deg)}
 @media(min-width:800px){.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.report-horizontal .report-path .report-step{margin:0}.report-horizontal .report-diagram{flex-direction:column;align-items:stretch}.report-horizontal .report-direction{flex-direction:row;gap:.4rem}.report-horizontal .report-direction span{transform:rotate(90deg)}}
 @media print{.report-horizontal .report-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.report-horizontal .report-diagram{flex-direction:column;align-items:stretch}.report-horizontal .report-direction span{transform:rotate(90deg)}.report-narrow .report-side+.report-side{padding-top:2mm}}
-body{max-width:980px;margin:40px auto;padding:0 28px 48px;background:#f5f6f2;color:#243831}
-button{border:1px solid #d7e0d6;background:#fff;color:#245c50;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
-h1{font-weight:560;letter-spacing:-.4px;color:#1c3d32}
-h2{font-size:1.15rem;font-weight:560;color:#245c50}
-.report-banner{margin:8px 0 22px;padding:22px 26px 18px;background:#fff;border:1px solid #e3e7df;border-left:4px solid #245c50;border-radius:12px}
-.report-kicker{margin:0 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#6d7f74}
+body{max-width:980px;margin:40px auto;padding:0 28px 48px;background:var(--paper);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Research,"PingFang SC","Noto Sans SC",sans-serif;font-size:15px;line-height:1.55}
+button{border:0;background:var(--accent);color:#fff;border-radius:var(--radius-sm);padding:8px 14px;font:inherit;cursor:pointer}
+h1{font-weight:560;letter-spacing:-.4px;color:var(--ink)}
+h2{font-size:1.15rem;font-weight:560;color:var(--ink)}
+.report-banner{margin:8px 0 22px;padding:22px 26px 18px;background:var(--bubble);border:0;border-radius:var(--radius-md)}
+.report-kicker{margin:0 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 .report-banner h1{margin:0;font-size:26px;line-height:1.25}
-.report-meta,.report-lede{margin:8px 0 0;color:#5c7264;font-size:13px}
-.note,.model-summary{background:#fff;border:1px solid #e3e7df}
-table{background:#fff;border-radius:10px;overflow:hidden}
-th{background:#f3f6f1;color:#1e4f44;font-weight:560}
-td,th{border-color:#e3e7df;padding:8px 12px}
-.report-step{margin:14px 0;padding:18px 20px 16px;border:1px solid #e3e7df;border-radius:12px;background:#fff;box-shadow:0 1px 2px #2438310a}
-.report-step h3{color:#1e4f44;font-size:1.05rem;font-weight:560;letter-spacing:-.2px}
-.report-side h4{color:#5c7264;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
-.report-plus,.report-direction{color:#245c50}
+.report-meta,.report-lede{margin:8px 0 0;color:var(--muted);font-size:13px}
+.note,.model-summary{background:var(--bubble);border:0;border-radius:var(--radius-md)}
+table{background:var(--paper);border-radius:var(--radius-sm);overflow:hidden}
+th{background:var(--bubble);color:var(--ink);font-weight:560}
+td,th{border-color:var(--pill);padding:8px 12px}
+.report-step{margin:14px 0;padding:18px 20px 16px;border:0;border-radius:var(--radius-md);background:var(--bubble);box-shadow:none}
+.report-step h3{color:var(--ink);font-size:1.05rem;font-weight:560;letter-spacing:-.2px}
+.report-side h4{color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.report-plus,.report-direction{color:var(--ink)}
+.event-note,.report-mixture figcaption,details{color:var(--muted)}
+.report-supply,.report-representation{background:var(--pill)}
+article+article{border-top:1px solid var(--pill)}
+@media(max-width:620px){.report-representation .report-side+.report-side{border-top:1px solid var(--pill)}}
+@media print{body{background:#fff;color:var(--ink)}.report-step,.report-banner,.note,.model-summary{background:#fff;border:1px solid var(--pill);box-shadow:none}}
 """
+
 
 def _svg_box(svg):
  match=re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
