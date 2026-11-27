@@ -1272,3 +1272,70 @@ button.clean-mechanism-molecule {
     max-height: 76px;
   }
 }
+
+/* Usage note on the new-task prompt screen */
+.usage-note {
+  font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: weight;
+  margin: 0 0 18px;
+  padding: 12px 16px 14px;
+  background: var(--bubble);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+.usage-note > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--font-sm);
+  font-weight: 550;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.usage-note > summary::-webkit-details-marker,
+.usage-note > summary::marker {
+  display: none;
+}
+.usage-note > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 6px;
+  border-color: transparent transparent transparent var(--muted);
+  transform: rotate(0deg);
+  transition: transform .14s;
+}
+.usage-note[open] > summary::before {
+  transform: rotate(90deg);
+}
+.usage-note-alert {
+  margin: 0 0 10px;
+  text-align: center;
+  color: #d00000;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  font-family: "SimHei", "Heiti SC", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", ui-sans-serif, system-ui, sans-serif;
+}
+.usage-note-body {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+  font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: weight;
+}
+.usage-note-body p {
+  margin: 0 0 0.7em;
+}
+.usage-note-body p:last-child {
+  margin-bottom: 0;
+}
+.usage-note-body strong {
+  font-weight: 700;
+  font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: weight;
+}
