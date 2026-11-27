@@ -1,4 +1,4 @@
-# Case 31: 31-pdms-alkaline-hydrolysis
+# Case 31: Alkaline hydrolysis of PDMS to silanolate or silanol chain ends
 
 > Consider poly(dimethylsiloxane) (PDMS) in contact with aqueous base, without light. Water and hydroxide are freely available. Propose a plausible elementary pathway that cleaves a siloxane linkage and leaves silanolate or silanol chain ends.
 

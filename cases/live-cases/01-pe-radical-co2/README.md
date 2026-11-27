@@ -1,21 +1,12 @@
 # Case 01: CO₂ from an internal polyethylene radical in the dark
 
-Accepted by the case reviewer on 2026-11-22. This is case 01 of the current review series, not case 1 of the earlier [DeepSeek case catalog](../../deepseek-cases.md).
-
-## Exact prompt
-
 > Consider polyethylene (PE) in air, without irradiation. Assume a carbon-centered radical is already present at an internal site on the PE backbone. Starting from that radical, propose a plausible reaction pathway that ultimately releases carbon dioxide (CO₂).
 
-## Run and result
+[Final explanation and structure diagrams](mechanism.html) · [Verification receipt](verification.json) · [Original engine result](result.json.gz)
 
-- Agent revision: `3559639bc458198a39697d747097f0b2f33098c0`. Model: `deepseek-flash`, thinking enabled, reasoning effort `max`. English workbench. Elapsed time: 396.2 s.
-- The model used an explicit local context with one carbon-centered radical on a 15-carbon PE segment, rather than putting a radical in the repeat unit.
-- One saved pathway reaches free CO₂ with zero photons. Its carbon (map 8) is the initial radical site. The two oxygen atoms have maps 1000000000 and 1000000002 and came from separate draws of ground-state O₂.
-- The backend replayed **13 events**: 9 reaction events, 2 O₂ reservoir supplies and 2 polymer-window expansions. Replay checks graphs, states and inventory; it is not a DFT calculation or a kinetic validation.
+Accepted by the case reviewer on 2026-11-22. This is case 01 of the current review series, not case 1 of the earlier [DeepSeek case catalog](../../deepseek-cases.md). Agent revision: `3559639bc458198a39697d747097f0b2f33098c0`. Model: `deepseek-flash`, thinking enabled, reasoning effort `max`. English workbench. Elapsed time: 396.2 s. The model used an explicit local context with one carbon-centered radical on a 15-carbon PE segment, rather than putting a radical in the repeat unit. Gzipped result SHA-256: `c4f96d73f56300cd864edab6ddaf11579b753e3746226d2a52c5c40c9cbc22a8`.
 
-[Mapped result for replay or workbench import](result.json.gz) · [Verification receipt](verification.json)
-
-Gzipped result SHA-256: `c4f96d73f56300cd864edab6ddaf11579b753e3746226d2a52c5c40c9cbc22a8`
+The backend replayed 13 events: 9 reaction events, 2 O₂ reservoir supplies and 2 polymer-window expansions. One saved pathway reaches free CO₂ with zero photons. Its carbon (map 8) is the initial radical site. The two oxygen atoms have maps 1000000000 and 1000000002 and came from separate draws of ground-state O₂. Replay checks graphs, states and inventory; it is not a DFT calculation or a kinetic validation.
 
 ## Model report (verbatim)
 

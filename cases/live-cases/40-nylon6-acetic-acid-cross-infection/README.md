@@ -1,4 +1,4 @@
-# Case 40: 40-nylon6-acetic-acid-cross-infection
+# Case 40: Acetic-acid cleavage of a nylon-6 amide in moist air
 
 > A nylon-6 article is stored in moist air in a closed space with a material that is giving off acetic acid. Propose a plausible elementary pathway by which that acetic acid leads to cleavage of a backbone amide bond, giving a carboxylic-acid end and an amino or ammonium end.
 

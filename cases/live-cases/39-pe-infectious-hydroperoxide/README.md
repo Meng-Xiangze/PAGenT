@@ -1,4 +1,4 @@
-# Case 39: 39-pe-infectious-hydroperoxide
+# Case 39: A polyethylene hydroperoxide formed beside a small-molecule hydroperoxide
 
 > An unoxidized polyethylene article is kept in warm air next to a small-molecule hydroperoxide such as tert-butyl hydroperoxide. Propose a plausible elementary pathway by which that hydroperoxide leads to a hydroperoxide group on the polyethylene chain.
 

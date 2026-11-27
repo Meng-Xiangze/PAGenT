@@ -1,4 +1,4 @@
-# Case 35: 35-pe-ketone-norrish-i-scission
+# Case 35: Norrish type I scission of a polyethylene ketone
 
 > Consider polyethylene that already contains a ketone group in the backbone, exposed to sunlight. Light is freely available. Propose a plausible elementary pathway that cleaves the polymer chain at that ketone, leaving a chain-end acyl radical or aldehyde on one fragment and an alkyl radical end on the other.
 
