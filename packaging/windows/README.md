@@ -1,10 +1,10 @@
 # Windows x64 portable packaging
 
 The files that go into the zip are chosen by `packaging/runtime_manifest.py`.
-That is the same list the Android preflight stages. It includes the mechanism
-engine, the `mechanism_agent` and `workbench` packages, bundled examples, and
-`PAGenT.py`. It does not include research reports, the removed legacy engine,
-frontend sources, or credential files.
+That list includes the mechanism engine, the `mechanism_agent` and
+`workbench` packages, bundled examples, and `PAGenT.py`. It leaves out
+research reports, the removed legacy engine, frontend sources, and credential
+files.
 
 The package version is 0.7.1, the same string as `release/v0.7.1` and the
 workflow artifact name. Double-clicking `PAGenT.cmd` serves the workbench on

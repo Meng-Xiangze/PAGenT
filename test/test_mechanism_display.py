@@ -194,8 +194,6 @@ class MechanismDisplay(unittest.TestCase):
   self.assertIn('待定',unknown['electronic_label']['zh'])
  def test_oxygen_state_draws_double_bond_without_radical_dots(self):
   """Every isolated O2 state is drawn as O=O. The stored diradical count stays."""
-  import os
-  from unittest.mock import patch
   from disk_backend.src.reaction_engine import UnifiedReactionNetwork
   from polymer_pathway_ui.notation import equation
   from polymer_pathway_ui.presentation import draw
@@ -214,11 +212,6 @@ class MechanismDisplay(unittest.TestCase):
   text=equation(step)['text']
   self.assertIn('O=O',text)
   self.assertNotIn('•',text)
-  with patch.dict(os.environ,{'PAGENT_EMBEDDED_ANDROID':'1'}):
-   mobile=draw(network,token,{})
-  self.assertEqual(mobile['svg'].count('bond-0'),2)
-  self.assertNotIn('•',mobile['svg'])
-  self.assertIn('data-formal-radicals="0"',mobile['svg'])
   triplet=draw(network,network.ordinary('[O][O]',oxygen_term='X3Sigma_g-'),{})
   self.assertEqual(triplet['radical_count'],2)
   self.assertEqual(triplet['condensed']['text'],'³O₂')

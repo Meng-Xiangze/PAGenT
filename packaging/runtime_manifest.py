@@ -1,7 +1,6 @@
-"""Single description of the files a PAGenT release package may contain.
+"""Single description of the files a PAGenT Windows package may contain.
 
-Windows and Android staging both call ``stage_runtime``. The list is derived
-from the current tree: the mechanism engine (top-level modules, the
+``stage_runtime`` copies the mechanism engine (top-level modules, the
 ``disk_backend`` package, and example data), the ``mechanism_agent`` and
 ``workbench`` packages, the bundled workbench examples, and ``PAGenT.py``.
 Research reports, the removed legacy engine, frontend sources, and credential
@@ -35,12 +34,6 @@ LOCK_IMPORTS = {
     "openai": "openai",
     "jsonschema": "jsonschema",
 }
-
-# Compiled distributions the Android preflight looks up on PyPI. None of the
-# locked versions publish an Android wheel.
-ANDROID_BINARY_DISTRIBUTIONS = (
-    "rdkit", "numpy", "pillow", "psutil", "pydantic-core", "rpds-py", "jiter",
-)
 
 SECRET_NAMES = {
     ".env", "connection.json", "credentials", "api_key.dpapi",

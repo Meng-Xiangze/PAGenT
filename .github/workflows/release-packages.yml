@@ -7,9 +7,9 @@ on:
 permissions:
   contents: read
 jobs:
-  android-apk:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,23 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Stage the shared runtime payload
+      - name: Install the workbench and the test runner
+        run: python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest
+      - name: Check the Windows payload list
         run: python packaging/check_payload.py
-      - name: Check whether an APK can be built
-        run: python packaging/android/preflight.py --status dist/android-apk-status.txt
-      - name: Record the preflight on the job summary
-        run: |
-          {
-            echo '## Android APK'
-            echo
-            cat dist/android-apk-status.txt
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Save the APK preflight
-        uses: actions/upload-artifact@v4
-        with:
-          name: PAGenT-0.7.1-Android-preflight
-          path: dist/android-apk-status.txt
-          if-no-files-found: error
+      - name: Run the test suite
+        run: python -m pytest test/
   windows-portable:
     runs-on: windows-2025
     timeout-minutes: 40

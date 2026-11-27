@@ -22,10 +22,8 @@ mechanism_agent_private/
 polymer_ui/
 local_run/
 
-# Release packaging output. Never commit a built zip, APK, or wheelhouse.
+# Release packaging output. Never commit a built zip or wheelhouse.
 /dist/
-*.apk
-*.aab
 /PAGenT/
 session.json
 model_events.jsonl

@@ -45,7 +45,7 @@ def system_exe(name):
 def clean_launch_env(data):
     env = {k: v for k, v in os.environ.items() if
            k.upper() not in ("PATH", "COMSPEC", "VIRTUAL_ENV") and not k.upper().startswith(
-           ("OPENAI_", "DEEPSEEK_", "TAVILY_", "POLYMER_", "PAGENT_EMBEDDED_ANDROID", "PYTHON"))}
+           ("OPENAI_", "DEEPSEEK_", "TAVILY_", "POLYMER_", "PYTHON"))}
     sysroot = Path(os.environ["SystemRoot"])
     env.update(PATH=os.pathsep.join(str(p) for p in (sysroot/"System32", sysroot)),
                COMSPEC=system_exe("cmd.exe"),

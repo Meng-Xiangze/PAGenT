@@ -69,7 +69,7 @@ The backend extends `mechanism_api.run_task` and `resume_task` with optional `pr
 
 The repository's chemistry, agent and workbench tests are in `test/`. See [test/README.md](../test/README.md). The scenario runner and the archived live cases are in [cases/](../cases/README.md).
 
-Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The Windows x64 portable package and the Android preflight are described in [packaging/windows/README.md](../packaging/windows/README.md) and [packaging/android/README.md](../packaging/android/README.md).
+Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The Windows x64 portable package is described in [packaging/windows/README.md](../packaging/windows/README.md).
 
 ## Fonts
 

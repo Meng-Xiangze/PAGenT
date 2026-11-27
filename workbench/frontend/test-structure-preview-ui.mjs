@@ -95,10 +95,10 @@ try{
  await page.evaluate(()=>window.scrollTo(0,660));
  assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'static');
  assert.ok((await header.boundingBox()).y<0);
- const mobileDock=await dock.boundingBox();
- assert.ok(Math.abs(mobileDock.y+mobileDock.height-780)<1);
- assert.ok(mobileDock.x>=0 && mobileDock.x+mobileDock.width<=390);
+ const narrowDock=await dock.boundingBox();
+ assert.ok(Math.abs(narrowDock.y+narrowDock.height-780)<1);
+ assert.ok(narrowDock.x>=0 && narrowDock.x+narrowDock.width<=390);
  await page.goto(`http://127.0.0.1:${server.address().port}/`);
  assert.equal(await page.locator('.conversation-dock').count(),0);
- console.log('PASS desktop task header stays above results and conversation but below modals; mobile scroll remains unobstructed');
+ console.log('PASS desktop task header stays above results and conversation but below modals; narrow-window scroll remains unobstructed');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
