@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 import networkx as nx
 from rdkit import Chem
-from .halogen_rules import generate as halogen_candidates
+from .pi_xy_rules import generate as pi_xy_candidates
 from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
 from .generic_radical_rules import transfer_topology_allowed
 from .thermal_pi_rules import phenoxy_ring_hydrogen_transfer, photo_fries_coupling
@@ -260,7 +260,7 @@ class Rules:
                     'scope': ('Acyl radical couples to the ortho or para carbon of a phenoxy '
                               'radical. The product is the cyclohexadienone. No photon.')}
             yield t, new, edge
-        yield from halogen_candidates(self,s,info)
+        yield from pi_xy_candidates(self,s,info)
         yield from hydrogen_exchange_candidates(self,s,info)
 
 def run():

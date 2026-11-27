@@ -28,6 +28,7 @@ from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
     _carbonyl_eliminations, _substitutions, _e2_eliminations, hydride_transfers)
 from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
+from .pi_xy_rules import ionic_specs as pi_xy_ionic_specs
 from .photochemical_event_rules import photo_absorption_specs, photo_chemical_specs, apply_spec, complete_ordinary_spec
 from .singlet_oxygen_rules import perepoxide_abstraction_specs, singlet_oxygen_specs
 from .ros_rules import ros_continuation_specs
@@ -1105,7 +1106,8 @@ class ContextEventBridge:
                       _e2_eliminations(source, oxygen),
                       carbon_halogen_heterolyses(source, polar_medium=bool(
                           getattr(self.network, 'polar_or_protic_medium', False))),
-                      halide_beta_abstractions(source), hydride_transfers(source))
+                      halide_beta_abstractions(source), hydride_transfers(source),
+                      pi_xy_ionic_specs(source, oxygen))
         maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
         for generator in generators:
             for raw in generator:

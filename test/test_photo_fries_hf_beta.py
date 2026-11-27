@@ -104,9 +104,9 @@ def test_pvdf_repeat_unit_eliminates_hf_only_when_pyrolysis_is_declared():
     smiles = "CC(F)(F)CC(F)(F)C"
     pyro = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=True)
     events = pyro.candidates((pyro.initial(smiles),))
-    hf = [event for event in events if event["family"] == "neutral beta-HF elimination"]
+    hf = [event for event in events if event["rule_id"] == "concerted.pi_xy_elimination"]
     assert hf
-    assert all(event["rule_id"] == "concerted.neutral_beta-HF_elimination" for event in hf)
+    assert all(event["family"] == "X-Y pi addition/elimination" for event in hf)
     assert any("C=C(F)" in "".join(_products(pyro, event)) for event in hf)
 
     def symbols(token):
@@ -115,7 +115,7 @@ def test_pvdf_repeat_unit_eliminates_hf_only_when_pyrolysis_is_declared():
     assert any(symbols(token) == ["F", "H"] for event in hf for token in event["product_tokens"])
     cold = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=False)
     assert not [event for event in cold.candidates((cold.initial(smiles),))
-                if event["family"] == "neutral beta-HF elimination"]
+                if event["rule_id"] == "concerted.pi_xy_elimination"]
     wet = UnifiedReactionNetwork(limit=40, atom_limit=160)
     fluoride = wet.candidates((wet.initial("CC(C)(C)F"), wet.initial("O")))
     assert not [event for event in fluoride if "heterolysis" in event["family"]]

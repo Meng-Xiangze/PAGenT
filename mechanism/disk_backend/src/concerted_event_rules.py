@@ -9,8 +9,8 @@ import itertools
 from rdkit import Chem, rdBase
 
 from .chemical_state import VALENCE_ELECTRONS, validate_molecule, validate_context_molecule
-from .halogen_rules import generate as halogen_candidates
 from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
+from .pi_xy_rules import generate as pi_xy_candidates
 from .quantum_elementary_rules import generate as quantum_candidates
 from .thermal_pi_rules import generate as thermal_candidates
 
@@ -239,24 +239,28 @@ def _pack_concerted(source, rule, candidates):
     return result
 
 
-def _partner_context_specs(reactant_mols):
-    """A double hydrogen shift with exactly one partner molecule."""
+def _partner_context_specs(reactant_mols, *, gas_phase_pyrolysis=False):
+    """A double hydrogen shift, or pyrolysis X–Y addition, with one partner molecule."""
     if len(reactant_mols) != 2:
         return []
     try:
         source = Chem.CombineMols(reactant_mols[0], reactant_mols[1])
         rule = _TypedRules(source)
+        rule.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
         info = rule.info(rule.initial)
     except (ValueError, RuntimeError):
         return []
     if info is None:
         return []
-    return _pack_concerted(source, rule, hydrogen_exchange_candidates(rule, rule.initial, info))
+    return _pack_concerted(source, rule, itertools.chain(
+        hydrogen_exchange_candidates(rule, rule.initial, info),
+        pi_xy_candidates(rule, rule.initial, info)))
 
 
 def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase_pyrolysis=False):
     if len(reactant_mols) != 1:
-        return _co_peroxy_addition(reactant_mols) + _partner_context_specs(reactant_mols)
+        return (_co_peroxy_addition(reactant_mols)
+                + _partner_context_specs(reactant_mols, gas_phase_pyrolysis=gas_phase_pyrolysis))
     source = Chem.Mol(reactant_mols[0])
     if any(a.GetFormalCharge() for a in source.GetAtoms() if a.GetAtomicNum()):
         return []
@@ -265,7 +269,7 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase
     info = rule.info(rule.initial)
     if info is None:
         return []
-    candidates = itertools.chain(halogen_candidates(rule, rule.initial, info),
+    candidates = itertools.chain(pi_xy_candidates(rule, rule.initial, info),
         thermal_candidates(rule, rule.initial, info), quantum_candidates(rule, rule.initial, info),
         hydrogen_exchange_candidates(rule, rule.initial, info),
         _ester_eliminations(rule, rule.initial, info))

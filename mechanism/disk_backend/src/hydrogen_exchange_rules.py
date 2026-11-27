@@ -18,9 +18,9 @@ A carbon–carbon bond does not break. The product is not an alkyne, a ketene,
 or an allene. Carbon dioxide from carbonic acid is kept: that carbon's pi
 bonds are both to oxygen.
 
-A separate four-centre single hydrogen shift moves one hydroxyl hydrogen onto
-a neutral oxygen or nitrogen substituent of the same tetrahedral carbon, breaks
-that carbon–heteroatom bond, and makes the carbonyl. It is not a double shift.
+Collapse of a neutral tetrahedral intermediate to a carbonyl plus water, an
+alcohol or an amine is the general X–Y elimination, not a second hydrogen-shift
+rule.
 
 An H–H bond is formed only for a 1,4-cyclohexadiene in a six-membered ring.
 That substrate is emitted once, under the named H2-loss family, with the
@@ -75,18 +75,6 @@ _ENE_EVIDENCE = {
 }
 
 _LEAVING_GROUPS = {'O', 'N', 'S', 'F', 'Cl', 'Br', 'I'}
-
-_FOUR_FAMILY = 'four-centre hydrogen shift'
-_FOUR_RULE_ID = 'concerted.four_centre_hydrogen_shift'
-_FOUR_EVIDENCE = {
-    'grade': 'structural_template',
-    'doi': [],
-    'scope': ('One hydrogen moves from a hydroxyl oxygen to a neutral oxygen or '
-              'nitrogen substituent of the same tetrahedral carbon. The '
-              'carbon–heteroatom bond breaks and that hydroxyl becomes the '
-              'carbonyl. This is a four-centre single hydrogen shift, not a '
-              'six-atom double hydrogen shift. Barrier and conformation are pending.'),
-}
 
 
 def _component_index(components, atom):
@@ -522,84 +510,11 @@ def _alder_ene(rule, state, info):
                     }
 
 
-def _four_centre_hydrogen_shifts(rule, state, info):
-    """One hydroxyl hydrogen moves onto O or N on the same tetrahedral carbon.
-
-    The carbon–heteroatom bond breaks and the donor oxygen becomes the carbonyl.
-    The bond changes move that one hydrogen. A two-hydrogen relay through the
-    other hydroxyl is not used.
-    """
-    neighbors = info['neighbors']
-    seen = set()
-    for carbon, element in enumerate(rule.elements):
-        if (element != 'C' or info['r'][carbon] or info['q'][carbon]
-                or len(neighbors[carbon]) != 4):
-            continue
-        if any(state[rule.ix(carbon, other)] != 1 for other in neighbors[carbon]):
-            continue
-        donors = []
-        for oxygen in neighbors[carbon]:
-            if rule.elements[oxygen] != 'O' or info['r'][oxygen] or info['q'][oxygen]:
-                continue
-            hydrogens = [atom for atom in neighbors[oxygen]
-                         if rule.elements[atom] == 'H' and state[rule.ix(oxygen, atom)] == 1
-                         and not info['r'][atom] and not info['q'][atom]]
-            if len(neighbors[oxygen]) == 2 and len(hydrogens) == 1:
-                donors.append((oxygen, hydrogens[0]))
-        for oxygen, hydrogen in donors:
-            for leave in neighbors[carbon]:
-                if leave == oxygen or rule.elements[leave] not in ('O', 'N'):
-                    continue
-                if (info['r'][leave] or info['q'][leave]
-                        or state[rule.ix(carbon, leave)] != 1
-                        or state[rule.ix(hydrogen, leave)]):
-                    continue
-                target = list(state)
-                for first, second, delta in (
-                        (oxygen, hydrogen, -1), (leave, hydrogen, 1),
-                        (carbon, oxygen, 1), (carbon, leave, -1)):
-                    slot = rule.ix(first, second)
-                    target[slot] += delta
-                    if target[slot] < 0 or target[slot] > 3:
-                        target = None
-                        break
-                if target is None:
-                    continue
-                target = tuple(target)
-                new = rule.info(target)
-                if new is None or new['key'] == info['key'] or any(new['r']) or any(new['q']):
-                    continue
-                edits = [{'atoms': list(rule.pairs[index]), 'before': state[index], 'after': target[index]}
-                         for index in range(len(state)) if state[index] != target[index]]
-                signature = tuple((tuple(edit['atoms']), edit['before'], edit['after']) for edit in edits)
-                if signature in seen:
-                    continue
-                seen.add(signature)
-                yield target, new, {
-                    'family': _FOUR_FAMILY,
-                    'rule_id': _FOUR_RULE_ID,
-                    'event_kind': 'chemical',
-                    'channel': 'elementary_candidate',
-                    'photons': 0,
-                    'event_operations': ['hydrogen_transfer', 'bond_cleavage', 'bond_order_change'],
-                    'physical_edits': edits,
-                    'resonance_edits': [],
-                    'edits': edits,
-                    'spin_validated': False,
-                    'geometry_unverified': True,
-                    'elementary_status': ('four-centre single hydrogen shift with concerted '
-                                          'carbon–heteroatom cleavage; barrier and conformation pending'),
-                    'evidence': dict(_FOUR_EVIDENCE),
-                    'hydrogen_shift': 'single',
-                }
-
-
 def generate(rule, state, info):
-    """Yield double hydrogen shifts, the four-centre collapse, and Alder ene."""
+    """Yield double hydrogen shifts and the Alder ene."""
     if info is None or 'components' not in info:
         return
     yield from _alder_ene(rule, state, info)
-    yield from _four_centre_hydrogen_shifts(rule, state, info)
     hydrogens = _terminal_hydrogens(rule, state, info)
     if len(hydrogens) < 2:
         return

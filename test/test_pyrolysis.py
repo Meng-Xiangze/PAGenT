@@ -13,7 +13,7 @@ def test_pyrolysis_is_plausible(polymer):
         "sigma homolysis",
         "beta scission",
         "H atom abstraction",
-        "neutral beta-HCl elimination",
+        "X-Y pi addition/elimination",
         "closed-shell six-center elimination",
     }
 
