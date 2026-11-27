@@ -2534,6 +2534,32 @@
     },
     {
       "model_prompt": {
+        "zh": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键或F、Cl、Br的单键在同一步断裂。",
+        "en": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond or a single bond of F, Cl or Br breaks in that same step."
+      },
+      "aliases": [
+        "photon absorption",
+        "photo.absorption"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "光子吸收",
+          "summary": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键或F、Cl、Br的单键在同一步断裂。",
+          "applicability": "吸光组分须为中性闭壳层，且不是由两个氧原子组成的氧气分子。该组分已有自由基或净电荷时不生成吸收。局部位点为中性C=O、共轭的非芳香C=C、O—O单键，或F、Cl、Br之间及其与碳的单键。这一步消耗一个光子。",
+          "notes": "C+–O−单键写法会先改写为中性C=O再吸收。羰基和烯烃这一步保留该键并记为S1/T1；过氧化物和卤素这一步则把该键断开。"
+        },
+        "en": {
+          "name": "Photon absorption",
+          "summary": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond or a single bond of F, Cl or Br breaks in that same step.",
+          "applicability": "The absorbing component must be neutral and closed-shell, and must not be molecular oxygen made of two oxygen atoms. A radical or a net charge already on that component blocks absorption. The local site is a neutral C=O, a conjugated nonaromatic C=C, an O–O single bond, or a single bond between F, Cl or Br, including a bond from one of those halogens to carbon. The event consumes one photon.",
+          "notes": "A C+–O− single-bond drawing is rewritten as neutral C=O before absorption. Carbonyl and alkene events keep that bond and are labelled S1/T1; peroxide and halogen events cleave it."
+        }
+      },
+      "sources": []
+    },
+    {
+      "model_prompt": {
         "zh": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。 Norrish-type reactions (Norrish I/II) are treated stepwise in this rule library; their first step is usually this carbonyl excitation to the C•–O• diradical, followed by ordinary local radical steps (e.g. alpha/beta cleavage, intramolecular H abstraction). In this system, 'Norrish-type intermediate' refers to this excited carbonyl diradical.",
         "en": "A neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately. Norrish-type reactions (Norrish I/II) are treated stepwise in this rule library; their first step is usually this carbonyl excitation to the C•–O• diradical, followed by ordinary local radical steps (e.g. alpha/beta cleavage, intramolecular H abstraction). In this system, 'Norrish-type intermediate' refers to this excited carbonyl diradical."
       },
