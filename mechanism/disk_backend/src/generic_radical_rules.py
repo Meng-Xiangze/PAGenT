@@ -78,7 +78,8 @@ def _bond_table(mol):
 
 def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
              allow_atomic_radical_dissociation=False, _return_specs=False, families=None,
-             _from_resonance=False, _parent_orders=None, _parent_radicals=None):
+             _from_resonance=False, _parent_orders=None, _parent_radicals=None,
+             _parent_charges=None):
     mols = [Chem.Mol(s) if _return_specs and isinstance(s, Chem.Mol)
             else parse_molecule(s) for s in reactants]
     if not mols or len(mols) > 2:
@@ -96,6 +97,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             sizes = [mol.GetNumAtoms() for mol in mols]
             parent_orders = _bond_table(combined)
             parent_radicals = tuple(atom.GetNumRadicalElectrons() for atom in combined.GetAtoms())
+            parent_charges = tuple(atom.GetFormalCharge() for atom in combined.GetAtoms())
             collected, seen = [], set()
             for form in expanded['forms']:
                 pieces, cursor = [], 0
@@ -106,8 +108,9 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                     produced = generate(
                         pieces, policy=policy, oxygen_terms=oxygen_terms,
                         allow_atomic_radical_dissociation=allow_atomic_radical_dissociation,
-                        _return_specs=_return_specs, families=families, _from_resonance=True,
-                        _parent_orders=parent_orders, _parent_radicals=parent_radicals)
+                        _return_specs=_return_specs, families=families,                         _from_resonance=True,
+                        _parent_orders=parent_orders, _parent_radicals=parent_radicals,
+                        _parent_charges=parent_charges)
                 except (ValueError, RuntimeError, ChemicalStateError):
                     continue
                 for item in produced:
@@ -200,6 +203,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             return
         resonance_bonds = []
         resonance_radicals = []
+        resonance_charges = []
         if _parent_orders is not None:
             current_orders = _bond_table(source)
             keys = set(_parent_orders) | set(current_orders)
@@ -213,6 +217,13 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                 if before != radical:
                     resonance_radicals.append({'atom': index, 'map': maps[index],
                                                'before': before, 'after': radical})
+            if _parent_charges is not None:
+                for index, atom in enumerate(atoms):
+                    before = _parent_charges[index]
+                    after = atom.GetFormalCharge()
+                    if before != after:
+                        resonance_charges.append({'atom': index, 'map': maps[index],
+                                                  'before': before, 'after': after})
         stereo = stereo_edits_for(source, changed_bonds)
         charges = ({co_pair[0]: -1, co_pair[1]: 1} if co_pair else {})
         charge_edits = [{'atom': i, 'map': maps[i], 'before': atoms[i].GetFormalCharge(), 'after': q} for i, q in charges.items()]
@@ -225,6 +236,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                                    for i, delta in radical_delta.items()],
                 'charge_edits': charge_edits, 'source_atom_maps': maps,
                 'resonance_edits': resonance_bonds,
+                'resonance_charge_edits': resonance_charges,
                 'resonance_radical_edits': resonance_radicals,
                 'co_representation_exception': bool(co_pair),
                 'stereo_center_indices': [i for i in affected if
@@ -323,6 +335,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             'stereo_bond_edits': stereo['stereo_bond_edits'],
             'stereo_direction_edits': stereo['stereo_direction_edits'],
             'resonance_edits': resonance_bonds,
+            'resonance_charge_edits': resonance_charges,
             'resonance_radical_edits': resonance_radicals,
             'electronic_representation_edits': [],
             'event_operations': operations, 'photons': 0, 'physical_event': True,
@@ -333,8 +346,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                          'scope': 'Parameterized radical topology; no substrate-specific TS or rate is asserted.'}}
 
     def _halt():
-        from search_observer import cancelled
-        return cancelled()
+        from search_observer import cancelled, enumeration_expired
+        return cancelled() or enumeration_expired()
 
     for bond in source.GetBonds():
         if _halt():
@@ -419,7 +432,39 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                                 if other not in (middle, accept) and radicals[other] == 1
                                 and neutral[other] and atoms[other].GetSymbol() != 'H'
                                 and order(leave, other) in (1, 2)), None)
-                if partner is not None:
+                carbonyl = [other for other in neighbors[middle]
+                            if other not in (accept, leave) and atoms[other].GetSymbol() == 'O'
+                            and order(middle, other) == 2 and len(neighbors[other]) == 1]
+                acyloxy = (atoms[accept].GetSymbol() == 'O' and len(neighbors[accept]) == 1
+                           and atoms[middle].GetSymbol() == 'C' and order(accept, middle) == 1
+                           and bool(carbonyl) and atoms[leave].GetSymbol() != 'H'
+                           and order(middle, leave) == 1 and partner is None)
+                alkoxy = (atoms[accept].GetSymbol() == 'O' and len(neighbors[accept]) == 1
+                          and atoms[middle].GetSymbol() == 'C' and order(accept, middle) == 1
+                          and not carbonyl and atoms[leave].GetSymbol() == 'C'
+                          and partner is None)
+                if acyloxy:
+                    emit('acyloxy radical decarboxylation',
+                         [(accept, middle, 2), (middle, leave, 0)],
+                         {accept: -1, leave: 1},
+                         operations=['bond_cleavage', 'bond_order_change'],
+                         rule_id='radical.acyloxy_decarboxylation',
+                         evidence={'grade': 'literature', 'doi': ['10.1021/ja00002a032'],
+                                   'scope': ('RC(=O)O• decarboxylates to R• and CO2. '
+                                             'Hilborn and Pincock, J. Am. Chem. Soc. 1991, 113, 2683, '
+                                             'measured this for aroyloxy radicals. No rate is asserted.')})
+                elif alkoxy:
+                    emit('alkoxy radical beta-scission',
+                         [(accept, middle, order(accept, middle) + 1), (middle, leave, 0)],
+                         {accept: -1, leave: 1},
+                         operations=['bond_cleavage', 'bond_order_change'],
+                         rule_id='radical.alkoxy_beta_scission',
+                         evidence={'grade': 'literature', 'doi': ['10.1021/cr020527p'],
+                                   'scope': ('An alkoxy radical cleaves a beta carbon–carbon bond '
+                                             'to a carbonyl and a carbon radical. Orlando, Tyndall '
+                                             'and Wallington, Chem. Rev. 2003, 103, 4657, review the step. '
+                                             'No rate is asserted.')})
+                elif partner is not None:
                     emit('beta scission', [
                         (accept, middle, order(accept, middle) + 1),
                         (middle, leave, 0),

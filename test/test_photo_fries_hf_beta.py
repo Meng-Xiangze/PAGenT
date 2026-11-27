@@ -84,7 +84,7 @@ def test_photo_fries_couples_at_ortho_and_para_without_a_photon():
     fries = [event for event in events if event["rule_id"] == "radical.photo_fries_recombination"]
     assert {item for event in fries for item in _products(network, event)} == {ORTHO, PARA}
     assert all(event.get("photons", 0) == 0 for event in fries)
-    assert any(event["rule_id"] == "legacy.radical_recombination"
+    assert any(event["rule_id"] == "radical.radical_recombination"
                and "CC(=O)Oc1ccccc1" in _products(network, event) for event in events)
     same = network.candidates((network.initial("[C](=O)CCCc1ccc([O])cc1"),))
     coupled = [event for event in same if event["rule_id"] == "radical.photo_fries_recombination"]

@@ -95,14 +95,16 @@ def test_dienone_ring_hydrogen_does_not_reach_its_carbonyl_in_one_step():
     assert any("C=Cc1ccc(O)cc1" in _plain_products(network, event) for event in kept)
 
 
-def test_pan_itaconate_fragment_closes_both_rungs():
+def test_pan_itaconate_fragment_closes_a_six_membered_ring():
     network = UnifiedReactionNetwork(limit=40, atom_limit=200, allow_thermal=True, enable_ionic=True)
-    first = [event for event in network.candidates((network.initial("N#CC(C#N)C(=O)O"),))
+    strained = [event for event in network.candidates((network.initial("N#CC(C#N)C(=O)O"),))
+                if event["rule_id"] == "concerted.pi_xy_cyclization"]
+    assert not strained
+    first = [event for event in network.candidates((network.initial("N#CCCCC(=O)O"),))
              if event["rule_id"] == "concerted.pi_xy_cyclization"]
-    assert first
     assert {_plain(network, token) for event in first for token in event["product_tokens"]} == {
-        "N#CC1C(=N)OC1=O"}
-    second = [event for event in network.candidates(tuple(first[0]["product_tokens"]))
-              if event["rule_id"] == "concerted.pi_xy_cyclization"]
-    assert {_plain(network, token) for event in second for token in event["product_tokens"]} == {
-        "N=C1N=C2OC(=O)C12"}
+        "N=C1CCCC(=O)O1"}
+    five = [event for event in network.candidates((network.initial("N#CCCC(=O)O"),))
+            if event["rule_id"] == "concerted.pi_xy_cyclization"]
+    assert {_plain(network, token) for event in five for token in event["product_tokens"]} == {
+        "N=C1CCC(=O)O1"}

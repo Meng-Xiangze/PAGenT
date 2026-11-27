@@ -173,9 +173,19 @@ def _edit_lookup(edits):
 
 def _dienone_sites(mol):
     """(ring atoms, carbonyl oxygen) for each cyclohexadienone drawing."""
+    from rdkit import Chem
     info = mol.GetRingInfo()
+    try:
+        rings = list(info.AtomRings())
+    except (ValueError, RuntimeError, AttributeError):
+        rings = []
+    if not rings:
+        try:
+            rings = [list(ring) for ring in Chem.GetSymmSSSR(mol)]
+        except (ValueError, RuntimeError):
+            rings = []
     sites = []
-    for ring in info.AtomRings():
+    for ring in rings:
         if len(ring) != 6 or any(mol.GetAtomWithIdx(atom).GetSymbol() != 'C' for atom in ring):
             continue
         doubles = 0
@@ -254,6 +264,7 @@ def moves_dienone_ring_hydrogen_to_carbonyl(mol, edits):
 
 def acyl_dienone_coupling(mol, left, right):
     """Acyl carbon radical plus an ortho or para C–H of a cyclohexadienone."""
+    from rdkit import Chem
     def radical(atom):
         return mol.GetAtomWithIdx(atom).GetNumRadicalElectrons() == 1
 
@@ -282,7 +293,17 @@ def acyl_dienone_coupling(mol, left, right):
         for ring, oxygen in _dienone_sites(mol):
             if atom not in ring or radical(oxygen):
                 continue
-            for cycle in mol.GetRingInfo().AtomRings():
+            cycles = []
+            try:
+                cycles = [list(cycle) for cycle in mol.GetRingInfo().AtomRings()]
+            except (ValueError, RuntimeError, AttributeError):
+                cycles = []
+            if not cycles:
+                try:
+                    cycles = [list(cycle) for cycle in Chem.GetSymmSSSR(mol)]
+                except (ValueError, RuntimeError):
+                    cycles = []
+            for cycle in cycles:
                 if set(cycle) != ring or len(cycle) != 6:
                     continue
                 carbonyl = next(site for site in cycle

@@ -328,17 +328,20 @@ _CYCLIZATION_EVIDENCE = {
     'grade': 'literature',
     'doi': ['10.1021/acs.iecr.8b01162', '10.1002/app.40834'],
     'scope': ('Intramolecular addition of an O–H or N–H already in the molecule across '
-              'C≡N or C=N. The transition state is six atoms, including the transferred '
-              'hydrogen. Fu, Liu and coworkers map this cyclization for polyacrylonitrile '
-              'and poly(acrylonitrile-co-itaconic acid). No extra reagent is introduced.'),
+              'C≡N or C=N, closing a five- or six-membered ring. Three- and four-membered '
+              'rings are not emitted. Fu, Liu and coworkers map this cyclization for '
+              'polyacrylonitrile and poly(acrylonitrile-co-itaconic acid), including '
+              'a carboxylic acid attacking the nitrile carbon of the adjacent unit. '
+              'No extra reagent is introduced.'),
 }
 
 
 def nitrile_cyclization_candidates(rule, state, info):
-    """Ring-forming X–H addition across C≡N or C=N with a six-atom transition state.
+    """Intramolecular O–H or N–H addition across C≡N or C=N.
 
-    Runs for a thermal intramolecular step. It does not require a pyrolysis
-    declaration and does not add a reactant.
+    The new ring has five or six atoms. Three- and four-membered rings are
+    not emitted. Runs for a thermal intramolecular step. It does not require
+    a pyrolysis declaration and does not add a reactant.
     """
     if info is None or 'components' not in info:
         return
@@ -375,10 +378,9 @@ def nitrile_cyclization_candidates(rule, state, info):
             if state[rule.ix(heavy, carbon)] or state[rule.ix(hydrogen, nitrogen)]:
                 continue
             path = _heavy_path(rule, state, info, heavy, carbon)
-            if path is None or len(path) != 4 or nitrogen in path:
+            if path is None or len(path) not in (5, 6) or nitrogen in path:
                 continue
-            sites = path + [hydrogen, nitrogen]
-            if len(set(sites)) != 6:
+            if len(set(path + [hydrogen, nitrogen])) != len(path) + 2:
                 continue
             edited = _edit(rule, state, info, (
                 (carbon, nitrogen, -1), (heavy, hydrogen, -1),
@@ -388,7 +390,7 @@ def nitrile_cyclization_candidates(rule, state, info):
             target, new = edited
             payload = _edge(rule, state, target, rule_id=CONCERTED_CYCLIZATION,
                 operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                status='intramolecular X–H addition across C≡N or C=N; six-atom transition state')
+                status='intramolecular X–H addition across C≡N or C=N; five- or six-membered ring')
             payload['evidence'] = dict(_CYCLIZATION_EVIDENCE)
             signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                               for edit in payload['physical_edits'])
@@ -406,7 +408,7 @@ def _heavy_path(rule, state, info, start, end):
         atom, path = queue.popleft()
         if atom == end:
             return path
-        if len(path) >= 4:
+        if len(path) >= 6:
             continue
         for nxt in info['neighbors'][atom]:
             if nxt in seen or rule.elements[nxt] == 'H' or not state[rule.ix(atom, nxt)]:

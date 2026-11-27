@@ -121,7 +121,14 @@ class Rules:
         @lru_cache(maxsize=None)
         def transfer_allowed(accept,donor,minimum):
             return transfer_topology_allowed(nb,accept,donor,minimum)
+        expired={'stop':False}
         def add(family,changes,priority='normal'):
+            if expired['stop']:
+                return
+            from search_observer import enumeration_expired
+            if enumeration_expired():
+                expired['stop']=True
+                return
             pending.append((family,changes,priority))
         for k,(i,j) in enumerate(self.pairs):
             if s[k]==1 and (i,j) not in self.aromatic_bonds:
@@ -231,7 +238,10 @@ class Rules:
         # Charge-driven atom transfer is outside the current model. In
         # particular, CO's formal-charge encoding is never used to enable it.
         emitted=set()
+        from search_observer import enumeration_expired
         for family,changes,priority in pending:
+            if enumeration_expired():
+                break
             t=list(s)
             for k,d in changes: t[k]+=d
             if min(t)<0 or max(t)>3: continue
