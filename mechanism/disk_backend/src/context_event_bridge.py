@@ -416,6 +416,24 @@ def _with_stereo_records(source, raw):
     return spec
 
 
+_RESONANCE_CACHE = OrderedDict()
+_RESONANCE_CACHE_LIMIT = 256
+
+
+def _resonance_cache_key(mol, ports, max_forms, policy):
+    """Mapped drawing plus port identity. A miss only recomputes; it never changes a class."""
+    try:
+        smiles = Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)
+        port_key = json.dumps(ports, sort_keys=True, default=str)
+    except (TypeError, ValueError):
+        return None
+    return (smiles, port_key, max_forms, policy)
+
+
+def _copy_resonance(result):
+    return {**result, 'forms': [Chem.Mol(form) for form in result['forms']]}
+
+
 def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ions'):
     """Bounded resonance class for typed real atoms and immutable port identities.
 
@@ -428,6 +446,11 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
     """
     if isinstance(max_forms, bool) or not isinstance(max_forms, int) or max_forms < 1:
         raise ValueError('max_forms must be a positive integer')
+    cache_key = _resonance_cache_key(mol, ports, max_forms, policy)
+    cached = None if cache_key is None else _RESONANCE_CACHE.get(cache_key)
+    if cached is not None:
+        _RESONANCE_CACHE.move_to_end(cache_key)
+        return _copy_resonance(cached)
     validate_context_molecule(mol, ports, policy=policy, state_scope='representation')
     original = Chem.Mol(mol)
     invariants = _component_invariants(original)
@@ -503,10 +526,15 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
         seen[mapped] = candidate
     if not seen:
         seen[encode(normalized, True)] = normalized
-    return {'forms': [seen[key] for key in sorted(seen)],
+    result = {'forms': [seen[key] for key in sorted(seen)],
             'mapped_key': min(seen), 'key': min(encode(value, False) for value in seen.values()),
             'truncated': truncated, 'forms_count': len(seen),
             'carbonyl_polar_forms': 'collapsed to neutral, locally validated representative'}
+    if cache_key is not None:
+        _RESONANCE_CACHE[cache_key] = result
+        if len(_RESONANCE_CACHE) > _RESONANCE_CACHE_LIMIT:
+            _RESONANCE_CACHE.popitem(last=False)
+    return _copy_resonance(result)
 
 
 # Optional verifier-only observation; never stored on events or in checkpoints.
@@ -913,6 +941,9 @@ class ContextEventBridge:
     def expansion(self, token, reserved_maps=(), *, required=None, radius=0, activate=None, failures=None):
         if not token.startswith('C|'):
             return None
+        from search_observer import cancelled, enumeration_expired
+        if cancelled() or enumeration_expired():
+            return None
         ctx = self.context(token)
         reserved = set(reserved_maps)
         if reserved & set(ctx.graph):
@@ -1102,11 +1133,11 @@ class ContextEventBridge:
         if cache is not None and cache_key in cache:
             cache['hits'] += 1
             return cache[cache_key]
-        from search_observer import cancelled as _search_cancelled
+        from search_observer import cancelled as _search_cancelled, enumeration_expired as _budget_expired
         shell = set(required)
         frontier = set(required)
         for _ in range(self.support_radius):
-            if _search_cancelled():
+            if _search_cancelled() or _budget_expired():
                 return False
             frontier = {v for u in frontier for v in ctx.graph.neighbors(u)} - shell
             shell.update(frontier)
@@ -1114,7 +1145,7 @@ class ContextEventBridge:
         needs_continuation = any(p['anchor_map'] in shell for p in ctx.open_ports.values())
         if not needs_activation and not needs_continuation:
             result = None
-        elif _search_cancelled():
+        elif _search_cancelled() or _budget_expired():
             result = False
         else:
             failures = []
@@ -1130,7 +1161,7 @@ class ContextEventBridge:
                 result = None
             if result is None:
                 result = failures[0] if failures else False
-        if cache is not None and not _search_cancelled():
+        if cache is not None and not _search_cancelled() and not _budget_expired():
             cache[cache_key] = result
         return result
 
@@ -1210,6 +1241,8 @@ class ContextEventBridge:
         return tuple(sorted(products))
 
     def _emit(self, reactants, mols, source, ports, spec, *, state=None):
+        if self._record_stop(reactants):
+            return None
         token = next(t for t in reactants if t.startswith('C|'))
         source_maps = [a.GetAtomMapNum() for a in source.GetAtoms()]
         if spec.get('source_atom_maps', source_maps) != source_maps:
@@ -1309,6 +1342,8 @@ class ContextEventBridge:
         if prepared.get('aliases'):
             value['context_merge_aliases'] = deepcopy(prepared['aliases'])
             value['context_before_states'] = deepcopy(prepared['context_inputs'])
+        if self._record_stop(reactants):
+            return None
         from .context_energy import reaction as context_energy
         value['energy'] = context_energy(source, product, reactant_tokens=reactants,
                                          product_tokens=products, bridge=self,
@@ -1636,6 +1671,8 @@ class ContextEventBridge:
                         if failure is not False:
                             failure_observer(failure, spec)
                 continue
+            if self._record_stop(reactants):
+                break
             expansions = [s for s in supports if s is not None]
             # A port in the support shell normally offers a wider window
             # instead of the local edit. A biradical is already the reacting
@@ -1742,9 +1779,13 @@ class ContextEventBridge:
             attempted += 1
             by_family[family] += 1
             activation_attempts += category == 'needs_activation'
+            if self._record_stop((token,)):
+                break
             support = self._support(token, source, spec, (), ctx=ctx, cache=support_cache)
             if support is False:
                 continue
+            if self._record_stop((token,)):
+                break
             edge = support if support is not None else self._emit((token,), mols, source, ports, spec)
             if edge is None:
                 continue
