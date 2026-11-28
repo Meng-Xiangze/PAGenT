@@ -163,6 +163,10 @@ def _enumerate_piece(data, atoms, *, limit):
     def push(orders, charges, radicals):
         if not _valid(elements, charges, radicals, orders, neighbors):
             return
+        if _both_charges_on_nitro_oxygens(elements, charges, neighbors):
+            return
+        if _neutral_acyl_oxygen_radical(elements, charges, radicals, orders, neighbors):
+            return
         key = _state_key(orders, charges, radicals, bonds)
         if key in found:
             return
@@ -335,6 +339,32 @@ def _apply(mol, orders, charges, radicals):
 
 def _charged_atoms(charges):
     return sum(bool(charge) for charge in charges)
+
+
+def _both_charges_on_nitro_oxygens(elements, charges, neighbors):
+    """N with O+ and O−, and no charge on nitrogen. The N+/O− drawings stay."""
+    for index, element in enumerate(elements):
+        if element != 'N' or charges[index]:
+            continue
+        oxygens = [other for other in neighbors[index]
+                   if elements[other] == 'O' and len(neighbors[other]) == 1]
+        if len(oxygens) < 2:
+            continue
+        if any(charges[oxygen] > 0 for oxygen in oxygens) and any(charges[oxygen] < 0 for oxygen in oxygens):
+            return True
+    return False
+
+
+def _neutral_acyl_oxygen_radical(elements, charges, radicals, orders, neighbors):
+    """RC≡O• with the radical on oxygen. Decarbonylation uses [C−]#[O+] directly."""
+    for index, element in enumerate(elements):
+        if element != 'O' or radicals[index] != 1 or charges[index] or len(neighbors[index]) != 1:
+            continue
+        carbon = neighbors[index][0]
+        if (elements[carbon] == 'C' and not charges[carbon] and not radicals[carbon]
+                and orders.get(_bond_key(index, carbon)) == 3):
+            return True
+    return False
 
 
 def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONENT_FORMS,

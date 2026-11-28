@@ -51,7 +51,8 @@ _CONCERTED_EVIDENCE = {
               'and the reverse 1,2-elimination. Y is a halogen, the oxygen of water, '
               'an alcohol or a thiol, the nitrogen of ammonia or an amine, or the '
               'carbon of HCN. A carboxylic acid uses the same step at C=O, C=N or '
-              'C≡N. Emitted only when gas-phase pyrolysis is declared. '
+              'C≡N. A product or reactant may be a cumulene, including an isocyanate '
+              'or a ketene. Emitted only when gas-phase pyrolysis is declared. '
               'C–F heterolysis is not emitted.'),
 }
 _IONIC_EVIDENCE = {
@@ -88,15 +89,6 @@ def _owner(info, atom):
 
 def _pair(rule, left, right):
     return frozenset((rule.elements[left], rule.elements[right]))
-
-
-def _periphery_single(rule, state, info, atom, partner):
-    for neighbor in info['neighbors'][atom]:
-        if neighbor == partner:
-            continue
-        if state[rule.ix(atom, neighbor)] != 1:
-            return False
-    return True
 
 
 def _closed(info, *atoms):
@@ -160,23 +152,6 @@ def _free_addend(rule, state, info, heavy, hydrogen):
     return False
 
 
-def _cumulene(rule, state):
-    multiple = {}
-    for (left, right), order in zip(rule.pairs, state):
-        if order < 2:
-            continue
-        multiple.setdefault(left, []).append((right, order))
-        multiple.setdefault(right, []).append((left, order))
-    for atom, bonds in multiple.items():
-        if len(bonds) < 2:
-            continue
-        if (rule.elements[atom] == 'C' and len(bonds) == 2
-                and all(order == 2 and rule.elements[other] == 'O' for other, order in bonds)):
-            continue
-        return True
-    return False
-
-
 def _edit(rule, state, info, deltas):
     target = list(state)
     for left, right, delta in deltas:
@@ -185,8 +160,6 @@ def _edit(rule, state, info, deltas):
         if target[slot] < 0 or target[slot] > 3:
             return None
     target = tuple(target)
-    if _cumulene(rule, target):
-        return None
     new = rule.info(target)
     if new is None or new['key'] == info['key']:
         return None
@@ -225,10 +198,6 @@ def _eliminations(rule, state, info, aromatic):
             if pair not in _PI or order not in (1, 2):
                 continue
             if order == 2 and pair not in _TRIPLE:
-                continue
-            if not _periphery_single(rule, state, info, donor, pi):
-                continue
-            if not _periphery_single(rule, state, info, pi, donor):
                 continue
             if not _closed(info, pi):
                 continue
@@ -274,10 +243,6 @@ def _additions(rule, state, info, aromatic):
         if order == 3 and pair not in _TRIPLE:
             continue
         if not _closed(info, left, right):
-            continue
-        if not _periphery_single(rule, state, info, left, right):
-            continue
-        if not _periphery_single(rule, state, info, right, left):
             continue
         pi_bonds.append((left, right, order))
     addends = []

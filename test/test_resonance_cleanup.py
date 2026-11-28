@@ -92,17 +92,55 @@ def test_legacy_radical_recombination_is_not_emitted():
     assert not any(str(event.get("rule_id", "")).startswith("legacy.radical_recombination") for event in events)
 
 
-def test_urethane_dissociation_is_not_an_x_y_pi_step():
-    """Retro-urethane makes an N=C=O cumulene. The X–Y pi family does not emit it.
+def test_nitro_keeps_the_n_plus_o_minus_drawings():
+    from disk_backend.src.resonance import matching_forms
+    from disk_backend.src.chemical_state import parse_molecule
+    drawn = matching_forms(parse_molecule("CC[N+](=O)[O-]"), max_forms=8)
+    charges = []
+    for form in drawn["forms"]:
+        heavy = [(atom.GetSymbol(), atom.GetFormalCharge()) for atom in form.GetAtoms()
+                 if atom.GetSymbol() != "H" and atom.GetFormalCharge()]
+        charges.append(tuple(sorted(heavy)))
+        assert not any(atom.GetSymbol() == "N" and atom.GetFormalCharge() == 0
+                       and sum(other.GetFormalCharge() != 0 for other in atom.GetNeighbors()) == 2
+                       for atom in form.GetAtoms())
+    assert drawn["count"] == 2
+    assert charges == [(("N", 1), ("O", -1)), (("N", 1), ("O", -1))]
+    network = UnifiedReactionNetwork(limit=20, atom_limit=80, allow_thermal=True, enable_ionic=True)
+    events = network.candidates((network.initial("CC[N+](=O)[O-]"),))
+    assert any(event.get("resonance_charge_edits") for event in events)
 
-    No separate carbamate family exists. The step is not added as a one-off.
-    """
-    for pyrolysis in (False, True):
-        network = UnifiedReactionNetwork(limit=30, atom_limit=80, allow_thermal=True,
-                                         gas_phase_pyrolysis=pyrolysis)
-        events = network.candidates((network.initial("CNC(=O)OC"),))
-        products = {item for event in events for item in _products(network, event)}
-        assert not any("N=C=O" in item or item.startswith("CN=C=O") for item in products)
+
+def test_acyl_decarbonylation_yields_standard_carbon_monoxide():
+    from disk_backend.src.resonance import matching_forms
+    from disk_backend.src.chemical_state import parse_molecule
+    drawn = matching_forms(parse_molecule("C[C](=O)"), max_forms=8)
+    for form in drawn["forms"]:
+        for atom in form.GetAtoms():
+            if atom.GetSymbol() != "O" or not atom.GetNumRadicalElectrons():
+                continue
+            bond = atom.GetBonds()[0]
+            assert bond.GetBondTypeAsDouble() != 3
+    network = UnifiedReactionNetwork(limit=20, atom_limit=80, allow_thermal=True)
+    events = [event for event in network.candidates((network.initial("C[C](=O)"),))
+              if event["rule_id"] == "radical.acyl_radical_decarbonylation"]
+    assert events
+    assert any(set(_products(network, event)) == {"[CH3]", "[C-]#[O+]"} for event in events)
+    network.validate_event(events[0])
+
+
+def test_urethane_elimination_and_addition_use_the_xy_family():
+    pyro = UnifiedReactionNetwork(limit=40, atom_limit=80, allow_thermal=True, gas_phase_pyrolysis=True)
+    eliminated = [event for event in pyro.candidates((pyro.initial("CNC(=O)OC"),))
+                  if event["rule_id"] == "concerted.pi_xy_elimination"]
+    assert any(set(_products(pyro, event)) == {"CN=C=O", "CO"} for event in eliminated)
+    cold = UnifiedReactionNetwork(limit=20, atom_limit=80, allow_thermal=True, gas_phase_pyrolysis=False)
+    assert not [event for event in cold.candidates((cold.initial("CNC(=O)OC"),))
+                if event["rule_id"] == "concerted.pi_xy_elimination"]
+    added = [event for event in pyro.candidates((pyro.initial("CN=C=O"), pyro.initial("CO")))
+             if event["rule_id"] == "concerted.pi_xy_addition"]
+    assert any("CNC(=O)OC" in _products(pyro, event) or "COC(=O)NC" in _products(pyro, event)
+               for event in added)
 
 
 def test_search_enumeration_stops_at_the_time_bound():

@@ -38,7 +38,7 @@ def test_resonance_counts_for_common_drawings():
         "C=C[O-]": (2, (), ()),
         "CC(=O)[O-]": (2, (), ()),
         "[O]C=C": (2, ("O",), ("C",)),
-        "C[C](=O)": (2, ("C",), ("O",)),
+        "C[C](=O)": (1, ("C",)),
         "C=CC=C[CH2]": (3, ("C",), ("C",), ("C",)),
     }
     for smiles, (count, *radicals) in expected.items():
