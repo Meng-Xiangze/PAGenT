@@ -8,8 +8,9 @@ carbon to form that pi bond. Loss of a carboxylic acid from an alkoxy carbon
 with a beta hydrogen is the six-centre ester pyrolysis already enumerated
 elsewhere, so that substrate is not emitted again here.
 
-The neutral four-centre step runs only when gas-phase or neat pyrolysis is
-declared on the rule. The ionic steps run only from the ionic generators, and
+The neutral four-centre step is enumerated with the other ground-state steps.
+No pyrolysis declaration is required; whether the step is feasible is left to
+the model. The ionic steps run only from the ionic generators, and
 only when the acid, base or X–Y fragment is already in the supplied mixture.
 C–F heterolysis is not this family and is not emitted.
 
@@ -52,8 +53,8 @@ _CONCERTED_EVIDENCE = {
               'an alcohol or a thiol, the nitrogen of ammonia or an amine, or the '
               'carbon of HCN. A carboxylic acid uses the same step at C=O, C=N or '
               'C≡N. A product or reactant may be a cumulene, including an isocyanate '
-              'or a ketene. Emitted only when gas-phase pyrolysis is declared. '
-              'C–F heterolysis is not emitted.'),
+              'or a ketene. Enumerated under the same conditions as the other ground-state '
+              'steps; no pyrolysis declaration. C–F heterolysis is not emitted.'),
 }
 _IONIC_EVIDENCE = {
     'grade': 'literature',
@@ -219,7 +220,7 @@ def _eliminations(rule, state, info, aromatic):
                     continue
                 payload = _edge(rule, state, target, rule_id=CONCERTED_ELIMINATION,
                     operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                    status='gas-phase four-centre X–Y elimination; declared pyrolysis only')
+                    status='four-centre X–Y elimination')
                 signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                                   for edit in payload['physical_edits'])
                 if signature in seen:
@@ -280,7 +281,7 @@ def _additions(rule, state, info, aromatic):
                 target, new = edited
                 payload = _edge(rule, state, target, rule_id=CONCERTED_ADDITION,
                     operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                    status='gas-phase four-centre X–Y addition; X–Y is consumed from the mixture; declared pyrolysis only')
+                    status='four-centre X–Y addition; X–Y is consumed from the mixture')
                 signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                                   for edit in payload['physical_edits'])
                 if signature in seen:
@@ -384,8 +385,8 @@ def _heavy_path(rule, state, info, start, end):
 
 
 def generate(rule, state, info):
-    """Neutral four-centre elimination and addition. Pyrolysis declaration required."""
-    if info is None or 'components' not in info or not getattr(rule, 'gas_phase_pyrolysis', False):
+    """Neutral four-centre elimination and addition. No condition flag."""
+    if info is None or 'components' not in info:
         return
     aromatic = _aromatic_atoms(rule)
     yield from _eliminations(rule, state, info, aromatic)

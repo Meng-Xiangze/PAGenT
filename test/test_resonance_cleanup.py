@@ -130,16 +130,13 @@ def test_acyl_decarbonylation_yields_standard_carbon_monoxide():
 
 
 def test_urethane_elimination_and_addition_use_the_xy_family():
-    pyro = UnifiedReactionNetwork(limit=40, atom_limit=80, allow_thermal=True, gas_phase_pyrolysis=True)
-    eliminated = [event for event in pyro.candidates((pyro.initial("CNC(=O)OC"),))
+    network = UnifiedReactionNetwork(limit=40, atom_limit=80, allow_thermal=True)
+    eliminated = [event for event in network.candidates((network.initial("CNC(=O)OC"),))
                   if event["rule_id"] == "concerted.pi_xy_elimination"]
-    assert any(set(_products(pyro, event)) == {"CN=C=O", "CO"} for event in eliminated)
-    cold = UnifiedReactionNetwork(limit=20, atom_limit=80, allow_thermal=True, gas_phase_pyrolysis=False)
-    assert not [event for event in cold.candidates((cold.initial("CNC(=O)OC"),))
-                if event["rule_id"] == "concerted.pi_xy_elimination"]
-    added = [event for event in pyro.candidates((pyro.initial("CN=C=O"), pyro.initial("CO")))
+    assert any(set(_products(network, event)) == {"CN=C=O", "CO"} for event in eliminated)
+    added = [event for event in network.candidates((network.initial("CN=C=O"), network.initial("CO")))
              if event["rule_id"] == "concerted.pi_xy_addition"]
-    assert any("CNC(=O)OC" in _products(pyro, event) or "COC(=O)NC" in _products(pyro, event)
+    assert any("CNC(=O)OC" in _products(network, event) or "COC(=O)NC" in _products(network, event)
                for event in added)
 
 

@@ -100,22 +100,19 @@ def test_phenoxy_does_not_abstract_its_own_ring_hydrogen():
     assert any(event["family"] == "H atom abstraction" for event in mixed)
 
 
-def test_pvdf_repeat_unit_eliminates_hf_only_when_pyrolysis_is_declared():
+def test_pvdf_repeat_unit_eliminates_hf_without_a_pyrolysis_flag():
     smiles = "CC(F)(F)CC(F)(F)C"
-    pyro = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=True)
-    events = pyro.candidates((pyro.initial(smiles),))
+    network = UnifiedReactionNetwork(limit=40, atom_limit=180)
+    events = network.candidates((network.initial(smiles),))
     hf = [event for event in events if event["rule_id"] == "concerted.pi_xy_elimination"]
     assert hf
     assert all(event["family"] == "X-Y pi addition/elimination" for event in hf)
-    assert any("C=C(F)" in "".join(_products(pyro, event)) for event in hf)
+    assert any("C=C(F)" in "".join(_products(network, event)) for event in hf)
 
     def symbols(token):
-        return sorted(atom.GetSymbol() for atom in parse_molecule(pyro.graph(token)).GetAtoms())
+        return sorted(atom.GetSymbol() for atom in parse_molecule(network.graph(token)).GetAtoms())
 
     assert any(symbols(token) == ["F", "H"] for event in hf for token in event["product_tokens"])
-    cold = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=False)
-    assert not [event for event in cold.candidates((cold.initial(smiles),))
-                if event["rule_id"] == "concerted.pi_xy_elimination"]
     wet = UnifiedReactionNetwork(limit=40, atom_limit=160)
     fluoride = wet.candidates((wet.initial("CC(C)(C)F"), wet.initial("O")))
     assert not [event for event in fluoride if "heterolysis" in event["family"]]

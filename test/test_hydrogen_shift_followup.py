@@ -66,11 +66,8 @@ def _migrating_hydrogens(event, source):
 
 
 def test_tetrahedral_collapse_is_one_hydrogen_shift():
-    network, events, bags = _events(
-        "concerted.pi_xy_elimination", "CNC(O)(O)OC", pyrolysis=True)
+    network, events, bags = _events("concerted.pi_xy_elimination", "CNC(O)(O)OC")
     assert events
-    _, cold, _ = _events("concerted.pi_xy_elimination", "CNC(O)(O)OC", pyrolysis=False)
-    assert not cold
     amine, carbonate = _explicit("CN"), _explicit("COC(=O)O")
     assert (amine, carbonate) in bags or (carbonate, amine) in bags
     collapse = next(event for event in events

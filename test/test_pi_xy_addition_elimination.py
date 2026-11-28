@@ -30,24 +30,22 @@ def _has_pi_xy(events, prefix="concerted.pi_xy"):
     return [event for event in events if str(event.get("rule_id", "")).startswith(prefix)]
 
 
-def test_pvdf_segment_eliminates_hf_only_under_pyrolysis():
+def test_pvdf_segment_eliminates_hf_without_a_pyrolysis_flag():
     smiles = "CC(F)(F)CC(F)(F)C"
-    pyro = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=True, enable_ionic=False)
-    events = pyro.candidates((pyro.initial(smiles),))
+    network = UnifiedReactionNetwork(limit=40, atom_limit=180, enable_ionic=False)
+    events = network.candidates((network.initial(smiles),))
     hf = [event for event in events if event["rule_id"] == ELIMINATION]
     assert hf
     assert all(event["family"] == FAMILY for event in hf)
-    assert any("C=C(F)" in _plain(pyro, token) for event in hf for token in event["product_tokens"])
-    assert any(_symbols(pyro, token) == ["F", "H"] for event in hf for token in event["product_tokens"])
+    assert any("C=C(F)" in _plain(network, token) for event in hf for token in event["product_tokens"])
+    assert any(_symbols(network, token) == ["F", "H"] for event in hf for token in event["product_tokens"])
     for event in hf[:2]:
-        pyro.validate_event(event)
-    cold = UnifiedReactionNetwork(limit=40, atom_limit=180, gas_phase_pyrolysis=False, enable_ionic=False)
-    assert not _has_pi_xy(cold.candidates((cold.initial(smiles),)))
+        network.validate_event(event)
 
 
-def test_pvc_segment_eliminates_hcl_under_pyrolysis():
+def test_pvc_segment_eliminates_hcl_without_a_pyrolysis_flag():
     smiles = "CC(Cl)CC(Cl)C"
-    pyro = UnifiedReactionNetwork(limit=40, atom_limit=160, gas_phase_pyrolysis=True, enable_ionic=False)
+    pyro = UnifiedReactionNetwork(limit=40, atom_limit=160, enable_ionic=False)
     events = pyro.candidates((pyro.initial(smiles),))
     hcl = [event for event in events if event["rule_id"] == ELIMINATION]
     assert hcl
@@ -61,7 +59,6 @@ def test_tert_butanol_dehydrates_under_acid_without_pyrolysis():
     network = UnifiedReactionNetwork(limit=80, atom_limit=160, gas_phase_pyrolysis=False, enable_ionic=True)
     alcohol, hydronium = network.initial("CC(C)(C)O"), network.initial("[OH3+]")
     opened = network.candidates((alcohol, hydronium))
-    assert not _has_pi_xy(opened)
     transfer = next(event for event in opened if event["rule_id"] == "proton_transfer_hetero")
     oxonium = next(token for token in transfer["product_tokens"]
                    if any(atom.GetSymbol() == "O" and atom.GetFormalCharge() == 1
@@ -84,7 +81,7 @@ def test_tert_butanol_dehydrates_under_acid_without_pyrolysis():
 
 
 def test_addition_consumes_xy_only_when_it_is_present():
-    pyro = UnifiedReactionNetwork(limit=40, atom_limit=80, gas_phase_pyrolysis=True, enable_ionic=False)
+    pyro = UnifiedReactionNetwork(limit=40, atom_limit=80, enable_ionic=False)
     alkene = pyro.initial("C=C")
     alone = pyro.candidates((alkene,))
     assert not _has_pi_xy(alone)
@@ -98,10 +95,9 @@ def test_addition_consumes_xy_only_when_it_is_present():
     pyro.validate_event(added[0])
 
 
-def test_concerted_variant_requires_declared_pyrolysis():
+def test_concerted_xy_is_enumerated_without_a_pyrolysis_flag():
     for ionic in (False, True):
-        network = UnifiedReactionNetwork(
-            limit=40, atom_limit=120, gas_phase_pyrolysis=False, enable_ionic=ionic)
+        network = UnifiedReactionNetwork(limit=40, atom_limit=120, enable_ionic=ionic)
         mixtures = (
             (network.initial("CC(F)(F)CC(F)(F)C"),),
             (network.initial("CC(Cl)C"),),
@@ -110,4 +106,4 @@ def test_concerted_variant_requires_declared_pyrolysis():
         )
         for tokens in mixtures:
             events = network.candidates(tokens)
-            assert not _has_pi_xy(events), (ionic, [_plain(network, token) for token in tokens])
+            assert _has_pi_xy(events), (ionic, [_plain(network, token) for token in tokens])
