@@ -1817,7 +1817,7 @@
     {
       "model_prompt": {
         "zh": "烷氧自由基 RO· 断开 β 位碳–碳键，得到羰基和碳自由基。",
-        "en": "An alkoxy radical RO· cleaves a beta carbon–carbon bond and gives a carbonyl plus a carbon radical."
+        "en": "RO· cleaves a beta C–C bond to a carbonyl and R·."
       },
       "aliases": [
         "alkoxy radical beta-scission",
@@ -1834,7 +1834,7 @@
         "en": {
           "name": "Alkoxy radical beta-scission",
           "summary": "An alkoxy radical cleaves a carbon–carbon single bond on the carbon attached to oxygen, forming a carbonyl and leaving the radical on the departing carbon.",
-          "applicability": "A terminal oxygen radical, a carbon single-bonded to it, and another single bond from that carbon to carbon. That carbon does not already carry a terminal carbonyl. No pyrolysis declaration.",
+          "applicability": "Terminal alkoxy radical and a beta carbon–carbon single bond.",
           "notes": "Orlando, Tyndall and Wallington review unimolecular dissociation of atmospheric alkoxy radicals. No rate is asserted."
         }
       },
@@ -1857,7 +1857,7 @@
     {
       "model_prompt": {
         "zh": "酰氧自由基 RC(=O)O· 脱羧，得到 R· 和 CO₂。",
-        "en": "An acyloxy radical RC(=O)O· decarboxylates to R· and CO₂."
+        "en": "RC(=O)O· decarboxylates to R· and CO₂."
       },
       "aliases": [
         "acyloxy radical decarboxylation",
@@ -1874,7 +1874,7 @@
         "en": {
           "name": "Acyloxy radical decarboxylation",
           "summary": "The carbon–oxygen single bond of an acyloxy radical becomes a second carbon–oxygen double bond as the other substituent leaves, giving carbon dioxide and a carbon radical.",
-          "applicability": "A terminal oxygen radical on a carbon that already has a terminal carbonyl, with one more single bond from that carbon to an atom other than hydrogen. No pyrolysis declaration.",
+          "applicability": "Terminal acyloxy radical on a carbon that also bears one other single bond.",
           "notes": "Hilborn and Pincock measured decarboxylation of acyloxy radicals. No rate is asserted."
         }
       },
@@ -4821,7 +4821,7 @@
       "source_module": "pi_xy_rules",
       "model_prompt": {
         "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，不需要热解声明，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。",
-        "en": "X–Y adds across a pi bond (C=C, C=O, C=N, C≡N, C≡C) or leaves by 1,2-elimination. X–Y comes from the structure. The neutral four-centre step is enumerated with the other ground-state steps; no pyrolysis declaration, and the model judges feasibility. Intramolecular O–H or N–H addition across C≡N or C=N closes a five- or six-membered ring and adds no reactant. An acid already present may protonate C≡N or C=N. Do not invent X–Y. No C–F heterolysis."
+        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility."
       },
       "aliases": [
         "X-Y pi addition/elimination",
@@ -4844,7 +4844,7 @@
         "en": {
           "name": "X–Y addition across a pi bond, and the reverse elimination",
           "summary": "Any X–Y adds across a nonaromatic pi bond, or the reverse 1,2-elimination forms that pi bond. X–Y is read from the local structure, not from a species list.",
-          "applicability": "The pi bond may be C=C, C=O, C=N, C≡N or C≡C. X–Y covers HF, HCl, HBr, HI, water, an alcohol, ammonia or an amine, HCN, and a carboxylic acid adding to a carbonyl, imine or nitrile or leaving a tetrahedral centre. The neutral four-centre step is enumerated with the other ground-state steps, without a pyrolysis declaration and without an additional base. Ionic protonation, capture, departure and deprotonation are emitted only when ionic processes are enabled and the needed acid, base or X–Y is already in the mixture. Addition consumes only an X–Y that is already present.",
+          "applicability": "Enumerated with the other ground-state steps, without a pyrolysis declaration and without an additional base.",
           "notes": "The model judges whether a four-centre step is the path. An O–H or N–H already in the molecule may add across C≡N or C=N and close a five- or six-membered ring. That cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
         }
       },
@@ -4870,7 +4870,7 @@
         "products": "X–C–C–Y",
         "condition": {
           "zh": "中性四中心不需要热解声明；离子型须已有酸、碱或 X–Y",
-          "en": "neutral four-centre needs no pyrolysis declaration; ionic only when the acid, base or X–Y is already present"
+          "en": "no pyrolysis flag"
         },
         "caption": {
           "zh": "逆反应是 1,2-消除，重新形成该 π 键",

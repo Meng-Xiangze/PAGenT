@@ -10,7 +10,7 @@ from functools import lru_cache
 
 from rdkit import Chem, rdBase
 
-from .chemical_state import canonical_key, parse_molecule
+from .chemical_state import canonical_key, normalize_ordinary_pairs, parse_molecule
 
 
 MAX_MATCHES = 4096
@@ -27,11 +27,21 @@ def _target_graph_key(smiles, resonance):
     return canonical_key(smiles, resonance=resonance)['key']
 
 
+def _paired_graph_key(value):
+    mol = value if isinstance(value, Chem.Mol) else parse_molecule(value)
+    paired = normalize_ordinary_pairs(mol, check_remaining=False)['mol']
+    return canonical_key(paired, resonance=False)['key']
+
+
 def same_molecule(mol, smiles):
     """Compare the actual mapped graph first, then allow resonance equivalence."""
     if canonical_key(mol, resonance=False)['key'] == _target_graph_key(smiles, False):
         return True
-    return canonical_key(mol)['key'] == _target_graph_key(smiles, True)
+    if canonical_key(mol)['key'] == _target_graph_key(smiles, True):
+        return True
+    # Adjacent opposite charges are one ordinary Lewis state, for example
+    # C[C+]([O-])O and acetic acid.
+    return _paired_graph_key(mol) == _paired_graph_key(smiles)
 
 
 def _mol(network, token):

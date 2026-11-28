@@ -171,7 +171,7 @@ def test_polyolefin_hydroperoxide_propagation_and_peroxide_photolysis():
     })
     _assert_verified(light)
     assert any([step.get("family") for step in path["steps"]][:2]
-               == ["peroxide photodissociation", "beta scission"]
+               == ["peroxide photodissociation", "alkoxy radical beta-scission"]
                for path in light["paths"])
 
 
