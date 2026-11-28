@@ -1,10 +1,39 @@
 """Aromatic graph representation and local reaction rules, not a benzene path.
 Kekule encodings are one species; aryl sigma radicals are NOT allyl radicals.
 """
+from collections import OrderedDict
+
 from rdkit import Chem
 from .ethylene_search import Rules as LocalRules
 from .reaction_rules_v3 import Rules as ValenceRules, molecule
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
+
+# Product identity is pure in the element order, maps and bond tuple. A second
+# Rules object built for the same drawing, including energy scoring, reuses it.
+_IDENTITY_CACHE = OrderedDict()
+_IDENTITY_LIMIT = 256
+
+
+def _identity_key(rule, state):
+    mol = getattr(rule, 'source_mol', None)
+    stereo = ()
+    isotopes = ()
+    if mol is not None:
+        stereo = tuple((atom.GetIdx(), str(atom.GetChiralTag()))
+                       for atom in mol.GetAtoms()
+                       if atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED)
+        isotopes = tuple((atom.GetIdx(), atom.GetIsotope())
+                         for atom in mol.GetAtoms() if atom.GetIsotope())
+    maps = tuple(getattr(rule, 'atom_maps', ()) or ())
+    return (tuple(rule.elements), maps, stereo, isotopes, state)
+
+
+def _remember(key, value):
+    _IDENTITY_CACHE[key] = value
+    _IDENTITY_CACHE.move_to_end(key)
+    while len(_IDENTITY_CACHE) > _IDENTITY_LIMIT:
+        _IDENTITY_CACHE.popitem(last=False)
+    return value
 
 class AromaticRules(LocalRules):
     def __init__(self,s):
@@ -41,6 +70,10 @@ class AromaticRules(LocalRules):
         return m
     def raw(self,s):
         if s in self.raw_cache:return self.raw_cache[s]
+        key=('raw',)+_identity_key(self,s)
+        if key in _IDENTITY_CACHE:
+            self.raw_cache[s]=_IDENTITY_CACHE[key]
+            return self.raw_cache[s]
         inf=ValenceRules.info(self,s)
         if inf:
             try:
@@ -49,7 +82,7 @@ class AromaticRules(LocalRules):
                      'aromatic_atoms':sum(a.GetIsAromatic() for a in m.GetAtoms()),
                      'rings':len(m.GetRingInfo().AtomRings())}
             except (ValueError,RuntimeError):inf=None
-        self.raw_cache[s]=inf
+        self.raw_cache[s]=_remember(key,inf)
         return inf
     def _preserves_defined_stereo(self, before, after):
         """Do not lose an existing stereo assignment just to redraw resonance."""
@@ -76,6 +109,10 @@ class AromaticRules(LocalRules):
         return forms
     def info(self,s):
         if s in self.cache:return self.cache[s]
+        key=('info',)+_identity_key(self,s)
+        if key in _IDENTITY_CACHE:
+            self.cache[s]=_IDENTITY_CACHE[key]
+            return self.cache[s]
         first=self.raw(s)
         if first is None:self.cache[s]=None;return None
         from .resonance import bond_order_states
@@ -91,8 +128,10 @@ class AromaticRules(LocalRules):
         if s not in forms:forms[s]=first
         normalized=min(forms.values(),key=lambda inf:(-inf['aromatic_atoms'],inf['key']))['key']
         for v,inf in forms.items():
-            self.cache[v]={**inf,'key':normalized,'resonance_forms':tuple(forms),
-                           'resonance_truncated':truncated}
+            stored={**inf,'key':normalized,'resonance_forms':tuple(forms),
+                    'resonance_truncated':truncated}
+            self.cache[v]=stored
+            _remember(('info',)+_identity_key(self,v),stored)
         return self.cache[s]
 
 def canonical_species(s):

@@ -17,8 +17,11 @@ class EsterRules(AromaticRules):
         return m
     def generate(self,s,info):
         yield from super().generate(s,info)
+        from .resonance import alternate_drawing_focus, misses_event_focus
+        foci=alternate_drawing_focus(self,s,info['resonance_forms'])
         emitted=set()
         for v in info['resonance_forms']:
+            self.event_focus=foci.get(v)
             inf=self.raw(v);nb=inf['neighbors']
             # A=B-X-Ca-Cb-H, six distinct centers in one component.
             # Pi/lone-pair rearrangement: A-H and B=X and Ca=Cb form while
@@ -37,7 +40,7 @@ class EsterRules(AromaticRules):
                                     if self.elements[h]!='H' or h in (accept,center,x,ca,cb):continue
                                     sites=(accept,center,x,ca,cb,h)
                                     if any(inf['r'][i] or inf['q'][i] for i in sites):continue
-                                    if v[self.ix(accept,h)]:continue
+                                    if v[self.ix(accept,h)] or misses_event_focus(self,sites):continue
                                     t=list(v)
                                     for k,d in ((self.ix(accept,center),-1),(self.ix(center,x),1),
                                                 (self.ix(x,ca),-1),(self.ix(ca,cb),1),
@@ -64,6 +67,7 @@ class EsterRules(AromaticRules):
                                                  'reactant_resonance_expanded':v!=s,
                                                  'edits':[{'atoms':list(self.pairs[k]),'before':s[k],'after':t[k]}
                                                           for k in range(len(s)) if s[k]!=t[k]]}
+        self.event_focus=None
         yield from quantum_elementary_candidates(self,s,info)
         yield from thermal_pi_candidates(self,s,info)
 

@@ -512,7 +512,9 @@ def _alder_ene(rule, state, info):
 
 def generate(rule, state, info):
     """Yield double hydrogen shifts and the Alder ene."""
-    if info is None or 'components' not in info:
+    from search_observer import enumeration_expired
+    from .resonance import misses_event_focus
+    if info is None or 'components' not in info or enumeration_expired():
         return
     yield from _alder_ene(rule, state, info)
     hydrogens = _terminal_hydrogens(rule, state, info)
@@ -536,6 +538,8 @@ def generate(rule, state, info):
             if rule.elements[d1] == 'C' and rule.elements[d2] == 'C' and not hh:
                 continue
             pool = set() if hh else _acceptor_pool(rule, info, d1, d2)
+            if misses_event_focus(rule, (h1, d1, h2, d2)) and (hh or misses_event_focus(rule, pool)):
+                continue
             for path, a1, a2 in _closing_cycles(
                     neighbors, rule, state, info, h1, d1, h2, d2, pool, hh):
                 if not _induced_six(rule, state, path):
@@ -544,7 +548,7 @@ def generate(rule, state, info):
                         if _component_index(info['components'], atom) is not None}) > 2:
                     continue
                 target = _alternation(rule, state, path, h1, d1, h2, d2, a1, a2)
-                if target is None:
+                if target is None or misses_event_focus(rule, path):
                     continue
                 new = rule.info(target)
                 if new is None or new['key'] == info['key']:
