@@ -8,8 +8,9 @@ carbon to form that pi bond. Loss of a carboxylic acid from an alkoxy carbon
 with a beta hydrogen is the six-centre ester pyrolysis already enumerated
 elsewhere, so that substrate is not emitted again here.
 
-The neutral four-centre step runs only when gas-phase or neat pyrolysis is
-declared on the rule. The ionic steps run only from the ionic generators, and
+The neutral four-centre step is enumerated with the other ground-state steps.
+No pyrolysis declaration is required; whether the step is feasible is left to
+the model. The ionic steps run only from the ionic generators, and
 only when the acid, base or X–Y fragment is already in the supplied mixture.
 C–F heterolysis is not this family and is not emitted.
 
@@ -51,8 +52,9 @@ _CONCERTED_EVIDENCE = {
               'and the reverse 1,2-elimination. Y is a halogen, the oxygen of water, '
               'an alcohol or a thiol, the nitrogen of ammonia or an amine, or the '
               'carbon of HCN. A carboxylic acid uses the same step at C=O, C=N or '
-              'C≡N. Emitted only when gas-phase pyrolysis is declared. '
-              'C–F heterolysis is not emitted.'),
+              'C≡N. A product or reactant may be a cumulene, including an isocyanate '
+              'or a ketene. Enumerated under the same conditions as the other ground-state '
+              'steps; no pyrolysis declaration. C–F heterolysis is not emitted.'),
 }
 _IONIC_EVIDENCE = {
     'grade': 'literature',
@@ -88,15 +90,6 @@ def _owner(info, atom):
 
 def _pair(rule, left, right):
     return frozenset((rule.elements[left], rule.elements[right]))
-
-
-def _periphery_single(rule, state, info, atom, partner):
-    for neighbor in info['neighbors'][atom]:
-        if neighbor == partner:
-            continue
-        if state[rule.ix(atom, neighbor)] != 1:
-            return False
-    return True
 
 
 def _closed(info, *atoms):
@@ -160,23 +153,6 @@ def _free_addend(rule, state, info, heavy, hydrogen):
     return False
 
 
-def _cumulene(rule, state):
-    multiple = {}
-    for (left, right), order in zip(rule.pairs, state):
-        if order < 2:
-            continue
-        multiple.setdefault(left, []).append((right, order))
-        multiple.setdefault(right, []).append((left, order))
-    for atom, bonds in multiple.items():
-        if len(bonds) < 2:
-            continue
-        if (rule.elements[atom] == 'C' and len(bonds) == 2
-                and all(order == 2 and rule.elements[other] == 'O' for other, order in bonds)):
-            continue
-        return True
-    return False
-
-
 def _edit(rule, state, info, deltas):
     target = list(state)
     for left, right, delta in deltas:
@@ -185,8 +161,6 @@ def _edit(rule, state, info, deltas):
         if target[slot] < 0 or target[slot] > 3:
             return None
     target = tuple(target)
-    if _cumulene(rule, target):
-        return None
     new = rule.info(target)
     if new is None or new['key'] == info['key']:
         return None
@@ -226,10 +200,6 @@ def _eliminations(rule, state, info, aromatic):
                 continue
             if order == 2 and pair not in _TRIPLE:
                 continue
-            if not _periphery_single(rule, state, info, donor, pi):
-                continue
-            if not _periphery_single(rule, state, info, pi, donor):
-                continue
             if not _closed(info, pi):
                 continue
             for heavy in neighbors[pi]:
@@ -250,7 +220,7 @@ def _eliminations(rule, state, info, aromatic):
                     continue
                 payload = _edge(rule, state, target, rule_id=CONCERTED_ELIMINATION,
                     operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                    status='gas-phase four-centre X–Y elimination; declared pyrolysis only')
+                    status='four-centre X–Y elimination')
                 signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                                   for edit in payload['physical_edits'])
                 if signature in seen:
@@ -274,10 +244,6 @@ def _additions(rule, state, info, aromatic):
         if order == 3 and pair not in _TRIPLE:
             continue
         if not _closed(info, left, right):
-            continue
-        if not _periphery_single(rule, state, info, left, right):
-            continue
-        if not _periphery_single(rule, state, info, right, left):
             continue
         pi_bonds.append((left, right, order))
     addends = []
@@ -315,7 +281,7 @@ def _additions(rule, state, info, aromatic):
                 target, new = edited
                 payload = _edge(rule, state, target, rule_id=CONCERTED_ADDITION,
                     operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                    status='gas-phase four-centre X–Y addition; X–Y is consumed from the mixture; declared pyrolysis only')
+                    status='four-centre X–Y addition; X–Y is consumed from the mixture')
                 signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                                   for edit in payload['physical_edits'])
                 if signature in seen:
@@ -328,17 +294,20 @@ _CYCLIZATION_EVIDENCE = {
     'grade': 'literature',
     'doi': ['10.1021/acs.iecr.8b01162', '10.1002/app.40834'],
     'scope': ('Intramolecular addition of an O–H or N–H already in the molecule across '
-              'C≡N or C=N. The transition state is six atoms, including the transferred '
-              'hydrogen. Fu, Liu and coworkers map this cyclization for polyacrylonitrile '
-              'and poly(acrylonitrile-co-itaconic acid). No extra reagent is introduced.'),
+              'C≡N or C=N, closing a five- or six-membered ring. Three- and four-membered '
+              'rings are not emitted. Fu, Liu and coworkers map this cyclization for '
+              'polyacrylonitrile and poly(acrylonitrile-co-itaconic acid), including '
+              'a carboxylic acid attacking the nitrile carbon of the adjacent unit. '
+              'No extra reagent is introduced.'),
 }
 
 
 def nitrile_cyclization_candidates(rule, state, info):
-    """Ring-forming X–H addition across C≡N or C=N with a six-atom transition state.
+    """Intramolecular O–H or N–H addition across C≡N or C=N.
 
-    Runs for a thermal intramolecular step. It does not require a pyrolysis
-    declaration and does not add a reactant.
+    The new ring has five or six atoms. Three- and four-membered rings are
+    not emitted. Runs for a thermal intramolecular step. It does not require
+    a pyrolysis declaration and does not add a reactant.
     """
     if info is None or 'components' not in info:
         return
@@ -375,10 +344,9 @@ def nitrile_cyclization_candidates(rule, state, info):
             if state[rule.ix(heavy, carbon)] or state[rule.ix(hydrogen, nitrogen)]:
                 continue
             path = _heavy_path(rule, state, info, heavy, carbon)
-            if path is None or len(path) != 4 or nitrogen in path:
+            if path is None or len(path) not in (5, 6) or nitrogen in path:
                 continue
-            sites = path + [hydrogen, nitrogen]
-            if len(set(sites)) != 6:
+            if len(set(path + [hydrogen, nitrogen])) != len(path) + 2:
                 continue
             edited = _edit(rule, state, info, (
                 (carbon, nitrogen, -1), (heavy, hydrogen, -1),
@@ -388,7 +356,7 @@ def nitrile_cyclization_candidates(rule, state, info):
             target, new = edited
             payload = _edge(rule, state, target, rule_id=CONCERTED_CYCLIZATION,
                 operations=['hydrogen_transfer', 'bond_cleavage', 'bond_formation', 'bond_order_change'],
-                status='intramolecular X–H addition across C≡N or C=N; six-atom transition state')
+                status='intramolecular X–H addition across C≡N or C=N; five- or six-membered ring')
             payload['evidence'] = dict(_CYCLIZATION_EVIDENCE)
             signature = tuple((tuple(edit['atoms']), edit['before'], edit['after'])
                               for edit in payload['physical_edits'])
@@ -406,7 +374,7 @@ def _heavy_path(rule, state, info, start, end):
         atom, path = queue.popleft()
         if atom == end:
             return path
-        if len(path) >= 4:
+        if len(path) >= 6:
             continue
         for nxt in info['neighbors'][atom]:
             if nxt in seen or rule.elements[nxt] == 'H' or not state[rule.ix(atom, nxt)]:
@@ -417,8 +385,8 @@ def _heavy_path(rule, state, info, start, end):
 
 
 def generate(rule, state, info):
-    """Neutral four-centre elimination and addition. Pyrolysis declaration required."""
-    if info is None or 'components' not in info or not getattr(rule, 'gas_phase_pyrolysis', False):
+    """Neutral four-centre elimination and addition. No condition flag."""
+    if info is None or 'components' not in info:
         return
     aromatic = _aromatic_atoms(rule)
     yield from _eliminations(rule, state, info, aromatic)

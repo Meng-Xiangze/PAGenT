@@ -398,7 +398,34 @@ def _preserved_charge_sites(mol):
             preserved.update(part)
     for carbon, oxygen_plus, oxide in carbonyl_oxide_pairs(mol):
         preserved.update((oxygen_plus, oxide))
+    for part in Chem.GetMolFrags(mol, asMols=False):
+        nitro = _nitro_atoms(mol, part)
+        if nitro:
+            preserved.update(nitro)
     return preserved
+
+
+def _nitro_atoms(mol, indices):
+    """Charged atoms of one N+(=O)[O−]. The negative charge may sit on either oxygen."""
+    atoms = [mol.GetAtomWithIdx(index) for index in indices]
+    nitrogens = [atom for atom in atoms if atom.GetSymbol() == 'N' and atom.GetFormalCharge() == 1
+                 and not atom.GetNumRadicalElectrons()]
+    if len(nitrogens) != 1:
+        return None
+    nitrogen = nitrogens[0]
+    oxygens = [atom for atom in nitrogen.GetNeighbors()
+               if atom.GetSymbol() == 'O' and atom.GetDegree() == 1 and not atom.GetNumRadicalElectrons()]
+    if len(oxygens) != 2 or sorted(atom.GetFormalCharge() for atom in oxygens) != [-1, 0]:
+        return None
+    orders = sorted(mol.GetBondBetweenAtoms(nitrogen.GetIdx(), atom.GetIdx()).GetBondTypeAsDouble()
+                    for atom in oxygens)
+    if orders != [1.0, 2.0]:
+        return None
+    negative = next(atom for atom in oxygens if atom.GetFormalCharge() == -1)
+    charged = {atom.GetIdx() for atom in atoms if atom.GetFormalCharge()}
+    if charged != {nitrogen.GetIdx(), negative.GetIdx()}:
+        return None
+    return {nitrogen.GetIdx(), negative.GetIdx()}
 
 
 def local_charge_separation_exception(mol, indices):
@@ -408,7 +435,8 @@ def local_charge_separation_exception(mol, indices):
             or _pentacoordinate_silicon_sites(mol, indices)
             or _perepoxide_sites(mol, indices)
             or _ozone_sites(mol, indices)
-            or _carbonyl_oxide_sites(mol, indices))
+            or _carbonyl_oxide_sites(mol, indices)
+            or ('nitro' if _nitro_atoms(mol, indices) else None))
 
 
 def _connected_metadata(mol, *, omit_stubs=False):

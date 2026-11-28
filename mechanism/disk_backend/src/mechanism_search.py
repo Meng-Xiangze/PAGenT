@@ -2234,6 +2234,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     combinations_here = 0
     begun = time.monotonic()
     due = {'at': begun}
+    from search_observer import arm_time_budget
+    arm_time_budget(limits.get('time_budget_seconds'))
     if include_checkpoint is None:
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:

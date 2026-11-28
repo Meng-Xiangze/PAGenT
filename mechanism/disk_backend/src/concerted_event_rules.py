@@ -240,7 +240,7 @@ def _pack_concerted(source, rule, candidates):
 
 
 def _partner_context_specs(reactant_mols, *, gas_phase_pyrolysis=False):
-    """A double hydrogen shift, or pyrolysis X–Y addition, with one partner molecule."""
+    """A double hydrogen shift, or X–Y addition, with one partner molecule."""
     if len(reactant_mols) != 2:
         return []
     try:

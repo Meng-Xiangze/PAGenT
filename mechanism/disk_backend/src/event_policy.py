@@ -180,6 +180,31 @@ def canonical_rule_fields(event):
     return copied
 
 
+def _fill_resonance_attributes(edge, field, actual):
+    """Write formal-charge or radical moves that a resonance redraw already made.
+
+    Resonance bond edits change the Lewis drawing before the physical step.
+    The attribute list is derived from the product when the record left it
+    empty. Atoms named by those bond edits take the resonance list. Any
+    other undeclared change stays on the physical list.
+    """
+    if edge.get(field) or not actual or not edge.get('resonance_edits'):
+        return
+    physical = 'charge_edits' if 'charge' in field else 'radical_edits'
+    claimed = {edit.get('atom', edit.get('source_index')) for edit in edge.get(physical) or ()}
+    touched = {index for edit in edge['resonance_edits'] for index in edit['atoms']}
+    resonance, rest = [], []
+    for change in actual:
+        atom = change.get('atom', change.get('source_index'))
+        if atom in claimed:
+            continue
+        (resonance if atom in touched else rest).append(dict(change))
+    if resonance:
+        edge[field] = resonance
+    if rest and not edge.get(physical):
+        edge[physical] = rest
+
+
 def validate_event(edge, *, policy='restricted_ions'):
     """Independently replay one fully mapped chemical or electronic event.
 
@@ -280,16 +305,21 @@ def validate_event(edge, *, policy='restricted_ions'):
             (('resonance_charge_edits', 'charge_edits'), actual_charge, 'GetFormalCharge'),
             (('resonance_radical_edits', 'radical_edits'), actual_radical, 'GetNumRadicalElectrons')]:
         initial = {maps[i]: getattr(a, method)() for i, a in enumerate(source.GetAtoms())}
+        _fill_resonance_attributes(edge, fields_to_check[0], actual)
         declared, used = declared_net(fields_to_check, initial)
         expected = {m: getattr(desired[m], method)() for m in maps}
         if used and declared != expected:
             raise ValueError((fields_to_check, 'declared atomic changes do not reproduce product'))
-        if not used and actual and any(field in edge for field in fields_to_check):
+        # An empty list is "not supplied". Bond edits and a resonance redraw
+        # already determine the formal charges and radical sites; the model
+        # does not have to send them.
+        declared_entries = [change for field in fields_to_check for change in edge.get(field) or ()]
+        if not used and actual and declared_entries:
             raise ValueError((fields_to_check, 'atomic changes are missing from the explicit event record'))
         if not used and actual:
             field = fields_to_check[-1]
             edge[field] = actual
-            edge[field + '_provenance'] = 'net endpoint difference; resonance/physical partition unresolved'
+            edge[field + '_provenance'] = 'derived from bond edits and the product Lewis structure'
     for change in edge.get('stereo_edits', ()):
         i = change.get('atom', change.get('source_index'))
         if i is None:

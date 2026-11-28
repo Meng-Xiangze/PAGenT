@@ -77,6 +77,26 @@ def _legacy_eligible(graphs):
     return True
 
 
+_LEGACY_RADICAL_FAMILIES = frozenset((
+    'radical recombination',
+    'photo-Fries radical-pair recombination',
+))
+# Ground-state radical steps the current rules own. The legacy CHOCl generator
+# is not asked for these; a second implementation would record a legacy id.
+_CURRENT_RADICAL_FAMILIES = (
+    'radical recombination',
+    'photo-Fries radical-pair recombination',
+    'acyl radical decarbonylation',
+    'alkoxy radical beta-scission',
+    'acyloxy radical decarboxylation',
+)
+
+
+def _enumeration_expired():
+    from search_observer import enumeration_expired
+    return enumeration_expired()
+
+
 def _event_site(edge):
     maps = edge['source_atom_maps']
     return tuple(sorted({maps[i] for edit in edge.get('physical_edits', edge.get('edits', ()))
@@ -502,6 +522,7 @@ class UnifiedReactionNetwork:
                          self.descriptor(t).get('kind', '').startswith('localized_')]
         legacy = _legacy_eligible(graphs)
         out = []
+        bounded = False
         if local_excited:
             if (len(local_excited) == 1 and len(reactants) <= 2 and
                     all(t.startswith(('G|', 'E|')) for t in reactants)):
@@ -534,12 +555,16 @@ class UnifiedReactionNetwork:
                         allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
                         families=('triplet O2 radical capture', 'triplet O2 H abstraction')):
                     out.append(self._wrap_local(reactants, edge))
-        elif legacy:
+        elif legacy and not _enumeration_expired():
             # A ground-state biradical keeps the radical rules whether or not
             # the thermal switch is on. Closed-shell thermal chemistry does not.
             biradical = any(is_biradical(g) for g in graphs)
             if self.allow_thermal or any(t.startswith('E|') for t in reactants):
                 for edge in self.legacy.candidates(reactants):
+                    if edge.get('family') in _LEGACY_RADICAL_FAMILIES:
+                        continue
+                    if _enumeration_expired():
+                        break
                     try:out.append(self._annotate_legacy(edge))
                     except ChemicalStateError as exc:self.deferred.append({'status':'ordinary_state_policy_rejected','family':edge['family'],'reason':str(exc)})
             elif biradical and ordinary:
@@ -554,10 +579,10 @@ class UnifiedReactionNetwork:
                 for edge in radical_events(graphs, policy=self.policy, oxygen_terms=terms,
                         allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                     out.append(self._wrap_local(reactants, edge))
-        if legacy and ordinary and self.allow_thermal:
+        if legacy and ordinary and self.allow_thermal and not _enumeration_expired():
             for edge in radical_events(graphs, policy=self.policy,
                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
-                    families=('acyl radical decarbonylation',)):
+                    families=_CURRENT_RADICAL_FAMILIES):
                 out.append(self._wrap_local(reactants, edge))
         if not legacy and ordinary and len(reactants) <= 2 and self.allow_thermal:
             for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy,
@@ -611,6 +636,11 @@ class UnifiedReactionNetwork:
                     event = self._local_chemical_event(reactants, spec)
                     if event is not None:
                         out.append(event)
+        if _enumeration_expired():
+            bounded = True
+            self.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
+                'reason': 'event enumeration reached the search time bound; later families were not generated',
+                'kept': len(out)})
         valid = {}
         if getattr(self,'custom_rules',None) and ordinary and not any(t.startswith(('E|','O|')) for t in reactants):
             from .user_rule_specs import generate
@@ -689,7 +719,7 @@ class UnifiedReactionNetwork:
                                          set(e['family'] for e in kept)),
             'limit': self.limit})
         from search_observer import cancelled as _search_cancelled
-        if _search_cancelled():
+        if _search_cancelled() or bounded:
             return kept
         if not observing:
             self.cache[cache_key] = kept

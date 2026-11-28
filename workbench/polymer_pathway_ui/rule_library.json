@@ -1396,6 +1396,58 @@
       "checked_on": "2026-11-27",
       "review_level": "primary_research"
     },
+    "10.1021/acs.iecr.8b01162": {
+      "doi": "10.1021/acs.iecr.8b01162",
+      "title": "Detailed Cyclization Pathways Identification of Polyacrylonitrile and Poly(acrylonitrile-co-itaconic acid) by in Situ FTIR and Two-Dimensional Correlation analysis",
+      "authors": "Fu, Zhongyu; Liu, Baijun; Liu, Yuyao; Li, Bing; Zhang, Huixuan",
+      "year": 2018,
+      "journal": "Industrial & Engineering Chemistry Research",
+      "volume": "57",
+      "pages": "8348-8359",
+      "url": "https://doi.org/10.1021/acs.iecr.8b01162",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-28",
+      "review_level": "primary_research"
+    },
+    "10.1002/app.40834": {
+      "doi": "10.1002/app.40834",
+      "title": "Effects of an itaconic acid comonomer on the structural evolution and thermal behaviors of polyacrylonitrile used for polyacrylonitrile-based carbon fibers",
+      "authors": "Fu, Zhongyu; Gui, Yu; Liu, Shuang; Wang, Zhe; Liu, Baijun; Cao, Chunlei",
+      "year": 2014,
+      "journal": "Journal of Applied Polymer Science",
+      "volume": "131",
+      "pages": "40834",
+      "url": "https://doi.org/10.1002/app.40834",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-28",
+      "review_level": "primary_research"
+    },
+    "10.1021/ja00007a049": {
+      "doi": "10.1021/ja00007a049",
+      "title": "Rates of decarboxylation of acyloxy radicals formed in the photocleavage of substituted 1-naphthylmethyl alkanoates",
+      "authors": "Hilborn, James W.; Pincock, James A.",
+      "year": 1991,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "113",
+      "pages": "2683-2686",
+      "url": "https://doi.org/10.1021/ja00007a049",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-28",
+      "review_level": "primary_research"
+    },
+    "10.1021/cr020527p": {
+      "doi": "10.1021/cr020527p",
+      "title": "The Atmospheric Chemistry of Alkoxy Radicals",
+      "authors": "Orlando, John J.; Tyndall, Geoffrey S.; Wallington, Timothy J.",
+      "year": 2003,
+      "journal": "Chemical Reviews",
+      "volume": "103",
+      "pages": "4657-4690",
+      "url": "https://doi.org/10.1021/cr020527p",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-28",
+      "review_level": "primary_research"
+    },
     "10.1002/anie.198603441": {
       "doi": "10.1002/anie.198603441",
       "title": "The Phenol ⇌ 2,4‐Cyclohexadienone Equilibrium in Aqueous Solution",
@@ -1752,6 +1804,86 @@
       "scheme": {
         "reactants": "X· + R—A",
         "products": "X—A + R·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "烷氧自由基 RO· 断开 β 位碳–碳键，得到羰基和碳自由基。",
+        "en": "RO· cleaves a beta C–C bond to a carbonyl and R·."
+      },
+      "aliases": [
+        "alkoxy radical beta-scission",
+        "radical.alkoxy_beta_scission"
+      ],
+      "source_module": "generic_radical_rules",
+      "human": {
+        "zh": {
+          "name": "烷氧自由基 β-裂解",
+          "summary": "烷氧自由基断开与氧相连碳上的一根碳–碳单键，氧变成羰基，自由基留在离去的碳上。",
+          "applicability": "末端氧自由基、与它单键相连的碳、以及该碳上另一根连到碳的单键。该碳上没有端羰基。不需要热解声明。",
+          "notes": "Orlando、Tyndall 与 Wallington 的综述覆盖大气中烷氧自由基的单分子解离。这里不指定速率。"
+        },
+        "en": {
+          "name": "Alkoxy radical beta-scission",
+          "summary": "An alkoxy radical cleaves a carbon–carbon single bond on the carbon attached to oxygen, forming a carbonyl and leaving the radical on the departing carbon.",
+          "applicability": "Terminal alkoxy radical and a beta carbon–carbon single bond.",
+          "notes": "Orlando, Tyndall and Wallington review unimolecular dissociation of atmospheric alkoxy radicals. No rate is asserted."
+        }
+      },
+      "sources": [
+        "10.1021/cr020527p"
+      ],
+      "scheme": {
+        "reactants": "R—C(R′)(R″)—O·",
+        "products": "R′(R″)C=O + R·",
+        "condition": {
+          "zh": "",
+          "en": ""
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "酰氧自由基 RC(=O)O· 脱羧，得到 R· 和 CO₂。",
+        "en": "RC(=O)O· decarboxylates to R· and CO₂."
+      },
+      "aliases": [
+        "acyloxy radical decarboxylation",
+        "radical.acyloxy_decarboxylation"
+      ],
+      "source_module": "generic_radical_rules",
+      "human": {
+        "zh": {
+          "name": "酰氧自由基脱羧",
+          "summary": "酰氧自由基的碳–氧单键变成碳–氧双键，碳上的另一根单键断裂，释放二氧化碳和碳自由基。",
+          "applicability": "末端氧自由基连在带有端羰基的碳上，该碳还以单键连着一个非氢原子。不需要热解声明。",
+          "notes": "Hilborn 与 Pincock 测量了酰氧自由基的脱羧。这里不指定速率。"
+        },
+        "en": {
+          "name": "Acyloxy radical decarboxylation",
+          "summary": "The carbon–oxygen single bond of an acyloxy radical becomes a second carbon–oxygen double bond as the other substituent leaves, giving carbon dioxide and a carbon radical.",
+          "applicability": "Terminal acyloxy radical on a carbon that also bears one other single bond.",
+          "notes": "Hilborn and Pincock measured decarboxylation of acyloxy radicals. No rate is asserted."
+        }
+      },
+      "sources": [
+        "10.1021/ja00007a049"
+      ],
+      "scheme": {
+        "reactants": "RC(=O)O·",
+        "products": "R· + CO₂",
         "condition": {
           "zh": "",
           "en": ""
@@ -4688,8 +4820,8 @@
     {
       "source_module": "pi_xy_rules",
       "model_prompt": {
-        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。四中心仅在声明气相热解时生成。分子内 O–H 或 N–H 对 C≡N 或 C=N 的六元过渡态环化在热条件下生成，不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。",
-        "en": "X–Y adds across a pi bond (C=C, C=O, C=N, C≡N, C≡C) or leaves by 1,2-elimination. X–Y comes from the structure. Four-centre only under declared pyrolysis. Intramolecular O–H or N–H addition across C≡N or C=N with a six-atom transition state is thermal and adds no reactant. An acid already present may protonate C≡N or C=N. Do not invent X–Y. No C–F heterolysis."
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，不需要热解声明，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。",
+        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility."
       },
       "aliases": [
         "X-Y pi addition/elimination",
@@ -4706,14 +4838,14 @@
         "zh": {
           "name": "π 键上的 X–Y 加成与消除",
           "summary": "任意 X–Y 对非芳香 π 键加成，或反过来经 1,2-消除形成该 π 键。X–Y 由局部结构读出，不靠物种名单。",
-          "applicability": "π 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心只在声明气相或本体热解时生成，不需要额外加碱。离子型质子化、捕获、离去和去质子化只在允许离子过程、并且所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
-          "notes": "未声明热解时不生成分子间中性四中心步骤。同一分子里已有的 O–H 或 N–H 对 C≡N 或 C=N 加成、过渡态正好六个原子（含转移的氢）时，热条件下生成环化，不另加反应物。聚丙烯腈与衣康酸共聚物的羧基成环和随后的亚胺成环走这一步。混合物里已有另一分子酸时，该酸可质子化 C≡N 或 C=N。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
+          "applicability": "π 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举，不需要热解声明，也不需要额外加碱。离子型质子化、捕获、离去和去质子化只在允许离子过程、并且所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
+          "notes": "是否采用四中心步骤由模型判断。同一分子里已有的 O–H 或 N–H 对 C≡N 或 C=N 加成、成五元或六元环时生成环化，不另加反应物。聚丙烯腈与衣康酸共聚物的羧基成环和随后的亚胺成环走这一步。混合物里已有另一分子酸时，该酸可质子化 C≡N 或 C=N。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
         },
         "en": {
           "name": "X–Y addition across a pi bond, and the reverse elimination",
           "summary": "Any X–Y adds across a nonaromatic pi bond, or the reverse 1,2-elimination forms that pi bond. X–Y is read from the local structure, not from a species list.",
-          "applicability": "The pi bond may be C=C, C=O, C=N, C≡N or C≡C. X–Y covers HF, HCl, HBr, HI, water, an alcohol, ammonia or an amine, HCN, and a carboxylic acid adding to a carbonyl, imine or nitrile or leaving a tetrahedral centre. The neutral four-centre step is emitted only for declared gas-phase or neat pyrolysis, without an additional base. Ionic protonation, capture, departure and deprotonation are emitted only when ionic processes are enabled and the needed acid, base or X–Y is already in the mixture. Addition consumes only an X–Y that is already present.",
-          "notes": "Without a pyrolysis declaration the intermolecular neutral four-centre step is not used. An O–H or N–H already in the molecule may add across C≡N or C=N when the transition state has six atoms, including the transferred hydrogen. That thermal cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
+          "applicability": "Enumerated with the other ground-state steps, without a pyrolysis declaration and without an additional base.",
+          "notes": "The model judges whether a four-centre step is the path. An O–H or N–H already in the molecule may add across C≡N or C=N and close a five- or six-membered ring. That cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
         }
       },
       "sources": [
@@ -4737,8 +4869,8 @@
         "reactants": "C=C + X–Y",
         "products": "X–C–C–Y",
         "condition": {
-          "zh": "中性四中心须声明热解；离子型须已有酸、碱或 X–Y",
-          "en": "neutral four-centre only under declared pyrolysis; ionic only when the acid, base or X–Y is already present"
+          "zh": "中性四中心不需要热解声明；离子型须已有酸、碱或 X–Y",
+          "en": "no pyrolysis flag"
         },
         "caption": {
           "zh": "逆反应是 1,2-消除，重新形成该 π 键",

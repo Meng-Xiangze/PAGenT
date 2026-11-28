@@ -163,6 +163,10 @@ def _enumerate_piece(data, atoms, *, limit):
     def push(orders, charges, radicals):
         if not _valid(elements, charges, radicals, orders, neighbors):
             return
+        if _both_charges_on_nitro_oxygens(elements, charges, neighbors):
+            return
+        if _neutral_acyl_oxygen_radical(elements, charges, radicals, orders, neighbors):
+            return
         key = _state_key(orders, charges, radicals, bonds)
         if key in found:
             return
@@ -337,6 +341,32 @@ def _charged_atoms(charges):
     return sum(bool(charge) for charge in charges)
 
 
+def _both_charges_on_nitro_oxygens(elements, charges, neighbors):
+    """N with O+ and O−, and no charge on nitrogen. The N+/O− drawings stay."""
+    for index, element in enumerate(elements):
+        if element != 'N' or charges[index]:
+            continue
+        oxygens = [other for other in neighbors[index]
+                   if elements[other] == 'O' and len(neighbors[other]) == 1]
+        if len(oxygens) < 2:
+            continue
+        if any(charges[oxygen] > 0 for oxygen in oxygens) and any(charges[oxygen] < 0 for oxygen in oxygens):
+            return True
+    return False
+
+
+def _neutral_acyl_oxygen_radical(elements, charges, radicals, orders, neighbors):
+    """RC≡O• with the radical on oxygen. Decarbonylation uses [C−]#[O+] directly."""
+    for index, element in enumerate(elements):
+        if element != 'O' or radicals[index] != 1 or charges[index] or len(neighbors[index]) != 1:
+            continue
+        carbon = neighbors[index][0]
+        if (elements[carbon] == 'C' and not charges[carbon] and not radicals[carbon]
+                and orders.get(_bond_key(index, carbon)) == 3):
+            return True
+    return False
+
+
 def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONENT_FORMS,
                         matching=False, charge_separation=True):
     """Return resonance drawings of ``mol`` in input atom order.
@@ -398,7 +428,7 @@ def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONE
             continue
         if matching and not any(usable(key) for key in keys):
             continue
-        reactive.append((found, chosen if matching else keys))
+        reactive.append((atoms, found, chosen if matching else keys))
 
     # Identity uses every piece's arrangements one piece at a time, plus the
     # input, and keeps the global cap. Matching varies every reactive piece
@@ -406,12 +436,13 @@ def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONE
     # are visible at the same time.
     selected = []
     seen = set()
+    limit = [max_forms]
 
     def accept(orders, charges, radicals):
         key = _state_key(orders, charges, radicals, data['bonds'])
         if key in seen:
             return
-        if len(selected) >= max_forms:
+        if len(selected) >= limit[0]:
             return
         seen.add(key)
         selected.append((orders, charges, radicals))
@@ -420,29 +451,61 @@ def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONE
     if matching:
         groups = reactive
         product = 1
-        for _found, chosen in groups:
+        for _atoms, _found, chosen in groups:
             product *= max(1, len(chosen))
+        # A piece stores bond orders for the whole molecule. Copy only that
+        # piece, or a later piece's input drawing overwrites an earlier one.
+        def take(orders, charges, radicals, atoms, found, key):
+            atom_set = set(atoms)
+            for bond, order in found[key].items():
+                if bond[0] in atom_set and bond[1] in atom_set:
+                    orders[bond] = order
+            for index in atoms:
+                charges[index] = key[1][index]
+                radicals[index] = key[2][index]
         if groups and product <= max_forms:
             cursor = [[]]
-            for found, chosen in groups:
-                cursor = [partial + [(found, key)] for partial in cursor for key in chosen]
+            for atoms, found, chosen in groups:
+                cursor = [partial + [(atoms, found, key)] for partial in cursor for key in chosen]
             for combo in cursor:
                 orders = dict(base_orders)
                 charges = list(data['charges'])
                 radicals = list(data['radicals'])
-                for found, key in combo:
-                    orders.update(found[key])
-                    for index, (charge, radical) in enumerate(zip(key[1], key[2])):
-                        if charge != data['charges'][index] or radical != data['radicals'][index]:
-                            charges[index] = charge
-                            radicals[index] = radical
+                for atoms, found, key in combo:
+                    take(orders, charges, radicals, atoms, found, key)
                 accept(orders, tuple(charges), tuple(radicals))
         else:
-            for found, chosen in groups:
-                for key in chosen:
-                    orders = dict(base_orders)
-                    orders.update(found[key])
-                    accept(orders, key[1], key[2])
+            # Vary one piece at a time. Radical and charge migrations of every
+            # piece are kept before the cap fills, so a later phenoxy is not
+            # dropped because an earlier ring was enumerated first.
+            moved_groups, charged_groups, other_groups = [], [], []
+            for atoms, found, chosen in groups:
+                moved = [key for key in chosen if key[2] != data['radicals']]
+                charged = [key for key in chosen if key[2] == data['radicals'] and key[1] != data['charges']]
+                others = [key for key in chosen if key not in moved and key not in charged]
+                if moved:
+                    moved_groups.append((atoms, found, moved))
+                if charged:
+                    charged_groups.append((atoms, found, charged))
+                if others:
+                    other_groups.append((atoms, found, others))
+            needed = 1 + sum(len(keys) for _atoms, _found, keys in moved_groups + charged_groups)
+            limit[0] = min(MAX_FORMS, max(max_forms, needed))
+
+            def drain(groups):
+                for atoms, found, keys in groups:
+                    for key in keys:
+                        before = len(selected)
+                        orders = dict(base_orders)
+                        charges = list(data['charges'])
+                        radicals = list(data['radicals'])
+                        take(orders, charges, radicals, atoms, found, key)
+                        accept(orders, tuple(charges), tuple(radicals))
+                        if len(selected) == before and len(selected) >= limit[0]:
+                            return
+            drain(moved_groups)
+            drain(charged_groups)
+            drain(other_groups)
     else:
         identity = []
         for _atoms, found in piece_forms:
@@ -456,7 +519,7 @@ def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONE
             orders = dict(base_orders)
             orders.update(found[key])
             accept(orders, key[1], key[2])
-            if len(selected) == before and len(selected) >= max_forms:
+            if len(selected) == before and len(selected) >= limit[0]:
                 truncated = True
                 break
     forms = []

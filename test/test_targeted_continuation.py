@@ -30,7 +30,7 @@ class TargetedContinuation(unittest.TestCase):
             {'atom_maps': [carbon, 202], 'before': 1, 'after': 2},
             {'atom_maps': [carbon, anchor], 'before': 1, 'after': 0},
         ]
-        proposal = {'family': 'beta scission', 'bond_changes': changes, 'photons': 0}
+        proposal = {'family': 'acyloxy radical decarboxylation', 'bond_changes': changes, 'photons': 0}
         pending = check_step(ledger, proposal)
         self.assertEqual(pending['status'], 'rejected')
         self.assertIn('sigma homolysis', pending['families'])  # mixed state
@@ -38,7 +38,7 @@ class TargetedContinuation(unittest.TestCase):
         self.assertFalse(ledger['edges'])
         [action] = pending['continuation_options']
         from polymer_mechanism_agent.candidate_lookup import inspect_candidates
-        focused = inspect_candidates(ledger, atom_maps=[anchor, carbon, 202], family='beta scission')
+        focused = inspect_candidates(ledger, atom_maps=[anchor, carbon, 202], family='acyloxy radical decarboxylation')
         self.assertEqual(focused['candidate_status'], 'deferred')
         [deferred] = focused['deferred_candidates']
         self.assertEqual(deferred['continuation_event_id'], action['event_id'])

@@ -102,8 +102,13 @@ def _registered_event_signature(event):
     compared as the merged rule it names.
     """
     event = annotate_activation(canonical_rule_fields(event))
-    return _stable({key: value for key, value in event.items()
-                    if key not in ('validation', 'external_assessment_ids')})
+    body = {key: value for key, value in event.items()
+            if key not in ('validation', 'external_assessment_ids')}
+    # An empty resonance list is "not supplied", same as omitting the field.
+    for key in ('resonance_edits', 'resonance_charge_edits', 'resonance_radical_edits'):
+        if body.get(key) in (None, [], ()):
+            body.pop(key, None)
+    return _stable(body)
 
 
 def _join(mols):
