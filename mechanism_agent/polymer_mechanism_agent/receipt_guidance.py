@@ -192,6 +192,9 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'The call did not complete. Correct inputs only when the receipt identifies a fixable input issue; a tool error is not a chemical rejection.')
 
     if tool == 'verify_step':
+        if result.get('status') == 'truncated' or result.get('reason_code') == 'replay_time_bound':
+            return give('retry_after_time_bound', '恢复已验证前缀时用完了时间预算。这不是化学拒绝。同一会话里已核对过的前缀会被复用，可以重试这一步。',
+                        'The time budget ran out while restoring the verified prefix. This is not a chemical rejection. Retry the same step; the prefix already checked in this session is reused.')
         reason_code = result.get('reason_code')
         if reason_code in ('invalid_mapped_edits', 'mapped_state_mismatch'):
             return give('correct_mapped_input', '按实际当前图核对原子编号和反应前键级；此回执不表示化学规则拒绝了这一步。',

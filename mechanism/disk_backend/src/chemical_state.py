@@ -10,7 +10,7 @@ Lewis graph alone never determines it. Structural validation permits supplied
 ions under a restricted element/valence policy. It does not generate ionic
 reactions or license arbitrary charge separation.
 """
-from collections import Counter, deque
+from collections import Counter, OrderedDict, deque
 from contextvars import ContextVar
 import json
 
@@ -912,6 +912,10 @@ def normalize_acid_resonance(mol):
     return rw.GetMol()
 
 
+_CANONICAL_CACHE = OrderedDict()
+_CANONICAL_CACHE_LIMIT = 512
+
+
 def canonical_key(value, *, resonance=True, max_forms=128):
     """Return map-free and mapped graph keys, plus bounded resonance forms.
 
@@ -933,6 +937,11 @@ def canonical_key(value, *, resonance=True, max_forms=128):
         # fix both orders before enumeration. parse_molecule rejects typed
         # polymer stubs; their port-preserving service is separate.
         mol = parse_molecule(_mapped_smiles(mol))
+    cache_key = (_mapped_smiles(mol), bool(resonance), max_forms)
+    cached = _CANONICAL_CACHE.get(cache_key)
+    if cached is not None:
+        _CANONICAL_CACHE.move_to_end(cache_key)
+        return {**cached, 'resonance_forms': list(cached['resonance_forms'])}
     invariants = _component_invariants(mol)
     from .resonance import enumerate_resonance
     seen = {}
@@ -964,11 +973,15 @@ def canonical_key(value, *, resonance=True, max_forms=128):
         seen[_mapped_smiles(mol)] = mol
     mapped_forms = sorted(seen)
     unmapped_forms = sorted({_unmapped_smiles(x) for x in seen.values()})
-    return {'key': unmapped_forms[0], 'mapped_key': mapped_forms[0],
+    result = {'key': unmapped_forms[0], 'mapped_key': mapped_forms[0],
             'selected_smiles': unmapped_forms[0], 'mapped_selected_smiles': mapped_forms[0],
             'resonance_forms': mapped_forms, 'forms_count': len(mapped_forms),
             'resonance_truncated': truncated,
             'resonance_scope': 'Lewis forms from bond-order, lone-pair and radical redistribution; connectivity, total charge and radical count fixed'}
+    _CANONICAL_CACHE[cache_key] = result
+    if len(_CANONICAL_CACHE) > _CANONICAL_CACHE_LIMIT:
+        _CANONICAL_CACHE.popitem(last=False)
+    return {**result, 'resonance_forms': list(result['resonance_forms'])}
 
 
 def electronic_state_key(graph_key, *, kind='ordinary', spin=None, term=None, manifold=None):

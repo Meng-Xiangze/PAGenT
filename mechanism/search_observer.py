@@ -14,8 +14,21 @@ class EnumerationBudgetReached(RuntimeError):
     """Candidate generation hit the time budget before this event was rebuilt."""
 
 
+def active_time_budget():
+    """Seconds left on the observer, or None when this call is unbounded."""
+    observer = _current.get()
+    if not observer:
+        return None
+    limit = observer.get('time_budget')
+    if limit is None:
+        return None
+    return limit
+
+
 def truncation_note(seconds=None):
     """What the model should read when a tool returns a partial event list."""
+    if seconds is None:
+        seconds = active_time_budget()
     limit = TOOL_TIME_BUDGET_SECONDS if seconds is None else seconds
     return (f'Event enumeration reached the {limit:g} s time budget. '
             'Results listed here are partial; later reactant pairs or reaction families were not generated.')

@@ -219,7 +219,17 @@ def normalize_job(job):
     if constraints['scope'] not in ('appearance', 'target_dependency'):
         raise ValueError('Constraint scope must be appearance or target_dependency')
     for key in ('via', 'ordered'):
-        constraints[key] = [_target_spec(x) for x in constraints[key]]
+        parsed = []
+        for item in constraints[key]:
+            try:
+                parsed.append(_target_spec(item))
+            except ValueError as exc:
+                message = str(exc)
+                if ('Invalid SMILES' in message or message.startswith('Invalid target SMARTS')
+                        or message.startswith('A species selector')):
+                    raise ValueError(key + ' takes species SMILES/SMARTS, not rule or family names') from exc
+                raise
+        constraints[key] = parsed
     if result['mode'] == 'network' and (constraints['via'] or constraints['ordered']):
         raise ValueError('Intermediate constraints require a target/path query')
     result['constraints'] = constraints
@@ -875,6 +885,16 @@ def _bookkeeping_penalty(node, job):
     return 1 if node.get('last_kind') == 'context_expansion' else 0
 
 
+def _cached_value(session, slot, node_id, compute):
+    """Reuse one rank for every comparison inside a single reselection."""
+    cache = session.get(slot)
+    if not isinstance(cache, dict):
+        return compute()
+    if node_id not in cache:
+        cache[node_id] = compute()
+    return cache[node_id]
+
+
 def _candidate_rank(session, node_id):
     """Best-candidate order.
 
@@ -882,19 +902,24 @@ def _candidate_rank(session, node_id):
     target penalty. A state that already absorbed and consumed O2 therefore
     outranks a shallower state that still lacks one of them.
     """
-    limits = session['job']['search']
-    node = session['nodes'][node_id]
-    return (_constraint_deficit(node, limits, session['job']) + _progress_score(node),
-            -node.get('endpoint_closure_ready', False),
-            _bookkeeping_penalty(node, session['job']),
-            -node.get('continuity', 0),
-            -min(limits['min_photons'], node.get('photo_reactions', 0)),
-            node_activation_rank(node), node['depth'],
-            node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
-            _adaptive_priority(session, node_id), node_id)
+    def compute():
+        limits = session['job']['search']
+        node = session['nodes'][node_id]
+        return (_constraint_deficit(node, limits, session['job']) + _progress_score(node),
+                -node.get('endpoint_closure_ready', False),
+                _bookkeeping_penalty(node, session['job']),
+                -node.get('continuity', 0),
+                -min(limits['min_photons'], node.get('photo_reactions', 0)),
+                node_activation_rank(node), node['depth'],
+                node.get('prephoto_steps', 0) if limits['min_photons'] else 0,
+                _adaptive_priority(session, node_id), node_id)
+    return _cached_value(session, '_rank_cache', node_id, compute)
 
 
 def _adaptive_priority(session, node_id):
+    cached = session.get('_priority_cache')
+    if isinstance(cached, dict) and node_id in cached:
+        return cached[node_id]
     node = session['nodes'][node_id]
     keys = _adaptive_keys(node)
     discovery = session.setdefault('adaptive_discovery', {})
@@ -908,11 +933,27 @@ def _adaptive_priority(session, node_id):
         result.extend((counts.get(key, 0), discovery[identity]))
     # Serve unvisited reaction channels before discovery-order tie breakers.
     # Prefer continuing the current mapped site within equal service counts.
-    return (result[4], result[0], result[2], -node.get('continuity', 0),
-            result[1], result[3], result[5])
+    priority = (result[4], result[0], result[2], -node.get('continuity', 0),
+                result[1], result[3], result[5])
+    if isinstance(cached, dict):
+        cached[node_id] = priority
+    return priority
 
 
 def _select(session, candidates, network, limits):
+    owned_cache = '_priority_cache' not in session
+    if owned_cache:
+        session['_priority_cache'] = {}
+        session['_rank_cache'] = {}
+    try:
+        return _select_ranked(session, candidates, network, limits)
+    finally:
+        if owned_cache:
+            session.pop('_priority_cache', None)
+            session.pop('_rank_cache', None)
+
+
+def _select_ranked(session, candidates, network, limits):
     strata = defaultdict(lambda: defaultdict(list))
     for node_id in candidates:
         n = session['nodes'][node_id]
@@ -1085,10 +1126,21 @@ def _reselect_saved(session, network, *, resumed=True):
     limits = session['job']['search']
     pool = list(dict.fromkeys(session['frontier'][session['cursor']:]
                               +session['next_candidates']+session['backlog']))
-    eligible = [x for x in pool if x not in session['expanded_ids']
+    expanded = set(session['expanded_ids'])
+    eligible = [x for x in pool if x not in expanded
                 and session['nodes'][x]['depth'] < limits['depth']]
-    depth_deferred = [x for x in pool if x not in session['expanded_ids']
+    depth_deferred = [x for x in pool if x not in expanded
                       and session['nodes'][x]['depth'] >= limits['depth']]
+    session['_priority_cache'] = {}
+    session['_rank_cache'] = {}
+    try:
+        _reselect_ranked(session, network, limits, eligible, depth_deferred, resumed=resumed)
+    finally:
+        session.pop('_priority_cache', None)
+        session.pop('_rank_cache', None)
+
+
+def _reselect_ranked(session, network, limits, eligible, depth_deferred, *, resumed):
     selected, deferred, trace = _select(session, eligible, network, limits)
     if limits['strategy'] in ('adaptive', 'goal_directed') and selected:
         # Fair turns go to root/family/electronic channels, rather than
@@ -2199,7 +2251,24 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
         result['checkpoint'] = deepcopy(session)
     if checkpoint_path is not None:
         result['checkpoint_reference'] = str(checkpoint_path)
+    if session.get('stop_reason') == 'wall_time_budget':
+        from search_observer import TOOL_TIME_BUDGET_SECONDS, active_time_budget, truncation_note
+        seconds = active_time_budget()
+        if seconds is None:
+            job_limit = (session.get('job') or {}).get('search', {}).get('time_budget_seconds')
+            seconds = job_limit if isinstance(job_limit, (int, float)) and not isinstance(job_limit, bool) else TOOL_TIME_BUDGET_SECONDS
+        result['truncation_note'] = truncation_note(seconds)
+        result['truncated'] = True
     return result
+
+
+def _wall_clock_reached(limits, begun):
+    """Explicit search budget, or the tool observer budget when the job left it unset."""
+    from search_observer import enumeration_expired
+    if enumeration_expired():
+        return True
+    limit = limits.get('time_budget_seconds')
+    return limit is not None and time.monotonic() - begun >= limit
 
 
 def _record_truncation(session, reason, node_id, **details):
@@ -2240,12 +2309,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:
         _register_path(session, session['root_id'], selector, network)
+    expanded_now = set(session['expanded_ids'])
     while True:
         if _notify_observer(session):
             session['stop_reason'] = 'user_stopped'
             break
-        if (limits['strategy'] == 'goal_directed' and limits.get('time_budget_seconds') is not None
-                and time.monotonic()-begun >= limits['time_budget_seconds']):
+        if _wall_clock_reached(limits, begun):
             session['stop_reason'] = 'wall_time_budget'
             break
         if job['mode'] == 'paths' and _path_count(session, network) >= limits['stop_after_paths']:
@@ -2259,7 +2328,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             break
         if session['cursor'] >= len(session['frontier']):
             candidates = [x for x in dict.fromkeys(session['next_candidates'])
-                          if x not in session['expanded_ids']]
+                          if x not in expanded_now]
             session['next_candidates'] = []
             if not candidates:
                 session['stop_reason'] = ('depth_limit' if any(session['nodes'][x]['depth'] >= limits['depth']
@@ -2274,7 +2343,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 'kept': len(selected), 'deferred_states': len(deferred), 'strata': trace})
         node_id = session['frontier'][session['cursor']]
         node = session['nodes'][node_id]
-        if node_id in session['expanded_ids']:
+        if node_id in expanded_now:
             session['cursor'] += 1
             continue
         if node['depth'] >= limits['depth']:
@@ -2307,6 +2376,10 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 session['stop_reason'] = 'user_stopped'
                 _write_checkpoint(session, network, checkpoint_path)
                 return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
+            if _wall_clock_reached(limits, begun):
+                session['stop_reason'] = 'wall_time_budget'
+                _write_checkpoint(session, network, checkpoint_path)
+                return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
             reactants = combinations[combo_index]
             with rdBase.BlockLogs():
                 if reactants:
@@ -2330,7 +2403,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                     _write_checkpoint(session, network, checkpoint_path)
                     return _export(session, network, include_checkpoint=include_checkpoint, checkpoint_path=checkpoint_path)
                 reached = job['mode'] == 'paths' and _path_count(session, network) >= limits['stop_after_paths']
-                expired = limits.get('time_budget_seconds') is not None and time.monotonic()-begun >= limits['time_budget_seconds']
+                expired = _wall_clock_reached(limits, begun)
                 if reached or expired:
                     session['stop_reason'] = 'path_limit' if reached else 'wall_time_budget'
                     _write_checkpoint(session, network, checkpoint_path)
@@ -2442,8 +2515,9 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                         session['nodes'][child_id] = record
                         if limits['strategy'] in ('adaptive', 'goal_directed'):
                             _adaptive_priority(session, child_id)
-                        if child_id in session['expanded_ids']:
+                        if child_id in expanded_now:
                             session['expanded_ids'].remove(child_id)
+                            expanded_now.discard(child_id)
                         _record_truncation(session, 'shorter_prefix_reopened', node_id,
                                            reopened_node=child_id, new_depth=record['depth'])
                         hit = _register_path(session, child_id, selector, network)
@@ -2465,11 +2539,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             if hasattr(session, 'disk_fault'):
                 session.disk_fault('before_cursor')
             session['work']['cursor'] = combo_index+1
-            if hasattr(session, 'disk_checkpoint'):
-                session.disk_checkpoint('combination')
             combinations_here += 1
-            timed_out = (limits.get('time_budget_seconds') is not None
-                         and time.monotonic()-begun >= limits['time_budget_seconds'])
+            timed_out = _wall_clock_reached(limits, begun)
             if timed_out or (stop_after_combinations is not None
                              and combinations_here >= stop_after_combinations):
                 session['stop_reason'] = 'wall_time_budget' if timed_out else 'combination_slice'
@@ -2479,6 +2550,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
             _checkpoint_if_due(session, network, checkpoint_path, due)
         session['work'] = None
         session['expanded_ids'].append(node_id)
+        expanded_now.add(node_id)
         session['expanded'] += 1
         completed_here += 1
         session['cursor'] += 1
@@ -2493,8 +2565,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                      or (stop_after is not None and completed_here >= stop_after)
                      or (job['mode'] == 'paths' and
                          _path_count(session, network) >= limits['stop_after_paths'])
-                     or (limits.get('time_budget_seconds') is not None and
-                         time.monotonic()-begun >= limits['time_budget_seconds']))):
+                     or _wall_clock_reached(limits, begun))):
                 session['goal_reselection_pending'] = True
                 continue
             try:
@@ -2510,8 +2581,6 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 raise
         elif requested_reselection:
             _reselect_saved(session, network)
-        if hasattr(session, 'disk_checkpoint'):
-            session.disk_checkpoint('node_complete')
         _checkpoint_if_due(session, network, checkpoint_path, due)
     _write_checkpoint(session, network, checkpoint_path)
     _notify_observer(session, force=True)

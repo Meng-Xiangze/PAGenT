@@ -130,6 +130,66 @@ def _overlap(proposal, edge):
 _LEDGERS = OrderedDict()
 _LEDGER_LIMIT = 8
 _STATE_CACHE_LIMIT = 12
+_CHOSEN_EDGES = OrderedDict()
+_CHOSEN_LIMIT = 256
+
+
+def _state_key(ledger):
+    node = ledger['session']['nodes'][ledger['node_id']]
+    return (tuple(node['tokens']), int(node.get('photons') or 0))
+
+
+def _remember_replay_edge(ledger, signature, edge):
+    """Keep the event verified at this state so a later replay does not rebuild it."""
+    state = _state_key(ledger)
+    bucket = ledger.setdefault('replay_index', {}).setdefault(state, {})
+    bucket[signature] = edge
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        decoded = None
+    if isinstance(decoded, dict) and decoded.get('event_id'):
+        bucket[decoded['event_id']] = edge
+    stamp = _digest(ledger['job'])
+    _CHOSEN_EDGES[(stamp, state, signature)] = edge
+    _CHOSEN_EDGES.move_to_end((stamp, state, signature))
+    while len(_CHOSEN_EDGES) > _CHOSEN_LIMIT:
+        _CHOSEN_EDGES.popitem(last=False)
+
+
+def _index_replay_events(ledger, events):
+    state = _state_key(ledger)
+    bucket = ledger.setdefault('replay_index', {}).setdefault(state, {})
+    for identity, edge in events.items():
+        bucket.setdefault(identity, edge)
+        bucket.setdefault(json.dumps({'event_id': identity}), edge)
+
+
+def _edge_on_network(network, edge):
+    try:
+        for token in tuple(edge.get('reactant_tokens') or ()) + tuple(edge.get('product_tokens') or ()):
+            network.descriptor(token)
+    except (ValueError, KeyError, TypeError):
+        return False
+    return True
+
+
+def _cached_replay_edge(ledger, signature):
+    state = _state_key(ledger)
+    bucket = (ledger.get('replay_index') or {}).get(state) or {}
+    edge = bucket.get(signature)
+    if edge is None:
+        try:
+            decoded = json.loads(signature)
+        except (TypeError, ValueError):
+            decoded = None
+        if isinstance(decoded, dict):
+            edge = bucket.get(decoded.get('event_id'))
+    if edge is None:
+        edge = _CHOSEN_EDGES.get((_digest(ledger['job']), state, signature))
+    if edge is None or not _edge_on_network(ledger['network'], edge):
+        return None
+    return edge
 
 
 def _model_stop_requested():
@@ -210,6 +270,7 @@ def _events_for(ledger):
                 events.support_causes.setdefault(cause, set()).add(identity)
     truncated = bool(getattr(ledger['network'], 'enumeration_truncated', False))
     events.enumeration_truncated = truncated
+    _index_replay_events(ledger, events)
     if not truncated:
         cache[key] = events
         if len(cache) > _STATE_CACHE_LIMIT:
@@ -233,12 +294,14 @@ def ledger_for(directory, job, signatures, *, start=False):
     if live and live['stamp'] == stamp:
         ledger = live['ledger']
         _LEDGERS.move_to_end(directory)
+        ledger['replay_truncated'] = False
         if start or list(signatures or ()) != ledger['saved_signatures']:
             rewind_ledger(ledger)
             if not start:
                 replay(ledger, signatures or [])
         return ledger
     ledger = open_ledger(prepared)
+    ledger['replay_truncated'] = False
     if not start:
         replay(ledger, signatures or [])
     return cache_ledger(directory, ledger)
@@ -323,23 +386,45 @@ def _exact_signature(edge, identity=None):
 
 
 def _find_signature(ledger, signature):
+    cached = _cached_replay_edge(ledger, signature)
+    if cached is not None:
+        return cached
+    from search_observer import enumeration_expired
+    if enumeration_expired():
+        ledger['replay_truncated'] = True
+        return None
     events = _events_for(ledger)
     try:
         decoded = json.loads(signature)
     except (TypeError, ValueError):
-        return None
+        decoded = None
     if isinstance(decoded, dict):
-        return events.get(decoded.get('event_id'))
-    candidates = [edge for edge in events.values() if signature_text(edge) == signature]
-    # A less-detailed legacy signature cannot choose between distinct events.
-    return candidates[0] if len(candidates) == 1 else None
+        edge = events.get(decoded.get('event_id'))
+    else:
+        candidates = [item for item in events.values() if signature_text(item) == signature]
+        # A less-detailed legacy signature cannot choose between distinct events.
+        edge = candidates[0] if len(candidates) == 1 else None
+    if edge is None and (getattr(events, 'enumeration_truncated', False) or enumeration_expired()):
+        ledger['replay_truncated'] = True
+        return None
+    if edge is not None:
+        _remember_replay_edge(ledger, signature, edge)
+    return edge
 
 
 def replay(ledger, signatures):
+    ledger['replay_truncated'] = False
+    from search_observer import enumeration_expired
     for signature in signatures:
+        if enumeration_expired() and _cached_replay_edge(ledger, signature) is None:
+            ledger['replay_truncated'] = True
+            break
         edge = _find_signature(ledger, signature)
         if edge is None:
+            if ledger.get('replay_truncated'):
+                break
             raise ValueError('A saved step is no longer a uniquely identifiable legal event')
+        _remember_replay_edge(ledger, signature, edge)
         ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'], ledger['node_id'], edge)
         ledger['edges'].append(edge)
         ledger['saved_signatures'].append(signature)
@@ -744,6 +829,7 @@ def check_step(ledger, proposal):
     if not ambient:
         network.validate_event(edge)
     signature = _exact_signature(edge, identity)
+    _remember_replay_edge(ledger, signature, edge)
     child = follow_edge(session, network, ledger['selector'], node_id, edge)
     ledger['node_id'] = child
     ledger['edges'].append(edge)
@@ -806,12 +892,17 @@ def run_gap(ledger, target_smiles, depth, budget):
             signature = signature_text(step)
             edge = _find_signature(ledger, signature)
             if edge is None:
+                if ledger.get('replay_truncated'):
+                    from search_observer import truncation_note
+                    facts['truncated'] = True
+                    facts['truncation_note'] = truncation_note()
                 pending.extend(remaining.get('family') for remaining in path['steps'][index:])
                 break
+            saved = _exact_signature(edge)
+            _remember_replay_edge(ledger, saved, edge)
             ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
                                             ledger['node_id'], edge)
             ledger['edges'].append(edge)
-            saved = _exact_signature(edge)
             ledger['saved_signatures'].append(saved)
             applied.append({'signature': saved, **describe_event(ledger['network'], edge),
                             'chemical_step': edge.get('event_kind') not in (OXYGEN_SUPPLY, 'context_expansion')

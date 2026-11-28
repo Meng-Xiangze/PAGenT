@@ -28,8 +28,8 @@ class WindowInsufficient(Exception):
 
 
 def _search_stopped():
-    from search_observer import cancelled
-    return cancelled()
+    from search_observer import cancelled, enumeration_expired
+    return cancelled() or enumeration_expired()
 
 
 def _cancelled_window(context):

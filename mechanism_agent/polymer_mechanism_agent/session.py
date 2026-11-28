@@ -300,8 +300,8 @@ def tool_definitions(s):
  build['parameters']['properties']['thermal']['default']=True
  build['parameters']['properties']['thermal']['description']=('基态通道。热或热氧为 true，不需要具体温度；排除加热的酸碱过程为 false。' if zh else 'Ordinary heat is always present. Leave true. Do not turn it off only because the user mentioned light. Judge which thermal step is plausible.')
  build['parameters']['properties']['gas_phase_pyrolysis']={'type':'boolean','description':('gas_phase_pyrolysis：π 键上的 X–Y 四中心加成或消除、均裂等高温通道。热或热氧可为 true。光氧仅当指定产物否则到不了时为 true，并在 assumptions 写明。排除加热的酸碱过程为 false。' if zh else 'gas_phase_pyrolysis: high-temperature channels such as four-centre X–Y addition or elimination and homolysis. True for thermal or thermo-oxidative aging. For photo-oxidation, true only when the requested product is otherwise unreachable, and say so in assumptions. False when heat is excluded.')}
- build['parameters']['properties']['via']['description']=('路径必须经过的物种或反应类型。' if zh else 'Species or reaction families the path must pass through.')
- build['parameters']['properties']['ordered']['description']=('同样这些，但要按这个顺序。' if zh else 'The same, but in this order.')
+ build['parameters']['properties']['via']['description']=('路径必须经过的物种 SMILES 或 SMARTS，不是规则名或反应类型。' if zh else 'Species SMILES or SMARTS the path must pass through. Not a rule or family name.')
+ build['parameters']['properties']['ordered']['description']=('同样是物种 SMILES 或 SMARTS，但必须按此顺序。不是规则名或反应类型。' if zh else 'Species SMILES or SMARTS in this order. Not a rule or family name.')
  build['parameters']['properties']['assumptions']['description']=('可见的假定条件。每条一句，包括你设置的 gas_phase_pyrolysis 以及为到达产物而调用的非默认通道。' if zh else 'Visible assumed conditions, one sentence each, including gas_phase_pyrolysis and any less-default channel used only to reach the product.')
  build['parameters']['properties']['photons']['description']=('未给波长的光照用 null，按地表太阳光谱、按需吸光；无光或热氧用 0；用户给出有限剂量时填该整数。不要给没要求光照的问题加光子。' if zh else 'null for open illumination (no wavelength means roughly the terrestrial solar range), 0 for dark or thermo-oxidative conditions, or an explicitly specified finite cap. Do not add photons the user did not ask for.')
  build['parameters']['properties']['enable_ionic']={'type':'boolean','description':('根据实际提供的酸、碱或其他试剂启用离子反应；中性酸碱也可经质子转移形成离子。明确带电的物料会自动启用。' if s.get('language','zh')=='zh' else 'Enable ionic reactions when justified by the supplied acid, base or other reagents. Neutral acids and bases can form ions by proton transfer. Explicitly charged material enables this automatically.')}
@@ -554,7 +554,12 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
  from .verified_branch import search_verified_prefix
  from .provider import emit, stop_check
  from polymer_pathway_ui.common import load_result, save_search_result
- ledger=ledger_for(s['search_directory'],job,signatures)
+ from search_observer import tool_time_budget, truncation_note
+ with tool_time_budget():
+  ledger=ledger_for(s['search_directory'],job,signatures)
+ if ledger.get('replay_truncated'):
+  return {'status':'truncated','truncated':True,'truncation_note':truncation_note(),'reason_code':'replay_time_bound',
+          'executed':False,'task_changed':False,'reason':'Replay reached the time budget before the verified prefix was restored.'}
  def progress(info):
   emit('search_progress',**{k:info.get(k) for k in ('elapsed_seconds','expanded','candidate_paths','depth','stop_reason')})
  stop=stop_check.get()
@@ -729,10 +734,13 @@ def execute(root,s,name,a,call_id):
    return {'status':'recorded',**view,'candidate_status':'task_not_available'}
   from .step_check import ledger_for
   from .candidate_lookup import inspect_candidates
-  from search_observer import tool_time_budget
-  ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent),
-                    job,s.get('verified_signatures') or [])
+  from search_observer import tool_time_budget, truncation_note
   with tool_time_budget():
+   ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent),
+                     job,s.get('verified_signatures') or [])
+   if ledger.get('replay_truncated'):
+    return {'status':'recorded',**view,'truncated':True,'truncation_note':truncation_note(),
+            'candidate_status':'replay_time_bound'}
    found=inspect_candidates(ledger,atom_maps=a.get('atom_maps') or (),
           family=a.get('family'),limit=a.get('candidate_limit',4))
   return {'status':'recorded',**view,**found}
@@ -1128,9 +1136,14 @@ def execute(root,s,name,a,call_id):
   if start or s.get('verified_job_digest') not in (None,job_digest):
    from .intermediate_selection import remember_prefix
    remember_prefix(s);s.pop('selected_intermediate',None);s['verified_signatures']=[]
-  ledger=ledger_for(s['search_directory'], job, s.get('verified_signatures') or [], start=start)
-  s['verified_job_digest']=job_digest
-  outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth') if a.get('depth') is not None else 2, a.get('budget'))
+  from search_observer import tool_time_budget, truncation_note
+  with tool_time_budget():
+   ledger=ledger_for(s['search_directory'], job, s.get('verified_signatures') or [], start=start)
+   if ledger.get('replay_truncated'):
+    return {'status':'truncated','truncated':True,'truncation_note':truncation_note(),'reason_code':'replay_time_bound',
+            'reason':'Replay reached the time budget before the verified prefix was restored.'}
+   s['verified_job_digest']=job_digest
+   outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth') if a.get('depth') is not None else 2, a.get('budget'))
   if name=='verify_step' and outcome.get('status')=='accepted':
    s.setdefault('verified_signatures', []).append(outcome.pop('signature'))
   if name=='search_gap':
@@ -1174,6 +1187,7 @@ def execute(root,s,name,a,call_id):
   from polymer_pathway_ui.common import load_result, save_search_result, stored_result_path
   directory=Path(s['search_directory']);target=stored_result_path(directory);checkpoint=directory/'checkpoint.json.gz'
   cached=load_result(target) if target.exists() else None
+  verification_inside=None
   if cached and cached.get('stop_reason')!='user_stopped' and not s.get('search_force_resume'):result=cached;reused=True
   else:
    from .provider import stop_check,emit
@@ -1191,7 +1205,9 @@ def execute(root,s,name,a,call_id):
      s['search_resume_source']=str(checkpoint)
      result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
     else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
-   target=save_search_result(result, directory);reused=False
+    target=save_search_result(result, directory);reused=False
+    if result.get('stop_reason')!='user_stopped':
+     verification_inside=verified_paths(root,s,api,load_result(target))
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
   s['result_path']=str(target);s['search_summary']={'path_count':len(result.get('paths',[])),'stop_reason':result.get('stop_reason'),'truncation_diagnostics':result.get('truncation_diagnostics'),'depth_limit':s['intent'].get('depth') or 12,'stop_mode':s['intent'].get('stop_mode','min_paths'),'requested_path_count':s['intent']['path_count'],'timeout_enabled':bool(s['intent'].get('timeout_enabled',False)),'checkpoint_exists':checkpoint.exists(),'result_path':str(target),'reused':reused,'continued_from_checkpoint':s.get('search_resume_source')}
@@ -1200,6 +1216,8 @@ def execute(root,s,name,a,call_id):
   check=stop_check.get()
   if result.get('stop_reason')=='user_stopped' or (check and check()):
    s.pop('inspection',None);verification={'status':'pending'};write(root/'verification.json',{**verification,'result_sha256':digest(data)})
+  elif verification_inside is not None:
+   verification=verification_inside
   else:
    from search_observer import tool_time_budget
    with tool_time_budget():
@@ -1209,7 +1227,7 @@ def execute(root,s,name,a,call_id):
    from search_observer import TOOL_TIME_BUDGET_SECONDS, truncation_note
    job_limit=(result.get('job') or {}).get('search',{}).get('time_budget_seconds')
    seconds=TOOL_TIME_BUDGET_SECONDS if job_limit is None else min(job_limit, TOOL_TIME_BUDGET_SECONDS)
-   summary['truncation_note']=verification.get('truncation_note') or truncation_note(seconds)
+   summary['truncation_note']=result.get('truncation_note') or verification.get('truncation_note') or truncation_note(seconds)
    summary['truncated']=True
   if data['job']['mode']=='network':summary['network_summary']=compact_network(data)
   from .mechanism_submission import unstored_search_note
