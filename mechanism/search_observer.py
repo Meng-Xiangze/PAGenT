@@ -3,20 +3,75 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import time
 
+# Shared ceiling for inspect_current_mixture, inspect_paths and search_paths.
+# An explicit search time_budget_seconds still wins when it is shorter.
+TOOL_TIME_BUDGET_SECONDS = 60
+
 _current=ContextVar('mechanism_observer',default=None)
+
+
+class EnumerationBudgetReached(RuntimeError):
+    """Candidate generation hit the time budget before this event was rebuilt."""
+
+
+def truncation_note(seconds=None):
+    """What the model should read when a tool returns a partial event list."""
+    limit = TOOL_TIME_BUDGET_SECONDS if seconds is None else seconds
+    return (f'Event enumeration reached the {limit:g} s time budget. '
+            'Results listed here are partial; later reactant pairs or reaction families were not generated.')
+
 
 @contextmanager
 def observe(progress_callback=None, stop_requested=None, time_budget=None):
+    outer = _current.get()
+    ceiling = None if outer is None else outer.get('ceiling')
+    if time_budget is None:
+        time_budget = ceiling
     token=_current.set({'callback':progress_callback,'stop':stop_requested,'last':0,
-                        'started':time.monotonic(),'time_budget':time_budget})
+                        'started':time.monotonic(),'time_budget':time_budget,
+                        'ceiling':ceiling})
     try:yield
     finally:_current.reset(token)
 
+
+@contextmanager
+def tool_time_budget(seconds=TOOL_TIME_BUDGET_SECONDS):
+    """Stop inspect and search tools at ``seconds`` and keep what was already built."""
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds < 0:
+        raise ValueError('time budget must be a non-negative number of seconds')
+    outer = _current.get()
+    if outer is None:
+        with observe(time_budget=seconds):
+            _current.get()['ceiling'] = seconds
+            yield
+        return
+    previous = outer.get('ceiling')
+    outer['ceiling'] = seconds if previous is None else min(previous, seconds)
+    unset = outer.get('time_budget') is None
+    if unset:
+        outer['time_budget'] = outer['ceiling']
+    try:
+        yield
+    finally:
+        outer['ceiling'] = previous
+        if unset:
+            outer['time_budget'] = None
+
+
 def arm_time_budget(seconds):
-    """Bound the search that is already being observed. None leaves it open."""
+    """Bound the search that is already being observed.
+
+    None uses the tool ceiling when one is set, and otherwise leaves the
+    search open. A tighter explicit budget is kept.
+    """
     observer=_current.get()
     if observer is None:
         return
+    ceiling = observer.get('ceiling')
+    if seconds is None:
+        seconds = ceiling
+    elif ceiling is not None:
+        seconds = min(seconds, ceiling)
     observer['time_budget']=seconds
 
 def cancelled():

@@ -532,6 +532,54 @@ def enumerate_resonance(mol, *, max_forms=MAX_FORMS, component_limit=MAX_COMPONE
     return {'forms': forms, 'truncated': truncated, 'count': len(forms)}
 
 
+def misses_event_focus(rule, atoms):
+    """True when this event does not touch the atoms that differ on this drawing.
+
+    ``event_focus`` None means the representative drawing: every event is built.
+    An empty focus means the drawing is the same as that representative.
+    """
+    focus = getattr(rule, 'event_focus', None)
+    if focus is None:
+        return False
+    return all(atom not in focus for atom in atoms)
+
+
+def alternate_drawing_focus(rule, state, forms):
+    """Atoms an alternate resonance drawing must touch before an event is rebuilt.
+
+    The representative drawing maps to None. Any other drawing maps to the
+    atoms whose bond order, radical count or formal charge differs from it.
+    An event that misses those atoms repeats one already built on the
+    representative, so the caller skips the product identity work.
+    """
+    forms = tuple(forms)
+    if not forms:
+        return {}
+    representative = state if state in forms else forms[0]
+    base = rule.raw(representative)
+    changed = set()
+    if base is not None:
+        for form in forms:
+            if form == representative:
+                continue
+            other = rule.raw(form)
+            if other is None:
+                continue
+            for index, (before, after) in enumerate(zip(base['r'], other['r'])):
+                if before != after:
+                    changed.add(index)
+            for index, (before, after) in enumerate(zip(base['q'], other['q'])):
+                if before != after:
+                    changed.add(index)
+            for index, (before, after) in enumerate(zip(representative, form)):
+                if before != after:
+                    left, right = rule.pairs[index]
+                    changed.add(left)
+                    changed.add(right)
+    focus = frozenset(changed)
+    return {form: (None if form == representative else focus) for form in forms}
+
+
 def matching_forms(mol, *, max_forms=16):
     """Arrangements rules may match. The input drawing is always first."""
     return enumerate_resonance(mol, max_forms=max_forms, matching=True)

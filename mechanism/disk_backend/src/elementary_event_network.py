@@ -254,8 +254,14 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         # state tokens and recompute their state-dependent energies below.
         signature=tuple((self.graph(t),t.startswith('E|')) for t in reactants)
         if signature not in self.template_cache:
-            self.template_cache[signature]=deepcopy(super().candidates(reactants))
-        raw=self.template_cache[signature];out=[]
+            built=super().candidates(reactants)
+            from search_observer import enumeration_expired
+            if not enumeration_expired():
+                self.template_cache[signature]=deepcopy(built)
+            raw=built
+        else:
+            raw=self.template_cache[signature]
+        out=[]
         r=None
         if len(reactants)==1 and excited and self.descriptor(reactants[0])['kind']=='carbonyl_excited_diradical':
             r=self._rule(reactants);info=r.info(r.initial);special=[]
@@ -266,7 +272,10 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                 special.append(edge)
             keys={e['products'] for e in special}
             raw=special+[e for e in raw if tuple(e['products']) not in keys]
+        from search_observer import enumeration_expired
         for old in raw:
+            if enumeration_expired():
+                return out
             if (old['family']=='beta scission' and any(self.descriptor(t)['kind']=='carbonyl_excited_diradical' for t in excited)):
                 continue
             if len(reactants)==1 and excited and old['family']=='radical recombination':
@@ -306,4 +315,7 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                 edge['oxygen_state_evidence']={'term':'unknown','reason':'graph rule alone does not establish O2 electronic term'}
             e=self.record(reactants,products,edge,r)
             out.append(e)
-        self.chemical_cache[reactants]=out;return out
+        if enumeration_expired():
+            return out
+        self.chemical_cache[reactants]=out
+        return out

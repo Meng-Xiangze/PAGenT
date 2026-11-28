@@ -61,39 +61,51 @@ class Rules(BaseRules):
                            'resonance_truncated':truncated}
         return self.cache[s]
     def generate(self,s,info):
+        from .resonance import alternate_drawing_focus, misses_event_focus
+        from search_observer import enumeration_expired
+        foci=alternate_drawing_focus(self,s,info['resonance_forms'])
         emitted=set()
         for v in info['resonance_forms']:
-            inf={**self.raw(v),'key':info['key']}
-            candidates=list(super().generate(v,inf))
-            # General alpha fragmentation: the leaving group need not be H.
-            # A radical center and a neighboring lone-pair donor form a
-            # stronger pi bond while ANY singly bound group departs radical.
-            # This extends the electronic recipe, not a stored acyl reaction.
-            for center in range(self.n):
-                if not inf['r'][center]: continue
-                for donor in inf['neighbors'][center]:
-                    if not inf['lone'][donor] or v[self.ix(center,donor)]>=3: continue
-                    for leaving in inf['neighbors'][center]:
-                        if leaving==donor or v[self.ix(center,leaving)]!=1: continue
-                        t=list(v); t[self.ix(center,leaving)]-=1; t[self.ix(center,donor)]+=1; t=tuple(t)
-                        new=self.info(t)
-                        if new:
-                            candidates.append((t,new,{'family':'lone-pair-assisted alpha fragment elimination',
-                                                     'channel':'dissociation','spin_validated':False}))
-            # Generic open-shell pi pair + closed-shell pi bond -> biradical.
-            for a,b in inf['open_pi']:
-                for (c,d),order in zip(self.pairs,v):
-                    if order!=2 or set((a,b))&set((c,d)) or (c,d) in inf['open_pi']: continue
-                    if inf['r'][c] or inf['r'][d] or inf['q'][c] or inf['q'][d]: continue
-                    for oxygen_end in (a,b):
-                        for pi_end in (c,d):
-                            t=list(v)
-                            t[self.ix(a,b)]-=1; t[self.ix(c,d)]-=1
-                            t[self.ix(oxygen_end,pi_end)]+=1; t=tuple(t)
+            if enumeration_expired():
+                break
+            self.event_focus=foci.get(v)
+            try:
+                inf={**self.raw(v),'key':info['key']}
+                candidates=list(super().generate(v,inf))
+                # General alpha fragmentation: the leaving group need not be H.
+                # A radical center and a neighboring lone-pair donor form a
+                # stronger pi bond while ANY singly bound group departs radical.
+                # This extends the electronic recipe, not a stored acyl reaction.
+                for center in range(self.n):
+                    if not inf['r'][center]: continue
+                    if misses_event_focus(self,(center,)): continue
+                    for donor in inf['neighbors'][center]:
+                        if not inf['lone'][donor] or v[self.ix(center,donor)]>=3: continue
+                        for leaving in inf['neighbors'][center]:
+                            if leaving==donor or v[self.ix(center,leaving)]!=1: continue
+                            if misses_event_focus(self,(center,donor,leaving)): continue
+                            t=list(v); t[self.ix(center,leaving)]-=1; t[self.ix(center,donor)]+=1; t=tuple(t)
                             new=self.info(t)
                             if new:
-                                candidates.append((t,new,{'family':'open-shell pi / closed-shell pi addition',
-                                                         'channel':'association','spin_validated':False}))
+                                candidates.append((t,new,{'family':'lone-pair-assisted alpha fragment elimination',
+                                                         'channel':'dissociation','spin_validated':False}))
+                # Generic open-shell pi pair + closed-shell pi bond -> biradical.
+                for a,b in inf['open_pi']:
+                    for (c,d),order in zip(self.pairs,v):
+                        if order!=2 or set((a,b))&set((c,d)) or (c,d) in inf['open_pi']: continue
+                        if inf['r'][c] or inf['r'][d] or inf['q'][c] or inf['q'][d]: continue
+                        if misses_event_focus(self,(a,b,c,d)): continue
+                        for oxygen_end in (a,b):
+                            for pi_end in (c,d):
+                                t=list(v)
+                                t[self.ix(a,b)]-=1; t[self.ix(c,d)]-=1
+                                t[self.ix(oxygen_end,pi_end)]+=1; t=tuple(t)
+                                new=self.info(t)
+                                if new:
+                                    candidates.append((t,new,{'family':'open-shell pi / closed-shell pi addition',
+                                                             'channel':'association','spin_validated':False}))
+            finally:
+                self.event_focus=None
             for t,new,edge in candidates:
                 physical=[{'atoms':list(self.pairs[k]),'before':v[k],'after':t[k]} for k in range(len(s)) if v[k]!=t[k]]
                 resonance=[{'atoms':list(self.pairs[k]),'before':s[k],'after':v[k]} for k in range(len(s)) if s[k]!=v[k]]

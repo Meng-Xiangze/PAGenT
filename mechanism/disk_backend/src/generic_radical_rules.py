@@ -76,10 +76,23 @@ def _bond_table(mol):
     return table
 
 
+def _drawing_focus(form, parent_orders, parent_radicals, parent_charges):
+    """Atoms whose bond order, radical count or charge differs from the input drawing."""
+    current = _bond_table(form)
+    changed = set()
+    for key in set(parent_orders) | set(current):
+        if parent_orders.get(key) != current.get(key):
+            changed.update(key)
+    for index, atom in enumerate(form.GetAtoms()):
+        if atom.GetNumRadicalElectrons() != parent_radicals[index] or atom.GetFormalCharge() != parent_charges[index]:
+            changed.add(index)
+    return frozenset(changed)
+
+
 def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
              allow_atomic_radical_dissociation=False, _return_specs=False, families=None,
              _from_resonance=False, _parent_orders=None, _parent_radicals=None,
-             _parent_charges=None):
+             _parent_charges=None, _focus=None):
     mols = [Chem.Mol(s) if _return_specs and isinstance(s, Chem.Mol)
             else parse_molecule(s) for s in reactants]
     if not mols or len(mols) > 2:
@@ -99,18 +112,28 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             parent_radicals = tuple(atom.GetNumRadicalElectrons() for atom in combined.GetAtoms())
             parent_charges = tuple(atom.GetFormalCharge() for atom in combined.GetAtoms())
             collected, seen = [], set()
-            for form in expanded['forms']:
+            from search_observer import enumeration_expired
+            for index, form in enumerate(expanded['forms']):
+                if enumeration_expired():
+                    break
                 pieces, cursor = [], 0
                 for size in sizes:
                     pieces.append(_slice_mol(form, cursor, cursor + size))
                     cursor += size
+                # A drawing that moves formal charge is a different stored state
+                # (nitro N+–O− on the other oxygen). Kekulé and phenoxy drawings
+                # do not, so remote events are not rebuilt for those.
+                charges_moved = any(atom.GetFormalCharge() != parent_charges[atom_index]
+                                    for atom_index, atom in enumerate(form.GetAtoms()))
+                focus = None if index == 0 or charges_moved else _drawing_focus(
+                    form, parent_orders, parent_radicals, parent_charges)
                 try:
                     produced = generate(
                         pieces, policy=policy, oxygen_terms=oxygen_terms,
                         allow_atomic_radical_dissociation=allow_atomic_radical_dissociation,
                         _return_specs=_return_specs, families=families,                         _from_resonance=True,
                         _parent_orders=parent_orders, _parent_radicals=parent_radicals,
-                        _parent_charges=parent_charges)
+                        _parent_charges=parent_charges, _focus=focus)
                 except (ValueError, RuntimeError, ChemicalStateError):
                     continue
                 for item in produced:
@@ -178,6 +201,8 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         if families is not None and family not in families:
             return
         affected = {i for a, b, _ in changes for i in (a, b)} | set(radical_delta)
+        if _focus is not None and affected.isdisjoint(_focus):
+            return
         # Ordinary single-radical templates cannot create an on-atom
         # diradical/carbene by adding another unpaired electron to a radical.
         # Such states require a separately typed electronic/channel rule.

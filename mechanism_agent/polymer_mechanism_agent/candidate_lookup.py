@@ -99,7 +99,11 @@ def inspect_candidates(ledger, *, atom_maps=(), family=None, limit=4):
         if len(item['products']) != len(products):
             item['product_count'] = len(products)
         rows.append(item)
-    return {**base, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen or blocked else 'rejected_by_policy' if policy else 'no_enumerated_match'),
+    note = {}
+    if getattr(events, 'enumeration_truncated', False):
+        from search_observer import truncation_note
+        note = {'truncated': True, 'truncation_note': truncation_note()}
+    return {**base, **note, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen or blocked else 'rejected_by_policy' if policy else 'no_enumerated_match'),
             'legal_candidates': rows, 'matched_candidate_count': len(candidates),
             'policy_rejections': _short_set(policy, limit),
             'deferred_candidates': _short_set(oxygen + pending, limit),

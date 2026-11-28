@@ -208,9 +208,12 @@ def _events_for(ledger):
         if id(edge) in causes_by_object:
             for cause in causes_by_object[id(edge)]:
                 events.support_causes.setdefault(cause, set()).add(identity)
-    cache[key] = events
-    if len(cache) > _STATE_CACHE_LIMIT:
-        cache.popitem(last=False)
+    truncated = bool(getattr(ledger['network'], 'enumeration_truncated', False))
+    events.enumeration_truncated = truncated
+    if not truncated:
+        cache[key] = events
+        if len(cache) > _STATE_CACHE_LIMIT:
+            cache.popitem(last=False)
     return events
 
 

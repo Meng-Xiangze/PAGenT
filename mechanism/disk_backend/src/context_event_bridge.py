@@ -1334,8 +1334,15 @@ class ContextEventBridge:
         return specs
 
     def _record_stop(self, reactants):
-        """True when the caller has asked to stop. One deferred note is enough."""
-        from search_observer import cancelled
+        """True when the caller has asked to stop or the time budget is spent."""
+        from search_observer import cancelled, enumeration_expired
+        if enumeration_expired():
+            record = {'status': 'enumeration_time_bound',
+                      'reason': 'event enumeration reached the search time bound; later families were not generated',
+                      'reactants': reactants, 'proposals_persisted': False}
+            if record not in self.deferred:
+                self.deferred.append(record)
+            return True
         if not cancelled():
             return False
         record = {'status': 'cancelled',
@@ -1424,6 +1431,27 @@ class ContextEventBridge:
         return specs
 
     def _event_specs(self, reactants, mols, source):
+        """Candidate specs for these reactants. A second call reuses the first."""
+        switches = (bool(self.network.allow_thermal), bool(self.network.enable_ionic),
+                    bool(getattr(self.network, 'gas_phase_pyrolysis', False)),
+                    bool(self.network.allow_atomic_radical_dissociation))
+        key = (tuple(reactants), switches)
+        cache = self.__dict__.setdefault('_spec_cache', {})
+        from .chemical_state import electronic_limit_sink
+        from .photochemical_event_rules import rule_skip_sink
+        # A live observer has to see this pass. A cached list would hide
+        # rejections and window failures recorded only while generating.
+        observing = any(sink.get() is not None for sink in (
+            electronic_limit_sink, support_cause_sink, support_failure_sink, rule_skip_sink))
+        if key in cache and not observing:
+            return cache[key]
+        result = self._build_event_specs(reactants, mols, source)
+        from search_observer import enumeration_expired
+        if not observing and not enumeration_expired():
+            cache[key] = result
+        return result
+
+    def _build_event_specs(self, reactants, mols, source):
         result=[];rejected=Counter()
         for spec in self._event_specs_raw(reactants,mols,source):
             try:

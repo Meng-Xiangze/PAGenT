@@ -37,6 +37,12 @@ def _is_oo_h(rule, state, info, owner_carbon, ob, oc, h):
 
 
 def _event(rule, initial, form, info, changes, family, source, **details):
+    from .resonance import misses_event_focus
+    focus_map = getattr(rule, '_drawing_focus', None)
+    if focus_map is not None:
+        rule.event_focus = focus_map.get(form)
+    if misses_event_focus(rule, (atom for left, right, _delta in changes for atom in (left, right))):
+        return None
     result = list(form)
     for a, b, delta in changes:
         result[rule.ix(a, b)] += delta
@@ -73,7 +79,20 @@ def _event(rule, initial, form, info, changes, family, source, **details):
 
 def generate(rule, state, info):
     """Yield neutral local candidates with full net and two-stage provenance."""
+    from .resonance import alternate_drawing_focus
+    from search_observer import enumeration_expired
+    if enumeration_expired():
+        return
+    rule._drawing_focus = alternate_drawing_focus(rule, state, info['resonance_forms'])
     seen = set()
+    try:
+        yield from _quantum_forms(rule, state, info, seen)
+    finally:
+        rule._drawing_focus = None
+        rule.event_focus = None
+
+
+def _quantum_forms(rule, state, info, seen):
     for form in info['resonance_forms']:
         current = rule.raw(form)
         if current is None:

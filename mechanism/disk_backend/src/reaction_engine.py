@@ -242,6 +242,9 @@ class UnifiedReactionNetwork:
                 if k not in ('validation', 'external_assessment_ids')},
                 sort_keys=True, separators=(',', ':'))
         if signature(edge) not in {signature(candidate) for candidate in allowed}:
+            if getattr(self, 'enumeration_truncated', False):
+                from search_observer import EnumerationBudgetReached, truncation_note
+                raise EnumerationBudgetReached(truncation_note())
             raise ValueError('Event is not registered for the supplied states, rules and condition switches')
         return checked
 
@@ -508,6 +511,7 @@ class UnifiedReactionNetwork:
         cache_key = (reactants, bool(self.polar_or_protic_medium))
         observing = electronic_limit_sink.get() is not None
         if not observing and cache_key in self.cache:
+            self.enumeration_truncated = False
             return self.cache[cache_key]
         graphs = tuple(self.graph(t) for t in reactants)
         size = sum(parse_molecule(g).GetNumAtoms() for g in graphs)
@@ -638,9 +642,12 @@ class UnifiedReactionNetwork:
                         out.append(event)
         if _enumeration_expired():
             bounded = True
+            self.enumeration_truncated = True
             self.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
                 'reason': 'event enumeration reached the search time bound; later families were not generated',
                 'kept': len(out)})
+        else:
+            self.enumeration_truncated = False
         valid = {}
         if getattr(self,'custom_rules',None) and ordinary and not any(t.startswith(('E|','O|')) for t in reactants):
             from .user_rule_specs import generate

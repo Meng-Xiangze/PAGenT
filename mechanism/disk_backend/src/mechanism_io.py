@@ -147,11 +147,21 @@ def verify_result(result):
             if event_id != _digest(edge):
                 raise ValueError('Stored ambient supply identifier differs from event digest')
             continue  # independently regenerated from every referenced source mixture below
-        if hasattr(network, 'validate_event'):
-            network.validate_event(edge)
-        else:
-            from .reaction_engine import validate_event
-            validate_event(edge)
+        try:
+            if hasattr(network, 'validate_event'):
+                network.validate_event(edge)
+            else:
+                from .reaction_engine import validate_event
+                validate_event(edge)
+        except Exception as error:
+            from search_observer import EnumerationBudgetReached, truncation_note
+            if not isinstance(error, EnumerationBudgetReached):
+                raise
+            return {'schema_version': 'mechanism-verification-v1', 'status': 'truncated',
+                    'events_verified': len(checked),
+                    'transitions_verified': 0, 'paths_replayed': 0, 'no_DFT': True,
+                    'truncation_note': truncation_note(),
+                    'scope': 'graph/state/inventory replay stopped at the enumeration time budget'}
         checked.append(event_id)
     verified_event_digests = {_digest(edge) for edge in events.values()}
     mixtures = result['network']['mixtures']

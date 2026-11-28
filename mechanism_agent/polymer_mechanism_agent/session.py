@@ -261,7 +261,7 @@ def _confirmed_canvas_edit_needs_request(s, name, args):
 def tool_definitions(s):
  number={'type':'integer'}
  tools=[
- schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family if you need actual legal events at those sites before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
+ schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family if you need actual legal events at those sites before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step. If enumeration reaches the shared time budget, the event list is partial and includes truncation_note.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
  schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead. Backbone bond cleavage (chain scission) on a repeat-defined polymer is supported directly: the engine materializes the needed window and keeps open infinite continuation ports on both sides. For a polymer chain, use a repeat unit here and do not hand-write a capped finite segment to stand in for an infinite chain.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'assumptions':strings(),'clarification':{'type':['string','null']}}),
@@ -274,10 +274,10 @@ def tool_definitions(s):
  schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
  schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. If the receipt returns continuation_options, call verify_step again with that event_id and no bond edits (engine family polymer.materialize_real_continuation) before retrying the chemical edit. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the returned state: a 0-based resonance-form index or a SMILES of that form. Null keeps the engine drawing. The chemistry is unchanged and this is not a step.'}},optional=('resonance_form',)),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
- schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap.',{'task_digest':{'type':['string','null']}}),
+ schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap. If enumeration reaches the shared time budget, the result is partial and includes truncation_note.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':{'type':'boolean'},'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
  schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':strings(),'source':{'type':'string','enum':['research','drawing']}}),
- schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn.',{}),
+ schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn. If replay reaches the shared time budget, verification is partial and includes truncation_note.',{}),
  schema('review_paths','After submit_mechanism or search_paths has recorded a replayed pathway, save the reader-facing mechanism report in the original rank order and explain each elementary reaction in figure order. This does not verify or deliver the pathway.',{'selected_ranks':{'type':'array','items':number},'excluded':strings(),'report':S}),
  schema('request_user_decision','Ask and wait only when a request is contradictory or impossible, or when a search-limit change needs approval. An unstated condition belongs in assumptions. Do not ask about it, and do not stall on an unlikely path. An aging target still must come from the user. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
  schema('report_infeasible','End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is verify_step, submit_mechanism, search_gap, search_paths, continue_search, or build_search_task whose element inventory is insufficient. The reason is the final answer and must name the constraint that blocks the task.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
@@ -457,7 +457,7 @@ def verified_paths(root,s,api,data):
   verification=api.verify_result(data)
   s['inspection']={'result_sha256':key,'verification':verification,'verified_at':time.time()}
   write(root/'verification.json',{**verification,'result_sha256':key})
-  if verification.get('status')!='passed':raise ValueError('The saved search result failed replay; inspect its verification record')
+  if verification.get('status') not in ('passed','truncated'):raise ValueError('The saved search result failed replay; inspect its verification record')
  if not (root/'verification.json').exists():write(root/'verification.json',{**verification,'result_sha256':key})
  return verification
 
@@ -729,10 +729,13 @@ def execute(root,s,name,a,call_id):
    return {'status':'recorded',**view,'candidate_status':'task_not_available'}
   from .step_check import ledger_for
   from .candidate_lookup import inspect_candidates
+  from search_observer import tool_time_budget
   ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent),
                     job,s.get('verified_signatures') or [])
-  return {'status':'recorded',**view,**inspect_candidates(ledger,atom_maps=a.get('atom_maps') or (),
-           family=a.get('family'),limit=a.get('candidate_limit',4))}
+  with tool_time_budget():
+   found=inspect_candidates(ledger,atom_maps=a.get('atom_maps') or (),
+          family=a.get('family'),limit=a.get('candidate_limit',4))
+  return {'status':'recorded',**view,**found}
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):
@@ -1182,10 +1185,12 @@ def execute(root,s,name,a,call_id):
    if read(s['job_path'])['search'].get('strategy')=='goal_directed':
     from .goal_selector import make_branch_selector
     watch['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=s.get('language','zh'))
-   if checkpoint.exists():
-    s['search_resume_source']=str(checkpoint)
-    result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
-   else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
+   from search_observer import tool_time_budget
+   with tool_time_budget():
+    if checkpoint.exists():
+     s['search_resume_source']=str(checkpoint)
+     result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
+    else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
    target=save_search_result(result, directory);reused=False
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
@@ -1195,8 +1200,17 @@ def execute(root,s,name,a,call_id):
   check=stop_check.get()
   if result.get('stop_reason')=='user_stopped' or (check and check()):
    s.pop('inspection',None);verification={'status':'pending'};write(root/'verification.json',{**verification,'result_sha256':digest(data)})
-  else:verification=verified_paths(root,s,api,data)
+  else:
+   from search_observer import tool_time_budget
+   with tool_time_budget():
+    verification=verified_paths(root,s,api,data)
   summary={**s['search_summary'],'mode':data['job']['mode'],'candidates':compact_paths(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}}
+  if result.get('stop_reason')=='wall_time_budget' or verification.get('status')=='truncated':
+   from search_observer import TOOL_TIME_BUDGET_SECONDS, truncation_note
+   job_limit=(result.get('job') or {}).get('search',{}).get('time_budget_seconds')
+   seconds=TOOL_TIME_BUDGET_SECONDS if job_limit is None else min(job_limit, TOOL_TIME_BUDGET_SECONDS)
+   summary['truncation_note']=verification.get('truncation_note') or truncation_note(seconds)
+   summary['truncated']=True
   if data['job']['mode']=='network':summary['network_summary']=compact_network(data)
   from .mechanism_submission import unstored_search_note
   note=unstored_search_note(data.get('path_storage_trace'), stored=bool(data.get('paths')))
@@ -1213,7 +1227,12 @@ def execute(root,s,name,a,call_id):
    return {'status':'unavailable','reason':'no_saved_search_result','source':'current_result'}
   data=read(source)
   if saved and view=='summary':return {**saved,'candidates':compact_paths(data),'from_saved_search':True,'input_ledger':data.get('input_ledger',[])}
-  verification=saved['verification'] if saved else verified_paths(root,s,api,data)
+  if saved:verification=saved['verification']
+  else:
+   from search_observer import tool_time_budget
+   with tool_time_budget():
+    verification=verified_paths(root,s,api,data)
+  budget_note={'truncation_note':verification['truncation_note'],'truncated':True} if verification.get('truncation_note') else {}
   if view=='local_structure':
    last=s.get('last_structure_event') or {}
    result_digest=digest(data) if saved else s['inspection']['result_sha256']
@@ -1221,15 +1240,15 @@ def execute(root,s,name,a,call_id):
    detail=inspect_local_event(data,a,last_id,s.get('language','zh'))
    if detail.get('event_id'):
     s['last_structure_event']={'event_id':detail['event_id'],'result_sha256':result_digest}
-   return {'local_structure':detail,'verification':{'status':verification['status']}}
+   return {**budget_note,'local_structure':detail,'verification':{'status':verification['status']}}
   if view=='bond_changes':
    from .reporting import bond_change_report
    reply=bond_change_report(data,event_id=a.get('event_id'),atom_maps=a.get('atom_maps'),rule_id=a.get('rule_id'),language=s.get('language','zh'))
-   return {'reply':reply,'verification':{'status':verification['status']}}
+   return {**budget_note,'reply':reply,'verification':{'status':verification['status']}}
   if view=='oxygen_fate':
    from .oxygen_flow import oxygen_flow
-   return {'oxygen_flow':oxygen_flow(data),'verification':{'status':verification['status']}}
-  return {'paths':compact_paths(data),'network_summary':compact_network(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
+   return {**budget_note,'oxygen_flow':oxygen_flow(data),'verification':{'status':verification['status']}}
+  return {**budget_note,'paths':compact_paths(data),'network_summary':compact_network(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
   public_report(a['report'])
   if not s.get('result_path'):raise ValueError('Run search first')

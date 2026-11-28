@@ -118,7 +118,12 @@ class ExplicitBondNetwork:
                 if valid:permitted.append(v)
             i={**i,'resonance_forms':tuple(permitted)}
         candidates={}
+        from search_observer import enumeration_expired
+        stopped=False
         for t,n,edge in r.generate(r.initial,i):
+            if enumeration_expired():
+                stopped=True
+                break
             physical=edge.get('physical_edits',edge['edits'])
             affected={a for e in physical for a in e['atoms']}
             if any(r.atom_maps[a] in self.guard_maps for a in affected):continue
@@ -156,4 +161,8 @@ class ExplicitBondNetwork:
         for fam,subtypes in families.items():
             family_streams[fam]=subtype_site_stream(subtypes,rank)
         keep=interleave(family_streams,rank)
-        self.generated+=len(ranked);self.cache[reactants]=keep;return keep
+        self.generated+=len(ranked)
+        if stopped:
+            return keep
+        self.cache[reactants]=keep
+        return keep

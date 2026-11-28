@@ -216,9 +216,8 @@ def phenoxy_hydrogen_acceptors(mol):
     The acceptor may be the phenolic oxygen or a carbon of the same ring, in
     any resonance drawing. A hydrogen on a side chain is not included.
     """
-    from .resonance import enumerate_resonance
     blocked = set()
-    drawn = enumerate_resonance(mol, max_forms=16, charge_separation=False)
+    drawn = _cached_drawings(mol, 16)
     for form in drawn['forms']:
         for ring, oxygen in _dienone_sites(form):
             for donor in ring:
@@ -226,6 +225,33 @@ def phenoxy_hydrogen_acceptors(mol):
                 for site in ring:
                     blocked.add((site, donor))
     return blocked
+
+
+def _drawing_fingerprint(mol):
+    """Identity of one molecule for a repeated resonance lookup.
+
+    Event enumeration asks the same reactant drawing once per candidate.
+    """
+    return (mol.GetNumAtoms(),
+            tuple((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx(), bond.GetBondTypeAsDouble())
+                  for bond in mol.GetBonds()),
+            tuple((atom.GetFormalCharge(), atom.GetNumRadicalElectrons(), atom.GetSymbol())
+                  for atom in mol.GetAtoms()))
+
+
+_DRAWING_CACHE = {}
+
+
+def _cached_drawings(mol, max_forms):
+    from .resonance import enumerate_resonance
+    key = (_drawing_fingerprint(mol), max_forms)
+    cached = _DRAWING_CACHE.get(key)
+    if cached is None:
+        cached = enumerate_resonance(mol, max_forms=max_forms, charge_separation=False)
+        if len(_DRAWING_CACHE) > 32:
+            _DRAWING_CACHE.clear()
+        _DRAWING_CACHE[key] = cached
+    return cached
 
 
 def moves_dienone_ring_hydrogen_to_carbonyl(mol, edits):
@@ -237,8 +263,7 @@ def moves_dienone_ring_hydrogen_to_carbonyl(mol, edits):
     changes = _edit_lookup(edits)
     if not changes:
         return False
-    from .resonance import enumerate_resonance
-    drawn = enumerate_resonance(mol, max_forms=24, charge_separation=False)
+    drawn = _cached_drawings(mol, 24)
     for form in drawn['forms']:
         for ring, oxygen in _dienone_sites(form):
             gained = False
@@ -415,6 +440,9 @@ def _induced_six(rule,form,atoms,ring=False):
 
 
 def _event(rule,initial,form,info,changes,family,source,**details):
+    from .resonance import misses_event_focus
+    if misses_event_focus(rule, (atom for left, right, _delta in changes for atom in (left, right))):
+        return None
     product=list(form)
     for a,b,delta in changes:product[rule.ix(a,b)]+=delta
     if any(order<0 or order>3 for order in product):return None
@@ -445,10 +473,26 @@ def _event(rule,initial,form,info,changes,family,source,**details):
 
 def generate(rule,state,info):
     """Enumerate thermal 6π, [1,5]-H, 1,3-H tautomer, and 1,4 H2-elimination candidates."""
+    from .resonance import alternate_drawing_focus
+    from search_observer import enumeration_expired
+    if enumeration_expired():
+        return
+    foci=alternate_drawing_focus(rule,state,info['resonance_forms'])
     seen=set()
     for form in info['resonance_forms']:
+        if enumeration_expired():
+            break
+        rule.event_focus=foci.get(form)
+        try:
+            yield from _thermal_form(rule,state,info,form,seen)
+        finally:
+            rule.event_focus=None
+
+
+def _thermal_form(rule,state,info,form,seen):
         current=rule.raw(form)
-        if current is None:continue
+        if current is None:
+            return
         nb=current['neighbors']
         # Aromatic Kekule redrawing is never an unaromatized triene event.
         molecule=rule.graph_mol(form,current)

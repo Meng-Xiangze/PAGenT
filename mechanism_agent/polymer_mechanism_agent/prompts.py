@@ -75,7 +75,7 @@ For aging research, including photoaging, photo-oxidation and thermo-oxidative a
 Writing the answer. Resume from the saved checkpoint. Receipts are facts. Do not invent a path, an execution or a material, and do not describe an old tool error as a present limitation. Write for the real polymer: repeat unit, backbone, side group and chain end, not the internal model fragment. In prose, name the structural position. Keep map indices inside tool calls. Use the user’s name for a species, or a common name or a structural description. Copy a SMILES only from that species’ smiles field, once, in parentheses. Check origins on mapped_smiles. Say “participates only in”, “is completely depleted” or “must be added” only when the whole-network records support it, and name the path. In the report or the direct answer, state the starting point, then number each verified elementary reaction in figure order and say how its intermediate feeds the next step and where the product and the chain ends come from. Describe each atom only from that step’s atom_roles: element, hydrogen count and listed neighbors. A carbon with two hydrogens is CH₂. Do not print the map index, infer a substitution class, or say a product comes from two repeats unless atom_roles place the broken bonds at different chain sites. Do not recite bond changes the figure already shows. Number chemical events only. Expansion and resonance redraws are not steps. Do not describe a cut mark, a * continuation port, or a cap that stands in for omitted chain, including a methyl cap, as a real end group. Use inline formulas with Unicode subscripts and a radical dot ·. Do not use display math, \\ce, overset arrows or a code block for SMILES. All tools stay available. There is no classifier turn. Answer an ordinary non-mechanism question in two or three sentences. Do not add an unasked save, adopt or run suggestion, and do not guess from a rude phrasing."""
 
 TOOL_ZH = {
-'inspect_current_mixture':'读取当前带映射的混合物。需要某位点上真正合法的事件时，加上 atom_maps 和/或 family。结果既不搜索路径，也不改变混合物。resonance_form 用序号或 SMILES 指定同一状态的画法；不传则用引擎画法。这不是步骤。',
+'inspect_current_mixture':'读取当前带映射的混合物。需要某位点上真正合法的事件时，加上 atom_maps 和/或 family。结果既不搜索路径，也不改变混合物。resonance_form 用序号或 SMILES 指定同一状态的画法；不传则用引擎画法。这不是步骤。若枚举达到共享时间上限，事件列表是部分结果，并带有 truncation_note。',
 'inspect_tool_receipt':'检查出错操作时，读取本会话已记录的真实调用，不执行或搜索。call_id 填具体调用编号或留空查看最近记录，可按工具名过滤。区分日志事实和事后解释。',
 'web_search':'按需查询公开名称、同义词、论文题名或 DOI。仅发必要的公开检索词。摘要仅用于定位，不是读过原文。',
 'read_source':'读取公开 URL 的正文。focus 可给中间体编号、图号等，或填 null。回执区分未取得正文和正文内未找到证据，文字不能证明看过图。',
@@ -92,10 +92,10 @@ TOOL_ZH = {
 'submit_mechanism':'交付一条完整机理路径：从当前任务起点提交有序映射步骤。通过的回执记下路径；review_paths 只在其后保存正文，不能代替这次交付。不扩大搜索；未通过时回执给出具体步骤。机理、路径、基元步骤（含单独一步或教科书步骤）或产物如何生成或释放，只要用户没有明确说不用工具或不经过引擎，就必须用这次调用交付，不能用示意代替。',
 'report_infeasible':'在真实尝试之后，若任务按所述无法完成，用本工具结束本轮。真实尝试是 verify_step、submit_mechanism、search_gap、search_paths、continue_search，或 element_inventory.status 为 insufficient 的 build_search_task。reason 是给用户的最终说明，必须写明挡住任务的约束。',
 'search_gap':'只补一个未知的局部缺口，通常 1–2 步。下一步能写就用 verify_step；显式给近中间体，不跨段追终产物。',
-'search_paths':'在当前对话里按已准备的深度和预算搜索。深度没填时用默认深度 12，不改预算。局部缺口仍用 search_gap。',
+'search_paths':'在当前对话里按已准备的深度和预算搜索。深度没填时用默认深度 12，不改预算。局部缺口仍用 search_gap。若枚举达到共享时间上限，结果是部分列表，并带有 truncation_note。',
 'continue_search':'用户明确要求继续或扩大搜索时使用：有检查点就恢复，否则从已核验步骤向后分支。设置 resume_requested=true；局部未命中不会自动扩搜。',
 'inspect_structure':'只读核对结构。source=research 查已建模研究输入及其原子映射，source=drawing 查画布、续链接口或绘图修改。只回传事实，不修改、不搜索、不结束本轮。',
-'inspect_paths':'查看已保存的路径、氧的去向，以及某一步反应前后原子的邻居、键级和自由基。只回传事实，不结束本轮。',
+'inspect_paths':'查看已保存的路径、氧的去向，以及某一步反应前后原子的邻居、键级和自由基。只回传事实，不结束本轮。若回放达到共享时间上限，核对是部分结果，并带有 truncation_note。',
 'review_paths':'在 submit_mechanism 或 search_paths 已经记下并通过回放的路径上，按原排名保存读者看到的机理正文，按图中的基元反应逐步讲解。它不核验、也不交付路径。',
 'request_user_decision':'只在请求互相矛盾或无法实现时提问并等待，或在批准搜索限制变更时使用。没写明的条件写入 assumptions 后继续，不要用本工具。不大可能的路径仍要交付。老化目标仍须由用户指定。问题直接展示，必须是问句，不能是状态摘要。'}
 TEXT={

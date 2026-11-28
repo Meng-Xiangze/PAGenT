@@ -239,9 +239,12 @@ class Rules:
         # particular, CO's formal-charge encoding is never used to enable it.
         emitted=set()
         from search_observer import enumeration_expired
+        from .resonance import misses_event_focus
         for family,changes,priority in pending:
             if enumeration_expired():
                 break
+            if misses_event_focus(self, (atom for pair in (self.pairs[k] for k, _delta in changes) for atom in pair)):
+                continue
             t=list(s)
             for k,d in changes: t[k]+=d
             if min(t)<0 or max(t)>3: continue

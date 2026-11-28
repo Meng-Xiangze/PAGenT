@@ -2539,7 +2539,14 @@ def enumerate_legal_events(network, job, tokens, photons):
     supply = _oxygen_supply(job, network, state)
     edges = [supply] if supply else []
     max_photons = job['conditions']['max_photons']
+    from search_observer import enumeration_expired
     for reactants in combinations:
+        if enumeration_expired():
+            network.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
+                'reason': 'event enumeration reached the search time bound; later reactant pairs were not generated'})
+            if hasattr(network, 'enumeration_truncated'):
+                network.enumeration_truncated = True
+            break
         with rdBase.BlockLogs():
             found = list(network.candidates(reactants)) + list(network.state_channels(reactants))
             if len(reactants) == 1 and (max_photons is None or photons < max_photons):
