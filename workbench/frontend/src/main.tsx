@@ -359,14 +359,14 @@ function UsageNote({lang}:{lang:Language}){
     <p>亲爱的研究者：</p>
     <p>在开始之前，我想先告诉你怎样用我最顺手。</p>
     <p>请告诉我<strong>反应物</strong>是什么、你想得到什么<strong>产物</strong>；如果你希望路径经过某个<strong>中间产物</strong>，也请告诉我。</p>
-    <p>我会把聚合物分子链看作<strong>无限供应</strong>。热氧和光氧化条件下，我默认空气中的氧气无限；有光照时，我默认光子无限；酸催化水解默认 H₃O⁺ 和水无限，碱催化水解默认 OH⁻ 和水无限；你说明是大量的物种，我也当作无限。其他试剂，你给多少，我就用多少。</p>
+    <p>我会把聚合物分子链看作<strong>无限供应</strong>。热氧和光氧化条件下，我默认空气中的氧气无限；有光照时，我默认光子无限；酸催化水解默认 H₃O⁺ 和水无限，碱催化水解默认 OH⁻ 和水无限；你说明是大量的物种，我也当作无限。即使对于这些无限供应的物种，在没有特别说明时，我也会<strong>尽可能节约使用</strong>。其他试剂，你给多少，我就用多少。</p>
     <p>你没有提到的反应物，我<strong>不会擅自加进来</strong>。比如一个由残留自由基引发的老化过程，如果你没有告诉我这个自由基存在，我就不会当它存在，哪怕按常识它往往就是这种聚合物常见的老化引发源。单线态氧、羟基自由基、超氧自由基这类活性物种也一样，你不说，我就不加。</p>
     <p>只要不违反<strong>质量守恒</strong>，也不和上面这些约定冲突，我会尽力找出在你给的条件下<strong>最可能发生的路径</strong>。即使我找到的路径在我看来发生的可能性不高，我也会如实给出，并<strong>说说我的看法</strong>。也请你结合自己的研究和读过的文献，<strong>自己来判断</strong>。</p>
    </>:<>
     <p>Dear researcher,</p>
     <p>Before we begin, let me tell you how to get the most out of me.</p>
     <p>Tell me what the <strong>reactants</strong> are and which <strong>product</strong> you want, and name any <strong>intermediate</strong> you would like the pathway to pass through.</p>
-    <p>I treat the polymer chain as an <strong>unlimited supply</strong>. Under thermo-oxidation or photo-oxidation I take atmospheric O₂ as unlimited; under illumination, photons; under acid-catalysed hydrolysis, H₃O⁺ and water; under base-catalysed hydrolysis, OH⁻ and water; and anything you call abundant. Any other reagent I use only in the amount you give me.</p>
+    <p>I treat the polymer chain as an <strong>unlimited supply</strong>. Under thermo-oxidation or photo-oxidation I take atmospheric O₂ as unlimited; under illumination, photons; under acid-catalysed hydrolysis, H₃O⁺ and water; under base-catalysed hydrolysis, OH⁻ and water; and anything you call abundant. Even for unlimited-supply species, unless you specify otherwise, I <strong>use them as sparingly as possible</strong>. Any other reagent I use only in the amount you give me.</p>
     <p>I <strong>will not add any reactant you have not mentioned</strong>. For example, if an aging process is usually started by residual radicals but you do not tell me those radicals are there, I will not assume they are, even when common knowledge says they are a typical initiation source for that polymer. The same goes for reactive species such as singlet oxygen, hydroxyl radicals or superoxide: unless you name them, I do not add them.</p>
     <p>As long as <strong>mass balance</strong> holds and nothing conflicts with these assumptions, I will do my best to find the <strong>most plausible pathway</strong> under the conditions you set. If the pathway I find seems unlikely to me, I will still show it and <strong>tell you what I think of it</strong>. Please <strong>weigh it against your own research</strong> and reading of the literature.</p>
    </>}
