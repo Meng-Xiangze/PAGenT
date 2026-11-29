@@ -1,4 +1,5 @@
 """Ensure policy diagnostics and drawings remain truthful in model-facing receipts."""
+import json
 import unittest
 from copy import deepcopy
 
@@ -10,30 +11,33 @@ from polymer_mechanism_agent.step_check import check_step, open_ledger
 
 
 class PolicyReceipts(unittest.TestCase):
-    def test_exact_match_rejected_without_advancing(self):
+    def test_peroxide_homolysis_on_a_diradical_is_accepted_and_replayed(self):
         # Br selects the supported general rather than older CHOCl-only engine.
-        ledger = open_ledger({
+        # The chain already has two carbon radicals; O–O homolysis leaves three
+        # formal unpaired electrons on the alkoxy fragment.
+        job = {
             'reactants': ['[CH2:1][CH:2]([O:3][O:4][CH2:5]Br)[CH2:6]'],
             'conditions': {'max_photons': 0},
             'target': {'smiles': 'O'},
-        })
-        before = ledger['node_id']
+        }
+        light_ledger = open_ledger(job)
         site = {'atom_maps': [3, 4], 'before': 1, 'after': 0}
-        # This checks the actual chemical outcome rather than mocking the reason.
-        focused = inspect_candidates(ledger, atom_maps=[3,4], family='sigma homolysis')
-        self.assertEqual(focused['candidate_status'], 'rejected_by_policy')
-        self.assertEqual(focused['matched_candidate_count'], 0)
-        outcome = check_step(ledger, {'bond_changes':[site], 'family':'sigma homolysis','photons':0})
-        self.assertEqual(outcome['status'], 'rejected')
-        self.assertEqual(outcome['reason_code'], 'connected_radical_limit')
-        [row] = model_tool_result('verify_step',outcome)['policy_rejections']
-        self.assertEqual(row['limit'],2)
-        self.assertEqual(sorted(c['formal_unpaired_electrons'] for c in row['components']),[1,3])
-        self.assertEqual(receipt_guidance('verify_step',outcome)['next_action']['code'],'report_product_state_limit')
-        light=check_step(ledger, {'bond_changes':[site], 'family':'sigma homolysis','photons':1})
-        self.assertNotEqual(light['reason_code'],'connected_radical_limit')
-        self.assertEqual(before,ledger['node_id'])
-        self.assertEqual([],ledger['saved_signatures'])
+        light = check_step(light_ledger, {'bond_changes': [site], 'family': 'sigma homolysis', 'photons': 1})
+        self.assertNotEqual(light.get('status'), 'accepted')
+        self.assertEqual([], light_ledger['saved_signatures'])
+        ledger = open_ledger(job)
+        before = ledger['node_id']
+        focused = inspect_candidates(ledger, atom_maps=[3, 4], family='sigma homolysis')
+        self.assertEqual(focused['candidate_status'], 'matched')
+        self.assertGreater(focused['matched_candidate_count'], 0)
+        outcome = check_step(ledger, {'bond_changes': [site], 'family': 'sigma homolysis', 'photons': 0})
+        self.assertEqual(outcome['status'], 'accepted')
+        self.assertNotEqual(before, ledger['node_id'])
+        self.assertEqual(len(ledger['saved_signatures']), 1)
+        self.assertTrue(ledger['network'].validate_event(ledger['edges'][-1])['mapped_replay'])
+        visible = model_tool_result('verify_step', outcome)
+        self.assertNotIn('policy_rejections', visible)
+        self.assertNotIn('report_product_state_limit', json.dumps(receipt_guidance('verify_step', outcome)))
 
     def test_draw_rejected_products_as_illustration_not_validation(self):
         draw={'reactants':['[CH2]C(OOCC)[CH2]'],'products':['[CH2]C([O])[CH2]','[O]CC'],'caption':'提案，尚未通过验证'}

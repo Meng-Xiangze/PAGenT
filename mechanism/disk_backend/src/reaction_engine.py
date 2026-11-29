@@ -15,7 +15,7 @@ from rdkit import Chem,rdBase
 
 from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
     connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError,
-    ConnectedRadicalLimit, electronic_limit_sink, is_biradical, observe_electronic_limit)
+    is_biradical)
 from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
@@ -44,7 +44,6 @@ ENGINE_POLICY = {
     'elements': sorted(SUPPORTED_ELEMENTS),
     'ionic_generation': 'explicit local rules and supplied reactants; no arbitrary heterolysis',
     'direct_excitation': 'neutral closed-shell parents only; no existing radical or O2 excitation',
-    'max_formal_unpaired_per_component': 2,
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
     'missing_energy': 'unknown with reason, not zero and not automatic rejection',
     'ordinary_state_policy': 'adjacent pairing; no intramolecular opposite charges; isolated CO, ozone, carbonyl oxide, persulfoxide, perepoxide and pentacoordinate-silicon Lewis exceptions',
@@ -333,9 +332,6 @@ class UnifiedReactionNetwork:
             result = apply_spec(source, spec)
             Chem.SanitizeMol(result)
             validate_molecule(result, policy=self.policy,state_scope='ordinary' if ordinary_product else 'excited')
-        except ConnectedRadicalLimit as exc:
-            observe_electronic_limit(exc, spec, source)
-            return None
         except (ValueError, RuntimeError):
             return None
         graphs = tuple(sorted(Chem.MolToSmiles(m) for m in Chem.GetMolFrags(result, asMols=True)))
@@ -509,8 +505,7 @@ class UnifiedReactionNetwork:
     def candidates(self, reactants):
         reactants = tuple(sorted(reactants))
         cache_key = (reactants, bool(self.polar_or_protic_medium))
-        observing = electronic_limit_sink.get() is not None
-        if not observing and cache_key in self.cache:
+        if cache_key in self.cache:
             self.enumeration_truncated = False
             return self.cache[cache_key]
         graphs = tuple(self.graph(t) for t in reactants)
@@ -518,8 +513,7 @@ class UnifiedReactionNetwork:
         if size > self.atom_limit:
             self.deferred.append({'reactants': reactants, 'status': 'window_insufficient',
                                   'reason': 'local atom budget', 'atoms': size})
-            if not observing:
-                self.cache[cache_key] = []
+            self.cache[cache_key] = []
             return []
         ordinary = all(t.startswith('G|') for t in reactants)
         local_excited = [t for t in reactants if t.startswith('E|') and
@@ -728,8 +722,7 @@ class UnifiedReactionNetwork:
         from search_observer import cancelled as _search_cancelled
         if _search_cancelled() or bounded:
             return kept
-        if not observing:
-            self.cache[cache_key] = kept
+        self.cache[cache_key] = kept
         return kept
 
     def state_channels(self, reactants):

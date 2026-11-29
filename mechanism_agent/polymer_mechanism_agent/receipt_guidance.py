@@ -14,9 +14,9 @@ FACTS = {
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count', 'window_failures',
-                    'invalid_product_indices', 'reason_code', 'message', 'detail', 'policy_rejections', 'rule_skips', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+                    'invalid_product_indices', 'reason_code', 'message', 'detail', 'rule_skips', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
-    'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'policy_rejections', 'window_failures'),
+    'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'window_failures'),
     'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state', 'reason_code', 'message', 'detail'),
     'report_infeasible': ('reason', 'explanation', 'report', 'reason_code', 'message', 'detail'),
     'search_gap': ('applied_steps', 'state', 'target_reached', 'recorded_path', 'verification',
@@ -113,12 +113,6 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     '按 reactant_mismatches 里 same_heavy_atom_inventory 的 recorded_smiles 重画反应物，或从当前已核验混合物复制 smiles。不要为了对上而增删原子、氢或自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
                     'Redraw each reactant by copying recorded_smiles from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the current verified mixture. Do not add or remove atoms, hydrogens, or radicals to force a match. Show a different starting assumption only as a separate illustration, not a step of this path.',
                     'draw_chemistry', ('reference_prefix', 'reactant_mismatches'))
-    if (tool == 'verify_step' and result.get('reason_code') == 'connected_radical_limit') or (
-            tool == 'inspect_current_mixture' and result.get('candidate_status') == 'rejected_by_policy'):
-        return give('report_product_state_limit',
-                    '说明反应提案已匹配，但有连通产物片段超过形式未成对电子上限。用回执中的实际数量说明；不要说反应规则被禁用，也不要重试相同状态。',
-                    'Explain that a proposal matched but a connected product fragment exceeds the formal unpaired-electron limit. Use the recorded counts; do not call this a disabled rule or retry the same state.',
-                    required=('policy_rejections',))
     if tool == 'report_infeasible' and (result.get('reason_code') or reason) == 'attempt_required':
         return give('attempt_before_concluding',
                     '先做回执 detail 里列出的真实尝试，再判断无法完成，并写明挡住任务的约束。',
@@ -168,11 +162,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
     if result.get('error'):
         code = result.get('error_code')
         error = str(result['error'])
-        if code in ('electronic_state_scope', 'budget_requires_user', 'authorization_required') or any(
+        if code in ('budget_requires_user', 'authorization_required') or any(
                 part in error for part in ('Waiting for the user answer', 'Quote the actual user', 'explicitly requested or approved', 'approve this depth')):
-            if code == 'electronic_state_scope':
-                return give('report_engine_limit', '说明当前电子态超出工具限制；不替换价态或省略自由基来通过。',
-                            'State the supported electronic-state limit; do not change charges or omit radicals to make it pass.')
             return wait()
         if code in ('invalid_arguments', 'validation_error') or result.get('error_detail'):
             return give('correct_reported_fields', '仅按回执指出的字段和实际结构修正。条件没写明时选定合理读法，写入 assumptions 后继续；只有互相矛盾或无法实现时才询问。不要原样重试。',

@@ -11,7 +11,6 @@ export function disconnectedMessage(zh:boolean):string {
  * contain implementation data and are not presented as conversation text. */
 export function friendlyError(error:unknown,zh:boolean):string{
  const text=String(error instanceof Error?error.message:error||'');
- if(/more than two formal unpaired electrons in one connected component|real connected polymer species exceeds two formal unpaired electrons/i.test(text))return zh?'真实续链后同一连通结构超过两个形式未配对电子，当前模型不能表示。':'The real continuation would give one connected structure more than two formal unpaired electrons, which this model cannot represent.';
  if(/drawing proposal has changed|this drawing proposal has changed/i.test(text))return zh?'建议图已变化，请重新查看后再操作。':'The proposed drawing changed. Review it again before continuing.';
  if(/drawing has changed|latest drawing/i.test(text))return zh?'绘图已变化，请按当前绘图重新请求建议。':'The drawing changed. Request a new suggestion from the current drawing.';
  if(/already running|task is running/i.test(text))return zh?'本轮仍在处理，请等待完成或先停止。':'This turn is still running. Wait for it to finish or stop it first.';

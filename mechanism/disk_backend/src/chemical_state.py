@@ -11,7 +11,6 @@ ions under a restricted element/valence policy. It does not generate ionic
 reactions or license arbitrary charge separation.
 """
 from collections import Counter, OrderedDict, deque
-from contextvars import ContextVar
 import json
 
 from rdkit import Chem, rdBase
@@ -32,60 +31,6 @@ FORMAL_CHARGES = {'H': {-1, 0, 1}, 'C': {-1, 0, 1}, 'N': {-1, 0, 1},
                   'S': {-2, -1, 0, 1, 2}, 'Cl': {-1, 0, 1},
                   'Br': {-1, 0, 1}}
 POLICIES = frozenset(('neutral_only', 'restricted_ions'))
-# One bonded system may carry at most two radical centres. The check below
-# counts formal unpaired electrons in one connected component, including a
-# chain whose continuation ports reconnect outside the window.
-MAX_UNPAIRED_PER_COMPONENT = 2
-electronic_limit_sink = ContextVar('pagent_electronic_limit_sink', default=None)
-
-
-class ConnectedRadicalLimit(ChemicalStateError):
-    """Structured failure of the existing per-connected-species cap."""
-    def __init__(self, components, *, scope, mol=None,
-                 message='More than two formal unpaired electrons in one connected component'):
-        super().__init__(message)
-        self.scope = scope
-        self.limit = MAX_UNPAIRED_PER_COMPONENT
-        self._component_input = components
-        self._mol = mol
-
-    @property
-    def components(self):
-        values = self._component_input() if callable(self._component_input) else self._component_input
-        mol = self._mol
-        components = []
-        for item in values:
-            count = item['formal_unpaired_electrons']
-            radical_maps = item.get('radical_atom_maps')
-            if radical_maps is None:
-                radical_maps = (mol.GetAtomWithIdx(i).GetAtomMapNum()
-                                for i in item.get('atom_indices', ())
-                                if mol is not None and mol.GetAtomWithIdx(i).GetNumRadicalElectrons())
-            components.append({
-                'atom_maps': sorted({m for m in item['atom_maps'] if m}),
-                'radical_atom_maps': sorted({m for m in radical_maps if m}),
-                'formal_unpaired_electrons': count, 'offending': count > self.limit})
-        return components
-
-
-def observe_electronic_limit(error, spec, source, *, consumes_oxygen=None):
-    """Project a rejected candidate as evidence; without a sink, store nothing."""
-    sink = electronic_limit_sink.get()
-    if sink is None:
-        return
-    def atom_map(index):
-        return source.GetAtomWithIdx(index).GetAtomMapNum()
-    bond_changes = []
-    for edit in spec.get('physical_edits', ()):
-        pair = sorted(atom_map(index) for index in edit['atoms'])
-        bond_changes.append({'atom_maps': pair, 'before': edit['before'], 'after': edit['after']})
-    if consumes_oxygen is None:
-        consumes_oxygen = bool(spec.get('oxygen_required_term'))
-    sink({'code': 'connected_radical_limit', 'limit': error.limit,
-          'components': error.components, 'bond_changes': bond_changes,
-          'family': spec.get('family'), 'rule_id': spec.get('rule_id'),
-          'photons': int(spec.get('photons') or 0), 'consumes_oxygen': consumes_oxygen,
-          'validation_scope': error.scope, 'message': str(error)})
 
 
 def parse_molecule(value, *, add_hs=True):
@@ -467,9 +412,8 @@ def is_biradical(mol):
     """True when one connected species has exactly two radical centres.
 
     A radical centre is an atom with one formal unpaired electron. Two
-    separate monoradicals are not one biradical. A component with three or
-    more unpaired electrons is over the connected-species limit, not a
-    biradical this helper should authorize.
+    separate monoradicals are not one biradical. Any other unpaired-electron
+    count, including three or more on one component, is not a biradical.
     """
     if not isinstance(mol, Chem.Mol):
         mol = parse_molecule(mol)
@@ -485,8 +429,6 @@ def is_biradical(mol):
             unpaired += electrons
             if electrons == 1:
                 centres += 1
-        if unpaired > MAX_UNPAIRED_PER_COMPONENT:
-            return False
         if centres == 2 and unpaired == 2:
             found = True
     return found
@@ -515,7 +457,7 @@ def _check_atomic_electrons(mol, *, omit_stubs=False):
         if charge not in FORMAL_CHARGES[element]:
             raise ChemicalStateError('Unsupported formal charge: %s %+d' % (element, charge))
         unpaired = atom.GetNumRadicalElectrons()
-        if unpaired < 0 or unpaired > MAX_UNPAIRED_PER_COMPONENT:
+        if unpaired < 0:
             raise ChemicalStateError('Unsupported atomic formal radical count')
         bonds = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds())
         if bonds != int(bonds):
@@ -532,8 +474,6 @@ def _check_component_policy(components, policy, *, state_scope='ordinary', mol=N
     if policy not in POLICIES:
         raise ChemicalStateError('Unknown state policy: ' + str(policy))
     for item in components:
-        if item['formal_unpaired_electrons'] > MAX_UNPAIRED_PER_COMPONENT:
-            raise ConnectedRadicalLimit(components, scope=scope, mol=mol)
         if (state_scope != 'representation' and item['has_positive_charge'] and
                 item['has_negative_charge'] and not item['isolated_CO_encoding'] and
                 not item.get('documented_charge_separation')):

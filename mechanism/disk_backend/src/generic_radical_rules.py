@@ -10,8 +10,7 @@ from functools import lru_cache
 
 from rdkit import Chem
 
-from .chemical_state import (parse_molecule, validate_molecule, ChemicalStateError,
-    ConnectedRadicalLimit, observe_electronic_limit)
+from .chemical_state import parse_molecule, validate_molecule, ChemicalStateError
 from .event_policy import atomic_radical_policy
 from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
 
@@ -286,7 +285,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
             physical.append({'atoms': [a, b], 'before': before, 'after': after})
         for i, delta in radical_delta.items():
             new = radicals[i] + delta
-            if new < 0 or new > 2:
+            if new < 0:
                 return
             rw.GetAtomWithIdx(i).SetNumRadicalElectrons(new)
         for i, q in charges.items():
@@ -315,11 +314,6 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                 return
             stereo={k:completed.get(k,[]) for k in ('stereo_edits','stereo_bond_edits','stereo_direction_edits')}
             validate_molecule(result, policy=policy)
-        except ConnectedRadicalLimit as exc:
-            observe_electronic_limit(exc, {'family': family,
-                'rule_id': 'radical.' + family.replace(' ', '_').replace('/', '_'),
-                'physical_edits': physical}, source, consumes_oxygen=bool(oxygen))
-            return
         except (ValueError, RuntimeError, ChemicalStateError):
             return
         if inventory != Counter((a.GetSymbol(), a.GetIsotope(), a.GetAtomMapNum())
