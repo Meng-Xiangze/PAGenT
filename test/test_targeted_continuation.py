@@ -33,7 +33,10 @@ class TargetedContinuation(unittest.TestCase):
         proposal = {'family': 'acyloxy radical decarboxylation', 'bond_changes': changes, 'photons': 0}
         pending = check_step(ledger, proposal)
         self.assertEqual(pending['status'], 'rejected')
-        self.assertIn('sigma homolysis', pending['families'])  # mixed state
+        # Other families are reported only when they touch the proposed atoms.
+        self.assertIn('H atom abstraction', pending['families'])
+        self.assertIn('real polymer continuation expansion', pending['families'])
+        self.assertNotIn('sigma homolysis', pending['families'])
         self.assertEqual(pending['continuation_reason'], 'exact_edit_needs_window_support')
         self.assertFalse(ledger['edges'])
         [action] = pending['continuation_options']
