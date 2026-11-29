@@ -177,6 +177,9 @@ def _spec(source, family, rule_id, changes, charges, dois, scope, *, status,
 
 def ozonolysis_specs(mols):
     """Elementary Criegee steps on one or two typed molecules."""
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if not mols or len(mols) > 2 or not all(isinstance(mol, Chem.Mol) for mol in mols):
         return []
     source = Chem.Mol(mols[0])

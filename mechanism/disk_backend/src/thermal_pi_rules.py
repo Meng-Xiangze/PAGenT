@@ -443,6 +443,10 @@ def _event(rule,initial,form,info,changes,family,source,**details):
     from .resonance import misses_event_focus
     if misses_event_focus(rule, (atom for left, right, _delta in changes for atom in (left, right))):
         return None
+    from .site_focus import admit_indexed
+    atoms = [atom for left, right, _delta in changes for atom in (left, right)]
+    if not admit_indexed(rule, atoms, info.get('neighbors'), names=(family, details.get('rule_id'))):
+        return None
     product=list(form)
     for a,b,delta in changes:product[rule.ix(a,b)]+=delta
     if any(order<0 or order>3 for order in product):return None

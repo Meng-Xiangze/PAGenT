@@ -93,6 +93,9 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
              allow_atomic_radical_dissociation=False, _return_specs=False, families=None,
              _from_resonance=False, _parent_orders=None, _parent_radicals=None,
              _parent_charges=None, _focus=None):
+    from .site_focus import generator_relevant
+    if not _from_resonance and not generator_relevant('chemistry'):
+        return []
     mols = [Chem.Mol(s) if _return_specs and isinstance(s, Chem.Mol)
             else parse_molecule(s) for s in reactants]
     if not mols or len(mols) > 2:
@@ -203,6 +206,19 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
         affected = {i for a, b, _ in changes for i in (a, b)} | set(radical_delta)
         if _focus is not None and affected.isdisjoint(_focus):
             return
+        from .site_focus import admit_rule, current, expand_maps
+        focus_state = current()
+        if focus_state is not None:
+            allowed, names = None, ()
+            if focus_state.maps or focus_state.family:
+                slug = family.replace(' ', '_').replace('/', '_')
+                names = {family, rule_id, 'radical.' + slug, 'legacy.' + slug}
+                seeds = {maps[i] for i in affected if maps[i]}
+                seeds.update(atom.GetAtomMapNum() for atom in source.GetAtoms()
+                             if atom.GetNumRadicalElectrons() and atom.GetAtomMapNum())
+                allowed = expand_maps(source, seeds, max(focus_state.radius, 2))
+            if not admit_rule(allowed, names=names):
+                return
         # Ordinary single-radical templates cannot create an on-atom
         # diradical/carbene by adding another unpaired electron to a radical.
         # Such states require a separately typed electronic/channel rule.

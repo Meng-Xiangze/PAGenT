@@ -129,6 +129,21 @@ class Rules:
             if enumeration_expired():
                 expired['stop']=True
                 return
+            from .site_focus import admit_rule, current
+            state = current()
+            if state is not None:
+                allowed, names = None, ()
+                if state.maps or state.family:
+                    # Bond-table atoms are not a safe site bound here. Kekule
+                    # bookkeeping can move a radical onto an atom the edits
+                    # never list, so the product filter decides the site.
+                    names = {family, 'legacy.' + family.replace(' ', '_')}
+                    if family == PHOTO_FRIES:
+                        names.add('radical.photo_fries_recombination')
+                    if family == 'peroxy radical addition to CO':
+                        names.add('radical.CO_peroxy_addition')
+                if not admit_rule(allowed, names=names):
+                    return
             pending.append((family,changes,priority))
         for k,(i,j) in enumerate(self.pairs):
             if s[k]==1 and (i,j) not in self.aromatic_bonds:

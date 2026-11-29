@@ -41,6 +41,9 @@ class EsterRules(AromaticRules):
                                     sites=(accept,center,x,ca,cb,h)
                                     if any(inf['r'][i] or inf['q'][i] for i in sites):continue
                                     if v[self.ix(accept,h)] or misses_event_focus(self,sites):continue
+                                    from .site_focus import admit_indexed
+                                    if not admit_indexed(self, sites, nb, names=(
+                                            'closed-shell six-center elimination',)):continue
                                     t=list(v)
                                     for k,d in ((self.ix(accept,center),-1),(self.ix(center,x),1),
                                                 (self.ix(x,ca),-1),(self.ix(ca,cb),1),

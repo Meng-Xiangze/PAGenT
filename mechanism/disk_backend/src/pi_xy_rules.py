@@ -156,8 +156,11 @@ def _free_addend(rule, state, info, heavy, hydrogen):
 def _edit(rule, state, info, deltas):
     from .resonance import misses_event_focus
     from search_observer import enumeration_expired
-    if enumeration_expired() or misses_event_focus(
-            rule, (atom for left, right, _delta in deltas for atom in (left, right))):
+    atoms = [atom for left, right, _delta in deltas for atom in (left, right)]
+    if enumeration_expired() or misses_event_focus(rule, atoms):
+        return None
+    from .site_focus import admit_indexed
+    if not admit_indexed(rule, atoms, info.get('neighbors'), names=(FAMILY,)):
         return None
     target = list(state)
     for left, right, delta in deltas:

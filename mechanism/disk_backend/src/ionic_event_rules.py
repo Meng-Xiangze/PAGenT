@@ -811,6 +811,9 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
     from .chemical_state import validate_molecule
     from .event_policy import atomic_radical_policy
     validate_molecule(mol, policy=policy)
+    from .site_focus import admit_rule, current, expand_maps, generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     events, seen = [], set()
     from .halogen_rules import carbon_halogen_heterolyses, halide_beta_abstractions
     from .pi_xy_rules import ionic_specs as pi_xy_ionic_specs, nitrile_ionic_specs
@@ -828,6 +831,16 @@ def generate(reactant_smiles, *, policy='restricted_ions', allow_atomic_radical_
             # mediators must have explicit participating centers of their own.
             if {owners[i] for i in specification['center']} != set(range(len(reactants))):
                 continue
+            focus_state = current()
+            if focus_state is not None:
+                allowed, names = None, ()
+                if focus_state.maps or focus_state.family:
+                    indexed = [atom.GetAtomMapNum() for atom in mol.GetAtoms()]
+                    seeds = {indexed[i] for i in specification['center'] if indexed[i]}
+                    allowed = expand_maps(mol, seeds, max(focus_state.radius, 2))
+                    names = (specification.get('family'), specification.get('rule_id'))
+                if not admit_rule(allowed, names=names):
+                    continue
             event = _event(reactants, mol, policy=policy, **specification)
             if event is None:
                 continue

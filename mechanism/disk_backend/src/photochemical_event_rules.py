@@ -361,6 +361,9 @@ def photo_absorption_specs(mol):
     """
     if not isinstance(mol, Chem.Mol):
         raise TypeError('Typed Mol required')
+    from .site_focus import generator_relevant
+    if not generator_relevant('excitation'):
+        return []
     result = _photo_absorption_form_specs(mol)
     maps = _mapped(mol)
     for bond in mol.GetBonds():
@@ -543,6 +546,9 @@ def photo_chemical_specs(mol, state, *, reactant_mols=None):
     must occur in the actual chemical edit, and an active radical belonging to
     the excited source must be involved. No second photon is assumed.
     """
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if reactant_mols is not None:
         if not all(isinstance(m, Chem.Mol) for m in reactant_mols) or not 1 <= len(reactant_mols) <= 2:
             raise ValueError('One or two typed reactant Mols are required')

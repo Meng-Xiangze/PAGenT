@@ -55,7 +55,7 @@ def inspect_candidates(ledger, *, atom_maps=(), family=None, limit=4):
     if wanted - actual_maps:
         return {**base, 'unknown_atom_maps': sorted(wanted - actual_maps),
                 'candidate_status': 'unknown_atom_maps'}
-    events = _events_for(ledger)
+    events = _events_for(ledger, focus_atom_maps=atom_maps, family=family)
     policy = [row for row in getattr(events, 'policy_rejections', ())
               if _matches_family(family, row.get('family'), row.get('rule_id'))
               and wanted <= {site for edit in row.get('bond_changes') or ()

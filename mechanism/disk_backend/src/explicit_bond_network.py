@@ -56,19 +56,26 @@ class ExplicitBondNetwork:
     def graph(self,token):return self.descriptor(token)['graph']
     def potential_model(self,token):
         return self.energy.electronic_species(self.descriptor(token)) if token.startswith('E|') else self.energy.species(self.graph(token))
-    def excitation(self,token):
-        if token in self.photo_cache:return self.photo_cache[token]
-        out=[]
-        if not token.startswith('G|'):return []
-        s=self.graph(token);r=PhotoRules(s);i=r.info(r.initial)
-        for state,edge in r.light_absorptions(r.initial,i):
-            if any(r.atom_maps[a] in self.guard_maps for ed in edge['edits'] for a in ed['atoms']):continue
-            if state['kind']=='carbonyl_excited_diradical':
-                t='E|'+state['state_key'];self.descriptors[t]=state;products=(t,)
-            else:
-                products=tuple(sorted(self.ordinary(x) for x in state['graph'].split('.')))
-            out.append(self.record((token,),products,edge,r,electronic_state=state))
-        self.photo_cache[token]=out;return out
+    def excitation(self,token,*,focus_atom_maps=None,family=None):
+        from .site_focus import focus_active, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('excitation'):
+                return []
+            focused = focus_active()
+            if not focused and token in self.photo_cache:return self.photo_cache[token]
+            out=[]
+            if not token.startswith('G|'):return []
+            s=self.graph(token);r=PhotoRules(s);i=r.info(r.initial)
+            for state,edge in r.light_absorptions(r.initial,i):
+                if any(r.atom_maps[a] in self.guard_maps for ed in edge['edits'] for a in ed['atoms']):continue
+                if state['kind']=='carbonyl_excited_diradical':
+                    t='E|'+state['state_key'];self.descriptors[t]=state;products=(t,)
+                else:
+                    products=tuple(sorted(self.ordinary(x) for x in state['graph'].split('.')))
+                out.append(self.record((token,),products,edge,r,electronic_state=state))
+            if not focused:
+                self.photo_cache[token]=out
+            return out
     def record(self,reactants,products,edge,r,electronic_state=None):
         rr=tuple(self.graph(s) for s in reactants);pp=tuple(self.graph(s) for s in products)
         e={**edge,'reactant_tokens':reactants,'product_tokens':products,'reactants':rr,'products':pp,
@@ -89,9 +96,18 @@ class ExplicitBondNetwork:
         if any(t.startswith('E|') for t in reactants):
             e['surface_assignment']='product/relaxation surface unresolved; spin crossing not validated'
         return e
-    def candidates(self,reactants):
+    def candidates(self,reactants,*,focus_atom_maps=None,family=None):
+        from .site_focus import focus_active, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('chemistry'):
+                return []
+            return self._candidates(reactants)
+
+    def _candidates(self,reactants):
+        from .site_focus import focus_active
         reactants=tuple(sorted(reactants))
-        if reactants in self.cache:return self.cache[reactants]
+        focused=focus_active()
+        if not focused and reactants in self.cache:return self.cache[reactants]
         graphs=tuple(self.graph(t) for t in reactants)
         mols=[molecule(s) for s in graphs]
         if sum(m.GetNumAtoms() for m in mols)>self.atom_limit:
@@ -164,5 +180,6 @@ class ExplicitBondNetwork:
         self.generated+=len(ranked)
         if stopped:
             return keep
-        self.cache[reactants]=keep
+        if not focused:
+            self.cache[reactants]=keep
         return keep

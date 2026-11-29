@@ -550,6 +550,10 @@ def generate(rule, state, info):
                 target = _alternation(rule, state, path, h1, d1, h2, d2, a1, a2)
                 if target is None or misses_event_focus(rule, path):
                     continue
+                from .site_focus import admit_indexed
+                if not admit_indexed(rule, path, neighbors, names=(
+                        'thermal 1,4 molecular H2 elimination', 'concerted.double_hydrogen_shift')):
+                    continue
                 new = rule.info(target)
                 if new is None or new['key'] == info['key']:
                     continue

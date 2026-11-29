@@ -31,8 +31,8 @@ class StepFeedback(unittest.TestCase):
     def test_ambiguity_reports_actual_sites_not_the_neighborhood(self):
         ledger = step_check.open_ledger(job())
         raw = step_check.enumerate_legal_events
-        def duplicates(*args):
-            events = raw(*args)
+        def duplicates(*args, **kwargs):
+            events = raw(*args, **kwargs)
             return events + [copy.deepcopy(events[0])]
         with patch.object(step_check, 'enumerate_legal_events', side_effect=duplicates):
             outcome = step_check.check_step(ledger, chopping_proposal())

@@ -1478,11 +1478,12 @@ class ContextEventBridge:
         # rejections and window failures recorded only while generating.
         observing = any(sink.get() is not None for sink in (
             electronic_limit_sink, support_cause_sink, support_failure_sink, rule_skip_sink))
-        if key in cache and not observing:
+        from .site_focus import focus_active
+        if key in cache and not observing and not focus_active():
             return cache[key]
         result = self._build_event_specs(reactants, mols, source)
         from search_observer import enumeration_expired
-        if not observing and not enumeration_expired():
+        if not observing and not enumeration_expired() and not focus_active():
             cache[key] = result
         return result
 
@@ -1505,7 +1506,12 @@ class ContextEventBridge:
         if rejected:self.deferred.append({'status':'ordinary_state_policy_rejected','reactants':reactants,'counts':dict(rejected)})
         return result
 
-    def candidates(self, reactants):
+    def candidates(self, reactants, *, focus_atom_maps=None, family=None):
+        from .site_focus import focus_scope
+        with focus_scope(focus_atom_maps, family, support_radius=self.support_radius):
+            return self._candidates(reactants)
+
+    def _candidates(self, reactants):
         reactants = tuple(sorted(reactants))
         context_tokens = [t for t in reactants if t.startswith('C|')]
         if not context_tokens:
@@ -1533,7 +1539,10 @@ class ContextEventBridge:
         source_pending = (any(a.GetAtomicNum() and (a.GetFormalCharge() or
                              a.GetSymbol() not in {'C', 'H', 'O', 'Cl'}) for a in source.GetAtoms())
                           or any(self.descriptor(t)['kind'] != 'ordinary_polymer' for t in context_tokens))
+        from .site_focus import admit_spec
         for spec in raw_specs:
+            if not admit_spec(spec, source):
+                continue
             indexes = _rule_center_indices(source, spec)
             centers = {source_maps[i] for i in indexes}
             modified = {source_maps[i] for i in _rule_active_indices(source, spec)}
@@ -1741,7 +1750,18 @@ class ContextEventBridge:
                     continue
                 yield tokens
 
-    def excitation(self, token):
+    def excitation(self, token, *, focus_atom_maps=None, family=None):
+        from .site_focus import current, event_retained, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family, support_radius=self.support_radius):
+            if not generator_relevant('excitation'):
+                return []
+            events = self._excitation(token)
+            state = current()
+            if state is not None and (state.maps or state.family):
+                events = [edge for edge in events if event_retained(edge, state.maps, state.family)]
+            return events
+
+    def _excitation(self, token):
         if not token.startswith('C|'):
             return self.network.excitation(token)
         if self.descriptor(token)['kind'] != 'ordinary_polymer':
@@ -1885,7 +1905,18 @@ class ContextEventBridge:
         return self.initial(after), {**notation, 'context_before': ctx.snapshot(),
                                      'context_after': after.snapshot()}
 
-    def state_channels(self, reactants):
+    def state_channels(self, reactants, *, focus_atom_maps=None, family=None):
+        from .site_focus import current, event_retained, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family, support_radius=self.support_radius):
+            if not generator_relevant('state'):
+                return []
+            events = self._state_channels(reactants)
+            state = current()
+            if state is not None and (state.maps or state.family):
+                events = [edge for edge in events if event_retained(edge, state.maps, state.family)]
+            return events
+
+    def _state_channels(self, reactants):
         reactants = tuple(sorted(reactants))
         contexts = [t for t in reactants if t.startswith('C|')]
         if not contexts:

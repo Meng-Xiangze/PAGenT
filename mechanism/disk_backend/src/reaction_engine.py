@@ -324,6 +324,9 @@ class UnifiedReactionNetwork:
         source = Chem.Mol(mols[0])
         for mol in mols[1:]:
             source = Chem.CombineMols(source, mol)
+        from .site_focus import admit_spec
+        if not admit_spec(spec, source):
+            return None
         edits = [edit for field in ('resonance_edits', 'electronic_representation_edits',
                                     'physical_edits') for edit in spec.get(field, ())]
         spec = {**spec, **stereo_edits_for(source, edits)}
@@ -506,11 +509,18 @@ class UnifiedReactionNetwork:
                           'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')}
         return self._validate_edge(value)
 
-    def candidates(self, reactants):
+    def candidates(self, reactants, *, focus_atom_maps=None, family=None):
+        from .site_focus import focus_scope
+        with focus_scope(focus_atom_maps, family):
+            return self._candidates(tuple(reactants))
+
+    def _candidates(self, reactants):
+        from .site_focus import focus_active
         reactants = tuple(sorted(reactants))
         cache_key = (reactants, bool(self.polar_or_protic_medium))
         observing = electronic_limit_sink.get() is not None
-        if not observing and cache_key in self.cache:
+        focused = focus_active()
+        if not observing and not focused and cache_key in self.cache:
             self.enumeration_truncated = False
             return self.cache[cache_key]
         graphs = tuple(self.graph(t) for t in reactants)
@@ -726,13 +736,26 @@ class UnifiedReactionNetwork:
                                          set(e['family'] for e in kept)),
             'limit': self.limit})
         from search_observer import cancelled as _search_cancelled
-        if _search_cancelled() or bounded:
-            return kept
-        if not observing:
+        if not (_search_cancelled() or bounded) and not observing and not focused:
             self.cache[cache_key] = kept
+        if focused:
+            from .site_focus import current, event_retained
+            state = current()
+            kept = [edge for edge in kept if event_retained(edge, state.maps, state.family)]
         return kept
 
-    def state_channels(self, reactants):
+    def state_channels(self, reactants, *, focus_atom_maps=None, family=None):
+        from .site_focus import current, event_retained, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('state'):
+                return []
+            events = self._state_channels(reactants)
+            state = current()
+            if state is not None and (state.maps or state.family):
+                events = [edge for edge in events if event_retained(edge, state.maps, state.family)]
+            return events
+
+    def _state_channels(self, reactants):
         from .photo_state_channels import channel_kind, channel_name, plan
         reactants = tuple(sorted(reactants))
         local = [t for t in reactants if t.startswith('E|') and
@@ -813,13 +836,27 @@ class UnifiedReactionNetwork:
         return [self._notation_transition((token,), (ground,),
             channel_name('singlet_deactivation'), channel_kind('singlet_deactivation'), **details)]
 
-    def excitation(self, token):
+    def excitation(self, token, *, focus_atom_maps=None, family=None):
+        from .site_focus import current, event_retained, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('excitation'):
+                return []
+            events = self._excitation(token)
+            state = current()
+            if state is not None and (state.maps or state.family):
+                events = [edge for edge in events if event_retained(edge, state.maps, state.family)]
+            return events
+
+    def _excitation(self, token):
         if not token.startswith('G|'):
             return []
         graph = self.graph(token)
         out = []
         mol = parse_molecule(graph)
         for spec in photo_absorption_specs(mol):
+            from .site_focus import admit_spec
+            if not admit_spec(spec, mol):
+                continue
             if set(spec['site_maps']) & self.guard_maps:
                 continue
             try:

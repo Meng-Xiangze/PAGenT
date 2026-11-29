@@ -2588,13 +2588,35 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                    checkpoint_path=checkpoint_path)
 
 
-def enumerate_legal_events(network, job, tokens, photons):
+def _token_atom_maps(network, token, cache):
+    if token in cache:
+        return cache[token]
+    try:
+        mol = _mol(network, token)
+    except (KeyError, ValueError, TypeError):
+        cache[token] = frozenset()
+        return cache[token]
+    cache[token] = frozenset(
+        atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum())
+    return cache[token]
+
+
+def enumerate_legal_events(network, job, tokens, photons, *, focus_atom_maps=None, family=None):
     """Every legal event from this mixture, before a search focus is applied.
 
     Same candidate, state-channel and absorption calls as the search loop.
     Invalid engine results are already omitted. A task focus only drops
     events later, when the search decides what to admit.
+
+    ``focus_atom_maps`` and ``family`` prune that work. The returned events are
+    those this mixture would still produce if the full list were filtered to
+    that site and family. A reactant tuple is tested only when it contains
+    every requested map. Ambient oxygen supply is still considered, then kept
+    only when that same filter retains it.
     """
+    from .site_focus import event_retained, focus_scope, note_combination, normalize_family, normalize_maps
+    focus = normalize_maps(focus_atom_maps)
+    family = normalize_family(family)
     state = tuple(tokens)
     _set_polar_or_protic_medium(network, job, state)
     if hasattr(network, 'candidate_combinations'):
@@ -2609,21 +2631,32 @@ def enumerate_legal_events(network, job, tokens, photons):
     edges = [supply] if supply else []
     max_photons = job['conditions']['max_photons']
     from search_observer import enumeration_expired
-    for reactants in combinations:
-        if enumeration_expired():
-            network.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
-                'reason': 'event enumeration reached the search time bound; later reactant pairs were not generated'})
-            if hasattr(network, 'enumeration_truncated'):
-                network.enumeration_truncated = True
-            break
-        with rdBase.BlockLogs():
-            found = list(network.candidates(reactants)) + list(network.state_channels(reactants))
-            if len(reactants) == 1 and (max_photons is None or photons < max_photons):
-                found += list(network.excitation(reactants[0]))
-        for edge in found:
-            if max_photons is not None and photons + edge.get('photons', 0) > max_photons:
+    map_cache = {}
+    with focus_scope(focus, family, stats=None) as scope:
+        for reactants in combinations:
+            if enumeration_expired():
+                network.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
+                    'reason': 'event enumeration reached the search time bound; later reactant pairs were not generated'})
+                if hasattr(network, 'enumeration_truncated'):
+                    network.enumeration_truncated = True
+                break
+            if focus and not focus <= set().union(
+                    *( _token_atom_maps(network, token, map_cache) for token in reactants)):
+                note_combination(kept=False)
                 continue
-            edges.append(edge)
+            note_combination(kept=True)
+            with rdBase.BlockLogs():
+                found = (list(network.candidates(reactants, focus_atom_maps=focus, family=family))
+                         + list(network.state_channels(reactants, focus_atom_maps=focus, family=family)))
+                if len(reactants) == 1 and (max_photons is None or photons < max_photons):
+                    found += list(network.excitation(reactants[0], focus_atom_maps=focus, family=family))
+            for edge in found:
+                if max_photons is not None and photons + edge.get('photons', 0) > max_photons:
+                    continue
+                edges.append(edge)
+        if focus or family:
+            edges = [edge for edge in edges if event_retained(edge, focus, family)]
+        network._focus_enumeration = scope.stats.as_dict()
     return edges
 
 
