@@ -1,89 +1,77 @@
 {
-  "case": "38-pet-carboxyl-autocatalytic-hydrolysis",
-  "provider": "DeepSeek",
-  "model": "deepseek-flash",
-  "prompt": "A PET chain that already has a carboxylic-acid end is kept in moist air. Propose a plausible elementary pathway in which that acid end leads to cleavage of a backbone ester, giving a new carboxylic-acid end and a hydroxyl end.",
-  "elapsed_seconds": 1334.69,
-  "verification": {
-    "schema_version": "mechanism-verification-v1",
-    "status": "passed",
-    "events_verified": 5,
-    "transitions_verified": 5,
-    "paths_replayed": 1,
-    "no_DFT": true,
-    "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
-    "result_sha256": "a5387f5a5f673e4ef3f4dc608ef595b1d695a97ccd9d5e0be6010c104df05e71"
+ "case": "38-pet-carboxyl-autocatalytic-hydrolysis",
+ "provider": "DeepSeek",
+ "model": "deepseek-flash",
+ "prompt": "A PET chain that already has a carboxylic-acid end is kept in moist air. Propose a plausible elementary pathway in which that acid end leads to cleavage of a backbone ester, giving a new carboxylic-acid end and a hydroxyl end.",
+ "elapsed_seconds": 2069.26,
+ "verification": {
+  "schema_version": "mechanism-verification-v1",
+  "status": "passed",
+  "events_verified": 4,
+  "transitions_verified": 4,
+  "paths_replayed": 1,
+  "no_DFT": true,
+  "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
+  "result_sha256": "f2fea9a2c57b1de69488f14b00a94540bbd604cc8078cfd4d97075b113ffd95f"
+ },
+ "run": {
+  "status": "generation_reviewed",
+  "native_agent": true,
+  "report_regenerated": false,
+  "thinking": "enabled",
+  "reasoning_effort": "max",
+  "api_calls": 50,
+  "tool_call_counts": {
+   "build_search_task": 3,
+   "catalog": 1,
+   "define_explicit_context": 2,
+   "inspect_current_mixture": 24,
+   "review_paths": 1,
+   "set_conversation_title": 1,
+   "submit_mechanism": 5,
+   "verify_step": 13
   },
-  "run": {
-    "status": "generation_reviewed",
-    "native_agent": true,
-    "report_regenerated": false,
-    "thinking": "enabled",
-    "reasoning_effort": "max",
-    "api_calls": 50,
-    "tool_call_counts": {
-      "build_search_task": 3,
-      "catalog": 1,
-      "define_explicit_context": 1,
-      "inspect_current_mixture": 29,
-      "inspect_structure": 1,
-      "review_paths": 1,
-      "search_gap": 1,
-      "search_paths": 1,
-      "select_intermediate": 1,
-      "set_conversation_title": 1,
-      "submit_mechanism": 1,
-      "verify_step": 9
-    },
-    "deploy_commit": "3dfa791",
-    "final_markdown_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "user_prompt_count": 1,
-    "additional_user_prompts": 0,
-    "additional_user_prompt_texts": [],
-    "final_report_edited": false
-  },
-  "steps": [
-    {
-      "index": 1,
-      "rule_id": "proton_transfer_hetero",
-      "event_kind": "chemical_reaction"
-    },
-    {
-      "index": 2,
-      "rule_id": "proton_transfer_hetero",
-      "event_kind": "chemical_reaction"
-    },
-    {
-      "index": 3,
-      "rule_id": "nucleophilic_carbonyl_addition",
-      "event_kind": "chemical_reaction"
-    },
-    {
-      "index": 4,
-      "rule_id": "proton_transfer_hetero",
-      "event_kind": "chemical_reaction"
-    },
-    {
-      "index": 5,
-      "rule_id": "concerted.double_hydrogen_shift",
-      "event_kind": "bond_reaction"
-    }
+  "tool_errors": [
+   "define_explicit_context"
   ],
-  "independent_replay": {
-    "result_sha256": "a5387f5a5f673e4ef3f4dc608ef595b1d695a97ccd9d5e0be6010c104df05e71",
-    "verification": {
-      "status": "passed",
-      "paths_replayed": 1,
-      "events_verified": 5,
-      "scope": "saved mapped graph, bond/radical edit and full-inventory replay of the selected path (recorded at the end of the run; not re-executed at export)"
-    },
-    "rules": [
-      "proton_transfer_hetero",
-      "proton_transfer_hetero",
-      "nucleophilic_carbonyl_addition",
-      "proton_transfer_hetero",
-      "concerted.double_hydrogen_shift"
-    ]
+  "verify_step_rejections": 4,
+  "deploy_commit": "25ae39a",
+  "run_source_sha256": {
+   "data_home.py": "220d54e8c4453375680c8676562c29992975590fd93ab87e4147812756e8dc13",
+   "disk_validation.py": "1b38ed10bb1607fdc71102b994dce99ffaa28c3c4d8b5dddca9142c61eed18fd",
+   "mechanism_api.py": "e4d9b1e86a37807fa6a428b56c03a0a79f3afa8273f8412364d99a77a801768f",
+   "mechanism_batch.py": "6f5a28ee88c44f7aaed4aea197ba1195d4e5ae0259f0af8070a94ef69569b9d8",
+   "mechanism_cli.py": "1518088cb5a4410e815874eea02f98bcb1ee6e9f807d224e7fbc047d7395b7e2",
+   "mechanism_exports.py": "c9a37bc56eb5f06bfd3a7243637c1d11602655f79caac2628c27b1ebd5be9059",
+   "mechanism_leases.py": "d3347ba08c6e93fc77ce3508a5d903732e034228283c24c7692e3eed409238da",
+   "mechanism_worker.py": "16b7868518cac10394d26b78d0a59bd7df08bc0b2d9be3a8faa02da48600d164",
+   "search_observer.py": "9db32902923c978788ab542209a6b12918239492a4c8406bff5d5d5fc5602eb8",
+   "search_reaction_paths.py": "e42a2daf47cff3b37aa3af09a1eefd6f21195bb7ac2e2f543ec0f5aaf88810e7",
+   "source_snapshot.py": "dba7e16a6f016a61d1b949fa2b128e644c175368946971642228e0623c9f405d",
+   "validation_network.py": "4c6798008a78abf1d29fa134bef3d32aa0d98ee925291a54b78d85152fecfad1",
+   "windows_job.py": "f6e57278b411d544dde0485aba5229f023740f58d284c4c2772a440c7f3674d3"
   },
-  "note": "Same conversation; aging-target gate answered if asked; one stop+resume after an early model stall."
+  "final_markdown_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "user_prompt_count": 1,
+  "additional_user_prompts": 0,
+  "additional_user_prompt_texts": [],
+  "final_report_edited": false
+ },
+ "steps": [
+  {
+   "index": 1,
+   "rule_id": "proton_transfer_hetero",
+   "event_kind": "chemical_reaction"
+  },
+  {
+   "index": 2,
+   "rule_id": "concerted.pi_xy_addition",
+   "event_kind": "chemical_reaction"
+  },
+  {
+   "index": 3,
+   "rule_id": "concerted.pi_xy_elimination",
+   "event_kind": "chemical_reaction"
+  }
+ ]
 }

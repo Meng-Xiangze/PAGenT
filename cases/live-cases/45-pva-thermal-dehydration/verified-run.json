@@ -3,7 +3,7 @@
  "provider": "DeepSeek",
  "model": "deepseek-flash",
  "prompt": "Poly(vinyl alcohol) is heated in the dark without oxygen. Propose a plausible elementary pathway that eliminates a water molecule from the backbone and leaves a carbon–carbon double bond in the main chain. Free water must be present at the end.",
- "elapsed_seconds": 88.9,
+ "elapsed_seconds": 63.9,
  "verification": {
   "schema_version": "mechanism-verification-v1",
   "status": "passed",
@@ -12,7 +12,7 @@
   "paths_replayed": 1,
   "no_DFT": true,
   "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
-  "result_sha256": "6d77c50652da348f6a208d854ca66373f6aa42e6040d70b75afe0ed4c5eeccb4"
+  "result_sha256": "94ef3b49966179974bf9dbfc73f82f0350da670a88805be8b9a1903a1c013ed4"
  },
  "run": {
   "status": "generation_reviewed",
@@ -20,21 +20,20 @@
   "report_regenerated": false,
   "thinking": "enabled",
   "reasoning_effort": "max",
-  "api_calls": 12,
+  "api_calls": 6,
   "tool_call_counts": {
    "build_search_task": 1,
    "define_material": 1,
-   "inspect_current_mixture": 3,
+   "draw_chemistry": 1,
+   "inspect_current_mixture": 1,
    "review_paths": 1,
    "set_conversation_title": 1,
-   "submit_mechanism": 2,
-   "verify_step": 4
+   "submit_mechanism": 1,
+   "verify_step": 1
   },
-  "tool_errors": [
-   "verify_step"
-  ],
-  "verify_step_rejections": 1,
-  "deploy_commit": "a170eb0",
+  "tool_errors": [],
+  "verify_step_rejections": 0,
+  "deploy_commit": "085322d",
   "run_source_sha256": {
    "data_home.py": "220d54e8c4453375680c8676562c29992975590fd93ab87e4147812756e8dc13",
    "disk_validation.py": "1b38ed10bb1607fdc71102b994dce99ffaa28c3c4d8b5dddca9142c61eed18fd",
@@ -59,7 +58,7 @@
  "steps": [
   {
    "index": 1,
-   "rule_id": "concerted.double_hydrogen_shift",
+   "rule_id": "concerted.pi_xy_elimination",
    "event_kind": "chemical_reaction"
   }
  ]
