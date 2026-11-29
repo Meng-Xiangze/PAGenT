@@ -251,9 +251,6 @@ def _event(reactants, source, *, rule_id, family, bond_changes, charge_changes,
         if any(a.GetNumRadicalElectrons() != source.GetAtomWithIdx(a.GetIdx()).GetNumRadicalElectrons()
                for a in mol.GetAtoms()):
             return None
-        for component in Chem.GetMolFrags(mol, asMols=False):
-            if sum(mol.GetAtomWithIdx(i).GetNumRadicalElectrons() for i in component) > 2:
-                return None
         from .photochemical_event_rules import complete_ordinary_spec, apply_spec
         completed=complete_ordinary_spec(source,{'physical_edits':physical,
             'charge_edits':charge_edits,'radical_edits':[],**stereo})

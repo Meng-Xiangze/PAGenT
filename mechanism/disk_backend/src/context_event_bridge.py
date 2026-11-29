@@ -19,7 +19,7 @@ from rdkit import Chem, rdBase
 from .chemical_state import (atom_inventory, canonical_key, context_atom_inventory,
     context_charge_inventory, context_electron_inventory, parse_molecule,
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError,
-    ConnectedRadicalLimit, MAX_UNPAIRED_PER_COMPONENT, is_biradical, observe_electronic_limit)
+    is_biradical)
 from .generic_radical_rules import generate_context_specs
 from .event_policy import (admits_connected_oxygen, atomic_radical_policy_context, canonical_family,
                            canonical_rule_fields, canonical_rule_id, oxygen_component_policy)
@@ -305,14 +305,10 @@ def _continuation_groups(ctx):
     return result
 
 
-class ContinuationRadicalLimit(ConnectedRadicalLimit, PolymerContextError):
-    pass
-
-
-def _validate_continuation_radical_limit(ctx, *, ordinary=False):
-    """Count radicals across segments known to reconnect beyond the window."""
+def _validate_continuation_charges(ctx):
+    """Reject opposite formal charges on one real connected polymer species."""
     groups = _continuation_groups(ctx)
-    for atoms, status in groups:
+    for atoms, _status in groups:
         radicals = sum(int(ctx.graph.nodes[m].get('radical_electrons', 0)) for m in atoms)
         charges=[int(ctx.graph.nodes[m].get('formal_charge',0)) for m in atoms]
         if any(q>0 for q in charges) and any(q<0 for q in charges):
@@ -329,16 +325,6 @@ def _validate_continuation_radical_limit(ctx, *, ordinary=False):
                 indices = [a.GetIdx() for a in material.GetAtoms() if a.GetAtomMapNum() in atoms]
                 if not local_charge_separation_exception(material, indices):
                     raise PolymerContextError('One real connected polymer species contains opposite formal charges')
-        if radicals > MAX_UNPAIRED_PER_COMPONENT:
-            if status == 'external_connectivity_unresolved':
-                raise WindowInsufficient('External connectivity is unresolved for the two-radical limit')
-            def component_details():
-                for members, _ in groups:
-                    counts = {m: int(ctx.graph.nodes[m].get('radical_electrons', 0)) for m in members}
-                    yield {'atom_maps': members, 'radical_atom_maps': [m for m in counts if counts[m]],
-                           'formal_unpaired_electrons': sum(counts.values())}
-            raise ContinuationRadicalLimit(component_details, scope='real_polymer_continuation',
-                message='A real connected polymer species exceeds two formal unpaired electrons')
 
 
 def _connected_polymer_can_absorb(ctx, site_maps):
@@ -811,7 +797,7 @@ class ContextEventBridge:
                 value.metadata.setdefault('initial_pairing_normalizations',[]).extend(paired['adjustments'])
             validate_context_molecule(mol, list(value.open_ports.values()), policy=self.policy,
                 state_scope='ordinary' if ordinary else 'excited')
-            _validate_continuation_radical_limit(value, ordinary=ordinary)
+            _validate_continuation_charges(value)
             provider = serialize_provider(value.provider)
             if provider is not None and provider['sha256'] != value.provider_sha256:
                 raise PolymerContextError('Context and external provider content differ')
@@ -1149,16 +1135,8 @@ class ContextEventBridge:
             result = False
         else:
             failures = []
-            try:
-                result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
-                                        activate=local_active_site, failures=failures)
-            except ConnectedRadicalLimit:
-                # A six-atom double shift can ask for support on both sides of a
-                # short radical repeat. That window is not a legal reactant, so
-                # the proposal is dropped. Other rules still raise this limit.
-                if spec.get('rule_id') != 'concerted.double_hydrogen_shift':
-                    raise
-                result = None
+            result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
+                                    activate=local_active_site, failures=failures)
             if result is None:
                 result = failures[0] if failures else False
         if cache is not None and not _search_cancelled() and not _budget_expired():
@@ -1262,9 +1240,6 @@ class ContextEventBridge:
             validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
             with rdBase.BlockLogs():
                 Chem.SanitizeMol(product)
-        except ConnectedRadicalLimit as exc:
-            observe_electronic_limit(exc, spec, source)
-            return None
         except (ValueError, RuntimeError):
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
@@ -1292,15 +1267,13 @@ class ContextEventBridge:
                        else self.context(token))
         after = self._result_context(token, source, product, reactants)
         try:
-            _validate_continuation_radical_limit(after, ordinary=ordinary_product)
+            _validate_continuation_charges(after)
         except WindowInsufficient as exc:
             self.deferred.append({'status': 'external_connectivity_unresolved',
                                   'reason': str(exc), 'family': spec['family']})
             return None
         except PolymerContextError as exc:
-            if isinstance(exc, ConnectedRadicalLimit):
-                observe_electronic_limit(exc, spec, source)
-            self.deferred.append({'status': 'radical_limit', 'reason': str(exc),
+            self.deferred.append({'status': 'connected_charge_policy', 'reason': str(exc),
                                   'family': spec['family']})
             return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
@@ -1436,8 +1409,7 @@ class ContextEventBridge:
         elif self.network.allow_thermal or is_biradical(source):
             # A biradical may use the ordinary radical rules whether or not
             # the thermal switch is on. Closed-shell thermal chemistry stays
-            # behind that switch. Products with three or more radical centres
-            # are rejected by the connected-species limit.
+            # behind that switch.
             builders.append(lambda: self._radical_context_specs(mols, terms))
             builders.append(lambda: concerted_context_specs(mols, policy=self.policy,
                 gas_phase_pyrolysis=getattr(self.network, 'gas_phase_pyrolysis', False)))
@@ -1472,12 +1444,11 @@ class ContextEventBridge:
                     bool(self.network.allow_atomic_radical_dissociation))
         key = (tuple(reactants), switches)
         cache = self.__dict__.setdefault('_spec_cache', {})
-        from .chemical_state import electronic_limit_sink
         from .photochemical_event_rules import rule_skip_sink
         # A live observer has to see this pass. A cached list would hide
-        # rejections and window failures recorded only while generating.
+        # window failures recorded only while generating.
         observing = any(sink.get() is not None for sink in (
-            electronic_limit_sink, support_cause_sink, support_failure_sink, rule_skip_sink))
+            support_cause_sink, support_failure_sink, rule_skip_sink))
         from .site_focus import focus_active
         if key in cache and not observing and not focus_active():
             return cache[key]
@@ -1499,9 +1470,6 @@ class ContextEventBridge:
                 if not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved':
                     spec=complete_ordinary_spec(source,spec)
                 result.append(_with_stereo_records(source,spec))
-            except ConnectedRadicalLimit as exc:
-                observe_electronic_limit(exc, spec, source)
-                rejected[str(exc)]+=1
             except (ValueError,RuntimeError) as exc:rejected[str(exc)]+=1
         if rejected:self.deferred.append({'status':'ordinary_state_policy_rejected','reactants':reactants,'counts':dict(rejected)})
         return result

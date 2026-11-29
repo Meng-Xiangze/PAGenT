@@ -83,7 +83,7 @@ def _valid(elements, charges, radicals, orders, neighbors):
         if element not in VALENCE_ELECTRONS:
             return False
         charge, radical = charges[index], radicals[index]
-        if charge not in FORMAL_CHARGES[element] or radical < 0 or radical > 2:
+        if charge not in FORMAL_CHARGES[element] or radical < 0:
             return False
         remaining = VALENCE_ELECTRONS[element] - charge - sums[index] - radical
         if remaining < 0 or remaining % 2:

@@ -860,19 +860,7 @@ def execute(root,s,name,a,call_id):
   a={**a,'repeat_smiles':Chem.MolToSmiles(mol)}
   load_kernel()
   from disk_backend.src.polymer_context import context_from_repeat_smiles
-  from disk_backend.src.chemical_state import ConnectedRadicalLimit
-  try:
-   context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
-  except ConnectedRadicalLimit as exc:
-   zh=s.get('language','zh')!='en'
-   count=sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms() if atom.GetAtomicNum())
-   observed=max(component['formal_unpaired_electrons'] for component in exc.components if component['offending'])
-   return {
-    'error':(f'Expanding this repeat produces {observed} formal unpaired electrons in one connected structure; the limit is {exc.limit}.'),
-    'error_code':'repeat_expansion_radical_limit',
-    'error_detail':{'field':'repeat_smiles','unpaired_per_repeat':count,'unpaired_in_expanded_component':observed,'limit':exc.limit},
-    'material_changed':False,
-    'next_action':('Radicals in a repeat are copied with each unit. For a localized site, use define_explicit_context and keep the radical only at the specified site; preserve the requested starting state. If the repeat is genuinely radical-bearing throughout, report the representation limit rather than removing radicals or shortening the repeat to bypass it.')}
+  context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
   old=s.get('material_draft') or {}
   key=digest({k:a[k] for k in ('repeat_smiles','topology','assumptions')})
   if old.get('structure_sha256')==key:return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'material':old,'unchanged':True,'requires_confirmation':False}
@@ -1780,8 +1768,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       result={'error':detail.replace(key,'[redacted]')}
       if isinstance(exc,ValidationError):
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
-      chemical_state=sys.modules.get('disk_backend.src.chemical_state')
-      if chemical_state and isinstance(exc,chemical_state.ConnectedRadicalLimit):result['error_code']='electronic_state_scope'
      s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
@@ -1863,11 +1849,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report']
      write(state_path,s);return {'status':'not_achievable','report':s['report'],'api_calls':s['api_calls']}
     if failed_batches>=3:
-     repeat_error=next((s['journal'][x['id']]['result'] for x in calls
-                        if s['journal'][x['id']]['result'].get('error_code') in ('repeat_expansion_radical_limit','electronic_state_scope')),None)
-     if repeat_error:
-      s.update(status='needs_attention',error=repeat_error['error']);write(state_path,s)
-      return {'status':s['status'],'error':s['error'],'error_code':repeat_error['error_code']}
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
     if s.get('question'):
      s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
