@@ -9,12 +9,13 @@ state is labelled S1/T1.
 _KETONE = {'grade': 'literature',
     'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
     'scope': 'Ketone Norrish I C–C alpha cleavage (Diau, Kötting and Zewail).'}
-_ACYL_O = {'grade': 'extrapolated',
-    'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
-    'scope': 'Acyl C–O alpha cleavage extrapolated from ketone Norrish I. C–H is not emitted.'}
+_ACYL_O = {'grade': 'literature',
+    'doi': ['10.1063/1.3020761',
+            '10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
+    'scope': 'Acyl C–O alpha cleavage is measured for methyl formate at 193.3 nm (Lee: CH3O + HCO). The same edit on other esters extends that model. C–H is not emitted.'}
 _BETA = {'grade': 'literature',
     'doi': ['10.1021/ja00244a032', '10.1021/jo00288a019', '10.1021/jp805593m',
-            '10.1021/ja971431t', '10.1021/cr300177k'],
+            '10.1021/cr300177k', '10.1021/acs.jpca.4c03615'],
     'scope': ('S1/T1 carbonyl diradical only. Cα–Y breaks when Y is O, S, Cl, '
               'Br, I, or a resonance-stabilised carbon. H, N, F and plain alkyl '
               'carbon are excluded. Candidate for later DFT validation.')}
@@ -88,7 +89,7 @@ def generate(rule, initial, info, guard_maps=()):
                         'carbonyl_oxygen_atom_map': rule.atom_maps[o],
                         'leaving_atom_map': rule.atom_maps[leaving],
                         'excited_state_label': 'S1/T1',
-                        'elementary_status': ('excited carbonyl alpha cleavage (S1/T1); acyl C–O extrapolated'
+                        'elementary_status': ('excited carbonyl alpha cleavage (S1/T1); acyl C–O measured for methyl formate'
                                               if kind == 'O' else
                                               'excited carbonyl alpha cleavage (S1/T1); ketone C–C'),
                         'substrate_validation': 'local structure', 'spin_validated': False,

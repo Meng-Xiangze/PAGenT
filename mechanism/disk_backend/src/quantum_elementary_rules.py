@@ -9,12 +9,12 @@ import networkx as nx
 
 SOURCES = {
     'qooh': {
-        'doi': ['10.1021/acs.jpca.3c03918'],
-        'method': 'Model QOOH pathways: transition structures, IRC at B3LYP level and coupled-cluster refined energies.',
-        'reference_scope': 'Specific substituted cyclic ethers; gas phase, 650-800 K experiments.',
+        'doi': ['10.1021/jp112152n', '10.1016/j.pecs.2010.06.006'],
+        'method': 'QOOH unimolecular reactions, including closure to a cyclic ether with loss of OH.',
+        'reference_scope': 'Small alkyl QOOH models in the gas phase. A polymer site is the same local step, not a new measurement.',
     },
     'korcek': {
-        'doi': ['10.1021/ja4034439', '10.1021/acs.jctc.5b00407'],
+        'doi': ['10.1021/ja4034439'],
         'method': 'Ketohydroperoxide isomerization/decomposition: published stationary structures and reaction-path searches.',
         'reference_scope': 'Small neutral model molecules; analogous polymer sites require independent validation.',
     },
