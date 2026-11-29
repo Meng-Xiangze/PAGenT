@@ -1,6 +1,6 @@
 {
   "schema": "pagen-rule-library-v1",
-  "checked_on": "2026-11-17",
+  "checked_on": "2026-11-29",
   "references": {
     "10.1021/ja00257a008": {
       "doi": "10.1021/ja00257a008",
@@ -90,13 +90,15 @@
     "10.1016/j.polymdegradstab.2007.03.019": {
       "doi": "10.1016/j.polymdegradstab.2007.03.019",
       "title": "Thermal oxidation of polybutadiene. Part 2: Mechanistic and kinetic schemes for additive-free non-crosslinked polybutadiene",
-      "authors": "Coquillat, M.; et al.",
+      "authors": "M. Coquillat; J. Verdu; X. Colin; L. Audouin; R. Nevière",
       "year": 2007,
       "journal": "Polymer Degradation and Stability",
       "url": "https://doi.org/10.1016/j.polymdegradstab.2007.03.019",
       "status": "bibliography_checked",
-      "checked_on": "2026-11-20",
-      "review_level": "primary_research"
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research",
+      "volume": "92",
+      "pages": "1334-1342"
     },
     "10.1021/jp807682y": {
       "doi": "10.1021/jp807682y",
@@ -112,13 +114,15 @@
     "10.1126/science.abn6012": {
       "doi": "10.1126/science.abn6012",
       "title": "Hydrotrioxide (ROOOH) formation in the atmosphere",
-      "authors": "Berndt, T.; et al.",
+      "authors": "Torsten Berndt; Jing Chen; Eva R. Kjærgaard; Kristian H. Møller; Andreas Tilgner; Erik H. Hoffmann; Hartmut Herrmann; John D. Crounse; Paul O. Wennberg; Henrik G. Kjaergaard",
       "year": 2022,
       "journal": "Science",
       "url": "https://doi.org/10.1126/science.abn6012",
       "status": "bibliography_checked",
-      "checked_on": "2026-11-20",
-      "review_level": "primary_research"
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research",
+      "volume": "376",
+      "pages": "979-982"
     },
     "10.1126/sciadv.aeb6495": {
       "doi": "10.1126/sciadv.aeb6495",
@@ -189,13 +193,15 @@
     "10.1126/science.adr1637": {
       "doi": "10.1126/science.adr1637",
       "title": "Visible light-triggered depolymerization of commercial polymethacrylates",
-      "authors": "Wang et al.",
+      "authors": "Hyun Suk Wang; Mikhail Agrachev; Hongsik Kim; Nghia P. Truong; Tae-Lim Choi; Gunnar Jeschke; Athina Anastasaki",
       "year": 2025,
       "journal": "Science",
       "url": "https://doi.org/10.1126/science.adr1637",
       "status": "bibliography_checked",
-      "checked_on": "2026-11-20",
-      "review_level": "primary_research"
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research",
+      "volume": "387",
+      "pages": "874-880"
     },
     "10.1016/j.combustflame.2012.11.020": {
       "doi": "10.1016/j.combustflame.2012.11.020",
@@ -255,7 +261,7 @@
     },
     "10.1021/acs.jctc.5b00407": {
       "doi": "10.1021/acs.jctc.5b00407",
-      "title": "Automated Discovery of Elementary Chemical Reaction\nSteps Using Freezing String and Berny Optimization Methods",
+      "title": "Automated Discovery of Elementary Chemical Reaction Steps Using Freezing String and Berny Optimization Methods",
       "authors": "Suleimanov, Yury V.; Green, William H.",
       "year": 2015,
       "journal": "Journal of Chemical Theory and Computation",
@@ -443,7 +449,7 @@
     },
     "10.1021/ja4034439": {
       "doi": "10.1021/ja4034439",
-      "title": "New Pathways for Formation of Acids and Carbonyl Products\nin Low-Temperature Oxidation: The Korcek Decomposition of γ-Ketohydroperoxides",
+      "title": "New Pathways for Formation of Acids and Carbonyl Products in Low-Temperature Oxidation: The Korcek Decomposition of γ-Ketohydroperoxides",
       "authors": "Jalan, Amrit; Alecu, Ionut M.; Meana-Pañeda, Rubén; Aguilera-Iparraguirre, Jorge; Yang, Ke R.; Merchant, Shamel S.; Truhlar, Donald G.; Green, William H.",
       "year": "2013",
       "journal": "Journal of\nthe American Chemical Society",
@@ -585,7 +591,7 @@
     },
     "10.1039/c9nj03719e": {
       "doi": "10.1039/c9nj03719e",
-      "title": "Hydrolysis of trialkoxysilanes catalysed by the fluoride anion. Nucleophilic\n                    vs.\n                    basic catalysis",
+      "title": "Hydrolysis of trialkoxysilanes catalysed by the fluoride anion. Nucleophilic vs. basic catalysis",
       "authors": "Cypryk, Marek; Gostyński, Bartłomiej; Pokora, Mateusz",
       "year": 2019,
       "journal": "New Journal of Chemistry",
@@ -644,16 +650,16 @@
     },
     "10.1063/1.2804862": {
       "doi": "10.1063/1.2804862",
-      "title": "Simulation of the photodeactivation of formamide in the nO-π∗ and π-π∗ states: An\n                    ab initio\n                    on-the-fly surface-hopping dynamics study",
+      "title": "Simulation of the photodeactivation of formamide in the nO-π* and π-π* states: an ab initio on-the-fly surface-hopping dynamics study",
       "authors": "Antol, Ivana; Eckert-Maksić, Mirjana; Barbatti, Mario; Lischka, Hans",
       "year": "2007",
       "journal": "The Journal of Chemical Physics",
       "volume": "127",
-      "pages": "",
+      "pages": "234303",
       "url": "https://doi.org/10.1063/1.2804862",
       "metadata_source": "https://api.crossref.org/works/10.1063/1.2804862",
       "status": "bibliography_checked",
-      "checked_on": "2026-11-17",
+      "checked_on": "2026-11-29",
       "review_level": "abstract",
       "abstract_source": "https://europepmc.org/article/MED/18154378"
     },
@@ -698,18 +704,6 @@
       "checked_on": "2026-11-17",
       "review_level": "metadata"
     },
-    "norrish_caltech": {
-      "title": "Femtochemistry of Norrish Type-I Reactions: I. Experimental and Theoretical Studies of Acetone and Related Ketones on the S₁ Surface",
-      "authors": "E. W.-G. Diau; C. Kötting; A. H. Zewail",
-      "year": 2001,
-      "journal": "ChemPhysChem",
-      "volume": "2",
-      "pages": "273–293",
-      "url": "https://authors.library.caltech.edu/records/zm8m4-p1d02",
-      "status": "bibliography_checked",
-      "review_level": "metadata",
-      "checked_on": "2026-11-17"
-    },
     "10.1134/s0023158408010011": {
       "doi": "10.1134/S0023158408010011",
       "title": "Reactions of alkoxy and peroxy radicals with carbon monoxide",
@@ -740,7 +734,7 @@
     },
     "10.1039/c9cp06642j": {
       "doi": "10.1039/c9cp06642j",
-      "title": "Reaction pathways and kinetics study on a syngas combustion system: CO + HO\n                    2\n                    in an H\n                    2\n                    O environment",
+      "title": "Reaction pathways and kinetics study on a syngas combustion system: CO + HO 2 in an H 2 O environment",
       "authors": "Wenrui Li; Yanlei Shang; Hongbo Ning; Jun Li; Sheng-Nian Luo",
       "year": 2020,
       "journal": "Physical Chemistry Chemical Physics",
@@ -754,7 +748,7 @@
     },
     "10.1021/jp2073914": {
       "doi": "10.1021/jp2073914",
-      "title": "Predicting Solvent Stability in Aprotic Electrolyte Li–Air Batteries: Nucleophilic Substitution by the Superoxide Anion Radical (O<sub>2</sub><sup>•–</sup>)",
+      "title": "Predicting Solvent Stability in Aprotic Electrolyte Li–Air Batteries: Nucleophilic Substitution by the Superoxide Anion Radical (O2•–)",
       "authors": "Vyacheslav S. Bryantsev; Vincent Giordani; Wesley Walker; Mario Blanco; Strahinja Zecevic; Kenji Sasaki; Jasim Uddin; Dan Addison; Gregory V. Chase",
       "year": 2011,
       "journal": "The Journal of Physical Chemistry A",
@@ -782,7 +776,7 @@
     },
     "10.1002/cphc.202000318": {
       "doi": "10.1002/cphc.202000318",
-      "title": "Superoxide Anion Disproportionation Induced by Li<sup>+</sup> and H<sup>+</sup>: Pathways to <sup>1</sup>O<sub>2</sub> Release in Li−O<sub>2</sub> Batteries",
+      "title": "Superoxide Anion Disproportionation Induced by Li+ and H+: Pathways to 1O2 Release in Li−O2 Batteries",
       "authors": "Adriano Pierini; Sergio Brutti; Enrico Bodo",
       "year": 2020,
       "journal": "ChemPhysChem",
@@ -838,7 +832,7 @@
     },
     "10.1021/jp112152n": {
       "doi": "10.1021/jp112152n",
-      "title": "Systematic Computational Study on the Unimolecular Reactions of Alkylperoxy (RO<sub>2</sub>), Hydroperoxyalkyl (QOOH), and Hydroperoxyalkylperoxy (O<sub>2</sub>QOOH) Radicals",
+      "title": "Systematic Computational Study on the Unimolecular Reactions of Alkylperoxy (RO2), Hydroperoxyalkyl (QOOH), and Hydroperoxyalkylperoxy (O2QOOH) Radicals",
       "authors": "Akira Miyoshi",
       "year": 2011,
       "journal": "The Journal of Physical Chemistry A",
@@ -852,7 +846,7 @@
     },
     "10.1039/d0cp02560g": {
       "doi": "10.1039/d0cp02560g",
-      "title": "Benchmark\n                    <i>ab initio</i>\n                    characterization of the abstraction and substitution pathways of the OH + CH\n                    <sub>4</sub>\n                    /C\n                    <sub>2</sub>\n                    H\n                    <sub>6</sub>\n                    reactions",
+      "title": "Benchmark ab initio characterization of the abstraction and substitution pathways of the OH + CH 4 /C 2 H 6 reactions",
       "authors": "Balázs Gruber; Gábor Czakó",
       "year": 2020,
       "journal": "Physical Chemistry Chemical Physics",
@@ -1559,6 +1553,62 @@
       "status": "bibliography_checked",
       "checked_on": "2026-11-27",
       "review_level": "abstract"
+    },
+    "10.1063/5.0282223": {
+      "doi": "10.1063/5.0282223",
+      "title": "Velocity map imaging studies of the ultraviolet photodissociation of methyl chloride",
+      "authors": "Yucheng Wu; Zijie Luo; Shuaikang Yang; Stephanie J. McGoldrick; Jay L. Mendham; Zhenxing Li; Shunyang Zhou; Yongxin Dong; Dongxu Dai; Christopher S. Hansen; Michael N. R. Ashfold; Kaijun Yuan; Xueming Yang",
+      "year": 2025,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "163",
+      "pages": "134302",
+      "url": "https://doi.org/10.1063/5.0282223",
+      "metadata_source": "https://api.crossref.org/works/10.1063/5.0282223",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research"
+    },
+    "10.1016/s0009-2614(99)00393-0": {
+      "doi": "10.1016/S0009-2614(99)00393-0",
+      "title": "State and energy characterisation of fluorine atoms in the A band photodissociation of F2",
+      "authors": "Melanie Roth; Christof Maul; Karl-Heinz Gericke; Takehito Senga; Masahiro Kawasaki",
+      "year": 1999,
+      "journal": "Chemical Physics Letters",
+      "volume": "305",
+      "pages": "319-326",
+      "url": "https://doi.org/10.1016/S0009-2614(99)00393-0",
+      "metadata_source": "https://api.crossref.org/works/10.1016/s0009-2614(99)00393-0",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research"
+    },
+    "10.1063/1.3020761": {
+      "doi": "10.1063/1.3020761",
+      "title": "Photodissociation dynamics of methyl formate at 193.3 nm: Branching ratios, kinetic-energy distributions, and angular anisotropies of products",
+      "authors": "Shih-Huang Lee",
+      "year": 2008,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "129",
+      "pages": "194304",
+      "url": "https://doi.org/10.1063/1.3020761",
+      "metadata_source": "https://api.crossref.org/works/10.1063/1.3020761",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research"
+    },
+    "10.1021/jp907111u": {
+      "doi": "10.1021/jp907111u",
+      "title": "Ab Initio Multiple Spawning Dynamics of Excited Butadiene: Role of Charge Transfer",
+      "authors": "Benjamin G. Levine; Todd J. Martínez",
+      "year": 2009,
+      "journal": "The Journal of Physical Chemistry A",
+      "volume": "113",
+      "pages": "12815-12824",
+      "url": "https://doi.org/10.1021/jp907111u",
+      "metadata_source": "https://api.crossref.org/works/10.1021/jp907111u",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-29",
+      "review_level": "primary_research"
     }
   },
   "entries": [
@@ -1587,9 +1637,9 @@
         }
       },
       "sources": [
+        "10.1063/5.0282223",
         "10.1021/acs.jpca.0c02800",
-        "10.1021/jp970846y",
-        "10.1126/science.adr1637"
+        "10.1021/jp970846y"
       ],
       "scheme": {
         "reactants": "R—X",
@@ -1629,6 +1679,7 @@
         }
       },
       "sources": [
+        "10.1016/s0009-2614(99)00393-0",
         "10.1063/1.463285",
         "10.1063/1.1410977",
         "10.1063/1.1615951"
@@ -1921,7 +1972,7 @@
       "sources": [
         "10.1002/9780470084960.ch14",
         "10.1021/ar50014a003",
-        "10.1134/S0023158408010011",
+        "10.1134/s0023158408010011",
         "10.1139/v02-206"
       ],
       "source_review_notes": {
@@ -2873,16 +2924,22 @@
           "name": "光子吸收",
           "summary": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键或F、Cl、Br的单键在同一步断裂。",
           "applicability": "吸光组分须为中性闭壳层，且不是由两个氧原子组成的氧气分子。该组分已有自由基或净电荷时不生成吸收。局部位点为中性C=O、共轭的非芳香C=C、O—O单键，或F、Cl、Br之间及其与碳的单键。这一步消耗一个光子。",
-          "notes": "C+–O−单键写法会先改写为中性C=O再吸收。羰基和烯烃这一步保留该键并记为S1/T1；过氧化物和卤素这一步则把该键断开。"
+          "notes": "C+–O−单键写法会先改写为中性C=O再吸收。羰基和烯烃这一步保留该键并记为S1/T1；过氧化物和卤素这一步则把该键断开。每条通道在此列出一篇已核对的模型文献；羰基、烯烃、过氧化物和卤素条目列出同通道的其余文献。"
         },
         "en": {
           "name": "Photon absorption",
           "summary": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond or a single bond of F, Cl or Br breaks in that same step.",
           "applicability": "The absorbing component must be neutral and closed-shell, and must not be molecular oxygen made of two oxygen atoms. A radical or a net charge already on that component blocks absorption. The local site is a neutral C=O, a conjugated nonaromatic C=C, an O–O single bond, or a single bond between F, Cl or Br, including a bond from one of those halogens to carbon. The event consumes one photon.",
-          "notes": "A C+–O− single-bond drawing is rewritten as neutral C=O before absorption. Carbonyl and alkene events keep that bond and are labelled S1/T1; peroxide and halogen events cleave it."
+          "notes": "A C+–O− single-bond drawing is rewritten as neutral C=O before absorption. Carbonyl and alkene events keep that bond and are labelled S1/T1; peroxide and halogen events cleave it. Each channel is represented here by one checked model study. The carbonyl, alkene, peroxide and halogen cards list the other papers for that channel."
         }
       },
-      "sources": []
+      "sources": [
+        "10.1039/c6cp04046b",
+        "10.1021/jp907111u",
+        "10.1063/1.458081",
+        "10.1063/5.0282223",
+        "10.1016/s0009-2614(99)00393-0"
+      ]
     },
     {
       "model_prompt": {
@@ -2910,11 +2967,13 @@
         }
       },
       "sources": [
-        "10.1039/c6cp04046b"
+        "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h",
+        "10.1039/c6cp04046b",
+        "10.1063/1.2804862"
       ],
       "source_review_notes": {
-        "zh": "文献支持模型分子的光过程；形式双自由基并非完整激发态波函数，波长不能直接移植到所有高分子。",
-        "en": "Literature supports model photochemistry; a formal diradical is not a full excited-state wavefunction and wavelengths are not universal polymer values."
+        "zh": "丙酮的S1面见Diau、Kötting与Zewail；小分子酯的激发态见Stephansen、Larsen与Sølling；甲酰胺的nO–π*与π–π*失活见Antol、Eckert-Maksić、Barbatti与Lischka。形式双自由基不是完整激发态波函数，波长不能直接移植到高分子。",
+        "en": "Acetone on S1 is the study of Diau, Kötting and Zewail. Small-ester excited states are the study of Stephansen, Larsen and Sølling. Formamide nO–π* and π–π* deactivation is the study of Antol, Eckert-Maksić, Barbatti and Lischka. A formal diradical is not a full excited-state wavefunction, and wavelengths are not universal polymer values."
       },
       "scheme": {
         "reactants": "R—C(=O)—R′",
@@ -2938,22 +2997,23 @@
           "name": "烯烃光激发",
           "summary": "可吸光的中性烯烃生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。",
           "applicability": "仅共轭的非芳香C=C。孤立烯烃不生成。激发态记为S1/T1。不吸收孤立双键。",
-          "notes": "乙烯的吸收位于真空紫外区，因此孤立烯烃不进入这条通道。"
+          "notes": "1,3-丁二烯的激发态动力学支持共轭非芳香烯烃这一通道。乙烯吸收位于真空紫外，孤立烯烃不进入。"
         },
         "en": {
           "name": "Alkene photoexcitation",
           "summary": "An eligible neutral closed-shell local chromophore absorbs a photon, represented by an explicit diradical approximation; subsequent cleavage is recorded separately.",
           "applicability": "Conjugated nonaromatic C=C only. Isolated alkenes are excluded.",
-          "notes": "Ethylene absorption lies in the vacuum ultraviolet, so an isolated alkene is not emitted."
+          "notes": "Excited-state dynamics of 1,3-butadiene support this channel for a conjugated nonaromatic alkene. Ethylene absorption lies in the vacuum ultraviolet, so an isolated alkene is not emitted."
         }
       },
       "sources": [
-        "10.1063/1.1807378"
+        "10.1063/1.1807378",
+        "10.1021/jp907111u"
       ],
       "source_module": "photochemical_event_rules",
       "source_review_notes": {
-        "zh": "乙烯激发态势能面说明孤立C=C需要真空紫外光。共轭或连有生色团的烯烃才进入该通道。",
-        "en": "Ethylene excited-state surfaces place isolated C=C absorption in the vacuum ultraviolet. Only a conjugated or chromophore-bearing alkene is emitted."
+        "zh": "Levine与Martínez计算了激发态1,3-丁二烯。Barbatti、Paier与Lischka的乙烯势能面说明孤立C=C需要真空紫外光，因此孤立烯烃不生成。",
+        "en": "Levine and Martínez report excited-state dynamics of 1,3-butadiene. Barbatti, Paier and Lischka place isolated ethylene absorption in the vacuum ultraviolet, so an isolated alkene is not emitted."
       },
       "scheme": {
         "reactants": "R—CH=CH—R′",
@@ -2970,6 +3030,10 @@
       "model_prompt": {
         "zh": "共轭烯烃吸收一个光子。",
         "en": "A conjugated alkene absorbs one photon."
+      },
+      "reference_support": {
+        "zh": "激发态1,3-丁二烯的从头算多产卵动力学。",
+        "en": "Ab initio multiple-spawning dynamics of excited 1,3-butadiene."
       }
     },
     {
@@ -3022,21 +3086,22 @@
           "name": "激发态羰基α-裂解",
           "summary": "S1/T1羰基双自由基断开与羰基碳直接相连的C—C或酰基C—O，恢复C=O，并生成酰基自由基和离去自由基。",
           "applicability": "仅S1/T1羰基双自由基。断开羰基C—C或酰基C—O，不含C—H。基态羰基不进入。",
-          "notes": "这一步本身就是α断裂，并消耗该次激发。同一双自由基的β断裂也同时列出。两步都不优先于对方。"
+          "notes": "这一步本身就是α断裂，并消耗该次激发。同一双自由基的β断裂也同时列出。两步都不优先于对方。 丙酮提供C–C断裂。193.3 nm下的甲酸甲酯提供酰基C–O断裂。"
         },
         "en": {
           "name": "Excited-carbonyl alpha cleavage",
           "summary": "An S1/T1 carbonyl diradical breaks the C–C or acyl C–O bond attached to the carbonyl carbon, restores C=O, and gives an acyl radical plus the leaving radical.",
           "applicability": "S1/T1 only. Breaks carbonyl C–C or acyl C–O, not C–H.",
-          "notes": "This step is the alpha cleavage and it consumes the excitation. Beta cleavage of the same diradical is enumerated as well. Neither step is ranked above the other."
+          "notes": "This step is the alpha cleavage and it consumes the excitation. Beta cleavage of the same diradical is enumerated as well. Neither step is ranked above the other. Acetone supplies the C–C cut. Methyl formate at 193.3 nm supplies the acyl C–O cut."
         }
       },
       "sources": [
-        "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h"
+        "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h",
+        "10.1063/1.3020761"
       ],
       "source_review_notes": {
-        "zh": "丙酮及相关酮在S1上的Norrish I C—C断裂有直接研究。酰基C—O按同一基元步骤外推，C—H不生成。",
-        "en": "Acetone and related ketones have a direct S1 Norrish I C–C cleavage. Acyl C–O is extrapolated as the same elementary step. C–H is not emitted."
+        "zh": "Diau、Kötting与Zewail研究丙酮S1上的Norrish I碳–碳断裂。Lee在193.3 nm测得甲酸甲酯的主要通道是酰基C–O断裂，生成CH3O与HCO。其他酯的酰基C–O断裂沿用这一模型，不是另一次测量。",
+        "en": "Diau, Kötting and Zewail studied Norrish I C–C cleavage of acetone on S1. Lee measured acyl C–O cleavage of methyl formate at 193.3 nm, giving CH3O and HCO as the main channel. Acyl C–O cleavage of other esters uses that model; it is not a separate measurement."
       },
       "scheme": {
         "reactants": "R—C·(—O·)—R′",
@@ -3054,6 +3119,10 @@
       "model_prompt": {
         "zh": "S1/T1羰基发生α断裂。",
         "en": "Alpha cleavage."
+      },
+      "reference_support": {
+        "zh": "193.3 nm下甲酸甲酯光解的主要通道是酰基C–O断裂。",
+        "en": "The main channel in methyl formate photolysis at 193.3 nm is acyl C–O cleavage."
       }
     },
     {
@@ -3126,7 +3195,7 @@
       "sources": [
         "10.1021/ja027225p",
         "10.1021/ja803879k",
-        "10.1016/S0040-4020(99)00950-3"
+        "10.1016/s0040-4020(99)00950-3"
       ],
       "source_review_notes": {
         "zh": "Singleton、Houk、Foote 等（JACS 2003）在气相中描述两步、无中间体，过氧环氧化物样结构是过渡态。Sheppard 与 Acevedo（JACS 2009）的凝聚相 QM/MM 找到电荷分离的过氧环氧化物极小点。Stratakis 与 Orfanopoulos（Tetrahedron 2000）综述了烯反应的区域选择性。",
@@ -3172,7 +3241,7 @@
       "sources": [
         "10.1021/ja027225p",
         "10.1021/ja803879k",
-        "10.1016/S0040-4020(99)00950-3"
+        "10.1016/s0040-4020(99)00950-3"
       ],
       "source_review_notes": {
         "zh": "与加成步骤引用同一组文献。凝聚相把过氧环氧化物当作中间体；气相计算没有找到这个极小点。",
@@ -3357,7 +3426,7 @@
         }
       },
       "sources": [
-        "10.1039/TF9676300985"
+        "10.1039/tf9676300985"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -3399,8 +3468,8 @@
         }
       },
       "sources": [
-        "10.1021/acs.jpca.3c03918",
-        "10.1021/jp112152n"
+        "10.1021/jp112152n",
+        "10.1016/j.pecs.2010.06.006"
       ],
       "source_review_notes": {
         "zh": "属于候选生成近似；具体底物的势垒和竞争通道尚未确定。",
@@ -3417,6 +3486,10 @@
           "zh": "反应示意",
           "en": "Reaction scheme"
         }
+      },
+      "reference_support": {
+        "zh": "低温自点火综述中的QOOH单分子反应，包括成环醚并释放OH。",
+        "en": "The low-temperature autoignition review of QOOH unimolecular reactions, including cyclic-ether formation with loss of OH."
       }
     },
     {
@@ -3686,7 +3759,7 @@
         "singlet_oxygen_diene_4_2_cycloaddition"
       ],
       "sources": [
-        "10.1016/S0040-4020(01)86413-9",
+        "10.1016/s0040-4020(01)86413-9",
         "10.1039/b111251c",
         "10.1021/ja010138x"
       ],
@@ -4222,13 +4295,13 @@
           "name": "激发态羰基β断裂",
           "summary": "S1/T1羰基双自由基断开羰基碳的β键并释放离去自由基。α原子可以是碳、氧或氮。",
           "applicability": "仅S1/T1羰基双自由基。α为碳时，Y为O、S、Cl、Br、I或共振稳定的碳。α为氧或氮时，断开O—R或N—R，R不是氢。基态羰基不进入。α断裂同时列出。",
-          "notes": "α断裂和β断裂都生成。两步都不优先于对方。这是后续DFT校验的候选步骤。"
+          "notes": "α断裂和β断裂都生成。两步都不优先于对方。这是后续DFT校验的候选步骤。 中性S1/T1写法上的烷氧O–R断裂，不以γ辐照PMMA酯自由基阴离子脱去·CH3作为证据。"
         },
         "en": {
           "name": "Excited-carbonyl beta cleavage",
           "summary": "An S1/T1 carbonyl diradical breaks the bond beta to the carbonyl carbon and releases the leaving radical. The alpha atom may be carbon, oxygen or nitrogen.",
           "applicability": "S1/T1 carbonyl diradical only. A carbon alpha breaks Cα–Y when Y is O, S, Cl, Br, I or a stabilised carbon. An oxygen or nitrogen alpha breaks O–R or N–R, and R is not hydrogen. Ground-state carbonyls are not emitted. Alpha cleavage is enumerated as well.",
-          "notes": "Alpha cleavage and beta cleavage are both enumerated. Neither step is ranked above the other. This is a candidate for later DFT validation."
+          "notes": "Alpha cleavage and beta cleavage are both enumerated. Neither step is ranked above the other. This is a candidate for later DFT validation. Neutral alkoxy O–R cleavage on this S1/T1 drawing is not evidenced by ·CH3 loss from a γ-irradiated PMMA ester radical anion."
         }
       },
       "sources": [
@@ -4236,12 +4309,11 @@
         "10.1021/jo00288a019",
         "10.1021/jp805593m",
         "10.1021/cr300177k",
-        "10.1021/acs.jpca.4c03615",
-        "10.1295/polymj.22.835"
+        "10.1021/acs.jpca.4c03615"
       ],
       "source_review_notes": {
-        "zh": "Wagner 与 Lindstrom、Netto-Ferreira、Avellar 与 Scaiano，以及 Yamaji 等人记录的是苯甲酰甲基 Cα–Y 断裂：激发态苯甲酰甲基硫醚、α-芳氧基苯乙酮和苯基苯甲酰甲基衍生物断开 Cα–S 或 Cα–O。Klán 等人综述这类苯甲酰甲基保护基的 β 断裂。α 为氮时，Sang、Orimoto 与 Aoki 在 N-乙基乙酰胺的激发态锥形交叉上定位了羰基旁 N–C 键的断裂，这是脂肪族聚酰胺的 N–R 通道。α 为氧时，Tanaka、Yoshida 与 Ichikawa 用 ESR 观测到可见光使 PMMA 酯自由基阴离子脱去酯甲基并生成 ·CH3，即侧链酯的 O–CH3 断裂；该测量的载体是酯自由基阴离子。α 断裂仍并列生成，两步不分先后。",
-        "en": "Wagner and Lindstrom, Netto-Ferreira, Avellar and Scaiano, and Yamaji and coworkers document excited-state Cα–Y cleavage of phenacyl sulfides, α-(aryloxy)acetophenones and phenylphenacyl derivatives. Klán and coworkers review that phenacyl β-cleavage. When the alpha atom is nitrogen, Sang, Orimoto and Aoki locate N–C scission next to the carbonyl at a conical intersection of N-ethylacetamide, the aliphatic-polyamide model. When the alpha atom is oxygen, Tanaka, Yoshida and Ichikawa observe by ESR that visible light eliminates ·CH3 from PMMA ester radical anions, which is O–CH3 scission of the ester side chain; the carrier in that experiment is the ester radical anion. Alpha cleavage is still enumerated beside this step, and the two steps are not ranked."
+        "zh": "Wagner与Lindstrom、Netto-Ferreira、Avellar与Scaiano，以及Yamaji等人记录的是苯甲酰甲基Cα–Y断裂：激发态苯甲酰甲基硫醚、α-芳氧基苯乙酮和苯基苯甲酰甲基衍生物断开Cα–S或Cα–O。Klán等人综述这类苯甲酰甲基保护基的β断裂。α为氮时，Sang、Orimoto与Aoki在N-乙基乙酰胺的激发态锥形交叉上定位了羰基旁N–C键的断裂，这是脂肪族聚酰胺的N–R通道。α为氧时的中性S1/T1 O–R断裂，没有用γ辐照PMMA酯自由基阴离子的·CH3脱除来充当证据；那是另一种电子态。α断裂仍并列生成，两步不分先后。",
+        "en": "Wagner and Lindstrom, Netto-Ferreira, Avellar and Scaiano, and Yamaji and coworkers document excited-state Cα–Y cleavage of phenacyl sulfides, α-(aryloxy)acetophenones and phenylphenacyl derivatives. Klán and coworkers review that phenacyl β-cleavage. When the alpha atom is nitrogen, Sang, Orimoto and Aoki locate N–C scission next to the carbonyl at a conical intersection of N-ethylacetamide, the aliphatic-polyamide model. Neutral S1/T1 cleavage of an alkoxy O–R bond is not supported here by ·CH3 loss from γ-irradiated PMMA ester radical anions; that experiment is a different electronic state. Alpha cleavage is still enumerated beside this step, and the two steps are not ranked."
       },
       "scheme": {
         "reactants": "R—C·(—O·)—X—Y",
@@ -4281,7 +4353,7 @@
         }
       },
       "sources": [
-        "10.1016/S0079-6700(02)00063-1",
+        "10.1016/s0079-6700(02)00063-1",
         "10.1021/cr60257a002"
       ],
       "source_review_notes": {
@@ -4326,7 +4398,7 @@
         }
       },
       "sources": [
-        "10.1016/S0079-6700(02)00063-1",
+        "10.1016/s0079-6700(02)00063-1",
         "10.1021/cr60257a002"
       ],
       "source_review_notes": {
@@ -4604,8 +4676,8 @@
         }
       },
       "sources": [
-        "10.1002/(SICI)1521-3773(20000303)39:5<891::AID-ANIE891>3.0.CO;2-E",
-        "10.1002/1521-3765(20020104)8:1<66::AID-CHEM66>3.0.CO;2-F",
+        "10.1002/(sici)1521-3773(20000303)39:5<891::aid-anie891>3.0.co;2-e",
+        "10.1002/1521-3765(20020104)8:1<66::aid-chem66>3.0.co;2-f",
         "10.1007/s10965-023-03439-6",
         "10.1021/acssuschemeng.4c00564",
         "10.1007/s00214-015-1774-8",

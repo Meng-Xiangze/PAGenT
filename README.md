@@ -109,7 +109,7 @@ The agent sees its research tools on every turn. There is no required classifier
 
 `cases/scenarios.json` is a fixed list of 26 questions (S1–S26). `cases/scenarios.md` is the same list as a table. It is the question list the runner reads. `python cases/run_scenarios.py` sends those questions through the same agent loop as the workbench and the command-line agent. By default it writes the run outside the repository, under the per-user PAGenT data directory (`scenario-scratch/results`: the model's answer, path figures, and a gzip result that keeps the reported paths). It does not grade the chemistry and it does not write a result archive into the repository.
 
-The kept archive of end-to-end agent runs is [cases/live-cases/](cases/live-cases/). Each case has its prompt, written report, and replayable result. That archive is separate from the scenario question list. The earlier DeepSeek catalog remains in [cases/deepseek-cases.md](cases/deepseek-cases.md).
+The kept archive of end-to-end agent runs is [cases/live-cases/](cases/live-cases/): 58 consecutive cases, numbered `01` through `58`. Each case has its prompt, written report, and replayable result. That archive is separate from the scenario question list. The earlier DeepSeek catalog remains in [cases/deepseek-cases.md](cases/deepseek-cases.md).
 
 The recorded configuration is DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The runner does not add a time limit. `--effort` overrides reasoning effort for that process; omit it to keep the saved default. The key is read only from `DEEPSEEK_API_KEY`.
 

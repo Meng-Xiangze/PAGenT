@@ -34,18 +34,19 @@ SOURCES = {
         'scope': 'Model photofragment experiments cover F2, Cl2, Br2 and BrCl, not universal spectral access or yields for other halogen pairs.'},
     'peroxide': {'doi': ['10.1063/1.458081', '10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
                  'scope': 'H2O2 and alkyl hydroperoxide absorption into a repulsive O–O sigma-star state cleaves the O–O bond in the same event.'},
-    'alkene': {'doi': ['10.1063/1.1807378'],
-               'scope': 'Isolated ethylene absorption is a vacuum-UV excitation and is not emitted. A nonaromatic C=C is emitted only when a single bond joins it to another pi bond or an aromatic ring.'},
+    'alkene': {'doi': ['10.1021/jp907111u', '10.1063/1.1807378'],
+               'scope': 'Excited 1,3-butadiene is the conjugated nonaromatic model (Levine and Martínez). Isolated ethylene absorption is a vacuum-UV excitation and is not emitted.'},
 }
 NORRISH_CC = {'grade': 'literature',
     'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
     'scope': 'Ketone Norrish I C–C alpha cleavage of the excited carbonyl (acetone S1, Diau, Kötting and Zewail).'}
-NORRISH_ACYL_O = {'grade': 'extrapolated',
-    'doi': ['10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
-    'scope': 'Acyl C–O alpha cleavage is extrapolated from ketone Norrish I C–C cleavage. C–H alpha cleavage is not emitted.'}
+NORRISH_ACYL_O = {'grade': 'literature',
+    'doi': ['10.1063/1.3020761',
+            '10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h'],
+    'scope': 'Acyl C–O alpha cleavage is measured for methyl formate at 193.3 nm (Lee: CH3O + HCO). The same edit on other esters extends that model. Ketone C–C cleavage is separate. C–H alpha cleavage is not emitted.'}
 BETA_CLEAVAGE = {'grade': 'literature',
     'doi': ['10.1021/ja00244a032', '10.1021/jo00288a019', '10.1021/jp805593m',
-            '10.1021/ja971431t', '10.1021/cr300177k'],
+            '10.1021/cr300177k', '10.1021/acs.jpca.4c03615'],
     'scope': ('S1/T1 carbonyl diradical only. Breaks the bond beta to the '
               'carbonyl carbon. When the alpha atom is carbon, Y is O, S, Cl, '
               'Br, I, or a resonance-stabilised carbon. When the alpha atom is '
@@ -175,7 +176,7 @@ def _excited_carbonyl_cleavages(mol, sites, maps):
             'product_state_policy': 'ordinary_products_spin_unresolved',
             'excited_state_label': 'S1/T1',
             'event_operations': ['bond_cleavage', 'electronic_representation_change'],
-            'elementary_status': ('excited carbonyl alpha cleavage (S1/T1); acyl C–O extrapolated'
+            'elementary_status': ('excited carbonyl alpha cleavage (S1/T1); acyl C–O measured for methyl formate'
                                   if acyl_oxygen else
                                   'excited carbonyl alpha cleavage (S1/T1); ketone C–C'),
             'evidence': dict(NORRISH_ACYL_O if acyl_oxygen else NORRISH_CC)}
