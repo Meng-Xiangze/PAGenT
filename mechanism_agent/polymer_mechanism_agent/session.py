@@ -26,6 +26,46 @@ def accepted_arguments(name, arguments):
   arguments.pop('clarification', None)
  return arguments
 
+def _schema_allows_null(schema):
+ if not isinstance(schema, dict):return False
+ kind=schema.get('type')
+ if kind=='null' or (isinstance(kind, list) and 'null' in kind):return True
+ enum=schema.get('enum')
+ if isinstance(enum, list) and any(item is None for item in enum):return True
+ for key in ('anyOf','oneOf'):
+  options=schema.get(key)
+  if isinstance(options, list) and any(_schema_allows_null(item) for item in options):return True
+ return False
+
+def omit_optional_nulls(value, schema):
+ """Treat JSON null as omitted on an optional field whose schema rejects null.
+
+ A required null is left in place so validation can reject it. A null the schema
+ already accepts stays, because it is a chosen value (for example photons).
+ """
+ if isinstance(value, list):
+  item=schema.get('items') if isinstance(schema, dict) else None
+  if not isinstance(item, dict):return value
+  return [omit_optional_nulls(entry, item) if isinstance(entry, (dict, list)) else entry for entry in value]
+ if not isinstance(value, dict) or not isinstance(schema, dict):return value
+ properties=schema.get('properties') if isinstance(schema.get('properties'), dict) else {}
+ required=set(schema.get('required') or ())
+ cleaned={}
+ for key, item in value.items():
+  prop=properties.get(key)
+  if item is None and key not in required and isinstance(prop, dict) and not _schema_allows_null(prop):
+   continue
+  if isinstance(item, (dict, list)) and isinstance(prop, dict):cleaned[key]=omit_optional_nulls(item, prop)
+  else:cleaned[key]=item
+ return cleaned
+
+def prepare_tool_arguments(name, arguments, parameters):
+ """Arguments ready for schema validation: stray fields dropped, optional nulls omitted."""
+ arguments=accepted_arguments(name, arguments)
+ if isinstance(arguments, dict) and isinstance(parameters, dict):
+  arguments=omit_optional_nulls(arguments, parameters)
+ return arguments
+
 def schema(name,description,properties,optional=()):
  required=[key for key in properties if key not in optional]
  return {'type':'function','function':{'name':name,'description':description,'parameters':{'type':'object','properties':properties,'required':required,'additionalProperties':False}}}
@@ -327,6 +367,14 @@ def tool_definitions(s):
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
  step_properties['step_summary']={'type':['string','null'],'maxLength':240,'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
  step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
+ step_tool=next(t['function'] for t in tools if t['function']['name']=='verify_step')
+ step_parameters=step_tool['parameters']
+ step_parameters['required']=[key for key in step_parameters['required'] if key!='products']
+ # products names the step only when neither mapped edits nor a returned event id does.
+ step_parameters['allOf']=[{'if':{'not':{'anyOf':[
+  {'required':['bond_changes'],'properties':{'bond_changes':{'type':'array','minItems':1}}},
+  {'required':['event_id'],'properties':{'event_id':{'type':'string','minLength':1}}}]}},
+  'then':{'required':['products']}}]
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -1715,13 +1763,14 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
      try:
       definition=next((t['function'] for t in tool_definitions(s) if t['function']['name']==name),None)
-      arguments=accepted_arguments(name, json.loads(call['function']['arguments']))
-      if historical and name=='use_drawn_structure' and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
+      arguments=json.loads(call['function']['arguments'])
+      if historical and name=='use_drawn_structure' and isinstance(arguments,dict) and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
       if historical and name=='inspect_structure' and isinstance(arguments,dict) and 'source' not in arguments:
        definition=deepcopy(definition);definition['parameters']['required'].remove('source')
-      if historical and name=='build_search_task' and 'research_scope' not in arguments:
+      if historical and name=='build_search_task' and isinstance(arguments,dict) and 'research_scope' not in arguments:
        definition=deepcopy(definition);definition['parameters']['required'].remove('research_scope')
+      arguments=prepare_tool_arguments(name, arguments, definition['parameters'])
       validate(arguments,definition['parameters'])
       if not historical and not prepares_task and name=='search_paths':
        expected=s.get('task_digest')

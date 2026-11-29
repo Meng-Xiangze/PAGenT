@@ -297,6 +297,78 @@ def _events_for(ledger, *, focus_atom_maps=None, family=None):
     return events
 
 
+def _merge_event_sets(parts):
+    """Union site-focused event lists without dropping truncation or support notes."""
+    merged = _EventSet()
+    truncated = False
+    windows = {}
+    skips = {}
+    for events in parts:
+        if events is None:
+            continue
+        truncated = truncated or bool(getattr(events, 'enumeration_truncated', False))
+        for identity, edge in events.items():
+            merged.setdefault(identity, edge)
+        for cause, identities in getattr(events, 'support_causes', {}).items():
+            merged.support_causes.setdefault(cause, set()).update(identities)
+        for row in getattr(events, 'window_failures', ()) or ():
+            windows.setdefault(_digest(row), row)
+        for row in getattr(events, 'rule_skips', ()) or ():
+            skips.setdefault(_digest(row), row)
+    merged.window_failures = list(windows.values())
+    merged.rule_skips = list(skips.values())
+    merged.enumeration_truncated = truncated
+    return merged
+
+
+def _events_touching_any(ledger, focus_maps):
+    """Events that touch any focused atom, still under the shared time budget.
+
+    One focused enumeration per atom. This does not walk reactant pairs that
+    miss every requested atom.
+    """
+    from search_observer import enumeration_expired
+    sites = []
+    for site in focus_maps:
+        if type(site) is bool or type(site) is not int or site <= 0 or site in sites:
+            continue
+        sites.append(site)
+    parts = []
+    truncated = False
+    for site in sites:
+        if enumeration_expired():
+            truncated = True
+            break
+        batch = _events_for(ledger, focus_atom_maps=[site])
+        parts.append(batch)
+        if getattr(batch, 'enumeration_truncated', False):
+            truncated = True
+            break
+    merged = _merge_event_sets(parts)
+    if truncated:
+        merged.enumeration_truncated = True
+    return merged
+
+
+def _focused_events_miss_proposal(events, proposal, wanted_bonds):
+    """True when this site list has neither the requested family nor these edits."""
+    family = proposal.get('family')
+    if any((not family or family in (edge.get('family'), edge.get('rule_id'))) for edge in events.values()):
+        return False
+    if wanted_bonds is None:
+        return True
+    return not any(edge.get('event_kind') != 'context_expansion' and _bond_key(edge) == wanted_bonds
+                   for edge in events.values())
+
+
+def _truncation_receipt(*event_sets):
+    """Tell the model when rejection suggestions stopped on the shared time budget."""
+    if not any(getattr(events, 'enumeration_truncated', False) for events in event_sets):
+        return {}
+    from search_observer import truncation_note
+    return {'truncated': True, 'truncation_note': truncation_note()}
+
+
 def rewind_ledger(ledger):
     """Start a clean path while preserving legal-event/descriptor caches."""
     ledger['session'] = deepcopy(ledger['initial_session'])
@@ -707,15 +779,13 @@ def check_step(ledger, proposal):
                              family=None if changes else proposal.get('family'))
     wanted_bonds = _proposal_key(changes) if changes else None
     # A site list that contains neither this family nor these edits cannot
-    # explain a rejection. Suggestions and the mixture's other families then
-    # come from the full list.
-    if focus_maps and not any(
-            (not proposal.get('family') or proposal.get('family') in (edge.get('family'), edge.get('rule_id')))
-            for edge in events.values()):
-        if wanted_bonds is None or not any(
-                edge.get('event_kind') != 'context_expansion' and _bond_key(edge) == wanted_bonds
-                for edge in events.values()):
-            events = _events_for(ledger)
+    # explain a rejection. Nearby suggestions then come from events that touch
+    # any focused atom. An unfocused sweep of every other species is not used:
+    # on a large mixture it spends the whole time budget and still returns nothing.
+    if (focus_maps and _focused_events_miss_proposal(events, proposal, wanted_bonds)
+            and not getattr(events, 'enumeration_truncated', False)):
+        events = _merge_event_sets([events, _events_touching_any(ledger, focus_maps)])
+    budget_note = _truncation_receipt(events)
 
     wanted_products = tuple(sorted(map(_plain_smiles, parsed_products))) if products else None
     family = proposal.get('family')
@@ -828,7 +898,7 @@ def check_step(ledger, proposal):
                        and (oxygen is None or row['consumes_oxygen'] == oxygen)]
             if blocked:
                 continuation = {}
-                return {**facts, 'status': 'deferred', 'reason_code': 'window_support_failed',
+                return {**facts, **budget_note, 'status': 'deferred', 'reason_code': 'window_support_failed',
                         'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
                         'window_failures': blocked[:4], 'nearby_legal_events': [],
                         'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'}
@@ -851,7 +921,7 @@ def check_step(ledger, proposal):
                          'reason': 'No enumerated event has those bond changes or products',
                          'message': 'No enumerated event has those bond changes or products.',
                          'detail': {}}
-        return {**facts, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
+        return {**facts, **budget_note, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
                 **diagnosis, 'status': 'rejected',
                 'nearby_legal_events': [describe_event(network, edge, identity)
                                          for identity, edge in sorted(relevant, key=order)[:12]]}
