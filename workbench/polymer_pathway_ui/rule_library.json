@@ -1914,7 +1914,7 @@
         "en": {
           "name": "Radical beta scission",
           "summary": "A sigma bond beta to a radical centre breaks as a pi bond forms. On a biradical, both radical centres can pair into the new pi bonds in the same step.",
-          "applicability": "A radical-centre–middle–leaving sequence, such as C·–C–C or C·–O–O. The cleaved bond is single. A biradical may use this step: when the leaving atom is bonded to the second radical centre, both centres pair into pi bonds. One connected species still cannot carry more than two radical centres.",
+          "applicability": "A radical-centre–middle–leaving sequence, such as C·–C–C or C·–O–O. The cleaved bond is single. A biradical may use this step: when the leaving atom is bonded to the second radical centre, both centres pair into pi bonds.",
           "notes": "Norrish type II fragmentation of 1,4-biradicals, e.g. Wagner, Acc. Chem. Res. 1971, 4, 168: HO–C·(R)–CH₂–CH₂–C·H–R′ cleaves to an enol and a vinyl end. On a monoradical the radical moves to the departing fragment, as in RO–O–C·=O giving CO₂ and RO·."
         }
       },
@@ -4594,13 +4594,13 @@
           "name": "双氢迁移",
           "summary": "恰好两个氢通过一个六原子环迁移。伙伴分子至多一个，可以再生或被消耗。",
           "applicability": "在底物加上至多一个伙伴分子的键图上搜索。两条新的氢—受体接触加入后，若有一条简单环恰好含六个原子且包含这两个迁移氢，则接受该步。侧链和分子原有的环不因此排除。受体可以是O、S、卤素、N，或非芳香π键一端的碳。芳香碳不是受体。五、七、八元环，包括两个水分子的接力，不作为双氢迁移。H—H键只在1,4-环己二烯上形成，这也是两个给体都为碳时唯一允许的双氢迁移。",
-          "notes": "这是统一氢迁移框架中的双氢迁移。每个氢从给体迁到受体，受体片段只在局部重排：π键形成或移位，或者离去基团离开。不断裂C—C键。原来不是π键端点的碳不变成累积烯烃或炔烃。产物必须给出合法的键级、电荷和自由基位置，每个相连体系最多两个自由基中心。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。环己二烯酮不靠这一步一次芳构化。"
+          "notes": "这是统一氢迁移框架中的双氢迁移。每个氢从给体迁到受体，受体片段只在局部重排：π键形成或移位，或者离去基团离开。不断裂C—C键。原来不是π键端点的碳不变成累积烯烃或炔烃。产物必须给出合法的键级、电荷和自由基位置。不要求闭壳层，也不要求伙伴分子的重原子骨架保持不变。环己二烯酮不靠这一步一次芳构化。"
         },
         "en": {
           "name": "Double hydrogen shift",
           "summary": "Exactly two hydrogens move through one six-atom cycle. At most one partner molecule takes part, and it may be regenerated or consumed.",
           "applicability": "Search the bond graph of the substrate plus at most one partner. After the two new hydrogen–acceptor contacts are added, accept the step when one simple cycle has exactly six atoms and contains both migrating hydrogens. Side chains and rings the molecule already has do not reject it. Acceptors are O, S, halogen, N, or a carbon at one end of a nonaromatic pi bond. Aromatic carbon is not an acceptor. Five-, seven- and eight-membered cycles, including a two-water shuttle, are not double hydrogen shifts. An H–H bond is formed only on a 1,4-cyclohexadiene, and that is the only double shift whose two donors are both carbon.",
-          "notes": "This is the double hydrogen shift of the unified framework. Each hydrogen moves from its donor to its acceptor, and the acceptor fragment rearranges locally: a pi bond forms or shifts, or a leaving group departs. A carbon–carbon bond does not break. A carbon that was not already an end of a pi bond does not become a cumulene or an alkyne. The product must have legal bond orders, charges and radical placement, with at most two radical centres on one connected system. Closed-shell reactants and an unchanged partner skeleton are not required. A cyclohexadienone is not rearomatized by one double hydrogen shift."
+          "notes": "This is the double hydrogen shift of the unified framework. Each hydrogen moves from its donor to its acceptor, and the acceptor fragment rearranges locally: a pi bond forms or shifts, or a leaving group departs. A carbon–carbon bond does not break. A carbon that was not already an end of a pi bond does not become a cumulene or an alkyne. The product must have legal bond orders, charges and radical placement. Closed-shell reactants and an unchanged partner skeleton are not required. A cyclohexadienone is not rearomatized by one double hydrogen shift."
         }
       },
       "sources": [

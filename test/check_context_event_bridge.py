@@ -63,7 +63,7 @@ class ContextEventBridgeChecks(unittest.TestCase):
         self.assertEqual(len(b.context(event['product_tokens'][0]).open_ports), 0)
         self.assertTrue(b.validate_event(json.loads(json.dumps(event)))['valid'])
 
-    def test_radical_limit_counts_known_external_reconnection(self):
+    def test_known_external_reconnection_admits_three_unpaired_electrons(self):
         fragments = shared_fragment()
         for context, radical_count in zip(fragments, (2, 1)):
             carbon = next(m for m, a in context.graph.nodes(data=True) if a['element'] == 'C')
@@ -73,10 +73,18 @@ class ContextEventBridgeChecks(unittest.TestCase):
             context.active.difference_update(hydrogens[:radical_count])
             context.graph.nodes[carbon]['radical_electrons'] = radical_count
         merged, _ = merge_contexts(fragments)
-        # Each displayed fragment has <=2 radicals, but the shared real
-        # external fragment proves that together they form one species.
-        with self.assertRaisesRegex(ValueError, 'two formal unpaired'):
-            bridge().initial(merged)
+        # Each displayed fragment has at most two radicals. The shared external
+        # peroxide reconnects them into one species with three unpaired electrons.
+        b = bridge()
+        token = b.initial(merged)
+        self.assertEqual(sum(atom.get('radical_electrons', 0)
+                             for _, atom in b.context(token).graph.nodes(data=True)), 3)
+        state = json.loads(json.dumps(b.export_runtime_state()))
+        recovered = bridge()
+        recovered.descriptors.update(deepcopy(b.descriptors))
+        recovered.restore_runtime_state(state)
+        self.assertEqual(recovered.fingerprint(token), b.fingerprint(token))
+        self.assertIsInstance(b.candidates((token,)), list)
 
     def test_registry_survives_branch_order_and_checkpoint(self):
         b = bridge()

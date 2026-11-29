@@ -203,7 +203,6 @@ class _EventSet(dict):
         super().__init__()
         self.support_causes = {}
         self.window_failures = []
-        self.policy_rejections = []
         self.rule_skips = []
 
 
@@ -220,10 +219,8 @@ def _events_for(ledger):
         cache.move_to_end(key)
         return cache[key]
     from disk_backend.src.context_event_bridge import support_cause_sink, support_failure_sink
-    from disk_backend.src.chemical_state import electronic_limit_sink
     from disk_backend.src.photochemical_event_rules import rule_skip_sink
     causes_by_object = {}
-    rejected = {}
     window_failures = {}
     skipped = {}
     def observe_window_failure(failure, spec):
@@ -236,8 +233,6 @@ def _events_for(ledger):
                   'bond_changes': [{'atom_maps': list(pair), 'before': before, 'after': after}
                                    for pair, before, after in bonds]}
         window_failures.setdefault(_digest(record), record)
-    def observe_rejection(row):
-        rejected.setdefault(_digest(row), row)
     def observe_skip(row):
         skipped.setdefault(_digest(row), row)
     def observe(edge, spec):
@@ -246,20 +241,17 @@ def _events_for(ledger):
             causes_by_object.setdefault(id(edge), set()).add((bonds, spec['family'], spec.get('rule_id')))
     observer = support_cause_sink.set(observe)
     window_observer = support_failure_sink.set(observe_window_failure)
-    policy_observer = electronic_limit_sink.set(observe_rejection)
     skip_observer = rule_skip_sink.set(observe_skip)
     try:
         raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
     finally:
         rule_skip_sink.reset(skip_observer)
-        electronic_limit_sink.reset(policy_observer)
         support_cause_sink.reset(observer)
         support_failure_sink.reset(window_observer)
     if cancelled() or _model_stop_requested():
         raise ModelStopped('Stopped by user')
     # This is exact identity, not the older family/bonds-only replay signature.
     events = _EventSet()
-    events.policy_rejections = list(rejected.values())
     events.rule_skips = list(skipped.values())
     events.window_failures = list(window_failures.values())
     for edge in raw:
@@ -776,17 +768,6 @@ def check_step(ledger, proposal):
             if not diagnosis and event_id:
                 diagnosis = {'reason_code': 'returned_event_does_not_match',
                              'reason': 'No current event matches the selected event identifier and supplied proposal.'}
-        if not diagnosis and wanted_bonds:
-            blocked = [row for row in getattr(events, 'policy_rejections', ())
-                       if _proposal_key(row.get('bond_changes')) == wanted_bonds
-                       and (not family or family in (row.get('family'), row.get('rule_id')))
-                       and (photons is None or photons == row.get('photons', 0))
-                       and (oxygen is None or oxygen == row.get('consumes_oxygen', False))]
-            if blocked:
-                continuation = {}
-                diagnosis = {'reason_code': 'connected_radical_limit', 'validated': False,
-                             'reason': 'The engine generated a proposal with those mapped bond edits, but rejected its product electronic state: at least one connected product fragment exceeds the supported number of formal unpaired electrons.',
-                             'policy_rejections': blocked[:4]}
         if not diagnosis and wanted_bonds:
             blocked = [row for row in getattr(events, 'window_failures', ())
                        if _proposal_key(row['bond_changes']) == wanted_bonds

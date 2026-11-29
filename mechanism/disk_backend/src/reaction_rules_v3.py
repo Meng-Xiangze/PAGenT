@@ -17,13 +17,12 @@ PHOTO_FRIES = 'photo-Fries radical-pair recombination'
 
 VAL={'C':4,'H':1,'O':2,'Cl':1}
 VE={'C':4,'H':1,'O':6,'Cl':7}
-STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_diradical_limit_v3',
+STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_v3',
               'charge_separated_intermediates':False,
               'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
               'CO_peroxy_addition':'Dedicated neutral CO + peroxy-radical addition; subsequent O-O beta scission is a separate reaction.',
               'charge_driven_atom_transfer':False,
-              'max_formal_unpaired_electrons_per_connected_species':2,
-              'radical_count_scope':'Each connected species independently; no total-system radical cap. Counts are graph bookkeeping, not measured electronic populations.',
+              'radical_count_scope':'Formal unpaired electrons are graph bookkeeping on each connected species. There is no per-component or total-system cap. Counts are not measured electronic populations.',
               'spin_is_separate':'Spin multiplicity and O2 electronic terms are tracked separately from formal graph unpaired-electron counts.'}
 
 def charge_state_allowed(value):
@@ -89,7 +88,7 @@ class Rules:
         r=[]; lone=[]
         for i,e in enumerate(self.elements):
             unpaired=0 if q[i] else VAL[e]-sums[i]
-            if unpaired<0 or unpaired>({'C':2,'O':2,'H':1,'Cl':1}[e]): return None
+            if unpaired<0: return None
             remaining=VE[e]-q[i]-sums[i]-unpaired
             if remaining<0 or remaining%2: return None
             r.append(unpaired); lone.append(remaining//2)
@@ -103,12 +102,9 @@ class Rules:
         m=rw.GetMol()
         if not charge_state_allowed(m):return None
         fragments=Chem.GetMolFrags(m,asMols=False)
-        # Exclude any *single connected species* with three or more formal
-        # unpaired electrons. Independent radical fragments are not one
-        # triradical; do not impose a system-wide sum or conflate this formal
-        # graph count with the independent O2 electronic term / multiplicity.
-        if any(sum(r[i] for i in f)>STATE_POLICY['max_formal_unpaired_electrons_per_connected_species']
-               for f in fragments):return None
+        # Independent radical fragments stay separate species. Do not impose a
+        # per-component or system-wide unpaired-electron cap, and do not
+        # conflate this formal graph count with the O2 term or multiplicity.
         if any(sum(q[i] for i in f) for f in fragments): return None  # No ionic bath.
         pi=[(i,j) for (i,j),b in zip(self.pairs,s) if b==2 and self.elements[i]==self.elements[j]=='O' and sums[i]==sums[j]==2]
         return {'key':Chem.MolToSmiles(m),'r':r,'q':q,'lone':lone,'neighbors':neighbors,
@@ -309,7 +305,7 @@ def run():
             'rules':'typed CHO radical families + local charge/lone-pair octet representation',
             'limitations':['CHO only; neutral components only','Spin coupling and excited states not resolved',
                            'No barriers, rates, pressure dependence or DFT',
-                           'At most 2 formal unpaired electrons per connected species; depth 12',
+                           'No per-component unpaired-electron cap; depth 12',
                            'Finite family set, not complete chemistry'],
             'network':{'nodes':list(graph),'edges':list(graph.edges(data=True))}}
     Path(__file__).with_name('network_v3.json').write_text(json.dumps(result,indent=2),encoding='utf-8')

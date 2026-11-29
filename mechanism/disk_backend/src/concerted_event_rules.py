@@ -55,7 +55,7 @@ class _TypedRules:
                 continue
             valence = sum(state[self.ix(i, j)] for j in range(self.n) if i != j)
             radical = self.kekule.GetAtomWithIdx(i).GetNumRadicalElectrons()+self.original_sums[i]-valence
-            if radical < 0 or radical > 2:
+            if radical < 0:
                 raise ValueError('Concerted candidate has inconsistent atomic electron count')
             atom.SetNumRadicalElectrons(radical)
             atom.SetNoImplicit(True)
@@ -77,9 +77,6 @@ class _TypedRules:
         try:
             mol = self.graph_mol(state)
             components = Chem.GetMolFrags(mol, asMols=False)
-            if any(sum(mol.GetAtomWithIdx(i).GetNumRadicalElectrons() for i in part
-                       if mol.GetAtomWithIdx(i).GetAtomicNum()) > 2 for part in components):
-                return None
             neighbors = [[a.GetIdx() for a in atom.GetNeighbors()] for atom in mol.GetAtoms()]
             q = [a.GetFormalCharge() for a in mol.GetAtoms()]
             radicals = [a.GetNumRadicalElectrons() for a in mol.GetAtoms()]

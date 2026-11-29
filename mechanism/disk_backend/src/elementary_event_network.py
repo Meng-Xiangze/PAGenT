@@ -65,8 +65,6 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         # Keep explicit H before multi-token concatenation, so atom ownership
         # follows the same ordering used by the rule graph.
         m=molecule(s)
-        if any(sum(a.GetNumRadicalElectrons() for a in part.GetAtoms())>2 for part in Chem.GetMolFrags(m,asMols=True)):
-            raise ValueError('Outside current model: each connected species permits at most two formal unpaired electrons')
         return super().ordinary(Chem.MolToSmiles(m))
 
     def initial(self,s):

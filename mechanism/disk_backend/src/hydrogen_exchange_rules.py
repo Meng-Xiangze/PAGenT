@@ -8,8 +8,7 @@ cycle is a chord, so the walk is not this step. Side chains and rings that
 use an atom outside the six are ignored. Five-, seven- and eight-atom cycles
 are not this step. At most two connected components may lie on the cycle, so
 there is at most one partner molecule. The partner may be regenerated or
-consumed. The product must still pass the caller's valence check, including
-at most two formal radical centres on one connected species. Closed-shell
+consumed. The product must still pass the caller's valence check. Closed-shell
 reactants and an unchanged partner skeleton are not required.
 
 The heavy-atom change that accompanies the two hydrogen moves is local to
