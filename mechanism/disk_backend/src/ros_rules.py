@@ -30,6 +30,9 @@ def event_spec(source, family, changes, *, radicals=(), charges=(), doi,
 
 
 def ros_continuation_specs(mols, *, policy='restricted_ions'):
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if not mols or len(mols) > 2:
         return []
     source = Chem.Mol(mols[0])

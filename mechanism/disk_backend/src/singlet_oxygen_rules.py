@@ -106,6 +106,9 @@ def _other_multiple_bond(mol, atom, partner):
 
 def singlet_oxygen_specs(mols, *, oxygen_term=None):
     """Return typed-Mol event specs; no O2 term is inferred from its graph."""
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if oxygen_term != 'a1Delta_g' or len(mols) != 2:
         return []
     if not all(isinstance(m, Chem.Mol) for m in mols):

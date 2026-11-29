@@ -314,6 +314,9 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions'):
     port metadata, and must transactionally apply and validate returned edits.
     Indices refer to the input Mols concatenated in their supplied order.
     """
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if policy not in ('restricted_ions', 'neutral_only'):
         raise ValueError('Unknown ion policy: ' + str(policy))
     reactant_mols = list(reactant_mols)
@@ -385,6 +388,9 @@ def generate_context_specs(reactant_mols, *, policy='restricted_ions'):
 def generate(reactant_smiles, *, policy='restricted_ions',
              allow_atomic_radical_dissociation=False):
     """Return atom-mapped local events from exactly the supplied molecules."""
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     reactants, mol, oxygen, owners = _parse_reactants(reactant_smiles)
     from .chemical_state import validate_molecule
     validate_molecule(mol, policy=policy)

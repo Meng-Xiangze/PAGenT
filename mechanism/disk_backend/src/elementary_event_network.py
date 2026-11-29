@@ -78,31 +78,38 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
     def potential_model(self,token):
         return self.energy.electronic_species(self.descriptor(token)) if not token.startswith('G|') else self.energy.species(self.graph(token))
 
-    def excitation(self,token):
-        if token in self.photo_cache:return self.photo_cache[token]
-        if not token.startswith('G|'):return []
-        r=PhotoRules(self.graph(token));inf=r.info(r.initial);out=[]
-        for state,edge in r.elementary_absorptions(r.initial,inf):
-            sites=edge['excitation_bond_atoms']
-            if any(r.atom_maps[a] in self.guard_maps for a in sites):continue
-            r.source_graphs=(self.graph(token),)
-            if state['kind']=='photodissociation_radical_pair':
-                products=tuple(sorted(self.ordinary(g) for g in state['graph'].split('.')))
-                edge={**edge,'physical_edits':edge['edits'],
-                      'electronic_representation_edits':[], 'resonance_edits':[],
+    def excitation(self,token,*,focus_atom_maps=None,family=None):
+        from .site_focus import focus_active, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('excitation'):
+                return []
+            focused = focus_active()
+            if not focused and token in self.photo_cache:return self.photo_cache[token]
+            if not token.startswith('G|'):return []
+            r=PhotoRules(self.graph(token));inf=r.info(r.initial);out=[]
+            for state,edge in r.elementary_absorptions(r.initial,inf):
+                sites=edge['excitation_bond_atoms']
+                if any(r.atom_maps[a] in self.guard_maps for a in sites):continue
+                r.source_graphs=(self.graph(token),)
+                if state['kind']=='photodissociation_radical_pair':
+                    products=tuple(sorted(self.ordinary(g) for g in state['graph'].split('.')))
+                    edge={**edge,'physical_edits':edge['edits'],
+                          'electronic_representation_edits':[], 'resonance_edits':[],
+                          'event_center_atom_indices':sites,
+                          'event_operations':['photon_absorption','bond_cleavage']}
+                    out.append(self.record((token,),products,edge,r))
+                    continue
+                full_representation=representation_edits(r,state['graph'])
+                edge={**edge,'local_excitation_representation_edits':edge['edits'],
+                      'edits':full_representation,'electronic_representation_edits':full_representation,
+                      'physical_edits':[],'resonance_edits':[],
                       'event_center_atom_indices':sites,
-                      'event_operations':['photon_absorption','bond_cleavage']}
-                out.append(self.record((token,),products,edge,r))
-                continue
-            full_representation=representation_edits(r,state['graph'])
-            edge={**edge,'local_excitation_representation_edits':edge['edits'],
-                  'edits':full_representation,'electronic_representation_edits':full_representation,
-                  'physical_edits':[],'resonance_edits':[],
-                  'event_center_atom_indices':sites,
-                  'event_operations':['photon_absorption','electronic_representation_change']}
-            product=self.register(state)
-            out.append(self.record((token,),(product,),edge,r,electronic_state=state))
-        self.photo_cache[token]=out;return out
+                      'event_operations':['photon_absorption','electronic_representation_change']}
+                product=self.register(state)
+                out.append(self.record((token,),(product,),edge,r,electronic_state=state))
+            if not focused:
+                self.photo_cache[token]=out
+            return out
 
     def record(self,reactants,products,edge,r,electronic_state=None):
         e=super().record(reactants,products,edge,r,electronic_state)
@@ -147,10 +154,19 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
               'substrate_validation':'pending','spin_validated':False,**details}
         return self.record(tuple(reactants),tuple(products),edge,r)
 
-    def state_channels(self,reactants):
+    def state_channels(self,reactants,*,focus_atom_maps=None,family=None):
+        from .site_focus import focus_active, focus_scope, generator_relevant
+        with focus_scope(focus_atom_maps, family):
+            if not generator_relevant('state'):
+                return []
+            return self._state_channels(reactants)
+
+    def _state_channels(self,reactants):
+        from .site_focus import focus_active
         from .photo_state_channels import channel_kind, channel_name, plan
         reactants=tuple(sorted(reactants))
-        if reactants in self.event_cache:return self.event_cache[reactants]
+        focused=focus_active()
+        if not focused and reactants in self.event_cache:return self.event_cache[reactants]
         out=[]
         if len(reactants)==1 and reactants[0].startswith('O|'):
             t=reactants[0];s=self.descriptor(t);m=molecule(s['graph'])
@@ -217,7 +233,9 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
                         evidence={'doi':['10.1016/0009-2614(93)85427-P'],
                                   'evidence_grade':'time-resolved experiment in specified aromatic ketones; computational connection pending',
                                   'scope':'Conditional T1 -> O2 sensitization; PBAT ester triplet energy and transfer surface pending; b1Sigma_g+ branch not yet searched.'}))
-        self.event_cache[reactants]=out;return out
+        if not focused:
+            self.event_cache[reactants]=out
+        return out
 
     def _product_state(self,graphs,reactants,edge):
         sources=[self.descriptor(t) for t in reactants if t.startswith('E|')]
@@ -238,9 +256,16 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
             self.state_build_cache[key]=self.register(state)
         return (self.state_build_cache[key],)
 
-    def candidates(self,reactants):
+    def candidates(self,reactants,*,focus_atom_maps=None,family=None):
+        from .site_focus import focus_scope
+        with focus_scope(focus_atom_maps, family):
+            return self._candidates(reactants)
+
+    def _candidates(self,reactants):
+        from .site_focus import focus_active
         reactants=tuple(sorted(reactants))
-        if reactants in self.chemical_cache:return self.chemical_cache[reactants]
+        focused=focus_active()
+        if not focused and reactants in self.chemical_cache:return self.chemical_cache[reactants]
         # A graph-only triplet recipe must not consume unknown or singlet O2.
         if any(t.startswith('O|') and self.descriptor(t)['term']!='X3Sigma_g-' for t in reactants):return []
         if any(t.startswith('O|') and molecule(self.graph(t)).GetBondWithIdx(0).GetBondTypeAsDouble()!=2 for t in reactants):return []
@@ -251,14 +276,14 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
         # Reuse graph templates across S/T and IC hypotheses; retain current
         # state tokens and recompute their state-dependent energies below.
         signature=tuple((self.graph(t),t.startswith('E|')) for t in reactants)
-        if signature not in self.template_cache:
-            built=super().candidates(reactants)
+        if not focused and signature in self.template_cache:
+            raw=self.template_cache[signature]
+        else:
+            built=super()._candidates(reactants)
             from search_observer import enumeration_expired
-            if not enumeration_expired():
+            if not focused and not enumeration_expired():
                 self.template_cache[signature]=deepcopy(built)
             raw=built
-        else:
-            raw=self.template_cache[signature]
         out=[]
         r=None
         if len(reactants)==1 and excited and self.descriptor(reactants[0])['kind']=='carbonyl_excited_diradical':
@@ -315,5 +340,6 @@ class ElementaryBondNetwork(ExplicitBondNetwork):
             out.append(e)
         if enumeration_expired():
             return out
-        self.chemical_cache[reactants]=out
+        if not focused:
+            self.chemical_cache[reactants]=out
         return out

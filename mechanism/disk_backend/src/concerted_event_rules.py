@@ -255,6 +255,9 @@ def _partner_context_specs(reactant_mols, *, gas_phase_pyrolysis=False):
 
 
 def generate_context_specs(reactant_mols, *, policy='restricted_ions', gas_phase_pyrolysis=False):
+    from .site_focus import generator_relevant
+    if not generator_relevant('chemistry'):
+        return []
     if len(reactant_mols) != 1:
         return (_co_peroxy_addition(reactant_mols)
                 + _partner_context_specs(reactant_mols, gas_phase_pyrolysis=gas_phase_pyrolysis))

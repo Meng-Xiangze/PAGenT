@@ -206,18 +206,44 @@ class _EventSet(dict):
         self.rule_skips = []
 
 
-def _events_for(ledger):
-    """Share one bounded list for each exact mapped mixture/photon count."""
+def _cached_events_for(ledger, event_id):
+    """An event list already stored for this mixture, preferring one that contains event_id."""
+    node = ledger['session']['nodes'][ledger['node_id']]
+    bare = (tuple(node['tokens']), node['photons'])
+    cache = ledger.get('event_cache') or {}
+    if bare in cache and (not event_id or event_id in cache[bare]):
+        return cache[bare]
+    if not event_id:
+        return None
+    for key, events in cache.items():
+        if (isinstance(key, tuple) and len(key) >= 2 and key[0] == bare[0]
+                and key[1] == bare[1] and event_id in events):
+            return events
+    return None
+
+
+def _events_for(ledger, *, focus_atom_maps=None, family=None):
+    """Share one bounded list for each exact mapped mixture/photon count.
+
+    A site or family stores its own list. A later unfocused read still
+    enumerates the whole mixture, and a cached full list is reused as-is.
+    """
     from search_observer import cancelled
     from .provider import ModelStopped
+    from disk_backend.src.site_focus import normalize_family, normalize_maps
     node = ledger['session']['nodes'][ledger['node_id']]
     if cancelled() or _model_stop_requested():
         raise ModelStopped('Stopped by user')
     cache = ledger['event_cache']
-    key = tuple(node['tokens']), node['photons']
+    focus = normalize_maps(focus_atom_maps)
+    family = normalize_family(family)
+    bare = (tuple(node['tokens']), node['photons'])
+    key = bare if not focus and not family else (*bare, tuple(sorted(focus or ())), family or '')
     if key in cache:
         cache.move_to_end(key)
         return cache[key]
+    if bare in cache and not getattr(cache[bare], 'enumeration_truncated', False):
+        return cache[bare]
     from disk_backend.src.context_event_bridge import support_cause_sink, support_failure_sink
     from disk_backend.src.photochemical_event_rules import rule_skip_sink
     causes_by_object = {}
@@ -243,7 +269,8 @@ def _events_for(ledger):
     window_observer = support_failure_sink.set(observe_window_failure)
     skip_observer = rule_skip_sink.set(observe_skip)
     try:
-        raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'])
+        raw = enumerate_legal_events(ledger['network'], ledger['job'], node['tokens'], node['photons'],
+                                     focus_atom_maps=focus, family=family)
     finally:
         rule_skip_sink.reset(skip_observer)
         support_cause_sink.reset(observer)
@@ -662,8 +689,33 @@ def check_step(ledger, proposal):
         raise ValueError('Give bond_changes, products, or a returned event_id for the step')
     supply = supply_edge(ledger['job'], network, node['tokens'])
     supply_id = _digest(supply) if supply else None
-    events = {supply_id: supply} if event_id and event_id == supply_id else _events_for(ledger)
+    focus_maps = []
+    for edit in changes or []:
+        focus_maps.extend(site for site in edit.get('atom_maps') or [] if type(site) is int and site > 0)
+    for site in proposal.get('atom_maps') or []:
+        if type(site) is int and site > 0:
+            focus_maps.append(site)
+    cached = _cached_events_for(ledger, event_id)
+    if event_id and event_id == supply_id:
+        events = {supply_id: supply}
+    elif cached is not None and (event_id or not focus_maps):
+        events = cached
+    else:
+        # Bond edits keep every family at that site so a wrong family and a
+        # required continuation stay visible. atom_maps alone may also name a family.
+        events = _events_for(ledger, focus_atom_maps=focus_maps or None,
+                             family=None if changes else proposal.get('family'))
     wanted_bonds = _proposal_key(changes) if changes else None
+    # A site list that contains neither this family nor these edits cannot
+    # explain a rejection. Suggestions and the mixture's other families then
+    # come from the full list.
+    if focus_maps and not any(
+            (not proposal.get('family') or proposal.get('family') in (edge.get('family'), edge.get('rule_id')))
+            for edge in events.values()):
+        if wanted_bonds is None or not any(
+                edge.get('event_kind') != 'context_expansion' and _bond_key(edge) == wanted_bonds
+                for edge in events.values()):
+            events = _events_for(ledger)
 
     wanted_products = tuple(sorted(map(_plain_smiles, parsed_products))) if products else None
     family = proposal.get('family')
