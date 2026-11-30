@@ -1491,6 +1491,32 @@
       "metadata_source": "https://api.crossref.org/works/10.1021/jp907111u",
       "status": "bibliography_checked",
       "checked_on": "2026-11-29"
+    },
+    "10.1063/1.466881": {
+      "doi": "10.1063/1.466881",
+      "title": "Ultraviolet photodissociation study of CH3SCH3 and CH3SSCH3",
+      "authors": "Y. R. Lee; C. L. Chiu; S. M. Lin",
+      "year": 1994,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "100",
+      "pages": "7376-7384",
+      "url": "https://doi.org/10.1063/1.466881",
+      "metadata_source": "https://api.crossref.org/works/10.1063/1.466881",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-30"
+    },
+    "10.1002/app.1965.070091025": {
+      "doi": "10.1002/app.1965.070091025",
+      "title": "Photolytic degradation of some poly(alkylene polysulfides)",
+      "authors": "Lawrence G. Isaacs; R. B. Fox",
+      "year": 1965,
+      "journal": "Journal of Applied Polymer Science",
+      "volume": "9",
+      "pages": "3489-3497",
+      "url": "https://doi.org/10.1002/app.1965.070091025",
+      "metadata_source": "https://api.crossref.org/works/10.1002/app.1965.070091025",
+      "status": "bibliography_checked",
+      "checked_on": "2026-11-30"
     }
   },
   "entries": [
@@ -2793,8 +2819,8 @@
     },
     {
       "model_prompt": {
-        "zh": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键或F、Cl、Br的单键在同一步断裂。",
-        "en": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond or a single bond of F, Cl or Br breaks in that same step."
+        "zh": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键、S—S键或F、Cl、Br的单键在同一步断裂。",
+        "en": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond, an S–S bond, or a single bond of F, Cl or Br breaks in that same step."
       },
       "aliases": [
         "photon absorption",
@@ -2804,21 +2830,22 @@
       "human": {
         "zh": {
           "name": "光子吸收",
-          "summary": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键或F、Cl、Br的单键在同一步断裂。",
-          "applicability": "吸光组分须为中性闭壳层，且不是由两个氧原子组成的氧气分子。该组分已有自由基或净电荷时不生成吸收。局部位点为中性C=O、共轭的非芳香C=C、O—O单键，或F、Cl、Br之间及其与碳的单键。这一步消耗一个光子。",
-          "notes": "C+–O−单键写法会先改写为中性C=O再吸收。羰基和烯烃这一步保留该键并记为S1/T1；过氧化物和卤素这一步则把该键断开。每条通道在此列出一篇已核对的模型文献；羰基、烯烃、过氧化物和卤素条目列出同通道的其余文献。"
+          "summary": "中性闭壳层生色团吸收一个光子。羰基或共轭非芳香烯烃记为定域双自由基；O—O键、S—S键或F、Cl、Br的单键在同一步断裂。",
+          "applicability": "吸光组分须为中性闭壳层，且不是由两个氧原子组成的氧气分子。该组分已有自由基或净电荷时不生成吸收。局部位点为中性C=O、共轭的非芳香C=C、O—O单键、S—S单键，或F、Cl、Br之间及其与碳的单键。这一步消耗一个光子。",
+          "notes": "C+–O−单键写法会先改写为中性C=O再吸收。羰基和烯烃这一步保留该键并记为S1/T1；过氧化物、二硫键和卤素这一步则把该键断开。每条通道在此列出一篇已核对的模型文献；羰基、烯烃、过氧化物、二硫键和卤素条目列出同通道的其余文献。"
         },
         "en": {
           "name": "Photon absorption",
-          "summary": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond or a single bond of F, Cl or Br breaks in that same step.",
-          "applicability": "The absorbing component must be neutral and closed-shell, and must not be molecular oxygen made of two oxygen atoms. A radical or a net charge already on that component blocks absorption. The local site is a neutral C=O, a conjugated nonaromatic C=C, an O–O single bond, or a single bond between F, Cl or Br, including a bond from one of those halogens to carbon. The event consumes one photon.",
-          "notes": "A C+–O− single-bond drawing is rewritten as neutral C=O before absorption. Carbonyl and alkene events keep that bond and are labelled S1/T1; peroxide and halogen events cleave it. Each channel is represented here by one checked model study. The carbonyl, alkene, peroxide and halogen cards list the other papers for that channel."
+          "summary": "A neutral closed-shell chromophore absorbs one photon. A carbonyl or a conjugated nonaromatic alkene is drawn as a localized diradical; an O–O bond, an S–S bond, or a single bond of F, Cl or Br breaks in that same step.",
+          "applicability": "The absorbing component must be neutral and closed-shell, and must not be molecular oxygen made of two oxygen atoms. A radical or a net charge already on that component blocks absorption. The local site is a neutral C=O, a conjugated nonaromatic C=C, an O–O single bond, an S–S single bond, or a single bond between F, Cl or Br, including a bond from one of those halogens to carbon. The event consumes one photon.",
+          "notes": "A C+–O− single-bond drawing is rewritten as neutral C=O before absorption. Carbonyl and alkene events keep that bond and are labelled S1/T1; peroxide, disulfide and halogen events cleave it. Each channel is represented here by one checked model study. The carbonyl, alkene, peroxide, disulfide and halogen cards list the other papers for that channel."
         }
       },
       "sources": [
         "10.1039/c6cp04046b",
         "10.1021/jp907111u",
         "10.1063/1.458081",
+        "10.1063/1.466881",
         "10.1063/5.0282223",
         "10.1016/s0009-2614(99)00393-0"
       ]
@@ -4385,6 +4412,51 @@
       "scheme": {
         "reactants": "R—O—O—R′",
         "products": "RO· + R′O·",
+        "condition": {
+          "zh": "hν",
+          "en": "hν"
+        },
+        "caption": {
+          "zh": "反应示意",
+          "en": "Reaction scheme"
+        }
+      }
+    },
+    {
+      "model_prompt": {
+        "zh": "中性闭壳层有机二硫化物吸收一个光子并断裂S—S键。",
+        "en": "A neutral closed-shell organic disulfide absorbs one photon and cleaves S–S."
+      },
+      "aliases": [
+        "disulfide photohomolysis",
+        "photo.absorption.disulfide"
+      ],
+      "source_module": "photochemical_event_rules",
+      "human": {
+        "zh": {
+          "name": "二硫键光均裂",
+          "summary": "中性闭壳层二硫化物吸收一个光子，S—S单键断裂，两端各形成一个硫自由基。",
+          "applicability": "需光照及中性闭壳层中的S—S单键，包括小分子二硫化物和聚合物主链或交联二硫键。分子不能已有自由基。硫醚和硫醇不进入。",
+          "notes": "二硫键光均裂（S1/T1，解离型σ*）：吸收与S—S断裂是同一步。二甲二硫在248 nm直接断开S—S。引擎不指定波长或量子产率。"
+        },
+        "en": {
+          "name": "Disulfide photohomolysis",
+          "summary": "A neutral closed-shell disulfide absorbs one photon; its S–S single bond breaks, forming two sulfur-centred radicals.",
+          "applicability": "Requires light and a neutral closed-shell S–S bond, including a small-molecule disulfide and a polymer backbone or crosslink disulfide. Not a thioether, a thiol, or a radical-bearing molecule.",
+          "notes": "Disulfide photohomolysis (S1/T1, dissociative sigma*): absorption and S–S cleavage are one event. Dimethyl disulfide cleaves S–S directly at 248 nm. The engine does not assign a wavelength or a quantum yield."
+        }
+      },
+      "sources": [
+        "10.1063/1.466881",
+        "10.1002/app.1965.070091025"
+      ],
+      "reference_support": {
+        "zh": "Lee、Chiu与Lin：二甲二硫在248 nm直接断裂S—S，生成两个CH3S自由基。Isaacs与Fox在真空中用紫外光辐照聚亚烷基多硫化物，包括聚二硫乙烯。",
+        "en": "Lee, Chiu and Lin: dimethyl disulfide at 248 nm cleaves S–S directly to two CH3S radicals. Isaacs and Fox irradiated poly(alkylene polysulfide)s, including poly(ethylene disulfide), with ultraviolet light in vacuum."
+      },
+      "scheme": {
+        "reactants": "R—S—S—R′",
+        "products": "RS· + R′S·",
         "condition": {
           "zh": "hν",
           "en": "hν"

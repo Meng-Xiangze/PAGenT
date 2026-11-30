@@ -1234,7 +1234,8 @@ class ContextEventBridge:
         before_inv, before_q, before_e = _inventory(source), _charge(source), _electrons(source)
         product = apply_spec(source, spec)
         try:
-            ordinary_product = (spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis') or
+            ordinary_product = (spec.get('kind') in ('localized_peroxide_excited', 'localized_disulfide_excited',
+                                                      'direct_halogen_photohomolysis') or
                 (not spec.get('photons') and (not spec.get('source_excitation_consumed') or
                  spec.get('product_state_policy') == 'ordinary_products_spin_unresolved')))
             validate_context_molecule(product, ports, policy=self.policy, state_scope='ordinary' if ordinary_product else 'excited')
@@ -1278,7 +1279,8 @@ class ContextEventBridge:
             return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
         after.active.update(touched & set(after.graph))
-        if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'direct_halogen_photohomolysis'):
+        if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'localized_disulfide_excited',
+                                                            'direct_halogen_photohomolysis'):
             products = self._split(after, product)
         elif spec.get('photons', 0):
             estate = {'kind': spec['kind'], 'spin': spec.get('excited_spin', 'S1/T1'),

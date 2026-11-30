@@ -860,7 +860,8 @@ class UnifiedReactionNetwork:
                 validate_molecule(excited, policy=self.policy,state_scope='excited')
             except (ValueError, RuntimeError):
                 continue
-            if spec['kind'] in ('localized_peroxide_excited', 'direct_halogen_photohomolysis'):
+            if spec['kind'] in ('localized_peroxide_excited', 'localized_disulfide_excited',
+                                 'direct_halogen_photohomolysis'):
                 graphs = [Chem.MolToSmiles(part) for part in Chem.GetMolFrags(excited, asMols=True)]
                 products = tuple(sorted(self.ordinary(item) for item in graphs))
                 out.append(self._record_state_event((token,), products, spec))
@@ -889,7 +890,7 @@ class UnifiedReactionNetwork:
     def capability_report(self):
         return {'policy': ENGINE_POLICY, 'state_policy': self.policy,
                 'thermal_channels': self.allow_thermal, 'ionic_channels': self.enable_ionic,
-                'photo_scope': 'neutral closed-shell carbonyl, peroxide, and supported halogen bonds; wavelength, surface and energy pending',
+                'photo_scope': 'neutral closed-shell carbonyl, peroxide, disulfide, and supported halogen bonds; wavelength, surface and energy pending',
                 'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, concerted diene [4+2] endoperoxide when s-cis is accessible, sulfide persulfoxide then proton transfer and sulfurane addition; a1 physical deactivation to X3; HO2 H-atom and HO2/superoxide electron-transfer disproportionation to X3 O2; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
                 'allow_extended_oxygen': self.allow_extended_oxygen,

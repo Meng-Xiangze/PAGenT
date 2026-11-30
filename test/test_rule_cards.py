@@ -26,11 +26,14 @@ class RuleCards(unittest.TestCase):
         self.assertNotIn('oxygen connectivity search policy', families)
         self.assertNotIn('real polymer continuation expansion', families)
         self.assertIn('C–halogen photohomolysis', families)
+        self.assertIn('disulfide photohomolysis', families)
+        self.assertIn('photo.absorption.disulfide', en)
         self.assertIn('photo.absorption.halogen_halogen', en)
+        self.assertNotIn('review_level', en)
         self.assertIn('均裂', zh)
         self.assertNotIn('doi.org', en)
-        self.assertLess(len(en), 30000)
-        self.assertLess(len(zh.encode()), 30000)
+        self.assertLess(len(en), 31000)
+        self.assertLess(len(zh.encode()), 31000)
         first = library['entries'][0]
         self.assertIn(rule_prompt_text(first, 'en'), en.splitlines()[1:])
 
