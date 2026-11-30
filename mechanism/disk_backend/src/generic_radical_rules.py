@@ -507,7 +507,7 @@ def generate(reactants, *, policy='restricted_ions', oxygen_terms=None,
                          {accept: -1, partner: -1},
                          operations=['bond_cleavage', 'bond_order_change', 'electron_pairing'],
                          evidence={'grade': 'structural_template',
-                                   'doi': ['10.1021/ar50014a003'],
+                                   'doi': ['10.1021/ar50041a002'],
                                    'scope': ('Norrish type II fragmentation of 1,4-biradicals, '
                                              'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')})
                 else:

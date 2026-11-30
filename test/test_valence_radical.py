@@ -96,7 +96,7 @@ class RadicalValenceRules(unittest.TestCase):
         self.assertIn('H atom abstraction', families)
         self.assertIn('radical recombination', families)
         scission = next(event for event in events if event['family'] == 'beta scission'
-                        and '10.1021/ar50014a003' in event['evidence']['doi'])
+                        and '10.1021/ar50041a002' in event['evidence']['doi'])
         products = [Chem.MolFromSmiles(smiles) for smiles in scission['products']]
         self.assertTrue(all(sum(atom.GetNumRadicalElectrons() for atom in mol.GetAtoms()) == 0
                             for mol in products))

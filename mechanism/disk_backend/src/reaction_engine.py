@@ -500,7 +500,7 @@ class UnifiedReactionNetwork:
         quenched = [edit for edit in value.get('radical_edits', ())
                     if edit.get('before') == 1 and edit.get('after') == 0]
         if value.get('family') == 'beta scission' and len(quenched) >= 2:
-            value['evidence'] = {'grade': 'structural_template', 'doi': ['10.1021/ar50014a003'],
+            value['evidence'] = {'grade': 'structural_template', 'doi': ['10.1021/ar50041a002'],
                 'scope': ('Norrish type II fragmentation of 1,4-biradicals, '
                           'e.g. Wagner, Acc. Chem. Res. 1971, 4, 168.')}
         return self._validate_edge(value)

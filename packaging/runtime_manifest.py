@@ -2,7 +2,8 @@
 
 ``stage_runtime`` copies the mechanism engine (top-level modules, the
 ``disk_backend`` package, and example data), the ``mechanism_agent`` and
-``workbench`` packages, the bundled workbench examples, and ``PAGenT.py``.
+``workbench`` packages, the bundled workbench examples, ``PAGenT.py``,
+and a root ``LICENSE`` file when one is present.
 Research reports, the removed legacy engine, frontend sources, and credential
 files are never selected.
 """
