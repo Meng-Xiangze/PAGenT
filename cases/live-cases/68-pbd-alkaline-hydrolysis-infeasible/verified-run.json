@@ -1,0 +1,62 @@
+{
+ "case": "68-pbd-alkaline-hydrolysis-infeasible",
+ "provider": "DeepSeek",
+ "model": "deepseek-flash",
+ "prompt": "1,4-Polybutadiene (repeating unit *CC=CC*, the same 1,4-PBD repeat used in published PAGenT polybutadiene cases) is placed in an aqueous alkaline medium (water and hydroxide, OH−) in the dark, under anaerobic conditions, at mild hydrolysis temperature. Propose a plausible elementary pathway for alkaline hydrolytic backbone scission that forms alcohol or carboxylate chain ends on the polybutadiene fragments.",
+ "elapsed_seconds": 481.25,
+ "verification": {
+  "schema_version": "mechanism-verification-v1",
+  "status": "passed",
+  "events_verified": 1202,
+  "transitions_verified": 1339,
+  "paths_replayed": 0,
+  "no_DFT": true,
+  "scope": "graph/state/inventory replay; not a proof of a PES or reaction rate",
+  "result_sha256": "e1381142d9303997f5dd9e203662f9c3e67e1f6fe3cf634016bcaaace30bc5d0"
+ },
+ "run": {
+  "status": "reported",
+  "native_agent": true,
+  "report_regenerated": false,
+  "thinking": "enabled",
+  "reasoning_effort": "max",
+  "api_calls": 17,
+  "tool_call_counts": {
+   "build_search_task": 1,
+   "define_material": 1,
+   "draw_chemistry": 1,
+   "inspect_current_mixture": 7,
+   "search_paths": 2,
+   "set_conversation_title": 1,
+   "submit_mechanism": 2,
+   "verify_step": 3
+  },
+  "tool_errors": [
+   "search_paths"
+  ],
+  "verify_step_rejections": 1,
+  "deploy_commit": "f8846f7",
+  "run_source_sha256": {
+   "data_home.py": "220d54e8c4453375680c8676562c29992975590fd93ab87e4147812756e8dc13",
+   "disk_validation.py": "1b38ed10bb1607fdc71102b994dce99ffaa28c3c4d8b5dddca9142c61eed18fd",
+   "mechanism_api.py": "e4d9b1e86a37807fa6a428b56c03a0a79f3afa8273f8412364d99a77a801768f",
+   "mechanism_batch.py": "6f5a28ee88c44f7aaed4aea197ba1195d4e5ae0259f0af8070a94ef69569b9d8",
+   "mechanism_cli.py": "1518088cb5a4410e815874eea02f98bcb1ee6e9f807d224e7fbc047d7395b7e2",
+   "mechanism_exports.py": "c9a37bc56eb5f06bfd3a7243637c1d11602655f79caac2628c27b1ebd5be9059",
+   "mechanism_leases.py": "d3347ba08c6e93fc77ce3508a5d903732e034228283c24c7692e3eed409238da",
+   "mechanism_worker.py": "16b7868518cac10394d26b78d0a59bd7df08bc0b2d9be3a8faa02da48600d164",
+   "search_observer.py": "9db32902923c978788ab542209a6b12918239492a4c8406bff5d5d5fc5602eb8",
+   "search_reaction_paths.py": "e42a2daf47cff3b37aa3af09a1eefd6f21195bb7ac2e2f543ec0f5aaf88810e7",
+   "source_snapshot.py": "dba7e16a6f016a61d1b949fa2b128e644c175368946971642228e0623c9f405d",
+   "validation_network.py": "4c6798008a78abf1d29fa134bef3d32aa0d98ee925291a54b78d85152fecfad1",
+   "windows_job.py": "f6e57278b411d544dde0485aba5229f023740f58d284c4c2772a440c7f3674d3"
+  },
+  "final_markdown_sha256": "58009737e522444b6a653c8f84605c11e5f55f241ae6918664cc0118e85b1f55",
+  "user_prompt_count": 1,
+  "additional_user_prompts": 0,
+  "additional_user_prompt_texts": [],
+  "final_report_edited": false
+ },
+ "steps": [],
+ "final_report": "## Bottom line\n\nA 1,4-polybutadiene backbone has nothing to hydrolyse: every backbone bond is C–C or C=C, so aqueous OH⁻ has no carbonyl, ester, amide or epoxide carbon to attack. In the engine, under your exact inventory (hydroxide + water, dark, no O₂, mild temperature), **no elementary step cleaves the backbone hydrolytically to an alcohol or carboxylate chain end.** One alkaline step verified; the scission step did not.\n\n## The one step that verified\n\n**1. Water adds across the backbone C=C.** The carbon that takes the OH becomes a CH bearing OH with two carbon neighbours; the other alkene carbon becomes a CH₂. The 1,4 unit –CH₂–CH=CH–CH₂– becomes –CH₂–CH(OH)–CH₂–CH₂– (secondary alcohol in the backbone; the figure shows the step on a 2-butene model, not on the polymer). In basic medium this is the same net hydration you would write as hydroxide addition followed by proton transfer from water; the engine's supported elementary step is the neutral water addition, and the hydroxide stays in the mixture for the proton transfers it catalyses. No backbone bond is broken, so the chain length is unchanged.\n\n## What did not verify\n\n- **Hydrolytic C–C cleavage.** I proposed hydroxide and a proton adding across a backbone C–C bond next to the alcohol carbon, so that the chain would split into a hydroxyl-bearing end plus a saturated end. The engine rejected it: no enumerated event has those bond changes. The only legal events at that bond were elimination of water back to the alkene and 1,3-hydrogen shifts in the allylic alcohol–diene manifold — isomerisation, not scission.\n- **Pathway submission.** The same one-step pathway, submitted with the carboxylate chain end as the target, was rejected with \"the submitted chain never matched the requested target\".\n- **Search.** A depth-6 search for the carboxylate chain end returned zero paths; it stopped on the wall-time budget, so this is a bounded miss rather than a proof, but combined with the full legal-event enumeration at the reacting site it reflects the same picture.\n\n## The only C–C-cleaving event the engine does offer, and why it is not your answer\n\nAt the allylic/alcohol-adjacent backbone bond the engine enumerates thermal σ-homolysis, giving a chain-end carbon radical still carrying the OH (a •CH(OH)– terminus) and a primary chain-end radical (a ·CH₂– terminus). That is a radical scission, not hydrolysis; it is not a credible channel at mild hydrolysis temperature, and even taken at face value it leaves two radical ends rather than an alcohol or a carboxylate terminus, with no anaerobic way forward to a carboxylate.\n\n## Why carboxylate ends are out of reach here\n\nEvery documented elementary step that cleaves a hydrocarbon backbone — alkoxy-radical β-scission, peroxy-radical chemistry, ozonolysis — starts from O₂, a peroxide or ozone, or from photochemically generated radicals. Dark, anaerobic conditions remove all of them, and the inventory contains no O₂ reservoir and no photon budget.\n\n## Reference pathway (declared possibility, unverified here — it needs O₂, i.e. it leaves your stated conditions)\n\nWith air or an oxidant present, the ordinary route to such ends is: allylic hydrogen abstraction by triplet O₂ (giving HOO·) → an allylic hydroperoxide on the backbone → O–O homolysis (heat, light or metal traces) → backbone alkoxy radical → β-scission of the adjacent C–C bond → chain scission giving a ketone end and a carbon radical end; the radical end is capped as an alcohol by hydrogen transfer, and the ketone end, in aqueous alkali, enolises, hydrates and oxidises on to a carboxylate. The practical non-hydrolytic routes to carboxyl- or hydroxyl-telechelic PBD are olefin metathesis and ozonolysis.\n\n## Where the gap sits\n\nReached: a 2-hydroxy-1,4 backbone unit; the chain intact. Missing: any hydrolytic C–C cleavage elementary step. If you want the oxidative route verified, the task needs O₂ (a reservoir) or photons plus O₂ — that changes the conditions you set, so tell me if you want that run instead."
+}
