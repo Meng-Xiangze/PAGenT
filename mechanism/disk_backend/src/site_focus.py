@@ -54,6 +54,7 @@ _CHEMICAL_FAMILIES = frozenset({
     'excited carbonyl alpha cleavage', 'excited carbonyl beta cleavage',
     'photon absorption', 'carbonyl electronic excitation',
     'alkene electronic excitation', 'peroxide photodissociation',
+    'disulfide photohomolysis',
     'C–halogen photohomolysis', 'halogen–halogen photohomolysis',
     'carbonyl diradical excitation',
     'ambient dioxygen supplied',

@@ -34,6 +34,11 @@ SOURCES = {
         'scope': 'Model photofragment experiments cover F2, Cl2, Br2 and BrCl, not universal spectral access or yields for other halogen pairs.'},
     'peroxide': {'doi': ['10.1063/1.458081', '10.1021/acs.jpca.5c00762', '10.1021/acs.jpca.1c07785'],
                  'scope': 'H2O2 and alkyl hydroperoxide absorption into a repulsive O–O sigma-star state cleaves the O–O bond in the same event.'},
+    'disulfide': {'doi': ['10.1063/1.466881', '10.1002/app.1965.070091025'],
+                  'scope': ('Dimethyl disulfide at 248 nm undergoes direct S–S scission to two thiyl radicals. '
+                            'The same one-photon cut is the model for other neutral organic disulfides and for an '
+                            'S–S bond in a polymer backbone or crosslink. A thioether or a thiol has no S–S bond '
+                            'and is not this channel.')},
     'alkene': {'doi': ['10.1021/jp907111u', '10.1063/1.1807378'],
                'scope': 'Excited 1,3-butadiene is the conjugated nonaromatic model (Levine and Martínez). Isolated ethylene absorption is a vacuum-UV excitation and is not emitted.'},
 }
@@ -253,7 +258,8 @@ def _photo_absorption_form_specs(mol):
 
     Only an individual neutral closed-shell connected component is eligible.
     ``resonance_edits`` align aromatic Kekule notation. A carbonyl uses a
-    formal excited-state drawing; peroxide absorption cleaves its O-O bond.
+    formal excited-state drawing; peroxide and disulfide absorption cleave
+    the O-O or S-S bond.
     """
     if not isinstance(mol, Chem.Mol):
         raise TypeError('Typed Mol required')
@@ -296,6 +302,11 @@ def _photo_absorption_form_specs(mol):
             representation = []
             physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
             radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
+        elif value == 1 and left.GetSymbol() == right.GetSymbol() == 'S':
+            chromophore, kind = 'disulfide', 'localized_disulfide_excited'
+            representation = []
+            physical = [{'atoms': [a, b], 'before': 1, 'after': 0}]
+            radicals = [{'atom': i, 'map': maps[i], 'before': 0, 'after': 1} for i in (a, b)]
         elif value == 1 and (('C' in pair and bool(pair & SUPPORTED_HALOGENS))
                              or pair <= SUPPORTED_HALOGENS):
             chromophore = 'carbon_halogen' if 'C' in pair else 'halogen_halogen'
@@ -329,6 +340,7 @@ def _photo_absorption_form_specs(mol):
         align = [x for x in resonance if component_of[x['atoms'][0]] == component_of[a]]
         result.append({'rule_id': 'photo.absorption.' + chromophore, 'rule_version': 2,
             'family': ({'peroxide': 'peroxide photodissociation',
+                        'disulfide': 'disulfide photohomolysis',
                         'carbon_halogen': 'C–halogen photohomolysis',
                         'halogen_halogen': 'halogen–halogen photohomolysis',
                         'alkene': 'alkene electronic excitation'}.get(chromophore,
@@ -342,6 +354,8 @@ def _photo_absorption_form_specs(mol):
                                  ['photon_absorption', 'electronic_representation_change']),
             'elementary_status': ('peroxide photodissociation (S1/T1, dissociative σ*)'
                                   if chromophore == 'peroxide' else
+                                  'disulfide photohomolysis (S1/T1, dissociative σ*)'
+                                  if chromophore == 'disulfide' else
                                   'S1/T1 absorption' if chromophore in ('carbonyl', 'alkene') else
                                   'direct halogen photohomolysis'),
             **({'excited_spin': 'S1/T1', 'excited_manifold': 'S1/T1'}
@@ -559,8 +573,8 @@ def photo_chemical_specs(mol, state, *, reactant_mols=None):
         if (_mapped(mol) != _mapped(combined) or
             Chem.MolToSmiles(mol) != Chem.MolToSmiles(combined)):
             raise ValueError('Source does not match the ordered concatenation of reactant Mols')
-    if state.get('kind') == 'localized_peroxide_excited':
-        # Absorption already cleaves the O–O bond. There is no second step.
+    if state.get('kind') in ('localized_peroxide_excited', 'localized_disulfide_excited'):
+        # Absorption already cleaves the O–O or S–S bond. There is no second step.
         return []
     sizes = [m.GetNumAtoms() for m in reactant_mols] if reactant_mols is not None else [mol.GetNumAtoms()]
     sites = set(state.get('site_maps') or state.get('excitation_site', {}).get('atom_maps', ()))

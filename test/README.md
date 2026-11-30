@@ -23,7 +23,7 @@ branch selections. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `dee
 | --- | --- |
 | Which bonds can cleave directly? | Ethane and a PE backbone give single-bond homolysis. Ethane's estimated reaction enthalpy is +348 kJ/mol; the numerical barrier is unknown. Ethene, ethyne and aromatic ring bonds have no ordinary direct cleavage. |
 | Where do the atoms of an excited ester go? | One photon excites the carbonyl of doubly oxygen-labelled methyl acetate. Three alternative cuts give two monoradicals each. When the alkyl–oxygen bond breaks, the former alkoxy oxygen forms the carbonyl. |
-| Which molecules absorb? | Neutral closed-shell carbonyls and peroxides qualify. A radical elsewhere on the same molecule excludes it; a separate radical leaves a closed-shell absorber eligible. |
+| Which molecules absorb? | Neutral closed-shell carbonyls, peroxides and organic disulfides qualify. A thioether or a thiol does not match the disulfide channel. A radical elsewhere on the same molecule excludes it; a separate radical leaves a closed-shell absorber eligible. |
 | How are hydrogen and oxygen tracked? | A transferred atom keeps its isotope. Proton transfer moves charge, radical abstraction moves the unpaired site. Triplet dioxygen, singlet dioxygen and superoxide produce distinct events. |
 | What is a released product? | In the dark, an internal PMMA segment gives free MMA through homolysis and β scission. A chain-bound match alone does not satisfy this target. |
 

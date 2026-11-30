@@ -55,6 +55,7 @@ RULE_TITLES.update({
  'fragment correlation release':'关联碎片释放',
  'closed-shell six-center elimination':'闭壳层六中心消除',
  'peroxide photodissociation':'过氧化物光解',
+ 'disulfide photohomolysis':'二硫键光均裂',
  'excited peroxide O-O cleavage':'激发态过氧键断裂',
  'carbonyl diradical excitation':'羰基双自由基激发',
  'peroxy radical addition to CO':'过氧自由基对一氧化碳加成',

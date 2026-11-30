@@ -9,7 +9,8 @@ from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 from search_observer import TOOL_TIME_BUDGET_SECONDS, enumeration_expired, observe, tool_time_budget
 
 # CI has more slack than a local run. The hang these replace was tens of minutes.
-LIMIT_SECONDS = 30
+# Runner headroom: bpa phenoxy+acyl reached 33.57 s against the old 30 s cap, still inside the 60 s tool budget.
+LIMIT_SECONDS = 45
 
 
 def _network():

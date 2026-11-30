@@ -18,6 +18,7 @@ class ValenceRuleLibrary(unittest.TestCase):
         families = {row.get("family") for row in rows}
         self.assertIn("carbonyl electronic excitation", families)
         self.assertIn("peroxide photodissociation", families)
+        self.assertIn("disulfide photohomolysis", families)
         self.assertIn("alkene electronic excitation", families)
         self.assertIn("excited carbonyl alpha cleavage", families)
         self.assertIn("excited carbonyl beta cleavage", families)
@@ -39,6 +40,7 @@ class ValenceRuleLibrary(unittest.TestCase):
     def test_real_absorption_events_resolve_to_their_library_entries(self):
         for smiles, expected in (
             ("COOC", "peroxide photodissociation"),
+            ("CSSC", "disulfide photohomolysis"),
             ("CC(=O)C", "carbonyl electronic excitation"),
         ):
             network = UnifiedReactionNetwork(limit=128, atom_limit=100)
