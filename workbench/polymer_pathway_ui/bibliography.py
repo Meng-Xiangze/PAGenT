@@ -37,4 +37,5 @@ def normalize_reference(reference, *, resolve=False):
   ref['formatted_citation']=ref['citation'] or ref['url'];ref.setdefault('bibliography_status','unresolved')
  if not ref.get('citation'):ref['citation']=clean(reference.get('citation')) or ref['formatted_citation']
  ref['citation_style']='pagen-v1'
+ ref.pop('review_level', None)
  return ref

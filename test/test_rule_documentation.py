@@ -9,6 +9,7 @@ class RuleDocumentationTests(unittest.TestCase):
     for field in ('name','summary','applicability'):self.assertTrue(r['human'][language][field],(r.get('rule_id'),language,field))
    for ref in r.get('references',[]):
     self.assertTrue(ref.get('title'));self.assertTrue(ref.get('authors'));self.assertTrue(ref.get('url'));self.assertTrue(ref.get('support'))
+    self.assertNotIn('review_level',ref)
  def test_co_sources_and_separate_steps(self):
   r=next(r for r in catalog() if r.get('rule_id')=='radical.CO_peroxy_addition')
   self.assertEqual(len(r['references']),3)
