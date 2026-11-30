@@ -95,7 +95,7 @@ Saved search results are gzip-compressed and keep the reported paths plus the mi
 
 
 ### Bilingual rule library
-The Rules & references page provides Chinese and English explanations of bond changes, applicability and approximations. Assigned sources include full bibliographic records and the inspected metadata/abstract level; missing assignments remain pending. Source-module references are retained as a technical index, not assigned as evidence to every rule. Curated reading data: `polymer_pathway_ui/rule_library.json`. This documentation layer does not alter executable chemistry. AI rule drafts are requested in both languages; imported user citations retain their user-provided status.
+The Rules & references page provides Chinese and English explanations of bond changes, applicability and approximations. Assigned sources include full bibliographic records; missing assignments remain pending. Source-module references are retained as a technical index, not assigned as evidence to every rule. Curated reading data: `polymer_pathway_ui/rule_library.json`. This documentation layer does not alter executable chemistry. AI rule drafts are requested in both languages; imported user citations retain their user-provided status.
 
 Bibliography style (PAGenT v1): Authors. Title. Journal, Year, Volume: Pages. DOI. Built-in and AI-assisted rules share the same normalizer. DOI metadata are resolved on draft save; unrecognized sources retain their original citation. User references retain their provenance status. Runtime IDs, source files, validation receipts and implementation module indices are kept in data and developer reports rather than rendered on rule cards.
 

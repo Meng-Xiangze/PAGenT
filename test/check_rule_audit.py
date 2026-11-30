@@ -59,5 +59,8 @@ class AuditChecks(unittest.TestCase):
         d=json.loads(lib.read_text(encoding='utf-8'))
         for e in d['entries']:
             for doi in e['sources']:self.assertIn(doi.lower(),d['references'])
+        for ref in d['references'].values():
+            self.assertNotIn('review_level',ref)
+            for key in ('title','authors','doi'):self.assertTrue(ref.get(key),ref.get('doi'))
 
 if __name__=='__main__':unittest.main(verbosity=2)
