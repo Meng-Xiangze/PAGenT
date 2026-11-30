@@ -2,7 +2,7 @@
 
 This folder holds the AI agent case material. The code tests and their fixtures stay in `test/`.
 
-- `live-cases/` is the archive of end-to-end agent runs kept in this repository: 58 consecutive cases, numbered `01` through `58`. Each folder keeps the prompt, the written report, and a replayable result. Those folders are records of particular runs. They are not the scenario question list, and they are not the earlier catalog in `deepseek-cases.md`.
+- `live-cases/` is the archive of end-to-end agent runs kept in this repository: 66 consecutive cases, numbered `01` through `66`. Each folder keeps the prompt, the written report, and a replayable result. Three are negative or control cases that do not submit a pathway: `54`, `56`, and `66`. Those folders are records of particular runs. They are not the scenario question list, and they are not the earlier catalog in `deepseek-cases.md`.
 - `scenarios.json` is the fixed question list (S1–S26). `scenarios.md` is the same list as a table. `run_scenarios.py` runs that list through the agent.
 - `deepseek-cases.md` and `deepseek-cases.jsonl.gz` are the earlier DeepSeek catalog. The records contain one JSON object per case.
 
