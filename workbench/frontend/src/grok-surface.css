@@ -1339,3 +1339,220 @@ button.clean-mechanism-molecule {
   font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", ui-sans-serif, system-ui, sans-serif;
   font-synthesis: weight;
 }
+
+/* Dialogs sit on the white workspace. style.css still paints them with the
+   old sage card, green focus ring, and beige labels; restyle that chrome here. */
+.modal-backdrop {
+  background: rgba(22, 22, 22, 0.32);
+}
+
+.modal,
+.export-modal,
+.inspector,
+.structure-editor {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: #e4e4e2;
+  box-shadow: 0 24px 64px rgba(22, 22, 22, 0.14);
+}
+
+.modal,
+.export-modal {
+  border: 1px solid #e4e4e2;
+}
+
+.inspector {
+  border-left: 1px solid #e4e4e2;
+  box-shadow: -12px 0 40px rgba(22, 22, 22, 0.08);
+}
+
+.modal h2,
+.inspector h2,
+.structure-editor h2 {
+  color: var(--ink);
+}
+
+.modal p,
+.modal small,
+.export-modal > small,
+.modal .form-grid label,
+.modal .check,
+.rule-modal > label,
+.inspector dt,
+.structure-editor header p,
+.structure-editor footer span,
+.sketch-connections p,
+.sketch-instructions,
+.sketch-options,
+.selector-list > p,
+.selector-row > span {
+  color: #6a6a6a;
+}
+
+.modal > header,
+.inspector > header {
+  border-color: #ececed;
+}
+
+.modal footer,
+.structure-editor > footer {
+  border-top: 1px solid #ececed;
+}
+
+.modal > header button,
+.inspector header button,
+.structure-editor header > button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.modal > header button:hover,
+.inspector header button:hover,
+.structure-editor header > button:hover {
+  background: var(--pill);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal select,
+.modal textarea,
+.inspector input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.inspector select,
+.inspector textarea,
+.structure-editor input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.structure-editor select,
+.structure-editor textarea {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #d9d9d6;
+  border-radius: 8px;
+}
+
+.structure-editor .native-sketch input,
+.structure-editor .native-sketch select {
+  border-radius: 2px;
+  padding: 2px;
+}
+
+.modal input:not([type="checkbox"]):not([type="radio"]):hover,
+.modal select:hover,
+.modal textarea:hover,
+.inspector input:not([type="checkbox"]):not([type="radio"]):hover,
+.inspector select:hover,
+.inspector textarea:hover,
+.structure-editor input:not([type="checkbox"]):not([type="radio"]):hover,
+.structure-editor select:hover,
+.structure-editor textarea:hover {
+  border-color: #c4c4c1;
+}
+
+.modal input[type="checkbox"],
+.modal input[type="radio"],
+.inspector input[type="checkbox"],
+.inspector input[type="radio"],
+.structure-editor input[type="checkbox"],
+.structure-editor input[type="radio"] {
+  accent-color: var(--accent);
+  border: 0;
+  background: transparent;
+}
+
+.modal footer button,
+.export-actions button,
+.modal .zoom-controls button,
+.structure-editor button {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #d9d9d6;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.modal footer button:hover,
+.export-actions button:hover,
+.modal .zoom-controls button:hover,
+.structure-editor button:hover {
+  background: var(--pill);
+  border-color: #c8c8c5;
+  color: var(--ink);
+}
+
+.modal footer button.primary,
+.modal button.primary,
+.structure-editor button.primary {
+  background: var(--user-bubble);
+  border-color: var(--user-bubble);
+  color: #fff;
+}
+
+.structure-editor button.active {
+  background: var(--pill);
+  border-color: #c8c8c5;
+  color: var(--ink);
+}
+
+.modal footer button.primary:hover,
+.modal button.primary:hover,
+.structure-editor button.primary:hover {
+  background: #000;
+  border-color: #000;
+  color: #fff;
+}
+
+.export-actions button > svg:last-child,
+.modal .save-layout {
+  color: var(--muted);
+}
+
+.modal .save-layout {
+  border: 0;
+  background: transparent;
+  padding-left: 0;
+}
+
+.modal .save-layout:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.modal .selector-list,
+.sketch-options,
+.structure-editor > footer {
+  border-color: #e4e4e2;
+}
+
+.structure-editor .saved-draft-choice,
+.sketch-preview-label,
+.rule-chat-user {
+  background: var(--pill);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.modal-backdrop button:focus-visible,
+.modal-backdrop input:focus-visible,
+.modal-backdrop textarea:focus-visible,
+.modal-backdrop select:focus-visible,
+.inspector button:focus-visible,
+.inspector input:focus-visible,
+.inspector textarea:focus-visible,
+.inspector select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.structure-editor .native-sketch button {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+.structure-editor .native-sketch button:hover {
+  background: var(--pill);
+  border-color: transparent;
+}
