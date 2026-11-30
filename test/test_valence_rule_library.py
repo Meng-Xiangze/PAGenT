@@ -60,8 +60,8 @@ class ValenceRuleLibrary(unittest.TestCase):
         tautomer = by_family["1,3-hydrogen tautomerization"]
         self.assertIn("10.1021/ja00017a015", {ref.get("doi") for ref in tautomer["references"]})
         scission = by_family["beta scission"]
-        self.assertIn("10.1021/ar50014a003", {ref.get("doi") for ref in scission["references"]})
-        self.assertNotEqual(scission["references"][-1]["doi"], "10.1021/ar50014a003")
+        self.assertIn("10.1021/ar50041a002", {ref.get("doi") for ref in scission["references"]})
+        self.assertNotEqual(scission["references"][-1]["doi"], "10.1021/ar50041a002")
         self.assertIn("biradical", scission["human"]["en"]["applicability"])
         self.assertIn("enol", tautomer["human"]["en"]["applicability"])
         self.assertIn("反应焓", homolysis["human"]["zh"]["notes"])

@@ -123,7 +123,7 @@ python cases/run_scenarios.py --skip-done --effort max
 
 ## Windows portable build
 
-`packaging/runtime_manifest.py` chooses the files in the Windows zip: the mechanism engine, the `mechanism_agent` and `workbench` packages, bundled examples, and `PAGenT.py`. The workbench listens on `127.0.0.1:8765`. Reports, the removed legacy engine, and API keys stay out of the zip.
+`packaging/runtime_manifest.py` chooses the files in the Windows zip: the mechanism engine, the `mechanism_agent` and `workbench` packages, bundled examples, `PAGenT.py`, and the root `LICENSE`. The workbench listens on `127.0.0.1:8765`. Reports, the removed legacy engine, and API keys stay out of the zip.
 
 `packaging/windows/build.py` assembles the Windows x64 portable zip. The package name on this line is `PAGenT-0.7.1-Windows-x64`. GitHub Actions builds it when `release/v0.7.1` is updated, and on a pull request or a manual run. See [packaging/windows/README.md](packaging/windows/README.md). The package version stays 0.7.1 so the zip name and the `release/v0.7.1` branch stay aligned; the pip packages themselves are still version 0.1.0.
 
@@ -141,3 +141,7 @@ python cases/run_scenarios.py --skip-done --effort max
 PAGenT combines local chemical rules, explicit reactant inventories and expandable polymer structures. Each selected path records how a product forms and whether it is released from the chain. The name connects the polymer ageing **genome** with pathway **generation** and echoes “Polymer Agent.”
 
 Meng, X.; Yang, R. *Polymer aging genome: from lifetime prediction to lifetime control.* Chinese Science Bulletin (2025). [Concept paper](https://doi.org/10.1360/CSB-2025-5626)
+
+## License
+
+PAGenT is released under the Apache License, Version 2.0 (`Apache-2.0`). See [LICENSE](LICENSE).

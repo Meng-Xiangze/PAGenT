@@ -193,7 +193,7 @@ def test_polymer_norrish_biradical_fragments_then_tautomerizes():
     assert bridge.descriptor(biradical)["kind"] == "separated_fragment_pending"
     scission = next(event for event in bridge.candidates((biradical,))
                     if event["family"] == "beta scission"
-                    and "10.1021/ar50014a003" in (event.get("evidence") or {}).get("doi", []))
+                    and "10.1021/ar50041a002" in (event.get("evidence") or {}).get("doi", []))
     assert bridge.validate_event(scission)["valid"]
     assert len(scission["product_tokens"]) == 2
     fragments = [bridge.graph(token) for token in scission["product_tokens"]]
