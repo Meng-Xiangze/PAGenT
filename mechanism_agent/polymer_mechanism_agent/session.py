@@ -749,6 +749,35 @@ def _refresh_job_structure(root,s):
  job=read(s['job_path'])
  if not recorded or _job_written_smiles(job)==recorded:
   return {'structure_job_updated':False}
+ signatures=list(s.get('verified_signatures') or [])
+ from .structure_definition import added_pool_components, current_pool_smiles
+ from .step_check import apply_pool_addition, ledger_for, pool_addition_from_signature, pool_addition_problems
+ already=[]
+ for signature in signatures:
+  group=pool_addition_from_signature(signature)
+  if group:
+   already.append(group)
+ present=current_pool_smiles(_job_written_smiles(job), already)
+ added=added_pool_components(present, recorded)
+ if added==[]:
+  return {'structure_job_updated':False}
+ if added and signatures:
+  try:
+   ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent), job, signatures)
+  except Exception as exc:
+   return {'problems':[{'code':'pool_addition_replay_failed','field':'mapped_smiles','actual':recorded,
+                        'expected':'the already accepted steps still legal on this mixture',
+                        'message':'The already accepted steps could not be replayed before adding the new components: '+str(exc)}]}
+  if ledger.get('replay_truncated'):
+   return {'structure_job_updated':False,'earlier_accepted_steps_still_legal':None,'replay':'truncated'}
+  source=draft.get('name') or 'material'
+  problems,_=pool_addition_problems(ledger, added, source_id=source)
+  if problems:
+   return {'problems':problems}
+  apply_pool_addition(ledger, added, source_id=source)
+  s['verified_signatures']=list(ledger['saved_signatures'])
+  return {'structure_job_updated':True,'pool_extended':True,'added_components':added,
+          'earlier_accepted_steps_still_legal':True}
  previous_search=deepcopy(job.get('search') or {})
  previous_conditions=deepcopy(job.get('conditions') or {})
  template=draft.get('model_inputs') or {}
@@ -993,12 +1022,22 @@ def execute(root,s,name,a,call_id):
  if name=='define_structure':
   load_kernel()
   from .structure_definition import define_structure
+  previous_draft=deepcopy(s['material_draft']) if s.get('material_draft') is not None else None
+  previous_history=list(s.get('material_history') or [])
   built,problems=define_structure(s,a)
   if problems:return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
   refreshed=_refresh_job_structure(root,s)
+  if refreshed.get('problems'):
+   if previous_draft is None:
+    s.pop('material_draft',None)
+   else:
+    s['material_draft']=previous_draft
+   s['material_history']=previous_history
+   problems=refreshed['problems']
+   return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
   sync=_sync_job_conditions(s)
   if refreshed.get('structure_job_updated'):
-   built={**built,'structure_job_updated':True,'earlier_accepted_steps_still_legal':False}
+   built={**built,**{k:v for k,v in refreshed.items()}}
   elif sync.get('job_updated'):
    built={**built,**{k:v for k,v in sync.items() if k!='job_updated'}}
   return {'status':'structure_ready',**built}

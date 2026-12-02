@@ -528,10 +528,92 @@ def _find_signature(ledger, signature):
     return edge
 
 
+POOL_ADDITION = 'reactant_pool_addition'
+
+
+def pool_addition_signature(added_smiles):
+    return json.dumps({'event_kind': POOL_ADDITION, 'added_smiles': list(added_smiles)}, sort_keys=True)
+
+
+def pool_addition_from_signature(signature):
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(decoded, dict) or decoded.get('event_kind') != POOL_ADDITION:
+        return None
+    added = decoded.get('added_smiles')
+    if not isinstance(added, list) or not added or any(not isinstance(item, str) or not item.strip() for item in added):
+        return None
+    return added
+
+
+def _mixture_atom_maps(ledger):
+    node = ledger['session']['nodes'][ledger['node_id']]
+    occupied = set()
+    for token in node['tokens']:
+        try:
+            mol = _mol(ledger['network'], token)
+        except (KeyError, ValueError, TypeError):
+            continue
+        occupied.update(atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum())
+    return occupied
+
+
+def pool_addition_problems(ledger, added_smiles, *, source_id='pool_addition'):
+    """Every reason these components cannot be added to the current mixture."""
+    from .structure_definition import explicit_context_from_smiles, _problem
+    written = '.'.join(added_smiles)
+    reserved = _mixture_atom_maps(ledger)
+    context, _provider, maps, written = explicit_context_from_smiles(source_id, written, reserved_maps=reserved)
+    clash = sorted(set(maps) & reserved)
+    if clash:
+        shown = ', '.join(str(n) for n in clash)
+        return [_problem('added_map_reused', 'mapped_smiles', clash,
+                         'map numbers not already used in the current mixture',
+                         'These map numbers are already in the current mixture: '+shown+'. Give the new species unused map numbers.')], None
+    return [], (context, maps, written)
+
+
+def build_pool_addition_edge(ledger, added_smiles, *, source_id='pool_addition'):
+    """An event that introduces already-written species into the current mixture."""
+    problems, built = pool_addition_problems(ledger, added_smiles, source_id=source_id)
+    if problems:
+        raise ValueError(problems[0]['message'])
+    context, maps, written = built
+    token = ledger['network'].initial(context)
+    provenance = ledger['session'].setdefault('atom_provenance', {})
+    for number in maps:
+        key = str(number)
+        if key not in provenance:
+            provenance[key] = {'source_id': source_id, 'role': 'polymer'}
+    return {'rule_id': 'environment.reactant_pool_addition', 'rule_version': 1,
+            'event_kind': POOL_ADDITION, 'family': 'reactant pool addition', 'physical_event': False,
+            'photons': 0, 'reactant_tokens': [], 'product_tokens': [token],
+            'reactants': [], 'products': [written], 'source_atom_maps': [],
+            'physical_edits': [], 'radical_edits': [], 'charge_edits': [],
+            'pool_addition': {'source_id': source_id, 'atom_maps': sorted(maps), 'added_smiles': list(added_smiles)}}
+
+
+def apply_pool_addition(ledger, added_smiles, *, source_id='pool_addition'):
+    """Add the new written components to the current mixture and record the step."""
+    edge = build_pool_addition_edge(ledger, added_smiles, source_id=source_id)
+    signature = pool_addition_signature(added_smiles)
+    ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'], ledger['node_id'], edge)
+    ledger['edges'].append(edge)
+    ledger['saved_signatures'].append(signature)
+    return signature, edge
+
+
 def replay(ledger, signatures):
     ledger['replay_truncated'] = False
     from search_observer import enumeration_expired
     for signature in signatures:
+        added = pool_addition_from_signature(signature)
+        if added is not None:
+            apply_pool_addition(ledger, added,
+                                source_id=(ledger['session']['job'].get('contexts') or [{}])[0].get('id') or 'pool_addition')
+            continue
         if enumeration_expired() and _cached_replay_edge(ledger, signature) is None:
             ledger['replay_truncated'] = True
             break
@@ -854,7 +936,7 @@ def _graph_sites(ctx, proposal):
     return sites
 
 
-def _missing_maps(ctx, proposal):
+def _missing_maps(ctx, proposal, ledger=None):
     required = _required_sites(proposal)
     if not required or ctx is None:
         return set()
@@ -863,6 +945,8 @@ def _missing_maps(ctx, proposal):
     for site in required:
         needed.update(neighbors.get(site, ()))
     covered = _covered_maps(ctx)
+    if ledger is not None:
+        covered |= _mixture_atom_maps(ledger)
     return {site for site in needed if site not in covered}
 
 
@@ -874,11 +958,11 @@ def _shell_anchors(ctx, proposal):
     return shell
 
 
-def _window_ready(ctx, proposal):
+def _window_ready(ctx, proposal, ledger=None):
     """Required atoms and their first shell are in the window, with no open port on that shell."""
     if ctx is None:
         return True
-    if _missing_maps(ctx, proposal):
+    if _missing_maps(ctx, proposal, ledger):
         return False
     shell = _shell_anchors(ctx, proposal)
     return not any(port['anchor_map'] in shell for port in ctx.open_ports.values())
@@ -897,17 +981,17 @@ def _ports_touching_step(ctx, proposal):
     return found
 
 
-def _cut_at_port_anchor(ctx, proposal):
+def _cut_at_port_anchor(ctx, proposal, ledger=None):
     """The shell stops on a port beside this step. An edited port atom stays on the exact-edit path."""
-    if ctx is None or _window_ready(ctx, proposal):
+    if ctx is None or _window_ready(ctx, proposal, ledger):
         return False
     sites = set(_required_sites(proposal))
     return any(port['anchor_map'] not in sites for port in _ports_touching_step(ctx, proposal))
 
 
-def _best_port(ctx, proposal):
+def _best_port(ctx, proposal, ledger=None):
     """The continuation whose exterior holds the missing maps, when exactly one does."""
-    missing = _missing_maps(ctx, proposal)
+    missing = _missing_maps(ctx, proposal, ledger)
     holders = []
     for port in ctx.open_ports.values():
         spec = ctx.provider.resolve(port['external_id']) if ctx.provider else None
@@ -959,7 +1043,7 @@ def _with_port_options(ledger, proposal, continuation):
     if options:
         return continuation
     token, ctx = _polymer_view(ledger)
-    if token is None or not _missing_maps(ctx, proposal):
+    if token is None or not _missing_maps(ctx, proposal, ledger):
         return continuation
     extra = _port_options(ledger, proposal)
     if not extra:
@@ -1001,10 +1085,11 @@ def _count_note(legal, filtered, matched):
 
 def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
-    missing = sorted(_missing_maps(ctx, proposal)) if ctx is not None else []
+    missing = sorted(_missing_maps(ctx, proposal, ledger)) if ctx is not None else []
     options = _port_options(ledger, proposal)
     blocks = getattr(getattr(ctx, 'provider', None), 'blocks', None)
-    absent = [site for site in missing if site not in ctx.graph] if ctx is not None and blocks == {} else []
+    present = _mixture_atom_maps(ledger)
+    absent = [site for site in _required_sites(proposal) if site not in present] if blocks == {} or ctx is None else []
     if absent:
         # Nothing is held outside a written structure, so an unknown map is simply absent.
         return {'reason_code': 'atom_map_absent', 'validated': False,
@@ -1050,13 +1135,13 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
 def _auto_materialize(ledger, proposal):
     """Expand only toward the missing atoms and their first shell. No reaction search."""
     token, ctx = _polymer_view(ledger)
-    if token is None or _window_ready(ctx, proposal):
+    if token is None or _window_ready(ctx, proposal, ledger):
         return None
     for _step in range(_AUTO_CAP):
         token, ctx = _polymer_view(ledger)
-        if ctx is None or _window_ready(ctx, proposal):
+        if ctx is None or _window_ready(ctx, proposal, ledger):
             return None
-        port = _best_port(ctx, proposal)
+        port = _best_port(ctx, proposal, ledger)
         if port is None:
             break
         identity, edge = _make_port_expansion(ledger, token, port)
@@ -1064,7 +1149,7 @@ def _auto_materialize(ledger, proposal):
             break
         _commit_expansion(ledger, identity, edge)
     token, ctx = _polymer_view(ledger)
-    if ctx is not None and _window_ready(ctx, proposal):
+    if ctx is not None and _window_ready(ctx, proposal, ledger):
         return None
     return _insufficient_diagnosis(ledger, proposal, searched=False)
 
@@ -1269,7 +1354,7 @@ def check_step(ledger, proposal):
                 found.append(item)
         if continuation.get('continuation_reason') == 'exact_edit_needs_window_support':
             _token, ctx = _polymer_view(ledger)
-            if ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal):
+            if ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal, ledger):
                 note(_insufficient_diagnosis(ledger, proposal, searched=True))
             else:
                 note({'reason_code': 'continuation_required',
@@ -1301,7 +1386,7 @@ def check_step(ledger, proposal):
                           'matching_edit_count': len(exact), 'matching_edit_conflicts': examples})
             if mapped_issues:
                 _token, ctx = _polymer_view(ledger)
-                missing = _missing_maps(ctx, proposal) if ctx is not None else set()
+                missing = _missing_maps(ctx, proposal, ledger) if ctx is not None else set()
                 # A map that is simply wrong stays a mismatch. A map that still
                 # lives in an unmaterialized explicit block is a short window.
                 if missing and _explicit_finite(ctx):
@@ -1345,7 +1430,7 @@ def check_step(ledger, proposal):
             edge.get('event_kind') == 'context_expansion' for edge in events.values())
         # window_too_small was the receipt for this same short window, including
         # when every focused event was an activation that adds nothing.
-        if (ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal)
+        if (ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal, ledger)
                 and (continuation_ids or only_expansions)):
             note(_insufficient_diagnosis(ledger, proposal, searched=True))
         elif continuation_ids:
@@ -1359,14 +1444,14 @@ def check_step(ledger, proposal):
                 for drop in drops[:8]:
                     note({'reason_code': 'state_policy', 'reason': drop['reason'], 'message': drop['reason'],
                           'deferred_candidates': drops[:8], 'detail': {}})
-            elif not found and ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal):
+            elif not found and ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal, ledger):
                 note({'reason_code': 'no_matching_rule',
                       'reason': 'Every atom this step needs, and its first-shell neighbors, is present, and no built-in or added rule produces these bond changes.',
                       'message': 'No built-in or added rule produces these bond changes. Every atom the step needs is present.',
                       'detail': {}})
-            elif _cut_at_port_anchor(ctx, proposal):
+            elif _cut_at_port_anchor(ctx, proposal, ledger):
                 note(_insufficient_diagnosis(ledger, proposal, searched=True))
-            elif ctx is not None and _explicit_finite(ctx) and _missing_maps(ctx, proposal):
+            elif ctx is not None and _explicit_finite(ctx) and _missing_maps(ctx, proposal, ledger):
                 note(_insufficient_diagnosis(ledger, proposal, searched=True))
         if not found:
             note({'reason_code': 'no_enumerated_event',
@@ -1383,7 +1468,7 @@ def check_step(ledger, proposal):
         if not proposal.get('_silent_activation') and len(noop) == 1 and not others:
             _token, ctx = _polymer_view(ledger)
             identity, edge = noop[0]
-            if ctx is not None and _window_ready(ctx, proposal):
+            if ctx is not None and _window_ready(ctx, proposal, ledger):
                 committed = edge
                 try:
                     _commit_expansion(ledger, identity, edge)

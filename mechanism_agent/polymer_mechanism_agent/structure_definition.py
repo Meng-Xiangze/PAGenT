@@ -108,6 +108,90 @@ def _attach_segments(base_smiles, attachments):
     return Chem.MolToSmiles(out), []
 
 
+def component_records(smiles):
+    """Each disconnected component of a written structure, keyed by atom maps."""
+    from rdkit import Chem
+    mol = Chem.MolFromSmiles(smiles) if smiles else None
+    if mol is None:
+        return None
+    rows = []
+    for frag in Chem.GetMolFrags(mol, asMols=True):
+        maps = tuple(sorted(atom.GetAtomMapNum() for atom in frag.GetAtoms() if atom.GetAtomMapNum()))
+        rows.append({'maps': maps, 'smiles': Chem.MolToSmiles(frag)})
+    return rows
+
+
+def added_pool_components(old_smiles, new_smiles):
+    """New disconnected components if new is a pure extension of old; otherwise None."""
+    old = component_records(old_smiles)
+    new = component_records(new_smiles)
+    if not old or not new:
+        return None
+    old_by_maps = {row['maps']: row['smiles'] for row in old}
+    new_by_maps = {row['maps']: row['smiles'] for row in new}
+    if len(old_by_maps) != len(old) or len(new_by_maps) != len(new):
+        return None
+    for maps, smiles in old_by_maps.items():
+        if maps not in new_by_maps or new_by_maps[maps] != smiles:
+            return None
+    return [row['smiles'] for row in new if row['maps'] not in old_by_maps]
+
+
+def current_pool_smiles(base_smiles, added_groups):
+    """The starting written structure plus components later added to the pool."""
+    parts = [base_smiles] if base_smiles else []
+    for group in added_groups or []:
+        parts.extend(group)
+    if not parts:
+        return None
+    if len(parts) == 1:
+        return parts[0]
+    from rdkit import Chem
+    mol = Chem.MolFromSmiles('.'.join(parts))
+    return Chem.MolToSmiles(mol) if mol is not None else '.'.join(parts)
+
+
+def explicit_context_from_smiles(name, smiles, reserved_maps=()):
+    """The same explicit polymer context define_structure records, for this SMILES only."""
+    from rdkit import Chem
+    from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        raise ValueError('The added component SMILES does not parse.')
+    numbered = [atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()]
+    written = Chem.MolToSmiles(mol)
+    full = Chem.AddHs(mol)
+    next_map = max([0, *numbered, *reserved_maps]) + 1
+    for atom in full.GetAtoms():
+        atom.SetNoImplicit(True)
+        if atom.GetAtomicNum() and not atom.GetAtomMapNum():
+            atom.SetAtomMapNum(next_map); next_map += 1
+    ports = []
+    for atom in full.GetAtoms():
+        if atom.GetAtomicNum():
+            continue
+        bond = atom.GetBonds()[0]
+        neighbor = bond.GetOtherAtom(atom)
+        ident = f'mark{len(ports) + 1}'
+        ports.append({'id': ident, 'anchor_map': neighbor.GetAtomMapNum(), 'external_id': ident,
+                      'bond_order': bond.GetBondTypeAsDouble(), 'written_map': atom.GetAtomMapNum() or None})
+    stereo = {}
+    for atom in full.GetAtoms():
+        if atom.GetAtomicNum() and str(atom.GetChiralTag()) != 'CHI_UNSPECIFIED':
+            stereo[atom.GetAtomMapNum()] = [n.GetAtomMapNum() for n in atom.GetNeighbors()]
+    rw = Chem.RWMol(full)
+    for index in sorted((atom.GetIdx() for atom in rw.GetAtoms() if not atom.GetAtomicNum()), reverse=True):
+        rw.RemoveAtom(index)
+    graph = graph_from_mol(rw.GetMol())
+    for number, neighbors in stereo.items():
+        graph.nodes[number]['stereo_neighbors'] = neighbors
+    provider = StaticBlockProvider({})
+    maps = sorted(node for node in graph if node)
+    context = PolymerContext(graph, set(graph), open_ports=[{k: v for k, v in p.items() if k != 'written_map'} for p in ports],
+                             provider=provider, atom_budget=max(180, len(graph)),
+                             metadata={'model': 'explicit_finite_context', 'written_smiles': written,
+                                       'source_id': name, 'marks': {p['id']: p['written_map'] for p in ports}})
+    return context, provider, maps, written
 
 
 def define_structure(s, a):
@@ -232,4 +316,7 @@ def define_structure(s, a):
         'structure_changed': not unchanged,
         'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
     }
+    added = added_pool_components(old.get('written_smiles'), written) if old.get('written_smiles') and not unchanged and not attach else None
+    if added:
+        result['added_components'] = added
     return result, []

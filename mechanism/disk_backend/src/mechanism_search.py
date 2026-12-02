@@ -2337,7 +2337,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 edge = _intern_edge(network, edge)
                 expansion = edge.get('event_kind') == 'context_expansion'
                 supply = edge.get('event_kind') == OXYGEN_SUPPLY
-                boundary = expansion or supply
+                addition = edge.get('event_kind') == 'reactant_pool_addition'
+                boundary = expansion or supply or addition
                 if expansion and node['expansions'] >= limits['max_context_expansions']:
                     _record_truncation(session, 'context_expansion_limit', node_id,
                         limit=limits['max_context_expansions'], rule_id=edge.get('rule_id'),
@@ -2599,7 +2600,8 @@ def follow_edge(session, network, selector, node_id, edge):
     edge = _intern_edge(network, edge)
     expansion = edge.get('event_kind') == 'context_expansion'
     supply = edge.get('event_kind') == OXYGEN_SUPPLY
-    boundary = expansion or supply
+    addition = edge.get('event_kind') == 'reactant_pool_addition'
+    boundary = expansion or supply or addition
     if supply:
         expected = _oxygen_supply(job, network, state)
         if expected is None or _json(_intern_edge(network, expected)) != _json(edge):

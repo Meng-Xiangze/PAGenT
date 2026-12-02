@@ -81,7 +81,7 @@ def define_structure_schema():
         'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
         'active_atom_maps: optional; null or omitted means every real atom may react. '
         'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
-        'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. '
+        'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
         'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
