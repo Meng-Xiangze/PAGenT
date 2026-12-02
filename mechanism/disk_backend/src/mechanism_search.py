@@ -187,6 +187,16 @@ def normalize_job(job):
     photon_limit = conditions['max_photons']
     if photon_limit is not None and (type(photon_limit) is not int or photon_limit < 0):
         raise ValueError('Photon limit must be null (open light supply) or a nonnegative integer')
+    light = conditions.get('light')
+    if light not in (None, 'dark'):
+        raise ValueError('light must be dark when set')
+    if light != 'dark':
+        conditions.pop('light', None)
+    else:
+        if photon_limit not in (0, None):
+            raise ValueError('dark forbids a positive photon cap')
+        conditions['max_photons'] = 0
+        photon_limit = 0
     for name in ('allow_thermal', 'enable_ionic', 'allow_atomic_radical_dissociation'):
         if not isinstance(conditions[name], bool):
             raise ValueError(name+' must be a boolean')
@@ -809,8 +819,25 @@ def _finite_photon_cap(limit):
     return type(limit) is int and limit > 0
 
 
+def _photon_budget(job):
+    """Inclusive photon cap, or None when light is not capped.
+
+    Dark is a cap of 0. A positive max_photons is a cap. Open illumination
+    (max_photons is null) and the unset default 0 are not caps.
+    """
+    conditions = job.get('conditions') or {}
+    if conditions.get('light') == 'dark':
+        return 0
+    limit = conditions.get('max_photons', 0)
+    if type(limit) is int and limit > 0:
+        return limit
+    return None
+
+
 def _light_required(job):
     """The parsed task allows photons, so an accepted path must absorb one."""
+    if (job.get('conditions') or {}).get('light') == 'dark':
+        return False
     return job.get('conditions', {}).get('max_photons', 0) != 0
 
 
@@ -2306,11 +2333,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 else:
                     supply = _oxygen_supply(job, network, state)
                     edges = [supply] if supply else []
-                if len(reactants) == 1 and (not _finite_photon_cap(job['conditions']['max_photons']) or node['photons'] < job['conditions']['max_photons']):
+                budget = _photon_budget(job)
+                if len(reactants) == 1 and (budget is None or node['photons'] < budget):
                     edges += network.excitation(reactants[0])
                 elif len(reactants) == 1:
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
-                        token=reactants[0], limit=job['conditions']['max_photons'],
+                        token=reactants[0], limit=budget,
                         meaning='Unary absorption request gated; number of eligible channels was not enumerated')
             if node.get('focus_windows'):
                 edges = [edge for edge in edges if _focus_admits(edge, node['focus_windows'])]
@@ -2345,9 +2373,9 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                         required_maps=edge.get('required_maps', []), proposal_saved=False)
                     continue
                 photons = node['photons']+edge.get('photons', 0)
-                if _finite_photon_cap(job['conditions']['max_photons']) and photons > job['conditions']['max_photons']:
+                if budget is not None and photons > budget:
                     _record_truncation(session, 'photon_limit', node_id,
-                        limit=job['conditions']['max_photons'], rule_id=edge.get('rule_id'),
+                        limit=budget, rule_id=edge.get('rule_id'),
                         proposed_total_photons=photons, proposal_saved=False)
                     continue
                 consumed = Counter(edge['reactant_tokens'])
@@ -2549,7 +2577,7 @@ def enumerate_legal_events(network, job, tokens, photons, *, focus_atom_maps=Non
                         if not (Counter(item) - Counter(state))]
     supply = _oxygen_supply(job, network, state)
     edges = [supply] if supply else []
-    max_photons = job['conditions']['max_photons']
+    max_photons = _photon_budget(job)
     from search_observer import enumeration_expired
     map_cache = {}
     with focus_scope(focus, family, stats=None) as scope:
@@ -2568,10 +2596,10 @@ def enumerate_legal_events(network, job, tokens, photons, *, focus_atom_maps=Non
             with rdBase.BlockLogs():
                 found = (list(network.candidates(reactants, focus_atom_maps=focus, family=family))
                          + list(network.state_channels(reactants, focus_atom_maps=focus, family=family)))
-                if len(reactants) == 1 and (not _finite_photon_cap(max_photons) or photons < max_photons):
+                if len(reactants) == 1 and (max_photons is None or photons < max_photons):
                     found += list(network.excitation(reactants[0], focus_atom_maps=focus, family=family))
             for edge in found:
-                if _finite_photon_cap(max_photons) and photons + edge.get('photons', 0) > max_photons:
+                if max_photons is not None and photons + edge.get('photons', 0) > max_photons:
                     continue
                 edges.append(edge)
         if focus or family:

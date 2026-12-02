@@ -6,8 +6,8 @@ from support import SMOKE, assert_sane, run
 
 @pytest.mark.parametrize("polymer", SMOKE)
 def test_pyrolysis_is_plausible(polymer):
-    result = run(polymer, max_photons=0, thermal=True, ionic=False)
-    assert_sane(result, max_photons=0)
+    result = run(polymer, max_photons=0, thermal=True, ionic=False, light='dark')
+    assert_sane(result, max_photons=0, light='dark')
     families = {event.get("family") for event in result["network"]["events"].values()}
     assert families & {
         "sigma homolysis",

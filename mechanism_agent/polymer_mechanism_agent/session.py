@@ -727,8 +727,33 @@ def _apply_model_conditions(job,s):
    conditions.pop('gas_phase_pyrolysis',None)
  if 'enable_ionic' in stored:
   conditions['enable_ionic']=bool(stored['enable_ionic'])
+ if stored.get('light')=='dark':
+  conditions['light']='dark'
+  conditions['max_photons']=0
+ elif 'max_photons' in stored:
+  conditions.pop('light',None)
+  conditions['max_photons']=stored['max_photons']
  job['conditions']=conditions
+ if 'targets' in stored:
+  if stored['targets']:
+   job['targets']=deepcopy(stored['targets'])
+   job['mode']='paths'
+  else:
+   job.pop('targets',None)
+   job.pop('target',None)
+   if job.get('mode')=='paths':
+    job['mode']='network'
  return job
+
+
+def _with_task_conditions(s, result):
+ """Echo recorded targets and the light condition on inspect and step receipts."""
+ if not isinstance(result, dict):
+  return result
+ from .structure_definition import task_condition_receipt
+ for key, value in task_condition_receipt(s).items():
+  result.setdefault(key, value)
+ return result
 
 
 def _job_written_smiles(job):
@@ -894,15 +919,15 @@ def execute(root,s,name,a,call_id):
   return _propose_added_rule(s,a)
  if name=='inspect_current_mixture':
   view=_mixture_view(s,offset=a.get('species_offset',0))
-  if not view:return {'status':'no_recorded_mixture',
-   'reason':'No recorded mapped mixture matches the current task and accepted prefix.'}
+  if not view:return _with_task_conditions(s,{'status':'no_recorded_mixture',
+   'reason':'No recorded mapped mixture matches the current task and accepted prefix.'})
   if a.get('resonance_form') is not None:
    from .step_check import redraw_species
    view={**view,'species':redraw_species(view.get('species') or [], a.get('resonance_form'))}
-  if not (a.get('atom_maps') or a.get('family')):return {'status':'recorded',**view}
+  if not (a.get('atom_maps') or a.get('family')):return _with_task_conditions(s,{'status':'recorded',**view})
   job=read(s['job_path']) if s.get('job_path') and Path(s['job_path']).is_file() else None
   if not job or digest(job)!=s.get('task_digest'):
-   return {'status':'recorded',**view,'candidate_status':'task_not_available'}
+   return _with_task_conditions(s,{'status':'recorded',**view,'candidate_status':'task_not_available'})
   from .step_check import ledger_for
   from .candidate_lookup import inspect_candidates
   from search_observer import tool_time_budget, truncation_note
@@ -910,11 +935,11 @@ def execute(root,s,name,a,call_id):
    ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent),
                      job,s.get('verified_signatures') or [])
    if ledger.get('replay_truncated'):
-    return {'status':'recorded',**view,'truncated':True,'truncation_note':truncation_note(),
-            'candidate_status':'replay_time_bound'}
+    return _with_task_conditions(s,{'status':'recorded',**view,'truncated':True,'truncation_note':truncation_note(),
+            'candidate_status':'replay_time_bound'})
    found=inspect_candidates(ledger,atom_maps=a.get('atom_maps') or (),
           family=a.get('family'),limit=a.get('candidate_limit',4))
-  return {'status':'recorded',**view,**found}
+  return _with_task_conditions(s,{'status':'recorded',**view,**found})
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):
@@ -1313,7 +1338,7 @@ def execute(root,s,name,a,call_id):
   return execute(root,s,'search_paths',{},call_id+'_search')
  if name=='submit_mechanism':
   from .mechanism_submission import submit_mechanism
-  return submit_mechanism(root,s,a)
+  return _with_task_conditions(s,submit_mechanism(root,s,a))
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):
    _prepare_job_from_defined_structure(root,s,call_id)
@@ -1355,6 +1380,7 @@ def execute(root,s,name,a,call_id):
   if outcome.get('state') and s.get('verified_signatures'):
    from .intermediate_selection import remember_prefix
    outcome['prefix_digest']=remember_prefix(s)
+  outcome=_with_task_conditions(s,outcome)
   recorded=outcome.pop('result', None)
   if recorded and recorded.get('paths'):
    from polymer_pathway_ui.common import load_result, save_search_result
@@ -1773,6 +1799,12 @@ def provider_messages(s):
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{})
    if entry.get('result') is not None:
     result=entry['result'];view=model_tool_result(entry.get('tool'),result,'en')
+    tool=entry.get('model_tool') or entry.get('tool')
+    if tool in ('define_structure','verify_step','submit_mechanism','inspect_current_mixture',
+                'inspect_paths','inspect_structure','search_paths','search_gap','continue_search','check_steps'):
+     from .structure_definition import task_condition_receipt
+     for key, value in task_condition_receipt(s).items():
+      view.setdefault(key, value)
     m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view),ensure_ascii=False,default=str)
   messages.append(m)
  language=s.get('language','zh')

@@ -19,6 +19,101 @@ def _problem(code, field, actual, expected, message):
     return {'code': code, 'field': field, 'actual': actual, 'expected': expected, 'message': message}
 
 
+
+def _light_label(conditions):
+    """Plain-language light condition for a receipt."""
+    if not conditions:
+        return 'unspecified'
+    if conditions.get('light') == 'dark':
+        return 'dark'
+    limit = conditions.get('max_photons', 0)
+    if limit is None:
+        return 'open illumination'
+    if type(limit) is int and limit > 0:
+        return 'cap ' + str(limit)
+    return 'unspecified'
+
+
+def task_condition_problems(a):
+    """Validate optional targets and photons on this call. Returns (patch, problems).
+
+    The patch contains only fields present in the call, to be merged into the
+    session. An empty patch means those fields were omitted and previous values stay.
+    """
+    problems = []
+    patch = {}
+    if 'targets' in a:
+        raw = a.get('targets')
+        if raw is None or raw == []:
+            patch['targets'] = None
+        elif not isinstance(raw, list):
+            problems.append(_problem('targets_invalid', 'targets', raw, 'a list of products, null, or empty',
+                                     'targets is a list of products, or null or empty when there is no named product.'))
+        else:
+            for index, item in enumerate(raw):
+                if not isinstance(item, dict):
+                    problems.append(_problem('target_invalid', f'targets[{index}]', item, 'an object with mode and smiles or smarts',
+                                             'Each target is an object with mode and either smiles or smarts.'))
+                    continue
+                for key in ('smiles', 'smarts'):
+                    value = item.get(key)
+                    if isinstance(value, str) and '*' in value:
+                        problems.append(_problem('target_contains_star', f'targets[{index}].{key}', value,
+                                                 'a SMILES or SMARTS with no *',
+                                                 'A * is never part of a target. Write the real product or the chain feature without *.'))
+            if not problems:
+                try:
+                    from disk_backend.src.mechanism_search import _clean_targets
+                    patch['targets'] = _clean_targets(raw)
+                except ValueError as exc:
+                    problems.append(_problem('targets_invalid', 'targets', raw, 'each item: mode and exactly one of smiles or smarts',
+                                             str(exc)))
+    if 'photons' in a:
+        value = a.get('photons')
+        if value is None:
+            patch['max_photons'] = None
+            patch['light'] = None
+        elif type(value) is int and value == 0:
+            patch['max_photons'] = 0
+            patch['light'] = 'dark'
+        elif type(value) is int and value > 0:
+            patch['max_photons'] = value
+            patch['light'] = None
+        else:
+            problems.append(_problem('photons_invalid', 'photons', value,
+                                     '0 (dark), null (open illumination), a positive cap, or omitted',
+                                     'photons is 0 for dark, null for open illumination, a positive integer for a finite cap, or omitted when the user said nothing about light.'))
+    return patch, problems
+
+
+def apply_task_conditions(s, patch):
+    """Merge a define_structure condition patch into the session and return the stored conditions."""
+    stored = dict(s.get('model_conditions') or {})
+    if 'targets' in patch:
+        stored['targets'] = patch['targets']
+    if 'max_photons' in patch or 'light' in patch:
+        if patch.get('light') == 'dark':
+            stored['light'] = 'dark'
+            stored['max_photons'] = 0
+        elif 'max_photons' in patch:
+            stored.pop('light', None)
+            stored['max_photons'] = patch['max_photons']
+    s['model_conditions'] = stored
+    return stored
+
+
+def task_condition_receipt(s):
+    """Receipt fields: whether a target was recorded and what the light condition is."""
+    stored = s.get('model_conditions') or {}
+    targets = stored.get('targets') or []
+    receipt = {'targets': targets, 'target_declared': bool(targets), 'light': _light_label(stored)}
+    if stored.get('light') == 'dark':
+        receipt['photons'] = 0
+    elif 'max_photons' in stored:
+        receipt['photons'] = stored['max_photons']
+    return receipt
+
+
 def _attach_segments(base_smiles, attachments):
     """Replace each named ``[*:N]`` of the recorded structure with a segment.
 
@@ -246,6 +341,8 @@ def define_structure(s, a):
             if missing:
                 problems.append(_problem('active_atom_map_absent', 'active_atom_maps', missing, sorted(real_numbers),
                                          'Every active map number must be on a real atom in the structure.'))
+    patch, found = task_condition_problems(a)
+    problems += found
     if problems:
         return None, problems
     written = Chem.MolToSmiles(mol)
@@ -319,4 +416,6 @@ def define_structure(s, a):
     added = added_pool_components(old.get('written_smiles'), written) if old.get('written_smiles') and not unchanged and not attach else None
     if added:
         result['added_components'] = added
+    apply_task_conditions(s, patch)
+    result.update(task_condition_receipt(s))
     return result, []

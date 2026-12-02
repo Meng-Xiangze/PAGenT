@@ -1208,6 +1208,15 @@ def check_step(ledger, proposal):
                 early.append({'code': 'submitted_products_inventory_mismatch', 'field': 'steps[0].products',
                               'actual': products, 'expected': 'products made only of atoms present in the mixture',
                               'message': problem})
+    family = proposal.get('family') or ''
+    photons = proposal.get('photons')
+    photo_request = photons not in (None, 0) or 'photo' in family.lower() or 'absorption' in family.lower()
+    if (ledger['job'].get('conditions') or {}).get('light') == 'dark' and photo_request:
+        early.append({'code': 'light_forbidden',
+                      'field': 'photons' if photons not in (None, 0) else 'steps[0].family',
+                      'actual': {'photons': photons, 'family': family or None, 'light': 'dark'},
+                      'expected': 'a thermal step, or a job whose recorded light condition is not dark',
+                      'message': 'The recorded light condition is dark, so a photon-absorption or photo-family step is forbidden.'})
     if early:
         first = early[0]
         out = {**facts, 'status': 'rejected', 'validated': False, 'reason_code': first['code'], 'reason': first['message'],
@@ -1626,4 +1635,22 @@ def condition_reasons(job, signatures, proposal):
                                      f'when {field} is {str(value).lower()}; this task has {field}='
                                      f'{str(conditions.get(key, False if key == "enable_ionic" else None)).lower()}. '
                                      'The recorded conditions are unchanged. This receipt does not ask for a separate task.')})
+    if conditions.get('light') == 'dark':
+        variant = deepcopy(job)
+        variant.setdefault('conditions', {}).pop('light', None)
+        try:
+            ledger = open_ledger(variant)
+            replay(ledger, list(signatures or ()))
+            if not ledger.get('replay_truncated'):
+                outcome = check_step(ledger, {k: v for k, v in proposal.items() if k not in ('resonance_form',)})
+                if outcome.get('status') == 'accepted':
+                    event = outcome.get('event') or {}
+                    family = event.get('family') or event.get('rule_id')
+                    rows.append({'code': 'excluded_by_task_conditions', 'field': 'light',
+                                 'actual': 'dark', 'expected': 'not dark',
+                                 'message': (f'A rule{" (" + str(family) + ")" if family else ""} produces exactly these bond changes '
+                                             'when the recorded light condition is not dark; this task has light=dark. '
+                                             'The recorded conditions are unchanged. This receipt does not ask for a separate task.')})
+        except Exception:
+            pass
     return rows

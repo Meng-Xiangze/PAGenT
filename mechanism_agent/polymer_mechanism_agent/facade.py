@@ -82,6 +82,11 @@ def define_structure_schema():
         'active_atom_maps: optional; null or omitted means every real atom may react. '
         'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
         'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
+        'If the user named a product, or stated that the work is in the dark or under light, fill targets and photons on this '
+        'call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
+        'This is not a separate task-building step. If you leave them unset, the job has no named product and does not forbid light: '
+        'a submitted pathway is then recorded only as a verified sequence, not as a path to a named product, and photo rules remain allowed. '
+        'The receipt lists every recorded target and the light condition (unspecified, dark, open illumination, or the numeric cap). '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
         'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
@@ -94,7 +99,20 @@ def define_structure_schema():
         'active_atom_maps': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1,
                              'description': 'Optional map numbers of real atoms allowed to react. Null means all real atoms.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
-                        'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'}},
+                        'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
+        'targets': {'type': ['array', 'null'],
+                    'description': 'The products the user named. Omit to keep a previously recorded list. Null or an empty list means no named product. Each item needs mode and either smiles or smarts, not both. mode=formed: the product need only appear at some step and may be consumed later. mode=final: it must still be in the mixture at the end. smiles is a complete molecule. smarts is a substructure (for a backbone feature use scope=polymer_fragment). scope is molecule, fragment, or polymer_fragment; default molecule for smiles and fragment for smarts. Use polymer_fragment for a feature on the polymer chain. A * is never part of a target. A path counts only when every listed product is satisfied.',
+                    'items': {'type': 'object', 'additionalProperties': False, 'required': ['mode'],
+                              'properties': {
+                                  'smiles': {'type': ['string', 'null'], 'description': 'Complete-molecule SMILES of this product. Null when smarts is used.'},
+                                  'smarts': {'type': ['string', 'null'], 'description': 'Substructure SMARTS of this product. Null when smiles is used.'},
+                                  'name': {'type': ['string', 'null'], 'maxLength': 120, 'description': 'Optional short name, for example HCl.'},
+                                  'scope': {'type': 'string', 'enum': ['molecule', 'fragment', 'polymer_fragment'],
+                                            'description': 'molecule for a free complete molecule, polymer_fragment for a feature on the chain, fragment for another substructure.'},
+                                  'mode': {'type': 'string', 'enum': ['formed', 'final'],
+                                           'description': 'formed: appears at some step. final: still present at the end.'}}}},
+        'photons': {'type': ['integer', 'null'], 'minimum': 0,
+                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination: photo rules are then forbidden. null if the user stated illumination without a finite dose: light is open and a path must absorb at least one photon. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light; omission does not forbid photo rules and does not change a previously recorded value. Do not add light the user did not state.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 
