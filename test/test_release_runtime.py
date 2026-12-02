@@ -79,7 +79,7 @@ class Runtime(unittest.TestCase):
   from test_harness_workflow import drawing,initial,response
   with tempfile.TemporaryDirectory() as td:
    p=Path(td);s=initial();s['messages']=[{'role':'user','content':'Confirm'}];save_drawing(s,drawing());write(p/'session.json',s)
-   msg=response('confirm_material',{'structure_sha256':s['material_draft']['structure_sha256']})
+   msg=response('define_structure',{'name':'ethanol','mapped_smiles':'CCO','attach':None,'active_atom_maps':None,'assumptions':[]})
    stop=threading.Event();events=[]
    def event(e):
     events.append(e)
@@ -88,9 +88,9 @@ class Runtime(unittest.TestCase):
    try:
     with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=msg):r=session.ask('',p,stop_requested=stop.is_set)
    finally:progress_sink.reset(token)
-   self.assertEqual(r['status'],'paused');saved=read(p/'session.json');self.assertTrue(saved['material_draft']['confirmed']);self.assertEqual(saved['journal']['call1']['status'],'complete');count=len(saved['action_records'])
+   self.assertEqual(r['status'],'paused');saved=read(p/'session.json');self.assertEqual(saved['material_draft']['written_smiles'],'CCO');self.assertEqual(saved['journal']['call1']['status'],'complete');count=len(saved['journal'])
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=response()):session.ask('',p)
-   self.assertEqual(len(read(p/'session.json')['action_records']),count)
+   self.assertEqual(len(read(p/'session.json')['journal']),count)
  def test_snapshot_has_one_authoritative_confirmation(self):
   from polymer_mechanism_agent.drawing import save_drawing
   from test_harness_workflow import drawing
@@ -102,7 +102,7 @@ class Runtime(unittest.TestCase):
   from test_harness_workflow import initial,response
   with tempfile.TemporaryDirectory() as td:
    p=Path(td);write(p/'session.json',initial())
-   partial=response('propose_drawing_edit',{'kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','connections':[],'explanation':'A repeat unit'})
+   partial=response('draw',{'action':'canvas','kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','connections':[],'explanation':'A repeat unit'})
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=partial) as invoke:
     result=session.ask('Draw a linear infinite chain',p)
    self.assertEqual(result['status'],'drawing_working');self.assertIn('continuation_connections',result['completion_required']);self.assertEqual(invoke.call_count,1)

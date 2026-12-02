@@ -109,7 +109,7 @@ class SearchFocus(unittest.TestCase):
         self.assertNotIn('description', fields['timeout_enabled'])
         chinese = next(tool['function'] for tool in tool_definitions({'language': 'zh'})
                        if tool['function']['name'] == 'build_search_task')
-        self.assertIn('位点', chinese['description'])
+        self.assertEqual(chinese['description'], english['description'])
         self.assertIn('gas_phase_pyrolysis', chinese['description'])
         arguments = {
             'material': None, 'target_smiles': 'C[O-]', 'photons': 0, 'research_scope': 'other',

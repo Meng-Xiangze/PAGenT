@@ -1003,6 +1003,14 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
     missing = sorted(_missing_maps(ctx, proposal)) if ctx is not None else []
     options = _port_options(ledger, proposal)
+    blocks = getattr(getattr(ctx, 'provider', None), 'blocks', None)
+    absent = [site for site in missing if site not in ctx.graph] if ctx is not None and blocks == {} else []
+    if absent:
+        # Nothing is held outside a written structure, so an unknown map is simply absent.
+        return {'reason_code': 'atom_map_absent', 'validated': False,
+                'reason': 'These atom-map numbers are not atoms of the current mixture: ' + ', '.join(map(str, absent)) + '.',
+                'message': 'These atom-map numbers are not atoms of the current mixture: ' + ', '.join(map(str, absent)) + '.',
+                'absent_atom_maps': absent}
     payload = {'reason_code': 'window_insufficient', 'validated': False, 'continuation_required': False,
                'reason': 'The materialized window does not yet contain every atom this step needs and its first-shell neighbors.',
                'message': 'Required atom maps outside the window: ' + (', '.join(str(site) for site in missing) or '(none listed)') + '.',
@@ -1012,6 +1020,25 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
                           'continuation_event_ids': [row['event_id'] for row in options]},
                'next_action': ('missing_atom_maps lists the required atom maps outside the window. '
                                'continuation_options lists each event_id and the atom maps that event materializes.')}
+    if ctx is not None and ctx.open_ports and not options:
+        sites = set(_required_sites(proposal))
+        near = set(sites)
+        for site in sites:
+            if site in ctx.graph:
+                near.update(ctx.graph.neighbors(site))
+        marks = (ctx.metadata or {}).get('marks') or {}
+        beyond = [{'written_map': marks.get(port['id']), 'on_atom_map': port['anchor_map']}
+                  for port in ctx.open_ports.values() if port['anchor_map'] in near]
+        if beyond:
+            payload.update(
+                reason='This step needs atoms beyond a * of the written structure. Nothing is written beyond a *.',
+                message=('The step needs atoms beyond the * on atom ' + ', '.join(str(row['on_atom_map']) for row in beyond)
+                         + '. To continue there, attach a segment at that * with define_structure (attach, at = the written map '
+                         'number of the *), then build the task again.'),
+                marks_next_to_step=beyond,
+                next_action=('Attach a segment at the listed * with define_structure, or check a step that does not need '
+                             'atoms beyond a *.'))
+            payload['detail']['marks_next_to_step'] = beyond
     if not searched:
         payload.update({'legal_event_count': 0, 'filtered_event_count': 0,
                         'filtered_event_matches_requested_step': False,
@@ -1042,6 +1069,30 @@ def _auto_materialize(ledger, proposal):
     return _insufficient_diagnosis(ledger, proposal, searched=False)
 
 
+
+def _reason_row(item):
+    """One problem row: code, field, actual, expected, message, plus its evidence."""
+    code = item.get('reason_code')
+    field, actual, expected = 'steps[0]', None, None
+    if code == 'mapped_state_mismatch':
+        field, actual, expected = 'steps[0].bond_changes', item.get('mapped_edit_issues'), 'atom maps and before orders of the current mixture'
+    elif code == 'matching_bond_edits_different_products':
+        field, actual, expected = 'steps[0].products', item.get('matching_edit_conflicts'), 'the products of the matching event'
+    elif code == 'matching_bond_edits_excluded_by_options':
+        field, actual, expected = 'steps[0].family/photons/consumes_oxygen', item.get('matching_edit_conflicts'), 'options that admit the matching event'
+    elif code == 'returned_event_does_not_match':
+        field, expected = 'steps[0].event_id', 'an event_id from the latest receipt'
+    elif code == 'atom_map_absent':
+        field, actual, expected = 'steps[0].bond_changes', item.get('absent_atom_maps'), 'atom-map numbers of the current mixture'
+    elif code == 'window_insufficient':
+        field, actual, expected = 'steps[0].bond_changes', item.get('marks_next_to_step') or item.get('missing_atom_maps'), 'atoms present in the structure'
+    elif code in ('continuation_required', 'window_too_small', 'window_support_failed', 'no_matching_rule', 'no_enumerated_event'):
+        field = 'steps[0].bond_changes'
+    evidence = {k: v for k, v in item.items() if k not in ('reason_code', 'reason', 'message', 'validated')}
+    return {'code': code, 'field': field, 'actual': actual, 'expected': expected,
+            'message': item.get('message') or item.get('reason') or code, **({'evidence': evidence} if evidence else {})}
+
+
 def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
@@ -1049,26 +1100,38 @@ def check_step(ledger, proposal):
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
     facts = {}
+    early = []
+    bad = []
     if (issues := _edit_shape_issues(changes)):
-        return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_mapped_edits',
-                'reason': 'The submitted edits contain an invalid, duplicate or unchanged mapped bond.',
-                'mapped_edit_issues': issues, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        early.append({'code': 'invalid_mapped_edits', 'field': 'steps[0].bond_changes', 'actual': issues,
+                      'expected': 'distinct mapped bonds whose order changes',
+                      'message': 'The submitted edits contain an invalid, duplicate or unchanged mapped bond.'})
     if products:
         from rdkit import rdBase
         with rdBase.BlockLogs():
             parsed_products = [Chem.MolFromSmiles(text) if isinstance(text, str) and text.strip() else None
                                for text in products]
-        if (bad := [i for i, mol in enumerate(parsed_products, 1) if mol is None or not mol.GetNumAtoms()]):
-            return {'status': 'rejected', 'validated': False, 'reason_code': 'invalid_product_smiles',
-                    'reason': 'One or more submitted product SMILES cannot be parsed.',
-                    'invalid_product_indices': bad, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
-        from polymer_mechanism_agent.session import target_element_problem
-        feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
-        problem = target_element_problem(feed, '.'.join(products), facts=facts)
-        if problem:
-            return {**facts, 'status': 'rejected', 'validated': False, 'reason': problem,
-                    'reason_code': 'submitted_products_inventory_mismatch',
-                    'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        bad = [i for i, mol in enumerate(parsed_products, 1) if mol is None or not mol.GetNumAtoms()]
+        if bad:
+            early.append({'code': 'invalid_product_smiles', 'field': 'steps[0].products', 'actual': [products[i - 1] for i in bad],
+                          'expected': 'parsable SMILES', 'message': 'One or more submitted product SMILES cannot be parsed.'})
+        else:
+            from polymer_mechanism_agent.session import target_element_problem
+            feed = mixture_job(ledger['job'], network, node['tokens'], products[0], 1, 1)
+            problem = target_element_problem(feed, '.'.join(products), facts=facts)
+            if problem:
+                early.append({'code': 'submitted_products_inventory_mismatch', 'field': 'steps[0].products',
+                              'actual': products, 'expected': 'products made only of atoms present in the mixture',
+                              'message': problem})
+    if early:
+        first = early[0]
+        out = {**facts, 'status': 'rejected', 'validated': False, 'reason_code': first['code'], 'reason': first['message'],
+               'reasons': early, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        if issues:
+            out['mapped_edit_issues'] = issues
+        if bad:
+            out['invalid_product_indices'] = bad
+        return out
     event_id = proposal.get('event_id')
     if not changes and not products and not event_id:
         raise ValueError('Give bond_changes, products, or a returned event_id for the step')
@@ -1185,14 +1248,19 @@ def check_step(ledger, proposal):
                     (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
         continuation = _with_port_options(ledger, proposal, _continuation_feedback(events, wanted_bonds, proposal))
         mapped_issues = _mapped_state_issues(network, node['tokens'], wanted_bonds) if wanted_bonds else []
-        diagnosis = {}
+        # Every reason that applies is collected; the first one, in the order
+        # below, is the primary reason_code.
+        found = []
+        def note(item):
+            if item and all(item.get('reason_code') != seen.get('reason_code') for seen in found):
+                found.append(item)
         if continuation.get('continuation_reason') == 'exact_edit_needs_window_support':
             _token, ctx = _polymer_view(ledger)
             if ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal):
-                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
+                note(_insufficient_diagnosis(ledger, proposal, searched=True))
             else:
-                diagnosis = {'reason_code': 'continuation_required',
-                             'reason': 'These exact proposed edits require the listed real continuation before verification.'}
+                note({'reason_code': 'continuation_required',
+                      'reason': 'These exact proposed edits require the listed real continuation before verification.'})
         else:
             # An exact bond-edit match under other options is usable evidence,
             # but is never permission to change the user's requested conditions.
@@ -1200,8 +1268,8 @@ def check_step(ledger, proposal):
                      if edge.get('event_kind') != 'context_expansion'
                      and (identity == event_id if event_id else wanted_bonds is not None)
                      and (wanted_bonds is None or _bond_key(edge) == wanted_bonds)]
+            examples = []
             if exact:
-                examples = []
                 has_product_conflict = False
                 for identity, edge in sorted(exact, key=order):
                     differences = option_mismatches(edge)
@@ -1212,83 +1280,87 @@ def check_step(ledger, proposal):
                     if differences and len(examples) < 6:
                         examples.append({'event_id': identity, 'mismatches': differences})
                 if examples:
-                    diagnosis = {'reason_code': ('matching_bond_edits_different_products' if has_product_conflict
-                                                 else 'matching_bond_edits_excluded_by_options'),
-                                 'reason': ('Enumerated events have those mapped edits, but the supplied products do not match.'
-                                            if has_product_conflict else
-                                            'Enumerated events have those mapped edits, but supplied options exclude them.'),
-                                 'matching_edit_count': len(exact), 'matching_edit_conflicts': examples}
-            if not diagnosis and mapped_issues:
+                    note({'reason_code': ('matching_bond_edits_different_products' if has_product_conflict
+                                          else 'matching_bond_edits_excluded_by_options'),
+                          'reason': ('Enumerated events have those mapped edits, but the supplied products do not match.'
+                                     if has_product_conflict else
+                                     'Enumerated events have those mapped edits, but supplied options exclude them.'),
+                          'matching_edit_count': len(exact), 'matching_edit_conflicts': examples})
+            if mapped_issues:
                 _token, ctx = _polymer_view(ledger)
                 missing = _missing_maps(ctx, proposal) if ctx is not None else set()
                 # A map that is simply wrong stays a mismatch. A map that still
                 # lives in an unmaterialized explicit block is a short window.
                 if missing and _explicit_finite(ctx):
-                    diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
+                    note(_insufficient_diagnosis(ledger, proposal, searched=True))
                 else:
-                    # Generic window expansions are not a remedy for an incorrect map or bond order.
-                    continuation = {}
-                    diagnosis = {'reason_code': 'mapped_state_mismatch', 'validated': False,
-                                 'reason': 'The submitted atom maps or before bond order do not match the current mapped graph.',
-                                 'mapped_edit_issues': mapped_issues}
-            if not diagnosis and event_id:
-                diagnosis = {'reason_code': 'returned_event_does_not_match',
-                             'reason': 'No current event matches the selected event identifier and supplied proposal.'}
-        if not diagnosis and wanted_bonds:
+                    if not found:
+                        # Generic window expansions are not a remedy for an incorrect map or bond order.
+                        continuation = {}
+                    note({'reason_code': 'mapped_state_mismatch', 'validated': False,
+                          'reason': 'The submitted atom maps or before bond order do not match the current mapped graph.',
+                          'mapped_edit_issues': mapped_issues})
+            if event_id and not examples:
+                note({'reason_code': 'returned_event_does_not_match',
+                      'reason': 'No current event matches the selected event identifier and supplied proposal.'})
+        if wanted_bonds:
             blocked = [row for row in getattr(events, 'window_failures', ())
                        if _proposal_key(row['bond_changes']) == wanted_bonds
                        and (not family or family in (row['family'], row['rule_id']))
                        and (photons is None or row['photons'] == photons)
                        and (oxygen is None or row['consumes_oxygen'] == oxygen)]
-            if blocked:
+            if blocked and not found:
                 continuation = {}
                 return {**facts, **budget_note, 'status': 'deferred', 'reason_code': 'window_support_failed',
                         'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
                         'window_failures': blocked[:4], 'nearby_legal_events': [],
+                        'reasons': [_reason_row({'reason_code': 'window_support_failed',
+                                                 'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
+                                                 'window_failures': blocked[:4]})],
                         'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'}
-        if not diagnosis:
-            skipped = _matching_rule_skips(events, proposal, wanted_bonds)
-            if skipped:
-                diagnosis = {'reason_code': skipped[0]['code'],
-                             'reason': skipped[0].get('message') or skipped[0]['code'],
-                             'message': skipped[0].get('message') or 'A reaction rule skipped this event.',
-                             'detail': {'rule_skips': skipped[:8]}}
-        if not diagnosis:
-            continuation_ids = _window_continuation_ids(events, wanted_bonds, proposal, continuation)
-            _token, ctx = _polymer_view(ledger)
-            only_expansions = bool(events) and all(
-                edge.get('event_kind') == 'context_expansion' for edge in events.values())
-            # window_too_small was the receipt for this same short window, including
-            # when every focused event was an activation that adds nothing.
-            if (ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal)
-                    and (continuation_ids or only_expansions)):
-                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
-            elif continuation_ids:
-                diagnosis = {'reason_code': 'window_too_small',
-                             'reason': 'The current window cannot host this event yet.',
-                             'message': 'The current window cannot host this event yet.',
-                             'detail': {'continuation_event_ids': continuation_ids}}
-        if not diagnosis and wanted_bonds:
+            if blocked:
+                note({'reason_code': 'window_support_failed', 'window_failures': blocked[:4],
+                      'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.'})
+        skipped = _matching_rule_skips(events, proposal, wanted_bonds)
+        for skip in skipped[:8]:
+            note({'reason_code': skip['code'], 'reason': skip.get('message') or skip['code'],
+                  'message': skip.get('message') or 'A reaction rule skipped this event.',
+                  'detail': {'rule_skips': [s for s in skipped[:8] if s['code'] == skip['code']]}})
+        continuation_ids = _window_continuation_ids(events, wanted_bonds, proposal, continuation)
+        _token, ctx = _polymer_view(ledger)
+        only_expansions = bool(events) and all(
+            edge.get('event_kind') == 'context_expansion' for edge in events.values())
+        # window_too_small was the receipt for this same short window, including
+        # when every focused event was an activation that adds nothing.
+        if (ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal)
+                and (continuation_ids or only_expansions)):
+            note(_insufficient_diagnosis(ledger, proposal, searched=True))
+        elif continuation_ids:
+            note({'reason_code': 'window_too_small',
+                  'reason': 'The current window cannot host this event yet.',
+                  'message': 'The current window cannot host this event yet.',
+                  'detail': {'continuation_event_ids': continuation_ids}})
+        if wanted_bonds:
             drops = dropped_event_errors(ledger['network'], wanted_bonds)
-            _token, ctx = _polymer_view(ledger)
             if drops:
-                reason = drops[0]['reason']
-                diagnosis = {'reason_code': 'state_policy', 'reason': reason, 'message': reason,
-                             'deferred_candidates': drops[:8], 'detail': {}}
-            elif ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal):
-                diagnosis = {'reason_code': 'no_matching_rule',
-                             'reason': 'Every atom this step needs, and its first-shell neighbors, is materialized, and no built-in rule matches the edit.',
-                             'message': 'No built-in rule matches this step. The window is materialized; this is not a missing continuation.',
-                             'detail': {}}
+                for drop in drops[:8]:
+                    note({'reason_code': 'state_policy', 'reason': drop['reason'], 'message': drop['reason'],
+                          'deferred_candidates': drops[:8], 'detail': {}})
+            elif not found and ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal):
+                note({'reason_code': 'no_matching_rule',
+                      'reason': 'Every atom this step needs, and its first-shell neighbors, is present, and no built-in or added rule produces these bond changes.',
+                      'message': 'No built-in or added rule produces these bond changes. Every atom the step needs is present.',
+                      'detail': {}})
             elif _cut_at_port_anchor(ctx, proposal):
-                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
+                note(_insufficient_diagnosis(ledger, proposal, searched=True))
             elif ctx is not None and _explicit_finite(ctx) and _missing_maps(ctx, proposal):
-                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
-        if not diagnosis:
-            diagnosis = {'reason_code': 'no_enumerated_event',
-                         'reason': 'No enumerated event has those bond changes or products',
-                         'message': 'No enumerated event has those bond changes or products.',
-                         'detail': {}}
+                note(_insufficient_diagnosis(ledger, proposal, searched=True))
+        if not found:
+            note({'reason_code': 'no_enumerated_event',
+                  'reason': 'No enumerated event has those bond changes or products',
+                  'message': 'No enumerated event has those bond changes or products.',
+                  'detail': {}})
+        diagnosis = {**found[0], 'reasons': [_reason_row(item) for item in found]}
         # A single activation that adds nothing is applied here and is not
         # returned as a continuation the planner has to call.
         noop = [(identity, edge) for identity, edge in events.items()
@@ -1415,3 +1487,43 @@ def run_gap(ledger, target_smiles, depth, budget):
     from .mechanism_submission import unstored_search_note
     note = unstored_search_note(found.get('path_storage_trace'), stored=bool(found.get('paths')))
     return {**receipt, **note} if note else receipt
+
+
+_CONDITION_VARIANTS = (
+    ('enable_ionic', 'enable_ionic', lambda c: not c.get('enable_ionic'), True),
+    ('gas_phase_pyrolysis', 'gas_phase_pyrolysis', lambda c: c.get('gas_phase_pyrolysis') is not True, True),
+)
+
+
+def condition_reasons(job, signatures, proposal):
+    """Which task condition, if changed, would let a rule produce exactly this step.
+
+    The step is checked again on the same verified prefix under each changed
+    condition. Nothing is changed in the task; the receipt only reports it.
+    """
+    from copy import deepcopy
+    rows = []
+    conditions = job.get('conditions') or {}
+    for key, field, applies, value in _CONDITION_VARIANTS:
+        if not applies(conditions):
+            continue
+        variant = deepcopy(job)
+        variant.setdefault('conditions', {})[key] = value
+        try:
+            ledger = open_ledger(variant)
+            replay(ledger, list(signatures or ()))
+            if ledger.get('replay_truncated'):
+                continue
+            outcome = check_step(ledger, {k: v for k, v in proposal.items() if k not in ('resonance_form',)})
+        except Exception:
+            continue
+        if outcome.get('status') == 'accepted':
+            event = outcome.get('event') or {}
+            family = event.get('family') or event.get('rule_id')
+            rows.append({'code': 'excluded_by_task_conditions', 'field': 'build_search_task.' + field,
+                         'actual': conditions.get(key, False if key == 'enable_ionic' else None), 'expected': value,
+                         'message': (f'A rule{" (" + str(family) + ")" if family else ""} produces exactly these bond changes '
+                                     f'when {field} is {str(value).lower()}; this task has {field}='
+                                     f'{str(conditions.get(key, False if key == "enable_ionic" else None)).lower()}. '
+                                     'The task is unchanged; changing a condition means building the task again.')})
+    return rows

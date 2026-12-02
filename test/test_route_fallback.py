@@ -14,22 +14,21 @@ def request(cid, name, **args):
 
 class RouteFallback(unittest.TestCase):
     def test_dispatch_waits_for_observed_route_and_bounded_gap(self):
-        args = {'task_digest': 'task'}
-        step = {'state_id': 'start', 'bond_changes': None, 'products': ['CC'],
-                'family': None, 'photons': None, 'consumes_oxygen': None}
+        args = {'scope': 'task'}
+        step = {'submit': False, 'start_from': 'start', 'steps': [{'products': ['CC']}]}
         build = {'material': 'PE', 'target_smiles': 'C=C', 'thermal': True,
                  'research_scope': 'other', 'photons': 0, 'reactants': []}
         batches = iter([
             [request('build', 'build_search_task', **build)],
-            [request('early', 'search_paths', **args), request('gap_early', 'search_gap')],
-            [request('bare', 'verify_step', **step)],
-            [request('after_bare', 'search_paths', **args)],
-            [request('plan', 'verify_step', route_hypothesis='Cut the main chain, then form the alkene.', **step),
-             request('same_batch', 'search_gap', target_smiles='C=C', depth=2)],
-            [request('prefix', 'search_paths', **args)],
-            [request('wide', 'search_gap', target_smiles='C=C', depth=7)],
-            [request('gap', 'search_gap', target_smiles='C=C', depth=2), request('same_gap_batch', 'search_paths', **args)],
-            [request('global', 'search_paths', **args)],
+            [request('early', 'search', **args), request('gap_early', 'search', scope='gap', target_smiles='C=C')],
+            [request('bare', 'check_steps', **step)],
+            [request('after_bare', 'search', **args)],
+            [request('plan', 'check_steps', route_hypothesis='Cut the main chain, then form the alkene.', **step),
+             request('same_batch', 'search', scope='gap', target_smiles='C=C', depth=2)],
+            [request('prefix', 'search', **args)],
+            [request('wide', 'search', scope='gap', target_smiles='C=C', depth=7)],
+            [request('gap', 'search', scope='gap', target_smiles='C=C', depth=2), request('same_gap_batch', 'search', **args)],
+            [request('global', 'search', **args)],
             [],
         ])
         seen, ran = {}, []
@@ -63,15 +62,17 @@ class RouteFallback(unittest.TestCase):
             result = session.ask('Find how PE could produce ethene.', tmp)
         self.assertEqual(result['report'], 'No verified path.')
         self.assertEqual(ran, ['build', 'bare', 'plan', 'prefix', 'gap', 'same_gap_batch', 'global'])
-        for cid in ('early', 'gap_early', 'after_bare', 'same_batch', 'wide'):
+        for cid in ('early', 'gap_early', 'after_bare', 'same_batch'):
             self.assertEqual(seen[cid]['outcome'], 'deferred', cid)
             self.assertTrue(seen[cid]['next_action'], cid)
-        self.assertEqual(seen['prefix']['evidence']['reason_code'], 'depth_above_local')
-        self.assertNotIn('\n', seen['prefix']['evidence']['message'])
-        self.assertEqual(seen['global']['evidence']['reason_code'], 'repeated_local_miss')
-        self.assertIn('repeated_local_miss', seen['global']['evidence']['detail']['causes'])
-        self.assertNotIn('workbench', seen['global']['evidence']['message'].lower())
-        self.assertIn('route_hypothesis', seen['plan']['evidence'])
+        self.assertFalse(seen['wide']['ok'])
+        self.assertEqual([p['code'] for p in seen['wide']['problems']], ['gap_depth'])
+        self.assertEqual(seen['prefix']['result']['reason_code'], 'depth_above_local')
+        self.assertNotIn('\n', seen['prefix']['result']['message'])
+        self.assertEqual(seen['global']['result']['reason_code'], 'repeated_local_miss')
+        self.assertIn('repeated_local_miss', seen['global']['result']['detail']['causes'])
+        self.assertNotIn('workbench', seen['global']['result']['message'].lower())
+        self.assertIn('route_hypothesis', seen['plan']['result'])
 
     def test_representation_and_rejection_do_not_authorize_search(self):
         s = {'job_path':'job','task_digest':'t'}

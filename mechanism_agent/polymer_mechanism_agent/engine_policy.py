@@ -8,7 +8,7 @@ import re
 from .prompts import instruction
 
 ENGINE_TOOLS = frozenset({
-    'define_material', 'define_explicit_context', 'build_search_task',
+    'define_structure', 'define_material', 'define_explicit_context', 'build_search_task',
     'verify_step', 'submit_mechanism', 'search_gap', 'search_paths',
     'continue_search', 'review_paths', 'select_intermediate',
 })

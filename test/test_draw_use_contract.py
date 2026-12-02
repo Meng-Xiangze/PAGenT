@@ -49,7 +49,7 @@ class DrawingUseContract(unittest.TestCase):
                     return root
 
                 blank = {**drawing(), 'atoms': [], 'bonds': []}
-                proposal = call('edit', 'propose_drawing_edit', {
+                proposal = call('edit', 'draw', {'action': 'canvas',
                     'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'C=C',
                     'explanation': 'Ethene.'})
                 reply = {'role': 'assistant', 'content': 'Plain answer.'}
@@ -107,7 +107,7 @@ class DrawingUseContract(unittest.TestCase):
             later_sketch['atoms'][2]['element'] = 'N'
             stage_assistance(state, later_sketch)
             write(root / 'session.json', state)
-            redraw = call('redraw', 'propose_drawing_edit', {
+            redraw = call('redraw', 'draw', {'action': 'canvas',
                 'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'CCO', 'explanation': 'Redraw.'})
             task = call('build', 'build_search_task', {
                 'material': 'CURRENT', 'target_smiles': 'O=C=O',
@@ -140,9 +140,9 @@ class DrawingUseContract(unittest.TestCase):
             session.confirm_material(state, state['material_draft']['structure_sha256'], source='drawing_use_button')
             write(root / 'session.json', state)
             text = '请把画布改成乙烯。'
-            edit = call('edit', 'propose_drawing_edit', {
+            edit = call('edit', 'draw', {'action': 'canvas',
                 'kind': 'replace', 'mode': 'finite', 'mapped_smiles': 'C=C',
-                'explanation': '乙烯', 'edit_request_quote': text, 'edit_requested': True})
+                'explanation': '乙烯', 'edit_requested': True})
             with (patch('polymer_mechanism_agent.connection.api_settings', return_value=(
                       {'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
                   patch('openai.OpenAI'),
@@ -152,34 +152,21 @@ class DrawingUseContract(unittest.TestCase):
             self.assertEqual(result['document']['bonds'][0]['order'], 2)
             invoke.assert_called_once()
 
-    def test_natural_save_only_finishes_after_one_model_request(self):
+    def test_prepare_on_current_canvas_builds_task_without_search(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); state = initial(); write(root / 'session.json', state)
-            message = call('save', 'use_drawn_structure', {'reference': digest(drawing()), 'after_save': 'finish'})
-            with (patch('polymer_mechanism_agent.connection.api_settings', return_value=({'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
-                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke', return_value=(message, {})) as invoke):
-                result = session.ask('保存当前结构。', root)
-            saved = read(root / 'session.json')
-            self.assertEqual(result['status'], 'structure_confirmed'); invoke.assert_called_once()
-            self.assertNotIn('job_path', saved); self.assertNotIn('result_path', saved)
-            self.assertEqual(result['receipt']['after_save'], 'finish')
-
-    def test_save_then_prepare_continues_to_task_without_search(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); state = initial(); write(root / 'session.json', state)
-            save = call('save', 'use_drawn_structure', {'reference': digest(drawing()), 'after_save': 'prepare'})
             build = call('build', 'build_search_task', {'material': 'CURRENT', 'target_smiles': 'O=C=O', 'research_scope': 'other',
                 'thermal': True, 'photons': 0, 'reactants': [{'smiles': 'O=O', 'count': 2,
                 'role': 'oxidant', 'oxygen_term': 'a1Delta_g'}]})
             final = {'role': 'assistant', 'content': '任务已准备。'}
             with (patch('polymer_mechanism_agent.connection.api_settings', return_value=({'api_format': 'chat', 'base_url': 'http://unused'}, 'test')),
-                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke', side_effect=[(save, {}), (build, {}), (final, {})]) as invoke):
+                  patch('openai.OpenAI'), patch('polymer_mechanism_agent.provider.invoke', side_effect=[(build, {}), (final, {})]) as invoke):
                 result = session.ask('用当前结构只准备生成二氧化碳的任务，提供两个单线态氧。', root)
-            saved = read(root / 'session.json'); job = read(saved['job_path'])
-            self.assertEqual(result['status'], 'reported'); self.assertEqual(invoke.call_count, 3)
+            saved = read(root / 'session.json')
+            self.assertTrue(saved['journal']['build']['result'].get('validated'), saved['journal']['build']['result'])
+            job = read(saved['job_path'])
+            self.assertEqual(result['status'], 'reported'); self.assertEqual(invoke.call_count, 2)
             self.assertNotIn('result_path', saved)
-            self.assertEqual(saved['journal']['save']['result']['after_save'], 'prepare')
-            self.assertIn('继续准备',saved['journal']['save']['result']['next_action'])
             self.assertTrue(any(x.get('oxygen_term') == 'a1Delta_g' and x['count'] == 2 for x in job['reactants']))
             self.assertFalse(any(x.get('tool') == 'search_paths' for x in saved['journal'].values()))
 

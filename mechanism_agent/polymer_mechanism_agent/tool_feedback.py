@@ -1,6 +1,6 @@
 """Stable tool receipts; chemistry facts are produced by the tool owning the data."""
 
-RECEIPT_SCHEMA = 'pagent.tool-receipt.v1'
+RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 
 
 def refusal(status, reason_code, message, detail=None):
@@ -32,8 +32,8 @@ def feedback(entry, call_id, evidence=None, *, language='en'):
     if (producer_action and guide['next_action']['code'] in
             ('use_returned_evidence', 'resolve_prerequisite')):
         guide['next_action'] = dict(guide['next_action'], text=producer_action)
-    return {'schema': RECEIPT_SCHEMA, 'call_id': call_id, 'tool': entry.get('tool'),
-            'outcome': outcome(result), 'evidence': visible, **guide}
+    from .facade import envelope
+    return envelope(entry, call_id, visible, guide, outcome(result))
 
 
 def molecule_facts(mol, *, scope='molecule'):

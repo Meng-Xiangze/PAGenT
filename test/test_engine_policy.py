@@ -98,8 +98,8 @@ class DrawingReceiptTests(unittest.TestCase):
             self.assertEqual(guide['next_action']['code'], 'continue_mechanism_engine')
             self.assertIn(code_text, guide['next_action']['text'])
         receipt = feedback({'tool': 'draw_chemistry', 'result': drawn}, 'draw')
-        self.assertIn('submit_mechanism', receipt['next_action']['text'])
-        self.assertNotIn('next_action', receipt['evidence'])
+        self.assertIn('check_steps (submit=true)', receipt['next_action']['text'])
+        self.assertNotIn('next_action', receipt['result'])
 
     def test_opt_out_drawing_requires_the_unverified_statement(self):
         state = {'language': 'en', 'last_user_text': 'Propose a pathway. Answer directly, no tools.'}
@@ -143,8 +143,8 @@ class AskLoopTests(unittest.TestCase):
     def test_pvc_pathway_cannot_stop_on_an_illustration(self):
         draw = {'role': 'assistant', 'content': 'A textbook elimination.', 'tool_calls': [{
             'id': 'd1', 'type': 'function', 'function': {
-                'name': 'draw_chemistry', 'arguments': json.dumps({
-                    'reactants': ['Cl'], 'products': ['Cl'], 'basis': 'illustration'})}}]}
+                'name': 'draw', 'arguments': json.dumps({
+                    'action': 'show', 'reactants': ['Cl'], 'products': ['Cl'], 'basis': 'illustration'})}}]}
         prose = {'role': 'assistant', 'content': 'Chlorine leaves in one elementary step.'}
         again = {'role': 'assistant', 'content': 'Still just an explanation.'}
         result, saved, seen = self.ask(PVC, [(draw, {}), (prose, {}), (again, {})], 'en')

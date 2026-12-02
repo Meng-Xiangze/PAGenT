@@ -134,7 +134,7 @@ class DrawingTests(unittest.TestCase):
         from polymer_mechanism_agent.session import tool_definitions
         s={'drawing_document':document('CC','finite'),'semantic_intent':{'action':'revise_material'}}
         names={t['function']['name'] for t in tool_definitions(s)}
-        self.assertIn('propose_drawing_edit',names);self.assertIn('define_material',names);self.assertIn('search_paths',names)
+        self.assertIn('draw',names);self.assertIn('define_structure',names);self.assertIn('search',names)
 
     def test_real_search_on_drawn_polymer_and_resume(self):
         import mechanism_api as api

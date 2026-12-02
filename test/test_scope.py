@@ -17,7 +17,7 @@ class Scope(unittest.TestCase):
   self.assertEqual(raw['clarification'], 'which end?')
  def test_generation_tools_only(self):
   names={x['function']['name'] for x in tool_definitions({})}
-  self.assertEqual(names,{'define_material','define_explicit_context','resolve_drawn_structure','propose_drawing_edit','use_drawn_structure','confirm_material','confirm_task','build_search_task','verify_step','submit_mechanism','search_gap','search_paths','continue_search','inspect_structure','inspect_current_mixture','inspect_tool_receipt','inspect_paths','review_paths','request_user_decision','report_infeasible','draw_chemistry','select_intermediate','propose_added_rule'})
+  self.assertEqual(names,{'define_structure','build_search_task','check_steps','search','inspect','draw','review_paths','request_user_decision','report_infeasible','propose_added_rule'})
  def test_question_blocks_side_effects(self):
   with self.assertRaisesRegex(ValueError,'Waiting'):execute('.',{'question':{'question':'请补充'}},'search_paths',{},'x')
  def test_model_question_waits_in_one_request_without_search(self):

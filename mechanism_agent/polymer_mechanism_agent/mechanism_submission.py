@@ -114,6 +114,73 @@ def unstored_search_note(trace, *, stored):
     return storage_rejection(trace)
 
 
+def _species_smiles(row):
+    return row.get('smiles') if isinstance(row, dict) else row
+
+
+def _plain(mol, *, stereo):
+    from rdkit import Chem
+    copy = Chem.Mol(mol)
+    for atom in copy.GetAtoms():
+        atom.SetAtomMapNum(0)
+    return Chem.MolToSmiles(copy, isomericSmiles=stereo)
+
+
+def _cip(mol):
+    from rdkit import Chem
+    from rdkit.Chem import rdCIPLabeler
+    copy = Chem.Mol(mol)
+    rdCIPLabeler.AssignCIPLabels(copy)
+    labels = [atom.GetProp('_CIPCode') for atom in copy.GetAtoms() if atom.HasProp('_CIPCode')]
+    return sorted(labels)
+
+
+def target_differences(job, final_state):
+    """Why the final mixture holds no target: every difference found for each target."""
+    from rdkit import Chem
+    from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+    specs = job.get('targets') or ([job['target']] if job.get('target') else [])
+    species = []
+    for row in final_state or []:
+        text = _species_smiles(row)
+        mol = Chem.MolFromSmiles(text) if isinstance(text, str) else None
+        if mol is not None:
+            species.append((text, mol))
+    reasons = []
+    for spec in specs:
+        smiles = spec.get('smiles')
+        target = Chem.MolFromSmiles(smiles) if smiles else None
+        if target is None:
+            continue
+        flat = _plain(target, stereo=False)
+        formula = CalcMolFormula(target)
+        same_graph = [(text, mol) for text, mol in species if _plain(mol, stereo=False) == flat]
+        if same_graph:
+            for text, mol in same_graph:
+                reasons.append({'code': 'target_stereo_mismatch', 'field': 'steps',
+                                'actual': {'smiles': _plain(mol, stereo=True), 'cip': _cip(mol)},
+                                'expected': {'smiles': _plain(target, stereo=True), 'cip': _cip(target)},
+                                'message': ('Stereo mismatch: the final mixture contains the target connectivity, but its stereochemistry differs: '
+                                            + _plain(mol, stereo=True) + ' (CIP ' + (','.join(_cip(mol)) or 'none') + ') instead of '
+                                            + _plain(target, stereo=True) + ' (CIP ' + (','.join(_cip(target)) or 'none') + ').')})
+            continue
+        same_formula = [(text, mol) for text, mol in species if CalcMolFormula(mol) == formula]
+        if same_formula:
+            for text, mol in same_formula:
+                reasons.append({'code': 'target_connectivity_mismatch', 'field': 'steps',
+                                'actual': _plain(mol, stereo=True), 'expected': _plain(target, stereo=True),
+                                'message': 'A final species has the target formula ' + formula + ' but different connectivity.'})
+            continue
+        charge = sum(a.GetFormalCharge() for a in target.GetAtoms())
+        radicals = sum(a.GetNumRadicalElectrons() for a in target.GetAtoms())
+        reasons.append({'code': 'target_not_in_final_mixture', 'field': 'steps',
+                        'actual': [_plain(mol, stereo=True) for _t, mol in species],
+                        'expected': {'smiles': _plain(target, stereo=True), 'formula': formula,
+                                     'formal_charge': charge, 'radical_electrons': radicals},
+                        'message': 'No species of the final mixture has the target formula ' + formula + '.'})
+    return reasons
+
+
 def submit_mechanism(root, state, args):
     from disk_backend.src.mechanism_search import publish_chain
     from polymer_pathway_ui.common import load_result, save_search_result
@@ -134,15 +201,33 @@ def submit_mechanism(root, state, args):
     directory = state.get('search_directory') or (
         str(Path(state['job_path']).parent) if state.get('job_path') else None)
     ledger = ledger_for(directory, job, (), start=True) if directory else open_ledger(job)
+    accepted_signatures = []
     for index, proposal in enumerate(args['steps'], 1):
         try:
             outcome = check_step(ledger, proposal)
         except ValueError as exc:
             return {'status': 'rejected', 'reason': 'invalid_step', 'step_number': index,
+                    'reason_code': 'invalid_step', 'message': f'Step {index}: {exc}',
+                    'reasons': [{'code': 'invalid_step', 'field': f'steps[{index - 1}]', 'actual': None, 'expected': None,
+                                 'message': str(exc), 'step_number': index}],
                     'step_receipt': {'error': str(exc)}}
+        if outcome.get('status') == 'accepted' and outcome.get('signature') is not None:
+            accepted_signatures.append(outcome['signature'])
         if outcome.get('status') != 'accepted':
+            if outcome.get('reason_code') in ('no_matching_rule', 'no_enumerated_event'):
+                from .step_check import condition_reasons
+                extra = condition_reasons(job, accepted_signatures, proposal)
+                if extra:
+                    outcome = {**outcome, 'reason_code': extra[0]['code'], 'message': extra[0]['message'],
+                               'reasons': extra + [r for r in outcome.get('reasons') or []
+                                                   if r.get('code') not in ('no_matching_rule', 'no_enumerated_event')]}
+            rows = [{**row, 'field': str(row.get('field') or 'steps[0]').replace('steps[0]', f'steps[{index - 1}]'),
+                     'step_number': index} for row in outcome.get('reasons') or
+                    [{'code': outcome.get('reason_code') or 'step_not_accepted', 'field': 'steps[0]', 'actual': None,
+                      'expected': None, 'message': outcome.get('message') or outcome.get('reason') or 'Step not accepted.'}]]
             return {'status': 'rejected', 'reason': 'step_not_accepted', 'step_number': index,
-                    'step_receipt': {k: v for k, v in outcome.items() if k != 'result'}}
+                    'reason_code': rows[0]['code'], 'message': f'Step {index}: ' + rows[0]['message'],
+                    'reasons': rows, 'step_receipt': {k: v for k, v in outcome.items() if k != 'result'}}
     data = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges'])
     path = next((p for p in data['paths'] if len(p['steps']) == len(ledger['edges'])
                  and p['node_id'] == ledger['node_id']), None)
@@ -154,7 +239,12 @@ def submit_mechanism(root, state, args):
         detail = dict(gate['detail'])
         detail.update(target=job.get('target'), step_number=len(args['steps']),
                       final_state=outcome.get('state', []))
-        return {**gate, 'detail': detail}
+        reasons = [{'code': gate['reason_code'], 'field': 'steps', 'actual': None, 'expected': None,
+                    'message': gate['message']}]
+        if gate['reason_code'] == 'target_never_matched':
+            reasons = target_differences(job, outcome.get('state', [])) or reasons
+            gate = {**gate, 'message': gate['message'] + ' ' + ' '.join(r['message'] for r in reasons if r.get('message'))}
+        return {**gate, 'detail': detail, 'reasons': reasons}
     data['paths'] = [path]
     directory = Path(root) / 'submissions' / digest(args)[:16]
     result_path = save_search_result(data, directory)

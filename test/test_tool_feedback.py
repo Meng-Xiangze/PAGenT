@@ -22,7 +22,7 @@ class ToolFeedbackTests(unittest.TestCase):
         def receipt(result):
             value = feedback({"tool": "build_search_task",
                               "status": "complete", "result": result}, "s7")
-            self.assertEqual(value["schema"], "pagent.tool-receipt.v1")
+            self.assertEqual(value["schema"], "pagent.tool-receipt.v2")
             self.assertIn("outcome", value)
             return value
 
@@ -57,7 +57,7 @@ class ToolFeedbackTests(unittest.TestCase):
                           if v["type"] == "function_call"], ["keep"])
         outputs = [m for m in projected if m["role"] == "tool"]
         self.assertEqual([m["tool_call_id"] for m in outputs], ["keep"])
-        self.assertIn("pagent.tool-receipt.v1", outputs[0]["content"])
+        self.assertIn("pagent.tool-receipt.v2", outputs[0]["content"])
         self.assertEqual(len(known["provider_output"]), 2)
 
 class ChemistryAndDispatchTests(unittest.TestCase):
@@ -109,10 +109,9 @@ class ChemistryAndDispatchTests(unittest.TestCase):
         args = {'material': 'PTFE', 'target_smiles': 'FC(F)=C(F)F', 'thermal': True, 'research_scope': 'other',
                 'photons': 0, 'reactants': []}
         batches = iter([
-            [request('catalog', 'inspect_tool_receipt', {'call_id': None, 'tool': None}), request('read', 'inspect_tool_receipt', {'call_id': None, 'tool': None}),
-             request('build', 'build_search_task', args), request('early', 'search_paths', {})],
-            [request('stale', 'search_paths', {'task_digest': 'old'})],
-            [request('current', 'search_paths', {'task_digest': 'new'})],
+            [request('catalog', 'inspect', {'what': 'receipt', 'call_id': None, 'tool': None}), request('read', 'inspect', {'what': 'receipt', 'call_id': None, 'tool': None}),
+             request('build', 'build_search_task', args), request('early', 'search', {'scope': 'task'})],
+            [request('current', 'search', {'scope': 'task'})],
             []])
         ran, seen = [], {}
         def invoke(client, cfg, messages, tools):
@@ -133,16 +132,14 @@ class ChemistryAndDispatchTests(unittest.TestCase):
         self.assertEqual(result.get('report'), 'done', result)
         self.assertEqual(ran, ['catalog', 'read', 'build', 'current'])
         self.assertEqual(seen['early']['outcome'], 'deferred')
-        self.assertEqual(seen['stale']['outcome'], 'error')
-        self.assertEqual(seen['current']['evidence']['task_used'], 'new')
+        self.assertEqual(seen['current']['result']['task_used'], 'new')
 
 
     def test_valid_negative_step_receipts_do_not_trip_failure_guard(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
         from polymer_mechanism_agent import connection, provider, session
-        args = {'state_id': None, 'bond_changes': None, 'products': ['CC'],
-                'family': None, 'photons': None, 'consumes_oxygen': None}
+        args = {'submit': False, 'steps': [{'products': ['CC']}]}
         statuses = iter(['rejected', 'ambiguous', 'rejected'])
         seen = []
         batches = iter(range(3))
@@ -151,7 +148,7 @@ class ChemistryAndDispatchTests(unittest.TestCase):
             n = next(batches, None)
             if n is None:
                 return {'role': 'assistant', 'content': 'handled'}, {}
-            item = call('step'+str(n), 'verify_step')
+            item = call('step'+str(n), 'check_steps')
             item['function']['arguments'] = json.dumps(args)
             return {'role': 'assistant', 'tool_calls': [item]}, {}
         def execute(root, state, name, args, cid):

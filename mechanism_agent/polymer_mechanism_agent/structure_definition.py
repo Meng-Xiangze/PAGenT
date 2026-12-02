@@ -1,0 +1,219 @@
+"""One entry point for the starting structure the model writes.
+
+The model writes one mapped SMILES. Real atoms are the material. A ``*`` has two
+uses only: the mechanism figure draws it as a wavy line (the chain continues
+there), and it is the place where the model may later attach another segment
+with ``attach``. The engine never rejects a structure because of ``*`` and never
+decides what lies beyond it; a ``*`` becomes a continuation mark on the atom it
+is bonded to and is not an atom of any species, reactant or product.
+"""
+from copy import deepcopy
+
+from .store import digest
+from .tool_feedback import molecule_facts
+
+TOOL = 'define_structure'
+
+
+def _problem(code, field, actual, expected, message):
+    return {'code': code, 'field': field, 'actual': actual, 'expected': expected, 'message': message}
+
+
+def _attach_segments(base_smiles, attachments):
+    """Replace each named ``[*:N]`` of the recorded structure with a segment.
+
+    The first atom written in ``segment_smiles`` bonds to the atom that carried
+    that ``*``, with the same bond order. Every problem found is returned.
+    """
+    from rdkit import Chem
+    problems = []
+    mol = Chem.MolFromSmiles(base_smiles) if base_smiles else None
+    if mol is None:
+        return None, [_problem('no_recorded_structure', 'attach', None, 'a structure recorded earlier by define_structure',
+                               'There is no recorded structure to attach a segment to. Write the whole structure in mapped_smiles.')]
+    rw = Chem.RWMol(mol)
+    marks = {}
+    for atom in rw.GetAtoms():
+        if atom.GetAtomicNum() == 0 and atom.GetAtomMapNum():
+            marks.setdefault(atom.GetAtomMapNum(), []).append(atom.GetIdx())
+    pending = []
+    for number, item in enumerate(attachments or []):
+        field = f'attach[{number}]'
+        at = item.get('at') if isinstance(item, dict) else None
+        segment = item.get('segment_smiles') if isinstance(item, dict) else None
+        if type(at) is not int or at not in marks:
+            problems.append(_problem('attach_mark_not_found', field + '.at', at, sorted(marks),
+                                     'at must be the map number N of a [*:N] in the recorded structure.'))
+            continue
+        if len(marks[at]) != 1:
+            problems.append(_problem('attach_mark_ambiguous', field + '.at', at, 'one [*:N] with this N',
+                                     'Several * carry this map number; give each * its own number.'))
+            continue
+        part = Chem.MolFromSmiles(segment) if isinstance(segment, str) and segment.strip() else None
+        if part is None:
+            problems.append(_problem('segment_smiles_invalid', field + '.segment_smiles', segment, 'a valid SMILES',
+                                     'The segment SMILES does not parse.'))
+            continue
+        if part.GetAtomWithIdx(0).GetAtomicNum() == 0:
+            problems.append(_problem('segment_starts_with_mark', field + '.segment_smiles', segment,
+                                     'a real atom written first', 'The first written atom bonds in place of the *; it must be a real atom.'))
+            continue
+        pending.append((at, part))
+    if problems:
+        return None, problems
+    used = {atom.GetAtomMapNum() for atom in rw.GetAtoms() if atom.GetAtomMapNum()}
+    for at, part in pending:
+        star = marks[at][0]
+        star_atom = rw.GetAtomWithIdx(star)
+        bond = star_atom.GetBonds()[0] if star_atom.GetDegree() else None
+        anchor = bond.GetOtherAtomIdx(star) if bond else None
+        order = bond.GetBondType() if bond else Chem.BondType.SINGLE
+        clashes = sorted({a.GetAtomMapNum() for a in part.GetAtoms() if a.GetAtomMapNum()} & used)
+        if clashes:
+            problems.append(_problem('segment_map_reused', f'attach(at={at}).segment_smiles', clashes,
+                                     'map numbers not already used in the structure',
+                                     'A segment atom reuses a map number already in the structure.'))
+            continue
+        offset = rw.GetNumAtoms()
+        for atom in part.GetAtoms():
+            rw.AddAtom(atom)
+        for b in part.GetBonds():
+            rw.AddBond(b.GetBeginAtomIdx() + offset, b.GetEndAtomIdx() + offset, b.GetBondType())
+        if anchor is not None:
+            rw.AddBond(anchor, offset, order)
+        used |= {a.GetAtomMapNum() for a in part.GetAtoms() if a.GetAtomMapNum()}
+        marks[at] = [star]
+    if problems:
+        return None, problems
+    for at, _ in sorted(pending, key=lambda item: -marks[item[0]][0]):
+        rw.RemoveAtom(marks[at][0])
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # report, never guess
+        return None, [_problem('attached_structure_invalid', 'attach', str(exc), 'a valence-valid structure',
+                               'The structure after attaching the segments is not chemically valid.')]
+    return Chem.MolToSmiles(out), []
+
+
+def define_structure(s, a):
+    """Record the model-written structure. Returns (result, problems)."""
+    from rdkit import Chem
+    from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
+    problems = []
+    name = a.get('name')
+    if not isinstance(name, str) or not name.strip():
+        problems.append(_problem('name_missing', 'name', name, 'a nonempty string', 'Give the structure a name.'))
+    smiles = a.get('mapped_smiles')
+    attach = a.get('attach')
+    if attach:
+        if smiles:
+            problems.append(_problem('mapped_smiles_and_attach', 'mapped_smiles', smiles, 'null when attach is used',
+                                     'Use mapped_smiles to write a whole structure, or attach to lengthen the recorded one, not both.'))
+        else:
+            recorded = (s.get('material_draft') or {}).get('written_smiles')
+            smiles, found = _attach_segments(recorded, attach)
+            problems += found
+    elif not isinstance(smiles, str) or not smiles.strip():
+        problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
+                                 'Write the structure in mapped_smiles, or use attach to lengthen the recorded one.'))
+    mol = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
+    if smiles and mol is None and not problems:
+        problems.append(_problem('mapped_smiles_invalid', 'mapped_smiles', smiles, 'a valid SMILES', 'The SMILES does not parse.'))
+    if mol is None:
+        return None, problems
+    real = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() > 0]
+    marks = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0]
+    if not real:
+        problems.append(_problem('no_real_atoms', 'mapped_smiles', smiles, 'at least one real atom', 'The structure has no real atoms.'))
+    used = [atom.GetAtomMapNum() for atom in real if atom.GetAtomMapNum()]
+    repeated = sorted({n for n in used if used.count(n) > 1})
+    if repeated:
+        problems.append(_problem('atom_map_repeated', 'mapped_smiles', repeated, 'each real-atom map number used once',
+                                 'Several real atoms carry the same map number.'))
+    marked_twice = [atom.GetAtomMapNum() for atom in marks if atom.GetDegree() != 1]
+    if marked_twice:
+        problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', marked_twice,
+                                 'each * bonded to exactly one real atom',
+                                 'A * marks one chain continuation on one atom, so it is bonded to exactly one atom.'))
+    real_numbers = {n for n in used}
+    active = a.get('active_atom_maps')
+    if active is not None:
+        if not isinstance(active, list) or not active or any(type(n) is not int for n in active):
+            problems.append(_problem('active_atom_maps_invalid', 'active_atom_maps', active, 'null or a nonempty list of map numbers',
+                                     'active_atom_maps is null or a list of real-atom map numbers.'))
+        else:
+            missing = sorted(set(active) - real_numbers)
+            if missing:
+                problems.append(_problem('active_atom_map_absent', 'active_atom_maps', missing, sorted(real_numbers),
+                                         'Every active map number must be on a real atom in the structure.'))
+    if problems:
+        return None, problems
+    written = Chem.MolToSmiles(mol)
+    # Count hydrogens while each * still occupies its bond, then keep the * only
+    # as a continuation mark on its neighbour.
+    full = Chem.AddHs(mol)
+    next_map = max(used, default=0) + 1
+    for atom in full.GetAtoms():
+        atom.SetNoImplicit(True)
+        if atom.GetAtomicNum() and not atom.GetAtomMapNum():
+            atom.SetAtomMapNum(next_map); next_map += 1
+    ports = []
+    for atom in full.GetAtoms():
+        if atom.GetAtomicNum():
+            continue
+        bond = atom.GetBonds()[0]
+        neighbor = bond.GetOtherAtom(atom)
+        ident = f'mark{len(ports) + 1}'
+        ports.append({'id': ident, 'anchor_map': neighbor.GetAtomMapNum(), 'external_id': ident,
+                      'bond_order': bond.GetBondTypeAsDouble(), 'written_map': atom.GetAtomMapNum() or None})
+    stereo = {}
+    for atom in full.GetAtoms():
+        if atom.GetAtomicNum() and str(atom.GetChiralTag()) != 'CHI_UNSPECIFIED':
+            stereo[atom.GetAtomMapNum()] = [n.GetAtomMapNum() for n in atom.GetNeighbors()]
+    rw = Chem.RWMol(full)
+    for index in sorted((atom.GetIdx() for atom in rw.GetAtoms() if not atom.GetAtomicNum()), reverse=True):
+        rw.RemoveAtom(index)
+    graph = graph_from_mol(rw.GetMol())
+    for number, neighbors in stereo.items():
+        # A * neighbour is drawn back as a map-0 stub, so parity is kept against it.
+        graph.nodes[number]['stereo_neighbors'] = neighbors
+    provider = StaticBlockProvider({})
+    nodes = set(graph)
+    chosen = set(active) if active else {n for n in nodes if n in real_numbers} or nodes
+    context = PolymerContext(graph, nodes, open_ports=[{k: v for k, v in p.items() if k != 'written_map'} for p in ports],
+                             provider=provider, atom_budget=max(180, len(graph)),
+                             metadata={'model': 'explicit_finite_context', 'written_smiles': written,
+                                       'marks': {p['id']: p['written_map'] for p in ports}})
+    key = digest({'mapped_smiles': written, 'active_atom_maps': sorted(chosen)})
+    old = s.get('material_draft') or {}
+    if old.get('structure_sha256') == key:
+        unchanged = True
+    else:
+        unchanged = False
+        if old:
+            s.setdefault('material_history', []).append(old)
+    from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+    real_only = rw.GetMol()
+    formula = CalcMolFormula(real_only)
+    s['material_draft'] = {'name': name.strip(), 'kind': 'explicit_context', 'mapped_smiles': Chem.MolToSmiles(rw.GetMol()),
+                           'written_smiles': written, 'structure_sha256': key,
+                           'version': old.get('version', 0) + (0 if unchanged else 1), 'confirmed': False, 'pending': [],
+                           'assumptions': list(a.get('assumptions') or []),
+                           'atom_states': [{'charge': atom.GetFormalCharge()} for atom in rw.GetAtoms()],
+                           'model_inputs': {'contexts': [{'id': name.strip(), 'snapshot': context.snapshot(),
+                                                          'provider': serialize_provider(provider)}]}}
+    s['structure_pending'] = False
+    facts = molecule_facts(mol, scope='polymer_fragment' if ports else 'molecule')
+    result = {
+        'name': name.strip(), 'material_reference': name.strip(), 'written_smiles': written,
+        'real_atom_count_with_h': rw.GetNumAtoms(), 'written_atoms_formula': formula,
+        'components': len(Chem.GetMolFrags(real_only)) if real else 0,
+        'continuation_marks': [{'written_map': p['written_map'], 'on_atom_map': p['anchor_map'],
+                                'bond_order': p['bond_order']} for p in ports],
+        'continuation_mark_count': len(ports),
+        'active_atom_maps': sorted(chosen) if active else 'all real atoms',
+        'structure': facts, 'assumptions': list(a.get('assumptions') or []), 'unchanged': unchanged,
+        'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
+    }
+    return result, []

@@ -31,13 +31,13 @@ class HarnessWorkflow(unittest.TestCase):
  def test_methyl_start_direct_drawing_tool_without_parser_round(self):
   with tempfile.TemporaryDirectory() as tmp:
    state=initial();old=dict(version='pagent-drawing-v1',name='',mode='finite',notes='',atoms=[atom('old','C',200,1)],bonds=[],connections=[]);save_drawing(state,old)
-   receipt,s=self.ask_with(Path(tmp),state,response('propose_drawing_edit',dict(kind='replace',mapped_smiles='[*:1]CC[*:2]',mode='periodic',connections=[{'a':'a1','b':'a2','offset':[1,0,0]}],explanation='生成带续链的结构草稿。')),'重新画一段线性聚合物')
+   receipt,s=self.ask_with(Path(tmp),state,response('draw',dict(action='canvas',kind='replace',mapped_smiles='[*:1]CC[*:2]',mode='periodic',connections=[{'a':'a1','b':'a2','offset':[1,0,0]}],explanation='生成带续链的结构草稿。')),'重新画一段线性聚合物')
    self.assertEqual(receipt['status'],'drawing_working');self.assertEqual(s['drawing_document'],old);self.assertNotIn('drawing_proposal',s);self.assertEqual(len(s['drawing_working_document']['connections']),1);self.assertEqual(sum(a['element']=='C' for a in s['drawing_working_document']['atoms']),2)
  def test_resume_after_applied_drawing_does_not_call_model_or_apply_twice(self):
   from polymer_mechanism_agent.drawing import stage_assistance
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);state=initial();stage_assistance(state,drawing())
-   requested=response('propose_drawing_edit',dict(kind='replace',mapped_smiles='[*:1]CCC[*:2]',mode='periodic',connections=None,explanation='已更新链段。'))
+   requested=response('draw',dict(action='canvas',kind='replace',mapped_smiles='[*:1]CCC[*:2]',mode='periodic',connections=None,explanation='已更新链段。'))
    receipt,s=self.ask_with(root,state,requested,'画一个新链段')
    self.assertEqual(receipt['status'],'drawing_working');self.assertEqual(len(s['drawing_edit_history']),1)
    s['status']='paused';write(root/'session.json',s)

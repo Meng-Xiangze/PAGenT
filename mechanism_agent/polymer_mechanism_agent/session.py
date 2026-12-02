@@ -243,6 +243,13 @@ def _confirmed_canvas_edit_needs_request(s, name, args):
 
 
 def tool_definitions(s):
+ """The tools the model sees."""
+ from .facade import model_tool_definitions
+ return model_tool_definitions(s, internal_tool_definitions(s))
+
+
+def internal_tool_definitions(s):
+ """Every internal operation; model tools translate to exactly one of these."""
  number={'type':'integer'}
  tools=[
  schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family to enumerate only the legal events at those mapped atoms before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step. If enumeration reaches the shared time budget, the event list is partial and includes truncation_note.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
@@ -390,7 +397,28 @@ def tool_definitions(s):
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
+ from .facade import define_structure_schema
+ tools.append(define_structure_schema())
  return localized_tools(tools,s.get('language','zh'))
+
+
+def _journal_tool(s,call):
+ """The internal operation a model call ran, from the journal."""
+ return (s.get('journal',{}).get(call['id']) or {}).get('tool') or call['function']['name']
+
+
+def _resolve_call(s,public,arguments,historical):
+ """Model tool -> (internal operation, its arguments, receipt notes). Raises with every problem found."""
+ from jsonschema import validate
+ from .facade import PUBLIC,translate,ToolProblems,schema_problems
+ model={t['function']['name']:t['function'] for t in tool_definitions(s)}
+ if public in model and public in PUBLIC:
+  arguments=prepare_tool_arguments(public,arguments,model[public]['parameters'])
+  problems=schema_problems(arguments,model[public]['parameters'])
+  if problems:raise ToolProblems(problems)
+  return translate(s,public,arguments)
+ if historical:return public,arguments,{}
+ raise ValueError('Unknown tool: '+public+'. Available tools: '+', '.join(model))
 
 
 def activity_result(name,result):
@@ -733,7 +761,7 @@ def execute(root,s,name,a,call_id):
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):
    if entry.get('status')!='complete' or entry.get('tool')==name:continue
-   if (a.get('call_id') and cid!=a['call_id']) or (a.get('tool') and entry.get('tool')!=a['tool']):continue
+   if (a.get('call_id') and cid!=a['call_id']) or (a.get('tool') and a['tool'] not in (entry.get('tool'),entry.get('model_tool'))):continue
    actual=entry['result']
    rows.append(feedback(entry,cid,model_tool_result(entry.get('tool'),actual,'en')))
    if a.get('call_id') or len(rows)>=5:break
@@ -827,6 +855,12 @@ def execute(root,s,name,a,call_id):
   return confirm_material(s,a['structure_sha256'],source='model',user_text=s.get('last_user_text'))
  if name=='confirm_task':
   return confirm_task(s,a['task_digest'],source='model')
+ if name=='define_structure':
+  load_kernel()
+  from .structure_definition import define_structure
+  built,problems=define_structure(s,a)
+  if problems:return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
+  return {'status':'structure_ready',**built}
  if name=='define_material':
   if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
   from rdkit import Chem
@@ -940,7 +974,7 @@ def execute(root,s,name,a,call_id):
   else:
    source_draft=s.get('material_draft') or {}
    if not (source_draft.get('repeat_smiles') or source_draft.get('model_inputs')):
-    raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_material or define_explicit_context.')
+    raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_structure.')
   drawn=bool(current_draft) or (not molecular_only and material!='CURRENT' and bool(source_draft.get('model_inputs')))
   from .search_policy import search_limits
   light_limit=a['photons']
@@ -974,7 +1008,7 @@ def execute(root,s,name,a,call_id):
   if molecular_only:template={}
   elif drawn:template=deepcopy(source_draft['model_inputs'])
   elif source_draft.get('repeat_smiles'):template={'polymer':{'id':source_draft.get('name') or a.get('material'),'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':source_draft.get('minimum_repeats',3),'atom_budget':180,'initial_active':'materialized'}}
-  else:raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_material or define_explicit_context.')
+  else:raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_structure.')
   job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a.get('thermal', True),'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
   if target is not None:job['target']=target
   if listed:job['targets']=listed
@@ -1116,6 +1150,14 @@ def execute(root,s,name,a,call_id):
             'reason':'Replay reached the time budget before the verified prefix was restored.'}
    s['verified_job_digest']=job_digest
    outcome=check_step(ledger, a) if name=='verify_step' else run_gap(ledger, a.get('target_smiles'), a.get('depth') if a.get('depth') is not None else 2, a.get('budget'))
+   if name=='verify_step' and outcome.get('status')=='rejected' and outcome.get('reason_code') in ('no_matching_rule','no_enumerated_event'):
+    from .step_check import condition_reasons
+    extra=condition_reasons(job,s.get('verified_signatures') or [],a)
+    if extra:
+     outcome['reasons']=extra+[row for row in outcome.get('reasons') or [] if row.get('code') not in ('no_matching_rule','no_enumerated_event')]
+     outcome.update(reason_code=extra[0]['code'],message=extra[0]['message'],reason=extra[0]['message'])
+    # restore the live ledger for this task after the diagnosis
+    ledger=ledger_for(s['search_directory'], job, s.get('verified_signatures') or [], start=start)
   if name=='verify_step' and outcome.get('status')=='accepted':
    s.setdefault('verified_signatures', []).append(outcome.pop('signature'))
   if name=='search_gap':
@@ -1566,9 +1608,9 @@ def provider_messages(s):
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(
-   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 propose_drawing_edit 产出可见结构，不要只给文字解释。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
+   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 draw 且 action=canvas 产出可见结构，不要只给文字解释。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
    if language=='zh' else
-   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call propose_drawing_edit and produce the structure. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
+   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call draw with action=canvas and produce the structure. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
  elif confirmed_research_canvas(s) is not None:
   drawing_turn=(
    '本轮在主对话，已确认的画布是当前研究材料。用户在此基础上要求研究反应时，直接用 build_search_task，material=CURRENT（采用已确认版本），不重画、不重复保存或确认；旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并设置 edit_requested=true。若用户明确指定另一材料，按该材料处理。'
@@ -1577,9 +1619,9 @@ def provider_messages(s):
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  drawing_policy=(
-  '\n\n任何对话阶段都可用 draw_chemistry 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。若用户在问机理、路径、基元步骤或产物如何生成或释放，且没有明确说不用工具或不经过引擎，不要只用这张图作答。'
+  '\n\n任何对话阶段都可用 draw 且 action=show 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。若用户在问机理、路径、基元步骤或产物如何生成或释放，且没有明确说不用工具或不经过引擎，不要只用这张图作答。'
   if language=='zh' else
-  '\n\nUse draw_chemistry whenever a structure would make the discussion clearer. Prefer a structure the tools already recorded. A proposed or rejected step stays labeled as such: the drawing is not the verification. Explain the chemistry in prose, and do not paste the SMILES again. A mechanism, pathway, elementary step, or product-formation question is still answered through the engine unless the user explicitly said to skip tools or the engine.')
+  '\n\nUse draw with action=show whenever a structure would make the discussion clearer. Prefer a structure the tools already recorded. A proposed or rejected step stays labeled as such: the drawing is not the verification. Explain the chemistry in prose, and do not paste the SMILES again. A mechanism, pathway, elementary step, or product-formation question is still answered through the engine unless the user explicitly said to skip tools or the engine.')
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+drawing_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
@@ -1678,27 +1720,30 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
    s['status']='paused';write(state_path,s);return stopped_search_payload(s)
   def drain(calls,historical=False):
    # A concurrent read is fine; a task consumer cannot silently use a task being prepared in this batch.
-   prepares_task=any(call['function']['name']=='build_search_task' for call in calls)
-   selects_intermediate=any(call['function']['name']=='select_intermediate' for call in calls)
+   def peek(call):
+    try:return _resolve_call(s,call['function']['name'],json.loads(call['function']['arguments']),historical)[:2]
+    except Exception:return call['function']['name'],None
+   peeked={call['id']:peek(call) for call in calls}
+   prepares_task=any(peeked[call['id']][0]=='build_search_task' for call in calls)
+   selects_intermediate=any(peeked[call['id']][0]=='select_intermediate' for call in calls)
    # The model cannot consume a verification or gap receipt it has not seen yet.
    route_deferred={}
    if not historical and not prepares_task:
     for pending in calls:
-     fn=pending['function']
-     if fn['name'] not in ('search_paths','search_gap','continue_search'):continue
-     try:args=json.loads(fn['arguments'])
-     except (ValueError,TypeError):continue
-     if isinstance(args,dict):route_deferred[pending['id']]=_route_fallback(s,fn['name'],args)
+     inner,args=peeked[pending['id']]
+     if inner not in ('search_paths','search_gap','continue_search'):continue
+     if isinstance(args,dict):route_deferred[pending['id']]=_route_fallback(s,inner,args)
    for call in calls:
-    cid=call['id'];name=call['function']['name']
+    cid=call['id'];name=public=call['function']['name'];model_notes={}
     if any(m.get('tool_call_id')==cid for m in s['messages']):continue
     entry=s['journal'].get(cid,{})
     if entry.get('status')=='complete':result=entry['result']
     else:
      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
      try:
-      definition=next((t['function'] for t in tool_definitions(s) if t['function']['name']==name),None)
       arguments=json.loads(call['function']['arguments'])
+      name,arguments,model_notes=_resolve_call(s,public,arguments,historical)
+      definition=next((t['function'] for t in internal_tool_definitions(s) if t['function']['name']==name),None)
       if historical and name=='use_drawn_structure' and isinstance(arguments,dict) and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
       if historical and name=='inspect_structure' and isinstance(arguments,dict) and 'source' not in arguments:
@@ -1711,7 +1756,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        expected=s.get('task_digest')
        if expected is not None and arguments.get('task_digest')!=expected:
         raise ValueError('Use the current task_digest returned by build_search_task or shown in the session state')
-      s['journal'][cid]={'status':'started','tool':name,'arguments':arguments,'started_at':time.time()};write(state_path,s)
+      s['journal'][cid]={'status':'started','tool':name,'model_tool':public,'model_notes':model_notes,'arguments':arguments,'started_at':time.time()};write(state_path,s)
       emit('tool_start',tool=name,call_id=cid)
       if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
       working=deepcopy(s)
@@ -1750,9 +1795,10 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      except Exception as exc:
       detail=(('/'.join(str(x) for x in exc.absolute_path) or 'arguments')+': '+exc.message) if isinstance(exc,ValidationError) else str(exc)
       result={'error':detail.replace(key,'[redacted]')}
+      if getattr(exc,'problems',None):result['problems']=exc.problems
       if isinstance(exc,ValidationError):
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
-     s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'result':result,'completed_at':time.time()}
+     s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'model_tool':public,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
      write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
@@ -1766,7 +1812,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     calls=message.get('tool_calls',[])
     pending=[call for call in calls if not any(m.get('tool_call_id')==call['id'] for m in s['messages'])]
     if calls:drain(calls,historical=True)
-    restored.extend(s['journal'][call['id']]['result'] for call in pending if call['function']['name']=='use_drawn_structure' and not s['journal'].get(call['id'],{}).get('result',{}).get('error'))
+    restored.extend(s['journal'][call['id']]['result'] for call in pending if _journal_tool(s,call)=='use_drawn_structure' and not s['journal'].get(call['id'],{}).get('result',{}).get('error'))
    if not text and restored and restored[-1].get('after_save','proceed' if restored[-1].get('continue_research') else 'finish')=='finish':
     s['status']='structure_confirmed';write(state_path,s);return {'status':s['status'],'receipt':restored[-1],'reused':True}
    while True:
@@ -1814,8 +1860,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     drain(calls)
     successful=[x for x in calls if outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='returned']
     title_only=[s['journal'][x['id']]['result'] for x in successful
-     if x['function']['name']==conversation_title.TOOL and s['journal'][x['id']]['result'].get('rename_only')]
-    if title_only and all(x['function']['name']==conversation_title.TOOL for x in calls):
+     if _journal_tool(s,x)==conversation_title.TOOL and s['journal'][x['id']]['result'].get('rename_only')]
+    if title_only and all(_journal_tool(s,x)==conversation_title.TOOL for x in calls):
      reply=conversation_title.confirmation(title_only[-1]['title'],s.get('language','zh'))
      for key in research_keys:
       if key in previous_research:s[key]=previous_research[key]
@@ -1828,7 +1874,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     # Rejected/ambiguous chemistry is valid feedback, not a broken tool call.
     errors_only=all(outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='error' for x in calls)
     failed_batches=failed_batches+1 if errors_only else 0
-    concluded=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='report_infeasible' and s['journal'][x['id']]['result'].get('status')=='not_achievable']
+    concluded=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='report_infeasible' and s['journal'][x['id']]['result'].get('status')=='not_achievable']
     if concluded:
      s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report']
      write(state_path,s);return {'status':'not_achievable','report':s['report'],'api_calls':s['api_calls']}
@@ -1836,18 +1882,18 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
     if s.get('question'):
      s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
-    no_hit=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='request_user_decision' and s['journal'][x['id']]['result'].get('status')=='no_hit']
+    no_hit=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='request_user_decision' and s['journal'][x['id']]['result'].get('status')=='no_hit']
     if no_hit:
      write(state_path,s);return {'status':'no_hit','report':no_hit[-1]['report'],'api_calls':s['api_calls']}
-    accepted=[s['journal'][x['id']]['result'] for x in successful if x['function']['name']=='use_drawn_structure']
+    accepted=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='use_drawn_structure']
     if accepted and accepted[-1].get('after_save','proceed' if accepted[-1].get('continue_research') else 'finish')=='finish':
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
-    drawing_results=[s['journal'][x['id']]['result'] for x in successful if x['function']['name'] in ('propose_drawing_edit','resolve_drawn_structure')]
+    drawing_results=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x) in ('propose_drawing_edit','resolve_drawn_structure')]
     if drawing_results:
      s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'report':drawing_results[-1].get('explanation'),'completion_required':drawing_results[-1].get('completion_required',[])}
     if any((s['journal'][x['id']]['result']).get('stop_reason')=='user_stopped'
-           for x in calls if x['function']['name'] in ('search_paths','continue_search','search_gap')):return paused()
-    if any(x['function']['name']=='review_paths' for x in successful):
+           for x in calls if _journal_tool(s,x) in ('search_paths','continue_search','search_gap')):return paused()
+    if any(_journal_tool(s,x)=='review_paths' for x in successful):
      s['status']='network_explored' if s.get('result_path') and read(s['result_path'])['job']['mode']=='network' else 'generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}
   except ModelStopped:return paused()
   finally:stop_check.reset(token)
