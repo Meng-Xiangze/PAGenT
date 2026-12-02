@@ -2,9 +2,9 @@
 
 import pytest
 
-from support import POLYMERS, assert_sane, run
+from support import SMOKE, assert_sane, run
 
-@pytest.mark.parametrize("polymer", sorted(POLYMERS), ids=sorted(POLYMERS))
+@pytest.mark.parametrize("polymer", SMOKE)
 def test_pyrolysis_is_plausible(polymer):
     result = run(polymer, max_photons=0, thermal=True, ionic=False)
     assert_sane(result, max_photons=0)

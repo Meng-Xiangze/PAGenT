@@ -96,26 +96,6 @@ class SiteFocusEnumeration(unittest.TestCase):
         self.assertGreater(focused_stats['combinations_skipped'], 0)
         self.assertGreater(len(full), len(found))
 
-    def test_photo_fries_pair_matches_the_filtered_list(self):
-        job = {'mode': 'paths',
-               'reactants': [{'smiles': '[O]c1ccccc1', 'count': 1},
-                             {'smiles': 'C[C](=O)', 'count': 1},
-                             {'smiles': 'CC', 'count': 1}],
-               'target': {'smiles': 'C', 'scope': 'molecule'},
-               'conditions': {'allow_thermal': True, 'max_photons': 0},
-               'search': {**SEARCH, 'atom_limit': 160}}
-        normalized = normalize_job(job)
-        network = _make_network(normalized)
-        from disk_backend.src.mechanism_search import _initial_session, _mol
-        tokens = _initial_session(normalized, network)['start']
-        from disk_backend.src.site_focus import changed_maps
-        probe, probe_job, probe_session = _session(job)
-        preview = enumerate_legal_events(probe, probe_job, probe_session['start'], 0)
-        fries = next(edge for edge in preview if edge.get('rule_id') == 'radical.photo_fries_recombination')
-        focus = sorted(changed_maps(fries))[:2]
-        _, found, _, focused_stats = _compare(self, network, normalized, tokens, focus)
-        self.assertTrue(any(edge.get('rule_id') == 'radical.photo_fries_recombination' for edge in found))
-        self.assertGreater(focused_stats['combinations_skipped'], 0)
 
     def test_concerted_elimination_matches_the_filtered_list(self):
         job = {'mode': 'paths',

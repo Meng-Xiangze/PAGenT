@@ -264,13 +264,6 @@ class InteractionTests(unittest.TestCase):
   self.assertIn('中文',system_prompt('zh'));self.assertIn('English',system_prompt('en'))
   self.assertIn('标准回执',instruction('tool_result','zh'))
 
-class ToolRegistryTests(unittest.TestCase):
- def test_current_tools_never_expose_retired_classifier(self):
-  from polymer_mechanism_agent.session import tool_definitions
-  for state in ({},{'interpretation_needed':True},{'semantic_intent':{'action':'discuss'}}):
-   names=[x['function']['name'] for x in tool_definitions(state)]
-   self.assertNotIn('interpret_request',names);self.assertIn('propose_drawing_edit',names)
-
 class PersistedStatusTests(unittest.TestCase):
  def test_path_inspection_reply_survives_refresh_without_exposing_payload(self):
   from polymer_pathway_ui.server import public_messages

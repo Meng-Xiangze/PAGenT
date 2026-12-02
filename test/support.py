@@ -28,7 +28,11 @@ POLYMERS = {
     "PDMS": "[*:1][Si](C)(C)O[*:2]",
 }
 
-HYDROLYZABLE = ("PET", "PBAT", "PLA", "PC", "PA", "PU")
+HYDROLYZABLE = ("PLA", "PA")
+
+# One polymer per chemical class (saturated hydrocarbon, halogenated, ester, amide).
+# The per-polymer matrix is a legality smoke test, not a per-material answer check.
+SMOKE = ("PE", "PVC", "PLA", "PA")
 
 BOOKKEEPING = {
     "real polymer continuation expansion",

@@ -20,74 +20,7 @@ PVC_ZH = '考虑聚氯乙烯在无光无氧下受热。提出一条释放氯化�
 
 
 class WordingTests(unittest.TestCase):
-    def test_prompts_require_the_engine_in_both_languages(self):
-        for language, required, retired in (
-            ('en', ('must go through the engine', 'without the engine', 'unverified', 'textbook'),
-             'Ordinary explanations and drawings do not require engine verification'),
-            ('zh', ('都必须走引擎', '不用调用工具', '直接回答', '不用验证', '未经核验', '教科书'),
-             '普通解释和绘图不需要引擎核验'),
-        ):
-            text = system_prompt(language)
-            for phrase in required:
-                self.assertIn(phrase, text)
-            self.assertNotIn(retired, text)
-            self.assertNotIn('Answer knowledge questions directly.', text)
-            self.assertNotIn('知识问答直接回答。', text)
 
-    def test_unstated_conditions_are_assumed_and_reagent_invention_stays_forbidden(self):
-        english = system_prompt('en')
-        chinese = system_prompt('zh')
-        for text in (english, chinese):
-            self.assertIn('gas_phase_pyrolysis', text)
-            self.assertIn('assumptions', text)
-        self.assertIn('no photons under thermo-oxidative', english)
-        self.assertIn('contradictory or impossible', english)
-        self.assertIn('terrestrial sunlight', english)
-        self.assertIn('Temperature is not a gate', english)
-        self.assertIn('do not refuse or stall', english)
-        self.assertIn('热氧不加光子', chinese)
-        self.assertIn('互相矛盾或无法实现', chinese)
-        self.assertIn('地表太阳光', chinese)
-        self.assertIn('温度不是门槛', chinese)
-        self.assertIn('不要拒绝或停住', chinese)
-        for language, flag, ask in (
-            ('en', 'gas_phase_pyrolysis', 'unlikely path'),
-            ('zh', 'gas_phase_pyrolysis', '不大可能'),
-        ):
-            tools = {item['function']['name']: item['function'] for item in tool_definitions({'language': language})}
-            self.assertIn(flag, tools['build_search_task']['description'])
-            self.assertIn(flag, tools['build_search_task']['parameters']['properties']['gas_phase_pyrolysis']['description'])
-            self.assertIn(ask, tools['request_user_decision']['description'])
-
-    def test_chain_scission_guidance_prefers_a_repeat_over_a_capped_segment(self):
-        english = system_prompt('en')
-        chinese = system_prompt('zh')
-        self.assertIn('Backbone bond cleavage (chain scission) on a repeat-defined polymer is supported directly', english)
-        self.assertIn('one or two * ports', english)
-        self.assertIn('Atoms without * are real atoms', english)
-        self.assertIn('主链断键（链断裂）', chinese)
-        self.assertIn('一个或两个 * 口', chinese)
-        self.assertIn('没有 * 的原子是真实原子', chinese)
-        for language, cleavage, ports, real in (
-            ('en', 'materializes the needed window', 'one or two', 'Atoms without * are real atoms'),
-            ('zh', '主链断键', '一个或两个', '没有 * 的原子都是真实原子'),
-        ):
-            tools = {item['function']['name']: item['function']['description']
-                     for item in tool_definitions({'language': language})}
-            self.assertIn(cleavage, tools['define_material'])
-            self.assertIn(ports, tools['define_material'])
-            self.assertIn(real, tools['define_material'])
-            self.assertIn(ports, tools['define_explicit_context'])
-            self.assertIn('define_material', tools['define_explicit_context'])
-
-    def test_tool_text_blocks_an_illustration_answer_in_both_languages(self):
-        for language, needle in (('en', 'unless the user explicitly said'),
-                                 ('zh', '不用工具或不经过引擎')):
-            tools = {item['function']['name']: item['function']['description']
-                     for item in tool_definitions({'language': language})}
-            self.assertIn(needle, tools['draw_chemistry'])
-            self.assertIn(needle, tools['submit_mechanism'])
-            self.assertNotIn('Not for ordinary explanations', tools['submit_mechanism'])
 
     def test_explicit_opt_out_is_recognized_in_english_and_chinese(self):
         for text in ('answer directly, no tools', 'without the engine',

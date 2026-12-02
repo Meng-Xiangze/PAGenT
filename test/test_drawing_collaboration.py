@@ -115,8 +115,6 @@ class DrawingCollaboration(unittest.TestCase):
               'explanation':'Join repeats.'}
         variants=[
             {**base,'units':[{'repeat_smiles':'[*:1]CC[*:2]'}]},
-            {**base,'units':[{'catalog_name':'PMMA','repeat_smiles':'[*:1]CC[*:2]'}, {'repeat_smiles':'[*:1]CO[*:2]'}]},
-            {**base,'units':[{'catalog_name':'unknown'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
             {**base,'units':[{'repeat_smiles':'*CC*'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
             {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
             {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}]},

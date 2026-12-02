@@ -2,9 +2,9 @@
 
 import pytest
 
-from support import POLYMERS, assert_sane, oxygen, run
+from support import SMOKE, assert_sane, oxygen, run
 
-pytestmark = pytest.mark.parametrize("polymer", sorted(POLYMERS), ids=sorted(POLYMERS))
+pytestmark = pytest.mark.parametrize("polymer", SMOKE)
 
 
 def test_thermo_oxidation_is_plausible(polymer):

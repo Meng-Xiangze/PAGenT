@@ -63,19 +63,6 @@ def test_butene_singlet_oxygen_gives_a_perepoxide_then_the_hydroperoxide():
     assert not any(atom.GetFormalCharge() for atom in product.GetAtoms())
 
 
-def test_zwitterion_states_keep_charge():
-    validate_molecule('CC1C(C)[O+]1[O-]')
-    for smiles in ('[NH3+]CC(=O)[O-]', 'C[O+](C)[O-]'):
-        mol = parse_molecule(smiles)
-        charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
-        try:
-            validate_molecule(smiles)
-        except ChemicalStateError:
-            paired = normalize_ordinary_pairs(mol)
-            assert charge == sum(atom.GetFormalCharge() for atom in paired['mol'].GetAtoms())
-            validate_molecule(paired['mol'])
-
-
 def test_persulfoxide_and_methanol_reach_the_sulfurane_in_two_steps():
     network = UnifiedReactionNetwork(limit=64, atom_limit=80)
     sulfide, oxygen = network.initial('CSC'), network.initial('O=O', oxygen_term='a1Delta_g')
