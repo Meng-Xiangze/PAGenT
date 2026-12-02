@@ -61,4 +61,7 @@ class TargetedContinuation(unittest.TestCase):
         self.assertTrue(accepted['target_reached'])
         self.assertEqual(accepted['status'], 'accepted')
         self.assertIn('O=C=O', accepted['event']['products'])
+        self.assertTrue(any('rule_id' in note and note.startswith('family ') for note in accepted['notes']))
+        self.assertTrue(any('*' in smiles for smiles in accepted['reaction_view']['after']))
+        self.assertTrue(any('new chain end' in note for note in accepted['notes']))
         self.assertEqual(verify_result(accepted['result'])['status'], 'passed')
