@@ -1,17 +1,26 @@
 """Hydroxyl-terminated PLLA backbiting needs the main-chain window, not a methyl cap."""
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 import networkx as nx
 from rdkit import Chem
+from rdkit.Chem import rdCIPLabeler
 
 from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, graph_from_mol, serialize_provider
-from polymer_mechanism_agent.step_check import check_step, open_ledger
+from polymer_mechanism_agent.session import execute
+from polymer_mechanism_agent.step_check import check_step, open_ledger, replay, _mol
+from polymer_mechanism_agent.store import read
 
 
 TETRAMER = ('[OH:1][C@@H:2]([CH3:3])[C:4](=[O:5])[O:6][C@@H:7]([CH3:8])'
             '[C:9](=[O:10])[O:11][C@@H:12]([CH3:13])[C:14](=[O:15])[O:16]'
             '[C@@H:17]([CH3:18])[C:19](=[O:20])[OH:21]')
+PENTAMER = ('[OH:1][C@@H:2]([CH3:3])[C:4](=[O:5])[O:6][C@@H:7]([CH3:8])'
+            '[C:9](=[O:10])[O:11][C@@H:12]([CH3:13])[C:14](=[O:15])[O:16]'
+            '[C@@H:17]([CH3:18])[C:19](=[O:20])[O:21][C@@H:22]([CH3:23])'
+            '[C:24](=[O:25])[OH:26]')
 LACTIDE = 'C[C@@H]1OC(=O)[C@H](C)OC1=O'
 ADDITION = {'family': 'nucleophilic carbonyl addition', 'photons': 0, 'bond_changes': [
     {'atom_maps': [1, 9], 'before': 0, 'after': 1},
@@ -162,6 +171,69 @@ class PllaBackbiteWindow(unittest.TestCase):
         again = copy.materialize({7}, radius=0)
         self.assertEqual(again['status'], 'ready', again.get('reason'))
         self.assertTrue(kept <= set(again['context'].graph))
+
+    def test_explicit_pentamer_backbite_releases_ss_lactide(self):
+        """The planner path: define the finite pentamer, build the task, verify the three steps.
+
+        The active set omits the C2 methyl. That atom is still part of the molecule,
+        so the window must keep it and its stereo, and auto_materialize must accept
+        O1 attacking the C9 carbonyl.
+        """
+        root = Path(tempfile.mkdtemp())
+        state = {'language': 'en'}
+        defined = execute(root, state, 'define_explicit_context', {
+            'name': 'hydroxyl PLLA', 'mapped_smiles': PENTAMER,
+            'active_atom_maps': [n for n in range(1, 27) if n != 3], 'assumptions': [],
+        }, 'define')
+        self.assertEqual(defined['status'], 'structure_ready')
+        self.assertEqual(defined['external_components'], [])
+        built = execute(root, state, 'build_search_task', {
+            'material': 'EXPLICIT_CONTEXT', 'target_smiles': LACTIDE, 'target_scope': 'molecule',
+            'reactants': [], 'thermal': True, 'photons': 0, 'enable_ionic': True,
+            'gas_phase_pyrolysis': True, 'research_scope': 'other',
+        }, 'build')
+        self.assertTrue(built['validated'], built.get('message'))
+        window = built['initial_state']['species'][0]['smiles']
+        self.assertNotIn('*', window)
+        self.assertIn('C[C@H](O)', window)
+        added = execute(root, state, 'verify_step', {**ADDITION, 'auto_materialize': True}, 'add')
+        self.assertEqual(added['status'], 'accepted', added.get('reason_code'))
+        self.assertEqual(added['event']['rule_id'], 'nucleophilic_carbonyl_addition')
+        self.assertNotIn('*', added['reaction_view']['before'][0])
+        ledger = open_ledger(read(state['job_path']))
+        replay(ledger, state['verified_signatures'])
+        token = ledger['session']['nodes'][ledger['node_id']]['tokens'][0]
+        mol = _mol(ledger['network'], token)
+        atoms = {atom.GetAtomMapNum(): atom for atom in mol.GetAtoms()}
+        def neighbors(number):
+            return [(other.GetAtomMapNum(), other.GetSymbol())
+                    for other in atoms[number].GetNeighbors()]
+        formed = next(row for row in added['event']['bond_changes'] if row['before'] == 0 and row['after'] == 1)
+        weakened = next(row for row in added['event']['bond_changes'] if row['before'] == 2 and row['after'] == 1)
+        carbonyl = (set(formed['atom_maps']) & set(weakened['atom_maps'])).pop()
+        nucleophile = (set(formed['atom_maps']) - {carbonyl}).pop()
+        carbonyl_oxygen = (set(weakened['atom_maps']) - {carbonyl}).pop()
+        alkoxy = next(number for number, element in neighbors(carbonyl)
+                      if element == 'O' and number not in (nucleophile, carbonyl_oxygen))
+        hydrogen = next(number for number, element in neighbors(nucleophile) if element == 'H')
+        proton = execute(root, state, 'verify_step', {'photons': 0, 'bond_changes': [
+            {'atom_maps': [nucleophile, hydrogen], 'before': 1, 'after': 0},
+            {'atom_maps': [alkoxy, hydrogen], 'before': 0, 'after': 1},
+        ]}, 'proton')
+        self.assertEqual(proton['status'], 'accepted', proton.get('reason_code'))
+        self.assertEqual(proton['event']['rule_id'], 'proton_transfer_hetero')
+        eliminated = execute(root, state, 'verify_step', {'photons': 0, 'bond_changes': [
+            {'atom_maps': [carbonyl, carbonyl_oxygen], 'before': 1, 'after': 2},
+            {'atom_maps': [carbonyl, alkoxy], 'before': 1, 'after': 0},
+        ]}, 'elim')
+        self.assertEqual(eliminated['status'], 'accepted', eliminated.get('reason_code'))
+        self.assertEqual(eliminated['event']['rule_id'], 'carbonyl_forming_elimination')
+        self.assertTrue(eliminated['target_reached'], eliminated.get('reaction_view'))
+        lactide = next(smiles for smiles in eliminated['reaction_view']['after'] if '1' in smiles and 'OC' in smiles)
+        mol = Chem.MolFromSmiles(lactide)
+        rdCIPLabeler.AssignCIPLabels(mol)
+        self.assertEqual(sorted(atom.GetProp('_CIPCode') for atom in mol.GetAtoms()
+                                if atom.HasProp('_CIPCode')), ['S', 'S'])
 
     def test_lock_conditions_is_an_accepted_ignored_field(self):
         from jsonschema import validate
