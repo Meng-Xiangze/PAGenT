@@ -1224,6 +1224,19 @@ def check_step(ledger, proposal):
         pair_overlap, atom_overlap = _overlap(wanted_bonds, edge)
         return -pair_overlap, -atom_overlap, edge.get('family') or '', identity
 
+    # Two rules can record the same mapped bond changes and the same products.
+    # That is one chemical step, not a choice the model has to make.
+    same_net_families = []
+    if len(matches) > 1:
+        def net(edge):
+            bonds = tuple((pair, float(before) if before is not None else None,
+                           float(after) if after is not None else None)
+                          for pair, before, after in _bond_key(edge))
+            return bonds, tuple(edge.get('product_tokens') or ())
+        if len({net(edge) for _, edge in matches}) == 1:
+            same_net_families = sorted({edge.get('family') for _, edge in matches if edge.get('family')})
+            matches = [sorted(matches, key=order)[0]]
+
     if len(matches) != 1:
         facts = {**facts, 'legal_event_count': len(events), 'filtered_event_count': len(filtered),
                  'families': dict(Counter(edge.get('family') for edge in events.values())),
@@ -1403,6 +1416,8 @@ def check_step(ledger, proposal):
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
+    if same_net_families:
+        record = {**record, 'also_recorded_as': same_net_families}
     return {**facts, 'status': 'accepted', 'event': record,
             'legal_event_count': len(events), 'filtered_event_count': len(filtered),
             'filtered_event_matches_requested_step': True,
@@ -1520,10 +1535,10 @@ def condition_reasons(job, signatures, proposal):
         if outcome.get('status') == 'accepted':
             event = outcome.get('event') or {}
             family = event.get('family') or event.get('rule_id')
-            rows.append({'code': 'excluded_by_task_conditions', 'field': 'build_search_task.' + field,
+            rows.append({'code': 'excluded_by_task_conditions', 'field': 'conditions.' + field,
                          'actual': conditions.get(key, False if key == 'enable_ionic' else None), 'expected': value,
                          'message': (f'A rule{" (" + str(family) + ")" if family else ""} produces exactly these bond changes '
                                      f'when {field} is {str(value).lower()}; this task has {field}='
                                      f'{str(conditions.get(key, False if key == "enable_ionic" else None)).lower()}. '
-                                     'The task is unchanged; changing a condition means building the task again.')})
+                                     'The recorded conditions are unchanged. This receipt does not ask for a separate task.')})
     return rows

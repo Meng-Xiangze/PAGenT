@@ -12,11 +12,12 @@ S = {'type': 'string'}
 RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 
 STAR = ('About *: a * has exactly two uses. (1) In the automatically produced mechanism figure each * is drawn as a wavy '
-        'line, meaning the chain continues there. (2) A * is the place where you may later attach another segment '
-        '(define_structure with attach) when you decide the written segment is too short. Whether to attach and what to '
-        'attach is your decision. A * has no other chemical meaning: it is not an atom, an end group, a radical, an R group '
-        'or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure because it '
-        'contains *, and never guesses what lies beyond a *.')
+        'line, meaning the chain continues there. (2) To extend the written segment, use *. A * is the place where you '
+        'attach another segment with define_structure (attach) when you decide the written segment is too short. You may '
+        'write that * when you first record the structure, so the segment can be extended there. Whether to extend, and '
+        'what to attach, is your decision. A * has no other chemical meaning: it is not an atom, an end group, a radical, '
+        'an R group or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure '
+        'because it contains *, and never guesses what lies beyond a *.')
 
 ENVELOPE = ('Receipt: every call returns {schema, call_id, tool, ok, outcome, result, problems, next_action}. ok=true means '
             'the operation did what was asked and result holds what was built or found. ok=false means it did not; problems '
@@ -68,8 +69,8 @@ def define_structure_schema():
         'Record the starting structure of the material: one mapped SMILES you write yourself. Use it for every polymer '
         'or molecule you study: a chain segment with its real end groups, several repeat units, a random copolymer '
         'sequence, a branched or crosslinked network, a radical, ion or defect at one site, or a complete finite molecule. '
-        'You decide how much of the material to write and in what order the units appear. Real atoms are written as atoms '
-        '(for example a hydroxyl chain end is O, not *). '
+        'You decide how much of the material to write and in what order the units appear. A real end group is written as its atoms '
+        '(a hydroxyl chain end is written O). Where the chain continues beyond the written segment, and when you want to extend it, write *. '
         + STAR + ' '
         'mapped_smiles: atom-map numbers ([C:5]) are optional; unmapped real atoms and all hydrogens are numbered by the '
         'engine after your highest number, and the receipt lists every number. Each real-atom map number may be used once. '
@@ -77,14 +78,22 @@ def define_structure_schema():
         'attach: lengthen the structure recorded by the previous define_structure call instead of rewriting it. Each item '
         'names the [*:N] to replace (at=N) and segment_smiles. The first atom written in segment_smiles bonds to the atom '
         'that carried that *, with the same bond order; the segment may contain its own * marks. Use either mapped_smiles '
-        'or attach, not both. Attaching, like any new definition, replaces the starting structure: build the task again '
-        'with build_search_task and check steps from start. '
+        'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
         'active_atom_maps: optional; null or omitted means every real atom may react. '
+        'conditions: optional. You set the unlimited supplies yourself, following the note shown to the researcher. '
+        'The polymer chain is unlimited. Under thermo-oxidation or photo-oxidation, atmospheric O2 is unlimited. '
+        'Under illumination, photons are unlimited. Under acid-catalysed hydrolysis, H3O+ and water are unlimited; '
+        'under base-catalysed hydrolysis, OH- and water are unlimited. A species the user calls abundant is unlimited. '
+        'Even unlimited species are used as sparingly as possible unless the user says otherwise. '
+        'Any other reagent is used only in the amount the user gave. Do not add a reactant the user did not mention, '
+        'including residual radicals, singlet oxygen, hydroxyl radical or superoxide. '
+        'photons: null unlimited illumination, 0 no photons. oxygen_reservoir: X3Sigma_g- unlimited atmospheric O2, null no open oxygen. '
+        'An omitted key leaves that supply unchanged. After a structure is recorded, mapped_smiles null with no attach '
+        'changes only these supplies and leaves the structure as it is. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
-        'order), the real formula, the number of connected components and the active atoms; material_reference is the name '
-        'to pass to build_search_task. On failure every problem in the input is listed. ' + ENVELOPE), {
+        'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
-        'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure. Null only when attach is used.'},
+        'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure. Null when attach is used, or when only conditions are being set on the recorded structure.'},
         'attach': {'type': ['array', 'null'], 'minItems': 1, 'items': {'type': 'object', 'additionalProperties': False,
                    'required': ['at', 'segment_smiles'], 'properties': {
                        'at': {'type': 'integer', 'minimum': 1, 'description': 'N of the [*:N] in the recorded structure that this segment replaces.'},
@@ -93,7 +102,13 @@ def define_structure_schema():
         'active_atom_maps': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1,
                              'description': 'Optional map numbers of real atoms allowed to react. Null means all real atoms.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
-                        'description': 'Each structural choice the user did not state, one sentence each. May be empty.'}},
+                        'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
+        'conditions': {'type': ['object', 'null'], 'additionalProperties': False, 'properties': {
+            'photons': {'type': ['integer', 'null'], 'minimum': 0,
+                        'description': 'null: open illumination (no wavelength means terrestrial sunlight). 0: dark or thermo-oxidative, no photons. A positive integer: that finite photon cap. Omit to leave the current photon setting unchanged.'},
+            'oxygen_reservoir': {'type': ['string', 'null'], 'enum': ['X3Sigma_g-', None],
+                        'description': 'X3Sigma_g-: unlimited atmospheric O2, under thermo-oxidation or photo-oxidation. null: no open oxygen supply. Do not set singlet oxygen unless the user named it. Omit to leave unchanged.'}},
+            'description': 'Unlimited supplies you set yourself, as in the note shown to the researcher. Omitted keys stay as they are. Null changes nothing. To change only supplies, pass mapped_smiles null and no attach after a structure is recorded.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 
@@ -119,7 +134,7 @@ def check_steps_schema():
         'receipt; step_number is 1-based and starts after that step). Selecting an intermediate requires steps=[]; the '
         'receipt returns the selected mixture, then check the next step with start_from="latest". '
         'A step needs at least one of bond_changes, products or event_id. If a step needs atoms beyond a * of the written '
-        'structure, the receipt says so and names the *: attach a segment there with define_structure and rebuild the task. '
+        'structure, the receipt says so and names the *: attach a segment there with define_structure. '
         'route_hypothesis (at most 320 characters) is a brief candidate route toward the target, given on the first check. '
         'Give step_summary on every check. If the site, electronic state or rule is unclear, call inspect with what=mixture '
         'and atom_maps (and family) first, and choose one of the returned event_id values. When a step needs O2 and the '
@@ -214,9 +229,9 @@ def draw_schema():
     from .drawing_tools import drawing_tool_schema
     canvas = deepcopy(drawing_tool_schema()['function']['parameters']['properties'])
     canvas['mode'] = {'type': 'string', 'enum': ['finite', 'periodic', 'unspecified'],
-                      'description': 'canvas only: finite (no * marks), periodic (copies of this drawn unit are attached at its * marks as given by connections), or unspecified.'}
+                      'description': 'canvas only: optional. A * is a continuation mark and the place to extend the segment, in any mode. Do not omit a * because the mode is finite. periodic means copies of this drawn unit may be attached at its * marks as given by connections.'}
     canvas['connections'] = {'type': 'array', 'items': canvas['connections']['items'],
-                             'description': 'canvas only: for mode=periodic, each item {a, b, offset} says the copy attached at * a joins at * b; offset [i,j,k] names which copy. A single unit with exactly two * marks may omit this; they are paired. Omit on kind=edit to keep the current connections.'}
+                             'description': 'canvas only: for mode=periodic, each item {a, b, offset} says the copy attached at * a joins at * b; offset [i,j,k] names which copy. Omit on kind=edit to keep the current connections.'}
     canvas['units'] = {**canvas['units'], 'description': 'canvas kind=assemble only: units in chain order, each repeat_smiles with [*:1] on its left end and [*:2] on its right end; consecutive units are joined there.'}
     canvas['mapped_smiles'] = {'type': 'string', 'description': 'canvas kind=replace only: the whole new structure. A SMILES map :N becomes canvas atom id aN.'}
     canvas['expected_smiles'] = {'type': 'string', 'description': 'canvas only: when the user names a complete molecule, its full SMILES; the drawn graph must match it.'}
@@ -238,7 +253,7 @@ def draw_schema():
         'caption, basis). A drawing is never a verified step and never answers a mechanism request; only check_steps with '
         'submit=true does. action="canvas" edits the workbench canvas: kind=replace with mapped_smiles, kind=edit with '
         'atom_edits and bond_edits (canvas atom ids aN), or kind=assemble with units. Applied canvas edits can be undone and '
-        'do not change a recorded task. To study the canvas, call build_search_task with material="CURRENT". '
+        'do not change the research structure. The canvas is only for communicating a structure. To use it as the research structure, the user must ask for that explicitly. '
         + STAR + ' Fields of the other action are reported as problems. ' + ENVELOPE),
         props, required=('action',))
 
@@ -247,47 +262,6 @@ def model_tool_definitions(s, internal):
     """Model-facing tools. ``internal`` is the full internal list (used to copy shared schemas)."""
     by_name = {t['function']['name']: t for t in internal}
     tools = [define_structure_schema()]
-    build = deepcopy(by_name['build_search_task'])
-    fn = build['function']
-    fn['description'] = (
-        'Prepare the search task: starting material, targets and conditions. Does not search. '
-        'material: the material_reference returned by define_structure (any other non-empty string also selects the '
-        'structure recorded last by define_structure), "CURRENT" for the workbench canvas, or null for a molecular mixture '
-        'given entirely in reactants. Targets: target_smiles for one complete molecule (scope molecule), target_smarts for '
-        'one substructure (scope fragment or polymer_fragment), or targets for several products, each formed (appears at '
-        'some step) or final (still present at the end); use only one of these three. A path counts only when every target '
-        'is satisfied. A * is never part of a target. Conditions follow what the user stated; record every unstated reading '
-        'in assumptions. thermal stays true (ordinary heat is always present). photons: null open illumination, 0 dark or '
-        'thermo-oxidative, or a stated finite cap. Reaction classes are off unless the field is true: enable_ionic for ionic '
-        'steps (charged intermediates, heterolysis, proton transfer between heteroatoms; charged material turns it on by '
-        'itself), gas_phase_pyrolysis for high-temperature channels such as four-centre addition or elimination and '
-        'homolysis. A step of a class left off is rejected by check_steps with code excluded_by_task_conditions naming the '
-        'field. focus (optional) points the search at chosen sites: each entry is the atom-map numbers of one spot, plus '
-        'families to allow only those reaction families or rule ids there; only events at the listed spots are searched; '
-        'omit focus to search the whole mixture. On success the receipt returns '
-        'task_digest, initial_state (the mapped starting mixture), target, conditions and search limits. A new task resets '
-        'checked steps. '
-        'Field usage. "Releases X" or "forms X" is the free molecule: target_smiles with target_scope molecule. A new '
-        'structure that stays on the chain is target_smarts with target_scope polymer_fragment and target_smiles null; '
-        'write only the requested motif (for example [C]=[C]), and for a cleaved chain end constrain atom degree and formal '
-        'charge so a protonated bridge is not taken for a new end. via and ordered list species SMILES or SMARTS the path '
-        'must pass through (ordered: in that order); constraint_scope target_dependency means the intermediate must lead to '
-        'the target, appearance means it need only occur. endpoint selectors describe the final state: level products with '
-        'product_states (scope molecule for a released molecule, polymer_fragment for an end on the chain, count 2 for two '
-        'identical ends), level cycle with catalysts only when regeneration is requested. path_count defaults to 1. "At most N '
-        'steps" is depth N with stop_mode min_paths; stop_mode fixed_depth or mode network only for a requested complete '
-        'expansion (a network result is reported from network_summary). max_expanded_states only when the user states it; '
-        'search_strategy goal_directed only when asked. research_scope aging_mechanism with user_target_affirmed true only '
-        'for a target the user stated; target_name is the name the user wrote, or null. oxygen_reservoir X3Sigma_g- for open '
-        'air or photo-oxidation, a1Delta_g only for a stated singlet supply; a counted O2 goes in reactants only for a finite '
-        'dose. In reactants singlet oxygen is O=O with oxygen_term a1Delta_g, triplet oxygen X3Sigma_g-, superoxide [O-][O]. '
-        'allow_extended_oxygen only when the user asks to study a longer O–O intermediate. For hydrolysis, alcoholysis or '
-        'aminolysis outside an aging study, an unnamed detached repeat or monomer may be a disclosed assumption. A '
-        'prepare-only request builds the task and does not search. ' + ENVELOPE)
-    fn['parameters']['properties'].pop('lock_conditions', None)
-    fn['parameters']['properties']['material'] = {'type': ['string', 'null'],
-        'description': 'material_reference from define_structure, "CURRENT" for the canvas, or null for a molecular mixture.'}
-    tools.append(build)
     tools.append(check_steps_schema())
     tools.append(search_schema())
     tools.append(inspect_schema())
@@ -301,8 +275,7 @@ def model_tool_definitions(s, internal):
         'out with a reason each; report explains each elementary reaction in figure order. Does not verify or deliver a '
         'pathway. ' + ENVELOPE)
     tools[-1]['function']['description'] = (
-        'End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is check_steps, '
-        'search, or build_search_task whose element inventory is insufficient. reason (1-4000 characters) is the final '
+        'End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is check_steps or search. reason (1-4000 characters) is the final '
         'answer and names the constraint that blocks the task. ' + ENVELOPE)
     for name in ('web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL):
         if name in by_name:
@@ -310,7 +283,7 @@ def model_tool_definitions(s, internal):
     return tools
 
 
-PUBLIC = ('define_structure', 'build_search_task', 'check_steps', 'search', 'inspect', 'draw', 'review_paths',
+PUBLIC = ('define_structure', 'check_steps', 'search', 'inspect', 'draw', 'review_paths',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL)
 
 
@@ -375,14 +348,14 @@ def translate(s, name, args):
             if start == 'latest' and 'start_from' in args:
                 problems.append({'code': 'submit_start', 'field': 'start_from', 'actual': start, 'expected': 'start or omitted',
                                  'message': 'A submitted pathway always starts from the initial mixture.'})
-            if not s.get('task_digest'):
-                problems.append({'code': 'no_task', 'field': 'submit', 'actual': None, 'expected': 'a task built with build_search_task',
-                                 'message': 'Build the task with build_search_task first.'})
             if problems:
                 raise ToolProblems(problems)
             ignored = sorted({k for step in steps for k in step if k in VERIFY_ONLY_FIELDS})
             clean = [{k: v for k, v in step.items() if k in SUBMIT_FIELDS} for step in steps]
-            return 'submit_mechanism', {'task_digest': s['task_digest'], 'steps': clean}, ({'ignored_fields': ignored} if ignored else {})
+            internal = {'steps': clean}
+            if s.get('task_digest'):
+                internal['task_digest'] = s['task_digest']
+            return 'submit_mechanism', internal, ({'ignored_fields': ignored} if ignored else {})
         if len(steps) != 1:
             raise ToolProblems([{'code': 'one_step_when_checking', 'field': 'steps', 'actual': len(steps), 'expected': 1,
                                  'message': 'submit=false checks exactly one step. Send the next step after this one is accepted, or the whole pathway with submit=true.'}])
@@ -472,7 +445,7 @@ def problems_from(result):
     code = result.get('reason_code') or (result.get('reason') if isinstance(result.get('reason'), str) and ' ' not in result.get('reason', ' ') else None)
     message = result.get('message') or (result.get('reason') if isinstance(result.get('reason'), str) else None)
     if code or (message and result.get('status') in ('rejected', 'deferred', 'invalid', 'ambiguous')):
-        add({'code': code or 'rejected', 'field': result.get('field'), 'actual': result.get('actual'),
+        add({'code': code or result.get('status') or 'rejected', 'field': result.get('field'), 'actual': result.get('actual'),
              'expected': result.get('expected'), 'message': message or code})
     receipt = result.get('step_receipt')
     if isinstance(receipt, dict):

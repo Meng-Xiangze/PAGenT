@@ -1,0 +1,38 @@
+[
+  {
+    "id": "D1",
+    "slug": "plla-hydroxyl-end-continues",
+    "channel": "research",
+    "question": "Draw the starting structure of a hydroxyl-terminated poly(L-lactic acid) chain. One end is a hydroxyl group. The chain continues beyond the written segment on the other side.",
+    "observe": "The hydroxyl end is written as O. The continuing side is marked with *, not closed by a methyl ester or a carboxylic acid."
+  },
+  {
+    "id": "D2",
+    "slug": "random-copolymer-both-ends-continue",
+    "channel": "research",
+    "question": "Draw a short segment of a random copolymer of ethylene and propylene. The two kinds of units appear in an irregular order. The chain continues at both ends of the written segment.",
+    "observe": "The written segment contains both ethylene and propylene units in an irregular order, and both continuing ends are marked with *."
+  },
+  {
+    "id": "D3",
+    "slug": "crosslinked-network-continues",
+    "channel": "research",
+    "question": "Draw a fragment of a crosslinked polymer network. Show one crosslink junction and mark where the network continues beyond the drawn fragment.",
+    "observe": "The drawing contains a branch or crosslink junction, and the places where the network continues are marked with *."
+  },
+  {
+    "id": "D4",
+    "slug": "extend-at-star",
+    "channel": "research",
+    "setup_smiles": "[OH:1][C@@H:2]([CH3:3])[C:4](=[O:5])[O:6][*:7]",
+    "question": "The recorded structure is a short poly(L-lactic acid) segment with a hydroxyl end and a * on the other side. Extend it by attaching two more lactyl units at that *.",
+    "observe": "The model uses define_structure attach at the existing *, adds two lactyl units, and keeps a * if the chain still continues."
+  },
+  {
+    "id": "D5",
+    "slug": "drawing-assistant-pmma-continues",
+    "channel": "drawing",
+    "question": "Draw a poly(methyl methacrylate) chain on the canvas. One end is the unsaturated chain end. The other side continues beyond the written segment.",
+    "observe": "The canvas structure is accepted with a * on the continuing side. The drawing is not rejected for containing *, and it is not marked incomplete until stars are paired."
+  }
+]

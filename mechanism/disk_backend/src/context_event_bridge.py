@@ -1136,8 +1136,8 @@ class ContextEventBridge:
             failures = []
             result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
                                     activate=local_active_site, failures=failures)
-            if result is None:
-                result = failures[0] if failures else False
+            if result is None and failures:
+                result = failures[0]
         if cache is not None and not _search_cancelled() and not _budget_expired():
             cache[cache_key] = result
         return result

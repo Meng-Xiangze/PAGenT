@@ -188,14 +188,20 @@ def submit_mechanism(root, state, args):
     from .step_check import check_step, ledger_for, open_ledger
 
     if not state.get('job_path'):
-        return {'status': 'deferred', 'reason': 'missing_task',
-                'next_action': 'Build a task to record the starting structures, target and conditions.'}
+        from .session import _prepare_job_from_defined_structure
+        try:
+            _prepare_job_from_defined_structure(root, state, None)
+        except ValueError as exc:
+            return {'status': 'deferred', 'reason': 'missing_structure',
+                    'reason_code': 'missing_structure', 'message': str(exc),
+                    'reasons': [{'code': 'missing_structure', 'field': 'submit', 'actual': None,
+                                 'expected': 'a structure recorded by define_structure',
+                                 'message': str(exc)}]}
     job = read(state['job_path'])
-    if args['task_digest'] != digest(job):
+    given = args.get('task_digest')
+    if given and given != digest(job):
         return {'status': 'deferred', 'reason': 'task_reference_mismatch',
                 'next_action': 'Use the digest of the current task.'}
-    if job.get('mode') != 'paths':
-        return {'status': 'deferred', 'reason': 'path_task_required'}
     # Reuse the network and event list from verify_step. A fresh ledger
     # re-enumerates every mixture, which is what made a repeat submit take minutes.
     directory = state.get('search_directory') or (
@@ -231,6 +237,38 @@ def submit_mechanism(root, state, args):
     data = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges'])
     path = next((p for p in data['paths'] if len(p['steps']) == len(ledger['edges'])
                  and p['node_id'] == ledger['node_id']), None)
+    no_target = not job.get('target') and not job.get('targets')
+    if path is None and no_target:
+        directory = Path(root) / 'submissions' / digest(args)[:16]
+        result_path = save_search_result(data, directory)
+        data = load_result(result_path)
+        verification = load_kernel().verify_result(data)
+        transitions = len((data.get('network') or {}).get('transitions') or [])
+        if verification.get('status') != 'passed' or transitions < len(ledger['edges']):
+            return {'status': 'rejected', 'reason': 'chain_replay_failed', 'verification': verification,
+                    'reason_code': 'chain_replay_failed',
+                    'message': 'The submitted steps were accepted one by one, but the saved chain did not replay.',
+                    'reasons': [{'code': 'chain_replay_failed', 'field': 'steps', 'actual': transitions,
+                                 'expected': len(ledger['edges']),
+                                 'message': 'The submitted steps were accepted one by one, but the saved chain did not replay.'}]}
+        from .intermediate_selection import remember_prefix, remember_result
+        from .session import _save_current_mixture
+        remember_prefix(state)
+        remember_result(state)
+        verification = {**verification, 'result_sha256': digest(data)}
+        write(Path(root) / 'verification.json', verification)
+        summary = {'result_path': str(result_path), 'path_count': 0, 'stop_reason': 'verified_chain',
+                   'depth_limit': job['search']['depth'], 'requested_path_count': 0,
+                   'checkpoint_exists': False, 'source': 'submitted_mechanism', 'target_declared': False}
+        import time
+        state.update(result_path=str(result_path), search_summary=summary,
+                     inspection={'result_sha256': verification['result_sha256'],
+                                 'verification': verification, 'verified_at': time.time()},
+                     verified_signatures=ledger['saved_signatures'], verified_job_digest=digest(job))
+        _save_current_mixture(state, outcome.get('state', []))
+        return {'status': 'accepted', 'recorded_path': True, 'target_declared': False,
+                'verification': verification, 'step_count': len(args['steps']),
+                'message': 'Every submitted step was accepted. No target product was declared, so the chain is recorded as the verified sequence, not as a path to a named product.'}
     if path is None:
         trace = data.get('path_storage_trace')
         gate = storage_rejection(trace) or admission_rejection(trace) or refusal(

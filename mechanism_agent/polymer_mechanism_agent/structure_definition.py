@@ -49,15 +49,18 @@ def _attach_segments(base_smiles, attachments):
             problems.append(_problem('attach_mark_ambiguous', field + '.at', at, 'one [*:N] with this N',
                                      'Several * carry this map number; give each * its own number.'))
             continue
-        part = Chem.MolFromSmiles(segment) if isinstance(segment, str) and segment.strip() else None
-        if part is None:
+        written = Chem.MolFromSmiles(segment) if isinstance(segment, str) and segment.strip() else None
+        if written is None:
             problems.append(_problem('segment_smiles_invalid', field + '.segment_smiles', segment, 'a valid SMILES',
                                      'The segment SMILES does not parse.'))
             continue
-        if part.GetAtomWithIdx(0).GetAtomicNum() == 0:
+        if written.GetAtomWithIdx(0).GetAtomicNum() == 0:
             problems.append(_problem('segment_starts_with_mark', field + '.segment_smiles', segment,
                                      'a real atom written first', 'The first written atom bonds in place of the *; it must be a real atom.'))
             continue
+        # A dummy neighbour keeps the stereo of the atom that bonds in place of *.
+        # RDKit drops that stereo when the written atom has only two neighbours.
+        part = Chem.MolFromSmiles('[*:999]' + segment) or written
         pending.append((at, part))
     if problems:
         return None, problems
@@ -79,8 +82,17 @@ def _attach_segments(base_smiles, attachments):
             rw.AddAtom(atom)
         for b in part.GetBonds():
             rw.AddBond(b.GetBeginAtomIdx() + offset, b.GetEndAtomIdx() + offset, b.GetBondType())
+        join = offset
+        dummy = None
+        for atom in part.GetAtoms():
+            if atom.GetAtomicNum() == 0 and atom.GetAtomMapNum() == 999:
+                dummy = atom.GetIdx() + offset
+                join = atom.GetNeighbors()[0].GetIdx() + offset
+                break
         if anchor is not None:
-            rw.AddBond(anchor, offset, order)
+            rw.AddBond(anchor, join, order)
+        if dummy is not None:
+            rw.RemoveAtom(dummy)
         used |= {a.GetAtomMapNum() for a in part.GetAtoms() if a.GetAtomMapNum()}
         marks[at] = [star]
     if problems:
@@ -96,6 +108,66 @@ def _attach_segments(base_smiles, attachments):
     return Chem.MolToSmiles(out), []
 
 
+
+CONDITION_KEYS = ('photons', 'oxygen_reservoir')
+OXYGEN_TERMS = ('X3Sigma_g-',)
+
+
+def effective_conditions(s):
+    """Conditions in effect: defaults, then whatever the model has set."""
+    stored = s.get('model_conditions') or {}
+    photons = stored['photons'] if 'photons' in stored else 0
+    return {
+        'allow_thermal': True,
+        'photons': photons,
+        'oxygen_reservoir': stored.get('oxygen_reservoir'),
+    }
+
+
+def _read_conditions(a):
+    """Validate the optional conditions object. Returns (updates, problems).
+
+    updates contains only keys the model supplied. None means the field was omitted or null.
+    """
+    if 'conditions' not in a or a.get('conditions') is None:
+        return None, []
+    value = a.get('conditions')
+    problems = []
+    if not isinstance(value, dict):
+        return None, [_problem('conditions_invalid', 'conditions', value, 'an object or null',
+                               'conditions is an object with photons and oxygen_reservoir, or null.')]
+    unknown = sorted(set(value) - set(CONDITION_KEYS))
+    if unknown:
+        problems.append(_problem('conditions_unknown_key', 'conditions', unknown, list(CONDITION_KEYS),
+                                 'conditions accepts only photons and oxygen_reservoir.'))
+    updates = {}
+    if 'photons' in value:
+        photons = value['photons']
+        if photons is not None and (type(photons) is not int or photons < 0):
+            problems.append(_problem('photons_invalid', 'conditions.photons', photons,
+                                     'null, 0, or a positive integer',
+                                     'photons is null for open illumination, 0 for no photons, or a nonnegative integer cap.'))
+        else:
+            updates['photons'] = photons
+    if 'oxygen_reservoir' in value:
+        term = value['oxygen_reservoir']
+        if term is not None and term not in OXYGEN_TERMS:
+            problems.append(_problem('oxygen_reservoir_invalid', 'conditions.oxygen_reservoir', term,
+                                     ['X3Sigma_g-', None],
+                                     'oxygen_reservoir is X3Sigma_g- for unlimited atmospheric O2, or null for no open oxygen.'))
+        else:
+            updates['oxygen_reservoir'] = term
+    return updates, problems
+
+
+def _store_conditions(s, updates):
+    if not updates:
+        return
+    stored = dict(s.get('model_conditions') or {})
+    for key, value in updates.items():
+        stored[key] = value
+    s['model_conditions'] = stored
+
 def define_structure(s, a):
     """Record the model-written structure. Returns (result, problems)."""
     from rdkit import Chem
@@ -106,6 +178,25 @@ def define_structure(s, a):
         problems.append(_problem('name_missing', 'name', name, 'a nonempty string', 'Give the structure a name.'))
     smiles = a.get('mapped_smiles')
     attach = a.get('attach')
+    updates, condition_problems = _read_conditions(a)
+    problems += condition_problems
+    structure_requested = bool(attach) or (isinstance(smiles, str) and smiles.strip())
+    recorded = (s.get('material_draft') or {}).get('written_smiles')
+    if not structure_requested and updates is not None and recorded and not problems:
+        if not isinstance(name, str) or not name.strip():
+            return None, problems
+        _store_conditions(s, updates)
+        draft = s.get('material_draft') or {}
+        return {
+            'name': draft.get('name') or name.strip(),
+            'material_reference': draft.get('name') or name.strip(),
+            'written_smiles': recorded,
+            'assumptions': list(a.get('assumptions') or draft.get('assumptions') or []),
+            'unchanged': True,
+            'structure_changed': False,
+            'conditions': effective_conditions(s),
+            'conditions_set': sorted(updates),
+        }, []
     if attach:
         if smiles:
             problems.append(_problem('mapped_smiles_and_attach', 'mapped_smiles', smiles, 'null when attach is used',
@@ -115,8 +206,9 @@ def define_structure(s, a):
             smiles, found = _attach_segments(recorded, attach)
             problems += found
     elif not isinstance(smiles, str) or not smiles.strip():
-        problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
-                                 'Write the structure in mapped_smiles, or use attach to lengthen the recorded one.'))
+        if not (updates is not None and recorded):
+            problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
+                                     'Write the structure in mapped_smiles, or use attach to lengthen the recorded one. Supplies alone can be set only after a structure is recorded.'))
     mol = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
     if smiles and mol is None and not problems:
         problems.append(_problem('mapped_smiles_invalid', 'mapped_smiles', smiles, 'a valid SMILES', 'The SMILES does not parse.'))
@@ -127,10 +219,11 @@ def define_structure(s, a):
     if not real:
         problems.append(_problem('no_real_atoms', 'mapped_smiles', smiles, 'at least one real atom', 'The structure has no real atoms.'))
     used = [atom.GetAtomMapNum() for atom in real if atom.GetAtomMapNum()]
-    repeated = sorted({n for n in used if used.count(n) > 1})
+    numbered = [atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()]
+    repeated = sorted({n for n in numbered if numbered.count(n) > 1})
     if repeated:
-        problems.append(_problem('atom_map_repeated', 'mapped_smiles', repeated, 'each real-atom map number used once',
-                                 'Several real atoms carry the same map number.'))
+        problems.append(_problem('atom_map_repeated', 'mapped_smiles', repeated, 'each map number used once, including each *',
+                                 'Several atoms or * marks carry the same map number. Give each atom and each * its own map number.'))
     marked_twice = [atom.GetAtomMapNum() for atom in marks if atom.GetDegree() != 1]
     if marked_twice:
         problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', marked_twice,
@@ -153,7 +246,7 @@ def define_structure(s, a):
     # Count hydrogens while each * still occupies its bond, then keep the * only
     # as a continuation mark on its neighbour.
     full = Chem.AddHs(mol)
-    next_map = max(used, default=0) + 1
+    next_map = max(numbered, default=0) + 1
     for atom in full.GetAtoms():
         atom.SetNoImplicit(True)
         if atom.GetAtomicNum() and not atom.GetAtomMapNum():
@@ -214,6 +307,11 @@ def define_structure(s, a):
         'continuation_mark_count': len(ports),
         'active_atom_maps': sorted(chosen) if active else 'all real atoms',
         'structure': facts, 'assumptions': list(a.get('assumptions') or []), 'unchanged': unchanged,
+        'structure_changed': not unchanged,
         'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
     }
+    if updates is not None:
+        _store_conditions(s, updates)
+        result['conditions_set'] = sorted(updates)
+    result['conditions'] = effective_conditions(s)
     return result, []

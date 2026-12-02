@@ -799,10 +799,13 @@ class PolymerContext:
         if external in self.metadata.get('retired_instances', ()) and external not in self.instances:
             raise WindowInsufficient('External instance was detached; its existing atom identities must be reconnected: ' + external)
         if self.provider is None:
-            raise WindowInsufficient('No external structure provider for ' + external)
+            # An open * with nothing beyond it is the written chain end.
+            # Do not invent atoms there, and do not fail the local step.
+            return False
         spec = self.provider.resolve(external)
         if spec is None:
-            raise WindowInsufficient('External instance is unknown: ' + external)
+            # Same marker: no external block is attached to this *.
+            return False
         try:
             template = _copy_graph(spec['graph'])
             connections = spec['connections']

@@ -154,9 +154,9 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'Keep the current state. Resume only after the user explicitly asks.')
         if reason in ('candidate_route_not_checked', 'verified_prefix_available', 'confirmed_canvas_edit_not_requested'):
             if reason == 'confirmed_canvas_edit_not_requested':
-                return give('use_confirmed_canvas', '不重画。研究已确认画布时用 CURRENT 建任务；只有用户明确要求才改图。',
-                            'Do not redraw. Use CURRENT to prepare a study of the confirmed canvas; edit only when explicitly requested.',
-                            'build_search_task')
+                return give('use_confirmed_canvas', '不重画。要研究反应时，用 define_structure 记录研究结构，再用 check_steps 核验。只有用户明确要求才改图。',
+                            'Do not redraw. To study a reaction, record the research structure with define_structure, then check steps with check_steps. Edit the canvas only when explicitly requested.',
+                            'define_structure')
             return give('verify_concrete_step', '能提出具体改键就先核对这一步；不要凭空重搜或跨段补缺。',
                         'Verify the concrete next bond changes first; do not restart or skip ahead.',
                         'verify_step', ('candidate_bond_changes',))
@@ -177,8 +177,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'Read the current task digest from the build receipt, not an older digest.',
                         required=('current_task_digest',))
         if error.startswith(('Build a task before', 'Build a validated task')):
-            return give('prepare_task', '先建立用户要求的任务并核对回执。', 'Prepare the requested task and check its receipt.',
-                        'build_search_task')
+            return give('define_structure', '先用 define_structure 记录研究结构，再核验步骤。', 'Record the research structure with define_structure, then check the steps.',
+                        'define_structure')
         if 'No saved search checkpoint' in error:
             return give('report_missing_checkpoint', '没有检查点，不能声称已续搜，也不从头自动重跑。',
                         'No checkpoint is available. Do not claim continuation or restart automatically.')
@@ -319,9 +319,9 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
         return give('use_actual_material', '核对回传的实际结构；只在用户要求研究时用该结构建任务。',
                     'Check the actual returned structure and use it for task preparation only if research was requested.')
     if tool == 'use_drawn_structure' and result.get('after_save') in ('prepare', 'proceed'):
-        return give('prepare_from_saved_drawing', '若需新任务，使用已保存的 CURRENT；仅准备时不要搜索。',
-                    'Use the saved CURRENT drawing if a new task is needed; do not search on a prepare-only request.',
-                    'build_search_task')
+        return give('define_structure', '画布只用于交流结构。要研究反应时，用 define_structure 记录研究结构。',
+                    'The canvas is only for communicating a structure. To study a reaction, record the research structure with define_structure.',
+                    'define_structure')
     if tool == 'web_search' and status == 'results':
         return give('read_public_source', '检索结果仅作入口；读到可靠来源正文后再引用其中的事实。',
                     'Search results are leads only; read a reliable source before citing its claims.',

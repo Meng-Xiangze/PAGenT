@@ -56,8 +56,7 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual((receipt['formula'],receipt['charge'],receipt['radical'],receipt['ports']),
                          ('C13H16*2O2',0,0,2))
         proposal=receipt['proposal'];self.assertFalse(proposal['pending'])
-        self.assertEqual(proposal['document']['mode'],'periodic')
-        self.assertEqual(proposal['document']['connections'],[{'a':'a1','b':'a2','offset':[1,0,0]}])
+        self.assertEqual(proposal['document']['connections'],[])
         self.assertEqual(state['drawing_working_document'],original)
         self.assertNotIn('drawing_document',state)
         self.assertEqual((state['job_path'],state['result_path']),('old/job','old/result'))
@@ -171,26 +170,13 @@ class DrawingCollaboration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,r'Available port IDs: a1, a2'):
             propose_edit_request(state,replace('[*:1]CC[*:2]','periodic',[{'a':'1','b':'a2','offset':[1,0,0]}]))
 
-    def test_only_unambiguous_linear_repeats_default_connections(self):
+    def test_omitted_connections_leave_every_star_unpaired(self):
         base={'kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','explanation':'Linear repeat.'}
-        for marker in ('omitted','null'):
-            state={};stage_assistance(state,blank());args=deepcopy(base)
-            if marker=='null':args['connections']=None
+        for args in (deepcopy(base),{**base,'connections':None},{**base,'connections':[]}):
+            state={};stage_assistance(state,blank())
             proposal=propose_edit_request(state,args)['proposal']
-            self.assertEqual(proposal['document']['connections'],[{'a':'a1','b':'a2','offset':[1,0,0]}])
+            self.assertEqual(proposal['document']['connections'],[])
             self.assertFalse(proposal['pending'])
-        state={};stage_assistance(state,blank())
-        explicit=propose_edit_request(state,{**base,'connections':[]})['proposal']
-        self.assertEqual(explicit['document']['connections'],[])
-        self.assertIn('continuation_connections',explicit['pending'])
-        state={};stage_assistance(state,blank())
-        multiple=propose_edit_request(state,{**base,'mapped_smiles':'[*:1]CC([*:3])C[*:2]'})['proposal']
-        self.assertEqual(multiple['document']['connections'],[])
-        self.assertIn('continuation_connections',multiple['pending'])
-        state={};stage_assistance(state,blank())
-        disconnected=propose_edit_request(state,{**base,'mapped_smiles':'[*:1]C.[*:2]C'})['proposal']
-        self.assertEqual(disconnected['document']['connections'],[])
-        self.assertIn('continuation_connections',disconnected['pending'])
 
     def test_radical_and_ion_start_keep_explicit_state(self):
         for smiles,charge,radical,hydrogens in [('[CH3]',0,1,3),('[NH4+]',1,0,4)]:
@@ -309,10 +295,10 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(english,english_before)
         with self.assertRaisesRegex(ValueError,'Unknown atom identifier'):inspect_structure(state,'continuation',['missing'])
         self.assertEqual(state,before)
-        self.assertIn('所示单元的组成',inspect_structure(state,'summary')['reply'])
+        self.assertIn('所示链段的组成',inspect_structure(state,'summary')['reply'])
         state={};stage_assistance(state,blank());args['connections']=[];propose_edit_request(state,args)
         before=deepcopy(state);pending=inspect_structure(state,'continuation')
-        self.assertIn('尚未配对',pending['reply']);self.assertEqual(pending['facts']['connections'],[])
+        self.assertNotIn('尚未配对',pending['reply']);self.assertIn('继续连接',pending['reply']);self.assertEqual(pending['facts']['connections'],[])
         self.assertEqual(state,before)
 
     def test_inspection_empty_and_unknown_identifiers_do_not_mutate(self):

@@ -477,11 +477,8 @@ def save_structure_drawing(task_id:str,body:dict):
   receipt=save_drawing(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  s['question']=None;s['pending_question']=None
- if not s.get('drawing_pending'):
-  from polymer_mechanism_agent.session import confirm_material
-  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='drawing_use_button')
  write(p/'session.json',s)
- return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
+ return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'drawing_saved',receipt)
 
 
 def model_connection_issue():

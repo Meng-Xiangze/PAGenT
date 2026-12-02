@@ -105,7 +105,7 @@ class Runtime(unittest.TestCase):
    partial=response('draw',{'action':'canvas','kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','connections':[],'explanation':'A repeat unit'})
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=partial) as invoke:
     result=session.ask('Draw a linear infinite chain',p)
-   self.assertEqual(result['status'],'drawing_working');self.assertIn('continuation_connections',result['completion_required']);self.assertEqual(invoke.call_count,1)
+   self.assertEqual(result['status'],'drawing_working');self.assertNotIn('continuation_connections',result.get('completion_required') or []);self.assertEqual(invoke.call_count,1)
  def test_stop_before_first_model_byte_returns_promptly(self):
   stop=threading.Event();token=stop_check.set(stop.is_set)
   try:

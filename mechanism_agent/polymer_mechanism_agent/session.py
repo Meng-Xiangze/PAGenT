@@ -496,7 +496,8 @@ def _inherit_previous_target(s, arguments):
 
 def _route_fallback(s,name,a):
  """A rejected or representation-only step does not start a search. Chat search keeps the prepared depth and budgets."""
- if name not in ('search_paths','search_gap','continue_search') or not s.get('job_path'):return None
+ if name not in ('search_paths','search_gap','continue_search'):return None
+ if not s.get('job_path') and name=='continue_search':return None
  def defer(reason,en):
   return {'status':'deferred','reason':reason,'next_action':en,'task_changed':False}
  if name=='continue_search':
@@ -715,6 +716,102 @@ def _propose_added_rule(s, arguments):
          'next_action':'Explain this result in plain language. Do not say the rule is saved. The user confirms or discards it in the workbench.'}
 
 
+def _apply_model_conditions(job,s):
+ """Copy conditions the model set onto the job. Unset keys keep the job value."""
+ stored=s.get('model_conditions') or {}
+ conditions=dict(job.get('conditions') or {})
+ if 'photons' in stored:
+  conditions['max_photons']=stored['photons']
+  search=dict(job.get('search') or {})
+  # Open light (null) or a positive cap marks a light-driven question.
+  # Zero photons is dark, so the minimum photon count must be zero too.
+  if stored['photons']==0:
+   search['min_photons']=0
+  elif search.get('min_photons',0)<1:
+   search['min_photons']=1
+  job['search']=search
+ if 'gas_phase_pyrolysis' in stored:
+  if stored['gas_phase_pyrolysis'] is True:
+   conditions['gas_phase_pyrolysis']=True
+  else:
+   conditions.pop('gas_phase_pyrolysis',None)
+ if 'enable_ionic' in stored:
+  conditions['enable_ionic']=bool(stored['enable_ionic'])
+ if 'oxygen_reservoir' in stored:
+  if stored['oxygen_reservoir']:
+   conditions['oxygen_reservoir']={'oxygen_term':stored['oxygen_reservoir']}
+  else:
+   conditions.pop('oxygen_reservoir',None)
+ job['conditions']=conditions
+ return job
+
+
+def _sync_job_conditions(s):
+ """Rewrite the prepared job when the model changed conditions. Keep the verified prefix if it still replays."""
+ if not s.get('job_path') or not Path(s['job_path']).is_file():
+  return {'job_updated':False}
+ job=read(s['job_path'])
+ before=digest(job)
+ updated=_apply_model_conditions(deepcopy(job),s)
+ load_kernel()
+ from disk_backend.src.mechanism_search import normalize_job
+ normalized=normalize_job(updated)
+ after=digest(normalized)
+ if before==after:
+  return {'job_updated':False}
+ write(s['job_path'],normalized)
+ s['task_digest']=after
+ signatures=list(s.get('verified_signatures') or [])
+ note={'job_updated':True,'earlier_accepted_steps_still_legal':True}
+ if signatures:
+  from .step_check import ledger_for
+  try:
+   ledger=ledger_for(s.get('search_directory') or str(Path(s['job_path']).parent), normalized, signatures)
+   if ledger.get('replay_truncated'):
+    note['earlier_accepted_steps_still_legal']=None
+    note['replay']='truncated'
+   else:
+    s['verified_job_digest']=after
+    route=s.get('route_check')
+    if isinstance(route,dict) and route.get('task_digest'):
+     route['task_digest']=after
+  except Exception as exc:
+   note['earlier_accepted_steps_still_legal']=False
+   note['replay_problem']=str(exc)
+ return note
+
+
+def _prepare_job_from_defined_structure(root,s,call_id):
+ """Use the structure already recorded by define_structure. No separate task step."""
+ draft=s.get('material_draft') or {}
+ template=draft.get('model_inputs')
+ if not template and not draft.get('repeat_smiles'):
+  raise ValueError('No structure has been recorded. Define it with define_structure.')
+ if not template and draft.get('repeat_smiles'):
+  template={'polymer':{'id':draft.get('name') or 'material','repeat_smiles':draft['repeat_smiles'],'minimum_repeats':draft.get('minimum_repeats',3),'atom_budget':180,'initial_active':'materialized'}}
+ from .search_policy import search_limits
+ policy=search_limits(mode='min_paths',path_count=1,depth=None,timeout_enabled=False,timeout_seconds=None)
+ job={'schema_version':'mechanism-job-v1','mode':'network','reactants':[],
+      'constraints':{'via':[],'ordered':[],'scope':'target_dependency'},
+      'conditions':{'allow_thermal':True,'max_photons':0,'enable_ionic':False,'policy':'restricted_ions'},
+      'search':{'depth':policy['depth'],'budget':2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,
+                'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],
+                'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':0}}
+ for key in ('polymer','contexts','display_cutoffs'):
+  if key in template:job[key]=deepcopy(template[key])
+ if template.get('reactants'):
+  job['reactants']=deepcopy(template['reactants'])
+ _apply_model_conditions(job,s)
+ load_kernel()
+ from disk_backend.src.mechanism_search import normalize_job
+ normalized=normalize_job(job)
+ key=digest(normalized)
+ directory=Path(root)/'searches'/key[:16]
+ directory.mkdir(parents=True,exist_ok=True)
+ write(directory/'job.json',normalized)
+ s.update(intent={'mode':'network'},job_path=str(directory/'job.json'),search_directory=str(directory),task_digest=key)
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
@@ -798,7 +895,7 @@ def execute(root,s,name,a,call_id):
     return {'status':'unavailable','reason':'canvas_changes_only','facts':{'source':'research','available':False},
             'next_action':'Use source=drawing for canvas edits or inspect_paths for recorded reaction changes.'}
    draft=s.get('material_draft') or {}
-   smiles=draft.get('mapped_smiles') or draft.get('repeat_smiles')
+   smiles=draft.get('written_smiles') or draft.get('mapped_smiles') or draft.get('repeat_smiles')
    parser=Chem.SmilesParserParams();parser.removeHs=False
    mol=Chem.MolFromSmiles(smiles,parser) if smiles else None
    if mol is None:
@@ -846,6 +943,12 @@ def execute(root,s,name,a,call_id):
   if not legacy:
    s.update(preserved)
    if not had_history:s.pop('task_history',None)
+  # Explicit use records the visible canvas as the research structure.
+  # A plain canvas save does not.
+  draft=prepare_document(document)
+  old=s.get('material_draft') or {}
+  draft['version']=old.get('version',0)+1
+  s['material_draft']=draft
   receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='user_text',user_text=s.get('last_user_text'))
   if after_save=='prepare':receipt['next_action']='继续准备用户要求的任务，不搜索。' if s.get('language','zh')=='zh' else 'Prepare the requested task without searching.'
   elif after_save=='proceed':receipt['next_action']='继续执行用户要求的研究。' if s.get('language','zh')=='zh' else 'Continue the requested research.'
@@ -860,6 +963,9 @@ def execute(root,s,name,a,call_id):
   from .structure_definition import define_structure
   built,problems=define_structure(s,a)
   if problems:return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
+  sync=_sync_job_conditions(s)
+  if sync.get('job_updated'):
+   built={**built,**{k:v for k,v in sync.items() if k!='job_updated'}}
   return {'status':'structure_ready',**built}
  if name=='define_material':
   if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
@@ -1135,7 +1241,8 @@ def execute(root,s,name,a,call_id):
   from .mechanism_submission import submit_mechanism
   return submit_mechanism(root,s,a)
  if name in ('verify_step','search_gap'):
-  if not s.get('job_path'):raise ValueError('Build a task before checking steps')
+  if not s.get('job_path'):
+   _prepare_job_from_defined_structure(root,s,call_id)
   from .step_check import check_step, ledger_for, run_gap, available_oxygen_supply
   start=name=='verify_step' and a.get('state_id')=='start'
   job=read(s['job_path']);job_digest=digest(job)
@@ -1198,7 +1305,8 @@ def execute(root,s,name,a,call_id):
            'next_action':('Keep the selected state. Verify the next step, or use continue_search only if the user asks for a search.')}
   if s.get('task_review_pending'):
    confirm_task(s,a.get('task_digest') or s.get('task_digest'),source='user_search_request')
-  if not s.get('job_path'):raise ValueError('Build a validated task first')
+  if not s.get('job_path'):
+   _prepare_job_from_defined_structure(root,s,call_id)
   from polymer_pathway_ui.common import load_result, save_search_result, stored_result_path
   directory=Path(s['search_directory']);target=stored_result_path(directory);checkpoint=directory/'checkpoint.json.gz'
   cached=load_result(target) if target.exists() else None
@@ -1608,14 +1716,14 @@ def provider_messages(s):
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(
-   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 draw 且 action=canvas 产出可见结构，不要只给文字解释。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
+   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 draw 且 action=canvas 产出可见结构，不要只给文字解释。延长写出的链段也可以用星号：星号是链在此处继续的标记，也是之后再接一段的位置。不要因为结构模式是完整分子就去掉星号，也不要求把星号两两配对。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
    if language=='zh' else
-   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call draw with action=canvas and produce the structure. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
+   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call draw with action=canvas and produce the structure. To extend the written segment, use *. A * marks where the chain continues, and it is the place where another segment can be attached. Do not drop a * because the structure mode is finite, and do not require * marks to be paired. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
  elif confirmed_research_canvas(s) is not None:
   drawing_turn=(
-   '本轮在主对话，已确认的画布是当前研究材料。用户在此基础上要求研究反应时，直接用 build_search_task，material=CURRENT（采用已确认版本），不重画、不重复保存或确认；旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并设置 edit_requested=true。若用户明确指定另一材料，按该材料处理。'
+   '本轮在主对话。画布只用于人和你交流结构，不是后面研究的持久状态。要研究反应时，用 define_structure 记录研究结构，再用 check_steps 核验步骤。只有用户明确要求把当前画布当作研究结构时，才用 define_structure 按画布上的结构记录研究结构。不要另建任务。旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并设置 edit_requested=true。'
    if language=='zh' else
-   'This is main chat, and the confirmed canvas is the current material. Research it with build_search_task and material=CURRENT. Do not redraw, resave or reconfirm it. An earlier drawing instruction is not an edit for this turn. Set edit_requested=true only when this turn asks to edit the canvas or its continuations. Follow a different material when the user names one.')
+   'This is main chat. The canvas is only for you and the person to communicate a structure; it is not a persistent state for later research. To study a reaction, record the research structure with define_structure, then check steps with check_steps. Record the canvas as the research structure with define_structure only when the user explicitly asks for that. Do not build a separate task. An earlier drawing instruction is not an edit for this turn. Set edit_requested=true only when this turn asks to edit the canvas or its continuations.')
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  drawing_policy=(
@@ -1671,8 +1779,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   if not text and s.get('status') in ('paused','interrupted','needs_attention'):
    completed=[v for v in s.get('journal',{}).values() if v.get('status')=='complete' and not v.get('result',{}).get('error') and v.get('completed_at',0)>=s.get('turn_started',0)]
    last=max(completed,key=lambda v:v.get('completed_at',0)) if completed else {}
-   if last.get('tool') in ('propose_drawing_edit','resolve_drawn_structure') and last.get('result',{}).get('status')=='drawing_working':
-    s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'reused':True}
    if last.get('tool') in ('propose_drawing_edit','resolve_drawn_structure') and s.get('drawing_proposal') and not s['drawing_proposal'].get('pending'):
     s['status']='drawing_proposed';write(state_path,s);return {'status':s['status'],'proposal':s['drawing_proposal'],'reused':True}
    if last.get('tool')=='review_paths' and s.get('review'):
@@ -1769,7 +1875,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
       elif not historical and _confirmed_canvas_edit_needs_request(working,name,arguments):
        result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False,
-        'next_action':('The confirmed canvas was not changed. To study it, use build_search_task with material=CURRENT. Do not treat a research request as a drawing edit.')}
+        'next_action':('The confirmed canvas was not changed. To study a reaction, record the research structure with define_structure, then check steps with check_steps. Do not treat a research request as a drawing edit.')}
       elif not historical and selects_intermediate and name in ('verify_step','search_gap','search_paths','continue_search','submit_mechanism'):
        result={'status':'deferred','reason':'intermediate_receipt_not_observed','task_changed':False,
                'next_action':'Read the select_intermediate receipt before checking any reaction from that mixture.'}
@@ -1888,9 +1994,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     accepted=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='use_drawn_structure']
     if accepted and accepted[-1].get('after_save','proceed' if accepted[-1].get('continue_research') else 'finish')=='finish':
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
-    drawing_results=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x) in ('propose_drawing_edit','resolve_drawn_structure')]
-    if drawing_results:
-     s['status']='drawing_working';write(state_path,s);return {'status':s['status'],'document':s.get('drawing_working_document'),'report':drawing_results[-1].get('explanation'),'completion_required':drawing_results[-1].get('completion_required',[])}
     if any((s['journal'][x['id']]['result']).get('stop_reason')=='user_stopped'
            for x in calls if _journal_tool(s,x) in ('search_paths','continue_search','search_gap')):return paused()
     if any(_journal_tool(s,x)=='review_paths' for x in successful):

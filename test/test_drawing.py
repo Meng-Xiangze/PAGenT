@@ -56,11 +56,11 @@ class DrawingTests(unittest.TestCase):
     def test_finite_drawing_preserves_molecule(self):
         d=prepare_document(document('CCO','finite'));self.assertFalse(d['pending']);self.assertIn('reactants',d['model_inputs'])
         m=Chem.MolFromSmiles(d['model_inputs']['reactants'][0]['smiles']);self.assertEqual(sum(a.GetAtomicNum()==6 for a in m.GetAtoms()),2)
-    def test_incomplete_connectivity_is_not_a_search_model(self):
+    def test_unpaired_continuation_marks_are_accepted(self):
         d=prepare_document(document('[*:1]CC[*:2]',pairs=[]))
-        self.assertIn('continuation_connections',d['pending']);self.assertNotIn('model_inputs',d)
+        self.assertFalse(d['pending']);self.assertIn('model_inputs',d)
         s={};save_drawing(s,d['drawing_document'])
-        with self.assertRaises(ValueError):confirm_material(s,d['structure_sha256'],source='test')
+        self.assertTrue(confirm_material(s,d['structure_sha256'],source='test')['confirmed'])
     def test_provider_roundtrip_and_no_cap_hydrogens(self):
         from disk_backend.src.polymer_context import PolymerContext,deserialize_provider,serialize_provider
         d=prepare_document(document('[*:1]CC[*:2]'));item=d['model_inputs']['contexts'][0]
@@ -94,7 +94,7 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(r['question'],'两个端口是否连接相邻的同类单元？');self.assertNotIn('job_path',s)
             s['question']=None
             r=execute(temp,s,'resolve_drawn_structure',{'mode':'periodic','connections':[{'a':doc['atoms'][0]['id'],'b':doc['atoms'][-1]['id'],'offset':[1,0,0]}],'clarification':None},'resolve')
-            self.assertTrue(s['drawing_pending']);self.assertFalse(prepare_document(s['drawing_working_document'])['pending'])
+            self.assertFalse(s['drawing_pending']);self.assertFalse(prepare_document(s['drawing_working_document'])['pending'])
             self.assertEqual(s['drawing_document'],doc)
     def test_ai_edit_requires_adoption_and_detects_stale_canvas(self):
         doc=document('CC','finite');edited=document('CCO','finite');s={};save_drawing(s,doc)
