@@ -15,7 +15,9 @@ class NetworkWorkflow(unittest.TestCase):
   result=execute('.',s,'interpret_request',a,'parse');self.assertEqual(result['missing'],[])
  def test_agent_task_builder_keeps_network_mode(self):
   with tempfile.TemporaryDirectory() as td:
-   s={};a={'mode':'network','material':'PE','target_smiles':None,'target_scope':'molecule','path_count':1,'thermal':True,'photons':0,'oxygen_molecules':0,'depth':1,'stop_mode':'fixed_depth','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[]}
+   s={}
+   execute(td,s,'define_material',{'name':'PE','repeat_smiles':'[*:1]CC[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None},'define')
+   a={'mode':'network','material':'PE','target_smiles':None,'target_scope':'molecule','path_count':1,'thermal':True,'photons':0,'oxygen_molecules':0,'depth':1,'stop_mode':'fixed_depth','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[]}
    execute(td,s,'build_search_task',a,'build');job=read(s['job_path'])
    self.assertEqual(job['mode'],'network');self.assertNotIn('target',job);self.assertFalse(job['reactants'])
  def test_real_network_worker_and_export_do_not_claim_no_hit(self):

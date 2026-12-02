@@ -40,7 +40,7 @@ from .concerted_event_rules import generate_context_specs as concerted_context_s
 from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for
 from .context_merge import merge_contexts
-from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient, port_is_methyl_cap,
+from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient,
     RepeatingChainProvider, StaticBlockProvider, deserialize_provider, serialize_provider,
     graph_from_mol, graph_to_mol)
 
@@ -1133,11 +1133,7 @@ class ContextEventBridge:
             frontier = {v for u in frontier for v in ctx.graph.neighbors(u)} - shell
             shell.update(frontier)
         needs_activation = bool(local_active_site - ctx.active)
-        # A methyl cap on the same atom as the main chain must not hide the
-        # elementary step or become the only offered continuation.
-        needs_continuation = any(
-            p['anchor_map'] in shell and not port_is_methyl_cap(ctx.provider, p)
-            for p in ctx.open_ports.values())
+        needs_continuation = any(p['anchor_map'] in shell for p in ctx.open_ports.values())
         if not needs_activation and not needs_continuation:
             result = None
         elif _search_cancelled() or _budget_expired():
@@ -1515,8 +1511,7 @@ class ContextEventBridge:
         duplicate_specs, inactive_specs, unrelated_specs = 0, 0, 0
         # Only an exact mapped event is deduplicated. H siblings are put in the
         # same scheduling site, but all mapped/isotopic variants are retained.
-        source_pending = (any(a.GetAtomicNum() and (a.GetFormalCharge() or
-                             a.GetSymbol() not in {'C', 'H', 'O', 'Cl'}) for a in source.GetAtoms())
+        source_pending = (any(a.GetAtomicNum() and a.GetFormalCharge() for a in source.GetAtoms())
                           or any(self.descriptor(t)['kind'] != 'ordinary_polymer' for t in context_tokens))
         from .site_focus import admit_spec
         for spec in raw_specs:

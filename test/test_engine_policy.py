@@ -42,13 +42,11 @@ class WordingTests(unittest.TestCase):
             self.assertIn('assumptions', text)
         self.assertIn('no photons under thermo-oxidative', english)
         self.assertIn('contradictory or impossible', english)
-        self.assertIn('alkoxide', english)
         self.assertIn('terrestrial sunlight', english)
         self.assertIn('Temperature is not a gate', english)
         self.assertIn('do not refuse or stall', english)
         self.assertIn('热氧不加光子', chinese)
         self.assertIn('互相矛盾或无法实现', chinese)
-        self.assertIn('烷氧负离子', chinese)
         self.assertIn('地表太阳光', chinese)
         self.assertIn('温度不是门槛', chinese)
         self.assertIn('不要拒绝或停住', chinese)
@@ -65,24 +63,21 @@ class WordingTests(unittest.TestCase):
         english = system_prompt('en')
         chinese = system_prompt('zh')
         self.assertIn('Backbone bond cleavage (chain scission) on a repeat-defined polymer is supported directly', english)
-        self.assertIn('open infinite continuation ports on both sides', english)
-        self.assertIn('do not hand-write a capped finite segment', english)
-        self.assertIn('genuinely specific finite structure or defined end groups', english)
+        self.assertIn('one or two * ports', english)
+        self.assertIn('Atoms without * are real atoms', english)
         self.assertIn('主链断键（链断裂）', chinese)
-        self.assertIn('无限续链口', chinese)
-        self.assertIn('封端的有限链段', chinese)
-        self.assertIn('已定义的端基', chinese)
-        for language, cleavage, ports, caps, finite in (
-            ('en', 'supported directly', 'infinite continuation ports', 'capped finite segment', 'defined end groups'),
-            ('zh', '主链断键', '无限续链口', '封端', '已定义的端基'),
+        self.assertIn('一个或两个 * 口', chinese)
+        self.assertIn('没有 * 的原子是真实原子', chinese)
+        for language, cleavage, ports, real in (
+            ('en', 'materializes the needed window', 'one or two', 'Atoms without * are real atoms'),
+            ('zh', '主链断键', '一个或两个', '没有 * 的原子都是真实原子'),
         ):
             tools = {item['function']['name']: item['function']['description']
                      for item in tool_definitions({'language': language})}
-            for name in ('define_material', 'define_explicit_context'):
-                self.assertIn(cleavage, tools[name])
-                self.assertIn(ports, tools[name])
-            self.assertIn(caps, tools['define_material'])
-            self.assertIn(finite, tools['define_explicit_context'])
+            self.assertIn(cleavage, tools['define_material'])
+            self.assertIn(ports, tools['define_material'])
+            self.assertIn(real, tools['define_material'])
+            self.assertIn(ports, tools['define_explicit_context'])
             self.assertIn('define_material', tools['define_explicit_context'])
 
     def test_tool_text_blocks_an_illustration_answer_in_both_languages(self):

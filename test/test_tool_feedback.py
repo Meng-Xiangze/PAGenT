@@ -109,7 +109,7 @@ class ChemistryAndDispatchTests(unittest.TestCase):
         args = {'material': 'PTFE', 'target_smiles': 'FC(F)=C(F)F', 'thermal': True, 'research_scope': 'other',
                 'photons': 0, 'reactants': []}
         batches = iter([
-            [request('catalog', 'catalog', {}), request('read', 'inspect_tool_receipt', {'call_id': None, 'tool': None}),
+            [request('catalog', 'inspect_tool_receipt', {'call_id': None, 'tool': None}), request('read', 'inspect_tool_receipt', {'call_id': None, 'tool': None}),
              request('build', 'build_search_task', args), request('early', 'search_paths', {})],
             [request('stale', 'search_paths', {'task_digest': 'old'})],
             [request('current', 'search_paths', {'task_digest': 'new'})],

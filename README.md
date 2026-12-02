@@ -35,14 +35,14 @@ python PAGenT.py
 
 Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek. On Windows the API key can be saved encrypted with DPAPI. That encryption is Windows-only: on Linux and macOS the key must come from the `DEEPSEEK_API_KEY` environment variable, and the form should be saved without typing the key. Then enter a request such as:
 
-> Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.
+> Find one thermal pathway from repeat [*:1]CC[*:2] to C=C without light or oxygen.
 
 Click a step to see the bond edits and products. In the same conversation you can ask “Which atoms gained or lost a bond in step 2?” or “Where did the oxygen go on that branch?” PAGenT reads the saved structures. **Export** saves the figure, data, or a report in the selected language. The home page also opens saved examples.
 
 The command-line agent takes the same choice:
 
 ```sh
-polymer-mechanism-agent ask "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen." --language en --session work/demo
+polymer-mechanism-agent ask "Find one thermal pathway from repeat [*:1]CC[*:2] to C=C without light or oxygen." --language en --session work/demo
 ```
 
 For a target-product search, add “use goal-directed search” to your request or pass

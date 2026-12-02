@@ -81,48 +81,10 @@ def _co_encoding(mol, indices):
                 carbon.GetNumRadicalElectrons() == oxygen.GetNumRadicalElectrons() == 0)
 
 
-def _cyclic_tetrahedral_ion_pair(mol, indices):
-    """Recognize two local polarized states of tethered ester addition."""
-    atoms = [mol.GetAtomWithIdx(i) for i in indices]
-    charged = [a for a in atoms if a.GetFormalCharge()]
-    if sorted(a.GetFormalCharge() for a in charged) != [-1, 1] or any(
-            a.GetNumRadicalElectrons() for a in atoms):
-        return None
-    negative, positive = sorted(charged, key=lambda a: a.GetFormalCharge())
-    if negative.GetSymbol() != 'O' or negative.GetDegree() != 1 or positive.GetSymbol() != 'O':
-        return None
-    center = negative.GetNeighbors()[0]
-    if center.GetSymbol() != 'C' or center.GetDegree() != 4 or any(
-            b.GetBondTypeAsDouble() != 1 for b in center.GetBonds()):
-        return None
-    sides = [a for a in center.GetNeighbors() if a.GetSymbol() == 'O' and a.GetIdx() != negative.GetIdx()]
-    if len(sides) != 2 or not any(a.GetSymbol() in ('C', 'H') for a in center.GetNeighbors()):
-        return None
-    if positive.GetIdx() not in {a.GetIdx() for a in sides}:
-        return None
-    for side in sides:
-        idx = side.GetIdx()
-        if len([a for a in side.GetNeighbors() if a.GetIdx() != center.GetIdx()
-                and a.GetSymbol() == 'C']) != 1:
-            return None
-        if side.GetTotalNumHs(includeNeighbors=True) != (1 if idx == positive.GetIdx() else 0):
-            return None
-    Chem.GetSymmSSSR(mol)
-    closure = []
-    for side in sides:
-        bond = mol.GetBondBetweenAtoms(center.GetIdx(), side.GetIdx())
-        if any(bond.IsInRingSize(size) for size in (5, 6, 7)):
-            closure.append(side)
-        elif bond.IsInRing():
-            return None
-    if len(closure) != 1:
-        return None
-    return ('cyclic_tetrahedral_addition_oxonium' if closure[0].GetIdx() == positive.GetIdx()
-            else 'cyclic_tetrahedral_protonated_leaving_group')
-
-
 def _pentacoordinate_silicon_sites(mol, indices):
     """Si(−1) with five single bonds and the O(+) ligands bound to it.
+
+    Chuit, Corriu, Reye, Young, Chem. Rev. 1993, 93, 1371. DOI 10.1021/cr00019a014.
 
     This Lewis form is the pentacoordinate silicon intermediate. It does not
     relax valence for any other element, and charges outside that silicon and
@@ -174,6 +136,8 @@ def perepoxide_centers(mol):
     The three ring bonds are single bonds. The exocyclic oxygen is a
     singly bonded O− and is not itself in that ring. Other charge patterns
     are not perepoxides.
+
+    Stephenson, Acc. Chem. Res. 1980, 13, 419. DOI 10.1021/ar50155a003.
     """
     try:
         Chem.GetSymmSSSR(mol)
@@ -246,6 +210,8 @@ def _perepoxide_sites(mol, indices):
 def carbonyl_oxide_pairs(mol):
     """Neutral carbonyl oxide, drawn C=[O+]–[O−].
 
+    Criegee, Angew. Chem. Int. Ed. 1975, 14, 745. DOI 10.1002/anie.197507451.
+
     The carbon is uncharged, the inner oxygen carries the double bond and
     charge +1, and the terminal oxygen is a singly bonded O−. Other O+/O−
     drawings are not carbonyl oxides.
@@ -290,6 +256,8 @@ def _ozone_sites(mol, indices):
     Exactly three oxygen atoms: the central O+ is singly bonded to O− and
     doubly bonded to the remaining oxygen. A diradical or cyclic drawing is
     not this representation.
+
+    Criegee, Angew. Chem. Int. Ed. 1975, 14, 745. DOI 10.1002/anie.197507451.
     """
     atoms = [mol.GetAtomWithIdx(i) for i in indices]
     if (len(atoms) != 3 or any(atom.GetSymbol() != 'O' or atom.GetNumRadicalElectrons()
@@ -351,7 +319,10 @@ def _preserved_charge_sites(mol):
 
 
 def _nitro_atoms(mol, indices):
-    """Charged atoms of one N+(=O)[O−]. The negative charge may sit on either oxygen."""
+    """Charged atoms of one N+(=O)[O−]. The negative charge may sit on either oxygen.
+
+    Pauling, The Nature of the Chemical Bond, 3rd ed., 1960.
+    """
     atoms = [mol.GetAtomWithIdx(index) for index in indices]
     nitrogens = [atom for atom in atoms if atom.GetSymbol() == 'N' and atom.GetFormalCharge() == 1
                  and not atom.GetNumRadicalElectrons()]
@@ -376,7 +347,6 @@ def _nitro_atoms(mol, indices):
 def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
     return (charge_separation_exception(mol, indices)
-            or _cyclic_tetrahedral_ion_pair(mol, indices)
             or _pentacoordinate_silicon_sites(mol, indices)
             or _perepoxide_sites(mol, indices)
             or _ozone_sites(mol, indices)

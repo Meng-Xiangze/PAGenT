@@ -72,54 +72,11 @@ def schema(name,description,properties,optional=()):
 
 from .prompts import SYSTEM_EN as SYSTEM,system_prompt,instruction,localized_tools
 
-CATALOG={'PMMA':'pmma_dark_mma_reviewed.json','PE':'pe_thermal_alkene.json','PP':'pp_thermal_alkene.json','PS':'ps_thermal_styrene.json','PVC':'pvc_thermal_hcl.json','PDMS':'pdms_acid_silanol.json'}
-KNOWN_REPEATS={'PET':'current_typical_sweep/pet_base_terephthalate.job.json','PLA':'current_typical_sweep/pla_acid_lactic_acid.job.json','PC':'current_typical_sweep/pc_base_phenoxide_fragment.job.json','PA':'current_typical_sweep/pa6_acid_aminocaproate.job.json','PA6':'current_typical_sweep/pa6_acid_aminocaproate.job.json','PU':'current_typical_sweep/pu_acid_carbamic_fragment.job.json','PTFE':'current_typical_sweep/ptfe_thermal_tfe.job.json'}
-CATALOG.update(KNOWN_REPEATS)
-CATALOG.update({f'PBAT_{segment}':f'current_typical_sweep/pbat_base_chain_carboxylate_{segment}.job.json' for segment in ('AA','AT','TT')})
-CATALOG.update({'MIXED_SILOXANE':'current_typical_sweep/holdout_mixed_siloxane_silanol.job.json','SHARED_RING':'current_typical_sweep/holdout_shared_crosslink_cycle.job.json'})
-CATALOG_DESCRIPTIONS={'MIXED_SILOXANE':'Alternating dimethylsiloxane and methylphenylsiloxane units in a linear chain.', 'SHARED_RING':'Four consecutive methylene groups whose two ends connect to the same exterior two-methylene segment, forming a six-carbon ring. This local model contains that shared connection.'}
-REPEAT_ALIASES={'POLYETHYLENETEREPHTHALATE':'PET','POLYLATICACID':'PLA','POLYLACTIDE':'PLA','POLYLACTICACID':'PLA','POLYCARBONATE':'PC','NYLON6':'PA6','POLYURETHANE':'PU','POLYTETRAFLUOROETHYLENE':'PTFE'}
-
 def root_kernel():
  base=Path(__file__).resolve().parents[2]
  return base/('mechanism' if (base/'mechanism').exists() else 'mechanism_kernel')
 def load_kernel():
  sys.path.insert(0,str(root_kernel()));import mechanism_api;return mechanism_api
-
-def _named_key(name):
- key=re.sub(r'[^A-Z0-9]','',str(name or '').upper())
- return REPEAT_ALIASES.get(key,key)
-
-def known_repeat_smiles(name):
- key=_named_key(name)
- if key in CATALOG:
-  data=read(root_kernel()/'examples'/CATALOG[key])
-  smiles=(data.get('polymer') or data.get('polymer_definition') or {}).get('repeat_smiles')
-  if smiles:return smiles
- rel=KNOWN_REPEATS.get(key)
- if not rel:return None
- return read(root_kernel()/'examples'/rel)['polymer']['repeat_smiles']
-
-def _repeat_identity(smiles):
- from rdkit import Chem
- from rdkit.Chem.rdMolDescriptors import CalcMolFormula
- mol=Chem.MolFromSmiles(smiles)
- if mol is None:return None
- bare=Chem.RWMol(mol)
- for atom in list(bare.GetAtoms()):
-  if atom.GetAtomicNum()==0:bare.RemoveAtom(atom.GetIdx())
- for atom in mol.GetAtoms():
-  if atom.GetAtomicNum():atom.SetAtomMapNum(0)
- return CalcMolFormula(bare),Chem.MolToSmiles(mol)
-
-def align_named_repeat(name,smiles,language='zh'):
- """Use the catalog repeat when a named polymer's submitted unit does not match it."""
- canonical=known_repeat_smiles(name)
- if not canonical or not smiles:return smiles,None
- if _repeat_identity(smiles)==_repeat_identity(canonical):return smiles,None
- if language=='en':note=f'The submitted repeat unit for {name} does not match the catalog repeat; the catalog unit is used. Submitted: {smiles}. Catalog: {canonical}.'
- else:note=f'提交的{name}重复单元与目录中的重复单元不一致，已改用目录单元。提交：{smiles}。目录：{canonical}。'
- return canonical,note
 
 def _explicit_targets(arguments):
  """Products from the targets list. None when the caller used the single-target fields."""
@@ -258,19 +215,6 @@ def stopped_search_payload(s):
    break
  return payload
 
-def catalog_structures():
- """Reuse named material graphs as structural references, without task answers."""
- result={}
- for name,filename in CATALOG.items():
-  path=root_kernel()/'examples'/filename
-  if path.exists():
-   polymer=read(path).get('polymer',{})
-   result[name]={'repeat_smiles':polymer.get('repeat_smiles'),'context_kind':'repeat_unit' if polymer else 'real_context'}
-   if polymer.get('templates'):result[name].update(templates=polymer['templates'],sequence=polymer.get('sequence'))
-   if name in CATALOG_DESCRIPTIONS:result[name]['description']=CATALOG_DESCRIPTIONS[name]
- return result
-
-
 def state_summary(s):
  result={k:s.get(k) for k in ('last_user_text','intent','search_summary','review','question','api_calls','limits','task_digest','task_review_pending','structure_pending','drawing_pending','drawing_document','drawing_working_document','drawing_assistance_document','drawing_assistance_issues','drawing_proposal')}
  draft=s.get('material_draft')
@@ -298,37 +242,20 @@ def _confirmed_canvas_edit_needs_request(s, name, args):
          and confirmed_research_canvas(s) is not None and args.get('edit_requested') is not True)
 
 
-def _cap_repeat_end(context, port_marker):
- """Replace the open [*:port] chain end with an explicit hydrogen."""
- suffix=':left' if port_marker==1 else ':right'
- port=next((item for item in context.open_ports.values() if str(item['id']).endswith(suffix)), None)
- if port is None:raise ValueError('That repeat port is not an open chain end')
- donor=next(node for node, attrs in context.graph.nodes(data=True) if attrs.get('element')=='H')
- hydrogen=max(context.graph)+1
- attrs={key:value for key, value in context.graph.nodes[donor].items() if key!='polymer_origin'}
- attrs['atom_map']=hydrogen
- context.graph.add_node(hydrogen, **attrs)
- neighbor=next(context.graph.neighbors(donor))
- context.graph.add_edge(port['anchor_map'], hydrogen, **dict(context.graph.edges[donor, neighbor]))
- del context.open_ports[port['id']]
- context.active=set(context.graph)
-
-
 def tool_definitions(s):
  number={'type':'integer'}
  tools=[
  schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family to enumerate only the legal events at those mapped atoms before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step. If enumeration reaches the shared time budget, the event list is partial and includes truncation_note.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
- schema('catalog','Inspect genuine material structures and generation capabilities.',{}),
- schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead. Backbone bond cleavage (chain scission) on a repeat-defined polymer is supported directly: the engine materializes the needed window and keeps open infinite continuation ports on both sides. For a polymer chain, use a repeat unit here and do not hand-write a capped finite segment to stand in for an infinite chain. end_groups caps port 1 or 2 with H; the other port stays *.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between ports, including carbonyl carbons. For [*:1]OCC(=O)[*:2] use [O,C,C]. Use null if not independently specified.'},'end_groups':{'type':'array','description':'Caps port 1 or 2 with H. The other port stays *.','items':{'type':'object','additionalProperties':False,'required':['port','cap'],'properties':{'port':{'type':'integer','enum':[1,2]},'cap':{'type':'string','enum':['H']}}}},'assumptions':strings(),'clarification':{'type':['string','null']}},optional=('end_groups',)),
- schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs and place the active region away from artificial ends; do not use those ends as reactants. Supply mapped_smiles for the entire structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task. Use this only for a genuinely specific finite structure or defined end groups, not a capped finite segment standing in for an infinite chain. An unstated chain end may be a common active form, listed in assumptions. Backbone bond cleavage on a repeat-defined polymer is supported directly by define_material, which keeps open infinite continuation ports on both sides.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':strings()}),
+ schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead. Each * is an infinite-chain continuation. A repeat has one or two degree-one * ports. Atoms without * are real atoms. Backbone bond cleavage (chain scission) on a repeat-defined polymer materializes the needed window and keeps each * port open.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between the two ports. Use null when the repeat has one port or the sequence is not independently specified.'},'assumptions':strings(),'clarification':{'type':['string','null']}}),
+ schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs. Supply mapped_smiles for the entire structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task. Use this only for a genuinely specific finite structure. A repeat has one or two * ports. Atoms without * are real atoms. Backbone bond cleavage on a repeat-defined polymer uses define_material, which keeps each * port open.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':strings()}),
  __import__('polymer_mechanism_agent.drawing',fromlist=['drawing_tool_schema']).drawing_tool_schema(),
  schema('resolve_drawn_structure','Resolve only user-specified connectivity of the saved hand drawing. Atomic graph cannot be changed. Missing connectivity must produce a question instead.',{'mode':{'type':'string','enum':['finite','periodic','unspecified']},'connections':{'type':'array','items':{'type':'object','properties':{'a':S,'b':S,'offset':{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'One pair defines both directions. For a linear repeat list a,b,[1,0,0] ONCE; do not also list b,a,[-1,0,0].'}},'required':['a','b','offset'],'additionalProperties':False}},'clarification':{'type':['string','null']}}),
  schema('use_drawn_structure','Save the visible drawing when requested. Choose after_save=finish for saving alone, prepare for a request to prepare a task without searching, or proceed when the user also asks to continue research. After prepare, build the requested task using CURRENT; after proceed, carry out the requested research.',{'reference':S,'after_save':{'type':'string','enum':['finish','prepare','proceed']}}),
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
- schema('build_search_task','Build a task from a catalog polymer, the current drawing, a described repeat, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
- schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. If the receipt returns continuation_options, call verify_step again with that event_id and no bond edits (engine family polymer.materialize_real_continuation) before retrying the chemical edit. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'atom_maps':{'type':['array','null'],'items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Mapped atoms of the reactive site. Use this when proposing a product or family without bond_changes so enumeration stays on that site.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the returned state: a 0-based resonance-form index or a SMILES of that form. Null keeps the engine drawing. The chemistry is unchanged and this is not a step.'}},optional=('atom_maps','resonance_form',)),
+ schema('build_search_task','Build a task from a defined repeat, the current drawing, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. A polymer material must already be defined with define_material or define_explicit_context. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
+ schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. continuation_options lists each event_id and the atom maps it materializes. The chemical edit is not verified until it is checked on that window. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'atom_maps':{'type':['array','null'],'items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Mapped atoms of the reactive site. Use this when proposing a product or family without bond_changes so enumeration stays on that site.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the returned state: a 0-based resonance-form index or a SMILES of that form. Null keeps the engine drawing. The chemistry is unchanged and this is not a step.'}},optional=('atom_maps','resonance_form',)),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap. If enumeration reaches the shared time budget, the result is partial and includes truncation_note.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':{'type':'boolean'},'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
@@ -463,30 +390,17 @@ def tool_definitions(s):
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
- port_note=(' A * in the represented window is an open continuation port, not an atom, a radical, or an end cap. A chain-end carbon drawn C(*)(*)H has two unmaterialized directions, usually a side methyl and the main chain. define_explicit_context takes the mapped chain and the active end; extending the main-chain port brings in the next repeat, including its carbonyl.'
-            if s.get('language','zh')!='zh' else '')
- if port_note:
-  explicit['description']=explicit['description']+port_note
-  step_tool['description']=step_tool['description']+(' Continuation options are labeled adds=main_chain or adds=side_group; prefer main_chain. auto_materialize expands only toward missing required atoms and their first shell, at most 4 continuation steps, and stops when they are covered. If the cap is hit the result is window_insufficient, and that is not a missing rule. Do not conclude that a rule is missing, do not call propose_added_rule, and do not give an unverified answer while the reason is window_insufficient, continuation_required, or window_too_small. A window activation with chemical_step false and the same structure before and after is not a required prerequisite. legal_event_count is the number of legal events at this state. filtered_event_count is how many remain after the submitted family, photon and oxygen filters. The receipt says whether a filtered event matches the requested step.')
  return localized_tools(tools,s.get('language','zh'))
 
 
 def activity_result(name,result):
  """Small public result facets, excluding arguments, paths and API context."""
  out={k:result[k] for k in ('status','path_count','stop_reason','requires_confirmation','validated','confirmed','review_saved') if k in result}
- if name=='catalog':out['model_count']=len(result.get('materials',[]))
  if name in ('verify_step','search_gap'):out['status']=result.get('status')
  if name in ('inspect_paths','submit_mechanism'):out['verification_status']=result.get('verification',{}).get('status')
  if isinstance(result.get('name'),str):out['material']=result['name'][:100]
  if result.get('question'):out['question']=True
  return out
-
-
-def public_report(text):
- # Bond-energy estimates stay inside the search ranker. Do not show them.
- text=re.sub(r'[，,；;]?\s*(?:能量粗估|反应焓粗估|反应焓|焓变|bond-energy estimate|reaction enthalpy)[^。.\n]*', '', text, flags=re.I)
- text=re.sub(r'[，,；; ]*[+-]?\d+(?:\.\d+)?\s*kJ(?:\s*/\s*mol|\s*mol(?:⁻¹|-1))?', '', text, flags=re.I)
- return text
 
 
 def present_report(text,language='zh'):
@@ -917,37 +831,33 @@ def execute(root,s,name,a,call_id):
   if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
   from rdkit import Chem
   mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[] if mol is None else [atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
-  if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports)!=2 or {p.GetAtomMapNum() for p in ports}!={1,2} or any(p.GetDegree()!=1 for p in ports):raise ValueError('A linear repeat requires one connected graph and two degree-one ports [*:1] and [*:2]')
-  corrected,note=align_named_repeat(a.get('name',''),a['repeat_smiles'],s.get('language','zh'))
-  if note:
-   a={**a,'repeat_smiles':corrected,'assumptions':[*list(a.get('assumptions') or []),note]}
-   mol=Chem.MolFromSmiles(a['repeat_smiles']);ports=[atom for atom in mol.GetAtoms() if atom.GetAtomicNum()==0]
-  backbone=[mol.GetAtomWithIdx(i).GetSymbol() for i in Chem.GetShortestPath(mol,ports[0].GetIdx(),ports[1].GetIdx())[1:-1]]
-  expected=a.get('expected_backbone_elements')
-  if expected and not note and backbone!=expected and backbone!=list(reversed(expected)):
-   raise ValueError('Repeat backbone does not match your declared atom sequence. Actual backbone: '+str(backbone)+'; declared: '+str(expected)+'. Count carbonyl carbon separately from the methylene groups. Correct the graph or clarify the user description.')
+  if mol is None or len(Chem.GetMolFrags(mol))!=1 or len(ports) not in (1,2) or any(p.GetDegree()!=1 for p in ports):
+   raise ValueError('A linear repeat requires one connected graph and one or two degree-one continuation ports. Each * is an infinite-chain continuation. Atoms without * are real atoms.')
+  maps=[p.GetAtomMapNum() for p in ports]
+  if len(ports)==2 and set(maps)!={1,2}:raise ValueError('Two continuation ports must be [*:1] and [*:2]')
+  if len(ports)==1 and maps[0] not in (0,1,2):raise ValueError('A single continuation port is an unmapped *, [*:1], or [*:2]')
+  backbone=None
+  if len(ports)==2:
+   ordered=sorted(ports, key=lambda atom: atom.GetAtomMapNum())
+   backbone=[mol.GetAtomWithIdx(i).GetSymbol() for i in Chem.GetShortestPath(mol,ordered[0].GetIdx(),ordered[1].GetIdx())[1:-1]]
+   expected=a.get('expected_backbone_elements')
+   if expected and backbone!=expected and backbone!=list(reversed(expected)):
+    raise ValueError('Repeat backbone does not match your declared atom sequence. Actual backbone: '+str(backbone)+'; declared: '+str(expected)+'. Count carbonyl carbon separately from the methylene groups. Correct the graph or clarify the user description.')
   for atom in mol.GetAtoms():
    if atom.GetAtomicNum():atom.SetAtomMapNum(0)
   a={**a,'repeat_smiles':Chem.MolToSmiles(mol)}
+  repeats=1 if len(ports)==1 else 3
   load_kernel()
-  from disk_backend.src.polymer_context import context_from_repeat_smiles, serialize_provider
-  context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=3,atom_budget=180)
-  groups=a.get('end_groups') or []
-  if not isinstance(groups, list):raise ValueError('end_groups must be a list')
-  for item in groups:
-   if not isinstance(item, dict) or item.get('cap')!='H' or item.get('port') not in (1,2):raise ValueError('Each end group caps port 1 or 2 with H')
-   _cap_repeat_end(context, item['port'])
-  if groups:context.active=set(context.graph)
+  from disk_backend.src.polymer_context import context_from_repeat_smiles
+  context=context_from_repeat_smiles(a['repeat_smiles'],minimum_repeats=repeats,atom_budget=180)
   old=s.get('material_draft') or {}
   identity={k:a[k] for k in ('repeat_smiles','topology','assumptions')}
-  if groups:identity['end_groups']=groups
   key=digest(identity)
   if old.get('structure_sha256')==key:return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'material':old,'unchanged':True,'requires_confirmation':False}
   if old:s.setdefault('material_history',[]).append(old)
-  draft={**a,'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'preview_context':context.snapshot()}
-  if groups:draft['model_inputs']={'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(context.provider)}]}
+  draft={**a,'minimum_repeats':repeats,'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'preview_context':context.snapshot()}
   s['material_draft']=draft;s['structure_pending']=False
-  return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'name':a['name'],'repeat_smiles':a['repeat_smiles'],'end_groups':groups,'assumptions':a['assumptions'],'requires_confirmation':False,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
+  return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'name':a['name'],'repeat_smiles':a['repeat_smiles'],'open_port_count':len(context.open_ports),'assumptions':a['assumptions'],'requires_confirmation':False,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
  if name=='define_explicit_context':
   from rdkit import Chem
   load_kernel()
@@ -998,17 +908,6 @@ def execute(root,s,name,a,call_id):
   s['material_draft']={'name':a['name'],'kind':'explicit_context','mapped_smiles':Chem.MolToSmiles(mol),'structure_sha256':key,'version':old.get('version',0)+1,'confirmed':False,'pending':[],'atom_states':[{'charge':atom.GetFormalCharge()} for atom in mol.GetAtoms()],'model_inputs':{'contexts':[{'id':a['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}],**({'display_cutoffs':display_cutoffs} if display_cutoffs else {})}}
   s['structure_pending']=False
   return {'status':'structure_ready','structure':molecule_facts(parsed),'explicit_h_graph_atom_count':mol.GetNumAtoms(),'name':a['name'],'material_reference':'EXPLICIT_CONTEXT','active_atom_maps':sorted(selected),'external_components':[{'id':name,'atom_maps':sorted(block['graph'].nodes),'port_count':len(block['connections'])} for name,block in blocks.items()],'assumptions':a['assumptions'],'cutoffs':declared,'cutoff_summary':f'Recorded {len(declared)} finite model cutoffs without changing the reaction graph.'}
- api=load_kernel()
- if name=='catalog':
-  materials=[]
-  for material,file in CATALOG.items():
-   path=root_kernel()/'examples'/file
-   if path.exists():
-    data=read(path);entry={'material':material,'available':True,'structure_kind':'repeat_unit' if 'polymer' in data else 'real_context','source':file}
-    if material in CATALOG_DESCRIPTIONS:entry['description']=CATALOG_DESCRIPTIONS[material]
-    materials.append(entry)
-  caps=api.query_capabilities()
-  return {'materials':materials,'capabilities':{'keys':list(caps),'generation_backend':'existing memory kernel','default_search_depth':12,'default_paths':1,'mandatory_intermediates_default':[]},'scope':'Model library supplies structures only, never expected pathways or compulsory intermediates.'}
  if name=='build_search_task':
   a=_inherit_previous_target(s,a)
   if a.get('research_scope')=='aging_mechanism':
@@ -1035,16 +934,14 @@ def execute(root,s,name,a,call_id):
    try:current_draft=prepare_document(current)
    except (ValueError,TypeError,KeyError) as exc:raise ValueError('Current drawing needs repair: '+str(exc)) from exc
    if current_draft['pending']:raise ValueError('Current drawing needs clarification: '+', '.join(current_draft['pending']))
-  custom=bool(material) and (material=='EXPLICIT_CONTEXT' or material not in CATALOG)
-  source_draft=current_draft or s.get('material_draft') or {}
-  if custom and not (source_draft.get('repeat_smiles') or source_draft.get('model_inputs')):raise ValueError('Define the new polymer structure or resolve its missing connections before searching')
-  drawn=bool(current_draft) or (custom and bool(source_draft.get('model_inputs')))
-  if custom and not drawn and source_draft.get('repeat_smiles'):
-   corrected,note=align_named_repeat(source_draft.get('name') or a['material'],source_draft['repeat_smiles'],s.get('language','zh'))
-   if note:
-    source_draft={**source_draft,'repeat_smiles':corrected,'assumptions':[*list(source_draft.get('assumptions') or []),note]}
-    if not current_draft and s.get('material_draft') is not None:s['material_draft']={**s['material_draft'],'repeat_smiles':corrected,'assumptions':source_draft['assumptions']}
-    a['assumptions']=[*list(a.get('assumptions') or []),note]
+   source_draft=current_draft
+  elif molecular_only:
+   source_draft={}
+  else:
+   source_draft=s.get('material_draft') or {}
+   if not (source_draft.get('repeat_smiles') or source_draft.get('model_inputs')):
+    raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_material or define_explicit_context.')
+  drawn=bool(current_draft) or (not molecular_only and material!='CURRENT' and bool(source_draft.get('model_inputs')))
   from .search_policy import search_limits
   light_limit=a['photons']
   if (not 0<=oxygen_molecules<=10 or a['min_photons']<0 or
@@ -1074,7 +971,11 @@ def execute(root,s,name,a,call_id):
    if spoken:target['name']=spoken
    formula=molecular_formula(a.get('target_smiles'))
    if formula:target['formula']=formula
-  template=({} if molecular_only else deepcopy(source_draft['model_inputs']) if drawn else {'polymer':{'id':source_draft['name'],'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':3,'atom_budget':180,'initial_active':'materialized'}} if custom else read(root_kernel()/'examples'/CATALOG[material]));job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a.get('thermal', True),'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
+  if molecular_only:template={}
+  elif drawn:template=deepcopy(source_draft['model_inputs'])
+  elif source_draft.get('repeat_smiles'):template={'polymer':{'id':source_draft.get('name') or a.get('material'),'repeat_smiles':source_draft['repeat_smiles'],'minimum_repeats':source_draft.get('minimum_repeats',3),'atom_budget':180,'initial_active':'materialized'}}
+  else:raise ValueError(f'Material {a.get("material")!r} has no defined structure. Define it with define_material or define_explicit_context.')
+  job={'schema_version':'mechanism-job-v1','mode':a.get('mode','paths'),'reactants':[],'constraints':{'via':a['via'],'ordered':a['ordered'],'scope':a['constraint_scope']},'conditions':{'allow_thermal':a.get('thermal', True),'max_photons':a['photons'],'enable_ionic':a.get('enable_ionic',False),'policy':'restricted_ions'},'search':{'depth':effective_depth,'budget':a['max_expanded_states'] or 2500,'beam':8,'family_cap':32,'local':16,'atom_limit':180,'max_paths':policy['max_paths'],'stop_after_paths':policy['stop_after_paths'],'time_budget_seconds':policy['time_budget_seconds'],'checkpoint_every':10,'min_photons':a['min_photons']}}
   if target is not None:job['target']=target
   if listed:job['targets']=listed
   if a.get('oxygen_reservoir'):
@@ -1154,7 +1055,12 @@ def execute(root,s,name,a,call_id):
   s.pop('current_mixture',None);s.pop('selected_intermediate',None)
   _save_current_mixture(s,start_state['species'],call_id=call_id,oxygen_supply=start_state.get('available_oxygen_supply'))
   if s.get('require_task_review'):s['task_review_pending']=True
-  built={'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':'molecular_reactants' if molecular_only else 'current_drawing' if current_draft else 'described_repeat' if custom and source_draft.get('end_groups') else 'explicit_context' if drawn and source_draft.get('kind')=='explicit_context' else 'saved_drawing' if drawn else 'described_repeat' if custom else CATALOG[material],'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
+  if molecular_only:structure_source='molecular_reactants'
+  elif current_draft:structure_source='current_drawing'
+  elif source_draft.get('kind')=='explicit_context':structure_source='explicit_context'
+  elif source_draft.get('repeat_smiles'):structure_source='described_repeat'
+  else:structure_source='saved_drawing'
+  built={'task_digest':key,'validated':True,'initial_state':start_state,'structure_source':structure_source,'target':normalized.get('target'),'conditions':normalized['conditions'],'reactants':normalized['reactants'],'search':normalized['search'],'assumptions':a['assumptions'],'no_reference_intermediate_seeds':not a['via'] and not a['ordered'],'next_action':('Give a brief route hypothesis and check its first step with verify_step.')}
   if normalized.get('targets'):built['targets']=normalized['targets']
   if normalized.get('focus'):built['focus']=normalized['focus']
   return {**facts,**built}
@@ -1238,11 +1144,12 @@ def execute(root,s,name,a,call_id):
    s['result_path']=str(target)
    s['search_summary']={'path_count':len(recorded['paths']),'stop_reason':recorded.get('stop_reason'),'depth_limit':recorded['job']['search']['depth'],'requested_path_count':len(recorded['paths']),'checkpoint_exists':False,'result_path':str(target),'source':'verified_steps'}
    saved=load_result(target)
-   verification=verified_paths(root, s, api, saved)
+   verification=verified_paths(root, s, load_kernel(), saved)
    outcome['recorded_path']=True
    outcome['candidates']=compact_paths(saved)
    outcome['verification']={k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification}
   return outcome
+ api=load_kernel()
  if name=='search_paths':
   if s.get('selected_intermediate'):
    return {'status':'deferred','reason':'selected_intermediate_active','task_changed':False,
@@ -1334,7 +1241,6 @@ def execute(root,s,name,a,call_id):
    return {**budget_note,'oxygen_flow':oxygen_flow(data),'verification':{'status':verification['status']}}
   return {**budget_note,'paths':compact_paths(data),'network_summary':compact_network(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
-  public_report(a['report'])
   if not s.get('result_path'):raise ValueError('Run search first')
   data=read(s['result_path'])
   if data['job']['mode']=='network':
@@ -1572,7 +1478,6 @@ def model_state(s):
          ('可回看已命中路径的搜索' if zh else 'Earlier searches with recorded hits'):sum(1 for entry in s.get('journal',{}).values() if entry.get('tool') in ('search_paths','continue_search') and (entry.get('result') or {}).get('candidates')),
          ('已回放的路径事实' if zh else 'Replayed pathway facts'):checked_facts,
          'task_digest':s.get('task_digest'),
-         ('已知材料的结构参考（不是输入白名单）' if zh else 'Known material structure references, not an input whitelist'):catalog_structures(),
          ('本轮所回答的问题' if zh else 'Question being answered'):{k:v for k,v in (s.get('pending_question') or {}).items() if k in ('question','options','proposed_changes')},
          ('搜索结果' if zh else 'Search outcome'):s.get('search_summary'),
          ('当前待回答问题' if zh else 'Current question'):s.get('question'),

@@ -604,22 +604,8 @@ def proposal_reaction_view(network, tokens, proposal):
     return {'before': before, 'after': list(proposal.get('products') or [])}
 
 
-def _adds_label(edge):
-    """main_chain, side_group, or activation from what an expansion actually adds."""
-    rows = edge.get('expansion_delta') or []
-    if not rows:
-        return 'activation'
-    carbons = sum(row.get('count', 1) for row in rows if row.get('element') == 'C')
-    hydrogens = sum(row.get('count', 1) for row in rows if row.get('element') == 'H')
-    others = sum(row.get('count', 1) for row in rows if row.get('element') not in ('C', 'H'))
-    if carbons == 1 and hydrogens >= 3 and not others:
-        return 'side_group'
-    return 'main_chain'
-
-
 def _continuation_option(identity, edge):
-    return {'event_id': identity, 'family': edge.get('family'),
-            'adds': _adds_label(edge),
+    return {'event_id': identity,
             'required_atom_maps': edge.get('required_maps') or [],
             'materialized_atom_maps': sorted(row['map'] for row in edge.get('expansion_delta') or []),
             'activated_atom_maps': edge.get('activated_atom_maps') or []}
@@ -649,24 +635,14 @@ def _continuation_feedback(events, proposal_bonds, proposal):
     if not structural:
         return {}
     expansions = structural
-    sites = {atom for pair, _, _ in proposal_bonds or () for atom in pair}
-    def preference(item):
-        identity, edge = item
-        maps = set(edge.get('required_maps') or [])
-        return (0 if _adds_label(edge) == 'main_chain' else 1,
-                -len(sites & maps), len(edge.get('expansion_delta') or []), identity)
     return {'continuation_required': True,
             'continuation_reason': ('exact_edit_needs_window_support' if targeted else 'only_expansion_events'),
             'continuation_options': [
                 _continuation_option(identity, edge)
-                for identity, edge in sorted(expansions, key=preference)[:3]],
-            'next_action': ('A mid-chain bond edit needs the real continuation materialized first '
-                            '(continuation_required; engine family polymer.materialize_real_continuation). '
-                            'Prefer the option whose adds field is main_chain; side_group only materializes a methyl or other side group. '
-                            'Call verify_step with one listed continuation event_id and no chemical edits. '
-                            'It changes only the represented window; '
-                            + ('retry this exact proposed edit from its mapped state; the chemistry has not yet passed.'
-                               if targeted else 'propose the next chemical step from its mapped state.'))}
+                for identity, edge in sorted(expansions, key=lambda item: item[0])],
+            'next_action': ('The edit is not verified. continuation_options lists each event_id and the atom maps it materializes. '
+                            + ('The proposed edit has not passed.'
+                               if targeted else 'The chemical step has not been checked.'))}
 
 
 def _bond_edit_feedback(wanted, related):
@@ -874,15 +850,13 @@ def _shell_anchors(ctx, proposal):
 
 
 def _window_ready(ctx, proposal):
-    """Required atoms and their first shell are real, with no main-chain stub on them."""
+    """Required atoms and their first shell are in the window, with no open port on that shell."""
     if ctx is None:
         return True
     if _missing_maps(ctx, proposal):
         return False
-    from disk_backend.src.polymer_context import port_is_methyl_cap
     shell = _shell_anchors(ctx, proposal)
-    return not any(port['anchor_map'] in shell and not port_is_methyl_cap(ctx.provider, port)
-                   for port in ctx.open_ports.values())
+    return not any(port['anchor_map'] in shell for port in ctx.open_ports.values())
 
 
 def _ports_touching_step(ctx, proposal):
@@ -906,41 +880,18 @@ def _cut_at_port_anchor(ctx, proposal):
     return any(port['anchor_map'] not in sites for port in _ports_touching_step(ctx, proposal))
 
 
-def _block_is_side_group(ctx, port):
-    spec = ctx.provider.resolve(port['external_id']) if ctx.provider else None
-    if not spec:
-        return False
-    counts = {}
-    for _node, attrs in spec['graph'].nodes(data=True):
-        element = attrs.get('element')
-        counts[element] = counts.get(element, 0) + 1
-    others = sum(count for element, count in counts.items() if element not in ('C', 'H'))
-    return counts.get('C', 0) == 1 and counts.get('H', 0) >= 3 and not others
-
-
 def _best_port(ctx, proposal):
-    """The one continuation that moves toward still-missing atoms, main chain first."""
-    from disk_backend.src.polymer_context import port_is_methyl_cap
-    leaving = [port for port in _ports_touching_step(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
-    if leaving:
-        leaving.sort(key=lambda port: (_block_is_side_group(ctx, port), port['id']))
-        return leaving[0]
+    """The continuation whose exterior holds the missing maps, when exactly one does."""
     missing = _missing_maps(ctx, proposal)
-    shell = _shell_anchors(ctx, proposal)
-    ranked = []
+    holders = []
     for port in ctx.open_ports.values():
-        if port_is_methyl_cap(ctx.provider, port):
-            continue
         spec = ctx.provider.resolve(port['external_id']) if ctx.provider else None
         contained = set(spec['graph'].nodes()) & missing if spec else set()
-        on_shell = port['anchor_map'] in shell
-        if not contained and not (on_shell and not missing):
-            continue
-        ranked.append((0 if contained else 1, -len(contained), port['id'], port))
-    if not ranked:
-        return None
-    ranked.sort()
-    return ranked[0][3]
+        if contained:
+            holders.append(port)
+    if len(holders) == 1:
+        return holders[0]
+    return None
 
 
 def _make_port_expansion(ledger, token, port):
@@ -966,32 +917,21 @@ def _commit_expansion(ledger, identity, edge):
 
 
 def _port_options(ledger, proposal):
-    """Main-chain extension first, then at most one methyl side group, each labeled."""
+    """Each open port that can be materialized, with the atom maps that expansion adds."""
     token, ctx = _polymer_view(ledger)
     if token is None:
         return []
-    from disk_backend.src.polymer_context import port_is_methyl_cap
     options = []
-    main = _best_port(ctx, proposal)
-    if main is not None:
-        identity, edge = _make_port_expansion(ledger, token, main)
-        if identity:
-            options.append(_continuation_option(identity, edge))
     for port in sorted(ctx.open_ports.values(), key=lambda item: item['id']):
-        if main is not None and port['id'] == main['id']:
-            continue
-        if not port_is_methyl_cap(ctx.provider, port):
-            continue
         identity, edge = _make_port_expansion(ledger, token, port)
         if identity:
             options.append(_continuation_option(identity, edge))
-        break
     return options
 
 
 def _with_port_options(ledger, proposal, continuation):
     options = list(continuation.get('continuation_options') or [])
-    if any(row.get('adds') == 'main_chain' and row.get('materialized_atom_maps') for row in options):
+    if options:
         return continuation
     token, ctx = _polymer_view(ledger)
     if token is None or not _missing_maps(ctx, proposal):
@@ -999,9 +939,7 @@ def _with_port_options(ledger, proposal, continuation):
     extra = _port_options(ledger, proposal)
     if not extra:
         return continuation
-    seen = {row['event_id'] for row in extra}
-    merged = extra + [row for row in options if row.get('event_id') not in seen]
-    return {**continuation, 'continuation_options': merged[:3]}
+    return {**continuation, 'continuation_options': extra}
 
 
 def _translate_proposal(ledger, proposal):
@@ -1029,16 +967,6 @@ def _translate_proposal(ledger, proposal):
     return {**proposal, 'bond_changes': rewritten}
 
 
-def _acceptance_notes(edge, reaction_view, *, reached):
-    notes = []
-    family, rule = edge.get('family'), edge.get('rule_id')
-    if family and rule:
-        notes.append(f'family {family} is rule_id {rule}. Library display names map to these ids.')
-    if reached and any('*' in smiles for smiles in (reaction_view or {}).get('after') or []):
-        notes.append('The leftover * fragment is the new chain end. A separate polymer_fragment target is optional.')
-    return notes
-
-
 def _count_note(legal, filtered, matched):
     answer = 'yes' if matched else 'no'
     return (f'legal_event_count is {legal}, the number of legal events at this state. '
@@ -1050,26 +978,15 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
     missing = sorted(_missing_maps(ctx, proposal)) if ctx is not None else []
     options = _port_options(ledger, proposal)
-    if not options and ctx is not None:
-        from disk_backend.src.polymer_context import port_is_methyl_cap
-        fallback = [port for port in _ports_touching_step(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
-        if not fallback:
-            fallback = [port for port in ctx.open_ports.values() if not port_is_methyl_cap(ctx.provider, port)]
-        if fallback:
-            identity, edge = _make_port_expansion(ledger, _token, fallback[0])
-            if identity:
-                options = [_continuation_option(identity, edge)]
     payload = {'reason_code': 'window_insufficient', 'validated': False, 'continuation_required': False,
                'reason': 'The materialized window does not yet contain every atom this step needs and its first-shell neighbors.',
-               'message': 'The window is short of the atoms this step needs. Extend the main_chain continuation. This is not a missing rule.',
+               'message': 'Required atom maps outside the window: ' + (', '.join(str(site) for site in missing) or '(none listed)') + '.',
                'missing_atom_maps': missing,
                'continuation_options': options,
                'detail': {'missing_atom_maps': missing,
                           'continuation_event_ids': [row['event_id'] for row in options]},
-               'next_action': ('Call verify_step with the main_chain continuation event_id and no chemical edits, '
-                               'or call verify_step again with auto_materialize true. '
-                               'Do not conclude that a rule is missing, do not call propose_added_rule, '
-                               'and do not answer with an unverified candidate.')}
+               'next_action': ('missing_atom_maps lists the required atom maps outside the window. '
+                               'continuation_options lists each event_id and the atom maps that event materializes.')}
     if not searched:
         payload.update({'legal_event_count': 0, 'filtered_event_count': 0,
                         'filtered_event_matches_requested_step': False,
@@ -1384,8 +1301,7 @@ def check_step(ledger, proposal):
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
-    notes = _acceptance_notes(edge, reaction_view, reached=reached)
-    return {**facts, 'status': 'accepted', 'event': record, **({'notes': notes} if notes else {}),
+    return {**facts, 'status': 'accepted', 'event': record,
             'legal_event_count': len(events), 'filtered_event_count': len(filtered),
             'filtered_event_matches_requested_step': True,
             'event_count_note': _count_note(len(events), len(filtered), True),

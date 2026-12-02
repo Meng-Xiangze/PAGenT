@@ -27,7 +27,7 @@ def drawing_tool_schema():
     return {'type':'function','function':{'name':'propose_drawing_edit',
         'description':('Update the working canvas. Applied edits can be undone and do not change a saved research result. '
             'kind=replace with mapped_smiles replaces the whole structure. kind=edit with atom_edits and bond_edits changes it locally. '
-            'kind=assemble joins catalog repeats or supplied two-port repeats, in order, into one linear periodic structure. '
+            'kind=assemble joins supplied two-port repeats, in order, into one linear periodic structure. '
             'Adding a group adds its atoms and bonds. When the user names a complete target molecule, also give its full expected_smiles so the graph can be checked. '
             'A SMILES map :N is atom id aN. In connections a continuation may be aN, *:N or [*:N]. '
             'A single linear repeat with two degree-one * ports omits connections; the program pairs them. '
@@ -36,8 +36,8 @@ def drawing_tool_schema():
             'Omit connections and mode on an edit to keep them. Coordinates are generated.'),
         'parameters':{'type':'object','properties':{
             'kind':{'type':'string','enum':['replace','edit','assemble']},'explanation':string,
-            'units':{'type':'array','minItems':2,'description':'For assemble, supply repeats in chain order. Each item has exactly one catalog_name or repeat_smiles; a supplied repeat uses [*:1] for its left port and [*:2] for its right port. The program joins units and pairs the two outer ports.',
-                'items':{'type':'object','properties':{'catalog_name':string,'repeat_smiles':string},'additionalProperties':False}},
+            'units':{'type':'array','minItems':2,'description':'For assemble, supply repeats in chain order. Each item has repeat_smiles with [*:1] for its left port and [*:2] for its right port. The program joins units and pairs the two outer ports.',
+                'items':{'type':'object','properties':{'repeat_smiles':string},'required':['repeat_smiles'],'additionalProperties':False}},
             'mapped_smiles':{'type':['string','null']},
             'expected_smiles':{'type':['string','null'],'description':'Full independently specified target SMILES when the user names a complete target molecule; the actual connectivity, charge, radicals and isotopes must match.'},
             'mode':{'type':['string','null'],'enum':['finite','periodic','unspecified',None]},
@@ -126,23 +126,6 @@ def _replace(current, args):
     return _make_document(mol,ids,current,mode,connections)
 
 
-def _catalog_repeat_smiles(name):
-    # Reuse the actual catalog input templates, never a stored task goal or pathway.
-    from .session import CATALOG, root_kernel
-    from .store import read
-    if not isinstance(name,str) or name not in CATALOG:
-        raise ValueError('Unknown catalog repeat '+str(name)+'. Available names: '+', '.join(sorted(CATALOG)))
-    template=read(root_kernel()/'examples'/CATALOG[name])
-    repeat=template.get('polymer',{}).get('repeat_smiles')
-    if not repeat:
-        repeats={item.get('source_repeat_smiles') for context in template.get('contexts',[])
-                 for item in context.get('provider',{}).get('content',{}).get('templates',[])
-                 if item.get('source_repeat_smiles')}
-        if len(repeats)!=1:raise ValueError('Catalog material '+name+' does not have one unambiguous repeat structure')
-        repeat=repeats.pop()
-    return repeat
-
-
 def _assemble(current, args):
     units=args.get('units')
     if not isinstance(units,list) or len(units)<2:raise ValueError('assemble requires at least two ordered repeat units')
@@ -150,9 +133,9 @@ def _assemble(current, args):
         raise ValueError('assemble builds one periodic linear repeat and automatically pairs its two outer ports')
     molecules=[]
     for index,unit in enumerate(units):
-        if not isinstance(unit,dict) or set(unit) not in ({'catalog_name'},{'repeat_smiles'}):
-            raise ValueError('Unit '+str(index+1)+' requires exactly one catalog_name or repeat_smiles')
-        smiles=_catalog_repeat_smiles(unit['catalog_name']) if 'catalog_name' in unit else unit['repeat_smiles']
+        if not isinstance(unit,dict) or set(unit)!={'repeat_smiles'}:
+            raise ValueError('Unit '+str(index+1)+' requires repeat_smiles')
+        smiles=unit['repeat_smiles']
         if not isinstance(smiles,str) or not smiles.strip():raise ValueError('Unit '+str(index+1)+' requires a repeat SMILES')
         mol=Chem.MolFromSmiles(smiles)
         if mol is None or len(Chem.GetMolFrags(mol))!=1:

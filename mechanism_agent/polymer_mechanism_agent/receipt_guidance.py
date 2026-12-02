@@ -33,7 +33,6 @@ FACTS = {
     'confirm_material': ('structure_sha256', 'confirmed', 'already_confirmed'),
     'use_drawn_structure': ('reference', 'structure_sha256', 'confirmed', 'after_save'),
     'review_paths': ('selected_ranks', 'report', 'review_saved'),
-    'catalog': ('materials', 'capabilities'),
     'inspect_tool_receipt': ('receipts',),
     'web_search': ('results', 'status'),
     'read_source': ('excerpt', 'focus_status', 'source_url', 'evidence_level', 'figures_inspected', 'candidate_image_links'),
@@ -216,14 +215,14 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'A stale or mismatched event ID cannot be used in this state. Use a current returned event or submit concrete bond changes.',
                         'verify_step')
         if reason_code == 'window_insufficient':
-            return give('extend_main_chain_window',
-                        '窗口还没包含这一步需要的原子。这不是缺规则。优先选 continuation_options 里 adds 为 main_chain 的 event_id，不带改键再调 verify_step；或带 auto_materialize 再核验。不要调用 propose_added_rule，也不要给出未经核验的候选。',
-                        'The window does not yet hold the atoms this step needs. This is not a missing rule. Prefer the continuation_options entry whose adds field is main_chain, call verify_step with that event_id and no bond edits, or retry with auto_materialize. Do not call propose_added_rule and do not give an unverified candidate.',
+            return give('report_atoms_outside_window',
+                        '窗口还没包含这一步需要的原子。missing_atom_maps 列出窗口外的所需原子编号。continuation_options 列出每个 event_id 以及它物化的原子编号。该步骤尚未核验。',
+                        'The window does not yet hold the atoms this step needs. missing_atom_maps lists the required atom maps outside the window. continuation_options lists each event_id and the atom maps that event materializes. The edit is not verified.',
                         'verify_step', ('continuation_options', 'missing_atom_maps'))
         if reason_code == 'window_too_small':
-            return give('extend_window_before_concluding',
-                        '当前窗口还装不下这一步。这不是缺规则，也不是未经核验的候选。按回执补窗口或改步骤。chemical_step 为 false 且结构前后相同的窗口激活不是必须的前置步骤。',
-                        'The current window cannot host this step yet. This is not a missing rule and not an unverified candidate. Extend the window or correct the step. A window activation with chemical_step false and the same structure before and after is not a required prerequisite.',
+            return give('report_window_too_small',
+                        '当前窗口装不下这一步。这不是缺规则。该步骤尚未核验。detail 列出窗口外的内容。chemical_step 为 false 且结构前后相同的窗口激活不是化学步骤。',
+                        'The current window cannot host this step. This is not a missing rule. The edit is not verified. detail lists what is outside the window. A window activation with chemical_step false and the same structure before and after is not a chemical step.',
                         'verify_step', ('detail',))
         if reason_code == 'no_matching_rule':
             return give('report_no_matching_rule',
@@ -232,11 +231,11 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'verify_step')
         if result.get('continuation_required') and result.get('continuation_options') and status != 'accepted':
             if result.get('continuation_reason') == 'exact_edit_needs_window_support':
-                return give('use_explicit_continuation', '链中部的这组改键要先展开回执里的真实续链（continuation_required，引擎族 polymer.materialize_real_continuation）。优先选 adds 为 main_chain 的选项，side_group 只物化侧基。若继续这条路线，只用返回的 event_id 再调 verify_step，不附加改键；再用新映射复核原步骤。当前化学步骤还未验证。这不是缺规则。',
-                            'This mid-chain edit is rejected with continuation_required until the real continuation is materialized (engine family polymer.materialize_real_continuation). Prefer the option whose adds field is main_chain; side_group only materializes a side group. If pursuing this route, call verify_step with the returned event_id and no bond edits, then recheck the original step on the new mapped state. The chemical step is not yet verified. This is not a missing rule.',
+                return give('use_explicit_continuation', '链中部的这组改键尚未核验。continuation_options 列出每个 event_id 以及它物化的原子编号。',
+                            'This mid-chain edit is not verified. continuation_options lists each event_id and the atom maps that event materializes.',
                             'verify_step', ('continuation_options',))
-            return give('use_explicit_continuation', '链中部改键要先物质化真实续链。只从回执的 continuation_options 里选一个 event_id，不带改键调用 verify_step；未选前不要将反应记为已通过。',
-                        'A mid-chain edit needs the real continuation materialized first. Call verify_step with one event_id from continuation_options and no bond edits. Do not count the reaction as accepted yet.',
+            return give('use_explicit_continuation', '该改键尚未核验。continuation_options 列出每个 event_id 以及它物化的原子编号。',
+                        'The edit is not verified. continuation_options lists each event_id and the atom maps it materializes.',
                         'verify_step', ('continuation_options',))
         if result.get('continuation_required') and status != 'accepted':
             return give('report_missing_continuation', '当前缺少此位点的接续信息。只在确实缺用户定义的连接时提问，不凭空延长链。',

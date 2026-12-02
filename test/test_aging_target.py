@@ -14,6 +14,11 @@ class AgingTarget(unittest.TestCase):
             'target_smiles': 'CC=O', 'thermal': True, 'photons': 0, 'reactants': [{'smiles': 'O=O', 'count': 1, 'role': 'oxidant'}]}
 
     def build(self, root, state, **options):
+        if not (state.get('material_draft') or {}).get('repeat_smiles'):
+            session.execute(root, state, 'define_material', {
+                'name': 'PE', 'repeat_smiles': '[*:1]CC[*:2]', 'topology': 'linear',
+                'description': '', 'assumptions': [], 'clarification': None,
+            }, 'define')
         return session.execute(root, state, 'build_search_task', {**self.args, **options}, 'test')
 
     def test_invented_target_is_not_prepared_or_searched(self):

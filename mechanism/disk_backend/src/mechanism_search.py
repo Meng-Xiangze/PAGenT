@@ -268,9 +268,7 @@ def normalize_job(job):
             context = context_from_repeat_smiles(template, sequence=model.get('sequence'),
                 minimum_repeats=model.get('minimum_repeats', 3),
                 atom_budget=model.get('atom_budget', limits['atom_limit']), reserved_maps=reserved)
-            # A linear repeat is an infinite chain. Both outer cuts stay open
-            # continuations. A finite end is an end group present in the
-            # supplied structure.
+            # Each * is an infinite continuation. Atoms without * are part of the supplied structure.
             from .chemical_state import validate_context_molecule
             from .polymer_context import graph_to_mol
             validate_context_molecule(
@@ -968,7 +966,7 @@ def _select_ranked(session, candidates, network, limits):
                 _bookkeeping_penalty(n, session['job']),
                 -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
-                node_activation_rank(n), n['uphill'], n['depth'],
+                node_activation_rank(n), n['depth'],
                 n.get('prephoto_steps', 0) if limits['min_photons'] else 0, node_id)
     def fair_rank(node_id):
         hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') in ('adaptive', 'goal_directed') else ())
@@ -1245,9 +1243,6 @@ def _target_distance(network, state, target):
         for mol, electronic_penalty in molecules:
             for match in mol.GetSubstructMatches(relaxed, uniquify=False, maxMatches=128):
                 score = float(penalty + electronic_penalty)
-                protonation_only = penalty == 0 and electronic_penalty == 0
-                hetero_charge_differences = 0
-                charged_oxo_completion = False
                 for bond in query.GetBonds():
                     x, y = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
                     if x not in positions or y not in positions:
@@ -1255,7 +1250,6 @@ def _target_distance(network, state, target):
                     actual = mol.GetBondBetweenAtoms(match[positions[x]], match[positions[y]])
                     desired = bond.GetBondTypeAsDouble()
                     if desired:
-                        protonation_only &= actual.GetBondTypeAsDouble() == desired
                         score += 2 * abs(actual.GetBondTypeAsDouble() - desired)
                 for i in kept:
                     atom = query.GetAtomWithIdx(i)
@@ -1264,16 +1258,6 @@ def _target_distance(network, state, target):
                     score += charge_difference
                     if complete:
                         score += abs(actual.GetNumRadicalElectrons() - atom.GetNumRadicalElectrons())
-                    if charge_difference:
-                        protonation_only &= actual.GetSymbol() in ('N', 'O', 'S') and charge_difference == 1
-                        hetero_charge_differences += 1
-                        charged_oxo_completion |= (actual.GetSymbol() == 'O' and
-                            actual.GetFormalCharge() == 1 and atom.GetFormalCharge() == 0 and
-                            actual.GetTotalNumHs() > 0 and
-                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(actual).GetSymbol() == 'C' for b in actual.GetBonds()) and
-                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(atom).GetSymbol() == 'C' for b in atom.GetBonds()))
-                    elif not complete and not atom.Match(actual):
-                        protonation_only = False
                     if not complete:
                         score += not atom.Match(actual) and actual.GetFormalCharge() == atom.GetFormalCharge()
                     allowed = atom.GetDegree()
@@ -1283,7 +1267,6 @@ def _target_distance(network, state, target):
                             used = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds())
                             allowed += max(0, valence - used - atom.GetNumExplicitHs())
                     excess_neighbors = max(0, actual.GetDegree() - allowed)
-                    protonation_only &= excess_neighbors == 0
                     score += excess_neighbors
                 # One-step radical release: use the existing beta topology as
                 # a goal-distance hint, including when its support needs a real
@@ -1314,38 +1297,6 @@ def _target_distance(network, state, target):
                                 mol.GetAtomWithIdx(match[i]).GetTotalNumHs() == qa.GetTotalNumHs()
                                 for i, qa in enumerate(query.GetAtoms())):
                                 score = min(score, 0.25)
-                # Carbonyl heavy topology already correct, with only its oxo
-                # protonation mismatch: finish that state assignment
-                # before generating more activated precursors. Not a pKa.
-                if protonation_only and hetero_charge_differences == 1 and charged_oxo_completion:
-                    score = min(score, 0.125)
-                nearby = set(match)
-                nearby.update(n.GetIdx() for i in match for n in mol.GetAtomWithIdx(i).GetNeighbors())
-                activated = False
-                activated_tetra = False
-                activated_leaving = False
-                for i in nearby:
-                    atom = mol.GetAtomWithIdx(i)
-                    if atom.GetSymbol() == 'O' and atom.GetFormalCharge() == 1:
-                        activated |= any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(atom).GetSymbol() == 'C'
-                                         for b in atom.GetBonds())
-                    if atom.GetSymbol() == 'C' and all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds()):
-                        hetero = [n for n in atom.GetNeighbors() if n.GetSymbol() in ('O', 'N', 'S')]
-                        activated_tetra |= len(hetero) >= 3 and any(n.GetFormalCharge() == 1 for n in hetero)
-                        activated |= activated_tetra
-                        # A departing heteroatom may be absent from a carbonyl
-                        # product query: its matched acyl center is still relevant.
-                        carbonyl_goal = any(b.GetBondTypeAsDouble() == 2 and
-                            {b.GetBeginAtom().GetSymbol(), b.GetEndAtom().GetSymbol()} == {'C', 'O'}
-                            for b in query.GetBonds())
-                        activated_leaving |= len(hetero) >= 3 and any(
-                            (n.GetIdx() in match or carbonyl_goal and atom.GetIdx() in match) and
-                            n.GetFormalCharge() == 1 and (n.GetSymbol() == 'N' or n.GetDegree() >= 2)
-                            for n in hetero)
-                # Soft local activation preference, not energy or a required intermediate.
-                if score >= 0.25 and (activated or activated_leaving):
-                    score = max(0.25 if activated_leaving else 0.5,
-                                score - (3.0 if activated_tetra else 2.0 if activated else 0.0) - (3.0 if activated_leaving else 0.0))
                 best = min(best, score)
     return best
 

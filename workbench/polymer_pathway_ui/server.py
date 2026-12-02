@@ -342,11 +342,6 @@ def tasks(brief:bool=False):
   return result
  return [state(p.parent) for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True)]
 
-@app.get('/api/materials')
-def materials():
- from polymer_mechanism_agent.session import CATALOG
- return [{'id':name,**{k:v for k,v in read(KERNEL/'examples'/file).items() if k in ('polymer','contexts')}} for name,file in CATALOG.items()]
-
 @app.get('/api/rules')
 def rules():
  from .rules import catalog

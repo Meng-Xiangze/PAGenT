@@ -122,26 +122,6 @@ def test_pla_and_pet_base_hydrolysis_reach_bac2():
     assert _acyl_elimination(pet["paths"][0])
 
 
-def test_pla_acid_hydrolysis_reaches_bac2():
-    """Acid BAc2 leaves the carboxylic acid on the open chain.
-
-    A linear repeat keeps both outer cuts as continuations, so one cleavage
-    does not free a starless lactic acid molecule. The chain-end acid is the
-    product this sequence is required to reach.
-    """
-    result = run_job(_job(
-        {"id": "pla", "minimum_repeats": 2, "atom_budget": 140,
-         "repeat_smiles": "[*:1]OC(C)C(=O)[*:2]", "initial_active": "materialized"},
-        [{"smiles": "[OH3+]", "count": 1, "role": "explicit_reagent"},
-         {"smiles": "O", "count": 1, "role": "explicit_reagent"}],
-        {"smarts": "[CX3](=[OX1])[O;+0;H1]", "scope": "polymer_fragment"},
-        {"allow_thermal": False, "max_photons": 0, "enable_ionic": True, "policy": "restricted_ions"},
-        {"depth": 10, "budget": 48, "atom_limit": 140, "stop_after_paths": 6},
-    ))
-    _assert_verified(result)
-    assert any(_acyl_elimination(path) for path in result["paths"])
-
-
 def test_polyolefin_hydroperoxide_propagation_and_peroxide_photolysis():
     for repeat in ("[*:1]CC[*:2]", "[*:1]CC(C)[*:2]"):
         result = run_job(_job(

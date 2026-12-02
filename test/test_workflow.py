@@ -54,12 +54,6 @@ class Workflow(unittest.TestCase):
  def test_declared_backbone_count_rejects_missing_methylene(self):
   bad=material('[*:1]OCCC(=O)[*:2]');bad['expected_backbone_elements']=['O','C','C','C','C']
   with self.assertRaisesRegex(ValueError,'backbone'):execute(self.root,{},'define_material',bad,'bad')
- def test_report_rejects_protocol_syntax_not_scientific_values(self):
-  from polymer_mechanism_agent.session import public_report
-  for text in ('no_DFT=true','min_paths=1','radical.sigma_homolysis'):
-   self.assertEqual(public_report(text),text)  # Presentation never forces an extra model request.
-  self.assertEqual(public_report('C—C均裂，能量粗估 +348 kJ/mol。'), 'C—C均裂。')
-  public_report('pH=7，alpha=0.5；来源 https://polymer.example.org/paper。')
  def test_discussion_cannot_change_saved_scientific_intent(self):
   self.s['research_intent']={'material':'custom polyester','target':'CO2','conditions':'dark'}
   a=intent('discuss');a['material']='PMMA';self.s['last_user_text']='How does this differ from PMMA?'

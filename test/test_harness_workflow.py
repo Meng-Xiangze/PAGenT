@@ -83,7 +83,7 @@ class HarnessWorkflow(unittest.TestCase):
   from polymer_mechanism_agent.drawing import stage_assistance,propose_edit_request
   empty=dict(version='pagent-drawing-v1',name='',mode='unspecified',notes='',atoms=[],bonds=[],connections=[])
   state=initial();stage_assistance(state,empty)
-  result=propose_edit_request(state,dict(kind='assemble',units=[{'catalog_name':'PS'},{'catalog_name':'PMMA'}],explanation='交替链段'))
+  result=propose_edit_request(state,dict(kind='assemble',units=[{'repeat_smiles':'[*:1]CC(c1ccccc1)[*:2]'},{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'}],explanation='交替链段'))
   proposal=result['proposal'];doc=proposal['document']
   self.assertEqual(sum(a['element']=='*' for a in doc['atoms']),2)
   self.assertEqual(len(doc['connections']),1)
@@ -155,26 +155,29 @@ class HarnessWorkflow(unittest.TestCase):
    self.assertEqual(receipt['status'],'drawing_working');self.assertNotIn('drawing_proposal',state)
    receipt=session.execute(tmp,state,'define_material',dict(name='new',repeat_smiles='[*:1]CC[*:2]',topology='linear',description='',assumptions=[],clarification=None),'define')
    self.assertEqual(receipt['status'],'structure_ready');self.assertTrue(state['drawing_pending'])
- def test_catalog_search_is_independent_of_unfinished_sketch(self):
+ def test_defined_repeat_search_is_independent_of_unfinished_sketch(self):
   state=initial();incomplete=drawing();incomplete['connections']=[];save_drawing(state,incomplete)
   state['drawing_assistance_issues']=[{'kind':'incomplete','detail':'continuation_connections'}]
   args=dict(mode='paths',material='PE',target_smiles='C=C',target_scope='molecule',path_count=1,thermal=True,photons=0,depth=1,stop_mode='fixed_depth',timeout_enabled=True,timeout_seconds=120,via=[],ordered=[],assumptions=[],reactants=[])
   with tempfile.TemporaryDirectory() as tmp:
-   receipt=session.execute(tmp,state,'build_search_task',args,'catalog')
-   self.assertEqual(receipt['structure_source'],'pe_thermal_alkene.json')
+   session.execute(tmp,state,'define_material',dict(name='PE',repeat_smiles='[*:1]CCC[*:2]',topology='linear',description='',assumptions=[],clarification=None),'define')
+   receipt=session.execute(tmp,state,'build_search_task',args,'defined')
+   self.assertEqual(receipt['structure_source'],'described_repeat')
+   self.assertEqual(read(state['job_path'])['polymer_definition']['repeat_smiles'],state['material_draft']['repeat_smiles'])
    session.confirm_task(state,receipt['task_digest'],source='test')
-   with self.assertRaisesRegex(ValueError,'connectivity|clarification|repair|structure'):
+   with self.assertRaisesRegex(ValueError,'connectivity|clarification|repair|structure|drawing'):
     session.execute(tmp,state,'build_search_task',{**args,'material':'current'},'drawing')
    self.assertTrue(state['drawing_pending'])
    self.assertTrue(read(state['job_path']))
- def test_explicit_catalog_material_is_not_replaced_by_confirmed_drawing(self):
-  state=initial();save_drawing(state,drawing());session.confirm_material(state,state['material_draft']['structure_sha256'],source='test')
+ def test_confirmed_drawing_is_the_defined_structure(self):
+  from polymer_mechanism_agent.drawing import prepare_document
+  state=initial();document=drawing();save_drawing(state,document);session.confirm_material(state,state['material_draft']['structure_sha256'],source='test')
   args=dict(mode='paths',material='PE',target_smiles='C=C',target_scope='molecule',path_count=1,thermal=True,photons=0,depth=1,stop_mode='fixed_depth',timeout_enabled=True,timeout_seconds=120,via=[],ordered=[],assumptions=[],reactants=[])
   with tempfile.TemporaryDirectory() as tmp:
-   receipt=session.execute(tmp,state,'build_search_task',args,'catalog')
-   self.assertEqual(receipt['structure_source'],'pe_thermal_alkene.json')
-   expected=read(session.root_kernel()/'examples'/'pe_thermal_alkene.json')
-   self.assertEqual(read(state['job_path'])['contexts'][0]['provider']['sha256'],expected['contexts'][0]['provider']['sha256'])
+   receipt=session.execute(tmp,state,'build_search_task',args,'drawing')
+   self.assertEqual(receipt['structure_source'],'saved_drawing')
+   expected=prepare_document(document)
+   self.assertEqual(read(state['job_path'])['contexts'][0]['provider']['sha256'],expected['model_inputs']['contexts'][0]['provider']['sha256'])
  def test_explicit_current_search_uses_visible_valid_canvas_without_confirmation(self):
   from polymer_mechanism_agent.drawing import stage_assistance,prepare_document
   state=initial();original=drawing();save_drawing(state,original)
@@ -207,6 +210,7 @@ class HarnessWorkflow(unittest.TestCase):
   args=dict(mode='paths',material='PE',target_smiles='O=C=O',target_scope='molecule',path_count=1,thermal=True,photons=0,depth=None,stop_mode='min_paths',timeout_enabled=True,timeout_seconds=120,via=[],ordered=[],assumptions=[],reactants=reactants)
   with tempfile.TemporaryDirectory() as tmp:
    s=initial();s['require_task_review']=True
+   session.execute(tmp,s,'define_material',{'name':'PE','repeat_smiles':'[*:1]CC[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None},'define')
    from jsonschema import validate
    spec=next(x['function'] for x in session.tool_definitions(s) if x['function']['name']=='build_search_task');validate({**args,'research_scope':'other'},spec['parameters'])
    result=session.execute(tmp,s,'build_search_task',args,'build')
@@ -218,6 +222,7 @@ class HarnessWorkflow(unittest.TestCase):
   args=dict(mode='paths',material='PE',target_smiles='C=C',thermal=True,photons=0,reactants=[],search_strategy='goal_directed')
   with tempfile.TemporaryDirectory() as tmp:
    s=initial();s['last_user_text']=request
+   session.execute(tmp,s,'define_material',{'name':'PE','repeat_smiles':'[*:1]CC[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None},'define')
    session.execute(tmp,s,'build_search_task',args,'build')
    self.assertEqual(read(s['job_path'])['search']['strategy'],'goal_directed')
    self.assertEqual(s['search_goal_text'],request)

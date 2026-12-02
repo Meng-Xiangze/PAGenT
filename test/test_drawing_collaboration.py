@@ -42,14 +42,14 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertNotIn('document',fields)
         self.assertEqual(set(fields['kind']['enum']),{'replace','edit','assemble'})
         validate(replace('[*:1]CC[*:2]','periodic',[{'a':'a1','b':'a2','offset':[1,0,0]}]),spec['parameters'])
-        validate({'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+        validate({'kind':'assemble','units':[{'repeat_smiles':'[*:1]CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}],
                   'explanation':'Ordered repeats.'},spec['parameters'])
 
-    def test_assemble_catalog_repeats_builds_actual_alternating_graph(self):
+    def test_assemble_ordered_repeats_builds_the_joined_graph(self):
         state={'job_path':'old/job','result_path':'old/result'}
         original=drawing('[CH3]');stage_assistance(state,original)
         receipt=propose_edit_request(state,{'kind':'assemble',
-            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+            'units':[{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'},{'repeat_smiles':'[*:1]CC(c1ccccc1)[*:2]'}],
             'explanation':'One repeat of each.'})
         expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)*'))
         self.assertEqual(receipt['canonical_smiles'],expected)
@@ -104,22 +104,22 @@ class DrawingCollaboration(unittest.TestCase):
 
     def test_assemble_accepts_more_than_two_repeats_in_order(self):
         state={};receipt=propose_edit_request(state,{'kind':'assemble',
-            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'},{'catalog_name':'PMMA'}],
+            'units':[{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'},{'repeat_smiles':'[*:1]CC(c1ccccc1)[*:2]'},{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'}],
             'explanation':'Three ordered units.'})
         expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)CC(C)(C(=O)OC)*'))
         self.assertEqual(receipt['canonical_smiles'],expected)
         self.assertEqual((receipt['ports'],receipt['charge'],receipt['radical']),(2,0,0))
 
     def test_assemble_rejects_ambiguous_units_without_mutation(self):
-        base={'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+        base={'kind':'assemble','units':[{'repeat_smiles':'[*:1]CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}],
               'explanation':'Join repeats.'}
         variants=[
-            {**base,'units':[{'catalog_name':'PMMA'}]},
-            {**base,'units':[{'catalog_name':'PMMA','repeat_smiles':'[*:1]CC[*:2]'}, {'catalog_name':'PS'}]},
-            {**base,'units':[{'catalog_name':'unknown'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'*CC*'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'catalog_name':'PS'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]CC[*:2]'}]},
+            {**base,'units':[{'catalog_name':'PMMA','repeat_smiles':'[*:1]CC[*:2]'}, {'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'catalog_name':'unknown'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'*CC*'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
             {**base,'mode':'finite'}, {**base,'connections':[]}]
         for args in variants:
             state={'job_path':'old/job','result_path':'old/result'};before=deepcopy(state)

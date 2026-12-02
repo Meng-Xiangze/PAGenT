@@ -62,27 +62,16 @@ class MaterialFlow(unittest.TestCase):
         self.assertNotIn('polymer.materialize_real_continuation',
                          [event['rule_id'] for event in events])
 
-    def test_catalog_shared_ring_keeps_both_links_to_same_exterior(self):
-        with tempfile.TemporaryDirectory() as directory:
-            state = {}
-            built = execute(directory, state, 'build_search_task',
-                            {**task('SHARED_RING'), 'target_smiles': 'C=C'}, 'build')
-            self.assertEqual(built['reactants'], [])
-            job = read(state['job_path'])
-            block = job['contexts'][0]['provider']['content']['blocks'][0]
-            self.assertEqual({link['port_id'] for link in block['connections']},
-                             {'cycle_left', 'cycle_right'})
-            self.assertEqual(job['target']['smiles'], 'C=C')
-
     def test_product_endpoint_is_passed_to_search(self):
         with tempfile.TemporaryDirectory() as directory:
             state = {}
+            execute(directory, state, 'define_material', material(), 'define')
             endpoint = {'level': 'products', 'product_states': [
                 {'smarts': '[CX3](=O)[OH]', 'scope': 'polymer_fragment'},
                 {'smarts': '[CX4][OH]', 'scope': 'polymer_fragment'},
             ]}
             execute(directory, state, 'build_search_task',
-                    {**task('PLA'), 'thermal': False, 'endpoint': endpoint}, 'build')
+                    {**task('new polyester'), 'thermal': False, 'endpoint': endpoint}, 'build')
             saved = read(state['job_path'])
             self.assertEqual(saved['endpoint']['level'], 'products')
             self.assertEqual(saved['endpoint']['product_states'], endpoint['product_states'])
@@ -91,14 +80,17 @@ class MaterialFlow(unittest.TestCase):
     def test_explicit_absorption_requirement_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             state = {}
-            arguments = {**task('PMMA'), 'photons': 1, 'min_photons': 1}
+            execute(directory, state, 'define_material', material(), 'define')
+            arguments = {**task('new polyester'), 'photons': 1, 'min_photons': 1}
             prepared = execute(directory, state, 'build_search_task', arguments, 'build')
             self.assertEqual(prepared['search']['min_photons'], 1)
             self.assertEqual(read(state['job_path'])['conditions']['max_photons'], 1)
         with tempfile.TemporaryDirectory() as directory:
+            state = {}
+            execute(directory, state, 'define_material', material(), 'define')
             with self.assertRaisesRegex(ValueError, 'bounds'):
-                execute(directory, {}, 'build_search_task',
-                        {**task('PMMA'), 'photons': 0, 'min_photons': 1}, 'build')
+                execute(directory, state, 'build_search_task',
+                        {**task('new polyester'), 'photons': 0, 'min_photons': 1}, 'build')
 
     def test_described_structure_searches_despite_old_drawing_state(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -131,7 +123,7 @@ class MaterialFlow(unittest.TestCase):
 
     def test_unresolved_new_material_cannot_start_search(self):
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(ValueError, 'connections'):
+            with self.assertRaisesRegex(ValueError, 'defined structure'):
                 execute(directory, {'material_draft': {'name': 'unknown'}}, 'build_search_task', task('CUSTOM'), 'build')
 
     def test_explicit_repeat_needs_no_redundant_backbone_array(self):
@@ -147,6 +139,10 @@ class MaterialFlow(unittest.TestCase):
             state = {'require_task_review': True, 'last_user_text': '单线态氧'}
             arguments = {'material': 'PE', 'target_smiles': 'C=C', 'thermal': True,
                          'photons': 0, 'reactants': [], 'path_count': 1, 'depth': 2}
+            execute(directory, state, 'define_material', {
+                'name': 'PE', 'repeat_smiles': '[*:1]CC[*:2]', 'topology': 'linear',
+                'description': '', 'assumptions': [], 'clarification': None,
+            }, 'define')
             prepared = execute(directory, state, 'build_search_task', arguments, 'build')
             result = execute(directory, state, 'search_paths', {
                 'task_digest': prepared['task_digest'], 'authorization_quote': request + '/单线态氧',
@@ -163,6 +159,10 @@ class MaterialFlow(unittest.TestCase):
                      'last_user_text': 'Find PE pyrolysis to ethylene', 'turn_started': time.time()}
             arguments = {'material': 'PE', 'target_smiles': 'C=C', 'thermal': True,
                          'photons': 0, 'reactants': [], 'path_count': 1, 'depth': 5}
+            execute(root, state, 'define_material', {
+                'name': 'PE', 'repeat_smiles': '[*:1]CC[*:2]', 'topology': 'linear',
+                'description': '', 'assumptions': [], 'clarification': None,
+            }, 'define')
             execute(root, state, 'build_search_task', arguments, 'build')
             api = session.load_kernel()
             original = api.run_task

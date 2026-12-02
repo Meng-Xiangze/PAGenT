@@ -75,6 +75,7 @@ class ActivityTests(unittest.TestCase):
   from polymer_mechanism_agent.session import execute
   s={'language':'en','last_user_text':'Find MMA'}
   with tempfile.TemporaryDirectory() as temp:
+   execute(temp,s,'define_material',{'name':'PMMA','repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None},'define')
    execute(temp,s,'build_search_task',{'material':'PMMA','target_smiles':'CC(=C)C(=O)OC','target_name':'MMA','thermal':True,'photons':0,'reactants':[{'smiles':'O=O','count':1,'role':'oxidant','oxygen_term':'X3Sigma_g-'}],'oxygen_molecules':0,'assumptions':['The user asked for MMA.']},'build')
    job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
   self.assertNotIn('oxygen_molecules',s['intent'])
@@ -90,12 +91,16 @@ class ActivityTests(unittest.TestCase):
   note='Heating without a stated temperature is taken as thermal pyrolysis, including four-centre HCl elimination.'
   with tempfile.TemporaryDirectory() as temp:
    on={'language':'en'}
+   pvc={'name':'PVC','repeat_smiles':'[*:1]CC(Cl)[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None}
+   execute(temp,on,'define_material',pvc,'define')
    execute(temp,on,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True,'assumptions':[note]},'build')
    job=json.loads(Path(on['job_path']).read_text(encoding='utf-8'))
    off={'language':'en'}
+   execute(temp,off,'define_material',pvc,'define-off')
    execute(temp,off,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':False,'assumptions':[]},'off')
    quiet=json.loads(Path(off['job_path']).read_text(encoding='utf-8'))
    bare={'language':'en'}
+   execute(temp,bare,'define_material',pvc,'define-bare')
    execute(temp,bare,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True},'bare')
    recorded=json.loads(Path(bare['job_path']).read_text(encoding='utf-8'))
   self.assertTrue(job['conditions']['gas_phase_pyrolysis'])
