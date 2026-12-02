@@ -8,7 +8,8 @@ import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import rdCIPLabeler
 
-from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, graph_from_mol, serialize_provider
+from disk_backend.src.polymer_context import (
+    PolymerContext, StaticBlockProvider, context_from_repeat_smiles, graph_from_mol, serialize_provider)
 from polymer_mechanism_agent.session import execute
 from polymer_mechanism_agent.step_check import check_step, open_ledger, replay, _mol
 from polymer_mechanism_agent.store import read
@@ -234,6 +235,51 @@ class PllaBackbiteWindow(unittest.TestCase):
         rdCIPLabeler.AssignCIPLabels(mol)
         self.assertEqual(sorted(atom.GetProp('_CIPCode') for atom in mol.GetAtoms()
                                 if atom.HasProp('_CIPCode')), ['S', 'S'])
+
+    def test_end_groups_cap_one_port_and_leave_the_other_open(self):
+        cases = (
+            ('linear polyester', '[*:1]OCC(=O)[*:2]', 1),
+            ('linear polyether', '[*:1]COCO[*:2]', 2),
+        )
+        for name, repeat, port in cases:
+            with self.subTest(name=name):
+                root = Path(tempfile.mkdtemp())
+                state = {'language': 'en'}
+                defined = execute(root, state, 'define_material', {
+                    'name': name, 'repeat_smiles': repeat, 'topology': 'linear',
+                    'description': name, 'assumptions': [], 'clarification': None,
+                    'end_groups': [{'port': port, 'cap': 'H'}],
+                }, 'define')
+                self.assertEqual(defined['status'], 'structure_ready')
+                self.assertEqual(defined['end_groups'], [{'port': port, 'cap': 'H'}])
+                self.assertEqual(state['material_draft']['end_groups'], [{'port': port, 'cap': 'H'}])
+                reference = context_from_repeat_smiles(defined['repeat_smiles'], minimum_repeats=3, atom_budget=180)
+                capped_suffix = ':left' if port == 1 else ':right'
+                open_suffix = ':right' if port == 1 else ':left'
+                capped = next(item for item in reference.open_ports.values() if str(item['id']).endswith(capped_suffix))
+                snap = state['material_draft']['preview_context']
+                self.assertFalse(any(str(item['id']).endswith(capped_suffix) for item in snap['open_ports']))
+                self.assertTrue(any(str(item['id']).endswith(open_suffix) for item in snap['open_ports']))
+                nodes = {item['map']: item['attrs'] for item in snap['nodes']}
+                neighbors = [item['b'] if item['a'] == capped['anchor_map'] else item['a']
+                             for item in snap['bonds'] if capped['anchor_map'] in (item['a'], item['b'])]
+                self.assertTrue(any(nodes[neighbor].get('element') == 'H' for neighbor in neighbors))
+
+    def test_port_anchor_window_offers_main_chain(self):
+        ledger = _ledger([1, 2, 4, 5, 6, 7, 9, 10, 11])
+        _token, ctx = _polymer(ledger)
+        self.assertTrue(ctx.open_ports)
+        rejected = check_step(ledger, ADDITION)
+        self.assertEqual(rejected['reason_code'], 'window_insufficient')
+        self.assertTrue(rejected['continuation_options'])
+        self.assertEqual(rejected['continuation_options'][0]['adds'], 'main_chain')
+        self.assertTrue(rejected['continuation_options'][0]['materialized_atom_maps'])
+        grown = check_step(ledger, {'event_id': rejected['continuation_options'][0]['event_id']})
+        self.assertEqual(grown['status'], 'accepted')
+        self.assertTrue(any('rule_id' in note and note.startswith('family ') for note in grown['notes']))
+        _token, after = _polymer(ledger)
+        self.assertTrue(set(rejected['continuation_options'][0]['materialized_atom_maps']) <= set(after.graph))
+        self.assertFalse(_methyl_cap(after, set(after.graph) - set(ctx.graph)))
 
     def test_lock_conditions_is_an_accepted_ignored_field(self):
         from jsonschema import validate

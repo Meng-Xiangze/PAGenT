@@ -885,9 +885,46 @@ def _window_ready(ctx, proposal):
                    for port in ctx.open_ports.values())
 
 
+def _ports_touching_step(ctx, proposal):
+    """Open ports whose anchor is a required atom, or a neighbor of one."""
+    if ctx is None:
+        return []
+    sites = set(_required_sites(proposal))
+    found = []
+    for port in ctx.open_ports.values():
+        anchor = port['anchor_map']
+        if anchor in sites or any(neighbor in sites for neighbor in ctx.graph.neighbors(anchor)):
+            found.append(port)
+    return found
+
+
+def _cut_at_port_anchor(ctx, proposal):
+    """The shell stops on a port beside this step. An edited port atom stays on the exact-edit path."""
+    if ctx is None or _window_ready(ctx, proposal):
+        return False
+    sites = set(_required_sites(proposal))
+    return any(port['anchor_map'] not in sites for port in _ports_touching_step(ctx, proposal))
+
+
+def _block_is_side_group(ctx, port):
+    spec = ctx.provider.resolve(port['external_id']) if ctx.provider else None
+    if not spec:
+        return False
+    counts = {}
+    for _node, attrs in spec['graph'].nodes(data=True):
+        element = attrs.get('element')
+        counts[element] = counts.get(element, 0) + 1
+    others = sum(count for element, count in counts.items() if element not in ('C', 'H'))
+    return counts.get('C', 0) == 1 and counts.get('H', 0) >= 3 and not others
+
+
 def _best_port(ctx, proposal):
     """The one continuation that moves toward still-missing atoms, main chain first."""
     from disk_backend.src.polymer_context import port_is_methyl_cap
+    leaving = [port for port in _ports_touching_step(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
+    if leaving:
+        leaving.sort(key=lambda port: (_block_is_side_group(ctx, port), port['id']))
+        return leaving[0]
     missing = _missing_maps(ctx, proposal)
     shell = _shell_anchors(ctx, proposal)
     ranked = []
@@ -992,6 +1029,16 @@ def _translate_proposal(ledger, proposal):
     return {**proposal, 'bond_changes': rewritten}
 
 
+def _acceptance_notes(edge, reaction_view, *, reached):
+    notes = []
+    family, rule = edge.get('family'), edge.get('rule_id')
+    if family and rule:
+        notes.append(f'family {family} is rule_id {rule}. Library display names map to these ids.')
+    if reached and any('*' in smiles for smiles in (reaction_view or {}).get('after') or []):
+        notes.append('The leftover * fragment is the new chain end. A separate polymer_fragment target is optional.')
+    return notes
+
+
 def _count_note(legal, filtered, matched):
     answer = 'yes' if matched else 'no'
     return (f'legal_event_count is {legal}, the number of legal events at this state. '
@@ -1003,6 +1050,15 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
     missing = sorted(_missing_maps(ctx, proposal)) if ctx is not None else []
     options = _port_options(ledger, proposal)
+    if not options and ctx is not None:
+        from disk_backend.src.polymer_context import port_is_methyl_cap
+        fallback = [port for port in _ports_touching_step(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
+        if not fallback:
+            fallback = [port for port in ctx.open_ports.values() if not port_is_methyl_cap(ctx.provider, port)]
+        if fallback:
+            identity, edge = _make_port_expansion(ledger, _token, fallback[0])
+            if identity:
+                options = [_continuation_option(identity, edge)]
     payload = {'reason_code': 'window_insufficient', 'validated': False, 'continuation_required': False,
                'reason': 'The materialized window does not yet contain every atom this step needs and its first-shell neighbors.',
                'message': 'The window is short of the atoms this step needs. Extend the main_chain continuation. This is not a missing rule.',
@@ -1277,6 +1333,8 @@ def check_step(ledger, proposal):
                              'reason': 'Every atom this step needs, and its first-shell neighbors, is materialized, and no built-in rule matches the edit.',
                              'message': 'No built-in rule matches this step. The window is materialized; this is not a missing continuation.',
                              'detail': {}}
+            elif _cut_at_port_anchor(ctx, proposal):
+                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
             elif ctx is not None and _explicit_finite(ctx) and _missing_maps(ctx, proposal):
                 diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
         if not diagnosis:
@@ -1326,7 +1384,8 @@ def check_step(ledger, proposal):
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
-    return {**facts, 'status': 'accepted', 'event': record,
+    notes = _acceptance_notes(edge, reaction_view, reached=reached)
+    return {**facts, 'status': 'accepted', 'event': record, **({'notes': notes} if notes else {}),
             'legal_event_count': len(events), 'filtered_event_count': len(filtered),
             'filtered_event_matches_requested_step': True,
             'event_count_note': _count_note(len(events), len(filtered), True),
