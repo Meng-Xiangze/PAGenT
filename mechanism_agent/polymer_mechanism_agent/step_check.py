@@ -885,9 +885,43 @@ def _window_ready(ctx, proposal):
                    for port in ctx.open_ports.values())
 
 
+def _cut_at_ester_oxygen(ctx, proposal):
+    """The edited carbonyl's ester oxygen is itself the continuation anchor."""
+    if ctx is None or _window_ready(ctx, proposal):
+        return False
+    sites = set(_required_sites(proposal))
+    return any(ctx.graph.nodes[port['anchor_map']].get('element') == 'O'
+               and any(neighbor in sites for neighbor in ctx.graph.neighbors(port['anchor_map']))
+               for port in ctx.open_ports.values())
+
+
+def _leaving_ports(ctx, proposal):
+    """Ports whose anchor is the atom this step breaks, or the ester oxygen on an edited carbonyl."""
+    if ctx is None:
+        return []
+    sites = set(_required_sites(proposal))
+    broken = set()
+    for edit in proposal.get('bond_changes') or []:
+        if edit.get('after') == 0:
+            broken.update(site for site in edit.get('atom_maps') or [] if type(site) is int)
+    found = []
+    for port in ctx.open_ports.values():
+        anchor = port['anchor_map']
+        if anchor in broken or anchor in sites:
+            found.append(port)
+            continue
+        if (ctx.graph.nodes[anchor].get('element') == 'O'
+                and any(neighbor in sites for neighbor in ctx.graph.neighbors(anchor))):
+            found.append(port)
+    return found
+
+
 def _best_port(ctx, proposal):
     """The one continuation that moves toward still-missing atoms, main chain first."""
     from disk_backend.src.polymer_context import port_is_methyl_cap
+    leaving = [port for port in _leaving_ports(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
+    if leaving:
+        return leaving[0]
     missing = _missing_maps(ctx, proposal)
     shell = _shell_anchors(ctx, proposal)
     ranked = []
@@ -992,6 +1026,47 @@ def _translate_proposal(ledger, proposal):
     return {**proposal, 'bond_changes': rewritten}
 
 
+def _alkyl_ester_cap(mol):
+    """True when an ester oxygen is bonded to a methyl or other alkyl carbon."""
+    for atom in mol.GetAtoms():
+        if atom.GetSymbol() != 'O':
+            continue
+        carbons = [neighbor for neighbor in atom.GetNeighbors() if neighbor.GetSymbol() == 'C']
+        if len(carbons) != 2:
+            continue
+        carbonyl = next((carbon for carbon in carbons if any(
+            bond.GetBondTypeAsDouble() == 2 and bond.GetOtherAtom(carbon).GetSymbol() == 'O'
+            for bond in carbon.GetBonds())), None)
+        alkyl = next((carbon for carbon in carbons if carbon is not carbonyl), None)
+        if carbonyl is None or alkyl is None:
+            continue
+        heavy = [neighbor for neighbor in alkyl.GetNeighbors() if neighbor.GetSymbol() != 'H']
+        if len(heavy) == 1:
+            return True
+    return False
+
+
+def _acceptance_notes(ledger, edge, reaction_view, *, reached):
+    notes = []
+    family, rule = edge.get('family'), edge.get('rule_id')
+    if family and rule:
+        notes.append(f'family {family} is rule_id {rule}. Library display names map to these ids.')
+    charges = edge.get('charge_edits') or []
+    if (rule == 'nucleophilic_carbonyl_addition'
+            and any((edit.get('after') == 1) for edit in charges)
+            and any((edit.get('after') == -1) for edit in charges)):
+        notes.append('The +1 and -1 charges are the engine zwitterionic tetrahedral form of this neutral-alcohol addition.')
+    network, job = ledger['network'], ledger.get('job') or {}
+    if job.get('contexts') or job.get('polymer') or job.get('polymer_definition'):
+        for token in ledger['session']['nodes'][ledger['node_id']]['tokens']:
+            if token.startswith('C|') and _alkyl_ester_cap(_mol(network, token)):
+                notes.append('This methyl or alkyl ester cap is a real ester in the graph. Prefer define_material end_groups for a hydroxyl chain end.')
+                break
+    if reached and any('*' in smiles for smiles in (reaction_view or {}).get('after') or []):
+        notes.append('The leftover * fragment is the new chain end. A separate polymer_fragment target is optional.')
+    return notes
+
+
 def _count_note(legal, filtered, matched):
     answer = 'yes' if matched else 'no'
     return (f'legal_event_count is {legal}, the number of legal events at this state. '
@@ -1003,6 +1078,15 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
     missing = sorted(_missing_maps(ctx, proposal)) if ctx is not None else []
     options = _port_options(ledger, proposal)
+    if not options and ctx is not None:
+        from disk_backend.src.polymer_context import port_is_methyl_cap
+        fallback = [port for port in _leaving_ports(ctx, proposal) if not port_is_methyl_cap(ctx.provider, port)]
+        if not fallback:
+            fallback = [port for port in ctx.open_ports.values() if not port_is_methyl_cap(ctx.provider, port)]
+        if fallback:
+            identity, edge = _make_port_expansion(ledger, _token, fallback[0])
+            if identity:
+                options = [_continuation_option(identity, edge)]
     payload = {'reason_code': 'window_insufficient', 'validated': False, 'continuation_required': False,
                'reason': 'The materialized window does not yet contain every atom this step needs and its first-shell neighbors.',
                'message': 'The window is short of the atoms this step needs. Extend the main_chain continuation. This is not a missing rule.',
@@ -1277,6 +1361,8 @@ def check_step(ledger, proposal):
                              'reason': 'Every atom this step needs, and its first-shell neighbors, is materialized, and no built-in rule matches the edit.',
                              'message': 'No built-in rule matches this step. The window is materialized; this is not a missing continuation.',
                              'detail': {}}
+            elif ctx is not None and _cut_at_ester_oxygen(ctx, proposal):
+                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
             elif ctx is not None and _explicit_finite(ctx) and _missing_maps(ctx, proposal):
                 diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
         if not diagnosis:
@@ -1326,7 +1412,8 @@ def check_step(ledger, proposal):
     record=describe_event(network, edge, identity)
     if ambient:
         record['reservoir']=edge['reservoir']
-    return {**facts, 'status': 'accepted', 'event': record,
+    notes = _acceptance_notes(ledger, edge, reaction_view, reached=reached)
+    return {**facts, 'status': 'accepted', 'event': record, **({'notes': notes} if notes else {}),
             'legal_event_count': len(events), 'filtered_event_count': len(filtered),
             'filtered_event_matches_requested_step': True,
             'event_count_note': _count_note(len(events), len(filtered), True),

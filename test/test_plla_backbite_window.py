@@ -235,6 +235,96 @@ class PllaBackbiteWindow(unittest.TestCase):
         self.assertEqual(sorted(atom.GetProp('_CIPCode') for atom in mol.GetAtoms()
                                 if atom.HasProp('_CIPCode')), ['S', 'S'])
 
+    def test_hydroxyl_end_repeat_releases_ss_lactide(self):
+        """Planner path: define PLLA with a hydroxyl end, then the three built-in steps."""
+        root = Path(tempfile.mkdtemp())
+        state = {'language': 'en'}
+        defined = execute(root, state, 'define_material', {
+            'name': 'hydroxyl PLLA', 'repeat_smiles': '[*:1]O[C@@H](C)C(=O)[*:2]',
+            'topology': 'linear', 'description': 'hydroxyl-terminated PLLA',
+            'assumptions': [], 'clarification': None,
+            'end_groups': [{'port': 1, 'cap': 'H'}],
+        }, 'define')
+        self.assertEqual(defined['status'], 'structure_ready')
+        self.assertEqual(defined['end_groups'], [{'port': 1, 'cap': 'H'}])
+        built = execute(root, state, 'build_search_task', {
+            'material': 'CUSTOM', 'target_smiles': LACTIDE, 'target_scope': 'molecule',
+            'reactants': [], 'thermal': True, 'photons': 0, 'enable_ionic': True,
+            'gas_phase_pyrolysis': True, 'research_scope': 'other',
+        }, 'build')
+        self.assertTrue(built['validated'], built.get('message'))
+        window = built['initial_state']['species'][0]['smiles']
+        self.assertIn('*', window)
+        self.assertNotIn('COC(=O)', window)
+        ledger = open_ledger(read(state['job_path']))
+        token = next(item for item in ledger['session']['nodes'][ledger['node_id']]['tokens'] if item.startswith('C|'))
+        mol = _mol(ledger['network'], token)
+        hydroxyl = next(atom.GetAtomMapNum() for atom in mol.GetAtoms()
+                        if atom.GetSymbol() == 'O' and any(n.GetSymbol() == 'H' for n in atom.GetNeighbors())
+                        and not any(n.GetSymbol() == 'C' and mol.GetBondBetweenAtoms(atom.GetIdx(), n.GetIdx()).GetBondTypeAsDouble() == 2
+                                    for n in atom.GetNeighbors()))
+        carbonyls = [atom for atom in mol.GetAtoms() if atom.GetSymbol() == 'C' and any(
+            bond.GetBondTypeAsDouble() == 2 and bond.GetOtherAtom(atom).GetSymbol() == 'O' for bond in atom.GetBonds())]
+        hydroxyl_atom = next(atom for atom in mol.GetAtoms() if atom.GetAtomMapNum() == hydroxyl)
+        carbonyl = min((atom for atom in carbonyls if len(Chem.GetShortestPath(mol, hydroxyl_atom.GetIdx(), atom.GetIdx())) >= 5),
+                       key=lambda atom: len(Chem.GetShortestPath(mol, hydroxyl_atom.GetIdx(), atom.GetIdx())))
+        oxo = next(bond.GetOtherAtom(carbonyl).GetAtomMapNum() for bond in carbonyl.GetBonds()
+                   if bond.GetBondTypeAsDouble() == 2)
+        added = execute(root, state, 'verify_step', {
+            'family': 'nucleophilic carbonyl addition', 'photons': 0, 'auto_materialize': True,
+            'bond_changes': [
+                {'atom_maps': [hydroxyl, carbonyl.GetAtomMapNum()], 'before': 0, 'after': 1},
+                {'atom_maps': [carbonyl.GetAtomMapNum(), oxo], 'before': 2, 'after': 1},
+            ]}, 'add')
+        self.assertEqual(added['status'], 'accepted', added.get('reason_code'))
+        self.assertEqual(added['event']['rule_id'], 'nucleophilic_carbonyl_addition')
+        self.assertTrue(any('zwitterionic' in note for note in added['notes']))
+        self.assertTrue(any('rule_id' in note and 'family' in note for note in added['notes']))
+        replay(ledger, state['verified_signatures'])
+        mol = _mol(ledger['network'], ledger['session']['nodes'][ledger['node_id']]['tokens'][0])
+        atoms = {atom.GetAtomMapNum(): atom for atom in mol.GetAtoms()}
+        nucleophile, carbonyl_map, carbonyl_oxygen = hydroxyl, carbonyl.GetAtomMapNum(), oxo
+        alkoxy = next(other.GetAtomMapNum() for other in atoms[carbonyl_map].GetNeighbors()
+                      if other.GetSymbol() == 'O' and other.GetAtomMapNum() not in (nucleophile, carbonyl_oxygen))
+        hydrogen = next(other.GetAtomMapNum() for other in atoms[nucleophile].GetNeighbors() if other.GetSymbol() == 'H')
+        proton = execute(root, state, 'verify_step', {'photons': 0, 'bond_changes': [
+            {'atom_maps': [nucleophile, hydrogen], 'before': 1, 'after': 0},
+            {'atom_maps': [alkoxy, hydrogen], 'before': 0, 'after': 1},
+        ]}, 'proton')
+        self.assertEqual(proton['status'], 'accepted', proton.get('reason_code'))
+        self.assertEqual(proton['event']['rule_id'], 'proton_transfer_hetero')
+        eliminated = execute(root, state, 'verify_step', {'photons': 0, 'bond_changes': [
+            {'atom_maps': [carbonyl_map, carbonyl_oxygen], 'before': 1, 'after': 2},
+            {'atom_maps': [carbonyl_map, alkoxy], 'before': 1, 'after': 0},
+        ]}, 'elim')
+        self.assertEqual(eliminated['status'], 'accepted', eliminated.get('reason_code'))
+        self.assertEqual(eliminated['event']['rule_id'], 'carbonyl_forming_elimination')
+        self.assertTrue(eliminated['target_reached'])
+        after = eliminated['reaction_view']['after']
+        lactide = next(smiles for smiles in after if '1' in smiles and 'OC' in smiles)
+        labeled = Chem.MolFromSmiles(lactide)
+        rdCIPLabeler.AssignCIPLabels(labeled)
+        self.assertEqual(sorted(atom.GetProp('_CIPCode') for atom in labeled.GetAtoms() if atom.HasProp('_CIPCode')), ['S', 'S'])
+        chain = next(smiles for smiles in after if '*' in smiles)
+        self.assertIn('O', chain)
+        self.assertNotIn('COC(=O)', chain)
+        self.assertTrue(any('new chain end' in note for note in eliminated['notes']))
+
+    def test_leaving_ester_oxygen_port_offers_main_chain(self):
+        ledger = _ledger([1, 2, 4, 5, 6, 7, 9, 10, 11])
+        _token, ctx = _polymer(ledger)
+        self.assertIn(11, {port['anchor_map'] for port in ctx.open_ports.values()})
+        rejected = check_step(ledger, ADDITION)
+        self.assertEqual(rejected['reason_code'], 'window_insufficient')
+        self.assertTrue(rejected['continuation_options'])
+        self.assertEqual(rejected['continuation_options'][0]['adds'], 'main_chain')
+        self.assertTrue(rejected['continuation_options'][0]['materialized_atom_maps'])
+        grown = check_step(ledger, {'event_id': rejected['continuation_options'][0]['event_id']})
+        self.assertEqual(grown['status'], 'accepted')
+        _token, after = _polymer(ledger)
+        self.assertTrue(set(rejected['continuation_options'][0]['materialized_atom_maps']) <= set(after.graph))
+        self.assertFalse(_methyl_cap(after, set(after.graph) - set(ctx.graph)))
+
     def test_lock_conditions_is_an_accepted_ignored_field(self):
         from jsonschema import validate
         from polymer_mechanism_agent.session import tool_definitions
