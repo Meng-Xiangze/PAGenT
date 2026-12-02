@@ -465,6 +465,42 @@ def _validate_graph(graph):
             raise PolymerContextError('Invalid materialized bond')
 
 
+def port_is_methyl_cap(provider, port):
+    """True when this continuation is only a methyl carbon and its hydrogens.
+
+    A methine can carry two ports at once: that methyl, and the main chain.
+    Callers use this to tell the side group from the chain without copying
+    the provider block.
+    """
+    blocks = getattr(provider, 'blocks', None)
+    if not isinstance(blocks, dict):
+        return False
+    external = port.get('external_id') or ''
+    base, sep, kept = external.partition('~')
+    spec = blocks.get(base if sep else external)
+    if not spec or 'graph' not in spec:
+        return False
+    graph = spec['graph']
+    if sep:
+        wanted = []
+        for token in kept.split(','):
+            if not token:
+                return False
+            node = token if token in graph else None
+            if node is None and token.lstrip('-').isdigit():
+                number = int(token)
+                if number in graph:
+                    node = number
+            if node is None or node in wanted:
+                return False
+            wanted.append(node)
+        heavy = [node for node in wanted if graph.nodes[node].get('element') not in ('H', '*', None, '')]
+    else:
+        heavy = [node for node, attrs in graph.nodes(data=True)
+                 if attrs.get('element') not in ('H', '*', None, '')]
+    return len(heavy) == 1 and graph.nodes[heavy[0]].get('element') == 'C'
+
+
 def _validate_port(port, graph):
     port = deepcopy(port)
     if not isinstance(port.get('id'), str) or not port['id']:
@@ -820,6 +856,11 @@ class PolymerContext:
         if existing:
             local_to_map = self.instances[external]
             if set(local_to_map) != set(template):
+                # A radius slice of this block is already in the graph. Keep
+                # those atoms. Do not replace the slice and do not abort the
+                # other ports on this atom.
+                if set(local_to_map) < set(template):
+                    return False
                 raise WindowInsufficient('External instance template changed: ' + external)
             added = []
         else:
@@ -844,6 +885,12 @@ class PolymerContext:
                     anchor, local = port['anchor_map'], connections[port['id']]
                     if local != anchor:
                         boundary.setdefault(local, {})[anchor] = anchor
+                        # A later slice still names the original map of the
+                        # atom that was materialized on an earlier step.
+                        origin = self.graph.nodes[anchor].get('polymer_origin') or {}
+                        original = origin.get('local_id')
+                        if type(original) is int and original != anchor:
+                            boundary.setdefault(local, {})[original] = anchor
             _remap_stereo_graph(template, local_to_map, boundary)
             remapped_template = nx.relabel_nodes(template, local_to_map, copy=True)
             identity = (self.provider.instance_identity(external)
@@ -914,7 +961,7 @@ class PolymerContext:
                                                 for x in sorted(local_to_map, key=_id_order)]})
         return True
 
-    def materialize(self, required, radius=0, *, activate=None):
+    def materialize(self, required, radius=0, *, activate=None, only_external_ids=None):
         """Resolve required structure and return a new, enqueueable context.
 
         Ports attached to every required/context atom are resolved before
@@ -954,6 +1001,9 @@ class PolymerContext:
                         return _cancelled_window(self)
                     external = sorted({p['external_id'] for p in candidate.open_ports.values()
                                        if p['anchor_map'] in frontier})
+                    if only_external_ids is not None:
+                        allowed = {item for item in only_external_ids if isinstance(item, str)}
+                        external = [item for item in external if item in allowed]
                     if not external:
                         break
                     progressed = False

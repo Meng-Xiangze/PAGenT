@@ -360,6 +360,7 @@ def tool_definitions(s):
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
  build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
+ build['parameters']['properties']['lock_conditions']={'type':'boolean','description':'Accepted and ignored. It does not add or remove conditions. Conditions follow what the user stated.'}
  build['parameters']['properties']['use_added_rules']={'type':'boolean','description':'Set false to run this search on the built-in rules only. Omit it to include the added rules that were enabled when this task was created. Use this when the user wants the same case with and without an added rule.'}
  build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of the added rule ids snapshotted for this task. Null uses every added rule enabled when the task was created. Ignored when use_added_rules is false. Rules toggled after the task started are not included.'}
  build['parameters']['required']=['material','target_smiles','photons','reactants','research_scope']
@@ -367,6 +368,7 @@ def tool_definitions(s):
  step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
  step_properties['step_summary']={'type':['string','null'],'maxLength':240,'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
  step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
+ step_properties['auto_materialize']={'type':'boolean','description':'When true, expand only toward the missing required atoms and their first shell, at most 4 continuation steps, then check the step once. Stop when those atoms are covered. If the cap is hit the result is window_insufficient, and that is not a missing rule.'}
  step_tool=next(t['function'] for t in tools if t['function']['name']=='verify_step')
  step_parameters=step_tool['parameters']
  step_parameters['required']=[key for key in step_parameters['required'] if key!='products']
@@ -445,6 +447,11 @@ def tool_definitions(s):
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
+ port_note=(' A * in the represented window is an open continuation port, not an atom, a radical, or an end cap. A chain-end carbon drawn C(*)(*)H has two unmaterialized directions, usually a side methyl and the main chain. define_explicit_context takes the mapped chain and the active end; extending the main-chain port brings in the next repeat, including its carbonyl.'
+            if s.get('language','zh')!='zh' else '')
+ if port_note:
+  explicit['description']=explicit['description']+port_note
+  step_tool['description']=step_tool['description']+(' Continuation options are labeled adds=main_chain or adds=side_group; prefer main_chain. auto_materialize expands only toward missing required atoms and their first shell, at most 4 continuation steps, and stops when they are covered. If the cap is hit the result is window_insufficient, and that is not a missing rule. Do not conclude that a rule is missing, do not call propose_added_rule, and do not give an unverified answer while the reason is window_insufficient, continuation_required, or window_too_small. A window activation with chemical_step false and the same structure before and after is not a required prerequisite. legal_event_count is the number of legal events at this state. filtered_event_count is how many remain after the submitted family, photon and oxygen filters. The receipt says whether a filtered event matches the requested step.')
  return localized_tools(tools,s.get('language','zh'))
 
 
@@ -993,6 +1000,7 @@ def execute(root,s,name,a,call_id):
    if a.get('user_target_affirmed') is not True:
     return refusal('rejected','target_not_affirmed','An aging mechanism search needs user_target_affirmed set to true for a target the user stated.',{'user_target_affirmed':a.get('user_target_affirmed')})
   a={'mode':'paths','target_scope':'molecule','target_smarts':None,'target_name':None,'path_count':1,'depth':None,'stop_mode':'min_paths','timeout_enabled':False,'timeout_seconds':None,'max_expanded_states':None,'via':[],'ordered':[],'constraint_scope':'target_dependency','assumptions':[],'min_photons':0,'search_strategy':s.get('preferred_search_strategy','adaptive'),**a}
+  a.pop('lock_conditions', None)
   oxygen_molecules=int(a.pop('oxygen_molecules',0) or 0)
   if s.get('preferred_search_strategy'):a['search_strategy']=s['preferred_search_strategy']
   material=(a.get('material') or '').strip().upper()
