@@ -87,7 +87,7 @@ def define_structure_schema():
         'Even unlimited species are used as sparingly as possible unless the user says otherwise. '
         'Any other reagent is used only in the amount the user gave. Do not add a reactant the user did not mention, '
         'including residual radicals, singlet oxygen, hydroxyl radical or superoxide. '
-        'photons: null unlimited illumination, 0 no photons. oxygen_reservoir: X3Sigma_g- unlimited atmospheric O2, null no open oxygen. '
+        'photons: null unlimited illumination, 0 no photons. oxygen_reservoir: X3Sigma_g- unlimited atmospheric O2, null no open oxygen. This conditions object sets only those two supplies. '
         'An omitted key leaves that supply unchanged. After a structure is recorded, mapped_smiles null with no attach '
         'changes only these supplies and leaves the structure as it is. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '

@@ -746,6 +746,53 @@ def _apply_model_conditions(job,s):
  return job
 
 
+def _job_written_smiles(job):
+ contexts=job.get('contexts') or []
+ if contexts:
+  snap=(contexts[0] or {}).get('snapshot') or {}
+  return (snap.get('metadata') or {}).get('written_smiles')
+ polymer=job.get('polymer') or {}
+ return polymer.get('repeat_smiles')
+
+
+def _refresh_job_structure(root,s):
+ """If the recorded structure changed after a job was prepared, rebuild that job from the new structure."""
+ if not s.get('job_path') or not Path(s['job_path']).is_file():
+  return {'structure_job_updated':False}
+ draft=s.get('material_draft') or {}
+ recorded=draft.get('written_smiles') or draft.get('repeat_smiles')
+ job=read(s['job_path'])
+ if not recorded or _job_written_smiles(job)==recorded:
+  return {'structure_job_updated':False}
+ previous_search=deepcopy(job.get('search') or {})
+ previous_conditions=deepcopy(job.get('conditions') or {})
+ template=draft.get('model_inputs') or {}
+ if not template and draft.get('repeat_smiles'):
+  template={'polymer':{'id':draft.get('name') or 'material','repeat_smiles':draft['repeat_smiles'],'minimum_repeats':draft.get('minimum_repeats',3),'atom_budget':180,'initial_active':'materialized'}}
+ rebuilt=deepcopy(job)
+ for key in ('polymer','contexts','display_cutoffs'):
+  rebuilt.pop(key,None)
+ for key in ('polymer','contexts','display_cutoffs'):
+  if key in template:rebuilt[key]=deepcopy(template[key])
+ if 'reactants' in template:
+  rebuilt['reactants']=deepcopy(template['reactants'])
+ rebuilt['search']=previous_search or rebuilt.get('search') or {}
+ rebuilt['conditions']=previous_conditions or rebuilt.get('conditions') or {}
+ _apply_model_conditions(rebuilt,s)
+ load_kernel()
+ from disk_backend.src.mechanism_search import normalize_job
+ normalized=normalize_job(rebuilt)
+ key=digest(normalized)
+ directory=Path(root)/'searches'/key[:16]
+ directory.mkdir(parents=True,exist_ok=True)
+ write(directory/'job.json',normalized)
+ s.update(job_path=str(directory/'job.json'),search_directory=str(directory),task_digest=key)
+ s['verified_signatures']=[]
+ s.pop('verified_job_digest',None)
+ s.pop('selected_intermediate',None)
+ return {'structure_job_updated':True,'earlier_accepted_steps_still_legal':False}
+
+
 def _sync_job_conditions(s):
  """Rewrite the prepared job when the model changed conditions. Keep the verified prefix if it still replays."""
  if not s.get('job_path') or not Path(s['job_path']).is_file():
@@ -963,8 +1010,11 @@ def execute(root,s,name,a,call_id):
   from .structure_definition import define_structure
   built,problems=define_structure(s,a)
   if problems:return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
+  refreshed=_refresh_job_structure(root,s)
   sync=_sync_job_conditions(s)
-  if sync.get('job_updated'):
+  if refreshed.get('structure_job_updated'):
+   built={**built,'structure_job_updated':True,'earlier_accepted_steps_still_legal':False}
+  elif sync.get('job_updated'):
    built={**built,**{k:v for k,v in sync.items() if k!='job_updated'}}
   return {'status':'structure_ready',**built}
  if name=='define_material':

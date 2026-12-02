@@ -323,7 +323,7 @@ function App(){
       followRequest={followConversation.id===task.id?followConversation.request:0}/>
      {task.pending_added_rule&&<AddedRuleProposal rule={task.pending_added_rule} language={lang} busy={busy||!!task.live||!!task.archived} onConfirm={()=>act(()=>decideAddedRule(true))} onDiscard={()=>act(()=>decideAddedRule(false))}/>}
     </div>
-   {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&<section className="ready-card"><h2>{lang==='zh'?'结构草稿已生成':'Structure draft ready'}</h2><p>{presentReply(task.drawing_proposal.explanation||'',lang)}</p><button className="primary" disabled={busy||task.archived} onClick={()=>openDrawing()}>{lang==='zh'?'查看与采用结构':'Review structure'}</button></section>}
+   {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&<section className="ready-card"><h2>{lang==='zh'?'结构草稿已生成':'Structure draft ready'}</h2><p>{presentReply(task.drawing_proposal.explanation||'',lang)}</p><button className="primary" disabled={busy||task.archived} onClick={()=>openDrawing()}>{lang==='zh'?'查看结构':'Review structure'}</button></section>}
    {task.question&&<div className="question-card"><span><AlertCircle size={18}/>{t.question}</span><p>{presentReply(task.question.question,lang)}</p>{task.question.options?.map((o:string)=><button key={o} disabled={busy||task.live||task.archived} onClick={()=>act(()=>answerQuestion(o))}>{presentReply(o,lang)}</button>)}</div>}
    {!task.live&&(!task.has_result||view)&&!path&&<VerifiedPrefix events={task.model_events||[]} lang={lang} titleFor={e=>reactionName({raw_event:e,rule:e?.rule_id||'reaction'},lang)}/>}
    {view?<><div id="result-panel">
