@@ -866,21 +866,9 @@ def _constraint_deficit(node, limits, job):
 
 
 def _progress_score(node):
-    """Target-substructure penalty plus the existing endpoint and run terms."""
-    return (node['target_distance'] + 2 * node.get('endpoint_distance', 0)
-            + (node.get('expansions', 0) if node['participation']['ionic'] else 0)
-            + 0.25 * node.get('charge_separation', 0)
-            + 0.05 * max(0, node.get('same_family_run', 0) - 1))
-
-
-def _bookkeeping_penalty(node, job):
-    """On a light task, a window move is not a chemical continuation.
-
-    Thermal searches keep the historical order: the penalty is zero there.
-    """
-    if not _light_required(job):
-        return 0
-    return 1 if node.get('last_kind') == 'context_expansion' else 0
+    """Target distance plus endpoint distance, on one scale."""
+    return (node['target_distance'] + node.get('endpoint_distance', 0)
+            + (node.get('expansions', 0) if node['participation']['ionic'] else 0))
 
 
 def _cached_value(session, slot, node_id, compute):
@@ -905,7 +893,6 @@ def _candidate_rank(session, node_id):
         node = session['nodes'][node_id]
         return (_constraint_deficit(node, limits, session['job']) + _progress_score(node),
                 -node.get('endpoint_closure_ready', False),
-                _bookkeeping_penalty(node, session['job']),
                 -node.get('continuity', 0),
                 -min(limits['min_photons'], node.get('photo_reactions', 0)),
                 node_activation_rank(node), node['depth'],
@@ -963,7 +950,6 @@ def _select_ranked(session, candidates, network, limits):
         return (-n['progress'][1], -n['progress'][0].bit_count(),
                 _constraint_deficit(n, limits, session['job']) + _progress_score(n),
                 -n.get('endpoint_closure_ready', False),
-                _bookkeeping_penalty(n, session['job']),
                 -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
                 node_activation_rank(n), n['depth'],
@@ -1268,35 +1254,6 @@ def _target_distance(network, state, target):
                             allowed += max(0, valence - used - atom.GetNumExplicitHs())
                     excess_neighbors = max(0, actual.GetDegree() - allowed)
                     score += excess_neighbors
-                # One-step radical release: use the existing beta topology as
-                # a goal-distance hint, including when its support needs a real
-                # window expansion. This does not emit a reaction or seed any
-                # intermediate. All events still pass normal rule validation.
-                if complete and penalty == 0 and electronic_penalty == 0:
-                    missing_pi = []
-                    compatible = True
-                    for qb in query.GetBonds():
-                        qa, qz = qb.GetBeginAtomIdx(), qb.GetEndAtomIdx()
-                        ab = mol.GetBondBetweenAtoms(match[qa], match[qz])
-                        if ab.GetBondTypeAsDouble() != qb.GetBondTypeAsDouble():
-                            if ab.GetBondTypeAsDouble() == 1 and qb.GetBondTypeAsDouble() == 2:
-                                missing_pi.append((qa, qz))
-                            else:
-                                compatible = False
-                    if compatible and len(missing_pi) == 1:
-                        for r, b in (missing_pi[0], missing_pi[0][::-1]):
-                            external = [a for a in mol.GetAtomWithIdx(match[b]).GetNeighbors()
-                                        if a.GetIdx() not in match]
-                            if (len(external) != 1 or not external[0].GetAtomicNum() or
-                                mol.GetBondBetweenAtoms(match[b], external[0].GetIdx()).GetBondTypeAsDouble() != 1):
-                                continue
-                            if all(
-                                mol.GetAtomWithIdx(match[i]).GetFormalCharge() == qa.GetFormalCharge() and
-                                mol.GetAtomWithIdx(match[i]).GetNumRadicalElectrons() == qa.GetNumRadicalElectrons() + (i == r) and
-                                mol.GetAtomWithIdx(match[i]).GetDegree() == qa.GetDegree() + (i == b) and
-                                mol.GetAtomWithIdx(match[i]).GetTotalNumHs() == qa.GetTotalNumHs()
-                                for i, qa in enumerate(query.GetAtoms())):
-                                score = min(score, 0.25)
                 best = min(best, score)
     return best
 
@@ -2167,7 +2124,12 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
     for node in session['nodes'].values():
         for token in node['tokens']:
             if token not in species:
-                species[token] = network.descriptor(token)
+                # resonance_truncated is recomputed on replay. A value cached
+                # from an earlier drawing is not part of the stored descriptor.
+                descriptor = network.descriptor(token)
+                if 'resonance_truncated' in descriptor:
+                    descriptor = {k: v for k, v in descriptor.items() if k != 'resonance_truncated'}
+                species[token] = descriptor
     for path in session['paths']:
         if not session['initial_ion_pairs']:
             break

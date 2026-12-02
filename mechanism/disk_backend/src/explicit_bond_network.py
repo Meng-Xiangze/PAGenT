@@ -78,11 +78,19 @@ class ExplicitBondNetwork:
             return out
     def record(self,reactants,products,edge,r,electronic_state=None):
         rr=tuple(self.graph(s) for s in reactants);pp=tuple(self.graph(s) for s in products)
+        try:
+            energy=self.energy.reaction(rr,pp,edge.get('photons',0),
+                [self.potential_model(t) for t in reactants],[self.potential_model(t) for t in products])
+        except ValueError as exc:
+            # The bond table has no parameter for this bond. The event stays;
+            # the missing number is not an element ban and is not zero.
+            energy={'dH_bond_kJ_mol':None,'dH_state_aware_kJ_mol':None,
+                    'state_energy_status':'pending','state_energy_pending_reason':str(exc),
+                    'interpretation':'Unknown energy is not zero, a barrier, or a photon energy.'}
         e={**edge,'reactant_tokens':reactants,'product_tokens':products,'reactants':rr,'products':pp,
            'photons':edge.get('photons',0),'source_atom_maps':r.atom_maps,
            'electronic_transition':any(t.startswith('E|') for t in reactants+products),
-           'energy':self.energy.reaction(rr,pp,edge.get('photons',0),
-               [self.potential_model(t) for t in reactants],[self.potential_model(t) for t in products])}
+           'energy':energy}
         if electronic_state:e['explicit_electronic_state']=electronic_state
         molecule_for_context=Chem.MolFromSmiles('.'.join(rr))
         product_context=Chem.MolFromSmiles('.'.join(pp))
@@ -115,7 +123,14 @@ class ExplicitBondNetwork:
                 self._deferred_keys.add(reactants);self.deferred.append({'reactants':reactants,'status':'window_insufficient',
                     'reason':'local atom budget','atom_count':sum(m.GetNumAtoms() for m in mols),'limit':self.atom_limit})
             return []
-        r=EsterRules('.'.join(graphs))
+        try:
+            r=EsterRules('.'.join(graphs))
+        except ValueError as exc:
+            if reactants not in self._deferred_keys:
+                self._deferred_keys.add(reactants)
+                self.deferred.append({'reactants': reactants, 'status': 'enumerator_unavailable',
+                                      'reason': str(exc)})
+            return []
         r.gas_phase_pyrolysis = getattr(self, 'gas_phase_pyrolysis', False)
         i=r.info(r.initial)
         if i is None:return []
@@ -161,16 +176,16 @@ class ExplicitBondNetwork:
             if key in candidates:continue
             e=self.record(reactants,products,edge,r)
             e['reaction_subtype']=subtype;e['physical_center_sites']=sites
-            h=e['energy']['dH_bond_kJ_mol'];atoms=sum(molecule(self.graph(s)).GetNumAtoms()==1 for s in products)
-            risk=sum(5 if (x['transition_cycle_size'] or 99)<=4 else 1 for x in edge['H_transfers'] if x['intramolecular'])
-            e['screen_score']=.004*max(0,h)+4*atoms+risk
-            # High uphill estimates are retained; this is ordering, not a ban.
             candidates[key]=e
-        ranked=sorted(candidates.values(),key=lambda e:(e['screen_score'],e['family'],e['products']))
+        # Atoms changed, then a stable identity. Bond energy is not an order.
+        def _changed(e):
+            edits=e.get('physical_edits') or e.get('edits') or ()
+            return len({atom for edit in edits for atom in edit['atoms']})
+        rank=lambda e:(_changed(e),e['family'],e['products'],e['reaction_subtype'],e['physical_center_sites'])
+        ranked=sorted(candidates.values(),key=rank)
         families={}
         for e in ranked:
             families.setdefault(e['family'],{}).setdefault(e['reaction_subtype'],{}).setdefault(e['physical_center_sites'],[]).append(e)
-        rank=lambda e:(e['screen_score'],e['family'],e['products'])
         # First give each reaction family opportunities, then within each
         # family distribute across physical bond-change subtypes and sites.
         family_streams={}
@@ -179,6 +194,11 @@ class ExplicitBondNetwork:
         keep=interleave(family_streams,rank)
         self.generated+=len(ranked)
         if stopped:
+            if reactants not in self._deferred_keys:
+                self._deferred_keys.add(reactants)
+                self.deferred.append({'reactants': reactants, 'status': 'enumeration_time_bound',
+                    'reason': 'event enumeration reached the search time bound; later candidates were not generated',
+                    'kept': len(keep)})
             return keep
         if not focused:
             self.cache[reactants]=keep

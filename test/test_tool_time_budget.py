@@ -117,8 +117,18 @@ class ToolTimeBudget(unittest.TestCase):
             'timeout_enabled': False, 'depth': 8, 'path_count': 1,
             'reactants': reactants,
         }
-        ceiling = TOOL_TIME_BUDGET_SECONDS + SLACK_SECONDS
-        with tempfile.TemporaryDirectory() as tmp:
+        # Same stop as the 60 s tool cap. A short cap exercises the budget
+        # without waiting out the production ceiling.
+        cap = 8
+        ceiling = cap + SLACK_SECONDS
+        real_budget = tool_time_budget
+
+        def short_budget(seconds=TOOL_TIME_BUDGET_SECONDS):
+            if seconds == TOOL_TIME_BUDGET_SECONDS:
+                seconds = cap
+            return real_budget(seconds)
+
+        with patch('search_observer.tool_time_budget', side_effect=short_budget), tempfile.TemporaryDirectory() as tmp:
             state = {'language': 'en'}
             started = time.perf_counter()
             built = execute(tmp, state, 'build_search_task', arguments, 'build')

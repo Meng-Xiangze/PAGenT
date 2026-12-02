@@ -1,5 +1,5 @@
 """Read the current engine's bounded candidate evidence without advancing the ledger."""
-from .step_check import _bond_key, _events_for, _mol, describe_event
+from .step_check import _bond_key, _events_for, _mol, describe_event, dropped_event_errors
 
 _TRIPLET_FAMILIES = {
     'triplet O2 radical capture', 'radical.triplet_O2_radical_capture',
@@ -99,12 +99,20 @@ def inspect_candidates(ledger, *, atom_maps=(), family=None, limit=4):
     if getattr(events, 'enumeration_truncated', False):
         from search_observer import truncation_note
         note = {'truncated': True, 'truncation_note': truncation_note()}
-    return {**base, **note, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen or blocked else 'no_enumerated_match'),
+    policy = []
+    for row in dropped_event_errors(network):
+        maps = {site for edit in row['bond_changes'] for site in edit['atom_maps']}
+        if wanted and maps and maps.isdisjoint(wanted):
+            continue
+        policy.append({'reason': row['reason'], 'bond_changes': row['bond_changes']})
+    deferred = oxygen + pending + policy
+    return {**base, **note, 'candidate_status': ('matched' if rows else 'deferred' if pending or oxygen or blocked or policy else 'no_enumerated_match'),
             'legal_candidates': rows, 'matched_candidate_count': len(candidates),
-            'deferred_candidates': _short_set(oxygen + pending, limit),
+            'deferred_candidates': _short_set(deferred, limit),
             'window_failures': _short_set(blocked, limit),
             'candidate_next_action': ('Select a returned event_id in verify_step; reading candidates did not advance the mixture.'
                                       if rows else 'For a listed continuation_event_id, verify only that expansion, then recheck chemistry.'
                                       if pending and not oxygen else 'Check deferred evidence before proposing a different mapped event.'
                                       if oxygen or pending else 'Matching edits were blocked by window reconstruction. See window_failures.'
-                                      if blocked else 'No event matched this focus in the current enumeration.')}
+                                      if blocked else 'deferred_candidates lists the check that dropped a generated event.'
+                                      if policy else 'No event matched this focus in the current enumeration.')}

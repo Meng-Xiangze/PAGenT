@@ -8,7 +8,7 @@ Charges and formal unpaired electrons are atom attributes. The electronic
 state (including O2 term and spin multiplicity) is a separate descriptor; a
 Lewis graph alone never determines it. Structural validation permits supplied
 ions under a restricted element/valence policy. It does not generate ionic
-reactions or license arbitrary charge separation.
+reactions.
 """
 from collections import Counter, OrderedDict, deque
 import json
@@ -184,7 +184,7 @@ def _perepoxide_sites(mol, indices):
     """Neutral perepoxide: one C–C–O+ ring and its single exocyclic O−.
 
     Every formal charge in the component has to be that O+/O− pair. A second
-    zwitterion, an extra substituent charge, or a net charge is rejected.
+    formal charge, or a net charge, is not this perepoxide pattern.
     A neutral sulfurane needs no entry here: sulfur's six valence electrons
     already allow charge 0 and four single bonds, and that count is not
     extended to carbon or silicon.
@@ -444,10 +444,6 @@ def _check_component_policy(components, policy, *, state_scope='ordinary', mol=N
     if policy not in POLICIES:
         raise ChemicalStateError('Unknown state policy: ' + str(policy))
     for item in components:
-        if (state_scope != 'representation' and item['has_positive_charge'] and
-                item['has_negative_charge'] and not item['isolated_CO_encoding'] and
-                not item.get('documented_charge_separation')):
-            raise ChemicalStateError('Single-component charge separation is outside the state policy')
         if policy == 'neutral_only' and item['has_formal_charges'] and not item['isolated_CO_encoding']:
             raise ChemicalStateError('Formal charges are outside the legacy neutral-only policy')
 
@@ -524,9 +520,10 @@ def validate_molecule(value, *, policy='restricted_ions', state_scope='ordinary'
 
     ``neutral_only`` preserves the legacy no-formal-charge rule, with the
     isolated CO Lewis encoding exception. ``restricted_ions`` permits valid
-    supplied ions with no intramolecular charge separation (isolated CO excepted). It does not restrict the
-    *total* charge of the mixture; individual elementary steps must conserve
-    the initial total charge and electron inventory.
+    supplied ions, including a connected species that carries both a positive
+    and a negative formal charge. It does not restrict the *total* charge of
+    the mixture; individual elementary steps must conserve the initial total
+    charge and electron inventory.
 
     Charge bounds are intentionally limited to the current main-group model.
     RDKit sanitization checks its valence rules; the electron parity/lone-pair

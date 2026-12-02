@@ -3,6 +3,9 @@ on:
   push:
     branches: ['release/v0.7.1']
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,13 +20,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
       - name: Install the workbench and the test runner
-        run: python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest
+        run: python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest pytest-xdist
       - name: Check the Windows payload list
         run: python packaging/check_payload.py
       - name: Run the test suite
-        run: python -m pytest test/
+        run: python -m pytest -n auto test/
+  packaging-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      windows: ${{ steps.set.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Portable package runs for a release, a manual dispatch, or a packaging change
+        id: set
+        shell: bash
+        run: |
+          windows=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then windows=true; fi
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/release/v0.7.1" ]; then windows=true; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | grep -q '^packaging/'; then
+              windows=true
+            fi
+          fi
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
   windows-portable:
+    needs: packaging-scope
+    if: needs.packaging-scope.outputs.windows == 'true'
     runs-on: windows-2025
     timeout-minutes: 40
     steps:
@@ -34,6 +63,7 @@ jobs:
         with:
           python-version: '3.13'
           architecture: x64
+          cache: pip
       - name: Assemble portable ZIP from the shared payload
         run: python packaging/windows/build.py --source . --out dist --source-ref "${{ github.sha }}"
       - name: Start the packaged workbench and run an offline search

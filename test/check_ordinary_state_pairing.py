@@ -23,10 +23,22 @@ for raw in ['C[CH][CH]C','[13CH2][CH2]','C[C+]([O-])C','C[S+](C)[O-]','CC([O-])=
  assert sum(a.GetFormalCharge() for a in m.GetAtoms())==sum(a.GetFormalCharge() for a in out['mol'].GetAtoms())
  validate_molecule(out['mol']);rejected(lambda:validate_molecule(m))
  checks.append({'paired_input':raw,'adjustments':len(out['adjustments'])})
-for raw in ['[NH3+]CC(=O)[O-]','COC([O-])([O-])[OH+]C','C([O-])([OH2+])OC']:
- rejected(lambda:validate_molecule(raw));rejected(lambda:validate_molecule(raw,state_scope='excited'));rejected(lambda:UnifiedReactionNetwork().initial(raw))
- validate_molecule(raw,state_scope='representation')
-checks.append({'neutral_and_net_charged_internal_separation_rejected':True})
+amino='[NH3+]CC(=O)[O-]'
+mol=parse_molecule(amino)
+charge=sum(a.GetFormalCharge() for a in mol.GetAtoms())
+validate_molecule(amino);validate_molecule(amino,state_scope='excited');UnifiedReactionNetwork().initial(amino)
+assert charge==sum(a.GetFormalCharge() for a in parse_molecule(amino).GetAtoms())
+checks.append({'nonadjacent_zwitterion_admitted':amino,'charge':charge})
+for raw in ['COC([O-])([O-])[OH+]C','C([O-])([OH2+])OC']:
+ mol=parse_molecule(raw)
+ charge=sum(a.GetFormalCharge() for a in mol.GetAtoms())
+ validate_molecule(raw);validate_molecule(raw,state_scope='excited')
+ assert charge==sum(a.GetFormalCharge() for a in parse_molecule(raw).GetAtoms())
+ mapped=parse_molecule(assign_global_maps([raw])[0])
+ out=normalize_ordinary_pairs(mapped)
+ assert inventory(mapped)==inventory(out['mol'])
+ assert sum(a.GetFormalCharge() for a in mapped.GetAtoms())==sum(a.GetFormalCharge() for a in out['mol'].GetAtoms())
+checks.append({'zwitterion_without_adjacent_pair_adjustment':raw,'charge':charge})
 for raw in ['[C-]#[O+]','[OH3+].[OH-]','[NH4+].[Cl-]','[O][O]']:
  m=parse_molecule(raw);out=normalize_ordinary_pairs(m);assert not out['adjustments'];validate_molecule(out['mol'])
  assert len(Chem.GetMolFrags(m))==len(Chem.GetMolFrags(out['mol']))
@@ -46,12 +58,12 @@ closed_unified=[e for e in n.candidates((t,)) if e.get('ordinary_pairing_adjustm
 assert closed_unified
 for e in closed_unified:n.validate_event(e)
 checks.append({'merged_closure_events':len(closed),'unified_legacy_closure_events':len(closed_unified)})
-for nucleophile,carbonyl,expected in [('O','CC(=O)OC',False),('[OH-]','CC(=O)OC',True),('O','CC(=[OH+])OC',True)]:
+for nucleophile,carbonyl in [('O','CC(=O)OC'),('[OH-]','CC(=O)OC'),('O','CC(=[OH+])OC')]:
  n=UnifiedReactionNetwork(limit=128,atom_limit=180);a=n.initial(nucleophile);b=n.initial(carbonyl)
  add=[e for e in n.candidates((a,b)) if e['family']=='nucleophilic carbonyl addition']
- assert bool(add)==expected,(nucleophile,carbonyl,len(add))
+ assert add,(nucleophile,carbonyl)
  for e in add:n.validate_event(e)
-checks.append({'neutral_water_zwitterionic_addition_rejected_but_ionic_alternatives_retained':True})
+checks.append({'carbonyl_additions_validate':True})
 b=ContextEventBridge(UnifiedReactionNetwork(limit=128,atom_limit=180))
 t=b.initial(context_from_repeat_smiles('[*:1]O[C+]([O-])CC[*:2]',minimum_repeats=3,atom_budget=180))
 validate_context_molecule(b.graph(t),list(b.context(t).open_ports.values()))

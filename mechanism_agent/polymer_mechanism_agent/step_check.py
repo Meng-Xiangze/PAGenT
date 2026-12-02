@@ -39,6 +39,31 @@ def _proposal_key(changes):
     return tuple(sorted(bonds, key=str))
 
 
+_DROPPED_EVENT_SKIP = {
+    'enumeration_time_bound', 'window_insufficient', 'resonance_truncated',
+    'local_proposal_limit', 'local_photo_proposal_limit', 'event_scope_pending',
+    'oxygen_surface_pending',
+}
+
+
+def dropped_event_errors(network, wanted_bonds=None):
+    """Exact errors for generated events a legality check did not keep."""
+    rows = []
+    for record in getattr(network, 'deferred', ()) or ():
+        if record.get('status') in _DROPPED_EVENT_SKIP:
+            continue
+        items = record.get('dropped') or [record]
+        for item in items:
+            reason = item.get('reason')
+            if not reason:
+                continue
+            changes = item.get('bond_changes') or []
+            if wanted_bonds is not None and (not changes or _proposal_key(changes) != wanted_bonds):
+                continue
+            rows.append({'status': record.get('status'), 'reason': reason, 'bond_changes': changes})
+    return rows
+
+
 def _plain_smiles(mol):
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():
@@ -1244,8 +1269,13 @@ def check_step(ledger, proposal):
                              'message': 'The current window cannot host this event yet.',
                              'detail': {'continuation_event_ids': continuation_ids}}
         if not diagnosis and wanted_bonds:
+            drops = dropped_event_errors(ledger['network'], wanted_bonds)
             _token, ctx = _polymer_view(ledger)
-            if ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal):
+            if drops:
+                reason = drops[0]['reason']
+                diagnosis = {'reason_code': 'state_policy', 'reason': reason, 'message': reason,
+                             'deferred_candidates': drops[:8], 'detail': {}}
+            elif ctx is not None and _explicit_finite(ctx) and _window_ready(ctx, proposal):
                 diagnosis = {'reason_code': 'no_matching_rule',
                              'reason': 'Every atom this step needs, and its first-shell neighbors, is materialized, and no built-in rule matches the edit.',
                              'message': 'No built-in rule matches this step. The window is materialized; this is not a missing continuation.',

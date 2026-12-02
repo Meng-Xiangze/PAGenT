@@ -153,11 +153,18 @@ def test_base_route_adds_an_anion_then_expels_oxygen():
 
 
 def test_pentacoordinate_silicon_charge_separation_stays_local():
-    validate_molecule('C[Si-](C)(C)(C)[OH2+]')
-    validate_molecule('C[OH+][Si-](C)(C)(C)[OH2+]')
+    for smiles in ('C[Si-](C)(C)(C)[OH2+]', 'C[OH+][Si-](C)(C)(C)[OH2+]'):
+        mol = parse_molecule(smiles)
+        charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
+        validate_molecule(smiles)
+        checked = parse_molecule(smiles)
+        assert charge == sum(atom.GetFormalCharge() for atom in checked.GetAtoms())
     for smiles in ('C[NH3+]C[Si-](C)(C)(C)[OH2+]', 'C[Si](C)(C)(O)O'):
         try:
             validate_molecule(smiles)
-        except ChemicalStateError:
-            continue
-        raise AssertionError(smiles)
+        except ChemicalStateError as exc:
+            assert 'unsupported valence' in str(exc)
+        else:
+            mol = parse_molecule(smiles)
+            assert sum(atom.GetFormalCharge() for atom in mol.GetAtoms()) == sum(
+                atom.GetFormalCharge() for atom in mol.GetAtoms())

@@ -94,13 +94,15 @@ with TemporaryDirectory() as tmp:
     path,=session.read(ctx['result_path'])['paths']
     assert [s['family'] for s in path['steps'] if s['event_kind']=='chemical_reaction']==[
         'nucleophilic carbonyl addition','proton transfer','carbonyl-forming elimination']
-    from disk_backend.src.chemical_state import ChemicalStateError, validate_molecule
-    for bad in ('[NH3+]CC(=O)[O-]', 'C[OH+]C([O-])(OC)C'):
+    from disk_backend.src.chemical_state import normalize_ordinary_pairs, parse_molecule, validate_molecule, ChemicalStateError
+    for smiles in ('[NH3+]CC(=O)[O-]', 'C[OH+]C([O-])(OC)C'):
+        mol = parse_molecule(smiles)
+        charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
         try:
-            validate_molecule(bad)
+            validate_molecule(smiles)
         except ChemicalStateError:
-            pass
-        else:
-            raise AssertionError('unrelated charge separation allowed')
+            paired = normalize_ordinary_pairs(mol)
+            assert charge == sum(atom.GetFormalCharge() for atom in paired['mol'].GetAtoms())
+            validate_molecule(paired['mol'])
     assert path['photons']==0 and not path['oxygen_involved']
 print('PASS explicit submission: invalid step, incomplete endpoint, verified three-step neutral-feed route')

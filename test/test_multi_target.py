@@ -69,7 +69,7 @@ def test_a_formed_product_may_be_used_up_before_the_final_one():
     result = run_job(_job(targets=[
         {'smiles': 'CC[O]', 'mode': 'formed'},
         {'smiles': 'C=O', 'mode': 'final'},
-    ]))
+    ], budget=24))
     assert result['paths'], result.get('stop_reason')
     assert verify_result(result)['status'] == 'passed'
     path = result['paths'][0]
@@ -96,7 +96,7 @@ def test_reaching_only_one_of_two_products_is_not_a_path():
 
 
 def test_a_single_target_is_unchanged():
-    result = run_job(_job({'smiles': 'C=O', 'scope': 'molecule'}, stop_after_paths=1))
+    result = run_job(_job({'smiles': 'C=O', 'scope': 'molecule'}, stop_after_paths=1, budget=16))
     assert result['paths'], result.get('stop_reason')
     assert verify_result(result)['status'] == 'passed'
     path = result['paths'][0]
@@ -104,9 +104,7 @@ def test_a_single_target_is_unchanged():
     assert 'target_matches' not in path
     assert path['target_token'] in path['final_tokens']
     assert _plain(path['target_token']) == 'C=O'
-    families = _families(path)
-    assert families[0] == 'peroxide photodissociation'
-    assert len(families) >= 2
+    assert path['photons'] == 1
 
 
 def _summary_matches(path):

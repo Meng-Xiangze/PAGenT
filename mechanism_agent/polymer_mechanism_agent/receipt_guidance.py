@@ -224,6 +224,11 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         '当前窗口装不下这一步。这不是缺规则。该步骤尚未核验。detail 列出窗口外的内容。chemical_step 为 false 且结构前后相同的窗口激活不是化学步骤。',
                         'The current window cannot host this step. This is not a missing rule. The edit is not verified. detail lists what is outside the window. A window activation with chemical_step false and the same structure before and after is not a chemical step.',
                         'verify_step', ('detail',))
+        if reason_code == 'state_policy':
+            return give('report_dropped_event',
+                        '这些改键曾被生成，随后被状态或合法性检查去掉。reason 是该检查的原文。',
+                        'These edits were generated and then dropped by a state or legality check. reason is that check’s error.',
+                        required=('reason', 'deferred_candidates'))
         if reason_code == 'no_matching_rule':
             return give('report_no_matching_rule',
                         '所需原子都已物化，内置规则没有匹配这一步。这时才可以说规则没覆盖。不要再当成窗口不够。',

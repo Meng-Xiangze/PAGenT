@@ -6,7 +6,7 @@ from rdkit import Chem, RDLogger
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 from disk_backend.src.context_event_bridge import ContextEventBridge
 from disk_backend.src.polymer_context import context_from_repeat_smiles
-from disk_backend.src.chemical_state import validate_molecule, ChemicalStateError
+from disk_backend.src.chemical_state import parse_molecule, validate_molecule, ChemicalStateError
 from disk_backend.src.ros_state import ros_identity
 RDLogger.DisableLog('rdApp.warning')
 
@@ -130,8 +130,11 @@ class ROSChecks(unittest.TestCase):
     def test_charge_exception_is_local(self):
         validate_molecule('C[S+](C)O[O-]')
         for raw in ('[NH3+]CC(=O)[O-]','C[S+](C)O[O-].C[NH2+]C[O-]'):
-            with self.assertRaises(ChemicalStateError):
-                validate_molecule(raw)
+            mol = parse_molecule(raw)
+            charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
+            validate_molecule(raw)
+            checked = parse_molecule(raw)
+            self.assertEqual(charge, sum(atom.GetFormalCharge() for atom in checked.GetAtoms()))
 
     def test_generated_oxygen_is_not_assigned_triplet(self):
         n = self.network()

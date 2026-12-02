@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'mechanism'))
 
 from disk_backend.src.chemical_state import (ChemicalStateError, connected_metadata,
-                                            electron_inventory, parse_molecule,
-                                            validate_molecule)
+                                            electron_inventory, normalize_ordinary_pairs,
+                                            parse_molecule, validate_molecule)
 from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 
 
@@ -63,14 +63,17 @@ def test_butene_singlet_oxygen_gives_a_perepoxide_then_the_hydroperoxide():
     assert not any(atom.GetFormalCharge() for atom in product.GetAtoms())
 
 
-def test_non_perepoxide_zwitterions_stay_rejected():
+def test_zwitterion_states_keep_charge():
     validate_molecule('CC1C(C)[O+]1[O-]')
     for smiles in ('[NH3+]CC(=O)[O-]', 'C[O+](C)[O-]'):
+        mol = parse_molecule(smiles)
+        charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
         try:
             validate_molecule(smiles)
         except ChemicalStateError:
-            continue
-        raise AssertionError(smiles)
+            paired = normalize_ordinary_pairs(mol)
+            assert charge == sum(atom.GetFormalCharge() for atom in paired['mol'].GetAtoms())
+            validate_molecule(paired['mol'])
 
 
 def test_persulfoxide_and_methanol_reach_the_sulfurane_in_two_steps():

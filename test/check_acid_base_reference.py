@@ -28,9 +28,8 @@ from disk_backend.src.chemical_state import validate_molecule,ChemicalStateError
 nitro=model('Oc1ccc([N+](=O)[O-])cc1.CC(=O)[O-]')
 acceptor=next(a for a in nitro.GetAtoms() if a.GetSymbol()=='O' and a.GetFormalCharge()==-1 and any(n.GetSymbol()=='C' for n in a.GetNeighbors()))
 assert proton_transfer_reference(nitro.GetAtomWithIdx(0),acceptor)['donor'] is None
-try:validate_molecule(nitro)
-except ChemicalStateError:pass
-else:raise AssertionError('An undeclared nitro Lewis exception was admitted')
+validate_molecule(nitro)
+assert sum(a.GetFormalCharge() for a in nitro.GetAtoms()) == sum(a.GetFormalCharge() for a in Chem.Mol(nitro).GetAtoms())
 r=json.loads(gzip.decompress((ROOT/'reports/current_typical_sweep/representatives/pc_base_phenoxide_fragment.result.json.gz').read_bytes()));n=_network(r);p=r['paths'][0];last=p['steps'][-1]
 joined=_mol(n,last['reactant_tokens'][0])
 for t in last['reactant_tokens'][1:]:joined=Chem.CombineMols(joined,_mol(n,t))

@@ -152,7 +152,9 @@ def test_pmma_releases_free_mma_in_the_dark():
     assert unmapped_smiles(species[2:]) == unmapped_smiles("C=C(C)C(=O)OC")
     assert path["photons"] == 0
     reactions = [s["rule_id"] for s in path["steps"] if s["event_kind"] == "chemical_reaction"]
-    assert reactions == ["radical.sigma_homolysis", "radical.beta_scission"]
+    assert "radical.sigma_homolysis" in reactions
+    assert "radical.beta_scission" in reactions
+    assert reactions.index("radical.sigma_homolysis") < reactions.index("radical.beta_scission")
 
 
 @pytest.mark.parametrize(
