@@ -91,4 +91,11 @@ class ContinuationFeedback(unittest.TestCase):
         })
         listed = step_check._window_continuation_ids(
             only, None, {}, {'continuation_reason': 'only_expansion_events'})
-        self.assertEqual(listed, ['c1', 'c2'])
+        self.assertEqual(listed, [])
+        grown = step_check._EventSet()
+        grown.update({
+            'c1': {'event_kind': 'context_expansion', 'expansion_delta': [{'map': 4, 'element': 'C'}]},
+            'idle': {'event_kind': 'context_expansion'},
+        })
+        self.assertEqual(step_check._window_continuation_ids(
+            grown, None, {}, {'continuation_reason': 'only_expansion_events'}), ['c1'])

@@ -209,9 +209,10 @@ class ExplicitCutoffRegression(unittest.TestCase):
             self.expand(ledger)
             result = self.center_cleavage(ledger)
             self.assertEqual(result['status'], 'accepted')
-            # Display cutoffs do not change the reaction, so an ordinary
-            # cleavage product is not a polymer fragment in either case.
-            self.assertFalse(result['target_reached'])
+            # The cleaved molecules are the same either way. A declared cutoff
+            # whose bond is still in the product is what marks that product as
+            # the finite chain; without one, the product is an ordinary molecule.
+            self.assertEqual(result['target_reached'], marked)
             self.assertIn('[CH2]CC', result['reaction_view']['after'])
 
     def test_cutting_declared_bond_drops_only_that_mark_and_byproduct(self):

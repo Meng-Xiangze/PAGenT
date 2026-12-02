@@ -643,12 +643,12 @@ def _continuation_feedback(events, proposal_bonds, proposal):
         expansions = [(identity, edge) for identity, edge in expansions if identity in exact_ids]
     elif len(expansions) != len(events):
         return {}
-    # When a real continuation exists, an activation that adds no atoms is not
-    # a prerequisite. An activation-only result is kept so the caller can apply
-    # it silently instead of asking the planner to do it.
+    # An activation that adds no atoms does not change the structure and is
+    # not a continuation option. Only an expansion that materializes atoms is.
     structural = [(identity, edge) for identity, edge in expansions if edge.get('expansion_delta')]
-    if structural:
-        expansions = structural
+    if not structural:
+        return {}
+    expansions = structural
     sites = {atom for pair, _, _ in proposal_bonds or () for atom in pair}
     def preference(item):
         identity, edge = item
@@ -736,7 +736,7 @@ def _window_continuation_ids(events, wanted_bonds, proposal, continuation):
     """Continuation events when this window cannot host the proposed edit yet."""
     if continuation.get('continuation_reason') == 'only_expansion_events':
         return [identity for identity, edge in events.items()
-                if edge.get('event_kind') == 'context_expansion']
+                if edge.get('event_kind') == 'context_expansion' and edge.get('expansion_delta')]
     if proposal.get('photons') not in (None, 0) or proposal.get('consumes_oxygen') not in (None, False):
         return []
     if not wanted_bonds:
@@ -1189,8 +1189,12 @@ def check_step(ledger, proposal):
         mapped_issues = _mapped_state_issues(network, node['tokens'], wanted_bonds) if wanted_bonds else []
         diagnosis = {}
         if continuation.get('continuation_reason') == 'exact_edit_needs_window_support':
-            diagnosis = {'reason_code': 'continuation_required',
-                         'reason': 'These exact proposed edits require the listed real continuation before verification.'}
+            _token, ctx = _polymer_view(ledger)
+            if ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal):
+                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
+            else:
+                diagnosis = {'reason_code': 'continuation_required',
+                             'reason': 'These exact proposed edits require the listed real continuation before verification.'}
         else:
             # An exact bond-edit match under other options is usable evidence,
             # but is never permission to change the user's requested conditions.
@@ -1253,7 +1257,15 @@ def check_step(ledger, proposal):
                              'detail': {'rule_skips': skipped[:8]}}
         if not diagnosis:
             continuation_ids = _window_continuation_ids(events, wanted_bonds, proposal, continuation)
-            if continuation_ids:
+            _token, ctx = _polymer_view(ledger)
+            only_expansions = bool(events) and all(
+                edge.get('event_kind') == 'context_expansion' for edge in events.values())
+            # window_too_small was the receipt for this same short window, including
+            # when every focused event was an activation that adds nothing.
+            if (ctx is not None and _explicit_finite(ctx) and not _window_ready(ctx, proposal)
+                    and (continuation_ids or only_expansions)):
+                diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
+            elif continuation_ids:
                 diagnosis = {'reason_code': 'window_too_small',
                              'reason': 'The current window cannot host this event yet.',
                              'message': 'The current window cannot host this event yet.',
@@ -1272,39 +1284,23 @@ def check_step(ledger, proposal):
                          'reason': 'No enumerated event has those bond changes or products',
                          'message': 'No enumerated event has those bond changes or products.',
                          'detail': {}}
-        options = continuation.get('continuation_options') or []
-        activation_only = (not proposal.get('_silent_activation') and options
-                           and all(not row.get('materialized_atom_maps') for row in options)
-                           and len(options) == 1)
-        if activation_only:
+        # A single activation that adds nothing is applied here and is not
+        # returned as a continuation the planner has to call.
+        noop = [(identity, edge) for identity, edge in events.items()
+                if edge.get('event_kind') == 'context_expansion' and not edge.get('expansion_delta')]
+        others = [edge for edge in events.values()
+                  if edge.get('event_kind') != 'context_expansion' or edge.get('expansion_delta')]
+        if not proposal.get('_silent_activation') and len(noop) == 1 and not others:
             _token, ctx = _polymer_view(ledger)
-            option = options[0]
-            edge = events.get(option['event_id']) if ctx is not None and _window_ready(ctx, proposal) else None
-            if edge and edge.get('event_kind') == 'context_expansion' and not edge.get('expansion_delta'):
+            identity, edge = noop[0]
+            if ctx is not None and _window_ready(ctx, proposal):
+                committed = edge
                 try:
-                    _commit_expansion(ledger, option['event_id'], edge)
+                    _commit_expansion(ledger, identity, edge)
                 except Exception:
-                    edge = None
-                if edge is not None:
+                    committed = None
+                if committed is not None:
                     return check_step(ledger, {**proposal, '_silent_activation': True})
-            # On an explicit finite chain the activation does not change the
-            # structure, so it is not the prerequisite the planner must call.
-            if ctx is not None and _explicit_finite(ctx):
-                continuation = {key: value for key, value in continuation.items()
-                                if key not in ('continuation_required', 'continuation_options', 'continuation_reason', 'next_action')}
-                if diagnosis.get('reason_code') == 'continuation_required':
-                    if _missing_maps(ctx, proposal):
-                        diagnosis = _insufficient_diagnosis(ledger, proposal, searched=True)
-                    elif _window_ready(ctx, proposal):
-                        diagnosis = {'reason_code': 'no_matching_rule',
-                                     'reason': 'Every atom this step needs, and its first-shell neighbors, is materialized, and no built-in rule matches the edit.',
-                                     'message': 'No built-in rule matches this step. The window is materialized; this is not a missing continuation.',
-                                     'detail': {}}
-                    else:
-                        diagnosis = {'reason_code': 'no_enumerated_event',
-                                     'reason': 'No enumerated event has those bond changes or products',
-                                     'message': 'No enumerated event has those bond changes or products.',
-                                     'detail': {}}
         return {**facts, **budget_note, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
                 **diagnosis, 'status': 'rejected',
                 'nearby_legal_events': [describe_event(network, edge, identity)

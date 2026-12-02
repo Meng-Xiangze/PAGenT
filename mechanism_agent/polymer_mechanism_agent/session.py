@@ -924,7 +924,6 @@ def execute(root,s,name,a,call_id):
   return {'status':'structure_ready','structure':molecule_facts(mol,scope='polymer_fragment'),'name':a['name'],'repeat_smiles':a['repeat_smiles'],'assumptions':a['assumptions'],'requires_confirmation':False,'actual_backbone_elements':backbone,'actual_formula':__import__('rdkit.Chem.rdMolDescriptors',fromlist=['CalcMolFormula']).CalcMolFormula(mol)}
  if name=='define_explicit_context':
   from rdkit import Chem
-  import networkx as nx
   load_kernel()
   from disk_backend.src.polymer_context import PolymerContext,StaticBlockProvider,graph_from_mol,serialize_provider
   mol=Chem.MolFromSmiles(a['mapped_smiles'])
@@ -956,20 +955,17 @@ def execute(root,s,name,a,call_id):
   mol=Chem.AddHs(mol)
   for atom in mol.GetAtoms():
    if not atom.GetAtomMapNum():atom.SetAtomMapNum(next_map);next_map+=1
-  full=graph_from_mol(mol);local=set(selected)
-  local.update(neighbor for anchor in selected for neighbor in full.neighbors(anchor) if full.nodes[neighbor]['element']=='H')
-  outside=set(full)-local;blocks={};ports=[]
-  for number,component in enumerate(nx.connected_components(full.subgraph(outside)),1):
-   external=f'exterior-{number}';connections={}
-   for anchor,outer in sorted((x,y) for x in local for y in full.neighbors(x) if y in component):
-    port=f'port-{len(ports)+1}';ports.append({'id':port,'anchor_map':anchor,'external_id':external,'bond_order':full[anchor][outer]['order']});connections[port]=outer
-   blocks[external]={'graph':full.subgraph(component).copy(),'connections':connections}
+  full=graph_from_mol(mol);budget=max(180,len(full));blocks={};ports=[]
+  # The atom budget is at least this molecule, so the window is the molecule.
+  # Cutting it to the named active atoms turns a real substituent, such as the
+  # chain-end methyl, into a star and drops the stereocentre it belongs to.
+  local=set(full);active=set(full)
   locations={number:{'map':number} for number in local}
   for external,block in blocks.items():
    locations.update({number:{'external_id':external,'local_id':number} for number in block['graph'].nodes})
   display_cutoffs=[{'context_id':a['name'],'anchor':locations[item['atom_map']], 'cap':locations[item['cap_map']]} for item in declared]
   provider=StaticBlockProvider(blocks)
-  context=PolymerContext(full.subgraph(local).copy(),selected,open_ports=ports,provider=provider,atom_budget=max(180,len(full)),metadata={'model':'explicit_finite_context'})
+  context=PolymerContext(full.subgraph(local).copy(),active,open_ports=ports,provider=provider,atom_budget=budget,metadata={'model':'explicit_finite_context'})
   key=digest({'mapped_smiles':Chem.MolToSmiles(mol),'active_atom_maps':sorted(selected)})
   old=s.get('material_draft') or {}
   if old:s.setdefault('material_history',[]).append(old)
