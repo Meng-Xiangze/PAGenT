@@ -40,7 +40,7 @@ from .concerted_event_rules import generate_context_specs as concerted_context_s
 from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for
 from .context_merge import merge_contexts
-from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient,
+from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient, port_is_methyl_cap,
     RepeatingChainProvider, StaticBlockProvider, deserialize_provider, serialize_provider,
     graph_from_mol, graph_to_mol)
 
@@ -924,7 +924,8 @@ class ContextEventBridge:
             raise ValueError('Mixture requires globally unique positive real atom maps')
         return values
 
-    def expansion(self, token, reserved_maps=(), *, required=None, radius=0, activate=None, failures=None):
+    def expansion(self, token, reserved_maps=(), *, required=None, radius=0, activate=None, failures=None,
+                  only_external_ids=None):
         if not token.startswith('C|'):
             return None
         from search_observer import cancelled, enumeration_expired
@@ -945,7 +946,8 @@ class ContextEventBridge:
             raise PolymerContextError('Activated centers must belong to required support')
         allocator, commit_allocator = self._allocator_transaction(ctx)
         ctx._map_allocator = allocator
-        result = ctx.materialize(required, radius=radius, activate=activate)
+        result = ctx.materialize(required, radius=radius, activate=activate,
+                                 only_external_ids=only_external_ids)
         if result.get('status') == 'cancelled':
             return None
         if result['status'] != 'ready':
@@ -991,7 +993,7 @@ class ContextEventBridge:
             for field in ('nodes', 'bonds', 'open_ports', 'instances', 'provider_id', 'provider_sha256'):
                 if _stable(before_snapshot.get(field)) != _stable(after_snapshot.get(field)):
                     raise AssertionError('Pure window activation changed real topology or continuation identity')
-        return {'rule_id': ('polymer.materialize_real_continuation' if materialized else
+        event = {'rule_id': ('polymer.materialize_real_continuation' if materialized else
                              'polymer.activate_materialized_region'), 'rule_version': 1,
                 'family': ('real polymer continuation expansion' if materialized else
                            'polymer reaction window activation'), 'event_kind': 'context_expansion',
@@ -1010,6 +1012,9 @@ class ContextEventBridge:
                 'energy': _state_energy('Representation expansion is not a chemical reaction'),
                 'evidence': {'grade': 'input_topology', 'scope':
                     'Expand real structure and/or activate known support to test a local rule; no reaction asserted.'}}
+        if only_external_ids is not None:
+            event['continuation_external_ids'] = sorted(item for item in only_external_ids if isinstance(item, str))
+        return event
 
     def match(self, token, spec):
         """Selector adapter. SMARTS is a local fragment; SMILES is a whole molecule."""
@@ -1128,7 +1133,11 @@ class ContextEventBridge:
             frontier = {v for u in frontier for v in ctx.graph.neighbors(u)} - shell
             shell.update(frontier)
         needs_activation = bool(local_active_site - ctx.active)
-        needs_continuation = any(p['anchor_map'] in shell for p in ctx.open_ports.values())
+        # A methyl cap on the same atom as the main chain must not hide the
+        # elementary step or become the only offered continuation.
+        needs_continuation = any(
+            p['anchor_map'] in shell and not port_is_methyl_cap(ctx.provider, p)
+            for p in ctx.open_ports.values())
         if not needs_activation and not needs_continuation:
             result = None
         elif _search_cancelled() or _budget_expired():
@@ -2046,7 +2055,8 @@ class ContextEventBridge:
                     raise ValueError('Pure activation changed the real material inventory')
             replay = self.expansion(reactants[0], edge.get('reserved_maps', ()),
                 required=edge.get('required_maps'), radius=edge.get('support_radius', 0),
-                activate=edge.get('activation_required_maps'))
+                activate=edge.get('activation_required_maps'),
+                only_external_ids=edge.get('continuation_external_ids'))
             if (replay is None or tuple(replay['product_tokens']) != products or
                     replay['rule_id'] != edge.get('rule_id') or replay['family'] != edge.get('family') or
                     replay['expansion_delta'] != edge.get('expansion_delta') or
