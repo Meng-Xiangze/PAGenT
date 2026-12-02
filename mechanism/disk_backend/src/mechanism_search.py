@@ -803,6 +803,12 @@ def _job_supplies_dioxygen(reactants):
     return False
 
 
+
+def _finite_photon_cap(limit):
+    """Positive integer caps stay finite. 0 is the unset default, not a ban on light."""
+    return type(limit) is int and limit > 0
+
+
 def _light_required(job):
     """The parsed task allows photons, so an accepted path must absorb one."""
     return job.get('conditions', {}).get('max_photons', 0) != 0
@@ -2300,7 +2306,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 else:
                     supply = _oxygen_supply(job, network, state)
                     edges = [supply] if supply else []
-                if len(reactants) == 1 and (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
+                if len(reactants) == 1 and (not _finite_photon_cap(job['conditions']['max_photons']) or node['photons'] < job['conditions']['max_photons']):
                     edges += network.excitation(reactants[0])
                 elif len(reactants) == 1:
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
@@ -2338,7 +2344,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                         required_maps=edge.get('required_maps', []), proposal_saved=False)
                     continue
                 photons = node['photons']+edge.get('photons', 0)
-                if job['conditions']['max_photons'] is not None and photons > job['conditions']['max_photons']:
+                if _finite_photon_cap(job['conditions']['max_photons']) and photons > job['conditions']['max_photons']:
                     _record_truncation(session, 'photon_limit', node_id,
                         limit=job['conditions']['max_photons'], rule_id=edge.get('rule_id'),
                         proposed_total_photons=photons, proposal_saved=False)
@@ -2561,10 +2567,10 @@ def enumerate_legal_events(network, job, tokens, photons, *, focus_atom_maps=Non
             with rdBase.BlockLogs():
                 found = (list(network.candidates(reactants, focus_atom_maps=focus, family=family))
                          + list(network.state_channels(reactants, focus_atom_maps=focus, family=family)))
-                if len(reactants) == 1 and (max_photons is None or photons < max_photons):
+                if len(reactants) == 1 and (not _finite_photon_cap(max_photons) or photons < max_photons):
                     found += list(network.excitation(reactants[0], focus_atom_maps=focus, family=family))
             for edge in found:
-                if max_photons is not None and photons + edge.get('photons', 0) > max_photons:
+                if _finite_photon_cap(max_photons) and photons + edge.get('photons', 0) > max_photons:
                     continue
                 edges.append(edge)
         if focus or family:

@@ -80,20 +80,12 @@ def define_structure_schema():
         'that carried that *, with the same bond order; the segment may contain its own * marks. Use either mapped_smiles '
         'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
         'active_atom_maps: optional; null or omitted means every real atom may react. '
-        'conditions: optional. You set the unlimited supplies yourself, following the note shown to the researcher. '
-        'The polymer chain is unlimited. Under thermo-oxidation or photo-oxidation, atmospheric O2 is unlimited. '
-        'Under illumination, photons are unlimited. Under acid-catalysed hydrolysis, H3O+ and water are unlimited; '
-        'under base-catalysed hydrolysis, OH- and water are unlimited. A species the user calls abundant is unlimited. '
-        'Even unlimited species are used as sparingly as possible unless the user says otherwise. '
-        'Any other reagent is used only in the amount the user gave. Do not add a reactant the user did not mention, '
-        'including residual radicals, singlet oxygen, hydroxyl radical or superoxide. '
-        'photons: null unlimited illumination, 0 no photons. oxygen_reservoir: X3Sigma_g- unlimited atmospheric O2, null no open oxygen. This conditions object sets only those two supplies. '
-        'An omitted key leaves that supply unchanged. After a structure is recorded, mapped_smiles null with no attach '
-        'changes only these supplies and leaves the structure as it is. '
+        'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
+        'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
         'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
-        'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure. Null when attach is used, or when only conditions are being set on the recorded structure.'},
+        'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure, including every separate species in the reactant pool. Null when attach is used.'},
         'attach': {'type': ['array', 'null'], 'minItems': 1, 'items': {'type': 'object', 'additionalProperties': False,
                    'required': ['at', 'segment_smiles'], 'properties': {
                        'at': {'type': 'integer', 'minimum': 1, 'description': 'N of the [*:N] in the recorded structure that this segment replaces.'},
@@ -102,13 +94,7 @@ def define_structure_schema():
         'active_atom_maps': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1,
                              'description': 'Optional map numbers of real atoms allowed to react. Null means all real atoms.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
-                        'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
-        'conditions': {'type': ['object', 'null'], 'additionalProperties': False, 'properties': {
-            'photons': {'type': ['integer', 'null'], 'minimum': 0,
-                        'description': 'null: open illumination (no wavelength means terrestrial sunlight). 0: dark or thermo-oxidative, no photons. A positive integer: that finite photon cap. Omit to leave the current photon setting unchanged.'},
-            'oxygen_reservoir': {'type': ['string', 'null'], 'enum': ['X3Sigma_g-', None],
-                        'description': 'X3Sigma_g-: unlimited atmospheric O2, under thermo-oxidation or photo-oxidation. null: no open oxygen supply. Do not set singlet oxygen unless the user named it. Omit to leave unchanged.'}},
-            'description': 'Unlimited supplies you set yourself, as in the note shown to the researcher. Omitted keys stay as they are. Null changes nothing. To change only supplies, pass mapped_smiles null and no attach after a structure is recorded.'}},
+                        'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 

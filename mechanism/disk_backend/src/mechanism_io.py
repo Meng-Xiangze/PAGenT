@@ -172,7 +172,7 @@ def verify_result(result):
         raise ValueError('Initial mixture cannot contain unrecorded absorbed photons')
     photon_limit = job['conditions']['max_photons']
     if any(isinstance(node.get('photons'), bool) or not isinstance(node.get('photons'), int) or node['photons'] < 0
-           or (photon_limit is not None and node['photons'] > photon_limit) for node in mixtures.values()):
+           or (type(photon_limit) is int and photon_limit > 0 and node['photons'] > photon_limit) for node in mixtures.values()):
         raise ValueError('Mixture photon history is missing or outside the supplied budget')
     used_tokens = {token for node in mixtures.values() for token in node['tokens']}
     # Derive cached resonance diagnostics independently, including states that
@@ -264,7 +264,7 @@ def verify_result(result):
             raise ValueError('Selected path atom origins differ from actual final material')
         if sum(e.get('photons', 0) for e in path['steps']) != path['photons']:
             raise ValueError('Selected path photon count differs')
-        if photon_limit is not None and path['photons'] > photon_limit:
+        if type(photon_limit) is int and photon_limit > 0 and path['photons'] > photon_limit:
             raise ValueError('Selected path exceeds the supplied photon budget')
         if not goal_dependencies_match(network, path, job):
             raise ValueError('Selected path target dependency cannot be independently reconstructed')

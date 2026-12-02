@@ -720,16 +720,6 @@ def _apply_model_conditions(job,s):
  """Copy conditions the model set onto the job. Unset keys keep the job value."""
  stored=s.get('model_conditions') or {}
  conditions=dict(job.get('conditions') or {})
- if 'photons' in stored:
-  conditions['max_photons']=stored['photons']
-  search=dict(job.get('search') or {})
-  # Open light (null) or a positive cap marks a light-driven question.
-  # Zero photons is dark, so the minimum photon count must be zero too.
-  if stored['photons']==0:
-   search['min_photons']=0
-  elif search.get('min_photons',0)<1:
-   search['min_photons']=1
-  job['search']=search
  if 'gas_phase_pyrolysis' in stored:
   if stored['gas_phase_pyrolysis'] is True:
    conditions['gas_phase_pyrolysis']=True
@@ -737,11 +727,6 @@ def _apply_model_conditions(job,s):
    conditions.pop('gas_phase_pyrolysis',None)
  if 'enable_ionic' in stored:
   conditions['enable_ionic']=bool(stored['enable_ionic'])
- if 'oxygen_reservoir' in stored:
-  if stored['oxygen_reservoir']:
-   conditions['oxygen_reservoir']={'oxygen_term':stored['oxygen_reservoir']}
-  else:
-   conditions.pop('oxygen_reservoir',None)
  job['conditions']=conditions
  return job
 

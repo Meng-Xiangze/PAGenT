@@ -109,64 +109,6 @@ def _attach_segments(base_smiles, attachments):
 
 
 
-CONDITION_KEYS = ('photons', 'oxygen_reservoir')
-OXYGEN_TERMS = ('X3Sigma_g-',)
-
-
-def effective_conditions(s):
-    """Conditions in effect: defaults, then whatever the model has set."""
-    stored = s.get('model_conditions') or {}
-    photons = stored['photons'] if 'photons' in stored else 0
-    return {
-        'allow_thermal': True,
-        'photons': photons,
-        'oxygen_reservoir': stored.get('oxygen_reservoir'),
-    }
-
-
-def _read_conditions(a):
-    """Validate the optional conditions object. Returns (updates, problems).
-
-    updates contains only keys the model supplied. None means the field was omitted or null.
-    """
-    if 'conditions' not in a or a.get('conditions') is None:
-        return None, []
-    value = a.get('conditions')
-    problems = []
-    if not isinstance(value, dict):
-        return None, [_problem('conditions_invalid', 'conditions', value, 'an object or null',
-                               'conditions is an object with photons and oxygen_reservoir, or null.')]
-    unknown = sorted(set(value) - set(CONDITION_KEYS))
-    if unknown:
-        problems.append(_problem('conditions_unknown_key', 'conditions', unknown, list(CONDITION_KEYS),
-                                 'conditions accepts only photons and oxygen_reservoir.'))
-    updates = {}
-    if 'photons' in value:
-        photons = value['photons']
-        if photons is not None and (type(photons) is not int or photons < 0):
-            problems.append(_problem('photons_invalid', 'conditions.photons', photons,
-                                     'null, 0, or a positive integer',
-                                     'photons is null for open illumination, 0 for no photons, or a nonnegative integer cap.'))
-        else:
-            updates['photons'] = photons
-    if 'oxygen_reservoir' in value:
-        term = value['oxygen_reservoir']
-        if term is not None and term not in OXYGEN_TERMS:
-            problems.append(_problem('oxygen_reservoir_invalid', 'conditions.oxygen_reservoir', term,
-                                     ['X3Sigma_g-', None],
-                                     'oxygen_reservoir is X3Sigma_g- for unlimited atmospheric O2, or null for no open oxygen.'))
-        else:
-            updates['oxygen_reservoir'] = term
-    return updates, problems
-
-
-def _store_conditions(s, updates):
-    if not updates:
-        return
-    stored = dict(s.get('model_conditions') or {})
-    for key, value in updates.items():
-        stored[key] = value
-    s['model_conditions'] = stored
 
 def define_structure(s, a):
     """Record the model-written structure. Returns (result, problems)."""
@@ -178,25 +120,6 @@ def define_structure(s, a):
         problems.append(_problem('name_missing', 'name', name, 'a nonempty string', 'Give the structure a name.'))
     smiles = a.get('mapped_smiles')
     attach = a.get('attach')
-    updates, condition_problems = _read_conditions(a)
-    problems += condition_problems
-    structure_requested = bool(attach) or (isinstance(smiles, str) and smiles.strip())
-    recorded = (s.get('material_draft') or {}).get('written_smiles')
-    if not structure_requested and updates is not None and recorded and not problems:
-        if not isinstance(name, str) or not name.strip():
-            return None, problems
-        _store_conditions(s, updates)
-        draft = s.get('material_draft') or {}
-        return {
-            'name': draft.get('name') or name.strip(),
-            'material_reference': draft.get('name') or name.strip(),
-            'written_smiles': recorded,
-            'assumptions': list(a.get('assumptions') or draft.get('assumptions') or []),
-            'unchanged': True,
-            'structure_changed': False,
-            'conditions': effective_conditions(s),
-            'conditions_set': sorted(updates),
-        }, []
     if attach:
         if smiles:
             problems.append(_problem('mapped_smiles_and_attach', 'mapped_smiles', smiles, 'null when attach is used',
@@ -206,9 +129,8 @@ def define_structure(s, a):
             smiles, found = _attach_segments(recorded, attach)
             problems += found
     elif not isinstance(smiles, str) or not smiles.strip():
-        if not (updates is not None and recorded):
-            problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
-                                     'Write the structure in mapped_smiles, or use attach to lengthen the recorded one. Supplies alone can be set only after a structure is recorded.'))
+        problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
+                                 'Write the structure in mapped_smiles, or use attach to lengthen the recorded one.'))
     mol = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
     if smiles and mol is None and not problems:
         problems.append(_problem('mapped_smiles_invalid', 'mapped_smiles', smiles, 'a valid SMILES', 'The SMILES does not parse.'))
@@ -310,8 +232,4 @@ def define_structure(s, a):
         'structure_changed': not unchanged,
         'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
     }
-    if updates is not None:
-        _store_conditions(s, updates)
-        result['conditions_set'] = sorted(updates)
-    result['conditions'] = effective_conditions(s)
     return result, []
