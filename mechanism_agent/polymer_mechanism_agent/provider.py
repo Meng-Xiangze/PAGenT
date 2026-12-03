@@ -7,9 +7,11 @@ progress_sink=ContextVar('agent_progress_sink',default=None)
 stop_check=ContextVar('agent_stop_check',default=None)
 
 def model_client_kwargs():
- """Connect timeout only. A long reasoning reply is not cut off, and a dropped connection is retried."""
+ """No limit on total reply time, so a long reasoning reply is not cut off. Chat calls stream, and reasoning tokens
+ arrive continuously, so a connection silent for 180 s is dead: it is closed and the request is retried, as is a
+ dropped connection."""
  from openai import Timeout
- return {'timeout':Timeout(None,connect=5.0),'max_retries':2}
+ return {'timeout':Timeout(None,connect=5.0,read=180.0),'max_retries':2}
 
 def emit(kind,**data):
  sink=progress_sink.get()
@@ -78,7 +80,7 @@ def invoke(client,c,messages,tools):
   payload=[{k:v for k,v in m.items() if k not in ('provider_output','internal','ui_action','public_format','public_content','created_at')} for m in messages]
   kwargs={'model':c['model'],'messages':payload,'tools':tools,'extra_body':{'thinking':{'type':'enabled' if c['thinking'] else 'disabled'}}}
   if c['thinking']:kwargs['reasoning_effort']=c['reasoning_effort']
-  if progress_sink.get() or stop_check.get():
+  if True:  # always stream: reasoning arrives continuously, so the idle read timeout only fires on a dead connection
    import uuid
    turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=bool(c['thinking']))
    stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
