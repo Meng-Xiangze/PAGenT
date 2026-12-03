@@ -21,34 +21,6 @@ class AgingTarget(unittest.TestCase):
             }, 'define')
         return session.execute(root, state, 'build_search_task', {**self.args, **options}, 'test')
 
-    def test_invented_target_is_not_prepared_or_searched(self):
-        build = {'id': 'b', 'function': {'name': 'build_search_task',
-                 'arguments': json.dumps({**self.args, 'target_quote': 'acetaldehyde'})}}
-        search = {'id': 's', 'function': {'name': 'search_paths', 'arguments': '{}'}}
-        calls = {'n': 0}
-
-        def invoke(*_args):
-            calls['n'] += 1
-            if calls['n'] == 1:
-                return {'role': 'assistant', 'content': '', 'tool_calls': [build, search]}, {}
-            return {'role': 'assistant', 'content': 'The aging target is still missing.'}, {}
-
-        with (tempfile.TemporaryDirectory() as directory,
-            patch('polymer_mechanism_agent.connection.api_settings',
-                  return_value=({'api_format': 'chat', 'base_url': 'https://example.test'}, 'fixture-key')),
-            patch('openai.OpenAI'),
-            patch('polymer_mechanism_agent.provider.invoke', side_effect=invoke),
-        ):
-            root = Path(directory)
-            result = session.ask('How does PE age under heat, starting from the chain end?', root, language='en')
-            state = read(root / 'session.json')
-            self.assertNotEqual(result['status'], 'waiting_user')
-            self.assertIsNone(result.get('question'))
-            self.assertIsNone(state.get('question'))
-            self.assertEqual(state['journal']['b']['result']['reason_code'], 'target_not_affirmed')
-            self.assertNotIn('job_path', state)
-            self.assertFalse((root / 'searches').exists())
-
     def test_fixed_explicit_product_and_chain_bound_target(self):
         for text, options in (
             ('The product I want is acetaldehyde.', {'target_quote': 'acetaldehyde', 'user_target_affirmed': True}),

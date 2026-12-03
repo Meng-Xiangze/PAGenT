@@ -12,8 +12,6 @@ from mechanism_api import verify_result
 from disk_backend.src.mechanism_search import (
     _focus_maps, _initial_session, _make_network, enumerate_legal_events,
     event_signature, normalize_job, run_job)
-from polymer_mechanism_agent.session import execute, tool_definitions
-from polymer_mechanism_agent.store import read
 
 
 LIMITS = {
@@ -92,42 +90,6 @@ class SearchFocus(unittest.TestCase):
                  for node in result['network']['mixtures'].values()
                  if node.get('focus_windows') and set(node['focus_windows'][0]['atom_maps']) - {6}]
         self.assertTrue(any(set(_focus_maps(steps[1])) & maps for maps in grown))
-
-    def test_build_search_task_accepts_a_focus_and_says_so_plainly(self):
-        english = next(tool['function'] for tool in tool_definitions({'language': 'en'})
-                       if tool['function']['name'] == 'build_search_task')
-        self.assertIn('one spot', english['description'])
-        self.assertIn('atom-map', english['description'])
-        self.assertNotIn('focus', english['parameters']['required'])
-        fields = english['parameters']['properties']
-        self.assertIsNot(fields['via'], fields['ordered'])
-        self.assertIsNot(fields['via'], fields['assumptions'])
-        self.assertIsNot(fields['thermal'], fields['timeout_enabled'])
-        self.assertEqual(fields['via']['description'], 'Species SMILES or SMARTS the path must pass through. Not a rule or family name.')
-        self.assertEqual(fields['ordered']['description'], 'Species SMILES or SMARTS in this order. Not a rule or family name.')
-        self.assertNotIn(fields['assumptions']['description'], fields['via']['description'])
-        self.assertNotIn('description', fields['timeout_enabled'])
-        chinese = next(tool['function'] for tool in tool_definitions({'language': 'zh'})
-                       if tool['function']['name'] == 'build_search_task')
-        self.assertEqual(chinese['description'], english['description'])
-        self.assertIn('gas_phase_pyrolysis', chinese['description'])
-        arguments = {
-            'material': None, 'target_smiles': 'C[O-]', 'photons': 0, 'research_scope': 'other',
-            'thermal': False, 'enable_ionic': True,
-            'reactants': [{'smiles': ESTER, 'count': 1, 'role': 'reactant'},
-                          {'smiles': HYDROXIDE, 'count': 1, 'role': 'explicit_reagent'}],
-            'focus': [{'atom_maps': [6], 'families': ['nucleophilic carbonyl addition']}],
-        }
-        with tempfile.TemporaryDirectory() as directory:
-            state = {}
-            built = execute(directory, state, 'build_search_task', arguments, 'build')
-            self.assertTrue(built['validated'], built)
-            self.assertEqual(built['focus'], [{
-                'atom_maps': [6], 'families': ['nucleophilic carbonyl addition']}])
-            self.assertEqual(read(state['job_path'])['focus'], built['focus'])
-            with self.assertRaisesRegex(ValueError, 'not in the starting mixture'):
-                execute(directory, {}, 'build_search_task',
-                        {**arguments, 'focus': [{'atom_maps': [99]}]}, 'bad')
 
 
 if __name__ == '__main__':

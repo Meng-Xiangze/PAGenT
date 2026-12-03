@@ -1,6 +1,7 @@
 """Offline journal receipt and native Responses projection regressions."""
 import json
 import unittest
+from pathlib import Path
 
 from polymer_mechanism_agent.session import provider_messages
 from polymer_mechanism_agent.tool_feedback import feedback
@@ -106,11 +107,12 @@ class ChemistryAndDispatchTests(unittest.TestCase):
             item = call(cid, name)
             item['function']['arguments'] = json.dumps(args)
             return item
-        args = {'material': 'PTFE', 'target_smiles': 'FC(F)=C(F)F', 'thermal': True, 'research_scope': 'other',
-                'photons': 0, 'reactants': []}
+        args = {'name': 'PTFE', 'mapped_smiles': '[*:1][C:3](F)(F)[C:4](F)(F)[*:2]', 'attach': None, 'assumptions': [],
+                'targets': [{'mode': 'formed', 'smiles': 'FC(F)=C(F)F'}], 'photons': 0}
         batches = iter([
             [request('catalog', 'inspect', {'what': 'receipt', 'call_id': None, 'tool': None}), request('read', 'inspect', {'what': 'receipt', 'call_id': None, 'tool': None}),
-             request('build', 'build_search_task', args), request('early', 'search', {'scope': 'task'})],
+             request('build', 'define_structure', args), request('early', 'search', {'scope': 'task'})],
+            [request('step', 'check_steps', {'submit': False, 'start_from': 'start', 'steps': [{'products': ['FC(F)=C(F)F']}]})],
             [request('current', 'search', {'scope': 'task'})],
             []])
         ran, seen = [], {}
@@ -121,16 +123,21 @@ class ChemistryAndDispatchTests(unittest.TestCase):
                     {'role': 'assistant', 'content': 'done'}), {}
         def execute(root, state, name, args, cid):
             ran.append(cid)
-            if name == 'build_search_task':
-                state['task_digest'] = 'new'
-                return {'validated': True, 'task_digest': 'new'}
+            if name == 'define_structure':
+                job = Path(root) / 'job.json'
+                session.write(job, {'target': {'smiles': 'FC(F)=C(F)F'}, 'search': {'depth': 12}})
+                state.update(task_digest='new', job_path=str(job))
+                return {'status': 'structure_ready', 'validated': True, 'task_digest': 'new'}
+            if name == 'verify_step':
+                state['verified_signatures'] = ['mapped accepted step']
+                return {'status': 'accepted', 'step_kind': 'chemical'}
             return {}
         with TemporaryDirectory() as tmp, patch.object(connection, 'api_settings', return_value=(
                 {'base_url': 'https://example.test', 'api_format': 'chat'}, 'test-key')), patch('openai.OpenAI'), \
                 patch.object(provider, 'invoke', side_effect=invoke), patch.object(session, 'execute', side_effect=execute):
             result = session.ask('Dry PTFE to tetrafluoroethylene', tmp)
         self.assertEqual(result.get('report'), 'done', result)
-        self.assertEqual(ran, ['catalog', 'read', 'build', 'current'])
+        self.assertEqual(ran, ['catalog', 'read', 'build', 'step', 'current'])
         self.assertEqual(seen['early']['outcome'], 'deferred')
         self.assertEqual(seen['current']['result']['task_used'], 'new')
 

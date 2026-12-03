@@ -38,9 +38,9 @@ class TaskMaterialPreview(unittest.TestCase):
 
     def test_explicit_finite_context_preview_and_cache(self):
         state = {}
-        execute(self.task, state, 'define_explicit_context',
+        execute(self.task, state, 'define_structure',
                 {'name': 'Finite chlorinated chain', 'mapped_smiles': '[CH3:1][CH2:2][Cl:3]',
-                 'active_atom_maps': [1], 'assumptions': []}, 'local')
+                 'assumptions': []}, 'local')
         draft = state['material_draft']
         self.assertNotIn('repeat_smiles', draft)
         self.assertTrue(draft['model_inputs']['contexts'])

@@ -6,7 +6,7 @@ sys.path[:0]=[str(Path(__file__).resolve().parents[1]/'mechanism_agent'),str(Pat
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from polymer_mechanism_agent.drawing import prepare_document,save_drawing,propose_edit,adopt_proposal,stage_assistance
-from polymer_mechanism_agent.session import execute,confirm_material,confirm_task
+from polymer_mechanism_agent.session import execute
 
 def document(smiles,mode='periodic',pairs=None):
     m=Chem.MolFromSmiles(smiles);rdDepictor.Compute2DCoords(m);con=m.GetConformer()
@@ -14,9 +14,6 @@ def document(smiles,mode='periodic',pairs=None):
     ports=[a['id'] for a in atoms if a['element']=='*']
     connections=([{'a':ports[0],'b':ports[1],'offset':[1,0,0]}] if len(ports)==2 else []) if pairs is None else pairs
     return {'version':'pagent-drawing-v1','name':'User drawing','mode':mode,'notes':'','atoms':atoms,'bonds':[{'a':'a'+str(b.GetBeginAtomIdx()+1),'b':'a'+str(b.GetEndAtomIdx()+1),'order':int(b.GetBondTypeAsDouble())} for b in m.GetBonds()],'connections':connections}
-
-def search_args(**kw):
-    a={'mode':'paths','material':'User drawing','target_smiles':'C=C','target_scope':'polymer_fragment','path_count':1,'thermal':True,'photons':0,'oxygen_molecules':0,'depth':4,'stop_mode':'fixed_depth','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[]};a.update(kw);return a
 
 class DrawingTests(unittest.TestCase):
     def test_automatic_hydrogen_respects_radicals_and_ions(self):
@@ -29,16 +26,18 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(prepare_document(doc)['atom_states'][0]['hydrogens'],3)
         doc['atoms'][0]['hydrogens']=0
         with self.assertRaises(ValueError):prepare_document(doc)
-    def test_radical_and_ion_drawings_enter_real_search(self):
-        import mechanism_api as api
-        for smiles,target,oxygen,ionic in [('[CH3]','CO[O]',1,False),('[OH-].CCCl','CCO',0,True)]:
-            s={};save_drawing(s,document(smiles,'finite'));confirm_material(s,s['material_draft']['structure_sha256'],source='test');s['interpretation_needed']=False
+    def test_radical_and_ion_structures_enter_real_search(self):
+        # The research structure is recorded by define_structure; search then runs on it.
+        for smiles,target,ionic in [('[CH3:1].[O:2]=[O:3]','CO[O]',False),('[OH-:1].[CH3:2][CH2:3][Cl:4]','CCO',True)]:
+            s={'language':'en','journal':{},'messages':[]}
             with tempfile.TemporaryDirectory() as temp:
-                execute(temp,s,'build_search_task',search_args(target_smiles=target,target_scope='molecule',oxygen_molecules=oxygen,depth=2 if oxygen else 1),'build')
+                defined=execute(temp,s,'define_structure',{'name':'pool','mapped_smiles':smiles,'assumptions':[],'targets':[{'mode':'formed','smiles':target}],'photons':0},'define')
+                self.assertEqual(defined['status'],'structure_ready',defined)
+                searched=execute(temp,s,'search_paths',{'task_digest':s.get('task_digest')},'search')
                 job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
                 self.assertEqual(job['conditions']['enable_ionic'],ionic)
-                result=api.run_task(job);self.assertTrue(result['paths'],(smiles,result['stop_reason']))
-                self.assertEqual(api.verify_result(result)['status'],'passed')
+                self.assertGreater(s['search_summary']['path_count'],0,(smiles,s['search_summary']['stop_reason']))
+                self.assertEqual(searched['verification']['status'],'passed')
 
     def test_native_molfile_preserves_state_and_stereochemistry(self):
         for smiles in ('[CH3]','[NH4+]','[2H]OC','C[C@H](F)Cl','F/C=C/F'):
@@ -59,8 +58,8 @@ class DrawingTests(unittest.TestCase):
     def test_unpaired_continuation_marks_are_accepted(self):
         d=prepare_document(document('[*:1]CC[*:2]',pairs=[]))
         self.assertFalse(d['pending']);self.assertIn('model_inputs',d)
-        s={};save_drawing(s,d['drawing_document'])
-        self.assertTrue(confirm_material(s,d['structure_sha256'],source='test')['confirmed'])
+        s={};self.assertEqual(save_drawing(s,d['drawing_document'])['status'],'drawing_saved')
+        self.assertNotIn('material_draft',s)
     def test_provider_roundtrip_and_no_cap_hydrogens(self):
         from disk_backend.src.polymer_context import PolymerContext,deserialize_provider,serialize_provider
         d=prepare_document(document('[*:1]CC[*:2]'));item=d['model_inputs']['contexts'][0]
@@ -78,15 +77,13 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(r['status'],'ready');expanded=r['context'];self.assertEqual(len(expanded.instances),3);self.assertEqual(len(expanded.graph),n*3)
         exterior_bonds=[(a,b) for a,b in expanded.graph.edges() if expanded.graph.nodes[a]['polymer_origin']['external_id']!=expanded.graph.nodes[b]['polymer_origin']['external_id']]
         self.assertEqual(len(exterior_bonds),4)
-    def test_current_drawing_is_explicitly_selected_and_survives_save(self):
+    def test_saved_drawing_is_context_and_survives_save(self):
         from polymer_mechanism_agent.store import write,read
-        s={};save_drawing(s,document('[*:1]CC(=O)OCC[*:2]'));confirm_material(s,s['material_draft']['structure_sha256'],source='test')
-        s['interpretation_needed']=False;s['semantic_intent']={'action':'generate'}
+        s={};save_drawing(s,document('[*:1]CC(=O)OCC[*:2]'))
+        self.assertNotIn('material_draft',s)
         with tempfile.TemporaryDirectory() as temp:
-            execute(temp,s,'build_search_task',search_args(material='current'),'build1')
-            job=read(s['job_path']);self.assertIn('contexts',job);self.assertNotIn('polymer',job);self.assertEqual(job['reactants'],[])
-            write(Path(temp)/'session.json',s);restored=read(Path(temp)/'session.json');self.assertEqual(restored['drawing_document'],s['drawing_document'])
-            self.assertEqual(restored['material_draft']['model_inputs'],s['material_draft']['model_inputs'])
+            write(Path(temp)/'session.json',s);restored=read(Path(temp)/'session.json')
+            self.assertEqual(restored['drawing_document'],s['drawing_document'])
     def test_model_can_ask_then_resolve_but_not_guess_in_python(self):
         s={};doc=document('[*:1]CC[*:2]',pairs=[]);save_drawing(s,doc);s['interpretation_needed']=False;s['semantic_intent']={'action':'model_material'}
         with tempfile.TemporaryDirectory() as temp:
@@ -125,7 +122,7 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(response.status_code,200,response.text);task_id=response.json()['id']
             reopened=client.get('/api/tasks/'+task_id)
             self.assertEqual(reopened.status_code,200,reopened.text);self.assertEqual(reopened.json()['drawing_document'],doc)
-            self.assertTrue(reopened.json()['material_preview'])
+            self.assertFalse(reopened.json().get('material_preview'))
             changed=deepcopy(doc);changed['notes']='用户补充的连接说明'
             saved=client.put('/api/tasks/'+task_id+'/drawing',json={'document':changed})
             self.assertEqual(saved.status_code,200,saved.text)
@@ -136,18 +133,15 @@ class DrawingTests(unittest.TestCase):
         names={t['function']['name'] for t in tool_definitions(s)}
         self.assertIn('draw',names);self.assertIn('define_structure',names);self.assertIn('search',names)
 
-    def test_real_search_on_drawn_polymer_and_resume(self):
-        import mechanism_api as api
-        s={};save_drawing(s,document('[*:1]CC(=O)OCC[*:2]'));confirm_material(s,s['material_draft']['structure_sha256'],source='test');s['interpretation_needed']=False
+    def test_real_search_on_defined_polymer(self):
+        s={'language':'en','journal':{},'messages':[]}
         with tempfile.TemporaryDirectory() as temp:
-            execute(temp,s,'build_search_task',search_args(depth=2),'build')
+            defined=execute(temp,s,'define_structure',{'name':'polyester','mapped_smiles':'[*:1][CH2:3][C:4](=[O:5])[O:6][CH2:7][CH2:8][*:2]','assumptions':[],
+                                                     'targets':[{'mode':'formed','smarts':'C=C','scope':'polymer_fragment'}],'photons':0},'define')
+            self.assertEqual(defined['status'],'structure_ready',defined)
+            searched=execute(temp,s,'search_paths',{'task_digest':s.get('task_digest')},'search')
             job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
-            job['search'].update(depth=1,budget=16,beam=8,local=16)
-            checkpoint=Path(temp)/'checkpoint.json.gz'
-            partial=api.run_task(job,db_path=checkpoint,stop_after_combinations=1)
-            resumed=api.resume_task(checkpoint);full=api.run_task(job)
-            self.assertTrue(full['paths']);self.assertEqual(api.verify_result(full)['status'],'passed')
-            self.assertEqual(json.dumps(resumed['network'],sort_keys=True),json.dumps(full['network'],sort_keys=True))
-            self.assertEqual(full['job']['constraints']['via'],[]);self.assertEqual(full['job']['conditions']['max_photons'],0)
+            self.assertIn('contexts',job);self.assertEqual(job['conditions']['max_photons'],0)
+            self.assertGreater(s['search_summary']['path_count'],0);self.assertEqual(searched['verification']['status'],'passed')
 
 if __name__=='__main__':unittest.main(verbosity=2)

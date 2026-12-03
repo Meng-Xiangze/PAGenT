@@ -7,19 +7,19 @@ from unittest.mock import patch
 from polymer_mechanism_agent import connection, provider, session
 
 
-def request(cid, name, **args):
+def request(cid, tool, **args):
     return {'id': cid, 'type': 'function',
-            'function': {'name': name, 'arguments': json.dumps(args)}}
+            'function': {'name': tool, 'arguments': json.dumps(args)}}
 
 
 class RouteFallback(unittest.TestCase):
     def test_dispatch_waits_for_observed_route_and_bounded_gap(self):
         args = {'scope': 'task'}
         step = {'submit': False, 'start_from': 'start', 'steps': [{'products': ['CC']}]}
-        build = {'material': 'PE', 'target_smiles': 'C=C', 'thermal': True,
-                 'research_scope': 'other', 'photons': 0, 'reactants': []}
+        build = {'name': 'PE', 'mapped_smiles': '[*:1][CH2:3][CH2:4][*:2]', 'attach': None,
+                 'assumptions': [], 'targets': [{'mode': 'formed', 'smiles': 'C=C'}], 'photons': 0}
         batches = iter([
-            [request('build', 'build_search_task', **build)],
+            [request('build', 'define_structure', **build)],
             [request('early', 'search', **args), request('gap_early', 'search', scope='gap', target_smiles='C=C')],
             [request('bare', 'check_steps', **step)],
             [request('after_bare', 'search', **args)],
@@ -42,11 +42,11 @@ class RouteFallback(unittest.TestCase):
 
         def execute(root, state, name, arguments, cid):
             ran.append(cid)
-            if name == 'build_search_task':
+            if name == 'define_structure':
                 job = Path(root) / 'job.json'
                 session.write(job, {'target': {'smiles': 'C=C'}, 'search': {'depth': 24}})
                 state.update(task_digest='task', job_path=str(job))
-                return {'validated': True, 'task_digest': 'task'}
+                return {'status': 'structure_ready', 'validated': True, 'task_digest': 'task'}
             if name == 'verify_step':
                 if cid=='bare':
                     return {'status':'rejected','legal_event_count':17,'continuation_required':True}

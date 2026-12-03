@@ -335,7 +335,7 @@ class DrawingCollaboration(unittest.TestCase):
     def test_stage_propose_followup_reject_and_adopt_do_not_clear_task(self):
         original=drawing('C');state={};save_drawing(state,original)
         state.update(job_path='existing/job',result_path='existing/result',search_directory='existing/search')
-        baseline=deepcopy(state['drawing_document']);material=deepcopy(state['material_draft'])
+        baseline=deepcopy(state['drawing_document'])
         stage_assistance(state,original)
         first=propose_edit_request(state,replace('CO'))['proposal']
         stage_assistance(state,first['document'])
@@ -345,7 +345,6 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(receipt['document'],original)
         self.assertEqual(state['drawing_assistance_document'],original)
         self.assertEqual(state['drawing_document'],baseline)
-        self.assertEqual(state['material_draft'],material)
         self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
         second=propose_edit_request(state,replace('CO'))['proposal']
         stage_assistance(state,second['document'])
@@ -355,11 +354,11 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(adopted['document'],third['document'])
         self.assertEqual(state['drawing_working_document'],third['document'])
         self.assertEqual(state['drawing_document'],baseline)
-        self.assertEqual(state['material_draft'],material)
         self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
         save_drawing(state,adopted['document'])
         self.assertEqual(state['drawing_document'],adopted['document'])
-        self.assertNotIn('job_path',state);self.assertNotIn('result_path',state)
+        # The canvas only shows a structure; saving it keeps the recorded research job.
+        self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
 
     def test_main_chat_refines_visible_proposal_without_staging(self):
         original=drawing('CC');state={};save_drawing(state,original);stage_assistance(state,original)

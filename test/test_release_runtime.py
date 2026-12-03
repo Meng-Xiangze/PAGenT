@@ -79,7 +79,7 @@ class Runtime(unittest.TestCase):
   from test_harness_workflow import drawing,initial,response
   with tempfile.TemporaryDirectory() as td:
    p=Path(td);s=initial();s['messages']=[{'role':'user','content':'Confirm'}];save_drawing(s,drawing());write(p/'session.json',s)
-   msg=response('define_structure',{'name':'ethanol','mapped_smiles':'CCO','attach':None,'active_atom_maps':None,'assumptions':[]})
+   msg=response('define_structure',{'name':'ethanol','mapped_smiles':'CCO','attach':None,'assumptions':[]})
    stop=threading.Event();events=[]
    def event(e):
     events.append(e)
@@ -91,21 +91,18 @@ class Runtime(unittest.TestCase):
    self.assertEqual(r['status'],'paused');saved=read(p/'session.json');self.assertEqual(saved['material_draft']['written_smiles'],'CCO');self.assertEqual(saved['journal']['call1']['status'],'complete');count=len(saved['journal'])
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=response()):session.ask('',p)
    self.assertEqual(len(read(p/'session.json')['journal']),count)
- def test_snapshot_has_one_authoritative_confirmation(self):
-  from polymer_mechanism_agent.drawing import save_drawing
-  from test_harness_workflow import drawing
-  state={};save_drawing(state,drawing());session.confirm_material(state,state['material_draft']['structure_sha256'],source='button')
-  packet=session.state_summary(state)
-  self.assertTrue(packet['material_draft']['confirmed']);self.assertNotIn('drawing_summary',packet)
-  self.assertTrue(state['drawing_summary']['confirmed'])
- def test_partial_periodic_drawing_is_shown_without_forced_second_model_call(self):
+ def test_partial_periodic_drawing_is_kept_and_the_model_keeps_its_turn(self):
   from test_harness_workflow import initial,response
   with tempfile.TemporaryDirectory() as td:
    p=Path(td);write(p/'session.json',initial())
    partial=response('draw',{'action':'canvas','kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','connections':[],'explanation':'A repeat unit'})
-   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=partial) as invoke:
+   with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[partial,response()]) as invoke:
     result=session.ask('Draw a linear infinite chain',p)
-   self.assertEqual(result['status'],'drawing_working');self.assertNotIn('continuation_connections',result.get('completion_required') or []);self.assertEqual(invoke.call_count,1)
+   saved=read(p/'session.json')
+   self.assertEqual(result['status'],'reported');self.assertEqual(invoke.call_count,2)
+   self.assertTrue(saved.get('drawing_working_document'));self.assertNotIn('material_draft',saved)
+   receipt=[m for m in invoke.call_args_list[1].args[2] if m['role']=='tool'][-1]
+   self.assertNotIn('continuation_connections',receipt['content'])
  def test_stop_before_first_model_byte_returns_promptly(self):
   stop=threading.Event();token=stop_check.set(stop.is_set)
   try:

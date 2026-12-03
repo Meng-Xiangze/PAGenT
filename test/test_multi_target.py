@@ -112,25 +112,31 @@ def _summary_matches(path):
             for item in path['target_matches']]
 
 
-def test_the_task_tool_keeps_one_target_and_accepts_a_list():
+def test_the_structure_tool_records_one_target_or_a_list():
     from polymer_mechanism_agent.session import execute, tool_definitions
     spec = next(item['function'] for item in tool_definitions({'language': 'en'})
-                if item['function']['name'] == 'build_search_task')
-    assert 'formed' in spec['description'] and 'final' in spec['description']
+                if item['function']['name'] == 'define_structure')
     field = spec['parameters']['properties']['targets']
+    assert 'formed' in field['description'] and 'final' in field['description']
     assert field['items']['properties']['mode']['enum'] == ['formed', 'final']
-    base = {'material': None, 'thermal': True, 'photons': 1, 'research_scope': 'other',
-            'reactants': [{'smiles': 'CCOO', 'count': 1, 'role': 'reactant'}]}
+    base = {'name': 'ethyl hydroperoxide', 'mapped_smiles': '[CH3:1][CH2:2][O:3][OH:4]',
+            'assumptions': [], 'photons': 1}
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        single = execute(root, {}, 'build_search_task', {**base, 'target_smiles': 'C=O'}, 'one')
-        assert single['validated'] is True
-        assert 'targets' not in single
-        assert single['target']['smiles'] == 'C=O'
-        several = execute(root, {}, 'build_search_task', {**base, 'target_smiles': None, 'targets': [
+        state = {}
+        single = execute(root, state, 'define_structure',
+                         {**base, 'targets': [{'smiles': 'C=O', 'mode': 'formed'}]}, 'one')
+        assert single['status'] == 'structure_ready'
+        assert [item['smiles'] for item in single['targets']] == ['C=O']
+        assert state['model_conditions']['targets'] == single['targets']
+        several = execute(root, {}, 'define_structure', {**base, 'targets': [
             {'smiles': '[OH]', 'mode': 'final', 'name': 'hydroxyl'},
             {'smiles': 'CC[O]', 'mode': 'formed'},
         ]}, 'many')
-        assert several['validated'] is True
+        assert several['status'] == 'structure_ready'
         assert [item['mode'] for item in several['targets']] == ['final', 'formed']
         assert several['targets'][0]['name'] == 'hydroxyl'
+        wrong = execute(root, {}, 'define_structure',
+                        {**base, 'targets': [{'smiles': 'C=O', 'mode': 'sometimes'}]}, 'wrong')
+        assert wrong['status'] == 'rejected'
+        assert [p['code'] for p in wrong['problems']] == ['targets_invalid']

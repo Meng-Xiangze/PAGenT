@@ -6,18 +6,9 @@ from polymer_mechanism_agent.store import read
 class Scope(unittest.TestCase):
  def test_semantic_gate(self):
   self.assertEqual(tool_definitions({'interpretation_needed':True}),tool_definitions({'interpretation_needed':False}))
- def test_build_task_ignores_a_stray_clarification_field(self):
-  from jsonschema import validate
-  from polymer_mechanism_agent.session import accepted_arguments
-  spec=next(t['function'] for t in tool_definitions({}) if t['function']['name']=='build_search_task')
-  raw={'material':None,'target_smiles':'C=C','thermal':True,'photons':0,'reactants':[],'research_scope':'other','clarification':'which end?'}
-  cleaned=accepted_arguments('build_search_task', raw)
-  validate(cleaned, spec['parameters'])
-  self.assertNotIn('clarification', cleaned)
-  self.assertEqual(raw['clarification'], 'which end?')
  def test_generation_tools_only(self):
   names={x['function']['name'] for x in tool_definitions({})}
-  self.assertEqual(names,{'define_structure','build_search_task','check_steps','search','inspect','draw','review_paths','request_user_decision','report_infeasible','propose_added_rule'})
+  self.assertEqual(names,{'define_structure','check_steps','search','inspect','draw','review_paths','request_user_decision','report_infeasible','propose_added_rule'})
  def test_question_blocks_side_effects(self):
   with self.assertRaisesRegex(ValueError,'Waiting'):execute('.',{'question':{'question':'请补充'}},'search_paths',{},'x')
  def test_model_question_waits_in_one_request_without_search(self):
@@ -34,10 +25,10 @@ class Scope(unittest.TestCase):
    self.assertEqual(result['status'],'waiting_user');self.assertEqual(result['question']['question'],arguments['question'])
    self.assertEqual(state['api_calls'],1);invoke.assert_called_once()
    self.assertNotIn('job_path',state);self.assertNotIn('result_path',state)
- def test_model_calls_do_not_time_out_while_reading(self):
+ def test_model_calls_stream_and_close_only_a_silent_connection(self):
   from polymer_mechanism_agent.provider import model_client_kwargs
   options=model_client_kwargs()
-  self.assertIsNone(options['timeout'].read)
+  self.assertEqual(options['timeout'].read,180.0)
   self.assertEqual(options['timeout'].connect,5.0)
   self.assertGreater(options['max_retries'],0)
 if __name__=='__main__':unittest.main()
