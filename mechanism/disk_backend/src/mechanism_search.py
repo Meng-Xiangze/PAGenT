@@ -201,12 +201,7 @@ def normalize_job(job):
     for name in ('allow_thermal', 'enable_ionic', 'allow_atomic_radical_dissociation'):
         if not isinstance(conditions[name], bool):
             raise ValueError(name+' must be a boolean')
-    # Omission and explicit false have identical semantics and job identity.
-    extended_oxygen = conditions.get('allow_extended_oxygen', False)
-    if not isinstance(extended_oxygen, bool):
-        raise ValueError('allow_extended_oxygen must be a boolean')
-    if not extended_oxygen:
-        conditions.pop('allow_extended_oxygen', None)
+    conditions.pop('allow_extended_oxygen', None)
     gas_phase = conditions.get('gas_phase_pyrolysis', False)
     if not isinstance(gas_phase, bool):
         raise ValueError('gas_phase_pyrolysis must be a boolean')
@@ -334,7 +329,6 @@ def _make_network(job):
     network = UnifiedReactionNetwork(limits['local'], limits['atom_limit'],
         policy=c['policy'], allow_thermal=c['allow_thermal'], enable_ionic=c['enable_ionic'],
         allow_atomic_radical_dissociation=c['allow_atomic_radical_dissociation'],
-        allow_extended_oxygen=c.get('allow_extended_oxygen', False),
         gas_phase_pyrolysis=c.get('gas_phase_pyrolysis', False))
     network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):

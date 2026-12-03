@@ -29,27 +29,26 @@ def catalog():
   key='module:'+path.stem
   found[key]={'rule_id':key,'family':path.stem,'builtin':True,'catalog_scope':'source module; dynamic templates','source_files':[str(path.relative_to(KERNEL))],'module_references':references,'evidence':{'grade':'module_index','scope':ast.get_docstring(tree) or ''}}
  library=read(Path(__file__).with_name('rule_library.json'),{})
+ retired=set(library.get('catalog_retired_rule_ids') or [])
  for entry in library.get('entries',[]):
-  if entry.get('catalog_retired'):continue
-  module=entry.get('source_module')
-  if module and (source/(module+'.py')).exists():
-   family=entry['aliases'][0];key=module+':'+family
-   found.setdefault(key,{'rule_id':key,'family':family,'builtin':True,'catalog_scope':'documented dynamic source template','source_files':['disk_backend/src/'+module+'.py']})
+  rid=entry.get('rule_id')
+  if not rid or rid in retired or entry.get('catalog_retired'):continue
+  found.setdefault(rid,{'rule_id':rid,'family':rid,'builtin':True,'catalog_scope':'documented rule'})
  for item in found.values():
   evidence=item.get('evidence') or {};direct=[]
   for key in ('doi','url'):
    direct.extend(evidence.get(key,[]) if isinstance(evidence.get(key,[]),list) else [evidence[key]])
   item['references']=[{'citation':v,'url':v if v.startswith('http') else 'https://doi.org/'+v,'status':'recorded_source'} for v in direct]
   item['reference_status']='recorded_source' if direct else 'pending'
- retired={alias for entry in library.get('entries',[]) if entry.get('catalog_retired') for alias in entry['aliases']}
+ retired=set(library.get('catalog_retired_rule_ids') or [])
  active=[item for item in found.values() if item.get('family') not in retired
          and item.get('rule_id') not in retired and item.get('rule_id','').split(':')[-1] not in retired]
  from .rule_documentation import enrich
  items=enrich(sorted(active,key=lambda r:r['rule_id'])+[read(p) for p in sorted((DATA/'rules').glob('*.json'))])
- by_alias={alias:entry for entry in library['entries'] for alias in entry['aliases']}
+ by_id={e['rule_id']:e for e in library.get('entries',[]) if isinstance(e,dict) and e.get('rule_id')}
  for item in items:
   if item.get('builtin'):
-   entry=by_alias.get(item.get('documentation_id'))
+   entry=by_id.get(item.get('documentation_id'))
    if entry: item.update(rule_prompt_fields(entry))
   else:item.update(rule_prompt_fields(item,custom=True))
  return items
@@ -91,7 +90,7 @@ def model_prompt(rule):
 
 def rule_prompt_fields(rule,custom=False):
  from polymer_mechanism_agent.rule_cards import rule_prompt_text
- text=model_prompt(rule) if custom else rule.get('model_prompt')
+ text=model_prompt(rule) if custom else rule.get('model_description')
  source={**rule,'status':'enabled',**({'model_prompt':text} if text and all(text.values()) else {})} if custom else rule
  preview={lang:rule_prompt_text(source,lang,custom=custom) for lang in ('zh','en')}
  return ({'model_prompt':text,'model_prompt_preview':preview} if any(preview.values()) else {})

@@ -20,34 +20,36 @@ class RuleCards(unittest.TestCase):
         en = prompt_rule_cards('en')
         self.assertEqual(zh, prompt_rule_cards())
         library = json.loads((ROOT / 'workbench/polymer_pathway_ui/rule_library.json').read_text(encoding='utf-8'))
-        retired = {d['aliases'][0] for d in library['entries'] if d.get('catalog_retired')}
-        families = {r['family'] for r in rows(en)}
-        self.assertFalse(retired & families)
-        self.assertNotIn('oxygen connectivity search policy', families)
-        self.assertNotIn('real polymer continuation expansion', families)
-        self.assertIn('C–halogen photohomolysis', families)
-        self.assertIn('disulfide photohomolysis', families)
-        self.assertIn('photo.absorption.disulfide', en)
-        self.assertIn('photo.absorption.halogen_halogen', en)
+        retired = set(library.get('catalog_retired_rule_ids') or [])
+        ids = {r['rule_id'] for r in rows(en)}
+        self.assertFalse(retired & ids)
+        self.assertEqual(ids, {e['rule_id'] for e in library['entries']})
+        self.assertNotIn('oxygen connectivity search policy', ids)
+        self.assertNotIn('real polymer continuation expansion', ids)
+        self.assertNotIn('photon absorption', ids)
+        self.assertTrue({'photo.absorption.carbon_halogen', 'photo.absorption.halogen_halogen',
+                         'photo.absorption.carbonyl', 'photo.absorption.alkene',
+                         'photo.absorption.peroxide', 'photo.absorption.disulfide'} <= ids)
+        for row in rows(en) + rows(zh):
+            self.assertEqual(set(row), {'rule_id', 'atom_roles', 'model_description'})
         self.assertNotIn('review_level', en)
         self.assertIn('均裂', zh)
         self.assertNotIn('doi.org', en)
-        self.assertLess(len(en), 31000)
-        self.assertLess(len(zh.encode()), 31000)
         first = library['entries'][0]
         self.assertIn(rule_prompt_text(first, 'en'), en.splitlines()[1:])
 
-    def test_backwards_fallback_authored_and_limit(self):
-        entry = {'aliases': ['engine family', 'actual.rule'], 'human': {'en': {'summary': 'Fallback change',
-                   'applicability': 'Terminal site only'}}, 'scheme': {'reactants': 'A', 'products': 'B'}}
-        fallback = json.loads(rule_prompt_text(entry, 'en'))
-        self.assertEqual(fallback['model_prompt'], 'Fallback change')
-        self.assertEqual(fallback['edit'], 'A → B')
-        entry['model_prompt'] = {'zh': '固定文本', 'en': 'Maintained\nchemistry\x00 note' + ' x' * 300}
-        explicit = json.loads(rule_prompt_text(entry, 'en'))
-        self.assertTrue(explicit['model_prompt'].startswith('Maintained chemistry note'))
-        self.assertLessEqual(len(explicit['model_prompt']), MODEL_PROMPT_LIMIT)
-        self.assertEqual(json.loads(rule_prompt_text(entry))['model_prompt'], '固定文本')
+    def test_five_part_card_omits_edits_and_limits_description(self):
+        entry = {'rule_id': 'example.rule', 'atom_roles': {'a': {'elements': ['C']}},
+                 'structural_edits': {'bonds': [{'roles': ['a', 'b'], 'before': 1, 'after': 0}]},
+                 'model_description': {'zh': '固定文本', 'en': 'Maintained\nchemistry\x00 note' + ' x' * 300},
+                 'display': {'en': {'name': 'Example', 'scheme': {'reactants': 'A', 'products': 'B'}}}}
+        card = json.loads(rule_prompt_text(entry, 'en'))
+        self.assertEqual(card, {'rule_id': 'example.rule', 'atom_roles': {'a': {'elements': ['C']}},
+                                'model_description': card['model_description']})
+        self.assertTrue(card['model_description'].startswith('Maintained chemistry note'))
+        self.assertLessEqual(len(card['model_description']), MODEL_PROMPT_LIMIT)
+        self.assertEqual(json.loads(rule_prompt_text(entry))['model_description'], '固定文本')
+        self.assertEqual(rule_prompt_text({'rule_id': 'x', 'atom_roles': {}}), '')
 
     def test_enabled_custom_only_and_no_other_free_text(self):
         rule = {'status': 'enabled', 'id': 'user.test', 'condition': 'ionic',

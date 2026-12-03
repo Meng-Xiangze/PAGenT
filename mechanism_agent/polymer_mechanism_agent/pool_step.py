@@ -135,7 +135,6 @@ def _rule_network(session):
         allow_thermal=conditions.get('allow_thermal', True) is not False,
         enable_ionic=bool(conditions['enable_ionic']) if 'enable_ionic' in conditions else True,
         allow_atomic_radical_dissociation=bool(conditions.get('allow_atomic_radical_dissociation', False)),
-        allow_extended_oxygen=bool(conditions.get('allow_extended_oxygen', False)),
         gas_phase_pyrolysis=bool(conditions.get('gas_phase_pyrolysis', False)))
     network.custom_rules = rules_for_verification(session)
     return ContextEventBridge(network, oxygen_reservoir=False)

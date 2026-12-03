@@ -321,8 +321,6 @@ def internal_tool_definitions(s):
  build['parameters']['properties']['user_target_affirmed']={'type':'boolean','description':'True only when the user specifies or affirms the target product or products. A starting structure, example, excluded product or unaccepted suggestion is not a target.'}
  build['parameters']['properties']['focus']={'type':['array','null'],'description':('可选。把搜索指到你要反应的位点。每项填该位点的原子编号；只有想限定反应类型时才填 families。不填就照常搜索整个体系。这只少试别处的真实规则，不会多造反应。' if zh else 'Optional. Point the search at the spots you want to react. Each entry is the atom-map numbers of one spot. Add families only to allow just those reaction types there. Leave this out to search the whole mixture. This only skips other spots. It does not invent steps.'),'items':{'type':'object','additionalProperties':False,'required':['atom_maps'],'properties':{'atom_maps':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'integer','minimum':1},'description':'Atom-map numbers of the spot.'},'families':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'string','minLength':1,'maxLength':120},'description':'Reaction family names or rule ids allowed at this spot. Omit to allow every family there.'}}}}
  build['parameters']['properties']['target_quote']={'type':['string','null'],'description':'Optional provenance only.'}
- build['parameters']['properties']['allow_extended_oxygen']={'type':'boolean','description':'True only when the user explicitly requests studying an extended O–O structure; actual steps still require verification.'}
- build['parameters']['properties']['extended_oxygen_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  build['parameters']['properties']['lock_conditions']={'type':'boolean','description':'Accepted and ignored. It does not add or remove conditions. Conditions follow what the user stated.'}
  build['parameters']['properties']['use_added_rules']={'type':'boolean','description':'Set false to run this search on the built-in rules only. Omit it to include the added rules that were enabled when this task was created. Use this when the user wants the same case with and without an added rule.'}
  build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of the added rule ids snapshotted for this task. Null uses every added rule enabled when the task was created. Ignored when use_added_rules is false. Rules toggled after the task started are not included.'}
@@ -1455,8 +1453,6 @@ def execute(root,s,name,a,call_id):
   if listed:job['targets']=listed
   if a.get('oxygen_reservoir'):
    job['conditions']['oxygen_reservoir']={'oxygen_term':a['oxygen_reservoir']}
-  if a.get('allow_extended_oxygen') is True:
-   job['conditions']['allow_extended_oxygen']=True
   if 'gas_phase_pyrolysis' in a and a.get('gas_phase_pyrolysis') is not None:
    job['conditions']['gas_phase_pyrolysis']=a['gas_phase_pyrolysis']
   if a['search_strategy']!='adaptive':job['search']['strategy']=a['search_strategy']
@@ -2023,10 +2019,10 @@ def model_tool_result(name,result,language='zh'):
   def label(edge):
    family=edge.get('family') or edge.get('rule_id','').split('.')[-1].replace('_',' ')
    try:
-    docs=read(root_kernel().parent/'workbench/polymer_pathway_ui/rule_library.json')
-    entry=next((x for x in docs['entries'] if family in x.get('aliases',[])),{})
-    return entry.get('human',{}).get(language,{}).get('name') or family
-   except (FileNotFoundError,KeyError):return family
+    from disk_backend.src.rule_object import find_rule
+    entry=find_rule(edge.get('rule_id') or '') or find_rule(family) or {}
+    return ((entry.get('display') or {}).get(language) or {}).get('name') or family
+   except (FileNotFoundError,KeyError,ImportError):return family
   def site_changes(step):
    parts=[]
    for bond in step.get('center') or []:

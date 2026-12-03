@@ -71,36 +71,22 @@ def rule_card(rule, language='zh', *, custom=False):
     if not isinstance(rule, dict):
         return None
     lang = 'en' if language == 'en' else 'zh'
-    authored = _localized(rule.get('model_prompt'), lang)[:MODEL_PROMPT_LIMIT]
     if custom:
         row = _custom_card(rule)
+        authored = _localized(rule.get('model_prompt'), lang)[:MODEL_PROMPT_LIMIT]
         if row and authored:
             row['model_prompt'] = authored
         return row
-    if rule.get('catalog_retired') or rule.get('source_module') == 'event_policy':
+    rid = _one_line(rule.get('rule_id'))
+    roles = rule.get('atom_roles')
+    if not rid or not isinstance(roles, dict) or not roles:
         return None
-    aliases = list(dict.fromkeys(filter(None, map(_one_line, rule.get('aliases') or []))))
-    if not aliases or aliases[0].startswith('module:') or aliases[0] == 'real polymer continuation expansion':
+    if rule.get('catalog_retired'):
         return None
-    human = rule.get('human') or {}
-    local = human.get(lang) or human.get('en') or {}
-    scheme = rule.get('scheme') or {}
-    before, after = map(_one_line, (scheme.get('reactants'), scheme.get('products')))
-    conditions = _one_line(local.get('applicability'))
-    qualifier = _localized(scheme.get('condition'), lang)
-    row = {'family': aliases[0]}
-    if aliases[1:]:
-        row['aliases'] = aliases[1:]
-    if rule.get('rule_id') and rule['rule_id'] not in aliases:
-        row['rule_id'] = _one_line(rule.get('rule_id'))
-    if before and after:
-        row['edit'] = before + ' → ' + after
-    fallback = _one_line(local.get('summary'))
-    if authored or fallback:
-        row['model_prompt'] = authored or fallback[:MODEL_PROMPT_LIMIT]
-    if conditions or qualifier:
-        row['conditions'] = ' / '.join(filter(None, (qualifier, conditions)))
-    return row if 'edit' in row or 'model_prompt' in row else None
+    authored = _localized(rule.get('model_description'), lang)[:MODEL_PROMPT_LIMIT]
+    if not authored:
+        return None
+    return {'rule_id': rid, 'atom_roles': roles, 'model_description': authored}
 
 
 def _card_text(row):
@@ -119,7 +105,9 @@ def _builtin_rows(path, lang):
         return []
     if not isinstance(library, dict) or not isinstance(library.get('entries'), list):
         return []
-    return [row for entry in library['entries'] if (row := rule_card(entry, lang))]
+    retired = set(library.get('catalog_retired_rule_ids') or [])
+    return [row for entry in library['entries']
+            if entry.get('rule_id') not in retired and (row := rule_card(entry, lang))]
 
 
 def prompt_rule_cards(language='zh', custom_rules=None, *, library_path=None):

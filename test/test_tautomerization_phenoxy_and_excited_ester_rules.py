@@ -59,7 +59,7 @@ def test_excited_ester_and_carbonate_enumerate_alpha_and_beta_together():
     library = json.loads((Path(__file__).resolve().parents[1]
                           / "workbench/polymer_pathway_ui/rule_library.json").read_text())
     for entry in library["entries"]:
-        if {"excited carbonyl alpha cleavage", "excited carbonyl beta cleavage"} & set(entry["aliases"]):
-            text = json.dumps(entry["human"], ensure_ascii=False) + json.dumps(entry["model_prompt"], ensure_ascii=False)
+        if entry["rule_id"] in {"photo.excited_carbonyl_alpha_cleavage", "photo.excited_carbonyl_beta_cleavage"}:
+            text = json.dumps(entry["display"], ensure_ascii=False) + json.dumps(entry["model_description"], ensure_ascii=False)
             assert "favour" not in text.lower()
             assert "有利" not in text

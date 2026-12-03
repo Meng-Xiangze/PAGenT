@@ -20,8 +20,8 @@ from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
 from .screening_energy import ScreeningEnergy
-from .event_policy import (admits_connected_oxygen, atomic_radical_policy, canonical_rule_fields,
-                           oxygen_component_policy, validate_event as replay_event)
+from .event_policy import (atomic_radical_policy, canonical_rule_fields,
+                           validate_event as replay_event)
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import (perepoxide_abstraction_specs, singlet_oxygen_deactivation_details,
@@ -123,7 +123,7 @@ def _event_site(edge):
 class UnifiedReactionNetwork:
     def __init__(self, limit=64, atom_limit=128, *, policy='restricted_ions',
                  guard_maps=(), allow_thermal=True, enable_ionic=True,
-                 allow_atomic_radical_dissociation=False, allow_extended_oxygen=False,
+                 allow_atomic_radical_dissociation=False,
                  gas_phase_pyrolysis=False):
         if policy not in ('neutral_only', 'restricted_ions'):
             raise ValueError('Unknown chemical-state policy')
@@ -131,7 +131,6 @@ class UnifiedReactionNetwork:
         self.policy, self.allow_thermal = policy, bool(allow_thermal)
         self.enable_ionic = bool(enable_ionic) and policy == 'restricted_ions'
         self.allow_atomic_radical_dissociation = bool(allow_atomic_radical_dissociation)
-        self.allow_extended_oxygen = bool(allow_extended_oxygen)
         self.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
         self.polar_or_protic_medium = False
         self.guard_maps = set(guard_maps)
@@ -703,15 +702,6 @@ class UnifiedReactionNetwork:
                         'reason': 'dienone rearomatization requires an external proton source',
                         'bond_changes': _bond_changes(edge)})
                     continue
-            if not admits_connected_oxygen(edge.get('rule_id'),
-                                           allow_extended_oxygen=self.allow_extended_oxygen):
-                oxygen_decision = oxygen_component_policy(edge['products'])
-                if not oxygen_decision['allowed']:
-                    self.deferred.append({
-                        'rule_id': edge.get('rule_id'), 'family': edge['family'],
-                        'status': oxygen_decision['status'], 'reason': oxygen_decision['reason'],
-                        'bond_changes': _bond_changes(edge)})
-                    continue
             dedicated_photo = (edge.get('documented_photo_atomic_channel', False) or
                 (edge['family'] == 'excited carbonyl alpha cleavage' and
                  any(t.startswith('E|') for t in reactants)))
@@ -929,6 +919,5 @@ class UnifiedReactionNetwork:
                 'photo_scope': 'neutral closed-shell carbonyl, peroxide, disulfide, and supported halogen bonds; wavelength, surface and energy pending',
                 'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, concerted diene [4+2] endoperoxide when s-cis is accessible, sulfide persulfoxide then proton transfer and sulfurane addition; a1 physical deactivation to X3; HO2 H-atom and HO2/superoxide electron-transfer disproportionation to X3 O2; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
-                'allow_extended_oxygen': self.allow_extended_oxygen,
                 'generation_trace': self.generation_trace,
                 'deferred': self.deferred + self.legacy.deferred}

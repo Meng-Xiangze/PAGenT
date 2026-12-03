@@ -11,9 +11,6 @@ dioxirane is the unimolecular isomerization whose saddle point has been
 located; O-atom loss and the vinyl-hydroperoxide tautomerization are not
 added here.
 
-The 1,2,3-trioxolane has three directly connected oxygens. It is still
-enumerated: that connectivity is the cycloaddition product, not a generic
-oxygen chain the connectivity gate is meant to defer.
 """
 from rdkit import Chem
 

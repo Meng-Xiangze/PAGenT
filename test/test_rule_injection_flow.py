@@ -15,10 +15,12 @@ class RuleInjectionFlow(unittest.TestCase):
     def test_actual_first_model_payload_has_rule_cards(self):
         messages = [{'role': 'user', 'content': 'A fresh study'}]
         system = provider_messages({'language': 'en', 'messages': messages})[0]['content']
-        self.assertIn('C–halogen photohomolysis', system)
-        self.assertIn('radical recombination', system)
+        self.assertIn('photo.absorption.carbon_halogen', system)
+        self.assertIn('radical.radical_recombination', system)
         self.assertNotIn('10.1126/science.adr1637', system)
         self.assertNotIn('oxygen connectivity search policy', system)
+        self.assertNotIn('real polymer continuation expansion', system)
+        self.assertNotIn('"structural_edits"', system)
 
     def test_agent_rule_saved_and_preview_matches_next_task_only_when_enabled(self):
         authored = {'zh': '核对两个相邻碳以及断开单键。', 'en': 'Inspect the two carbons before breaking the single bond.'}

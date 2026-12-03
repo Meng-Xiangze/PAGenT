@@ -21,8 +21,8 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError,
     is_biradical)
 from .generic_radical_rules import generate_context_specs
-from .event_policy import (admits_connected_oxygen, atomic_radical_policy_context, canonical_family,
-                           canonical_rule_fields, canonical_rule_id, oxygen_component_policy)
+from .event_policy import (atomic_radical_policy_context, canonical_family,
+                           canonical_rule_fields, canonical_rule_id)
 from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
@@ -1244,18 +1244,6 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
-        # The primary ozonide is three directly connected oxygens. That product is
-        # the defined outcome of the dipolar cycloaddition, so the generic
-        # oxygen-connectivity gate does not defer it.
-        if not admits_connected_oxygen(spec.get('rule_id'),
-                                       allow_extended_oxygen=self.network.allow_extended_oxygen):
-            oxygen_decision = oxygen_component_policy([product])
-            if not oxygen_decision['allowed']:
-                self.deferred.append({'status': oxygen_decision['status'],
-                                      'reason': oxygen_decision['reason'],
-                                      'family': spec['family'], 'rule_id': spec.get('rule_id'),
-                                      'bond_changes': _mapped_bond_changes(source, spec)})
-                return None
         decision = atomic_radical_policy_context([source], [product], reactant_ports=[ports],
             product_ports=[ports], policy=self.policy,
             allow_atomic=self.network.allow_atomic_radical_dissociation,
