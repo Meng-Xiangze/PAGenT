@@ -82,11 +82,13 @@ def define_structure_schema():
         'active_atom_maps: optional; null or omitted means every real atom may react. '
         'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
         'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
-        'If the user named a product, or stated that the work is in the dark or under light, fill targets and photons on this '
-        'call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
+        'If the user named a product, stated that the work is in the dark or under light, or described acid, base, or hydrolysis, '
+        'fill targets, photons and ionic on this call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
         'This is not a separate task-building step. If you leave them unset, the job has no named product and does not forbid light: '
         'a submitted pathway is then recorded only as a verified sequence, not as a path to a named product, and photo rules remain allowed. '
-        'The receipt lists every recorded target and the light condition (unspecified, dark, open illumination, or the numeric cap). '
+        'Ionic channels stay off unless the written structure already contains a real ion, in which case they are opened automatically and the receipt shows ionic true. '
+        'The receipt lists every recorded target, the light condition (unspecified, dark, open illumination, or the numeric cap), and whether ionic channels are on. '
+        'Do not ask the user to turn ionic chemistry on or off; set ionic here from what they already said. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
         'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
@@ -112,7 +114,9 @@ def define_structure_schema():
                                   'mode': {'type': 'string', 'enum': ['formed', 'final'],
                                            'description': 'formed: appears at some step. final: still present at the end.'}}}},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
-                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination: photo rules are then forbidden. null if the user stated illumination without a finite dose: light is open and a path must absorb at least one photon. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light; omission does not forbid photo rules and does not change a previously recorded value. Do not add light the user did not state.'}},
+                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination: photo rules are then forbidden. null if the user stated illumination without a finite dose: light is open and a path must absorb at least one photon. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light; omission does not forbid photo rules and does not change a previously recorded value. Do not add light the user did not state.'},
+        'ionic': {'type': 'boolean',
+                  'description': 'User-stated ionic condition. True if the user described acid, base, hydrolysis, or other ionic chemistry: proton transfer and other ionic elementary steps are then allowed. False if the user required a non-ionic process. Omit only when the user said nothing about this; omission keeps the previous value, and if none was recorded ionic channels stay off, unless the written structure already contains a real ion: they are then opened automatically and the receipt shows ionic true. Do not ask the user to change this field; set it here from what they already said. If a step is rejected only because ionic channels are off, and the request involves acid, base or hydrolysis, set ionic=true and retry.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 

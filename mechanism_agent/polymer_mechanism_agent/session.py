@@ -11,14 +11,27 @@ def strings():
  return {'type':'array','items':{'type':'string'}}
 _NEUTRAL_LEWIS_CHARGE={'ozone','carbonyl_oxide','perepoxide','persulfoxide'}
 def _charge_opens_ionic(mol):
- """A real ion opens ionic chemistry. A neutral 1,3-dipole or zwitterionic resonance form, such as ozone, does not."""
- from disk_backend.src.chemical_state import connected_metadata
- for item in connected_metadata(mol):
+ """A real ion opens ionic chemistry. A neutral 1,3-dipole or zwitterionic resonance form, such as ozone, does not.
+ Chain-continuation placeholders are ignored; they are not ions."""
+ from disk_backend.src.chemical_state import _connected_metadata
+ for item in _connected_metadata(mol, omit_stubs=True):
   if item['net_charge']:return True
   if not item['has_formal_charges'] or item.get('isolated_CO_encoding'):continue
   if item.get('documented_charge_separation') in _NEUTRAL_LEWIS_CHARGE:continue
   return True
  return False
+def _draft_opens_ionic(draft):
+ """True when the recorded structure contains a real ion."""
+ smiles=(draft or {}).get('written_smiles') or (draft or {}).get('mapped_smiles')
+ if not smiles:return False
+ from rdkit import Chem
+ from disk_backend.src.chemical_state import ChemicalStateError
+ mol=Chem.MolFromSmiles(smiles)
+ if mol is None:return False
+ try:
+  return _charge_opens_ionic(mol)
+ except ChemicalStateError:
+  return False
 def accepted_arguments(name, arguments):
  """Drop a clarification the model sometimes attaches to build_search_task. Ask with request_user_decision instead."""
  if name=='build_search_task' and isinstance(arguments, dict) and 'clarification' in arguments:
@@ -727,6 +740,11 @@ def _apply_model_conditions(job,s):
    conditions.pop('gas_phase_pyrolysis',None)
  if 'enable_ionic' in stored:
   conditions['enable_ionic']=bool(stored['enable_ionic'])
+ if _draft_opens_ionic(s.get('material_draft') or {}):
+  conditions['enable_ionic']=True
+  stored=dict(s.get('model_conditions') or {})
+  stored['enable_ionic']=True
+  s['model_conditions']=stored
  if stored.get('light')=='dark':
   conditions['light']='dark'
   conditions['max_photons']=0
@@ -801,8 +819,9 @@ def _refresh_job_structure(root,s):
    return {'problems':problems}
   apply_pool_addition(ledger, added, source_id=source)
   s['verified_signatures']=list(ledger['saved_signatures'])
+  note=_sync_job_conditions(s)
   return {'structure_job_updated':True,'pool_extended':True,'added_components':added,
-          'earlier_accepted_steps_still_legal':True}
+          'earlier_accepted_steps_still_legal':True,'job_updated':note.get('job_updated')}
  previous_search=deepcopy(job.get('search') or {})
  previous_conditions=deepcopy(job.get('conditions') or {})
  template=draft.get('model_inputs') or {}

@@ -35,7 +35,7 @@ def _light_label(conditions):
 
 
 def task_condition_problems(a):
-    """Validate optional targets and photons on this call. Returns (patch, problems).
+    """Validate optional targets, photons and ionic on this call. Returns (patch, problems).
 
     The patch contains only fields present in the call, to be merged into the
     session. An empty patch means those fields were omitted and previous values stay.
@@ -83,6 +83,13 @@ def task_condition_problems(a):
             problems.append(_problem('photons_invalid', 'photons', value,
                                      '0 (dark), null (open illumination), a positive cap, or omitted',
                                      'photons is 0 for dark, null for open illumination, a positive integer for a finite cap, or omitted when the user said nothing about light.'))
+    if 'ionic' in a:
+        value = a.get('ionic')
+        if type(value) is bool:
+            patch['enable_ionic'] = value
+        else:
+            problems.append(_problem('ionic_invalid', 'ionic', value, 'true, false, or omitted',
+                                     'ionic is true when the user described acid, base, hydrolysis or other ionic chemistry, false when they required a non-ionic process, or omitted when they said nothing about it.'))
     return patch, problems
 
 
@@ -98,12 +105,17 @@ def apply_task_conditions(s, patch):
         elif 'max_photons' in patch:
             stored.pop('light', None)
             stored['max_photons'] = patch['max_photons']
+    if 'enable_ionic' in patch:
+        stored['enable_ionic'] = bool(patch['enable_ionic'])
+    from .session import _draft_opens_ionic
+    if _draft_opens_ionic(s.get('material_draft') or {}):
+        stored['enable_ionic'] = True
     s['model_conditions'] = stored
     return stored
 
 
 def task_condition_receipt(s):
-    """Receipt fields: whether a target was recorded and what the light condition is."""
+    """Receipt fields: whether a target was recorded, the light condition, and ionic channels."""
     stored = s.get('model_conditions') or {}
     targets = stored.get('targets') or []
     receipt = {'targets': targets, 'target_declared': bool(targets), 'light': _light_label(stored)}
@@ -111,6 +123,10 @@ def task_condition_receipt(s):
         receipt['photons'] = 0
     elif 'max_photons' in stored:
         receipt['photons'] = stored['max_photons']
+    if 'enable_ionic' in stored:
+        receipt['ionic'] = bool(stored['enable_ionic'])
+    else:
+        receipt['ionic'] = False
     return receipt
 
 
