@@ -282,8 +282,8 @@ def internal_tool_definitions(s):
  schema('inspect_structure','Read graph facts without editing or ending the turn. Select research for a model-defined input with atom-map numbers (for example a2); select drawing for canvas atoms, ports or edits. Responses identify the source, including unavailable sources.',{'focus':{'type':'string','enum':['summary','atoms','changes','continuation']},'atom_ids':strings(),'source':{'type':'string','enum':['research','drawing']}}),
  schema('inspect_paths','Read saved paths, oxygen fates, and the local atom environments before and after a chemical event. Return the facts without ending the turn. If replay reaches the shared time budget, verification is partial and includes truncation_note.',{}),
  schema('review_paths','After submit_mechanism or search_paths has recorded a replayed pathway, save the reader-facing mechanism report in the original rank order and explain each elementary reaction in figure order. This does not verify or deliver the pathway.',{'selected_ranks':{'type':'array','items':number},'excluded':strings(),'report':S}),
- schema('request_user_decision','Ask and wait only when a request is contradictory or impossible, or when a search-limit change needs approval. An unstated condition belongs in assumptions. Do not ask about it, and do not stall on an unlikely path. An aging target still must come from the user. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
- schema('report_infeasible','End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is verify_step, submit_mechanism, search_gap, search_paths, continue_search, or build_search_task whose element inventory is insufficient. The reason is the final answer and must name the constraint that blocks the task.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
+ schema('request_user_decision','Ask and wait only when the human question is contradictory or cannot be carried out and the human must say more. Do not use this tool to require a product or a target. An unstated condition is understood as ordinary chemistry. After you ask, hand the dialog back and wait. Do not start another round yourself. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
+ schema('report_infeasible','When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. reason is that explanation. Then hand the dialog back and wait. Do not start another round yourself. A step that failed verification is not task complete and is not by itself a reason to stop.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
  explicit=next(t['function'] for t in tools if t['function']['name']=='define_explicit_context')
  explicit['parameters']['properties']['cutoffs']={'type':'array','description':'Optional explicitly known finite model cutoffs. Each pair names a mapped backbone atom and its bonded terminal heavy-atom cap. Use [] when unknown; never infer a cutoff from a chain end. Preserves finite-chain identity and drawing marks; does not change reactions.','items':{'type':'object','properties':{'atom_map':{'type':'integer','minimum':1},'cap_map':{'type':'integer','minimum':1}},'required':['atom_map','cap_map'],'additionalProperties':False}}
  inspect=next(t['function'] for t in tools if t['function']['name']=='inspect_paths')
@@ -328,8 +328,8 @@ def internal_tool_definitions(s):
  build['parameters']['properties']['added_rule_ids']={'type':['array','null'],'items':{'type':'string'},'description':'Optional subset of the added rule ids snapshotted for this task. Null uses every added rule enabled when the task was created. Ignored when use_added_rules is false. Rules toggled after the task started are not included.'}
  build['parameters']['required']=['material','target_smiles','photons','reactants','research_scope']
  step_properties=next(t['function'] for t in tools if t['function']['name']=='verify_step')['parameters']['properties']
- step_properties['route_hypothesis']={'type':['string','null'],'maxLength':320,'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
- step_properties['step_summary']={'type':['string','null'],'maxLength':240,'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
+ step_properties['route_hypothesis']={'type':['string','null'],'description':('第一次核对时用一句话写出通往目标的候选路线；同时提供具体第一步。' if s.get('language','zh')=='zh' else 'On the first check, state a brief candidate route toward the target and give the concrete first step.')}
+ step_properties['step_summary']={'type':['string','null'],'description':('用当前系统语言写一句人能看懂的反应摘要：具体部位及发生的变化或产生的物种，不列原子序号；这是拟议步骤，工具判断通过与否。' if s.get('language','zh')=='zh' else 'In the system-selected language, write one plain sentence naming the site and what changes or forms, not atom-map indices. This is a proposal; the tool decides whether it passes.')}
  step_properties['event_id']={'type':['string','null'],'description':'Optional exact identifier emitted in matching_legal_events for an ambiguous step. Prefer mapped bond changes when they uniquely specify a step. Do not invent an ID.'}
  step_properties['auto_materialize']={'type':'boolean','description':'When true, expand only toward the missing required atoms and their first shell, at most 4 continuation steps, then check the step once. Stop when those atoms are covered. If the cap is hit the result is window_insufficient, and that is not a missing rule.'}
  step_tool=next(t['function'] for t in tools if t['function']['name']=='verify_step')
@@ -762,15 +762,12 @@ def _apply_model_conditions(job,s):
  template=((s.get('material_draft') or {}).get('model_inputs') or {})
  if 'reactants' in template:
   job['reactants']=deepcopy(template['reactants'])
- if 'targets' in stored:
-  if stored['targets']:
-   job['targets']=deepcopy(stored['targets'])
-   job['mode']='paths'
-  else:
-   job.pop('targets',None)
-   job.pop('target',None)
-   if job.get('mode')=='paths':
-    job['mode']='network'
+ # A product the user named is not a tool target. The tool layer does not
+ # match a product and does not judge whether the question is answered.
+ job.pop('targets',None)
+ job.pop('target',None)
+ if job.get('mode')=='paths':
+  job['mode']='network'
  return job
 
 
@@ -945,12 +942,183 @@ def _prepare_job_from_defined_structure(root,s,call_id):
  s.update(intent={'mode':normalized.get('mode','network'),'path_count':1,'stop_mode':'min_paths','depth':normalized['search']['depth'],'timeout_enabled':False},job_path=str(directory/'job.json'),search_directory=str(directory),task_digest=key)
 
 
+def _pool_not_established_receipt():
+ from .structure_definition import _problem
+ problems=[_problem('pool_not_established','arguments',None,'the material pool already established',
+                    'The material pool has not been established. Establish it once with define_structure. '
+                    'expand_chain and supplement_pool cannot be used before that. n is unchanged.')]
+ from disk_backend.src.material_pool import MaterialPool
+ return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],
+         'message':problems[0]['message'],'problems':problems,'pool_established':False,'n':1,
+         'not_a_chemical_step':True,'pool':MaterialPool().complete()}
+
+
+def _current_n(s):
+ return int(s.get('n') or 1)
+
+
+def _site_label(at):
+ if isinstance(at,str) and at.strip():
+  label=at.strip()
+  if label.startswith('s') and label[1:].isdigit() and int(label[1:])>=1:
+   return label
+  if label.isdigit() and int(label)>=1:
+   return f's{int(label)}'
+ if type(at) is int and at>=1:
+  return f's{at}'
+ return None
+
+
+def _apply_expand_or_supplement(root,s,name,a,call_id):
+ """Chain expansion or pool supplement on the current material pool. Not a chemical step. n does not change."""
+ from .structure_definition import _problem, smiles_to_one_species
+ from .step_check import emphasize_current_expansion, under_current_expansion
+ from disk_backend.src.material_pool import pool_on, pool_to_store
+ n=_current_n(s)
+ pool=pool_on(s)
+ if not pool.established:
+  receipt=_pool_not_established_receipt()
+  receipt['pool']=pool.complete()
+  return receipt
+ previous=pool.copy()
+ problems=[]
+ added=None
+ if name=='expand_chain':
+  site=_site_label(a.get('at') if a.get('site') is None else a.get('site'))
+  mol_id=a.get('mol_id')
+  segment=a.get('segment_smiles')
+  if site is None:
+   problems.append(_problem('open_site_missing','at',a.get('at') if a.get('site') is None else a.get('site'),
+                            'an open site of a molecule in the current pool, written sN',
+                            'Name the open site to expand, as sN, from the complete pool.'))
+  if not isinstance(segment,str) or not segment.strip():
+   problems.append(_problem('segment_smiles_missing','segment_smiles',segment,'the piece to insert, with a * at the insertion point',
+                            'Write the piece to insert. A * on that piece is the insertion point that joins the open site.'))
+  given=a.get('mol_id')
+  if given not in (None,''):
+   if not isinstance(given,str) or not given.strip():
+    problems.append(_problem('mol_id_invalid','mol_id',given,'a mol_id from the complete pool',
+                             'mol_id is the mol_id of the molecule in the complete pool that has that open site.'))
+    mol_id=None
+   else:
+    mol_id=given.strip()
+  elif site is not None:
+   owners=[m['mol_id'] for m in pool.complete()['molecules'] if any(x['site']==site for x in m['open_sites'])]
+   if len(owners)==1:
+    mol_id=owners[0]
+   elif not owners:
+    open_now=sorted({x['site'] for m in pool.complete()['molecules'] for x in m['open_sites']})
+    problems.append(_problem('open_site_not_open','at',site,open_now,
+                             f'{site} is not an open site of any molecule in the current pool. Read the open sites from the complete pool.'))
+    mol_id=None
+   else:
+    problems.append(_problem('open_site_molecule_ambiguous','mol_id',given,owners,
+                             f'{site} is an open site on more than one molecule. Name the mol_id from the complete pool.'))
+    mol_id=None
+  item=None
+  snap=None
+  piece_sites=[]
+  if not problems:
+   item,found=smiles_to_one_species(segment, field='segment_smiles', assign_unlabeled_sites=False)
+   problems+=found
+  if item is not None and not problems:
+   piece_sites=list(item.get('open_sites') or [])
+   insert=_site_label(a.get('insert'))
+   snap=None
+   if not piece_sites:
+    problems.append(_problem('insertion_mark_missing','segment_smiles',segment,
+                             'a * on the piece at the atom that joins the open site',
+                             'The piece must have a * at the insertion point. That * joins the open site and closes. '
+                             'A further * is a new open tail. No further * is a finite end.'))
+   elif insert is not None:
+    matches=[row for row in piece_sites if row.get('site')==insert]
+    if len(matches)!=1:
+     problems.append(_problem('insertion_mark_not_on_piece','insert',insert,
+                              'sN of a written [*:N] on the piece',
+                              f'{insert} is not a written [*:N] on this piece. Mark the insertion * as [*:N] and pass that sN as insert.'))
+    else:
+     snap=matches[0]
+   elif len(piece_sites)==1:
+    snap=piece_sites[0]
+   else:
+    problems.append(_problem('insertion_mark_ambiguous','insert',a.get('insert'),
+                             'insert = sN of the written [*:N] that joins the open site',
+                             'This piece has more than one *. Mark the insertion * as [*:N] and pass that sN as insert. The other * stay as new open sites on this molecule.'))
+  if item is not None and not problems and snap is not None:
+   remaining=[row for row in piece_sites if row is not snap]
+   found,view,added=pool.expand(
+       mol_id, [{'site':site,'atom':snap['atom'],'order':1}],
+       item['atoms'], bonds=item.get('bonds'), new_open_sites=remaining)
+   problems+=found
+ else:
+  kind=a.get('kind')
+  if kind not in ('another_chain','another_allowed_molecule'):
+   problems.append(_problem('supplement_kind_invalid','kind',kind,
+                            'another_chain or another_allowed_molecule',
+                            'kind is another_chain to add another polymer chain, or another_allowed_molecule to add another molecule of an already-allowed supply.'))
+  written=a.get('mapped_smiles')
+  if not isinstance(written,str) or not written.strip():
+   problems.append(_problem('mapped_smiles_missing','mapped_smiles',written,
+                            'a SMILES of one connected species',
+                            'Write the species to add. The pool assigns its atom numbers. Do not write the new numbers yourself.'))
+  item=None
+  if not problems:
+   item,found=smiles_to_one_species(written, field='mapped_smiles')
+   problems+=found
+  if item is not None and not problems:
+   found,view,added=pool.supplement(
+       item['atoms'], bonds=item.get('bonds'), open_sites=item.get('open_sites'),
+       electronic_state=item.get('electronic_state'))
+   problems+=found
+ if problems:
+  s['material_pool']=pool_to_store(previous)
+  view=previous.complete()
+  translated=[]
+  for item in problems:
+   row=dict(item)
+   row['message']=under_current_expansion(item.get('message'))
+   translated.append(row)
+  reason=translated[0]['message']
+  return emphasize_current_expansion({
+      'status':'rejected','reason_code':translated[0]['code'],'reason':reason,'message':reason,
+      'problems':translated,'pool':view,'n':n,
+      'pool_established':view['established'],'not_a_chemical_step':True,
+      'next_action':('The pool is unchanged. Read this complete pool and every reason. '
+                     'This is not a chemical step. n is unchanged.')})
+ s['material_pool']=pool_to_store(pool)
+ view=pool.complete()
+ what=('The chain was expanded at an open site. New atoms were numbered by the pool.' if name=='expand_chain' else
+       'Another polymer chain, or another molecule of an allowed supply, was added. New atoms were numbered by the pool.')
+ return {'status':'accepted','pool':view,'n':n,'added':added,
+         'pool_established':True,'not_a_chemical_step':True,
+         'reason':what+' This is not a chemical step. n is unchanged.',
+         'next_action':('Read this complete pool. Then decide whether to expand or supplement again, '
+                        'or write step n yourself and submit it for verification.')}
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name=='draw_chemistry':
   from .chemistry_drawing import draw_chemistry
+  from disk_backend.src.material_pool import pool_on as _pool_on
   from .engine_policy import asks_for_mechanism,explicit_engine_opt_out
+  pool=_pool_on(s)
+  if pool.established:
+   result=draw_chemistry(a,s.get('language','zh'),mixture=None)
+   view=pool.complete()
+   result={**result,'pool':view,'n':s.get('n') or 1,'pool_established':True}
+   if result.get('status')!='drawn':
+    result.setdefault('problems',[{'code':result.get('reason_code') or 'not_drawn','field':'reactants',
+      'actual':a.get('reactants'),'expected':'drawable structures you specify','message':result.get('reason') or 'The tool only draws what you specify.'}])
+    result['next_action']=('The tool did not draw this. n is unchanged. The pool is unchanged. problems lists every reason. '
+                           'Specify the structures you want drawn. The tool only draws what you specify.')
+   else:
+    result['next_action']=('The tool drew what you specified. It did not verify a step. n is unchanged. Read this complete pool. '
+                           'If you have already judged the original question answered and this was the figure you organized, '
+                           'write the text explanation in that figure’s order and hand the dialog back. '
+                           'If it is not yet fully answered, continue from this pool: write step n and hand it to check_steps.')
+   return result
   result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
   user=s.get('last_user_text') or ''
   if asks_for_mechanism(user):
@@ -965,6 +1133,20 @@ def execute(root,s,name,a,call_id):
  if name=='propose_added_rule':
   return _propose_added_rule(s,a)
  if name=='inspect_current_mixture':
+  from disk_backend.src.material_pool import pool_on as _pool_on
+  listed=bool(a.get('atom_maps') or a.get('family'))
+  reason=('Read the complete pool from the latest tool receipt. Do not call this tool to read the pool. '
+          'This tool does not list legal events. n is unchanged.')
+  view=_pool_on(s).complete()
+  out={'status':'rejected' if listed else 'returned','reason':reason,'message':reason,
+       'pool':view,'n':s.get('n') or 1,'pool_established':view['established'],
+       'next_action':reason}
+  if listed:
+   out['reason_code']='legal_events_are_not_listed'
+   out['problems']=[{'code':'legal_events_are_not_listed','field':'atom_maps' if a.get('atom_maps') else 'family',
+                    'actual':a.get('atom_maps') or a.get('family'),'expected':'omitted',
+                    'message':'Do not ask this tool to list legal events. Write step n and hand it to check_steps.'}]
+  return out
   view=_mixture_view(s,offset=a.get('species_offset',0))
   if not view:return _with_task_conditions(s,{'status':'no_recorded_mixture',
    'reason':'No recorded mapped mixture matches the current task and accepted prefix.'})
@@ -1091,28 +1273,35 @@ def execute(root,s,name,a,call_id):
   return confirm_material(s,a['structure_sha256'],source='model',user_text=s.get('last_user_text'))
  if name=='confirm_task':
   return confirm_task(s,a['task_digest'],source='model')
+ if name in ('expand_chain','supplement_pool'):
+  return _apply_expand_or_supplement(root,s,name,a,call_id)
  if name=='define_structure':
   load_kernel()
   from .structure_definition import define_structure
-  previous_draft=deepcopy(s['material_draft']) if s.get('material_draft') is not None else None
-  previous_history=list(s.get('material_history') or [])
+  from disk_backend.src.material_pool import pool_on
+  previous=pool_on(s).copy()
+  previous_conditions=dict(s.get('model_conditions') or {})
   built,problems=define_structure(s,a)
-  if problems:return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
-  refreshed=_refresh_job_structure(root,s)
-  if refreshed.get('problems'):
-   if previous_draft is None:
-    s.pop('material_draft',None)
-   else:
-    s['material_draft']=previous_draft
-   s['material_history']=previous_history
-   problems=refreshed['problems']
-   return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],'problems':problems}
-  sync=_sync_job_conditions(s)
-  if refreshed.get('structure_job_updated'):
-   built={**built,**{k:v for k,v in refreshed.items()}}
-  elif sync.get('job_updated'):
-   built={**built,**{k:v for k,v in sync.items() if k!='job_updated'}}
-  return {'status':'structure_ready',**built}
+  from disk_backend.src.material_pool import pool_to_store
+  if problems:
+   s['material_pool']=pool_to_store(previous)
+   s['model_conditions']=previous_conditions
+   pool=previous.complete()
+   return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
+           'problems':problems,'pool_established':pool['established'],'n':1,'pool':pool,'not_a_chemical_step':True,
+           'next_action':('The pool was not established. n is 1. problems lists every reason. '
+                          'This is not a chemical step. Correct the structure and call define_structure again, '
+                          'or hand the dialog back.')}
+  out={'status':'accepted',**built}
+  view=pool_on(s).complete()
+  out.setdefault('pool',view)
+  out.setdefault('n',1)
+  out['pool_established']=view['established']
+  out['not_a_chemical_step']=True
+  out['next_action']=('The pool is established. n is 1. Read this complete pool. Do not call a read tool. '
+                      'This is not a chemical step. If the original question is not yet fully answered, '
+                      'write step 1 yourself and hand it to check_steps.')
+  return out
  if name=='define_material':
   if a.get('clarification') or not a.get('repeat_smiles') or a['topology']!='linear':raise ValueError('Use the drawing tool for explicit branched/network graphs, or request_user_decision for missing connections')
   from rdkit import Chem
@@ -1384,8 +1573,25 @@ def execute(root,s,name,a,call_id):
   s['task_review_pending']=False
   return execute(root,s,'search_paths',{},call_id+'_search')
  if name=='submit_mechanism':
-  from .mechanism_submission import submit_mechanism
-  return _with_task_conditions(s,submit_mechanism(root,s,a))
+  from disk_backend.src.material_pool import pool_on as _pool_on
+  reason=('This tool does not output a figure. Organize the verified mechanism yourself and call draw. '
+          'The tool only draws what you specify. n is unchanged.')
+  view=_pool_on(s).complete()
+  return {'status':'rejected','reason_code':'figure_is_drawn_by_draw','reason':reason,'message':reason,
+          'problems':[{'code':'figure_is_drawn_by_draw','field':'submit','actual':True,'expected':False,'message':reason}],
+          'pool':view,'n':s.get('n') or 1,'pool_established':view['established'],
+          'next_action':reason}
+ if name=='verify_step':
+  from .pool_step import check_written_step
+  from disk_backend.src.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
+  outcome=check_written_step(s,a)
+  store=outcome.pop('pool_store',None)
+  if outcome.get('status')=='accepted' and store is not None:
+   s['material_pool']=store
+   s['n']=(outcome.get('n') or 1)+1
+   outcome['n']=s['n']
+   outcome['pool']=_pool_on(s).complete()
+  return outcome
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):
    _prepare_job_from_defined_structure(root,s,call_id)
@@ -1429,6 +1635,8 @@ def execute(root,s,name,a,call_id):
    outcome['prefix_digest']=remember_prefix(s)
   outcome=_with_task_conditions(s,outcome)
   recorded=outcome.pop('result', None)
+  if name=='verify_step':
+   recorded=None
   if recorded and recorded.get('paths'):
    from polymer_pathway_ui.common import load_result, save_search_result
    directory=Path(s['search_directory'])
@@ -1506,6 +1714,14 @@ def execute(root,s,name,a,call_id):
                             start_matches=data.get('target_already_present'))
   return _with_task_conditions(s, {**summary, **note} if note else summary)
  if name=='inspect_paths':
+  from disk_backend.src.material_pool import pool_on as _pool_on
+  view=_pool_on(s).complete()
+  reason=('This tool does not list pathways or legal events. Read the complete pool from the latest tool receipt. Write step n and hand it to check_steps. n is unchanged.')
+  return {'status':'rejected','reason_code':'pathways_are_not_listed','reason':reason,'message':reason,
+          'problems':[{'code':'pathways_are_not_listed','field':'what','actual':'paths','expected':'do not call',
+                       'message':reason}],
+          'pool':view,'n':s.get('n') or 1,'pool_established':view['established'],
+          'next_action':reason}
   view=a.get('view','summary');saved=None;source=s.get('result_path')
   if a.get('previous_hit'):
    for entry in sorted(s.get('journal',{}).values(),key=lambda item:item.get('completed_at',0),reverse=True):
@@ -1540,6 +1756,15 @@ def execute(root,s,name,a,call_id):
    return {**budget_note,'oxygen_flow':oxygen_flow(data),'verification':{'status':verification['status']}}
   return {**budget_note,'paths':compact_paths(data),'network_summary':compact_network(data),'verification':{k:verification[k] for k in ('status','events_verified','transitions_verified','paths_replayed') if k in verification},'input_ledger':data['input_ledger']}
  if name=='review_paths':
+  from disk_backend.src.material_pool import pool_on as _pool_on
+  view=_pool_on(s).complete()
+  if view['established']:
+   reason=('This tool does not output a figure and does not record a pathway. Organize the verified mechanism yourself and call draw. '
+           'The tool only draws what you specify. n is unchanged.')
+   return {'status':'rejected','reason_code':'figure_is_drawn_by_draw','reason':reason,'message':reason,
+           'problems':[{'code':'figure_is_drawn_by_draw','field':'review_paths','actual':True,'expected':'draw',
+                        'message':reason}],
+           'pool':view,'n':s.get('n') or 1,'pool_established':True,'next_action':reason}
   if not s.get('result_path'):raise ValueError('Run search first')
   data=read(s['result_path'])
   if data['job']['mode']=='network':
@@ -1554,28 +1779,10 @@ def execute(root,s,name,a,call_id):
   return {'review_saved':True,'selected_ranks':ranks,'report':a['report'],'report_format':2}
  if name=='report_infeasible':
   reason=str(a.get('reason') or '').strip()
-  if not reason:raise ValueError('State which constraint blocks the task')
-  since=s.get('turn_started') or 0
-  qualifying=('verify_step','submit_mechanism','search_gap','search_paths','continue_search','build_search_task')
-  attempted=False
-  for entry in (s.get('journal') or {}).values():
-   tool=entry.get('tool')
-   if tool not in qualifying:continue
-   if entry.get('status')!='complete':continue
-   if since and (entry.get('completed_at') or 0)<since:continue
-   result=entry.get('result') or {}
-   if tool=='build_search_task':
-    if (result.get('element_inventory') or {}).get('status')=='insufficient':attempted=True;break
-    continue
-   if result.get('error') or result.get('status') in ('deferred','interrupted'):continue
-   attempted=True;break
-  if not attempted:
-   from .tool_feedback import refusal
-   return refusal('rejected','attempt_required',
-    'A real attempt is verify_step, submit_mechanism, search_gap, search_paths, continue_search, or build_search_task when element_inventory.status is insufficient.',
-    {'qualifying_tools':list(qualifying),'build_search_task_counts_when':'element_inventory.status is insufficient'})
+  if not reason:raise ValueError('Tell the human why this exploration is stopping.')
   s['question']=None;s['status']='not_achievable';s['report']=reason
-  return {'status':'not_achievable','reason':reason,'report':reason}
+  return {'status':'not_achievable','reason':reason,'report':reason,
+          'message':'The exploration stopped. The dialog is handed back to the human. Do not start another round unless the human asks.'}
  if name=='request_user_decision':
   summary=s.get('search_summary') or {};inspection=s.get('inspection') or {}
   if (summary.get('path_count')==0 and summary.get('stop_reason') not in (None,'user_stopped')
@@ -1768,22 +1975,46 @@ def model_state(s):
   from .drawing import inspect_structure
   try:current['verified_description']=inspect_structure(s,'atoms',[])['reply']
   except ValueError:pass
- return {('已用于研究的结构' if zh else 'Research structure'):research,
-         ('当前可见画布' if zh else 'Visible canvas'):current,
+ from disk_backend.src.material_pool import pool_on
+ pool=pool_on(s).complete()
+ recent=[]
+ for cid,entry in sorted(((cid,e) for cid,e in (s.get('journal') or {}).items() if e.get('status')=='complete'),
+                         key=lambda item:item[1].get('completed_at') or 0)[-4:]:
+  recent.append(_pool_receipt_glance(cid,entry))
+ return {('当前可见画布' if zh else 'Visible canvas'):current,
          ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
-         ('当前研究任务' if zh else 'Current research task'):s.get('intent'),
-         ('实际执行约束' if zh else 'Actual execution constraints'):execution,
-         ('当前已核对混合物' if zh else 'Current verified mixture'):_mixture_view(s,compact=True),
-         ('可回看已命中路径的搜索' if zh else 'Earlier searches with recorded hits'):sum(1 for entry in s.get('journal',{}).values() if entry.get('tool') in ('search_paths','continue_search') and (entry.get('result') or {}).get('candidates')),
-         ('已回放的路径事实' if zh else 'Replayed pathway facts'):checked_facts,
-         'task_digest':s.get('task_digest'),
+         ('已确定的条件和物料供给' if zh else 'Conditions and supply already set'):s.get('model_conditions') or {},
+         'n':s.get('n') or 1,
+         ('完整物料池' if zh else 'Complete pool'):pool,
          ('本轮所回答的问题' if zh else 'Question being answered'):{k:v for k,v in (s.get('pending_question') or {}).items() if k in ('question','options','proposed_changes')},
-         ('搜索结果' if zh else 'Search outcome'):s.get('search_summary'),
          ('当前待回答问题' if zh else 'Current question'):s.get('question'),
-         ('最近操作回执' if zh else 'Recent receipts'):s.get('action_records',[])[-4:]}
+         ('最近操作回执' if zh else 'Recent receipts'):recent}
+
+
+def _pool_receipt_glance(cid,entry):
+ result=entry.get('result') or {}
+ if not isinstance(result,dict):return {'call_id':cid,'tool':entry.get('model_tool') or entry.get('tool'),'error':str(result)}
+ glance={'call_id':cid,'tool':entry.get('model_tool') or entry.get('tool'),
+         'status':result.get('status'),'n':result.get('n'),
+         'pool_established':result.get('pool_established')}
+ if result.get('error'):
+  glance['error']=result.get('error')
+ if result.get('reason_code'):
+  glance['reason_code']=result.get('reason_code')
+ if result.get('problems'):
+  glance['problems']=result.get('problems')
+ if result.get('replaced'):
+  glance['replaced']=result.get('replaced')
+ if result.get('verified_change'):
+  glance['verified_change']=result.get('verified_change')
+ glance['note']='The complete pool is the Complete pool field of this snapshot and of the latest tool receipt. Do not call a read tool for it.'
+ return glance
 
 
 def model_tool_result(name,result,language='zh'):
+ if not isinstance(result,dict):return result
+ if result.get('pool') is not None:
+  return {k:v for k,v in result.items() if k not in ('job_path','result_path','search_directory')}
  if result.get('error') or result.get('status') in ('deferred','interrupted'):return result
  if name in ('propose_drawing_edit','resolve_drawn_structure'):
   proposal=result.get('proposal') or {}
@@ -1827,8 +2058,17 @@ def model_tool_result(name,result,language='zh'):
 
 
 def provider_messages(s):
- """Keep native tool pairs for this turn; older raw tool traces stay on disk."""
+ """Earlier tool calls stay in what the model sees. Only interpret_request is dropped.
+
+ A new user message used to remove every earlier tool call, so the model could not
+ see why a step was rejected. The complete pool is only the current one: receipts
+ from before this user message keep their status, n, problems and verified change,
+ and their pool is replaced by a pointer to the latest receipt. Receipts from this
+ user message keep the complete pool, as before.
+ """
  messages=[];retired=set();cutoff=s.get('turn_started',0)
+ pending=[]
+ latest_pool_cid=None
  for original in s['messages']:
   if original.get('internal') or original.get('ui_action'):continue
   m=deepcopy(original)
@@ -1836,7 +2076,7 @@ def provider_messages(s):
   if m.get('public_content') is not None:m['content']=m.pop('public_content')
   if m.get('role')=='system':continue
   if m.get('tool_calls'):
-   retired.update(c['id'] for c in m['tool_calls'] if c['function']['name']=='interpret_request' or m.get('created_at',0)<cutoff)
+   retired.update(c['id'] for c in m['tool_calls'] if c['function']['name']=='interpret_request')
    m['tool_calls']=[c for c in m['tool_calls'] if c['id'] not in retired]
    if not m['tool_calls']:continue
    if m.get('provider_output') is not None:
@@ -1849,16 +2089,56 @@ def provider_messages(s):
    if entry.get('result') is not None:
     result=entry['result'];view=model_tool_result(entry.get('tool'),result,'en')
     tool=entry.get('model_tool') or entry.get('tool')
-    if tool in ('define_structure','verify_step','submit_mechanism','inspect_current_mixture',
-                'inspect_paths','inspect_structure','search_paths','search_gap','continue_search','check_steps'):
+    if tool in ('define_structure','expand_chain','supplement_pool','verify_step','check_steps',
+                'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
+                'draw','draw_chemistry','search_paths','search_gap','continue_search'):
      from .structure_definition import task_condition_receipt
      for key, value in task_condition_receipt(s).items():
       view.setdefault(key, value)
+    older=m.get('created_at',0)<cutoff
+    if older and isinstance(view,dict) and isinstance(view.get('pool'),dict) and view['pool'].get('established'):
+     view=dict(view)
+     view['pool']={'current_pool_is_in_the_latest_receipt':True,
+                   'n_when_this_call_returned':view.get('n'),
+                   'message':('This is not the current material pool. This call returned when n was '
+                              f'{view.get("n")}. Read the complete pool from the latest tool receipt.')}
+    if isinstance(view,dict) and isinstance(view.get('pool'),dict) and view['pool'].get('established') and not older:
+     latest_pool_cid=m.get('tool_call_id')
     m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view),ensure_ascii=False,default=str)
-  messages.append(m)
+  pending.append((m, m.get('role')=='tool' and m.get('created_at',0)<cutoff))
+
+ # If this user message has not yet returned a complete pool, keep the complete pool
+ # of the most recent earlier receipt that has one, so the current pool is still here.
+ if latest_pool_cid is None:
+  last=None
+  for original in s['messages']:
+   if original.get('role')!='tool' or original.get('tool_call_id') in retired:continue
+   entry=s.get('journal',{}).get(original.get('tool_call_id'),{})
+   result=entry.get('result') or {}
+   pool=result.get('pool') if isinstance(result,dict) else None
+   if isinstance(pool,dict) and pool.get('established'):
+    last=original.get('tool_call_id')
+  latest_pool_cid=last
+  if last:
+   for i,(m,older) in enumerate(pending):
+    if m.get('role')=='tool' and m.get('tool_call_id')==last:
+     entry=s.get('journal',{}).get(last,{})
+     result=entry.get('result');view=model_tool_result(entry.get('tool'),result,'en')
+     tool=entry.get('model_tool') or entry.get('tool')
+     if tool in ('define_structure','expand_chain','supplement_pool','verify_step','check_steps',
+                 'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
+                 'draw','draw_chemistry','search_paths','search_gap','continue_search'):
+      from .structure_definition import task_condition_receipt
+      for key, value in task_condition_receipt(s).items():
+       view.setdefault(key, value)
+     m=deepcopy(m)
+     m['content']=json.dumps(feedback(entry,last,view),ensure_ascii=False,default=str)
+     pending[i]=(m,older)
+ messages=[m for m,_ in pending]
  language=s.get('language','zh')
  from .rule_cards import prompt_rule_cards
- cards=prompt_rule_cards(language,s.get('custom_rules'))
+ from .pool_step import rules_for_verification
+ cards=prompt_rule_cards(language,rules_for_verification(s))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
  if s.get('rule_intake'):
   rules+='\n\n'+('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户在界面确认或放弃之前，不要说规则已经保存。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
@@ -2005,7 +2285,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      try:
       arguments=json.loads(call['function']['arguments'])
       name,arguments,model_notes=_resolve_call(s,public,arguments,historical)
-      definition=next((t['function'] for t in internal_tool_definitions(s) if t['function']['name']==name),None)
+      definition=next((t['function'] for t in tool_definitions(s) if t['function']['name']==name),None)
+      if definition is None:
+       definition=next((t['function'] for t in internal_tool_definitions(s) if t['function']['name']==name),None)
       if historical and name=='use_drawn_structure' and isinstance(arguments,dict) and 'after_save' not in arguments and 'continue_research' in arguments:definition=LEGACY_DRAW_USE['function']
       if definition is None:raise ValueError('Unknown current tool: '+name)
       if historical and name=='inspect_structure' and isinstance(arguments,dict) and 'source' not in arguments:
@@ -2047,6 +2329,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        else:
         note=apply_chat_search_depth(working) if not historical and name=='search_paths' else None
         result=execute(root,working,name,arguments,cid)
+        if isinstance(result,dict):
+         from disk_backend.src.material_pool import pool_on as _pool_after
+         view=_pool_after(working).complete()
+         if view['established']:
+          result.setdefault('pool',view)
+          result.setdefault('n',working.get('n') or 1)
+          result.setdefault('pool_established',True)
         _record_route_check(working,name,arguments,result,cid)
         if note and isinstance(result,dict) and not result.get('error') and not result.get('reason_code'):
          result={**result,'reason_code':note['reason_code'],'message':note['message'],'detail':note['detail']}
@@ -2060,6 +2349,16 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       if getattr(exc,'problems',None):result['problems']=exc.problems
       if isinstance(exc,ValidationError):
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
+      from disk_backend.src.material_pool import pool_on as _pool_on_err
+      view=_pool_on_err(s).complete()
+      if view['established']:
+       result.setdefault('pool',view)
+       result.setdefault('n',s.get('n') or 1)
+       result.setdefault('pool_established',True)
+       if not result.get('problems'):
+        result['problems']=[{'code':result.get('error_code') or 'tool_error','field':None,'actual':public,
+                            'expected':'a listed tool','message':result['error']}]
+       result.setdefault('next_action','The call did not run. n is unchanged. The pool is unchanged. problems lists every reason. Read this complete pool.')
      s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'model_tool':public,'result':result,'completed_at':time.time()}
      # Commit the effect and receipt before notifying any observer or honoring stop.
      s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
@@ -2152,7 +2451,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
      s['status']='structure_confirmed';write(state_path,s);return {'status':'structure_confirmed','receipt':accepted[-1]}
     if any((s['journal'][x['id']]['result']).get('stop_reason')=='user_stopped'
            for x in calls if _journal_tool(s,x) in ('search_paths','continue_search','search_gap')):return paused()
-    if any(_journal_tool(s,x)=='review_paths' for x in successful):
-     s['status']='network_explored' if s.get('result_path') and read(s['result_path'])['job']['mode']=='network' else 'generation_reviewed';write(state_path,s);return {'status':s['status'],'report':s['review']['report'],'api_calls':s['api_calls']}
+    # review_paths does not judge the task complete and does not end the turn.
+    # After the figure of verified steps is output, the model writes the explanation.
   except ModelStopped:return paused()
   finally:stop_check.reset(token)

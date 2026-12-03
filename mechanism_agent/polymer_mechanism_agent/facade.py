@@ -11,13 +11,14 @@ from . import conversation_title
 S = {'type': 'string'}
 RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 
-STAR = ('About *: a * has exactly two uses. (1) In the automatically produced mechanism figure each * is drawn as a wavy '
-        'line, meaning the chain continues there. (2) To extend the written segment, use *. A * is the place where you '
-        'attach another segment with define_structure (attach) when you decide the written segment is too short. You may '
-        'write that * when you first record the structure, so the segment can be extended there. Whether to extend, and '
-        'what to attach, is your decision. A * has no other chemical meaning: it is not an atom, an end group, a radical, '
+STAR = ('About *: a * has exactly two uses. (1) When you organize the mechanism figure and call draw, you decide how a * '
+        'is shown. The tool does not produce the figure by itself. (2) To extend the written segment, use *. A * is the place where you '
+        'call expand_chain and attach another segment of that same chain, at any time, when you decide the written segment '
+        'is too short. You may write that * when you first record the structure, so the segment can be extended there. '
+        'Whether to extend, and what to attach, is your decision. expand_chain is not a supplement and not a chemical step. '
+        'A * has no other chemical meaning: it is not an atom, an end group, a radical, '
         'an R group or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure '
-        'because it contains *, and never guesses what lies beyond a *.')
+        'because it contains *, never guesses what lies beyond a *, and never expands the chain by itself.')
 
 ENVELOPE = ('Receipt: every call returns {schema, call_id, tool, ok, outcome, result, problems, next_action}. ok=true means '
             'the operation did what was asked and result holds what was built or found. ok=false means it did not; problems '
@@ -27,34 +28,30 @@ ENVELOPE = ('Receipt: every call returns {schema, call_id, tool, ok, outcome, re
 BOND_CHANGE = {'type': 'object', 'properties': {
     'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 2, 'maxItems': 2,
                   'description': 'The two atom-map numbers of the bond.'},
-    'before': {'type': 'number', 'enum': [0, 1, 1.5, 2, 3], 'description': 'Bond order before the step; 0 means no bond.'},
-    'after': {'type': 'number', 'enum': [0, 1, 1.5, 2, 3], 'description': 'Bond order after the step; 0 means the bond breaks.'}},
+    'before': {'type': 'integer', 'enum': [0, 1, 2, 3], 'description': 'Bond order before the step, as it is now in the complete pool; 0 means no bond.'},
+    'after': {'type': 'integer', 'enum': [0, 1, 2, 3], 'description': 'Bond order after the step; 0 means the bond is gone.'}},
     'required': ['atom_maps', 'before', 'after'], 'additionalProperties': False}
 
 STEP = {'type': 'object', 'additionalProperties': False, 'properties': {
     'bond_changes': {'type': 'array', 'items': BOND_CHANGE, 'minItems': 1,
-                     'description': 'Every bond whose order changes in this elementary step, by atom-map numbers of the current mixture.'},
+                     'description': 'Required. Every bond whose order changes in this elementary step. Use the atom numbers in the complete pool of the latest receipt. before must be the current order in that pool.'},
     'products': {'type': 'array', 'items': S, 'minItems': 1,
-                 'description': 'SMILES of the species this step forms, or of the whole resulting mixture.'},
-    'event_id': {'type': 'string', 'minLength': 1,
-                 'description': 'An event_id copied from an earlier receipt (matching_legal_events, events or continuation_options). Never invent one.'},
+                 'description': 'The structures after this step, as SMILES, using the current atom numbers. Write the pieces this step forms. Keep every * that is still an open site. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] with no number. Do not invent a number for it. If the bond changes match more than one verified change, these structures must identify one of them.'},
     'family': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                'description': 'Exact engine reaction family name or rule id, when you know it. Narrows matching; omit when unsure.'},
     'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1, 'maxItems': 8, 'uniqueItems': True,
-                  'description': 'Atom-map numbers of the reacting site. Use when the step is given by products or family without bond_changes, so matching stays on that site. Not used when submit=true.'},
+                  'description': 'Do not use. This tool does not list legal events. Write bond_changes.'},
     'photons': {'type': 'integer', 'minimum': 0,
-                'description': '1 if this step is a photon absorption, 0 if it is not. Omit to allow either.'},
-    'consumes_oxygen': {'type': 'boolean', 'description': 'true if this step takes O2 from the open oxygen supply, false if not. Omit to allow either.'},
-    'auto_materialize': {'type': 'boolean',
-                         'description': 'Only for a canvas structure whose * marks have periodic connections: when true, the engine first attaches copies of the drawn unit toward the atoms the step needs (at most 4 attachments), then checks the step once. For a define_structure material nothing is attached; attach a segment yourself. Not used when submit=true.'},
+                'description': '1 if this step absorbs a photon, 0 if it does not. Omit if it is not a photon step. A recorded dark condition forbids a photon step.'},
+    'consumes_oxygen': {'type': 'boolean', 'description': 'Do not use. Written O2 is a molecule in the pool. Name its atoms in bond_changes. This does not add O2.'},
     'resonance_form': {'type': ['integer', 'string'],
-                       'description': 'Which drawing of the resulting state to return: a 0-based resonance-form index or the SMILES of that form. Changes only the drawing, never the chemistry. Not used when submit=true.'},
-    'step_summary': {'type': 'string', 'minLength': 1, 'maxLength': 240,
-                     'description': 'One plain sentence (at most 240 characters) in the conversation language naming the site and what changes. No atom-map numbers. Not used when submit=true.'}},
-    'anyOf': [{'required': ['bond_changes']}, {'required': ['products']}, {'required': ['event_id']}]}
+                       'description': 'Do not use. The receipt returns the complete pool, not a chosen drawing.'},
+    'step_summary': {'type': 'string', 'minLength': 1,
+                     'description': 'Optional. One plain sentence of what changes. Not used to accept or reject the step. A longer text does not stop the step from being checked.'}},
+    'required': ['bond_changes']}
 
-SUBMIT_FIELDS = ('bond_changes', 'products', 'family', 'photons', 'consumes_oxygen', 'event_id')
-VERIFY_ONLY_FIELDS = ('atom_maps', 'auto_materialize', 'resonance_form', 'step_summary')
+SUBMIT_FIELDS = ('bond_changes', 'products', 'family', 'photons', 'consumes_oxygen')
+VERIFY_ONLY_FIELDS = ('atom_maps', 'resonance_form', 'step_summary')
 
 
 def _schema(name, description, properties, required=(), extra=None):
@@ -66,173 +63,80 @@ def _schema(name, description, properties, required=(), extra=None):
 
 def define_structure_schema():
     return _schema('define_structure', (
-        'Record the starting structure of the material: one mapped SMILES you write yourself. Use it for every polymer '
-        'or molecule you study: a chain segment with its real end groups, several repeat units, a random copolymer '
-        'sequence, a branched or crosslinked network, a radical, ion or defect at one site, or a complete finite molecule. '
-        'You decide how much of the material to write and in what order the units appear. A real end group is written as its atoms '
-        '(a hydroxyl chain end is written O). Where the chain continues beyond the written segment, and when you want to extend it, write *. '
-        + STAR + ' '
-        'mapped_smiles: atom-map numbers ([C:5]) are optional; unmapped real atoms and all hydrogens are numbered by the '
-        'engine after your highest number, and the receipt lists every number. Each real-atom map number may be used once. '
-        'Each * is bonded to exactly one atom; give a * its own map number ([*:100]) if you may attach a segment there later. '
-        'attach: lengthen the structure recorded by the previous define_structure call instead of rewriting it. Each item '
-        'names the [*:N] to replace (at=N) and segment_smiles. The first atom written in segment_smiles bonds to the atom '
-        'that carried that *, with the same bond order; the segment may contain its own * marks. Use either mapped_smiles '
-        'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
-        'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
-        'A connected component that carries a * is the polymer fragment. Every other disconnected component is an ordinary '
-        'reactant of that pool, with its own atom maps; it is not part of the chain. '
-        'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
-        'If the user named a product, stated that the work is in the dark or under light, described acid, base, or hydrolysis, '
-        'or stated the O2 electronic term or an open air supply, '
-        'fill targets, photons, ionic, oxygen_term and oxygen_reservoir on this call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
-        'Neutral O2 written as its own component (O=O or [O][O]) is an oxygen species. Set oxygen_term, or it is recorded as unknown '
-        'and no triplet or singlet O2 step will run. The drawing does not choose the term, and the engine does not infer it from air or heat. '
-        'Ozone is not O2. A disconnected three-oxygen component is its own species. Write neutral ozone as [O-][O+]=O; that is the drawing concerted ozone plus alkene cycloaddition uses. '
-        'A diradical, cyclic, or OOO drawing is recorded as written, including any implicit hydrogens, and is not rewritten into [O-][O+]=O. '
-        'If the drawing is not that Lewis structure, ozone cycloaddition will not run, and the receipt says so and how to write it. '
-        'Do not set oxygen_term on ozone, and do not treat ozone formal charges as a reason to open ionic channels. '
-        'This is not a separate task-building step. If you leave them unset, the job has no named product and does not forbid light: '
-        'a submitted pathway is then recorded only as a verified sequence, not as a path to a named product, and photo rules remain allowed. '
-        'Ionic channels stay off unless the written structure already contains a real ion, in which case they are opened automatically and the receipt shows ionic true. '
-        'The formal charges in Lewis ozone [O-][O+]=O are not a real ion and do not open ionic channels. '
-        'The receipt lists every recorded target, the light condition (unspecified, dark, open illumination, or the numeric cap), whether ionic channels are on, '
-        'pool_species (each connected component as polymer_fragment, molecule, oxygen, or ozone, with its atom maps; a component that continues has open_ports, each with written_star_map of that *, the real anchor_map it is on, and bond_order; a * is not an atom; for O2, oxygen_term), '
-        'and oxygen_reservoir. If written O2 is unknown, oxygen_term_unassigned is true and oxygen_how says how to set oxygen_term or oxygen_reservoir. '
-        'If a three-oxygen component is present, ozone_how says whether it is Lewis ozone, or why ozone steps will not run and how to write [O-][O+]=O. '
-        'Do not ask the user to turn ionic chemistry on or off; set ionic here from what they already said. '
-        'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
-        'order), the real formula, the number of connected components. Every real atom may react. On failure every problem in the input is listed. ' + ENVELOPE), {
+        'Establish the material pool once from the starting structure you write. This is not a chemical step. n is 1. '
+        'It succeeds only once. After it succeeds, do not call it again. A second call fails, the pool is unchanged, n is unchanged. '
+        'Do not pass attach. To lengthen the current chain at an open site, call expand_chain at any time. '
+        'To add another polymer chain, or another molecule of an already-allowed supply, call supplement_pool. '
+        'mapped_smiles: the whole starting structure. Components separated by a dot are separate molecules. '
+        'Each connected structure is one molecule. The pool does not classify them as polymer, ordinary, oxygen or ozone. '
+        'A * is not an atom. It is an open site on the one real atom it is bonded to. '
+        'A written [*:N] is site sN of that molecule. An unmarked * is numbered s1, s2, ... on that molecule. '
+        'Site numbers and atom numbers are separate. A * may use the same N as an atom. '
+        'If every written real atom has a positive map number and those numbers are not repeated, the pool keeps them. '
+        'Otherwise the pool assigns every atom from 1, in written order of each molecule. Do not expect a separate number range for any species. '
+        'Hydrogen still counted on carbon, and not itself a written [H], is hydrogen on that atom, not an atom. '
+        'A written [H] is an atom. Hydrogen still counted on a non-carbon atom, and not already a written [H], is turned into H atoms and numbered by the pool. '
+        'Unspecified oxygen, or a drawn O=O, is triplet 3O2. Write it as its own dot-separated molecule O=O. '
+        '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
+        'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
+        'Conditions and supply cannot be changed later. If the user stated dark or light, acid, base or hydrolysis, '
+        'or the O2 electronic term of a written O2, fill photons, ionic and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
+        'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
+        'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
+        'On failure the pool is unchanged, n is 1, and problems lists every reason. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
-        'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure, including every separate species in the reactant pool. Null when attach is used.'},
-        'attach': {'type': ['array', 'null'], 'minItems': 1, 'items': {'type': 'object', 'additionalProperties': False,
-                   'required': ['at', 'segment_smiles'], 'properties': {
-                       'at': {'type': 'integer', 'minimum': 1, 'description': 'N of the [*:N] in the recorded structure that this segment replaces.'},
-                       'segment_smiles': {'type': 'string', 'minLength': 1, 'description': 'The segment. Its first written atom bonds where the * was. New map numbers must not repeat ones already used.'}}},
-                   'description': 'Segments to attach at * marks of the recorded structure. Null when writing a whole structure.'},
+        'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'The whole starting structure. Dot-separated components are separate molecules. Do not number new atoms; if any real atom is unmapped, the pool assigns all of them from 1.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
-        'targets': {'type': ['array', 'null'],
-                    'description': 'The products the user named. Omit to keep a previously recorded list. Null or an empty list means no named product. Each item needs mode and either smiles or smarts, not both. mode=formed: the product need only appear at some step and may be consumed later. mode=final: it must still be in the mixture at the end. smiles is a complete molecule. smarts is a substructure (for a backbone feature use scope=polymer_fragment). scope is molecule, fragment, or polymer_fragment; default molecule for smiles and fragment for smarts. Use polymer_fragment for a feature on the polymer chain: the match must lie on a connected component that carries a continuation mark. '
-                                   'A small molecule written beside the chain is not the chain. A * is never part of a target. '
-                                   'A path counts only when every listed product is satisfied, and only when a step of that path produced it. '
-                                   'A product already in the starting mixture is not a found path.',
-                    'items': {'type': 'object', 'additionalProperties': False, 'required': ['mode'],
-                              'properties': {
-                                  'smiles': {'type': ['string', 'null'], 'description': 'Complete-molecule SMILES of this product. Null when smarts is used.'},
-                                  'smarts': {'type': ['string', 'null'], 'description': 'Substructure SMARTS of this product. Null when smiles is used.'},
-                                  'name': {'type': ['string', 'null'], 'maxLength': 120, 'description': 'Optional short name, for example HCl.'},
-                                  'scope': {'type': 'string', 'enum': ['molecule', 'fragment', 'polymer_fragment'],
-                                            'description': 'molecule for a free complete molecule. polymer_fragment for a feature on the chain: the matched atoms must sit on a connected component that carries a continuation mark, not on a disconnected small molecule in the same written structure. fragment for another substructure.'},
-                                  'mode': {'type': 'string', 'enum': ['formed', 'final'],
-                                           'description': 'formed: appears at some step. final: still present at the end.'}}}},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
-                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination: photo rules are then forbidden. null if the user stated illumination without a finite dose: light is open and a path must absorb at least one photon. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light; omission does not forbid photo rules and does not change a previously recorded value. Do not add light the user did not state.'},
+                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination. null if the user stated illumination without a finite dose. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light.'},
         'ionic': {'type': 'boolean',
-                  'description': 'User-stated ionic condition. True if the user described acid, base, hydrolysis, or other ionic chemistry: proton transfer and other ionic elementary steps are then allowed. False if the user required a non-ionic process. Omit only when the user said nothing about this; omission keeps the previous value, and if none was recorded ionic channels stay off, unless the written structure already contains a real ion: they are then opened automatically and the receipt shows ionic true. Do not ask the user to change this field; set it here from what they already said. If a step is rejected only because ionic channels are off, and the request involves acid, base or hydrolysis, set ionic=true and retry.'},
+                  'description': 'True if the user described acid, base, hydrolysis, or other ionic chemistry. False if the user required a non-ionic process. Omit only when the user said nothing about this. Do not ask the user to change this field.'},
         'oxygen_term': {'type': ['string', 'null'],
                         'enum': ['X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+', 'unknown', None],
-                        'description': 'Electronic term of every neutral O2 written as its own component in mapped_smiles. '
-                                       'X3Sigma_g- for ground-state triplet O2 (ordinary air). a1Delta_g for O2(a1Δg). '
-                                       'b1Sigma_g+ for O2(b1Σg+). unknown when the term is not known: O2 steps then will not run. '
-                                       'Omit to keep the previous value; if none was recorded, written O2 is unknown. '
-                                       'Null clears a previous value, and written O2 is then unknown. '
-                                       'Do not set this when the structure contains no written O2. Do not also set oxygen_reservoir. '
-                                       'The drawing O=O or [O][O] does not itself choose a term. Ozone [O-][O+]=O and any other three-oxygen drawing are not O2 and do not take this field.'},
-        'oxygen_reservoir': {'type': ['string', 'null'],
-                             'enum': ['X3Sigma_g-', 'a1Delta_g', None],
-                             'description': 'An open oxygen supply that is not written as a molecule. '
-                                            'X3Sigma_g- for ambient air. a1Delta_g for a stated open singlet supply. '
-                                            'Null clears it. Omit to keep the previous value; if none was recorded there is no open supply. '
-                                            'Do not also draw O2 in mapped_smiles. Do not invent a finite O2 count for an open supply. '
-                                            'A step that takes O2 from this supply uses consumes_oxygen; the receipt then shows available_oxygen_supply and its event_id.'}},
+                        'description': 'Electronic term of neutral O2 written as its own molecule. '
+                                       'Omit when the user did not state the term: written O=O is triplet 3O2. '
+                                       'a1Delta_g or b1Sigma_g+ only when the user wrote that state. unknown only when the user said the term is not known. '
+                                       'Do not set this when the structure contains no written O2. Ozone is not O2.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 
 def check_steps_schema():
     return _schema('check_steps', (
-        'Check elementary steps against the engine rules. The engine checks atom and charge conservation and whether a '
-        'built-in or added rule produces exactly this step; it does not rank chemistry and does not search. '
-        'submit=false (checking): steps must contain exactly one step. It is checked against the mixture chosen by '
-        'start_from. If it is accepted, the resulting mapped mixture becomes the latest state and the receipt returns it '
-        'so you can propose the next step. If it is rejected, problems lists every reason found and the receipt lists the '
-        'legal events at that site (event_id, bond changes, products). '
-        'The receipt leads with state, then checked_atom_instances. '
-        'Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. '
-        'checked_atom_instances lists every map in the proposed bond_changes, or in the returned event when the proposal named no maps. '
-        'Each entry is the instance that contained that map in the mixture the step was checked against. '
-        'If the map is not in that mixture, not_in_current_state is true. If the map is on several instances, in_several_instances lists them. '
-        'Every bond_changes list in the receipt (event, nearby_legal_events, matching_legal_events) carries the same atom_instances on each edit. '
-        'On accepted, state is the mixture after the step. On rejected, ambiguous or deferred, state is the unchanged mixture the step was checked against. '
-        'These labels do not change whether the step is accepted. '
-        'submit=true (delivering the pathway): steps is the complete ordered pathway from the initial mixture of the '
-        'current task; start_from must be "start" or omitted. The engine checks every step and that the final mixture '
-        'contains every target. An accepted submit records the pathway as engine-verified; this is how to deliver '
-        'a mechanism unless a checked step already recorded it (see below). If any step or the target check fails, nothing is recorded and problems says which step number '
-        'failed and why; a target mismatch says whether connectivity, stereochemistry, charge or radical count differs. '
-        'An accepted submit=false step that forms every target also records the pathway as engine-verified '
-        '(recorded_path=true in its receipt); a later submit=true is then not needed. '
-        'Fields atom_maps, auto_materialize, resonance_form and step_summary are only used when submit=false; with submit=true '
-        'they are ignored and the receipt names them in ignored_fields. '
-        'start_from: "latest" (default) continues from the last accepted step; "start" restarts from the initial mixture; '
-        '{"prefix_digest"} or {"path_digest","step_number"} selects a recorded intermediate mixture (copy the digest from a '
-        'receipt; step_number is 1-based and starts after that step). Selecting an intermediate requires steps=[]; the '
-        'receipt returns the selected mixture, then check the next step with start_from="latest". '
-        'A step needs at least one of bond_changes, products or event_id. If a step needs atoms beyond a * of the written '
-        'structure, the receipt says so and names the *: attach a segment there with define_structure. '
-        'route_hypothesis (at most 320 characters) is a brief candidate route toward the target, given on the first check. '
-        'Give step_summary on every check. If the site, electronic state or rule is unclear, call inspect with what=mixture '
-        'and atom_maps (and family) first, and choose one of the returned event_id values. When a step needs O2 from the open supply and the '
-        'receipt shows available_oxygen_supply, check that event_id as a step. '
-        'Written O2 is a molecule in the mixture; its electronic term is the oxygen_term recorded by define_structure. '
-        'Triplet O2 capture requires oxygen_term X3Sigma_g- on that written O2, or oxygen_reservoir X3Sigma_g- with no drawn O2. '
-        'If the term is unknown, or there is no open supply, the receipt says so and repeats how to set oxygen_term or oxygen_reservoir; '
-        'the capture step will not appear among the legal events until one of those is set. A step that only redraws resonance or adds '
-        'nothing is not a chemical step. '
+        'Hand the written step n to verification. You write the step. This tool does not write it, does not search, '
+        'does not rank, does not list legal events, and does not judge whether the question is answered. '
+        'It checks atom conservation, charge conservation, and whether the rule library produces exactly this step on the current complete pool. '
+        'The complete pool is in the latest tool receipt. Do not call a read tool for it. Do not restart the pool. '
+        'submit must be false. steps must contain exactly one step. '
+        'Write that step with bond_changes, and write the structures after in products. '
+        'bond_changes name pool atom numbers. before must equal the current bond order in the pool. Orders are integers. '
+        'The rule library checks one or two molecules. A step that names atoms of more than two molecules is rejected. '
+        'A hydrogen that leaves a carbon becomes an H atom on the atom it moved to. Do not invent that H atom number; the pool assigns it on accept, from the next number. '
+        'If several rule changes have the same bond changes, the structures after must identify one of them. If they still do not, the receipt shows how those changes differ, the pool is unchanged, n is unchanged. '
+        'Do not submit an event_id. Do not pass start_from "start" or a recorded intermediate. Omit start_from, or pass "latest". The current pool is the only state. '
+        'On accept the verified change is applied, the receipt returns the complete pool, n increases by 1, and replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
+        'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, the receipt says so; call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
+        'submit=true does not output a figure. Do not call it to output a figure. When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
+        'Accepting a step is not the task being complete. '
         + ENVELOPE), {
-        'submit': {'type': 'boolean', 'description': 'false: check one step and advance. true: deliver the complete pathway.'},
-        'steps': {'type': 'array', 'items': STEP, 'description': 'submit=false: exactly one step (or [] to only select an intermediate). submit=true: every step in order, at least one.'},
-        'start_from': {'description': '"latest", "start", {"prefix_digest": ...} or {"path_digest": ..., "step_number": n}.',
+        'submit': {'type': 'boolean', 'description': 'false. Check the one written step. true does not output a figure and is rejected.'},
+        'steps': {'type': 'array', 'items': STEP, 'minItems': 1, 'maxItems': 1,
+                  'description': 'Exactly one written step n. bond_changes is required. products is the structures after.'},
+        'start_from': {'description': 'Omit, or "latest". The complete pool in the latest receipt is the current state. "start" and a recorded intermediate are rejected.',
                        'anyOf': [{'type': 'string', 'enum': ['latest', 'start']},
                                  {'type': 'object', 'additionalProperties': False, 'required': ['prefix_digest'],
                                   'properties': {'prefix_digest': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'}}},
                                  {'type': 'object', 'additionalProperties': False, 'required': ['path_digest', 'step_number'],
                                   'properties': {'path_digest': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'},
                                                  'step_number': {'type': 'integer', 'minimum': 1}}}]},
-        'route_hypothesis': {'type': 'string', 'minLength': 1, 'maxLength': 320,
-                             'description': 'Optional, at most 320 characters: the candidate route you are testing.'}},
+        'route_hypothesis': {'type': 'string', 'minLength': 1,
+                             'description': 'Optional. Not used to accept or reject the step. A longer text does not stop the step from being checked.'}},
         required=('submit', 'steps'))
 
 
-def search_schema():
-    return _schema('search', (
-        'Let the engine search for pathways in the current task. It enumerates legal steps; it does not judge plausibility. '
-        'scope="task": search the prepared task from the latest verified state, with the task depth and budgets (an unset '
-        'depth uses 12). It runs only after at least one chemical step of this task was accepted by check_steps; otherwise '
-        'it is deferred with code chemical_step_not_accepted. '
-        'scope="gap": search 1 or 2 steps from the latest verified mixture to target_smiles, an explicit nearby '
-        'intermediate you name (depth 1 or 2, default 2; budget optional). Also requires an accepted step. '
-        'scope="continue": resume or widen the previous search from its checkpoint (optional depth, path_count 1-100). Use '
-        'only when the user asks to continue or widen it. '
-        'Fields that the chosen scope does not use are listed as problems. A partial result caused by the shared time budget '
-        'includes truncation_note. path_count 0 with stop_reason user_stopped is a stopped search, not an exhausted one. A '
-        'miss is not proof that the reaction cannot occur. '
-        'A recorded path always contains at least one step that produced the target. A target already present in the starting '
-        'mixture is not a path; the receipt then says target_already_present and which species and atom maps matched, and path_count does not include it. '
-        'polymer_fragment on a target matches only a connected component that carries a continuation mark, not a disconnected small molecule written beside the chain. '
-        + ENVELOPE), {
-        'scope': {'type': 'string', 'enum': ['task', 'gap', 'continue']},
-        'target_smiles': {'type': 'string', 'minLength': 1, 'description': 'scope=gap only: the nearby intermediate to reach.'},
-        'depth': {'type': 'integer', 'minimum': 1, 'description': 'scope=gap: 1 or 2. scope=continue: new depth limit.'},
-        'budget': {'type': 'integer', 'minimum': 1, 'description': 'scope=gap only: maximum states to expand.'},
-        'path_count': {'type': 'integer', 'minimum': 1, 'maximum': 100, 'description': 'scope=continue only: number of pathways wanted.'}},
-        required=('scope',))
-
-
-SEARCH_FIELDS = {'task': (), 'gap': ('target_smiles', 'depth', 'budget'), 'continue': ('depth', 'path_count')}
-
 INSPECT_FIELDS = {
-    'mixture': ('atom_maps', 'family', 'candidate_limit', 'species_offset', 'resonance_form'),
+    'mixture': ('resonance_form',),
     'structure': ('source', 'view', 'atom_ids'),
     'paths': ('view', 'event_id', 'path_rank', 'step_number', 'atom_maps', 'rule_id', 'previous_hit'),
     'receipt': ('call_id', 'tool'),
@@ -241,19 +145,13 @@ INSPECT_FIELDS = {
 
 def inspect_schema():
     return _schema('inspect', (
-        'Read recorded facts. Never changes the structure, task or mixture and never ends the turn. what selects the source: '
-        'what="mixture": the current mapped mixture. species is the current state as connected instances. '
-        'Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. '
-        'Add atom_maps and/or family to list the legal '
-        'events at those atoms (all listed atoms must take part); candidate_limit 1-6 (default 4); species_offset pages the '
-        'species list; resonance_form chooses the drawing only. '
-        'what="structure": graph facts of the recorded starting structure (source="research", default) or of the canvas '
-        '(source="drawing"); view is summary, atoms, changes (canvas only) or continuation; atom_ids like "a5" narrow the atoms. '
-        'what="paths": recorded pathways; view is summary, bond_changes, oxygen_fate or local_structure. For local_structure '
-        'give event_id ("last" works), or path_rank with step_number, and optionally atom_maps or rule_id; previous_hit=true '
-        'reads the latest earlier search with pathways. '
-        'what="receipt": earlier tool receipts of this conversation; call_id for one call, tool to filter by tool name, '
-        'neither for the 5 most recent. '
+        'Read a recorded fact. It does not change the pool and n does not change. '
+        'Do not call this tool to read the material pool. Once the pool is established, the complete pool and every error are in the latest tool receipt. '
+        'This tool does not list legal events, does not list pathways, and does not search. '
+        'what="mixture": do not use. Read the complete pool from the latest tool receipt. If you call it anyway, the receipt returns that same complete pool and does not list legal events. '
+        'what="structure": graph facts of the recorded starting structure (source="research") or of the canvas (source="drawing"). This is not the current pool. '
+        'what="paths": do not use. There is no recorded pathway to inspect. Write step n and hand it to check_steps. '
+        'what="receipt": earlier tool receipts of this conversation; call_id for one call, tool to filter by tool name, neither for the 5 most recent. '
         'A field that the chosen what does not use is reported as a problem. ' + ENVELOPE), {
         'what': {'type': 'string', 'enum': ['mixture', 'structure', 'paths', 'receipt']},
         'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1, 'maxItems': 8, 'uniqueItems': True},
@@ -301,44 +199,105 @@ def draw_schema():
                      'description': 'show only: SMILES of products, to draw a reaction.'},
         'caption': {'type': 'string', 'maxLength': 240, 'description': 'show only: caption, at most 240 characters.'},
         'basis': {'type': 'string', 'enum': ['current', 'illustration'],
-                  'description': 'show only: current checks the drawn reactants against the current verified mixture; illustration is a labelled schematic that verifies nothing.'},
+                  'description': 'Do not use. The tool draws what you specify and does not check it against a mixture.'},
         **canvas}
     return _schema('draw', (
-        'Draw chemistry. action="show" puts a structure or reaction drawing in the chat (reactants, optional products, '
-        'caption, basis). A drawing is never a verified step and never answers a mechanism request; only check_steps with '
-        'submit=true does. action="canvas" edits the workbench canvas: kind=replace with mapped_smiles, kind=edit with '
+        'Draw exactly the chemistry you specify. action="show" draws the structures you pass in reactants, and if you also pass products, draws that as a reaction with those reactants and those products. '
+        'caption is drawn as you wrote it. The tool does not check the drawing against the pool, does not add a label, does not verify the chemistry, does not change the pool, and n does not change. '
+        'It only draws what you specified. When you have judged the original question answered, organize the verified mechanism figure yourself: you decide the structures, the steps, the layout and how they are shown, then call this and pass that content. '
+        'Call it once per structure or once per step, in the order you decided. This tool does not stitch a figure from history and does not generate a fixed figure. '
+        'A drawing is not itself the verification of a step. Verification is check_steps. '
+        'A structure the user drew, or drew with the drawing assistant, is context of the question, not a call you must make before exploring. '
+        'action="canvas" edits the workbench canvas: kind=replace with mapped_smiles, kind=edit with '
         'atom_edits and bond_edits (canvas atom ids aN), or kind=assemble with units. Applied canvas edits can be undone and '
         'do not change the research structure. The canvas is only for communicating a structure. To use it as the research structure, the user must ask for that explicitly. '
         + STAR + ' Fields of the other action are reported as problems. ' + ENVELOPE),
         props, required=('action',))
 
 
+def expand_chain_schema():
+    return _schema('expand_chain', (
+        'Chain expansion. Attach more of the current chain at one open site that is still open in the complete pool. '
+        'Do this at any time once the pool exists, whenever the written chain is too short for the chemistry you want to write. '
+        'This is not a supplement of material, and it is not a chemical step. n does not change. '
+        'The engine never expands the chain by itself. '
+        'at: the open site, as sN from the complete pool (s1, s2, ...). An integer N is read as sN. '
+        'mol_id: the molecule that has that open site. Required if more than one molecule in the complete pool has that site. '
+        'If omitted and exactly one molecule has it, that molecule is used. The mol_id does not change. '
+        'at is the open site being joined. segment_smiles is the piece being inserted, written as that piece itself. '
+        'A * on the piece is a connection. The insertion * joins at, and both close. The new bond is a single bond between those two real atoms. '
+        'If the piece has exactly one *, that * is the insertion point. If it has more than one *, mark the insertion * as [*:N] and pass insert as that sN. '
+        'Every other * on the piece stays as a new open site on this same molecule. '
+        'A piece with no further * is a finite end. A piece with a further * keeps an open tail. '
+        'Write the piece with its own atoms, hydrogen and radicals as they are on the piece. This tool does not change them. '
+        'The named open site closes. Do not write atom numbers. The pool assigns the new atoms M+1, M+2, ... '
+        'in the order the added atoms are written. Existing atom numbers never change. '
+        'An unmarked remaining * is numbered from the next free sN on this molecule. '
+        'A closed site number is never reused on this molecule. A written [*:N] on a remaining * is kept only if sN was never used on this molecule; otherwise the call fails. '
+        'On success the result is the updated complete pool and what was added, with n unchanged. '
+        'On failure the pool is unchanged, n is unchanged, and problems lists every reason. '
+        'Each error states that it is under the current expansion of the chain. ' + ENVELOPE), {
+        'at': {'type': ['integer', 'string'],
+               'description': 'The open site to expand, as sN from the complete pool. An integer N is read as sN.'},
+        'mol_id': {'type': 'string',
+                   'description': 'mol_id of the molecule that has that open site. Required if more than one molecule has that site.'},
+        'insert': {'type': ['integer', 'string'],
+                   'description': 'The insertion * on the piece, as sN of a written [*:N]. Required when the piece has more than one *. An integer N is read as sN. Omit when the piece has exactly one *.'},
+        'segment_smiles': {'type': 'string', 'minLength': 1,
+                           'description': 'The piece to insert, written as itself. A * is a connection. The insertion * joins at. Any other * stays as a new open site. No other * is a finite end. Do not write new atom numbers.'}},
+        required=('at', 'segment_smiles'))
+
+
+def supplement_pool_schema():
+    return _schema('supplement_pool', (
+        'Add one independent species to the pool. You judge, from the already-set conditions and supply, whether to add it. This tool does not. '
+        'Not chain expansion. Not a chemical step. n does not change. '
+        'Adds one new independent molecule. Existing molecules and their atom numbers are unchanged. '
+        'Do not write atom numbers. The pool assigns the new atoms M+1, M+2, ... in the order the added atoms are written, and gives the new molecule the next mol_id. '
+        'kind=another_chain: add another polymer chain. mapped_smiles is that chain, one connected structure. '
+        'This does not lengthen a chain that is already in the pool. An unmarked * is an open site numbered s1, s2, ... on the new chain. '
+        'kind=another_allowed_molecule: add another molecule, one connected structure, for example another O2 or a molecule of water. '
+        'Unspecified or drawn O=O is triplet 3O2. 1O2 and O3 only if the user wrote them. '
+        'The call fails only when the written structure is not one connected species, or the pool has not been established. It does not judge whether that species was an allowed supply. Conditions cannot be changed now. '
+        'On success the result is the updated complete pool and the added molecule, with n unchanged. '
+        'On failure the pool stays as it was before this call, n is unchanged, and problems lists every reason. '
+        'Once the pool is established, each of those errors states that it is under the current expansion of the chain. If the pool is not established, the error does not say that. '
+        'After success or failure, read the returned complete pool. ' + ENVELOPE), {
+        'kind': {'type': 'string', 'enum': ['another_chain', 'another_allowed_molecule'],
+                 'description': 'another_chain adds another polymer chain. another_allowed_molecule adds another molecule of an already-allowed supply.'},
+        'mapped_smiles': {'type': 'string', 'minLength': 1,
+                          'description': 'The one connected species to add. Do not write new atom numbers. Write O=O for another O2, O for water, and so on.'}},
+        required=('kind', 'mapped_smiles'))
+
+
 def model_tool_definitions(s, internal):
+
     """Model-facing tools. ``internal`` is the full internal list (used to copy shared schemas)."""
     by_name = {t['function']['name']: t for t in internal}
     tools = [define_structure_schema()]
+    tools.append(expand_chain_schema())
+    tools.append(supplement_pool_schema())
     tools.append(check_steps_schema())
-    tools.append(search_schema())
     tools.append(inspect_schema())
     tools.append(draw_schema())
     for name in ('review_paths', 'request_user_decision', 'report_infeasible'):
         tools.append(deepcopy(by_name[name]))
     review = tools[-3]['function']
     review['description'] = (
-        'After check_steps(submit=true) or search has recorded an engine-verified pathway, save the reader-facing report. '
-        'selected_ranks are the recorded pathway numbers to report, in their original rank order; excluded lists ranks left '
-        'out with a reason each; report explains each elementary reaction in figure order. Does not verify or deliver a '
-        'pathway. ' + ENVELOPE)
+        'Does not verify a step, does not output the stepwise mechanism figure, and does not judge whether the question is answered. '
+        'This tool does not output the mechanism figure. Organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
+        'This tool does not end the turn. ' + ENVELOPE)
     tools[-1]['function']['description'] = (
-        'End the run after a real attempt when the task as stated cannot be satisfied. A real attempt is check_steps or search. reason (1-4000 characters) is the final '
-        'answer and names the constraint that blocks the task. ' + ENVELOPE)
+        'When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. '
+        'reason (1-4000 characters) is that explanation. Then hand the dialog back and wait. Do not start another round yourself. '
+        'A step that failed verification is not task complete. ' + ENVELOPE)
     for name in ('web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL):
         if name in by_name:
             tools.append(deepcopy(by_name[name]))
     return tools
 
 
-PUBLIC = ('define_structure', 'check_steps', 'search', 'inspect', 'draw', 'review_paths',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'inspect', 'draw', 'review_paths',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL)
 
 
@@ -387,22 +346,14 @@ def translate(s, name, args):
         start = args.get('start_from', 'latest')
         problems = []
         if isinstance(start, dict):
-            if steps:
-                problems.append({'code': 'select_with_steps', 'field': 'steps', 'actual': len(steps), 'expected': 0,
-                                 'message': 'Selecting an intermediate takes steps=[]; check the next step afterwards with start_from="latest".'})
-            if args.get('submit'):
-                problems.append({'code': 'select_with_submit', 'field': 'submit', 'actual': True, 'expected': False,
-                                 'message': 'A submitted pathway always starts from the initial mixture; use start_from="start".'})
-            if problems:
-                raise ToolProblems(problems)
-            return 'select_intermediate', dict(start), {}
+            problems.append({'code': 'pool_is_the_current_state', 'field': 'start_from', 'actual': start,
+                             'expected': 'omitted or "latest"',
+                             'message': 'The complete pool in the latest receipt is the current state. This tool does not select a recorded intermediate.'})
+            raise ToolProblems(problems)
         if args.get('submit'):
             if not steps:
-                problems.append({'code': 'no_steps', 'field': 'steps', 'actual': 0, 'expected': 'at least 1',
-                                 'message': 'submit=true needs the complete ordered pathway.'})
-            if start == 'latest' and 'start_from' in args:
-                problems.append({'code': 'submit_start', 'field': 'start_from', 'actual': start, 'expected': 'start or omitted',
-                                 'message': 'A submitted pathway always starts from the initial mixture.'})
+                problems.append({'code': 'one_step_when_checking', 'field': 'steps', 'actual': 0, 'expected': 1,
+                                 'message': 'Write exactly one step n. submit=true does not output a figure.'})
             if problems:
                 raise ToolProblems(problems)
             ignored = sorted({k for step in steps for k in step if k in VERIFY_ONLY_FIELDS})
@@ -413,34 +364,16 @@ def translate(s, name, args):
             return 'submit_mechanism', internal, ({'ignored_fields': ignored} if ignored else {})
         if len(steps) != 1:
             raise ToolProblems([{'code': 'one_step_when_checking', 'field': 'steps', 'actual': len(steps), 'expected': 1,
-                                 'message': 'submit=false checks exactly one step. Send the next step after this one is accepted, or the whole pathway with submit=true.'}])
+                                 'message': 'Write exactly one step n. Send the next step after this one is accepted. submit=true does not output a figure.'}])
         step = steps[0]
         internal = {'state_id': 'start' if start == 'start' else None,
                     'bond_changes': step.get('bond_changes'), 'family': step.get('family'),
                     'photons': step.get('photons'), 'consumes_oxygen': step.get('consumes_oxygen')}
-        for key in ('products', 'atom_maps', 'event_id', 'auto_materialize', 'resonance_form', 'step_summary'):
-            if key in step:
-                internal[key] = step[key]
-        if args.get('route_hypothesis'):
-            internal['route_hypothesis'] = args['route_hypothesis']
+        if 'products' in step:
+            internal['products'] = step['products']
+        # atom_maps, resonance_form, step_summary, route_hypothesis are not the step.
+        # Do not copy them into verification. A length limit on them must not stop the check.
         return 'verify_step', internal, {}
-    if name == 'search':
-        scope = args.get('scope')
-        problems = _unused(args, SEARCH_FIELDS.get(scope, ()), 'scope', scope)
-        if scope == 'gap' and not args.get('target_smiles'):
-            problems.append({'code': 'target_smiles_missing', 'field': 'target_smiles', 'actual': None, 'expected': 'a SMILES',
-                             'message': 'scope=gap needs target_smiles, the nearby intermediate to reach.'})
-        if scope == 'gap' and args.get('depth') not in (None, 1, 2):
-            problems.append({'code': 'gap_depth', 'field': 'depth', 'actual': args.get('depth'), 'expected': '1 or 2',
-                             'message': 'A gap search is 1 or 2 steps deep.'})
-        if problems:
-            raise ToolProblems(problems)
-        if scope == 'task':
-            return 'search_paths', {'task_digest': s.get('task_digest')}, {}
-        if scope == 'gap':
-            return 'search_gap', {k: args[k] for k in ('target_smiles', 'depth', 'budget') if k in args}, {}
-        return 'continue_search', {'resume_requested': True, 'task_digest': s.get('task_digest'),
-                                   **{k: args[k] for k in ('depth', 'path_count') if k in args}}, {}
     if name == 'inspect':
         what = args.get('what')
         problems = _unused(args, INSPECT_FIELDS.get(what, ()), 'what', what)
@@ -497,6 +430,12 @@ def problems_from(result):
         detail = result.get('error_detail') or {}
         add({'code': result.get('error_code') or 'tool_error', 'field': detail.get('field'), 'actual': None,
              'expected': detail.get('constraint'), 'message': result['error']})
+    for item in result.get('errors') or []:
+        if isinstance(item, dict):
+            add({**item, 'message': item.get('message') or item.get('reason') or str(item)})
+        else:
+            add({'code': result.get('reason_code') or result.get('status') or 'rejected', 'field': None,
+                 'actual': None, 'expected': None, 'message': str(item)})
     code = result.get('reason_code') or (result.get('reason') if isinstance(result.get('reason'), str) and ' ' not in result.get('reason', ' ') else None)
     message = result.get('message') or (result.get('reason') if isinstance(result.get('reason'), str) else None)
     if code or (message and result.get('status') in ('rejected', 'deferred', 'invalid', 'ambiguous')):

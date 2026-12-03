@@ -10,11 +10,8 @@ DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
                           'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
-    'verify_step': ('state', 'checked_atom_instances', 'event', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
-                    'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
-                    'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
-                    'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count', 'window_failures',
-                    'invalid_product_indices', 'reason_code', 'message', 'detail', 'rule_skips', 'step_kind', 'chemical_step', 'available_oxygen_supply'),
+    'verify_step': ('pool', 'n', 'pool_established', 'replaced', 'verified_change', 'problems', 'reason',
+                    'reason_code', 'message', 'under_current_expansion_of_the_chain'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'window_failures'),
     'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state', 'reason_code', 'message', 'detail'),
@@ -101,8 +98,12 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
 
     if tool == 'draw_chemistry' and result.get('not_a_mechanism_answer'):
         return give('continue_mechanism_engine',
-                    '这张图不是机理答案。用户没有明确说不用工具或不经过引擎。请定义材料或上下文，建立搜索任务，核验步骤，并调用 submit_mechanism。不要停在示意上，也不要因为只有一步就改作知识问答。',
-                    'This drawing is not the mechanism answer. The user did not explicitly say to skip tools or the engine. Define the material or context, build the search task, verify the steps, and call submit_mechanism. Do not stop on an illustration, and do not reclassify a single step as a knowledge question.')
+                    '这张图不是逐步反应机理图，也不判断问题是否答完。用户画出的结构是问题的上下文。若这是机理问题且你判断合规，按主循环探索第 n 步并用工具层验证；已完成时再调用工具输出已验证步骤的机理图。没有建立任务或设定目标的工具。',
+                    'This drawing is not the stepwise mechanism figure, and it does not judge whether the question is answered. A structure the user drew is context of the question. If this is a mechanism question and you judge it in order, explore step n in the main loop and have the tool layer verify it. When it is complete, call the tool that outputs the figure of the verified steps. There is no tool that builds a task or sets a target.')
+    if tool == 'submit_mechanism' and status == 'accepted':
+        return give('write_text_after_figure',
+                    '逐步反应机理图已输出。现在按图的顺序写文字机理讲解，如实说明这条路径的可能性。写完即任务完成，把对话框交还给人类。不要再用工具判断任务是否完成。',
+                    'The stepwise mechanism figure has been output. Now write the text explanation in figure order, and state honestly how plausible the path is. After that the task is complete. Hand the dialog back to the human. Do not call another tool to judge whether the task is complete.')
     if tool == 'draw_chemistry' and result.get('unverified_knowledge_answer'):
         return give('state_unverified_answer',
                     '用户明确要求不使用工具或引擎。可以作答，但必须明文写出此回答未经核验。',
@@ -185,6 +186,26 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
         return give('report_or_correct_tool_error', '说明调用未完成；只在回执已指出可修复输入时修正，不把故障当反应拒绝。',
                     'The call did not complete. Correct inputs only when the receipt identifies a fixable input issue; a tool error is not a chemical rejection.')
 
+    if tool == 'verify_step' and 'pool' in result:
+        if status == 'accepted':
+            return give('use_accepted_state',
+                        '这一步已接受，n 加一。读这份完整物料池。接受这一步不是任务完成。再判断目标是否合理；尚未完整回答原问题时，自己写下一步。',
+                        'This step is accepted and n increases by 1. Read this complete pool. Accepting this step is not the task being complete. Judge whether the goal is reasonable; if the original question is not yet fully answered, write the next step yourself.',
+                        'verify_step', ('pool', 'n', 'replaced', 'verified_change'))
+        if result.get('reason_code') == 'needs_expand_chain' or result.get('under_current_expansion_of_the_chain'):
+            return give('revise_step_n_unchanged',
+                        '这一步未通过。n 不变，物料池不变。problems 列出了全部原因。若需要在开口的 * 上把当前链再接一段，调用 expand_chain。那不是化学反应，n 不变。',
+                        'This step did not pass. n is unchanged and the pool is unchanged. problems lists every reason. If more of the current chain is needed at an open *, call expand_chain. That is not a chemical step, and n does not change.',
+                        'verify_step', ('problems', 'pool', 'n', 'under_current_expansion_of_the_chain'))
+        if result.get('reason_code') == 'step_ambiguous':
+            return give('revise_step_n_unchanged',
+                        '这些改键对应不止一种已验证的变化。n 不变，物料池不变。把这一步之后的结构写出来，只用当前原子编号，让其中只有一种对得上。离开碳的氢写在它落到的那个原子上，写成不带编号的 [H]，不要给它编造编号。不要选用 event_id。',
+                        'These bond changes match more than one verified change. n is unchanged and the pool is unchanged. Write the structures after this step, with the current atom numbers, so only one change matches. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] with no number. Do not invent its number. Do not choose an event_id.',
+                        'verify_step', ('problems', 'pool', 'n'))
+        return give('revise_step_n_unchanged',
+                    '这一步未通过。n 不变，物料池不变。problems 列出了全部原因。按这些原因修正这一步，然后回到判断目标是否合理。不要把拒绝当成任务失败或任务完成。不要请工具列出合法事件。',
+                    'This step did not pass. n is unchanged and the pool is unchanged. problems lists every reason. Revise this step from those reasons, then return to judging whether the goal is reasonable. Do not treat the rejection as the task having failed or as the task being complete. Do not ask the tools to list legal events.',
+                    'verify_step', ('problems', 'pool', 'n'))
     if tool == 'verify_step':
         if result.get('status') == 'truncated' or result.get('reason_code') == 'replay_time_bound':
             return give('retry_after_time_bound', '恢复已验证前缀时用完了时间预算。这不是化学拒绝。同一会话里已核对过的前缀会被复用，可以重试这一步。',
@@ -234,73 +255,25 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         '所需原子都已物化，内置规则没有匹配这一步。这时才可以说规则没覆盖。不要再当成窗口不够。',
                         'Every required atom is materialized and no built-in rule matches. Only now is a missing rule the finding. Do not treat this as a short window.',
                         'verify_step')
-        if result.get('continuation_required') and result.get('continuation_options') and status != 'accepted':
-            if result.get('continuation_reason') == 'exact_edit_needs_window_support':
-                return give('use_explicit_continuation', '链中部的这组改键尚未核验。continuation_options 列出每个 event_id 以及它物化的原子编号。',
-                            'This mid-chain edit is not verified. continuation_options lists each event_id and the atom maps that event materializes.',
-                            'verify_step', ('continuation_options',))
-            return give('use_explicit_continuation', '该改键尚未核验。continuation_options 列出每个 event_id 以及它物化的原子编号。',
-                        'The edit is not verified. continuation_options lists each event_id and the atom maps it materializes.',
-                        'verify_step', ('continuation_options',))
-        if result.get('continuation_required') and status != 'accepted':
-            return give('report_missing_continuation', '当前缺少此位点的接续信息。只在确实缺用户定义的连接时提问，不凭空延长链。',
-                        'The site lacks continuation information. Ask only if user-defined connectivity is genuinely missing; do not invent a chain extension.',
-                        required=('continuation_required',))
-        if status == 'ambiguous':
-            return give('disambiguate_event', '有多条匹配；选回执中的确切位点或 event_id。未选择前不推进状态。',
-                        'More than one event matched. Select an exact mapped site or returned event_id; do not advance before resolving it.',
-                        'verify_step', ('matching_legal_events',))
-        if status == 'rejected' and result.get('bond_edit_feedback'):
-            return bundle(action('correct_reported_bond_edits', '按差异回执核对具体改键；只有实际匹配才提交修正方案。',
-                                 'Check the exact bond-edit differences. Submit a correction only when it really matches the requested step.',
-                                 'verify_step', ('bond_edit_feedback',)),
-                          action('report_no_supported_step', '没有适用事件就说明，不能说通过。',
-                                 'If none fits, report the unsupported step; do not claim acceptance.'))
-        if status == 'rejected' and result.get('nearby_legal_events'):
-            return bundle(action('compare_candidate_events', '比较实际改键、同位素、氢和产物，只有符合意图的事件才重提。',
-                                 'Compare the actual bond changes, isotopes, hydrogens and products. Re-propose only a matching event.',
-                                 'verify_step', ('nearby_legal_events',)),
-                          action('report_no_supported_step', '没有适用事件就明确说明，不把邻近事件当通过。',
-                                 'If none fits, report the unsupported step; do not treat nearby events as accepted.'))
         if status == 'accepted':
-            if result.get('step_kind') == 'supply':
-                return give('use_supplied_oxygen', '已补入新鲜氧气。用新状态的实际编号核对反应；补氧不计作反应。', 'Fresh oxygen was supplied. Use the mapped state for chemistry; supply is not a reaction.', 'verify_step', ('state',))
-            if result.get('step_kind') in ('representation', 'context_expansion', 'continuation'):
-                return give('use_expanded_representation', '接续展开只更新结构表示，不是化学反应。根据新映射核对下一步。',
-                            'Continuation expansion changes the representation, not the chemistry. Verify the next reaction using the new mapping.',
-                            'verify_step', ('state',))
-            if result.get('step_kind') == 'electronic' and result.get('chemical_step') is False:
-                return give('use_electronic_state', '使用已确认的电子态，但不把这次更新记为化学改键。',
-                            'Use the accepted electronic state without recording the update as a chemical bond change.',
-                            'verify_step', ('state',))
-            if result.get('target_reached'):
-                return review() if result.get('recorded_path') and replay == 'passed' else replay_needed()
-            return give('use_accepted_state', '用回执的完整更新混合物提下一步，保留已生成的共存物种。',
-                        'Propose the next step from the full accepted mixture, including generated species still present.',
-                        'verify_step', ('state',))
-    if tool == 'search_gap':
-        if status in ('partial', 'unreplayed') or result.get('unreplayed') or result.get('unapplied_families'):
-            return give('report_partial_gap_replay', '只使用实际重放的步骤；未重放段不是已验证路径。',
-                        'Use only the steps actually replayed. The remaining segment is not verified.',
-                        required=tuple(k for k in ('applied_steps', 'state', 'unreplayed', 'unapplied_families') if k in visible))
-    if tool == 'search_gap' and status == 'hit':
-        if result.get('target_reached'):
-            return review() if result.get('recorded_path') and replay == 'passed' else replay_needed()
-        if result.get('applied_steps'):
-            return give('use_replayed_intermediate', '从实际重放的中间状态继续；中间体命中不代表最终产物命中。',
-                        'Continue from the replayed intermediate; an intermediate hit is not a final-product hit.',
-                        'verify_step', ('applied_steps',))
-        return replay_needed()
-    if status in ('no_hit', 'no_results') and tool not in ('web_search', 'read_source'):
-        return no_hit()
-    if tool in SEARCH:
-        if result.get('mode') == 'network':
-            return give('report_network', '按回执解释网络范围和事件，不把网络展开当作命中目标的路径。',
-                        'Report the network scope and events; a network expansion is not a path to a target.')
-        if result.get('path_count') == 0:
-            return no_hit()
-        if result.get('path_count') or result.get('candidates'):
-            return review() if replay == 'passed' else replay_needed()
+            return give('use_accepted_state',
+                        '这一步已接受，n 加一。读这份完整物料池。接受这一步不是任务完成。再判断目标是否合理；尚未完整回答原问题时，自己写下一步。',
+                        'This step is accepted and n increases by 1. Read this complete pool. Accepting this step is not the task being complete. Judge whether the goal is reasonable; if the original question is not yet fully answered, write the next step yourself.',
+                        'verify_step', ('pool', 'n', 'replaced', 'verified_change'))
+        if result.get('reason_code') == 'step_ambiguous':
+            return give('revise_step_n_unchanged',
+                        '这些改键对应不止一种已验证的变化。n 不变，物料池不变。把这一步之后的结构写出来，只用当前原子编号，让其中只有一种对得上。离开碳的氢写在它落到的那个原子上，写成不带编号的 [H]，不要给它编造编号。不要选用 event_id。',
+                        'These bond changes match more than one verified change. n is unchanged and the pool is unchanged. Write the structures after this step, with the current atom numbers, so only one change matches. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] with no number. Do not invent its number. Do not choose an event_id.',
+                        'verify_step', ('problems', 'pool', 'n'))
+        if status != 'accepted':
+            return give('revise_step_n_unchanged',
+                        '这一步未通过。n 不变，物料池不变。problems 列出了全部原因。按这些原因修正这一步，然后回到判断目标是否合理。不要把拒绝当成任务失败或任务完成。不要请工具列出合法事件。',
+                        'This step did not pass. n is unchanged and the pool is unchanged. problems lists every reason. Revise this step from those reasons, then return to judging whether the goal is reasonable. Do not treat the rejection as the task having failed or as the task being complete. Do not ask the tools to list legal events.',
+                        'verify_step', ('problems', 'pool', 'n'))
+    if tool in ('search_gap', 'search_paths', 'continue_search', 'build_search_task', 'confirm_task'):
+        return give('no_task_or_search_tool',
+                    '没有建立任务、设定目标或按目标搜索的工具。不要把产物写入任何工具。按主循环探索第 n 步，交给工具层验证。',
+                    'There is no tool that builds a task, sets a target, or searches toward a target. Do not write a product into any tool. Explore step n in the main loop and have the tool layer verify it.')
     if status in ('rejected', 'invalid') or result.get('validated') is False or result.get('verified') is False:
         return give('report_rejected_input', '说明回执中的具体不匹配；只用已确认的信息修正，不自行补物料或放宽约束。',
                     'Report the actual mismatch. Use confirmed information to correct it; do not add material or relax constraints on your own.')
@@ -316,8 +289,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
         return give('use_visible_drawn_structure', '画布已更新；仅绘图就结束，不再重画或自动搜索。',
                     'The canvas was updated. For a drawing-only request, stop; do not redraw or search automatically.')
     if tool in ('define_material', 'define_explicit_context'):
-        return give('use_actual_material', '核对回传的实际结构；只在用户要求研究时用该结构建任务。',
-                    'Check the actual returned structure and use it for task preparation only if research was requested.')
+        return give('use_actual_material', '核对回传的实际结构。名称不是结构。',
+                    'Check the actual returned structure. A name is not the structure.')
     if tool == 'use_drawn_structure' and result.get('after_save') in ('prepare', 'proceed'):
         return give('define_structure', '画布只用于交流结构。要研究反应时，用 define_structure 记录研究结构。',
                     'The canvas is only for communicating a structure. To study a reaction, record the research structure with define_structure.',

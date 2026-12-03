@@ -1,11 +1,9 @@
 """One entry point for the starting structure the model writes.
 
-The model writes one mapped SMILES. Real atoms are the material. A ``*`` has two
-uses only: the mechanism figure draws it as a wavy line (the chain continues
-there), and it is the place where the model may later attach another segment
-with ``attach``. The engine never rejects a structure because of ``*`` and never
-decides what lies beyond it; a ``*`` becomes a continuation mark on the atom it
-is bonded to and is not an atom of any species, reactant or product.
+The model writes one mapped SMILES. Real atoms are the material. A ``*`` is not
+an atom: it becomes an open site on the real atom it is bonded to. This call
+establishes the material pool once and returns the complete pool. Expansion of
+the chain at an open site is expand_chain, not this tool.
 """
 from copy import deepcopy
 
@@ -24,10 +22,12 @@ OXYGEN_TERMS = ('X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+', 'unknown')
 RESERVOIR_TERMS = ('X3Sigma_g-', 'a1Delta_g')
 
 OXYGEN_HOW = (
-    'A written O2 with no electronic term is recorded as unknown, so triplet and singlet O2 steps will not run. '
-    'Set oxygen_term to X3Sigma_g- for ground-state triplet O2 (ordinary air), a1Delta_g for O2(a1Δg), '
-    'or b1Sigma_g+ for O2(b1Σg+). Or omit the drawn O2 and set oxygen_reservoir to X3Sigma_g- for an open air supply, '
-    'or a1Delta_g for an open singlet supply. Do not draw O2 and set oxygen_reservoir together.'
+    'A written O2 whose electronic state was not stated is recorded as triplet 3O2 (oxygen_term X3Sigma_g-). '
+    'That is the default when the user only wrote oxygen or only drew O=O. '
+    'Set oxygen_term to X3Sigma_g- for ground-state triplet O2, a1Delta_g for O2(a1Δg), '
+    'b1Sigma_g+ for O2(b1Σg+), or unknown only when the user said the term is not known. '
+    'Write that O2 as its own molecule. Do not pass oxygen_reservoir. This does not record a supply flag. '
+    'Ozone is not an electronic state of O2. Add ozone only when the user wrote it.'
 )
 
 OZONE_LEWIS_HOW = (
@@ -85,8 +85,7 @@ def pool_from_real_mol(name, written, real_only, ports, stereo, oxygen_term=None
     an ordinary reactant. If the structure has no continuation mark, the
     components stay one polymer-context graph as before, except that a
     disconnected neutral O2 is still its own oxygen species. A written O2
-    without oxygen_term is recorded as unknown; it is never silently given
-    the triplet term. A disconnected three-oxygen component is also its own
+    without a stated electronic term is recorded as triplet 3O2 (X3Sigma_g-). A disconnected three-oxygen component is also its own
     species, even when the structure has no continuation mark. The Lewis
     [O-][O+]=O is ozone; any other three-oxygen drawing is recorded as written.
     Neither is O2, and neither is rewritten into the other.
@@ -119,7 +118,7 @@ def pool_from_real_mol(name, written, real_only, ports, stereo, oxygen_term=None
             row = {'kind': kind, 'smiles': smiles, 'atom_maps': maps}
             _attach_open_ports(row, ports)
             if oxygen:
-                item['oxygen_term'] = 'unknown' if oxygen_term is None else oxygen_term
+                item['oxygen_term'] = 'X3Sigma_g-' if oxygen_term is None else oxygen_term
                 row['oxygen_term'] = item['oxygen_term']
             if ozone:
                 row['ozone_how'] = OZONE_LEWIS_HOW
@@ -162,6 +161,15 @@ def pool_from_real_mol(name, written, real_only, ports, stereo, oxygen_term=None
     return inputs, species, provider, polymer_maps
 
 
+def _next_ordinary_map(used):
+    from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+    ordinary = [int(n) for n in used if n and int(n) < MAP_FLOOR]
+    n = max(ordinary, default=0) + 1
+    if n >= MAP_FLOOR:
+        raise ValueError('Ordinary atom-map numbers are exhausted below the oxygen supply namespace')
+    return n
+
+
 def written_pool_inputs(name, smiles, reserved_maps=(), oxygen_term=None, separate_unmarked=False):
     """Contexts and ordinary reactants for one written SMILES, maps preserved."""
     from rdkit import Chem
@@ -171,7 +179,7 @@ def written_pool_inputs(name, smiles, reserved_maps=(), oxygen_term=None, separa
     numbered = [atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()]
     written = Chem.MolToSmiles(mol)
     full = Chem.AddHs(mol)
-    next_map = max([0, *numbered, *reserved_maps]) + 1
+    next_map = _next_ordinary_map([*numbered, *reserved_maps])
     for atom in full.GetAtoms():
         atom.SetNoImplicit(True)
         if atom.GetAtomicNum() and not atom.GetAtomMapNum():
@@ -217,7 +225,7 @@ def _light_label(conditions):
 
 
 def task_condition_problems(a):
-    """Validate optional targets, photons and ionic on this call. Returns (patch, problems).
+    """Validate optional photons, ionic and oxygen on this call. Returns (patch, problems).
 
     The patch contains only fields present in the call, to be merged into the
     session. An empty patch means those fields were omitted and previous values stay.
@@ -225,31 +233,8 @@ def task_condition_problems(a):
     problems = []
     patch = {}
     if 'targets' in a:
-        raw = a.get('targets')
-        if raw is None or raw == []:
-            patch['targets'] = None
-        elif not isinstance(raw, list):
-            problems.append(_problem('targets_invalid', 'targets', raw, 'a list of products, null, or empty',
-                                     'targets is a list of products, or null or empty when there is no named product.'))
-        else:
-            for index, item in enumerate(raw):
-                if not isinstance(item, dict):
-                    problems.append(_problem('target_invalid', f'targets[{index}]', item, 'an object with mode and smiles or smarts',
-                                             'Each target is an object with mode and either smiles or smarts.'))
-                    continue
-                for key in ('smiles', 'smarts'):
-                    value = item.get(key)
-                    if isinstance(value, str) and '*' in value:
-                        problems.append(_problem('target_contains_star', f'targets[{index}].{key}', value,
-                                                 'a SMILES or SMARTS with no *',
-                                                 'A * is never part of a target. Write the real product or the chain feature without *.'))
-            if not problems:
-                try:
-                    from disk_backend.src.mechanism_search import _clean_targets
-                    patch['targets'] = _clean_targets(raw)
-                except ValueError as exc:
-                    problems.append(_problem('targets_invalid', 'targets', raw, 'each item: mode and exactly one of smiles or smarts',
-                                             str(exc)))
+        problems.append(_problem('unknown_field', 'targets', a.get('targets'), 'omitted',
+                                 'targets is not a field of define_structure. There is no tool that sets a target or builds a search task.'))
     if 'photons' in a:
         value = a.get('photons')
         if value is None:
@@ -283,28 +268,20 @@ def task_condition_problems(a):
                                      'X3Sigma_g-, a1Delta_g, b1Sigma_g+, unknown, or omitted',
                                      'oxygen_term is the electronic term of every neutral O2 written in the structure: '
                                      'X3Sigma_g- for ground-state triplet O2, a1Delta_g or b1Sigma_g+ for those singlet states, '
-                                     'unknown when the term is not known. Omit to keep the previous value; if none was recorded, '
-                                     'a written O2 is unknown and O2 steps will not run. ' + OXYGEN_HOW))
+                                     'unknown only when the user said the term is not known. Omit to keep the previous value; '
+                                     'if none was recorded, a written O2 is triplet 3O2 (X3Sigma_g-). ' + OXYGEN_HOW))
     if 'oxygen_reservoir' in a:
-        value = a.get('oxygen_reservoir')
-        if value is None:
-            patch['oxygen_reservoir'] = None
-        elif value in RESERVOIR_TERMS:
-            patch['oxygen_reservoir'] = value
-        else:
-            problems.append(_problem('oxygen_reservoir_invalid', 'oxygen_reservoir', value,
-                                     'X3Sigma_g-, a1Delta_g, null, or omitted',
-                                     'oxygen_reservoir is an open oxygen supply: X3Sigma_g- for ambient air, '
-                                     'a1Delta_g for a stated open singlet supply, null to clear it. Omit to keep the previous value. '
-                                     'Do not also draw O2 in the structure. Do not invent a finite O2 count for an open supply.'))
+        problems.append(_problem('oxygen_reservoir_is_not_used', 'oxygen_reservoir', a.get('oxygen_reservoir'),
+                                 'omitted',
+                                 'Do not pass oxygen_reservoir. Write O2 as its own molecule when the user wrote oxygen or air or drew O=O. '
+                                 'Whether another molecule may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag.'))
     return patch, problems
 
 
 def apply_task_conditions(s, patch):
     """Merge a define_structure condition patch into the session and return the stored conditions."""
     stored = dict(s.get('model_conditions') or {})
-    if 'targets' in patch:
-        stored['targets'] = patch['targets']
+    stored.pop('targets', None)
     if 'max_photons' in patch or 'light' in patch:
         if patch.get('light') == 'dark':
             stored['light'] = 'dark'
@@ -319,23 +296,15 @@ def apply_task_conditions(s, patch):
             stored.pop('oxygen_term', None)
         else:
             stored['oxygen_term'] = patch['oxygen_term']
-    if 'oxygen_reservoir' in patch:
-        if patch['oxygen_reservoir'] is None:
-            stored.pop('oxygen_reservoir', None)
-        else:
-            stored['oxygen_reservoir'] = patch['oxygen_reservoir']
-    from .session import _draft_opens_ionic
-    if _draft_opens_ionic(s.get('material_draft') or {}):
-        stored['enable_ionic'] = True
+    stored.pop('oxygen_reservoir', None)
     s['model_conditions'] = stored
     return stored
 
 
 def task_condition_receipt(s):
-    """Receipt fields: whether a target was recorded, the light condition, and ionic channels."""
+    """Receipt fields: the light condition, ionic channels, and oxygen."""
     stored = s.get('model_conditions') or {}
-    targets = stored.get('targets') or []
-    receipt = {'targets': targets, 'target_declared': bool(targets), 'light': _light_label(stored)}
+    receipt = {'light': _light_label(stored)}
     if stored.get('light') == 'dark':
         receipt['photons'] = 0
     elif 'max_photons' in stored:
@@ -346,10 +315,6 @@ def task_condition_receipt(s):
         receipt['ionic'] = False
     if 'oxygen_term' in stored:
         receipt['oxygen_term'] = stored['oxygen_term']
-    if 'oxygen_reservoir' in stored:
-        receipt['oxygen_reservoir'] = stored['oxygen_reservoir']
-    else:
-        receipt['oxygen_reservoir'] = None
     return receipt
 
 
@@ -495,7 +460,7 @@ def explicit_context_from_smiles(name, smiles, reserved_maps=()):
     numbered = [atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()]
     written = Chem.MolToSmiles(mol)
     full = Chem.AddHs(mol)
-    next_map = max([0, *numbered, *reserved_maps]) + 1
+    next_map = _next_ordinary_map([*numbered, *reserved_maps])
     for atom in full.GetAtoms():
         atom.SetNoImplicit(True)
         if atom.GetAtomicNum() and not atom.GetAtomMapNum():
@@ -528,9 +493,227 @@ def explicit_context_from_smiles(name, smiles, reserved_maps=()):
     return context, provider, maps, written
 
 
-def define_structure(s, a):
-    """Record the model-written structure. Returns (result, problems)."""
+def _parse_written_smiles(smiles):
+    """Parse the written structure. A written [H] stays an atom. Implicit H is not added as atoms."""
     from rdkit import Chem
+    params = Chem.SmilesParserParams()
+    params.removeHs = False
+    return Chem.MolFromSmiles(smiles, params)
+
+
+def _bond_order_int(bond):
+    order = bond.GetBondTypeAsDouble()
+    if order == int(order) and order >= 1:
+        return int(order)
+    return None
+
+
+def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
+    """Each connected real-atom structure becomes one pool species.
+
+    A * is not an atom. It becomes an open site on the real atom it is bonded to.
+    A written [*:N] is site sN. An unmarked * is numbered on that molecule.
+    Hydrogen on carbon that is not itself a written [H] atom is hydrogen info.
+    A written [H] is an atom. Hydrogen still counted on a non-carbon atom, and
+    not already a written [H], is turned into H atoms; the pool numbers them.
+    Atom numbers and site numbers are separate. A * may use the same N as an atom.
+    This does not AddHs, and it does not use a separate number range for any species.
+    Neutral written O2 gets electronic_state triplet when the term was not stated,
+    or X3Sigma_g- was stated; any other stated term is stored as written.
+    """
+    from rdkit import Chem
+    from disk_backend.src.material_pool import _components, _site_n
+    problems = []
+    mol = Chem.Mol(mol)
+    try:
+        Chem.Kekulize(mol, clearAromaticFlags=True)
+    except Exception:
+        problems.append(_problem('bond_order_not_integer', 'mapped_smiles', None,
+                                 'integer bond orders',
+                                 'A bond does not have an integer bond order. The pool stores each bond as its two atoms and an integer order. '
+                                 'Write the structure with integer bond orders.'))
+        return None, problems
+    n_atoms = mol.GetNumAtoms()
+    real_idx = [i for i in range(n_atoms) if mol.GetAtomWithIdx(i).GetAtomicNum() > 0]
+    star_idx = [i for i in range(n_atoms) if mol.GetAtomWithIdx(i).GetAtomicNum() == 0]
+    for i in star_idx:
+        atom = mol.GetAtomWithIdx(i)
+        neigh = [a for a in atom.GetNeighbors() if a.GetAtomicNum() > 0]
+        if atom.GetDegree() != 1 or len(neigh) != 1:
+            problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', atom.GetAtomMapNum() or None,
+                                     'each * bonded to exactly one real atom',
+                                     'A * marks one chain continuation on one atom, so it is bonded to exactly one real atom. It is not an atom.'))
+    real_bonds = []
+    for bond in mol.GetBonds():
+        a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+        if a.GetAtomicNum() > 0 and b.GetAtomicNum() > 0:
+            order = _bond_order_int(bond)
+            if order is None:
+                problems.append(_problem('bond_order_not_integer', 'mapped_smiles',
+                                         [a.GetAtomMapNum(), b.GetAtomMapNum()],
+                                         'an integer bond order of at least 1',
+                                         'Each bond between real atoms needs an integer bond order of at least 1.'))
+            else:
+                real_bonds.append((a.GetIdx(), b.GetIdx(), order))
+    if problems:
+        return None, problems
+    pieces = _components(real_idx, [(a, b) for a, b, _ in real_bonds])
+    written_numbers = [mol.GetAtomWithIdx(i).GetAtomMapNum() for i in real_idx]
+    keep_written = bool(real_idx) and all(n >= 1 for n in written_numbers)
+    if keep_written and len(set(written_numbers)) != len(written_numbers):
+        repeated = sorted({n for n in written_numbers if written_numbers.count(n) > 1})
+        problems.append(_problem('atom_map_repeated', 'mapped_smiles', repeated,
+                                 'each real atom map number used once',
+                                 'Several real atoms carry the same map number. Give each real atom its own map number. '
+                                 'A * is not an atom; its number is a site number and may equal an atom number.'))
+        return None, problems
+
+    def is_o2(idxs):
+        atoms = [mol.GetAtomWithIdx(i) for i in idxs]
+        if len(atoms) != 2 or any(a.GetAtomicNum() != 8 or a.GetFormalCharge() != 0 for a in atoms):
+            return False
+        orders = [o for a, b, o in real_bonds if a in set(idxs) and b in set(idxs)]
+        return len(orders) == 1 and orders[0] in (1, 2)
+
+    # Materialize non-carbon H that is not already a written [H] atom.
+    extra_h = []  # (owner_idx, count)
+    for i in real_idx:
+        atom = mol.GetAtomWithIdx(i)
+        if atom.GetAtomicNum() == 1:
+            continue
+        # GetTotalNumHs is H still counted on this atom. A written [H] neighbour is already an atom and is not in that count.
+        rest = atom.GetTotalNumHs()
+        if atom.GetAtomicNum() == 6:
+            continue
+        if rest:
+            extra_h.append((i, rest))
+    if problems:
+        return None, problems
+
+    next_number = (max(written_numbers) if keep_written else 0)
+    assigned = {}
+    if keep_written:
+        for i, n in zip(real_idx, written_numbers):
+            assigned[i] = n
+    else:
+        for i in real_idx:
+            next_number += 1
+            assigned[i] = next_number
+    extra_atoms = []  # (owner_idx, number)
+    for owner, count in extra_h:
+        for _ in range(count):
+            next_number += 1
+            extra_atoms.append((owner, next_number))
+
+    species = []
+    for idxs in pieces:
+        belong = set(idxs)
+        atoms = []
+        for i in idxs:
+            atom = mol.GetAtomWithIdx(i)
+            if atom.GetAtomicNum() == 1:
+                hydrogen = 0
+            elif atom.GetAtomicNum() == 6:
+                hydrogen = atom.GetTotalNumHs()
+            else:
+                hydrogen = 0
+            unpaired = atom.GetNumRadicalElectrons()
+            atoms.append({'number': assigned[i], 'element': atom.GetSymbol(),
+                          'formal_charge': atom.GetFormalCharge(),
+                          'unpaired_electrons': unpaired,
+                          'hydrogen': hydrogen})
+        for owner, number in extra_atoms:
+            if owner in belong:
+                atoms.append({'number': number, 'element': 'H', 'formal_charge': 0,
+                              'unpaired_electrons': 0, 'hydrogen': 0})
+        # establish() takes 0-based indexes into this species' atom list, then keeps the written numbers.
+        index_of = {atom['number']: i for i, atom in enumerate(atoms)}
+        bonds = [{'atoms': [index_of[assigned[a]], index_of[assigned[b]]], 'order': order}
+                 for a, b, order in real_bonds if a in belong and b in belong]
+        bonds.extend({'atoms': [index_of[assigned[owner]], index_of[number]], 'order': 1}
+                     for owner, number in extra_atoms if owner in belong)
+        sites = []
+        taken = set()
+        pending = []
+        for i in star_idx:
+            star = mol.GetAtomWithIdx(i)
+            owner = star.GetNeighbors()[0]
+            if owner.GetIdx() not in belong:
+                continue
+            label_n = star.GetAtomMapNum() if star.GetAtomMapNum() >= 1 else None
+            owner_index = index_of[assigned[owner.GetIdx()]]
+            if label_n is not None:
+                if label_n in taken:
+                    problems.append(_problem('open_site_duplicated', 'mapped_smiles', f's{label_n}',
+                                             'a site number used once on this molecule',
+                                             f'Two * on this molecule are both s{label_n}. Give each * its own site number, or leave one unmarked.'))
+                    continue
+                taken.add(label_n)
+                sites.append({'site': f's{label_n}', 'atom': owner_index})
+            else:
+                pending.append(owner_index)
+        if assign_unlabeled_sites:
+            next_site = max(taken, default=0) + 1
+            for owner_index in pending:
+                while next_site in taken:
+                    next_site += 1
+                taken.add(next_site)
+                sites.append({'site': f's{next_site}', 'atom': owner_index})
+                next_site += 1
+        else:
+            # Expand: an unmarked * is numbered by the pool on that molecule.
+            sites.extend({'site': None, 'atom': owner_index} for owner_index in pending)
+        item = {'atoms': atoms, 'bonds': bonds, 'open_sites': sites}
+        if is_o2(idxs):
+            if oxygen_term in (None, 'X3Sigma_g-'):
+                item['electronic_state'] = 'triplet'
+            else:
+                item['electronic_state'] = oxygen_term
+        species.append(item)
+    if problems:
+        return None, problems
+    return species, []
+
+
+def smiles_to_one_species(smiles, oxygen_term=None, field='smiles', assign_unlabeled_sites=True):
+    """One written connected species for expand or supplement. The pool assigns new atom numbers.
+
+    Written atom maps on the added atoms are not kept. A * is an open site, not an atom.
+    An unmarked * is numbered by the pool: s1, s2, ... on a new molecule, and the next
+    free number on that molecule when this species is an expansion.
+    A written sN is kept only if that number was never used on that molecule.
+    Returns (species, problems). species atoms have no numbers; bonds and sites use
+    0-based indexes into that atom list.
+    """
+    mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
+    if mol is None:
+        return None, [_problem('smiles_invalid', field, smiles,
+                               'a valid SMILES of one connected structure',
+                               'The SMILES does not parse.')]
+    species, problems = written_to_pool_species(mol, oxygen_term=oxygen_term,
+                                             assign_unlabeled_sites=assign_unlabeled_sites)
+    if problems:
+        return None, problems
+    if len(species) != 1:
+        return None, [_problem('species_not_connected', field, smiles, 'one connected structure',
+                               'This must be one connected structure. Disconnected pieces are separate species and are added one at a time.')]
+    item = species[0]
+    for atom in item['atoms']:
+        atom.pop('number', None)
+    return item, []
+
+
+def first_written_atom_is_star(smiles):
+    mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
+    if mol is None or mol.GetNumAtoms() == 0:
+        return False
+    return mol.GetAtomWithIdx(0).GetAtomicNum() == 0
+
+
+def define_structure(s, a):
+    """Establish the material pool once from the structure the model writes. Returns (result, problems)."""
+    from rdkit import Chem
+    from disk_backend.src.material_pool import MaterialPool, pool_on, pool_to_store
     problems = []
     name = a.get('name')
     if not isinstance(name, str) or not name.strip():
@@ -538,31 +721,29 @@ def define_structure(s, a):
     smiles = a.get('mapped_smiles')
     attach = a.get('attach')
     if attach:
-        if smiles:
-            problems.append(_problem('mapped_smiles_and_attach', 'mapped_smiles', smiles, 'null when attach is used',
-                                     'Use mapped_smiles to write a whole structure, or attach to lengthen the recorded one, not both.'))
-        else:
-            recorded = (s.get('material_draft') or {}).get('written_smiles')
-            smiles, found = _attach_segments(recorded, attach)
-            problems += found
-    elif not isinstance(smiles, str) or not smiles.strip():
+        problems.append(_problem('attach_is_not_establish', 'attach', attach,
+                                 'omitted; use expand_chain to lengthen a chain at an open site',
+                                 'Establishing the pool is not expansion. To lengthen the current chain at an open site, call expand_chain. That is not a chemical step and does not change n.'))
+    if not isinstance(smiles, str) or not smiles.strip():
         problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
-                                 'Write the structure in mapped_smiles, or use attach to lengthen the recorded one.'))
-    mol = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
+                                 'Write the whole starting structure in mapped_smiles, every separate species included. Dot-separated components are separate molecules.'))
+    previous_pool = pool_on(s)
+    if previous_pool.established:
+        problems.append(_problem('pool_already_established', 'pool', True,
+                                 'establish the pool only once',
+                                 'The material pool has already been established. It can be established only once. '
+                                 'Use expand_chain or supplement_pool afterwards. Conditions cannot be changed later. n is unchanged.'))
+        return None, problems
+    mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
     if smiles and mol is None and not problems:
         problems.append(_problem('mapped_smiles_invalid', 'mapped_smiles', smiles, 'a valid SMILES', 'The SMILES does not parse.'))
     if mol is None:
-        return None, problems
+        return {'pool': previous_pool.complete(), 'n': 1,
+                'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
     real = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() > 0]
     marks = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0]
     if not real:
         problems.append(_problem('no_real_atoms', 'mapped_smiles', smiles, 'at least one real atom', 'The structure has no real atoms.'))
-    used = [atom.GetAtomMapNum() for atom in real if atom.GetAtomMapNum()]
-    numbered = [atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()]
-    repeated = sorted({n for n in numbered if numbered.count(n) > 1})
-    if repeated:
-        problems.append(_problem('atom_map_repeated', 'mapped_smiles', repeated, 'each map number used once, including each *',
-                                 'Several atoms or * marks carry the same map number. Give each atom and each * its own map number.'))
     marked_twice = [atom.GetAtomMapNum() for atom in marks if atom.GetDegree() != 1]
     if marked_twice:
         problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', marked_twice,
@@ -571,97 +752,50 @@ def define_structure(s, a):
     patch, found = task_condition_problems(a)
     problems += found
     if problems:
-        return None, problems
-    written = Chem.MolToSmiles(mol)
-    # Count hydrogens while each * still occupies its bond, then keep the * only
-    # as a continuation mark on its neighbour.
-    full = Chem.AddHs(mol)
-    next_map = max(numbered, default=0) + 1
-    for atom in full.GetAtoms():
-        atom.SetNoImplicit(True)
-        if atom.GetAtomicNum() and not atom.GetAtomMapNum():
-            atom.SetAtomMapNum(next_map); next_map += 1
-    ports = []
-    for atom in full.GetAtoms():
-        if atom.GetAtomicNum():
-            continue
-        bond = atom.GetBonds()[0]
-        neighbor = bond.GetOtherAtom(atom)
-        ident = f'mark{len(ports) + 1}'
-        ports.append({'id': ident, 'anchor_map': neighbor.GetAtomMapNum(), 'external_id': ident,
-                      'bond_order': bond.GetBondTypeAsDouble(), 'written_map': atom.GetAtomMapNum() or None})
-    stereo = {}
-    for atom in full.GetAtoms():
-        if atom.GetAtomicNum() and str(atom.GetChiralTag()) != 'CHI_UNSPECIFIED':
-            stereo[atom.GetAtomMapNum()] = [n.GetAtomMapNum() for n in atom.GetNeighbors()]
-    rw = Chem.RWMol(full)
-    for index in sorted((atom.GetIdx() for atom in rw.GetAtoms() if not atom.GetAtomicNum()), reverse=True):
-        rw.RemoveAtom(index)
+        return {'pool': previous_pool.complete(), 'n': 1,
+                'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
     stored_before = s.get('model_conditions') or {}
     oxygen_term = patch['oxygen_term'] if 'oxygen_term' in patch else stored_before.get('oxygen_term')
-    oxygen_reservoir = patch['oxygen_reservoir'] if 'oxygen_reservoir' in patch else stored_before.get('oxygen_reservoir')
-    inputs, pool_species, provider, polymer_maps = pool_from_real_mol(
-        name.strip(), written, rw.GetMol(), ports, stereo, oxygen_term=oxygen_term)
-    written_o2 = [row for row in pool_species if row.get('kind') == 'oxygen']
+    species, found = written_to_pool_species(mol, oxygen_term=oxygen_term)
+    problems += found
+    if problems:
+        return {'pool': previous_pool.complete(), 'n': 1,
+                'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
+    written_o2 = [item for item in species if item.get('electronic_state') is not None]
     if 'oxygen_term' in patch and patch['oxygen_term'] is not None and not written_o2:
         problems.append(_problem('oxygen_term_without_o2', 'oxygen_term', oxygen_term,
-                                 'a written neutral O2 component, or omit oxygen_term',
-                                 'oxygen_term applies only to neutral O2 written in the structure. '
-                                 'There is no written O2. Omit oxygen_term, or write O=O as its own dot-separated component. '
-                                 'For an open air supply, omit the drawn O2 and set oxygen_reservoir instead.'))
-    if oxygen_reservoir and written_o2:
-        problems.append(_problem('oxygen_supplied_twice', 'oxygen_reservoir', oxygen_reservoir,
-                                 'oxygen_reservoir without a drawn O2, or a drawn O2 with oxygen_term and no reservoir',
-                                 'Oxygen was supplied twice: the structure contains written O2 and oxygen_reservoir is set. '
-                                 'Use one. Drawn O2 is a finite molecule and needs oxygen_term. '
-                                 'oxygen_reservoir is an open supply and must not be written as a molecule.'))
+                                 'a written neutral O2, or omit oxygen_term',
+                                 'oxygen_term applies only to neutral O2 written in the structure. There is no written O2. Omit oxygen_term, or write O=O as its own dot-separated component.'))
     if problems:
-        return None, problems
-    key = digest({'mapped_smiles': written})
-    old = s.get('material_draft') or {}
-    if old.get('structure_sha256') == key:
-        unchanged = True
-    else:
-        unchanged = False
-        if old:
-            s.setdefault('material_history', []).append(old)
-    from rdkit.Chem.rdMolDescriptors import CalcMolFormula
-    real_only = rw.GetMol()
-    formula = CalcMolFormula(real_only)
-    s['material_draft'] = {'name': name.strip(), 'kind': 'explicit_context', 'mapped_smiles': Chem.MolToSmiles(rw.GetMol()),
-                           'written_smiles': written, 'structure_sha256': key,
-                           'version': old.get('version', 0) + (0 if unchanged else 1), 'confirmed': False, 'pending': [],
-                           'assumptions': list(a.get('assumptions') or []),
-                           'atom_states': [{'charge': atom.GetFormalCharge()} for atom in rw.GetAtoms()],
-                           'model_inputs': inputs}
-    s['structure_pending'] = False
-    facts = molecule_facts(mol, scope='polymer_fragment' if ports else 'molecule')
-    result = {
-        'name': name.strip(), 'material_reference': name.strip(), 'written_smiles': written,
-        'real_atom_count_with_h': rw.GetNumAtoms(), 'written_atoms_formula': formula,
-        'components': len(Chem.GetMolFrags(real_only)) if real else 0,
-        'continuation_marks': [{'written_map': p['written_map'], 'on_atom_map': p['anchor_map'],
-                                'bond_order': p['bond_order']} for p in ports],
-        'continuation_mark_count': len(ports),
-        'structure': facts, 'assumptions': list(a.get('assumptions') or []), 'unchanged': unchanged,
-        'structure_changed': not unchanged,
-        'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
-        'pool_species': pool_species,
-    }
-    unknown_o2 = [row for row in written_o2 if row.get('oxygen_term') == 'unknown']
-    if unknown_o2:
-        result['oxygen_term_unassigned'] = True
-        result['oxygen_how'] = OXYGEN_HOW
-    elif written_o2:
-        result['oxygen_how'] = (
-            'Written O2 is recorded with oxygen_term ' + written_o2[0]['oxygen_term']
-            + '. Triplet O2 steps require X3Sigma_g-; singlet steps require that singlet term.')
-    ozone_notes = [row['ozone_how'] for row in pool_species if row.get('ozone_how')]
-    if ozone_notes:
-        result['ozone_how'] = ' '.join(dict.fromkeys(ozone_notes))
-    added = added_pool_components(old.get('written_smiles'), written) if old.get('written_smiles') and not unchanged and not attach else None
-    if added:
-        result['added_components'] = added
+        return {'pool': previous_pool.complete(), 'n': 1,
+                'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
+    previous_conditions = dict(s.get('model_conditions') or {})
     apply_task_conditions(s, patch)
+    pool = MaterialPool()
+    found, view = pool.establish(species)
+    if found:
+        s['model_conditions'] = previous_conditions
+        translated = [_problem(item['code'], item['field'], item.get('value'), item.get('expected'), item['message'])
+                      for item in found]
+        return {'pool': view, 'n': 1, 'pool_established': False, 'not_a_chemical_step': True}, translated
+    s['material_pool'] = pool_to_store(pool)
+    s['n'] = 1
+    s['structure_pending'] = False
+    written = smiles.strip()
+    result = {
+        'name': name.strip(),
+        'written_smiles': written,
+        'assumptions': list(a.get('assumptions') or []),
+        'pool_established': True,
+        'n': 1,
+        'pool': view,
+        'not_a_chemical_step': True,
+    }
+    if written_o2:
+        states = [item['electronic_state'] for item in written_o2]
+        result['oxygen_how'] = (
+            'Written O2 is recorded with electronic_state ' + ', '.join(states)
+            + '. Unspecified oxygen or a drawn O=O is triplet 3O2. '
+            + '1O2 and O3 only if the user wrote them.')
     result.update(task_condition_receipt(s))
     return result, []

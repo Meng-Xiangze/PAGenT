@@ -2426,7 +2426,8 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 expansion = edge.get('event_kind') == 'context_expansion'
                 supply = edge.get('event_kind') == OXYGEN_SUPPLY
                 addition = edge.get('event_kind') == 'reactant_pool_addition'
-                boundary = expansion or supply or addition
+                segment = edge.get('event_kind') == 'chain_segment_expansion'
+                boundary = expansion or supply or addition or segment
                 if expansion and node['expansions'] >= limits['max_context_expansions']:
                     _record_truncation(session, 'context_expansion_limit', node_id,
                         limit=limits['max_context_expansions'], rule_id=edge.get('rule_id'),
@@ -2689,9 +2690,10 @@ def follow_edge(session, network, selector, node_id, edge):
     expansion = edge.get('event_kind') == 'context_expansion'
     supply = edge.get('event_kind') == OXYGEN_SUPPLY
     addition = edge.get('event_kind') == 'reactant_pool_addition'
-    boundary = expansion or supply or addition
+    segment = edge.get('event_kind') == 'chain_segment_expansion'
+    boundary = expansion or supply or addition or segment
     if supply:
-        expected = _oxygen_supply(job, network, state)
+        expected = _oxygen_supply(job, network, state, only_if_none_free=False)
         if expected is None or _json(_intern_edge(network, expected)) != _json(edge):
             raise ValueError('Ambient supply differs from the authorized reservoir transition')
     photons = node['photons'] + edge.get('photons', 0)

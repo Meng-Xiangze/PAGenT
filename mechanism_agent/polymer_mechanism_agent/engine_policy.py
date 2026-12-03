@@ -94,23 +94,12 @@ def with_unverified_disclaimer(text, language='zh'):
 
 
 def mechanism_finish(session, text):
-    """Decide whether a final answer may be shown.
+    """The model judges whether the question is in order, whether to stop, and
+    whether the original question is answered. The tool layer does not.
 
     Returns ('deliver', text), ('redirect', notice), or ('block', notice).
     """
-    user = session.get('last_user_text') or ''
-    language = session.get('language') or 'zh'
-    if session.get('rule_intake'):
-        return 'deliver', text
-    if not asks_for_mechanism(user):
-        return 'deliver', text
-    if explicit_engine_opt_out(user):
-        return 'deliver', with_unverified_disclaimer(text, language)
-    if engine_engaged(session):
-        return 'deliver', text
-    if session.get('engine_redirects', 0) >= 1:
-        return 'block', instruction('engine_not_used', language)
-    return 'redirect', instruction('require_engine', language)
+    return 'deliver', text
 
 
 def withhold_unverified_drawings(session):

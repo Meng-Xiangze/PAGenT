@@ -28,6 +28,10 @@ const toolLabels:Record<string,[string,string]>={
  search_paths:['搜索路径','Search pathways'],
  continue_search:['继续搜索','Continue search'],
  search_gap:['局部搜索','Search a local gap'],
+ define_structure:['建立物料池','Establish the material pool'],
+ expand_chain:['展开链段','Expand the chain'],
+ supplement_pool:['补充物料','Supplement the pool'],
+ check_steps:['核验步骤','Check a step'],
  verify_step:['核验步骤','Check a step'],
  draw_chemistry:['绘制结构','Draw structure'],
  catalog:['查看材料库','Open the catalog'],
@@ -76,6 +80,14 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
  if(tool==='propose_drawing_edit'){
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
+ }
+ if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='check_steps'||tool==='verify_step'){
+  if(r.pool){
+   const n=r.n, st=r.status;
+   const bit=st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
+   const mols=typeof r.pool?.molecule_count==='number'?(zh?`${r.pool.molecule_count} 个分子`:`${r.pool.molecule_count} molecules`):'';
+   return [bit, typeof n==='number'?`n=${n}`:'', mols].filter(Boolean).join(' ');
+  }
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
  if(tool==='submit_mechanism')return clip(a.title||a.summary);

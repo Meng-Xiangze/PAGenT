@@ -167,7 +167,9 @@ def attach_tool_io(events,journal):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
    elif name=='search_gap' and record.get('applied_steps'):
     mixture=record.get('state') or []
-   if name=='verify_step':
+   if name=='verify_step' and record.get('pool') is not None:
+    pass
+   elif name=='verify_step':
     if args.get('state_id')=='start':mixture=initial
     # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
     if not record.get('reaction_view'):
@@ -178,7 +180,9 @@ def attach_tool_io(events,journal):
    event['result']=public_tool_value(record)
   if event.get('kind')=='tool_error':
    if not event.get('error'):event['error']=record.get('error')
-   if name=='verify_step':
+   if name=='verify_step' and (record.get('pool') is not None):
+    event['result']=public_tool_value(record)
+   elif name=='verify_step':
     if args.get('state_id')=='start':mixture=initial
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}

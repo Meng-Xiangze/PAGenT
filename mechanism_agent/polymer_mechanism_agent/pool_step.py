@@ -1,0 +1,831 @@
+"""Check a written step n against the current material pool.
+
+The model writes the step. This checks atom conservation, charge conservation,
+and whether the rule library produces exactly that step. It does not rank, does
+not judge the task complete, does not list legal events, and does not extend
+the chain or add material. Accepting applies the verified change to the pool
+and returns the complete pool. Failing leaves the pool as it was.
+"""
+from __future__ import annotations
+
+from collections import Counter
+
+from rdkit import Chem
+
+from disk_backend.src.chemical_state import parse_molecule
+from disk_backend.src.context_event_bridge import ContextEventBridge
+from disk_backend.src.material_pool import MaterialPool, pool_on
+from disk_backend.src.polymer_context import PolymerContext, PolymerContextError, StaticBlockProvider, WindowInsufficient, graph_from_mol
+from disk_backend.src.reaction_engine import UnifiedReactionNetwork
+from disk_backend.src.chemical_state import ChemicalStateError
+
+from .step_check import emphasize_current_expansion, under_current_expansion
+
+BOND = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
+
+
+def _problem(code, field, actual, expected, message):
+    return {'code': code, 'field': field, 'actual': actual, 'expected': expected, 'message': message}
+
+
+def _int_order(value):
+    if type(value) is int and value >= 0:
+        return value
+    if isinstance(value, float) and value >= 0 and value == int(value):
+        return int(value)
+    return None
+
+
+def _oxygen_term(mol):
+    state = mol.get('electronic_state')
+    atoms = mol.get('atoms') or []
+    bonds = mol.get('bonds') or []
+    written_o2 = (len(atoms) == 2 and all(a.get('element') == 'O' for a in atoms)
+                  and not any(a.get('formal_charge') for a in atoms)
+                  and len(bonds) == 1 and bonds[0].get('order') == 2)
+    if written_o2:
+        if state in (None, 'triplet'):
+            return 'X3Sigma_g-'
+        if isinstance(state, str) and state:
+            return state
+    if isinstance(state, str) and state:
+        return state
+    return 'unknown'
+
+
+def _present(mol, next_map):
+    """RDKit graph of one pool molecule for the rule library.
+
+    Real atoms keep their pool numbers. Carbon hydrogen info becomes H atoms
+    numbered from next_map, only for this check, never stored in the pool.
+    A * is an open site, not an atom.
+    """
+    rw = Chem.RWMol()
+    index = {}
+    temp_h = {}
+    for atom in mol['atoms']:
+        node = Chem.Atom(atom['element'])
+        node.SetFormalCharge(int(atom.get('formal_charge') or 0))
+        node.SetNumRadicalElectrons(int(atom.get('unpaired_electrons') or 0))
+        node.SetNoImplicit(True)
+        node.SetAtomMapNum(atom['number'])
+        index[atom['number']] = rw.AddAtom(node)
+    for bond in mol['bonds']:
+        order = _int_order(bond['order'])
+        if order not in BOND:
+            return None, {}, next_map, [_problem(
+                'bond_order_not_integer', 'pool', bond,
+                'an integer bond order of 1, 2 or 3',
+                f"Bond {bond['atoms']} has order {bond['order']}. The rule library checks integer bond orders.")]
+        rw.AddBond(index[bond['atoms'][0]], index[bond['atoms'][1]], BOND[order])
+    for atom in mol['atoms']:
+        if atom.get('element') != 'C':
+            continue
+        for _ in range(int(atom.get('hydrogen') or 0)):
+            node = Chem.Atom('H')
+            node.SetNoImplicit(True)
+            node.SetAtomMapNum(next_map)
+            rw.AddBond(index[atom['number']], rw.AddAtom(node), Chem.BondType.SINGLE)
+            temp_h[next_map] = atom['number']
+            next_map += 1
+    sites = list(mol.get('open_sites') or [])
+    for site in sites:
+        node = Chem.Atom(0)
+        node.SetNoImplicit(True)
+        node.SetAtomMapNum(0)
+        rw.AddBond(index[site['atom']], rw.AddAtom(node), Chem.BondType.SINGLE)
+    built = rw.GetMol()
+    Chem.SanitizeMol(built)
+    rw = Chem.RWMol(built)
+    for idx in sorted((atom.GetIdx() for atom in rw.GetAtoms() if not atom.GetAtomicNum()), reverse=True):
+        rw.RemoveAtom(idx)
+    return rw.GetMol(), temp_h, next_map, []
+
+
+def _register(bridge, pool):
+    tokens = {}
+    temp_h = {}
+    problems = []
+    next_map = pool.max_atom_number + 1
+    for mol in pool.molecules:
+        presented, owned, next_map, found = _present(mol, next_map)
+        problems += found
+        if presented is None:
+            continue
+        temp_h.update(owned)
+        sites = list(mol.get('open_sites') or [])
+        if sites:
+            graph = graph_from_mol(presented)
+            ports = [{'id': site['site'], 'anchor_map': site['atom'],
+                      'external_id': f"{mol['mol_id']}:{site['site']}", 'bond_order': 1}
+                     for site in sites]
+            context = PolymerContext(
+                graph, set(graph), open_ports=ports,
+                provider=StaticBlockProvider({}), atom_budget=len(graph))
+            tokens[mol['mol_id']] = bridge.initial(context)
+        else:
+            tokens[mol['mol_id']] = bridge.initial(
+                Chem.MolToSmiles(presented), oxygen_term=_oxygen_term(mol))
+    return tokens, temp_h, problems
+
+
+def _rule_network(session):
+    conditions = (session or {}).get('model_conditions') or {}
+    network = UnifiedReactionNetwork(
+        allow_thermal=conditions.get('allow_thermal', True) is not False,
+        enable_ionic=bool(conditions['enable_ionic']) if 'enable_ionic' in conditions else True,
+        allow_atomic_radical_dissociation=bool(conditions.get('allow_atomic_radical_dissociation', False)),
+        allow_extended_oxygen=bool(conditions.get('allow_extended_oxygen', False)),
+        gas_phase_pyrolysis=bool(conditions.get('gas_phase_pyrolysis', False)))
+    network.custom_rules = rules_for_verification(session)
+    return ContextEventBridge(network, oxygen_reservoir=False)
+
+
+def rules_for_verification(session):
+    """The rule library this check uses: built-in coded rules, plus session-only
+    added rules, plus the added rules currently enabled in the library.
+
+    Confirming, enabling or disabling a rule in the workbench changes this list.
+    It is not frozen to a search task.
+    """
+    from disk_backend.src.rule_intake import enabled_engine_rules
+    legacy = [rule for rule in ((session or {}).get('custom_rules') or [])
+              if isinstance(rule, dict) and rule.get('kind') not in ('literature', 'user')]
+    return legacy + list(enabled_engine_rules())
+
+
+def _atom_index(pool):
+    index = {}
+    for mol in pool.molecules:
+        for atom in mol['atoms']:
+            index[atom['number']] = (mol, atom)
+    return index
+
+
+def _current_order(pool, a, b):
+    pair = (a, b) if a < b else (b, a)
+    for mol in pool.molecules:
+        for bond in mol['bonds']:
+            ends = bond['atoms']
+            if (ends[0], ends[1]) == pair or (ends[1], ends[0]) == pair:
+                return bond['order']
+    return 0
+
+
+def _written_bonds(changes, pool, field='steps[0].bond_changes'):
+    problems = []
+    wanted = {}
+    if not isinstance(changes, list) or not changes:
+        problems.append(_problem('step_not_written', 'steps[0].bond_changes', changes,
+                                 'the bonds this chemical step changes, by the atom numbers in the complete pool',
+                                 'Write the chemical step. Give the bond changes and the structures before and after. Do not submit an event_id.'))
+        return wanted, problems
+    index = _atom_index(pool)
+    for i, edit in enumerate(changes):
+        where = f'{field}[{i}]'
+        ends = (edit or {}).get('atom_maps')
+        if ends is None:
+            ends = (edit or {}).get('atoms')
+        before = _int_order((edit or {}).get('before'))
+        after = _int_order((edit or {}).get('after'))
+        if after is None and 'order' in (edit or {}):
+            after = _int_order(edit.get('order'))
+        if not (isinstance(ends, (list, tuple)) and len(ends) == 2 and all(type(x) is int for x in ends) and ends[0] != ends[1]):
+            problems.append(_problem('bond_change_atoms_invalid', where, ends,
+                                     'two different atom numbers currently in the pool',
+                                     'Each bond change names two different atoms by their numbers in the complete pool.'))
+            continue
+        a, b = ends
+        for n in (a, b):
+            if n not in index:
+                problems.append(_problem('atom_not_in_pool', where, n,
+                                         'an atom number currently in the pool',
+                                         f'Atom {n} is not in the current pool. Read atom numbers from the complete pool.'))
+        if before is None or after is None:
+            problems.append(_problem('bond_change_order_not_integer', where, edit,
+                                     'integer before and after bond orders; after 0 removes the bond',
+                                     'Bond orders must be integers. after 0 removes the bond.'))
+            continue
+        if before == after:
+            problems.append(_problem('bond_change_unchanged', where, edit,
+                                     'a bond whose order actually changes',
+                                     f'Atoms {a} and {b} are written with the same order before and after.'))
+            continue
+        now = _current_order(pool, a, b)
+        if now != before:
+            problems.append(_problem('bond_change_before_mismatch', where, {'atoms': [a, b], 'written_before': before, 'pool': now},
+                                     f'before equal to the current bond order in the pool ({now})',
+                                     f'Atoms {a} and {b} currently have bond order {now} in the pool, not {before}.'))
+        pair = (a, b) if a < b else (b, a)
+        if pair in wanted and wanted[pair] != after:
+            problems.append(_problem('bond_change_conflict', where, list(pair),
+                                     'one after order for each pair',
+                                     f'Atoms {pair[0]} and {pair[1]} are given two different after orders.'))
+        wanted[pair] = after
+    return wanted, problems
+
+
+def _product_graphs(bridge, event):
+    atoms = {}
+    bonds = {}
+    for token in event.get('product_tokens') or ():
+        if str(token).startswith('C|'):
+            snapshot = bridge.descriptor(token)['snapshot']
+            for node in snapshot['nodes']:
+                atoms[node['map']] = node['attrs']
+            for bond in snapshot['bonds']:
+                bonds[tuple(sorted((bond['a'], bond['b'])))] = bond['attrs'].get('order')
+        else:
+            mol = parse_molecule(bridge.graph(token))
+            for atom in mol.GetAtoms():
+                atoms[atom.GetAtomMapNum()] = {
+                    'element': atom.GetSymbol(),
+                    'formal_charge': atom.GetFormalCharge(),
+                    'radical_electrons': atom.GetNumRadicalElectrons(),
+                }
+            for bond in mol.GetBonds():
+                a = bond.GetBeginAtom().GetAtomMapNum()
+                b = bond.GetEndAtom().GetAtomMapNum()
+                bonds[tuple(sorted((a, b)))] = bond.GetBondTypeAsDouble()
+    return atoms, bonds
+
+
+def _neighbors(bonds, number):
+    out = []
+    for (a, b), order in bonds.items():
+        if a == number:
+            out.append((b, order))
+        elif b == number:
+            out.append((a, order))
+    return out
+
+
+def translate_event(event, bridge, pool, temp_h, participating_numbers):
+    """The rule event as pool edits. None if it is not a pool reaction.
+
+    Carbon hydrogen info is not a pool atom. An H that the rule moves onto a
+    non-carbon atom becomes a new H atom the pool will number. An H that stays
+    on carbon, or moves to another carbon, stays hydrogen info. New atoms that
+    are not that H, or a change at an open site, mean the chain would have to
+    be extended. That is not applied here.
+    """
+    maps = list(event.get('source_atom_maps') or ())
+    pool_numbers = set(participating_numbers)
+    for edit in event.get('physical_edits') or []:
+        for idx in edit.get('atoms') or []:
+            if not isinstance(idx, int) or idx >= len(maps):
+                return None, 'event_maps_invalid'
+            if maps[idx] == 0:
+                return None, 'needs_expand'
+    atoms, bonds = _product_graphs(bridge, event)
+    extra = {n for n in atoms if n and n not in pool_numbers and n not in temp_h}
+    if extra:
+        return None, 'needs_expand'
+    if pool_numbers - set(atoms):
+        return None, 'atoms_disappeared'
+    index = _atom_index(pool)
+    info = {n: int(index[n][1].get('hydrogen') or 0) for n in pool_numbers}
+    element = {n: index[n][1]['element'] for n in pool_numbers}
+    new_atoms = []
+    for h, owner in sorted(temp_h.items()):
+        if owner not in pool_numbers and h not in pool_numbers:
+            continue
+        if h not in atoms:
+            return None, 'hydrogen_lost'
+        neighbors = _neighbors(bonds, h)
+        if len(neighbors) != 1:
+            return None, 'hydrogen_destination_unclear'
+        dest, order = neighbors[0]
+        order = _int_order(order)
+        if order is None or order < 1:
+            return None, 'bond_order_not_integer'
+        if dest == owner:
+            continue
+        info[owner] -= 1
+        if dest in pool_numbers and element.get(dest) == 'C':
+            info[dest] = info.get(dest, 0) + 1
+        elif dest in pool_numbers:
+            new_atoms.append({'element': 'H', 'formal_charge': int(atoms[h].get('formal_charge') or 0),
+                              'unpaired_electrons': int(atoms[h].get('radical_electrons') or 0),
+                              'hydrogen': 0, 'bonded_to': [{'atom': dest, 'order': order}]})
+        else:
+            return None, 'hydrogen_destination_unclear'
+    if any(value < 0 for value in info.values()):
+        return None, 'hydrogen_lost'
+
+    kept = {}
+    for pair, order in bonds.items():
+        a, b = pair
+        if a not in pool_numbers or b not in pool_numbers:
+            continue
+        got = _int_order(order)
+        if got is None or got < 1:
+            return None, 'bond_order_not_integer'
+        kept[pair] = got
+    bond_changes = []
+    for mol in pool.molecules:
+        if not any(atom['number'] in pool_numbers for atom in mol['atoms']):
+            continue
+        for bond in mol['bonds']:
+            pair = tuple(sorted(bond['atoms']))
+            if pair[0] not in pool_numbers or pair[1] not in pool_numbers:
+                continue
+            if pair not in kept and bond['order'] != 0:
+                bond_changes.append({'atoms': list(pair), 'order': 0})
+    for pair, order in kept.items():
+        if order != _current_order(pool, *pair):
+            bond_changes.append({'atoms': list(pair), 'order': order})
+
+    atom_changes = []
+    for number, attrs in atoms.items():
+        if number not in pool_numbers:
+            continue
+        mol, atom = index[number]
+        change = {'atom': number}
+        rad = int(attrs.get('radical_electrons') or 0)
+        charge = int(attrs.get('formal_charge') or 0)
+        if rad != int(atom.get('unpaired_electrons') or 0):
+            change['unpaired_electrons'] = rad
+        if charge != int(atom.get('formal_charge') or 0):
+            change['formal_charge'] = charge
+        if info[number] != int(atom.get('hydrogen') or 0):
+            change['hydrogen'] = info[number]
+        if len(change) > 1:
+            atom_changes.append(change)
+    return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': new_atoms,
+            'family': event.get('family'), 'photons': event.get('photons') or 0}, None
+
+
+def _edits_key(edits):
+    bonds = tuple(sorted((tuple(item['atoms']) if item['atoms'][0] < item['atoms'][1] else tuple(item['atoms'][::-1]),
+                          item['order']) for item in edits['bond_changes']))
+    atoms = tuple(sorted((item['atom'], item.get('formal_charge'), item.get('unpaired_electrons'), item.get('hydrogen'))
+                         for item in edits['atom_changes']))
+    added = tuple(sorted((item['element'], item.get('formal_charge'), item.get('unpaired_electrons'),
+                          tuple(sorted((link['atom'], link['order']) for link in item['bonded_to'])))
+                         for item in edits['new_atoms']))
+    return (bonds, atoms, added)
+
+
+def _inventory(pool):
+    elements = Counter()
+    charge = 0
+    hydrogen = 0
+    for mol in pool.molecules:
+        for atom in mol['atoms']:
+            elements[atom['element']] += 1
+            charge += int(atom.get('formal_charge') or 0)
+            hydrogen += int(atom.get('hydrogen') or 0)
+            if atom['element'] == 'H':
+                hydrogen += 1
+    return elements, charge, hydrogen
+
+
+def _reason_for(kind):
+    return {
+        'needs_expand': _problem(
+            'needs_expand_chain', 'steps[0]', None,
+            'atoms that are already in the complete pool, or expand_chain at the open site first',
+            'This step needs an atom that is not in the current pool. Call expand_chain at the open site. That is not a chemical step, and n does not change.'),
+        'open_site': _problem(
+            'open_site_is_not_an_atom', 'steps[0]', None,
+            'real atom numbers from the complete pool',
+            'An open site is not an atom. A chemical step names the real atoms in the complete pool.'),
+        'hydrogen_lost': _problem(
+            'rule_event_not_applicable', 'steps[0]', None,
+            'a rule event whose atoms are the current pool',
+            'A matching rule event does not keep the atoms of the current pool.'),
+        'atoms_disappeared': _problem(
+            'rule_event_not_applicable', 'steps[0]', None,
+            'a rule event whose atoms are the current pool',
+            'A matching rule event does not keep the atoms of the current pool.'),
+        'hydrogen_destination_unclear': _problem(
+            'rule_event_not_applicable', 'steps[0]', None,
+            'a rule event whose hydrogen ends on one atom',
+            'A matching rule event does not place the moved hydrogen on one atom.'),
+        'bond_order_not_integer': _problem(
+            'bond_order_not_integer', 'steps[0]', None,
+            'integer bond orders',
+            'A matching rule event does not keep integer bond orders.'),
+        'event_maps_invalid': _problem(
+            'rule_event_not_applicable', 'steps[0]', None,
+            'a rule event on the current pool',
+            'A matching rule event does not name the atoms of the current pool.'),
+    }.get(kind)
+
+
+
+def _read_written_structures(products):
+    """Mapped atoms, bonds, hydrogen and open * of the structures the model wrote after the step.
+
+    A written [H] with no map is not given a number. On carbon it is hydrogen info.
+    On any other atom it is an H atom the pool would number. A * is an open site
+    on the atom it is bonded to; its site number is not checked, because new
+    pieces are renumbered only when the step is accepted.
+    """
+    if not products:
+        return None, []
+    if not isinstance(products, list):
+        return None, [_problem('structures_after_invalid', 'steps[0].products', products,
+                               'a list of SMILES of the structures after this step, with the current atom numbers',
+                               'Write the structures after this step as SMILES, using the atom numbers in the complete pool.')]
+    atoms, bonds = {}, {}
+    stars, new_h = {}, {}
+    problems = []
+    for i, smiles in enumerate(products):
+        where = f'steps[0].products[{i}]'
+        mol = Chem.MolFromSmiles(str(smiles), sanitize=False)
+        if mol is None:
+            problems.append(_problem('structure_after_unreadable', where, smiles,
+                                     'SMILES of one or more structures after this step',
+                                     'This structure after the step could not be read.'))
+            continue
+        try:
+            Chem.SanitizeMol(mol)
+            Chem.Kekulize(mol, clearAromaticFlags=True)
+        except Exception as exc:
+            problems.append(_problem('structure_after_not_integer_bonds', where, smiles,
+                                     'integer bond orders in the structure after this step',
+                                     f'This structure after the step has no integer Kekule form: {exc}'))
+            continue
+        for frag in Chem.GetMolFrags(mol, asMols=True):
+            for atom in frag.GetAtoms():
+                if atom.GetAtomicNum() == 0:
+                    neighbors = list(atom.GetNeighbors())
+                    if len(neighbors) != 1 or neighbors[0].GetAtomMapNum() < 1:
+                        problems.append(_problem('open_site_not_on_a_numbered_atom', where, smiles,
+                                                 'a * bonded to one atom that has its current number',
+                                                 'A * is an open site on one numbered atom.'))
+                        continue
+                    owner = neighbors[0].GetAtomMapNum()
+                    stars[owner] = stars.get(owner, 0) + 1
+                    continue
+                number = atom.GetAtomMapNum()
+                if atom.GetAtomicNum() == 1 and number < 1:
+                    neighbors = [n for n in atom.GetNeighbors() if n.GetAtomicNum()]
+                    if len(neighbors) != 1 or neighbors[0].GetAtomMapNum() < 1:
+                        problems.append(_problem('hydrogen_not_on_a_numbered_atom', where, smiles,
+                                                 'an unnumbered H bonded to one atom that has its current number',
+                                                 'An H without a number is hydrogen on the one numbered atom it is bonded to.'))
+                        continue
+                    owner = neighbors[0]
+                    if owner.GetAtomicNum() != 6:
+                        new_h[owner.GetAtomMapNum()] = new_h.get(owner.GetAtomMapNum(), 0) + 1
+                    continue
+                if number < 1:
+                    problems.append(_problem('structure_after_needs_atom_numbers', where, atom.GetSymbol(),
+                                             'every real atom except an unnumbered H, with its current number from the pool',
+                                             f'Atom {atom.GetSymbol()} in the structure after has no number. Use the numbers in the complete pool. Do not invent a number for a new H; write it as [H] without a number.'))
+                    continue
+                if number in atoms:
+                    problems.append(_problem('atom_number_repeated', where, number,
+                                             'each atom number used once',
+                                             f'Atom number {number} appears more than once in the structures after.'))
+                    continue
+                # GetTotalNumHs is H still counted on this atom. A written [H] neighbour is already an atom and is not in that count.
+                hydrogen = atom.GetTotalNumHs() if atom.GetAtomicNum() == 6 else 0
+                if atom.GetAtomicNum() != 6:
+                    new_h[number] = new_h.get(number, 0) + atom.GetNumImplicitHs()
+                atoms[number] = {'element': atom.GetSymbol(), 'formal_charge': atom.GetFormalCharge(),
+                                 'unpaired_electrons': atom.GetNumRadicalElectrons(), 'hydrogen': hydrogen}
+            for bond in frag.GetBonds():
+                a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+                if a.GetAtomicNum() == 0 or b.GetAtomicNum() == 0:
+                    continue
+                an, bn = a.GetAtomMapNum(), b.GetAtomMapNum()
+                if an < 1 or bn < 1:
+                    continue
+                order = _int_order(bond.GetBondTypeAsDouble())
+                if order is None:
+                    problems.append(_problem('bond_order_not_integer', where, [an, bn],
+                                             'an integer bond order',
+                                             f'Bond {an}-{bn} in the structure after is not an integer order.'))
+                    continue
+                pair = (an, bn) if an < bn else (bn, an)
+                if pair in bonds and bonds[pair] != order:
+                    problems.append(_problem('bond_conflict', where, list(pair),
+                                             'one order for each pair',
+                                             f'Atoms {pair[0]} and {pair[1]} are given two different orders in the structures after.'))
+                bonds[pair] = order
+    return {'atoms': atoms, 'bonds': bonds, 'stars': stars, 'new_h': new_h}, problems
+
+
+def _agrees_with_written(trial, written):
+    """Whether this applied change is the structures the model wrote after the step."""
+    return not _structure_mismatches(trial, written)
+
+
+def _structure_mismatches(trial, written):
+    """Every way the written structures after differ from the applied rule change."""
+    index = {atom['number']: (mol, atom) for mol in trial.molecules for atom in mol['atoms']}
+    # A written numbered [H] is already that atom. Only an H the model did not number
+    # is the unnumbered hydrogen on the atom it is bonded to.
+    unnamed_h_on = {}
+    for mol in trial.molecules:
+        for bond in mol['bonds']:
+            a, b = bond['atoms']
+            if index[a][1]['element'] == 'H' and a not in written['atoms']:
+                unnamed_h_on[b] = unnamed_h_on.get(b, 0) + 1
+            if index[b][1]['element'] == 'H' and b not in written['atoms']:
+                unnamed_h_on[a] = unnamed_h_on.get(a, 0) + 1
+    sites = {}
+    for mol in trial.molecules:
+        for site in mol.get('open_sites') or []:
+            sites[site['atom']] = sites.get(site['atom'], 0) + 1
+    problems = []
+    where = 'steps[0].products'
+    for number, want in written['atoms'].items():
+        if number not in index:
+            problems.append(_problem(
+                'atom_not_in_pool', where, number,
+                'an atom number that is in the pool after this change',
+                f'Atom {number} is in the structure after, but it is not in the pool after the rule change.'))
+            continue
+        atom = index[number][1]
+        got = {'element': atom['element'],
+               'formal_charge': int(atom.get('formal_charge') or 0),
+               'unpaired_electrons': int(atom.get('unpaired_electrons') or 0),
+               'hydrogen': int(atom.get('hydrogen') or 0)}
+        if got != want:
+            problems.append(_problem(
+                'structures_after_do_not_match', where, {'atom': number, 'after_the_rule': got, 'written': want},
+                'the atom after the rule change',
+                f'Atom {number} after the rule change is {got["element"]}, unpaired electrons {got["unpaired_electrons"]}, '
+                f'hydrogen {got["hydrogen"]}, formal charge {got["formal_charge"]}. '
+                f'The structure after has {want["element"]}, unpaired electrons {want["unpaired_electrons"]}, '
+                f'hydrogen {want["hydrogen"]}, formal charge {want["formal_charge"]}. '
+                f'Hydrogen still counted on carbon is not a written [H]. A * is an open site, not a radical.'))
+    for number, count in written['new_h'].items():
+        got = unnamed_h_on.get(number, 0)
+        if got != count:
+            problems.append(_problem(
+                'structures_after_do_not_match', where,
+                {'atom': number, 'unnumbered_hydrogen_after_the_rule': got, 'written': count},
+                'unnumbered hydrogen on this atom after the rule change',
+                f'Atom {number} has {got} unnumbered H after the rule change, not {count}. '
+                f'A numbered [H] is that H atom; do not also count it as unnumbered hydrogen. '
+                f'An H that left a carbon and is not itself a pool atom is written [H] without a number.'))
+    for number, count in written['stars'].items():
+        got = sites.get(number, 0)
+        if got != count:
+            problems.append(_problem(
+                'structures_after_do_not_match', where,
+                {'atom': number, 'open_sites_after_the_rule': got, 'written': count},
+                'the open sites after the rule change',
+                f'Atom {number} has {got} open site(s) after the rule change, not {count}. '
+                f'A * is an open site on the chain, not a radical and not a new end you drew.'))
+    for pair, order in written['bonds'].items():
+        got = _current_order(trial, *pair)
+        if got != order:
+            problems.append(_problem(
+                'structures_after_do_not_match', where,
+                {'atoms': list(pair), 'order_after_the_rule': got, 'written': order},
+                'the bond order after the rule change',
+                f'Bond {pair[0]}-{pair[1]} after the rule change has order {got}, not {order}.'))
+    return problems
+
+
+def check_written_step(session, proposal):
+    """Verify one written step against the session material pool. Does not write the session."""
+    pool = pool_on(session)
+    step_n = session.get('n') or 1
+    view = pool.complete()
+
+    def reject(problems, expansion=False):
+        rows = [dict(item) for item in problems]
+        if expansion:
+            for row in rows:
+                row['message'] = under_current_expansion(row.get('message'))
+        first = rows[0]
+        out = {'status': 'rejected', 'reason_code': first['code'], 'reason': first['message'],
+               'message': first['message'], 'problems': rows, 'pool': view, 'n': step_n,
+               'pool_established': view['established'],
+               'next_action': ('The pool is unchanged. Read this complete pool and every reason. n is unchanged. '
+                               'This is not a judgment that the task failed or that the task is complete.')}
+        return emphasize_current_expansion(out) if expansion else out
+
+    if not pool.established:
+        return reject([_problem('pool_not_established', 'check_steps', None,
+                                'define_structure once, then write step n against that complete pool',
+                                'The material pool is not established. Call define_structure once. Do not call a read tool for the pool.')])
+    if (proposal or {}).get('state_id') == 'start' or (isinstance((proposal or {}).get('start_from'), str)
+                                                     and proposal.get('start_from') not in (None, 'latest')):
+        return reject([_problem('pool_is_the_current_state', 'start_from', proposal.get('state_id') or proposal.get('start_from'),
+                                'omitted; the complete pool in the latest receipt is the current state',
+                                'The material pool is the current state. This tool does not restart it. Write step n against the complete pool in the latest receipt.')])
+    if isinstance((proposal or {}).get('start_from'), dict):
+        return reject([_problem('pool_is_the_current_state', 'start_from', proposal.get('start_from'),
+                                'omitted; the complete pool in the latest receipt is the current state',
+                                'The material pool is the current state. This tool does not select a recorded intermediate. Write step n against the complete pool in the latest receipt.')])
+    if (proposal or {}).get('event_id'):
+        return reject([_problem('event_id_is_not_a_step', 'steps[0].event_id', proposal.get('event_id'),
+                                'omitted; write the chemical step itself',
+                                'Do not submit an event_id. Write the chemical step with bond_changes and the structures before and after.')])
+    if (proposal or {}).get('auto_materialize'):
+        return reject([_problem('auto_materialize_is_not_used', 'steps[0].auto_materialize', True,
+                                'omitted',
+                                'Verification does not extend the chain and does not add material. Call expand_chain or supplement_pool. Neither is a chemical step, and n does not change.')])
+
+    wanted, problems = _written_bonds((proposal or {}).get('bond_changes'), pool)
+    conditions = (session or {}).get('model_conditions') or {}
+    family = (proposal or {}).get('family') or ''
+    photons = (proposal or {}).get('photons')
+    photo = photons not in (None, 0) or 'photo' in str(family).lower() or 'absorption' in str(family).lower()
+    if conditions.get('light') == 'dark' and photo:
+        problems.append(_problem('light_forbidden', 'photons' if photons not in (None, 0) else 'steps[0].family',
+                                 {'photons': photons, 'family': family or None, 'light': 'dark'},
+                                 'a thermal step, or a recorded light condition that is not dark',
+                                 'The recorded light condition is dark, so a photon-absorption or photo-family step is forbidden.'))
+    if problems:
+        return reject(problems)
+
+    index = _atom_index(pool)
+    focus = sorted({n for pair in wanted for n in pair})
+    written, written_problems = _read_written_structures((proposal or {}).get('products'))
+    named = set(focus)
+    if written is not None:
+        named |= set(written['atoms'])
+        named |= {n for pair in written['bonds'] for n in pair}
+        named |= set(written['stars'])
+        named |= set(written['new_h'])
+    missing = sorted(n for n in named if n not in index)
+    if missing:
+        written_problems = list(written_problems)
+        for n in missing:
+            written_problems.append(_problem(
+                'atom_not_in_pool', 'steps[0]', n,
+                'atom numbers in the current complete pool',
+                f'Atom {n} is not in the current pool. Read atom numbers from the complete pool.'))
+        named -= set(missing)
+    if written_problems and not named:
+        return reject(written_problems)
+    # Molecules that contain the written atoms. The rule enumerator still focuses the written bond atoms.
+    owners = []
+    for n in list(focus) + sorted(named - set(focus)):
+        mol_id = index[n][0]['mol_id']
+        if mol_id not in owners:
+            owners.append(mol_id)
+    if len(owners) > 2:
+        return reject([_problem('step_names_more_than_two_molecules', 'steps[0].bond_changes', owners,
+                                'atoms of one or two molecules in the complete pool',
+                                'The rule library checks a step of one or two molecules. This written step names atoms of more than two molecules.')])
+
+    try:
+        bridge = _rule_network(session)
+        tokens, temp_h, found = _register(bridge, pool)
+        if found:
+            return reject(found)
+        reactant_tokens = tuple(tokens[mol_id] for mol_id in owners)
+        events = list(bridge.candidates(reactant_tokens, focus_atom_maps=focus) or [])
+        if len(reactant_tokens) == 1:
+            events += list(bridge.excitation(reactant_tokens[0], focus_atom_maps=focus) or [])
+    except WindowInsufficient as exc:
+        row = _problem('needs_expand_chain', 'steps[0]', str(exc),
+                       'expand_chain at the open site first',
+                       f'This step needs more of the chain than is in the current pool. {exc}. Call expand_chain. That is not a chemical step, and n does not change.')
+        return reject([row], expansion=True)
+    except (ChemicalStateError, PolymerContextError, ValueError) as exc:
+        return reject([_problem('rule_library_cannot_use_pool', 'pool', str(exc),
+                                'the current complete pool, presented as it is',
+                                f'The rule library could not be applied to the current pool: {exc}')])
+
+    participating = set()
+    index = _atom_index(pool)
+    for mol_id in owners:
+        for atom in next(mol['atoms'] for mol in pool.molecules if mol['mol_id'] == mol_id):
+            participating.add(atom['number'])
+    matches = []
+    seen = set()
+    unusable = []
+    light_blocked = False
+    for event in events:
+        if conditions.get('light') == 'dark' and (event.get('photons') or 0):
+            edits, kind = translate_event(event, bridge, pool, temp_h, participating)
+            if edits and {tuple(sorted(item['atoms'])): item['order'] for item in edits['bond_changes']} == wanted:
+                light_blocked = True
+            continue
+        edits, kind = translate_event(event, bridge, pool, temp_h, participating)
+        if edits is None:
+            if kind:
+                unusable.append(kind)
+            continue
+        got = {tuple(sorted(item['atoms'])): item['order'] for item in edits['bond_changes']}
+        if got != wanted:
+            continue
+        key = _edits_key(edits)
+        if key in seen:
+            continue
+        seen.add(key)
+        matches.append(edits)
+
+    if light_blocked and not matches:
+        return reject([_problem('light_forbidden', 'steps[0]', None,
+                                'a thermal step, or a recorded light condition that is not dark',
+                                'The recorded light condition is dark, so this photon step is forbidden.')])
+    if not matches:
+        rows = [_problem('no_matching_rule', 'steps[0].bond_changes',
+                         [{'atoms': list(pair), 'after': after} for pair, after in sorted(wanted.items())],
+                         'bond changes that one rule in the rule library produces on the current pool',
+                         'No rule in the rule library produces exactly these bond changes on the current pool.')]
+        for kind in dict.fromkeys(unusable):
+            row = _reason_for(kind)
+            if row is not None:
+                rows.append(row)
+        expansion = any(kind == 'needs_expand' for kind in unusable) and not any(
+            True for event in events if translate_event(event, bridge, pool, temp_h, participating)[0])
+        return reject(rows, expansion=expansion)
+    if written_problems:
+        return reject(written_problems)
+    if written is not None:
+        kept = []
+        per_match = []
+        for m in matches:
+            trial = pool.copy()
+            found, _, _ = trial.apply_reaction(
+                m['bond_changes'], m['atom_changes'], new_atoms=m['new_atoms'] or None)
+            if found:
+                continue
+            diff = _structure_mismatches(trial, written)
+            if not diff:
+                kept.append(m)
+            else:
+                per_match.append((m, diff))
+        if not kept:
+            rows = [_problem('structures_after_do_not_match', 'steps[0].products',
+                             [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
+                               'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
+                                             for item in m['new_atoms']],
+                               'family': m.get('family'),
+                               'why_this_change_does_not_match': [row['message'] for row in diff]}
+                              for m, diff in per_match],
+                             'structures after that are exactly the change the rule library produces',
+                             'The structures after this step do not match the change the rule library produces for these bond changes.')]
+            if len(per_match) == 1:
+                rows.extend(per_match[0][1])
+            else:
+                rows.append(_problem(
+                    'structures_after_do_not_match', 'steps[0].products',
+                    [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
+                      'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
+                                    for item in m['new_atoms']],
+                      'family': m.get('family'),
+                      'why_this_change_does_not_match': [row['message'] for row in diff]}
+                     for m, diff in per_match],
+                    'the structures after, compared with each rule change that has these bond changes',
+                    'More than one rule change has these bond changes, and none of them matches the structures after. '
+                    'Each change is listed with every difference of that change only. Those differences are not one combined event.'))
+            return reject(rows)
+        matches = kept
+    if len(matches) > 1:
+        return reject([_problem('step_ambiguous', 'steps[0]',
+                                [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
+                                  'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
+                                                for item in m['new_atoms']],
+                                  'family': m.get('family')} for m in matches],
+                                'one verified change',
+                                'These bond changes match more than one verified change. Write the structures after this step, with the current atom numbers, so only one change matches. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] without a number. Do not invent its number.')])
+
+    edits = matches[0]
+    trial = pool.copy()
+    found, after, replaced = trial.apply_reaction(
+        edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+    if found:
+        return reject(found)
+    before_el, before_charge, before_h = _inventory(pool)
+    after_el, after_charge, after_h = _inventory(trial)
+    conservation = []
+    delta = after_el - before_el
+    extra_h = delta.get('H', 0)
+    if any(element != 'H' and count for element, count in delta.items()) or extra_h != len(edits['new_atoms']) or extra_h < 0:
+        conservation.append(_problem('atom_conservation', 'steps[0]',
+                                     {'before': dict(before_el), 'after': dict(after_el),
+                                      'new_atoms': len(edits['new_atoms'])},
+                                     'the same atoms before and after; hydrogen info that leaves a carbon becomes an H atom',
+                                     'This step does not conserve atoms.'))
+    if before_charge != after_charge:
+        conservation.append(_problem('charge_conservation', 'steps[0]',
+                                     {'before': before_charge, 'after': after_charge},
+                                     'the same total formal charge before and after',
+                                     'This step does not conserve charge.'))
+    if before_h != after_h:
+        conservation.append(_problem('atom_conservation', 'steps[0]',
+                                     {'hydrogen_before': before_h, 'hydrogen_after': after_h},
+                                     'hydrogen info plus H atoms conserved',
+                                     'This step does not conserve hydrogen.'))
+    if conservation:
+        return reject(conservation)
+    from disk_backend.src.material_pool import pool_to_store
+    return {
+        'status': 'accepted', 'pool': after, 'n': step_n,  # caller adds 1 after storing
+        'pool_store': pool_to_store(trial),
+        'pool_established': True,
+        'replaced': replaced,
+        'verified_change': {
+            'bond_changes': edits['bond_changes'],
+            'atom_changes': edits['atom_changes'],
+            'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']} for item in edits['new_atoms']],
+            'family': edits.get('family'),
+        },
+        'next_action': ('The step is accepted. n increases by 1. Read this complete pool. '
+                        'Do not treat acceptance as the task being complete. Write the next step, or organize the figure and call draw.'),
+    }

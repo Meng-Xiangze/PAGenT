@@ -56,6 +56,8 @@ def prepare_only(state):
 def should_search_now(state,response):
  """A research turn that built a task continues into search without a confirmation click."""
  if not isinstance(response,dict) or not isinstance(state,dict):return False
+ from disk_backend.src.material_pool import pool_on
+ if pool_on(state).established:return False
  if response.get('metadata_only') or response.get('question') or state.get('question'):return False
  if response.get('status') in ('waiting_user','paused','needs_attention','drawing_working','drawing_proposed','structure_confirmed','error','no_hit','generation_reviewed','network_explored','not_achievable'):
   return False

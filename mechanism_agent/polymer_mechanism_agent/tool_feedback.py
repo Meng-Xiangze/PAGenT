@@ -29,9 +29,15 @@ def feedback(entry, call_id, evidence=None, *, language='en'):
     visible = dict(result if evidence is None else evidence)
     producer_action = visible.pop('next_action', None)
     guide = receipt_guidance(entry.get('tool'), result, 'en', evidence=visible)
-    if (producer_action and guide['next_action']['code'] in
+    pool_receipt = 'pool' in result and entry.get('tool') != 'verify_step'
+    if producer_action and (
+            pool_receipt or
+            guide['next_action']['code'] in
             ('use_returned_evidence', 'resolve_prerequisite')):
         guide['next_action'] = dict(guide['next_action'], text=producer_action)
+    elif pool_receipt and guide['next_action']['code'] == 'report_rejected_input':
+        guide['next_action'] = dict(guide['next_action'], text=(
+            'The pool is unchanged. n is unchanged. problems lists every reason. Read this complete pool.'))
     from .facade import envelope
     return envelope(entry, call_id, visible, guide, outcome(result))
 

@@ -112,9 +112,8 @@ def draw_chemistry(args, language='zh', *, mixture=None):
                     'reason':('Drawn reactants and products do not balance. Deltas are products minus reactants.'),
                     'state_changed':False,'reaction_verified':False,'balance_delta':delta,**checked}
         checked['reactants_match_current_state'] = True
-    if products:
-        label = (('候选步骤，未验证。' if zh else 'Proposed step, not verified.') if checked else
-                 ('独立示意，未验证。' if zh else 'Standalone illustration, not verified.'))
+    if products and checked:
+        label = ('候选步骤，未验证。' if zh else 'Proposed step, not verified.')
         caption = (label+' '+caption).strip()
     return {'status': 'drawn', 'state_changed': False, 'reaction_verified': False, 'basis':basis, **checked,
             'chemical_drawing': {'kind': 'reaction' if products else 'structure',

@@ -599,12 +599,53 @@ def checked_atom_instances(proposal, instances):
     return [instance_for_map(instances, number) for number in seen]
 
 
+UNDER_CURRENT_EXPANSION = 'This is under the current expansion of the chain.'
+
+
+def under_current_expansion(message):
+    """Every chain-related error states that it is about the chain as now expanded."""
+    text = (message or '').strip()
+    if not text:
+        return UNDER_CURRENT_EXPANSION
+    if text.startswith(UNDER_CURRENT_EXPANSION):
+        return text
+    return UNDER_CURRENT_EXPANSION + ' ' + text
+
+
+def emphasize_current_expansion(result):
+    """Put the current-expansion sentence on an error receipt and every reason."""
+    if not isinstance(result, dict):
+        return result
+    out = dict(result)
+    out['under_current_expansion_of_the_chain'] = UNDER_CURRENT_EXPANSION
+    for key in ('reason', 'message'):
+        if out.get(key):
+            out[key] = under_current_expansion(out[key])
+    rows = out.get('reasons')
+    if isinstance(rows, list):
+        emphasized = []
+        for row in rows:
+            if isinstance(row, dict):
+                item = dict(row)
+                if item.get('message'):
+                    item['message'] = under_current_expansion(item['message'])
+                elif item.get('reason'):
+                    item['reason'] = under_current_expansion(item['reason'])
+                emphasized.append(item)
+            else:
+                emphasized.append(row)
+        out['reasons'] = emphasized
+    return out
+
+
 def receipt_with_instances(result, before, after=None, proposal=None):
     """Lead with the current instance list. Label every changed map by the
     instance it belonged to in the mixture the step was checked against.
     Accepted: state is the mixture after the step. Rejected: state is unchanged.
     Does not change whether the step is accepted.
     """
+    if isinstance(result, dict) and result.get('status') != 'accepted':
+        result = emphasize_current_expansion(result)
     state = after if after is not None else before
     annotated = _annotate_event_bonds(result, before)
     checked = checked_atom_instances(proposal or {}, before)
@@ -687,11 +728,11 @@ def recorded_oxygen_ozone_notes(ledger, proposal):
             if pending is not None:
                 why = ('consumes_oxygen takes O2 from the open supply, but that O2 is not yet a molecule in this mixture, '
                        'so triplet and singlet O2 steps on it do not appear. '
-                       'Check the available_oxygen_supply event_id as its own step first. '
-                       'That step adds O=O with the recorded oxygen_reservoir term and the atom maps in available_oxygen_supply. '
-                       'Then write the O2 step on those atom maps. Do not set consumes_oxygen on the supply step itself.')
+                       'This is not a chemical step. Call supplement_pool to add one molecule of the recorded open oxygen '
+                       'supply to the pool. n does not change. Then write the chemical step on that molecule’s atom maps. '
+                       'Do not submit the supply as a step, and do not set consumes_oxygen on the supplement.')
                 notes.append({'reason_code': 'oxygen_supply_not_in_mixture', 'reason': why, 'message': why,
-                              'detail': {'available_oxygen_supply': {'event_id': _digest(pending), **pending['reservoir']},
+                              'detail': {'available_oxygen_supply': {k: v for k, v in pending['reservoir'].items()},
                                          'oxygen_reservoir': reservoir}})
         if unknown and not reservoir:
             why = ('Written O2 has no electronic term, so triplet and singlet O2 steps on that molecule do not appear. '
@@ -883,6 +924,509 @@ def apply_pool_addition(ledger, added_smiles, *, source_id='pool_addition'):
     return signature, edge
 
 
+CHAIN_SEGMENT = 'chain_segment_expansion'
+
+
+def chain_segment_signature(at, segment_smiles):
+    return json.dumps({'event_kind': CHAIN_SEGMENT, 'at': int(at), 'segment_smiles': segment_smiles}, sort_keys=True)
+
+
+def chain_segment_from_signature(signature):
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(decoded, dict) or decoded.get('event_kind') != CHAIN_SEGMENT:
+        return None
+    at, segment = decoded.get('at'), decoded.get('segment_smiles')
+    if type(at) is not int or not isinstance(segment, str) or not segment.strip():
+        return None
+    return {'at': at, 'segment_smiles': segment}
+
+
+def oxygen_supply_from_signature(signature):
+    try:
+        decoded = json.loads(signature)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(decoded, dict) or decoded.get('event_kind') != OXYGEN_SUPPLY:
+        return None
+    term, occurrence = decoded.get('oxygen_term'), decoded.get('occurrence')
+    if term not in ('X3Sigma_g-', 'a1Delta_g') or type(occurrence) is not int or occurrence < 1:
+        return None
+    return {'oxygen_term': term, 'occurrence': occurrence}
+
+
+def oxygen_supply_signature(edge):
+    source = edge['reservoir']
+    return json.dumps({'event_kind': OXYGEN_SUPPLY, 'occurrence': source['occurrence'],
+                       'oxygen_term': source['oxygen_term']}, sort_keys=True)
+
+
+def _emphasize_problems(problems):
+    return [{**row, 'message': under_current_expansion(row.get('message') or row.get('code'))}
+            if isinstance(row, dict) else row for row in (problems or [])]
+
+
+def restore_prefix(ledger, signatures):
+    """Put the ledger back to exactly these saved signatures. Used when a supplement fails."""
+    rewind_ledger(ledger)
+    replay(ledger, signatures or [])
+
+
+def current_pool(ledger):
+    """Every connected instance of the current mixture. Not paged."""
+    node = ledger['session']['nodes'][ledger['node_id']]
+    return {
+        'state': species_view(ledger['network'], node['tokens']),
+        'n': node['depth'] + 1,
+        'available_oxygen_supply': available_oxygen_supply(ledger),
+    }
+
+
+def _open_star_maps(ledger):
+    rows = []
+    node = ledger['session']['nodes'][ledger['node_id']]
+    for token in node['tokens']:
+        if not str(token).startswith('C|'):
+            continue
+        for port in _open_ports(ledger['network'], token):
+            rows.append({'token': token, **port})
+    return rows
+
+
+def _live_polymer_mol(ledger, token):
+    """Current polymer with * still present, each * carrying its written map number."""
+    from disk_backend.src.polymer_context import graph_to_mol
+    ctx = ledger['network'].context(token)
+    mol = graph_to_mol(ctx, include_boundary_stubs=True)
+    marks = (ctx.metadata or {}).get('marks') or {}
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() == 0 and atom.HasProp('_PolymerBoundaryPort'):
+            written = marks.get(atom.GetProp('_PolymerBoundaryPort'))
+            if written:
+                atom.SetAtomMapNum(int(written))
+    return mol, ctx
+
+
+
+def _ordinary_maps(used):
+    from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+    return [int(n) for n in used if n and int(n) < MAP_FLOOR]
+
+
+def _next_ordinary_map(used):
+    from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+    n = max(_ordinary_maps(used), default=0) + 1
+    if n >= MAP_FLOOR:
+        raise ValueError('Ordinary atom-map numbers are exhausted below the oxygen supply namespace')
+    return n
+
+
+def _attach_segment_to_live_mol(mol, at, segment_smiles, reserved_maps):
+    """Replace one [*:at] of the live polymer. Existing atom maps, including H, stay."""
+    from .structure_definition import _problem
+    problems = []
+    field = f'attach.at={at}'
+    rw = Chem.RWMol(mol)
+    marks = {}
+    for atom in rw.GetAtoms():
+        if atom.GetAtomicNum() == 0 and atom.GetAtomMapNum():
+            marks.setdefault(atom.GetAtomMapNum(), []).append(atom.GetIdx())
+    if at not in marks:
+        problems.append(_problem('attach_mark_not_found', field, at, sorted(marks),
+                                 'at must be the map number N of a [*:N] that is still open in the current pool.'))
+        return None, problems
+    if len(marks[at]) != 1:
+        problems.append(_problem('attach_mark_ambiguous', field, at, 'one [*:N] with this N',
+                                 'Several * in the current pool carry this map number.'))
+        return None, problems
+    written = Chem.MolFromSmiles(segment_smiles) if isinstance(segment_smiles, str) and segment_smiles.strip() else None
+    if written is None:
+        problems.append(_problem('segment_smiles_invalid', 'attach.segment_smiles', segment_smiles, 'a valid SMILES',
+                                 'The segment SMILES does not parse.'))
+        return None, problems
+    if written.GetAtomWithIdx(0).GetAtomicNum() == 0:
+        problems.append(_problem('segment_starts_with_mark', 'attach.segment_smiles', segment_smiles,
+                                 'a real atom written first',
+                                 'The first written atom bonds in place of the *; it must be a real atom.'))
+        return None, problems
+    from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+    used = {atom.GetAtomMapNum() for atom in rw.GetAtoms() if atom.GetAtomMapNum()} | set(reserved_maps)
+    numbered = [atom.GetAtomMapNum() for atom in written.GetAtoms() if atom.GetAtomMapNum()]
+    oxygen_ns = sorted({n for n in numbered if n >= MAP_FLOOR})
+    if oxygen_ns:
+        problems.append(_problem('segment_map_in_oxygen_namespace', 'attach.segment_smiles', oxygen_ns,
+                                 f'map numbers below {MAP_FLOOR}',
+                                 'These map numbers belong to the recorded open oxygen supply namespace. '
+                                 'A chain segment cannot use them.'))
+        return None, problems
+    clashes = sorted({n for n in numbered if n in used})
+    if clashes:
+        problems.append(_problem('segment_map_reused', 'attach.segment_smiles', clashes,
+                                 'map numbers not already used in the current pool',
+                                 'A segment atom reuses a map number already in the current pool.'))
+        return None, problems
+    repeated = sorted({n for n in numbered if numbered.count(n) > 1})
+    if repeated:
+        problems.append(_problem('atom_map_repeated', 'attach.segment_smiles', repeated,
+                                 'each map number used once',
+                                 'The segment uses the same map number more than once.'))
+        return None, problems
+    star = marks[at][0]
+    star_atom = rw.GetAtomWithIdx(star)
+    bond = star_atom.GetBonds()[0] if star_atom.GetDegree() else None
+    if bond is None:
+        problems.append(_problem('attach_mark_not_found', field, at, sorted(marks),
+                                 'The * is not bonded to a real atom.'))
+        return None, problems
+    anchor = bond.GetOtherAtomIdx(star)
+    order = bond.GetBondType()
+    part = Chem.MolFromSmiles('[*:999]' + segment_smiles) or written
+    offset = rw.GetNumAtoms()
+    for atom in part.GetAtoms():
+        rw.AddAtom(atom)
+    for item in part.GetBonds():
+        rw.AddBond(item.GetBeginAtomIdx() + offset, item.GetEndAtomIdx() + offset, item.GetBondType())
+    join = offset
+    dummy = None
+    for atom in part.GetAtoms():
+        if atom.GetAtomicNum() == 0 and atom.GetAtomMapNum() == 999:
+            dummy = atom.GetIdx() + offset
+            join = atom.GetNeighbors()[0].GetIdx() + offset
+            break
+    rw.AddBond(anchor, join, order)
+    if dummy is not None:
+        rw.RemoveAtom(dummy)
+        if dummy < star:
+            star -= 1
+    rw.RemoveAtom(star)
+    out = rw.GetMol()
+    out = Chem.AddHs(out)
+    next_map = _next_ordinary_map(used)
+    for atom in out.GetAtoms():
+        atom.SetNoImplicit(True)
+        if atom.GetAtomicNum() and not atom.GetAtomMapNum():
+            atom.SetAtomMapNum(next_map)
+            next_map += 1
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:
+        return None, [_problem('attached_structure_invalid', 'attach', str(exc), 'a valence-valid structure',
+                               'The structure after attaching the segment is not chemically valid.')]
+    return out, []
+
+
+def _context_from_live_mol(name, mol, source_id, map_namespace=None):
+    from .structure_definition import pool_from_real_mol
+    from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider
+    ports = []
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum():
+            continue
+        bond = atom.GetBonds()[0]
+        neighbor = bond.GetOtherAtom(atom)
+        ident = f'mark{len(ports) + 1}'
+        ports.append({'id': ident, 'anchor_map': neighbor.GetAtomMapNum(), 'external_id': ident,
+                      'bond_order': bond.GetBondTypeAsDouble(), 'written_map': atom.GetAtomMapNum() or None})
+    stereo = {}
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() and str(atom.GetChiralTag()) != 'CHI_UNSPECIFIED':
+            stereo[atom.GetAtomMapNum()] = [n.GetAtomMapNum() for n in atom.GetNeighbors()]
+    rw = Chem.RWMol(mol)
+    for index in sorted((atom.GetIdx() for atom in rw.GetAtoms() if not atom.GetAtomicNum()), reverse=True):
+        rw.RemoveAtom(index)
+    written = Chem.MolToSmiles(mol)
+    inputs, species, provider, polymer_maps = pool_from_real_mol(
+        name, written, rw.GetMol(), ports, stereo)
+    if not inputs.get('contexts'):
+        from .structure_definition import _problem
+        return None, [_problem('attached_structure_invalid', 'attach', written,
+                               'a chain that still has its continuation marks as open ports, or a connected chain',
+                               'Attaching the segment did not leave a polymer chain in the pool.')]
+    snap = inputs['contexts'][0]['snapshot']
+    snap.setdefault('metadata', {})
+    snap['metadata']['model'] = 'explicit_finite_context'
+    snap['metadata']['source_id'] = source_id
+    if map_namespace:
+        snap['metadata']['map_namespace'] = map_namespace
+    context = PolymerContext.from_snapshot(snap, provider=StaticBlockProvider({}))
+    return context, []
+
+
+def apply_chain_segment(ledger, at, segment_smiles, *, source_id=None):
+    """Expand the current chain: put a written segment in place of one open *.
+
+    This is chain expansion, not a supplement of material. It may be done at any
+    time. It is not a chemical step. n does not change.
+    """
+    from .structure_definition import _problem
+    node = ledger['session']['nodes'][ledger['node_id']]
+    holders = [row for row in _open_star_maps(ledger) if row.get('written_star_map') == at]
+    if not holders:
+        available = sorted({row['written_star_map'] for row in _open_star_maps(ledger) if row.get('written_star_map')})
+        return _emphasize_problems([_problem('attach_mark_not_found', 'attach.at', at, available,
+                         'at must be the map number N of a [*:N] that is still open in the current pool. '
+                         'Open * map numbers now: ' + (', '.join(str(n) for n in available) or 'none') + '.')]), None
+    if len(holders) != 1:
+        return _emphasize_problems([_problem('attach_mark_ambiguous', 'attach.at', at, 'one open [*:N] with this N',
+                         'Several open * in the current pool carry this map number.')]), None
+    token = holders[0]['token']
+    mol, ctx = _live_polymer_mol(ledger, token)
+    name = source_id or ((ctx.metadata or {}).get('source_id')
+                         or (ledger['job'].get('contexts') or [{}])[0].get('id') or 'polymer')
+    attached, problems = _attach_segment_to_live_mol(mol, at, segment_smiles, _mixture_atom_maps(ledger))
+    if problems:
+        return _emphasize_problems(problems), None
+    context, problems = _context_from_live_mol(
+        name, attached, name, map_namespace=(ctx.metadata or {}).get('map_namespace'))
+    if problems:
+        return _emphasize_problems(problems), None
+    before_maps = set(ctx.graph)
+    try:
+        new_token = ledger['network'].initial(context)
+    except Exception as exc:
+        return _emphasize_problems([_problem('attached_structure_invalid', 'attach', str(exc), 'a chain the engine can record',
+                         'The engine could not record the chain after attaching the segment: ' + str(exc))]), None
+    gained = sorted(set(context.graph) - before_maps)
+    provenance = ledger['session'].setdefault('atom_provenance', {})
+    previous_provenance = deepcopy(provenance)
+    for number in gained:
+        key = str(number)
+        if key not in provenance:
+            provenance[key] = {'source_id': name, 'role': 'polymer'}
+    edge = {'rule_id': 'environment.chain_segment_expansion', 'rule_version': 1,
+            'event_kind': CHAIN_SEGMENT, 'family': 'chain segment expansion',
+            'physical_event': False, 'photons': 0,
+            'reactant_tokens': [token], 'product_tokens': [new_token],
+            'reactants': [], 'products': [Chem.MolToSmiles(attached)],
+            'source_atom_maps': [], 'physical_edits': [], 'radical_edits': [], 'charge_edits': [],
+            'chain_segment_expansion': {'at': at, 'segment_smiles': segment_smiles,
+                                         'added_atom_maps': gained,
+                                         'source_id': name}}
+    signature = chain_segment_signature(at, segment_smiles)
+    try:
+        ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
+                                        ledger['node_id'], edge)
+    except Exception as exc:
+        ledger['session']['atom_provenance'] = previous_provenance
+        return _emphasize_problems([_problem('attached_structure_invalid', 'attach', str(exc),
+                         'the current chain with this segment in place of that *',
+                         'The engine could not put the segment into the current pool: ' + str(exc))]), None
+    ledger['edges'].append(edge)
+    ledger['saved_signatures'].append(signature)
+    return [], {'signature': signature, 'edge': edge}
+
+
+def apply_recorded_oxygen_supply(ledger):
+    """Supplement: put one more molecule of the recorded open oxygen supply into the pool.
+
+    This is not chain expansion and not a chemical step. n does not change.
+    Another molecule may be added even if a free molecule of that term is already
+    in the pool. Search still adds oxygen only when none is free.
+    """
+    from .structure_definition import _problem
+    node = ledger['session']['nodes'][ledger['node_id']]
+    job = ledger['job']
+    config = (job.get('conditions') or {}).get('oxygen_reservoir')
+    if not config:
+        return _emphasize_problems([_problem('oxygen_supply_not_recorded', 'oxygen_supply', True,
+                         'an open oxygen supply recorded when the pool was established',
+                         'No open oxygen supply was recorded when the pool was established. '
+                         'Another oxygen molecule cannot be added. Conditions cannot be changed now.')]), None
+    edge = supply_edge(job, ledger['network'], node['tokens'], only_if_none_free=False)
+    if edge is None:
+        return _emphasize_problems([_problem('oxygen_supply_unavailable', 'oxygen_supply', True,
+                         'one more molecule of the recorded open oxygen supply',
+                         'The recorded open oxygen supply could not add another molecule to the current pool.')]), None
+    signature = oxygen_supply_signature(edge)
+    try:
+        ledger['node_id'] = follow_edge(ledger['session'], ledger['network'], ledger['selector'],
+                                        ledger['node_id'], edge)
+    except Exception as exc:
+        return _emphasize_problems([_problem('oxygen_supply_failed', 'oxygen_supply', True,
+                         'one more molecule of the recorded open oxygen supply added to the pool',
+                         'The engine could not add the recorded open oxygen supply to the pool: ' + str(exc))]), None
+    ledger['edges'].append(edge)
+    ledger['saved_signatures'].append(signature)
+    return [], {'signature': signature, 'edge': edge}
+
+
+def _written_mol(smiles):
+    from rdkit import Chem
+    parser = Chem.SmilesParserParams()
+    parser.removeHs = False
+    return Chem.MolFromSmiles(smiles, parser) if smiles else None
+
+
+def _is_polymer_smiles(smiles):
+    mol = _written_mol(smiles)
+    return mol is not None and any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms())
+
+
+def _written_map_numbers(smiles):
+    mol = _written_mol(smiles)
+    if mol is None:
+        return None
+    return sorted({atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()})
+
+
+def _looks_like_o2(smiles):
+    mol = _written_mol(smiles)
+    if mol is None:
+        return False
+    atoms = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() != 1]
+    return len(atoms) == 2 and all(atom.GetAtomicNum() == 8 for atom in atoms)
+
+
+def apply_supplement(ledger, *, kind, mapped_smiles=None, species=None):
+    """Put another polymer chain, or another molecule of an allowed recorded supply, into the pool.
+
+    This is 补充, not 链段展开. It is not a chemical step. n does not change.
+    Failure restores the complete pool from before this call and returns every reason.
+    """
+    from .structure_definition import _problem
+    prefix = list(ledger['saved_signatures'])
+    previous_provenance = deepcopy(ledger['session'].get('atom_provenance') or {})
+
+    def fail(problems):
+        ledger['session']['atom_provenance'] = previous_provenance
+        restore_prefix(ledger, prefix)
+        return _emphasize_problems(problems), None, current_pool(ledger)
+
+    problems = []
+    if kind not in ('another_chain', 'another_allowed_molecule'):
+        problems.append(_problem(
+            'supplement_kind_invalid', 'kind', kind,
+            'another_chain or another_allowed_molecule',
+            'kind must be another_chain (one more polymer chain) or another_allowed_molecule '
+            '(one more molecule of a supply recorded when the pool was established). '
+            'This is not chain expansion. To lengthen the current chain at an open *, call expand_chain.'))
+    if kind == 'another_chain' and species not in (None, ''):
+        problems.append(_problem(
+            'species_not_for_chain', 'species', species, None,
+            'another_chain takes mapped_smiles of the additional polymer chain. Do not also set species.'))
+    if kind == 'another_allowed_molecule':
+        if species not in (None, '', 'oxygen') and not mapped_smiles:
+            problems.append(_problem(
+                'supplement_species_unknown', 'species', species, 'oxygen, or mapped_smiles of a recorded allowed supply',
+                'another_allowed_molecule is one more molecule of a supply recorded when the pool was established. '
+                'For the recorded open oxygen supply, set species to oxygen. '
+                'A species that was not recorded as an allowed supply cannot be added.'))
+        if not species and not mapped_smiles:
+            problems.append(_problem(
+                'supplement_molecule_missing', 'species', None, 'oxygen, or mapped_smiles of a recorded allowed supply',
+                'Say which allowed-supply molecule to add. For the recorded open oxygen supply, set species to oxygen. '
+                'Otherwise give mapped_smiles of that recorded allowed-supply molecule, with unused map numbers.'))
+        if species and species != 'oxygen':
+            problems.append(_problem(
+                'supplement_species_unknown', 'species', species, 'oxygen',
+                'The only named allowed-supply species this tool accepts is oxygen, and only when an open oxygen supply '
+                'was recorded when the pool was established. Any other named species is not a recorded allowed supply.'))
+        if mapped_smiles and species == 'oxygen':
+            problems.append(_problem(
+                'oxygen_must_not_be_drawn', 'mapped_smiles', mapped_smiles, None,
+                'Do not draw the extra oxygen molecule. Set species to oxygen to add one more molecule of the recorded open oxygen supply.'))
+        if mapped_smiles and species not in (None, ''):
+            pass
+    if problems:
+        return fail(problems)
+
+    if kind == 'another_chain':
+        if not isinstance(mapped_smiles, str) or not mapped_smiles.strip():
+            return fail([_problem(
+                'chain_smiles_missing', 'mapped_smiles', mapped_smiles,
+                'the mapped SMILES of one additional polymer chain, with unused map numbers',
+                'Give mapped_smiles of the additional polymer chain. It must contain at least one *, '
+                'and every map number must be unused in the current pool.')])
+        if '.' in mapped_smiles:
+            return fail([_problem(
+                'chain_not_one_component', 'mapped_smiles', mapped_smiles, 'one connected polymer chain',
+                'Another chain is one connected polymer, not several components.')])
+        mol = _written_mol(mapped_smiles)
+        if mol is None:
+            return fail([_problem(
+                'chain_smiles_invalid', 'mapped_smiles', mapped_smiles, 'a SMILES that parses',
+                'mapped_smiles did not parse as a molecule.')])
+        if not _is_polymer_smiles(mapped_smiles):
+            return fail([_problem(
+                'not_a_polymer_chain', 'mapped_smiles', mapped_smiles,
+                'a polymer chain that contains at least one *',
+                'Another chain must be a polymer with at least one *. '
+                'Lengthening the current chain at an open * is expand_chain, not a supplement. '
+                'Another molecule of an allowed supply is another_allowed_molecule.')])
+        from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+        written_maps = _written_map_numbers(mapped_smiles) or []
+        oxygen_ns = sorted({n for n in written_maps if n >= MAP_FLOOR})
+        if oxygen_ns:
+            return fail([_problem(
+                'chain_map_in_oxygen_namespace', 'mapped_smiles', oxygen_ns,
+                f'map numbers below {MAP_FLOOR}',
+                'These map numbers belong to the recorded open oxygen supply namespace. A chain cannot use them.')])
+        occupied = set(_mixture_atom_maps(ledger))
+        occupied.update(row['written_star_map'] for row in _open_star_maps(ledger) if row.get('written_star_map'))
+        clash = sorted(set(written_maps) & occupied)
+        if clash:
+            return fail([_problem(
+                'added_map_reused', 'mapped_smiles', clash,
+                'map numbers not already used in the current pool',
+                'These map numbers are already in the current pool: ' + ', '.join(str(n) for n in clash)
+                + '. Give the new chain unused map numbers, including the * numbers.')])
+        add_problems, built = pool_addition_problems(ledger, [mapped_smiles.strip()], source_id=_supplement_source(ledger))
+        if add_problems:
+            return fail(add_problems)
+        try:
+            signature, edge = apply_pool_addition(ledger, [mapped_smiles.strip()], source_id=_supplement_source(ledger))
+        except Exception as exc:
+            return fail([_problem(
+                'chain_supplement_failed', 'mapped_smiles', mapped_smiles,
+                'the additional polymer chain added to the current pool',
+                'The engine could not add this chain to the current pool: ' + str(exc))])
+        return [], {'signature': signature, 'edge': edge}, current_pool(ledger)
+
+    # another_allowed_molecule
+    if species == 'oxygen' or (not mapped_smiles and species in (None, '')):
+        if species != 'oxygen':
+            return fail(problems or [_problem(
+                'supplement_molecule_missing', 'species', None, 'oxygen',
+                'Say which allowed-supply molecule to add.')])
+        o2_problems, applied = apply_recorded_oxygen_supply(ledger)
+        if o2_problems:
+            return fail(o2_problems)
+        return [], applied, current_pool(ledger)
+
+    written = mapped_smiles.strip() if isinstance(mapped_smiles, str) else mapped_smiles
+    if not isinstance(written, str) or not written:
+        return fail([_problem(
+            'supplement_molecule_missing', 'mapped_smiles', mapped_smiles,
+            'mapped SMILES of a recorded allowed-supply molecule, with unused map numbers',
+            'Give mapped_smiles of the additional allowed-supply molecule.')])
+    reasons = []
+    if _is_polymer_smiles(written):
+        reasons.append(_problem(
+            'chain_is_another_chain', 'mapped_smiles', written, 'another_chain',
+            'A polymer chain is another_chain, not another_allowed_molecule. '
+            'Lengthening the current chain at an open * is expand_chain.'))
+    if _looks_like_o2(written):
+        reasons.append(_problem(
+            'oxygen_must_not_be_drawn', 'mapped_smiles', written, 'species=oxygen',
+            'Do not draw the extra oxygen molecule. Set kind to another_allowed_molecule and species to oxygen '
+            'to add one more molecule of the recorded open oxygen supply.'))
+    reasons.append(_problem(
+        'species_not_recorded_allowed_supply', 'mapped_smiles', written,
+        'a molecule of a supply recorded as allowed when the pool was established',
+        'This species was not recorded as an allowed supply when the pool was established. '
+        'Only another polymer chain, or another molecule of a supply that was already recorded as allowed, can be added. '
+        'Conditions cannot be changed now. The pool is unchanged.'))
+    return fail(reasons)
+
+
+def _supplement_source(ledger):
+    return ((ledger['job'].get('contexts') or [{}])[0].get('id')
+            or (ledger['session']['job'].get('contexts') or [{}])[0].get('id')
+            or 'polymer')
+
+
 def replay(ledger, signatures):
     ledger['replay_truncated'] = False
     from search_observer import enumeration_expired
@@ -891,6 +1435,21 @@ def replay(ledger, signatures):
         if added is not None:
             apply_pool_addition(ledger, added,
                                 source_id=(ledger['session']['job'].get('contexts') or [{}])[0].get('id') or 'pool_addition')
+            continue
+        segment = chain_segment_from_signature(signature)
+        if segment is not None:
+            problems, _ = apply_chain_segment(ledger, segment['at'], segment['segment_smiles'])
+            if problems:
+                raise ValueError(problems[0]['message'])
+            continue
+        supplied = oxygen_supply_from_signature(signature)
+        if supplied is not None:
+            problems, applied = apply_recorded_oxygen_supply(ledger)
+            if problems:
+                raise ValueError(problems[0]['message'])
+            if applied['edge']['reservoir']['occurrence'] != supplied['occurrence'] or (
+                    applied['edge']['reservoir']['oxygen_term'] != supplied['oxygen_term']):
+                raise ValueError('A saved open-oxygen supplement does not match the recorded supply.')
             continue
         if enumeration_expired() and _cached_replay_edge(ledger, signature) is None:
             ledger['replay_truncated'] = True
@@ -1364,7 +1923,6 @@ def _count_note(legal, filtered, matched):
 def _insufficient_diagnosis(ledger, proposal, *, searched):
     _token, ctx = _polymer_view(ledger)
     missing = sorted(_missing_maps(ctx, proposal, ledger)) if ctx is not None else []
-    options = _port_options(ledger, proposal)
     blocks = getattr(getattr(ctx, 'provider', None), 'blocks', None)
     present = _mixture_atom_maps(ledger)
     absent = [site for site in _required_sites(proposal) if site not in present] if blocks == {} or ctx is None else []
@@ -1378,12 +1936,14 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
                'reason': 'The materialized window does not yet contain every atom this step needs and its first-shell neighbors.',
                'message': 'Required atom maps outside the window: ' + (', '.join(str(site) for site in missing) or '(none listed)') + '.',
                'missing_atom_maps': missing,
-               'continuation_options': options,
-               'detail': {'missing_atom_maps': missing,
-                          'continuation_event_ids': [row['event_id'] for row in options]},
-               'next_action': ('missing_atom_maps lists the required atom maps outside the window. '
-                               'continuation_options lists each event_id and the atom maps that event materializes.')}
-    if ctx is not None and ctx.open_ports and not options:
+               'open_star_maps': sorted({row['written_star_map'] for row in _open_star_maps(ledger)
+                                        if row.get('written_star_map')}),
+               'detail': {'missing_atom_maps': missing},
+               'next_action': ('missing_atom_maps lists atom maps that are not in the current pool. '
+                               'If the written chain is too short, call expand_chain and attach a segment at an open *. '
+                               'That may be done at any time. It is not a supplement of material. '
+                               'Do not submit an event_id. n does not change.')}
+    if ctx is not None and ctx.open_ports:
         sites = set(_required_sites(proposal))
         near = set(sites)
         for site in sites:
@@ -1396,11 +1956,15 @@ def _insufficient_diagnosis(ledger, proposal, *, searched):
             payload.update(
                 reason='This step needs atoms beyond a * of the written structure. Nothing is written beyond a *.',
                 message=('The step needs atoms beyond the * on atom ' + ', '.join(str(row['on_atom_map']) for row in beyond)
-                         + '. To continue there, attach a segment at that * with define_structure (attach, at = the written map '
-                         'number of the *), then build the task again.'),
+                         + '. The open * map numbers next to this step are '
+                         + ', '.join(str(row['written_map']) for row in beyond if row.get('written_map'))
+                         + '. This is not a chemical step, and it is not a supplement of material. '
+                         'Call expand_chain and attach a chain segment at that * '
+                         '(at = the written map number of the *). That may be done at any time. n does not change. '
+                         'Then write the chemical step again.'),
                 marks_next_to_step=beyond,
-                next_action=('Attach a segment at the listed * with define_structure, or check a step that does not need '
-                             'atoms beyond a *.'))
+                next_action=('Call expand_chain to attach a chain segment at the listed *, or write a step that does not need '
+                             'atoms beyond a *. Do not submit an event_id. n does not change.'))
             payload['detail']['marks_next_to_step'] = beyond
     if not searched:
         payload.update({'legal_event_count': 0, 'filtered_event_count': 0,
@@ -1510,19 +2074,34 @@ def check_step(ledger, proposal):
             out['invalid_product_indices'] = bad
         return finish(out)
     event_id = proposal.get('event_id')
-    if not changes and not products and not event_id:
-        raise ValueError('Give bond_changes, products, or a returned event_id for the step')
-    if proposal.get('auto_materialize') and changes and not products and not event_id:
-        early = _auto_materialize(ledger, proposal)
-        if early is not None:
-            return finish({**early, 'status': 'rejected',
-                    'reaction_view': proposal_reaction_view(network, ledger['session']['nodes'][ledger['node_id']]['tokens'], proposal)})
-        node_id = ledger['node_id']
-        node = session['nodes'][node_id]
-        before = species_view(network, node['tokens'])
-        proposal = _translate_proposal(ledger, proposal)
-        changes = proposal.get('bond_changes')
-    elif changes and not event_id:
+    if event_id:
+        early.append({'code': 'event_id_is_not_a_step', 'field': 'steps[0].event_id', 'actual': event_id,
+                      'expected': 'omitted; write the chemical step itself',
+                      'message': 'Do not submit an event_id. Write the chemical step yourself with bond_changes and the '
+                                 'structures before and after. The verification diamond checks that writing. '
+                                 'Lengthening the written chain at an open * is expand_chain. Adding another chain, or another '
+                                 'molecule of an allowed supply, is supplement_pool. Neither is a chemical step.'})
+    if proposal.get('auto_materialize'):
+        early.append({'code': 'auto_materialize_is_not_used', 'field': 'steps[0].auto_materialize', 'actual': True,
+                      'expected': 'omitted',
+                      'message': 'Verification does not extend the chain and does not add material. If the written chain is too '
+                                 'short, call expand_chain at any time. If another chain or another allowed-supply molecule is '
+                                 'needed, call supplement_pool. Neither is a chemical step, and n does not change.'})
+    if not changes and not products:
+        early.append({'code': 'step_not_written', 'field': 'steps[0]', 'actual': proposal,
+                      'expected': 'bond_changes and the structures before and after this chemical step',
+                      'message': 'Write the chemical step yourself. Give bond_changes, and the structures before and after. '
+                                 'Do not submit an event_id.'})
+    if early:
+        first = early[0]
+        out = {**facts, 'status': 'rejected', 'validated': False, 'reason_code': first['code'], 'reason': first['message'],
+               'reasons': early, 'reaction_view': proposal_reaction_view(network, node['tokens'], proposal)}
+        if issues:
+            out['mapped_edit_issues'] = issues
+        if bad:
+            out['invalid_product_indices'] = bad
+        return finish(out)
+    if changes:
         proposal = _translate_proposal(ledger, proposal)
         changes = proposal.get('bond_changes')
     supply = supply_edge(ledger['job'], network, node['tokens'])
@@ -1587,10 +2166,8 @@ def check_step(ledger, proposal):
     filtered = [(identity, edge) for identity, edge in events.items() if fits_filters(edge)]
     matches = []
     for identity, edge in filtered:
-        if edge.get('event_kind') in ('context_expansion', OXYGEN_SUPPLY) and (not event_id or wanted_bonds or wanted_products):
-            continue  # Only an explicit returned continuation ID can select a representation change.
-        if event_id and identity != event_id:
-            continue
+        if edge.get('event_kind') in ('context_expansion', OXYGEN_SUPPLY, 'reactant_pool_addition', CHAIN_SEGMENT):
+            continue  # Supply, a chain supplement, or a representation change is not a chemical step.
         if wanted_bonds is not None and _bond_key(edge) != wanted_bonds:
             continue
         if not matches_products(edge):
@@ -1637,7 +2214,7 @@ def check_step(ledger, proposal):
         relevant = [(identity, edge) for identity, edge in filtered
                     if _overlap(wanted_bonds, edge)[1] or family or
                     (wanted_products and set(wanted_products) & set(_product_key(network, edge)))]
-        continuation = _with_port_options(ledger, proposal, _continuation_feedback(events, wanted_bonds, proposal))
+        continuation = {}
         mapped_issues = _mapped_state_issues(network, node['tokens'], wanted_bonds) if wanted_bonds else []
         # Every reason that applies is collected; the first one, in the order
         # below, is the primary reason_code.
@@ -1758,29 +2335,22 @@ def check_step(ledger, proposal):
             found[0:0] = lead
         found.extend(rest)
         diagnosis = {**found[0], 'reasons': [_reason_row(item) for item in found]}
-        # A single activation that adds nothing is applied here and is not
-        # returned as a continuation the planner has to call.
-        noop = [(identity, edge) for identity, edge in events.items()
-                if edge.get('event_kind') == 'context_expansion' and not edge.get('expansion_delta')]
-        others = [edge for edge in events.values()
-                  if edge.get('event_kind') != 'context_expansion' or edge.get('expansion_delta')]
-        if not proposal.get('_silent_activation') and len(noop) == 1 and not others:
-            _token, ctx = _polymer_view(ledger)
-            identity, edge = noop[0]
-            if ctx is not None and _window_ready(ctx, proposal, ledger):
-                committed = edge
-                try:
-                    _commit_expansion(ledger, identity, edge)
-                except Exception:
-                    committed = None
-                if committed is not None:
-                    return check_step(ledger, {**proposal, '_silent_activation': True})
         return finish({**facts, **budget_note, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
                 **diagnosis, 'status': 'rejected',
-                'nearby_legal_events': [describe_event(network, edge, identity)
-                                         for identity, edge in sorted(relevant, key=order)[:12]]})
+                'nearby_legal_events': []})
 
     identity, edge = matches[0]
+    if edge.get('event_kind') in ('context_expansion', OXYGEN_SUPPLY, 'reactant_pool_addition', CHAIN_SEGMENT):
+        return finish({**facts, 'status': 'rejected', 'validated': False,
+                       'reason_code': 'not_a_chemical_step',
+                       'reason': 'This is not a chemical step. Lengthening the written chain at an open * is expand_chain and '
+                                 'may be done at any time. Adding another chain or another allowed-supply molecule is '
+                                 'supplement_pool. n does not change.',
+                       'reasons': [{'code': 'not_a_chemical_step', 'field': 'steps[0]',
+                                    'actual': edge.get('event_kind'),
+                                    'expected': 'a chemical step written with bond_changes and the structures before and after',
+                                    'message': 'Verification does not expand the chain, add material, or change the representation. '
+                                               'Use expand_chain or supplement_pool. n does not change.'}]})
     # Validate the exact mapped atom and charge inventory, not the model's proposed products.
     ambient = edge.get('event_kind') == OXYGEN_SUPPLY
     if not ambient:
@@ -1794,8 +2364,9 @@ def check_step(ledger, proposal):
     representation = edge.get('event_kind') == 'context_expansion'
     chemical = not (representation or ambient) and (bool(edge.get('physical_edits'))
                                         or edge.get('event_kind') == 'chemical_reaction')
-    reached = not (representation or ambient) and bool(session['paths'])
-    result = publish_chain(ledger['network'], ledger['initial_session'], ledger['edges']) if reached else None
+    # Accepting a step never records a pathway and never judges the task complete.
+    # The model decides whether the original question is answered, then calls the
+    # tool that outputs the verified stepwise figure.
     reaction_view = verified_reaction_view(network, edge, job=ledger['job'], prior_edges=ledger['edges'][:-1])
     record=describe_event(network, edge, identity)
     if ambient:
@@ -1813,9 +2384,7 @@ def check_step(ledger, proposal):
             'signature': signature,
             'state': after,
             'photons': session['nodes'][child]['photons'],
-            'steps': session['nodes'][child]['depth'],
-            'target_reached': reached,
-            'result': result}, after=after)
+            'steps': session['nodes'][child]['depth']}, after=after)
 
 
 def run_gap(ledger, target_smiles, depth, budget):
