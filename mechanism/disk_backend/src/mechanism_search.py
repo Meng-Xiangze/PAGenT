@@ -28,7 +28,8 @@ from .chemical_state import (assign_global_maps, atom_inventory, canonical_key,
     ion_pair_metadata, parse_molecule, validate_molecule)
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import (analyze_target_dependencies, matched_atom_sets,
-                                  query_pending_reasons, same_molecule, in_polymer_fragment)
+                                  query_pending_reasons, same_molecule, in_polymer_fragment,
+                                  component_continues)
 from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unpack_checkpoint
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
@@ -401,6 +402,9 @@ class Selector:
             for match in mol.GetSubstructMatches(query, useChirality=True):
                 if any(mol.GetAtomWithIdx(i).GetSymbol() == '*' for i in match):
                     continue
+                if spec['scope'] == 'polymer_fragment' and not component_continues(
+                        mol, match, ports, self.network):
+                    continue
                 if spec['scope'] == 'molecule' and any(a.GetSymbol() != 'H'
                         and a.GetIdx() not in match for a in real):
                     continue
@@ -516,7 +520,11 @@ def _source_roles(job, network):
     mapped = assign_global_maps(feeds, reserved_maps=reserved)
     state, ledger = [], []
     for graph, item in zip(mapped, inputs):
-        token = network.initial(graph, oxygen_term=item.get('oxygen_term', 'X3Sigma_g-'))
+        from .elementary_event_network import is_oxygen
+        term = item.get('oxygen_term')
+        if term is None and is_oxygen(graph):
+            term = 'unknown'
+        token = network.initial(graph, oxygen_term=term) if term is not None else network.initial(graph)
         state.append(token)
         ledger.append({**item, 'token': token, 'mapped_smiles': graph,
                        'atom_maps': sorted(a.GetAtomMapNum() for a in parse_molecule(graph).GetAtoms())})
@@ -1255,12 +1263,18 @@ def _target_distance(network, state, target):
             descriptor = network.descriptor(token)
             if not token.startswith('C|') or not descriptor.get('snapshot', descriptor.get('context', {})).get('open_ports'):
                 continue
-        molecules.append((Chem.RemoveHs(_mol(network, token), sanitize=False), 0 if _ordinary(network, token) else 1))
+        descriptor = network.descriptor(token)
+        ports = descriptor.get('snapshot', descriptor.get('context', {})).get('open_ports', [])
+        mol = Chem.RemoveHs(_mol(network, token), sanitize=False)
+        need_chain = target.get('scope') == 'polymer_fragment'
+        molecules.append((mol, 0 if _ordinary(network, token) else 1, ports if need_chain else None))
     for kept, positions, penalty, relaxed in patterns:
         if penalty - 5 >= best:
             continue
-        for mol, electronic_penalty in molecules:
+        for mol, electronic_penalty, ports in molecules:
             for match in mol.GetSubstructMatches(relaxed, uniquify=False, maxMatches=128):
+                if ports is not None and not component_continues(mol, match, ports, network):
+                    continue
                 score = float(penalty + electronic_penalty)
                 for bond in query.GetBonds():
                     x, y = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
@@ -1653,6 +1667,8 @@ def _protonation_compatible(network, token, spec):
     for match in mol.GetSubstructMatches(relaxed.GetMol(), uniquify=False, maxMatches=128):
         if any(mol.GetAtomWithIdx(i).GetAtomicNum() == 0 for i in match):
             continue
+        if spec['scope'] == 'polymer_fragment' and not component_continues(mol, match, ports, network):
+            continue
         if spec['scope'] == 'molecule' and len(match) != mol.GetNumAtoms():
             continue
         valid = True
@@ -1792,14 +1808,38 @@ def _trace(session, **info):
     session['path_storage_trace'].append(info)
 
 
+def _match_site(network, token, spec):
+    """Which species and atom maps of this token satisfy the target query."""
+    mol = _mol(network, token)
+    return {'token': token,
+            'species_smiles': Chem.MolToSmiles(mol),
+            'scope': spec.get('scope'),
+            'atom_maps': [list(maps) for maps in matched_atom_sets(network, token, spec)]}
+
+
+def _start_target_matches(session, selector, network):
+    """Named-target matches already in the starting mixture. Not a found path."""
+    job = session['job']
+    specs = list(job.get('targets') or [])
+    if not specs and job.get('target'):
+        specs = [job['target']]
+    found = []
+    for spec in specs:
+        plain = {key: value for key, value in spec.items() if key != 'mode'}
+        for token in session['start']:
+            if selector.matches(token, plain):
+                found.append(_match_site(network, token, plain))
+    return found
+
+
 def _resolve_dependency(dependency, steps, target):
     """A motif already present before every recorded event is not a new product.
 
-    An empty feature slice means no event wrote the matched atoms. A later
-    reaction can still mint a new polymer token that carries the old end
-    group; that carry-over is not a hit.
+    An empty feature slice means no event wrote the matched atoms, including
+    when the path has no steps yet. A later reaction can still mint a new
+    polymer token that carries the old end group; that carry-over is not a hit.
     """
-    if not steps or dependency.get('event_indices'):
+    if dependency.get('event_indices'):
         return dependency, None
     return None, 'carried from initial state'
 
@@ -1833,7 +1873,8 @@ def _admit_target(session, node_id, selector, network, target, steps, record):
             continue
         dependency, reason = _resolve_dependency(dependency, steps, target)
         if reason:
-            _trace(session, reason=reason, node_id=node_id, target_token=target)
+            _trace(session, reason=reason, node_id=node_id, target_token=target,
+                   already_present=_match_site(network, target, job['target']))
             continue
         if not _constraints_satisfied(steps, dependency, job['constraints'], selector, network,
                                       target_token=target, target_spec=job['target']):
@@ -1998,10 +2039,22 @@ def _goal_matches(session, node_id, selector, network):
             hits = [token for token in tokens if selector.matches(token, plain)]
             if not hits:
                 return None
-            analyses = analyze_target_dependencies(network, steps, hits[0], plain)
-            if not analyses:
-                return None
-            matches.append({'mode': 'final', 'token': hits[0], 'spec': plain, 'dependency': analyses[0]})
+            chosen = None
+            carried = None
+            for token in hits:
+                analyses = analyze_target_dependencies(network, steps, token, plain)
+                usable = [item for item in analyses if item.get('event_indices')]
+                if usable:
+                    chosen = {'mode': 'final', 'token': token, 'spec': plain, 'dependency': usable[0]}
+                    break
+                if analyses and carried is None:
+                    carried = {'mode': 'final', 'token': token, 'spec': plain, 'dependency': analyses[0]}
+            if chosen is None:
+                if carried is None:
+                    return None
+                matches.append(carried)
+                continue
+            matches.append(chosen)
             continue
         found = None
         for edge in steps:
@@ -2030,6 +2083,11 @@ def _register_goal_list(session, node_id, selector, network):
     if not matches:
         return False
     steps = _path(session, node_id)
+    carried = [item for item in matches if not item['dependency'].get('event_indices')]
+    if carried:
+        _trace(session, reason='carried from initial state', node_id=node_id,
+               already_present=[_match_site(network, item['token'], item['spec']) for item in carried])
+        return False
     dependency = _merge_goal_dependencies([item['dependency'] for item in matches], steps)
     if (dependency.get('status') == 'pending' and job['constraints']['scope'] == 'target_dependency'
             and (job['constraints']['via'] or job['constraints']['ordered'])):
@@ -2182,6 +2240,7 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
         'pending': {'frontier_remaining': len(session['frontier'])-session['cursor'],
                     'next_layer': len(session['next_candidates']), 'backlog': len(session['backlog'])},
         'path_storage_trace': session['path_storage_trace'],
+        'target_already_present': list(session.get('target_already_present') or []),
         'truncation_diagnostics': deepcopy(session.get('truncation_diagnostics', {})),
         'electronic_states': session['descriptors'],
         'network_runtime_state': deepcopy(session.get('network_runtime_state', {})),
@@ -2254,6 +2313,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     if include_checkpoint is None:
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:
+        session['target_already_present'] = _start_target_matches(session, selector, network)
         _register_path(session, session['root_id'], selector, network)
     expanded_now = set(session['expanded_ids'])
     while True:

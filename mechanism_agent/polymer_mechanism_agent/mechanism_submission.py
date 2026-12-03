@@ -107,11 +107,75 @@ def admission_rejection(trace):
     return found
 
 
-def unstored_search_note(trace, *, stored):
-    """Storage-gate receipt when a search kept nothing, else None."""
-    if stored:
+def _site_row(site):
+    if not isinstance(site, dict):
         return None
-    return storage_rejection(trace)
+    maps = site.get('atom_maps') or []
+    return {'species_smiles': site.get('species_smiles'),
+            'scope': site.get('scope'),
+            'atom_maps': [list(item) for item in maps]}
+
+
+def already_present_species(trace, start_matches=None):
+    """Deduplicated species and atom maps that already matched the named product at the start."""
+    rows, seen = [], set()
+    def add(site):
+        row = _site_row(site)
+        if row is None:
+            return
+        key = (row['species_smiles'], row['scope'],
+               tuple(tuple(item) for item in row['atom_maps']))
+        if key in seen:
+            return
+        seen.add(key)
+        rows.append(row)
+    for site in start_matches or []:
+        add(site)
+    for reason, item in _trace_items(trace):
+        if reason != 'carried from initial state':
+            continue
+        present = item.get('already_present')
+        if isinstance(present, list):
+            for site in present:
+                add(site)
+        else:
+            add(present)
+    return rows
+
+
+_ALREADY_PRESENT_NOTE = (
+    'The starting mixture already contained a match of the named product. '
+    'That match is not a path and is not included in path_count. '
+    'already_present_species lists each matched species and its atom maps. '
+    'A stored path is one in which a step produced the product.')
+
+
+def unstored_search_note(trace, *, stored, start_matches=None):
+    """Why a search kept no path, or that the start already matched, with the matched species.
+
+    When nothing was stored, a storage-gate receipt still wins, then a
+    target-admission receipt. A start match is always listed, including when
+    a later path was stored, and it is never counted as a path.
+    """
+    present = already_present_species(trace, start_matches)
+    extra = None
+    if present:
+        extra = {'target_already_present': True,
+                 'already_present_species': present,
+                 'already_present_note': _ALREADY_PRESENT_NOTE}
+    if stored:
+        return extra
+    note = storage_rejection(trace) or admission_rejection(trace)
+    if note and extra:
+        detail = dict(note.get('detail') or {})
+        detail['already_present_species'] = present
+        return {**note, **extra, 'detail': detail}
+    if note:
+        return note
+    if extra:
+        code, message = _ADMISSION['carried from initial state']
+        return {**refusal('rejected', code, message), **extra}
+    return None
 
 
 def _species_smiles(row):

@@ -265,7 +265,7 @@ def internal_tool_definitions(s):
  """Every internal operation; model tools translate to exactly one of these."""
  number={'type':'integer'}
  tools=[
- schema('inspect_current_mixture','Read the current mapped mixture. Add atom_maps and/or family to enumerate only the legal events at those mapped atoms before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step. If enumeration reaches the shared time budget, the event list is partial and includes truncation_note.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
+ schema('inspect_current_mixture','Read the current mapped mixture. species is the current state as connected instances. Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity.  Add atom_maps and/or family to enumerate only the legal events at those mapped atoms before proposing a step. The result neither searches a path nor changes the mixture. resonance_form, an index or SMILES, only chooses which drawing of the same state to show; omit it and the engine drawing is used. It is not a step. If enumeration reaches the shared time budget, the event list is partial and includes truncation_note.',{'species_offset':{'type':'integer','minimum':0},'atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Real mapped site numbers; all requested maps must participate.'},'family':{'type':'string','minLength':1,'maxLength':100,'description':'Exact reaction family name or engine rule ID.'},'candidate_limit':{'type':'integer','minimum':1,'maximum':6},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the current state: a 0-based index or a SMILES of one resonance form. Null keeps the engine drawing. Not a reaction step.'}},optional=('resonance_form',)),
  schema('inspect_tool_receipt','Read actual recorded tool calls from this session when debugging a wrong operation. No execution or search. Use the exact call ID or null for recent calls; tool may narrow by name. Explain your interpretation separately from the recorded evidence.',{'call_id':{'type':['string','null']},'tool':{'type':['string','null']}}),
  schema('define_material','Define a periodic linear polymer repeat. Every feature in repeat_smiles is copied into each repeat, including radicals, charges and defects. For a specified one-off site or local starting intermediate, use define_explicit_context instead. Each * is an infinite-chain continuation. A repeat has one or two degree-one * ports. Atoms without * are real atoms. Backbone bond cleavage (chain scission) on a repeat-defined polymer materializes the needed window and keeps each * port open.',{'name':S,'repeat_smiles':{'type':['string','null']},'topology':{'type':'string','enum':['linear','cyclic','branched','network','unclear']},'description':S,'expected_backbone_elements':{'type':['array','null'],'items':S,'description':'Optional independent backbone sequence, one element for every backbone atom between the two ports. Use null when the repeat has one port or the sequence is not independently specified.'},'assumptions':strings(),'clarification':{'type':['string','null']}}),
  schema('define_explicit_context','Model a finite connected structure with a selected active region, including a single local radical, defect or intermediate on a polymer. Represent the feature only where it occurs. Supply mapped_smiles for the entire structure and active_atom_maps for the local region. Use the returned material_reference in build_search_task. Use this only for a genuinely specific finite structure. A repeat has one or two * ports. Atoms without * are real atoms. Backbone bond cleavage on a repeat-defined polymer uses define_material, which keeps each * port open.',{'name':S,'mapped_smiles':S,'active_atom_maps':{'type':'array','items':{'type':'integer','minimum':1},'minItems':1},'assumptions':strings()}),
@@ -275,7 +275,7 @@ def internal_tool_definitions(s):
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
  schema('build_search_task','Build a task from a defined repeat, the current drawing, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. A polymer material must already be defined with define_material or define_explicit_context. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
- schema('verify_step','Check one proposed step against the engine rules for the current mixture. On success, return the resulting mapped state so the next step can be proposed. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. continuation_options lists each event_id and the atom maps it materializes. The chemical edit is not verified until it is checked on that window. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'atom_maps':{'type':['array','null'],'items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Mapped atoms of the reactive site. Use this when proposing a product or family without bond_changes so enumeration stays on that site.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the returned state: a 0-based resonance-form index or a SMILES of that form. Null keeps the engine drawing. The chemistry is unchanged and this is not a step.'}},optional=('atom_maps','resonance_form',)),
+ schema('verify_step','Check one proposed step against the engine rules for the current mixture. The receipt leads with state, then checked_atom_instances. Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. checked_atom_instances lists every map in the proposed bond_changes, or in the returned event when the proposal named no maps. Each entry is the instance that contained that map in the mixture the step was checked against. If the map is not in that mixture, not_in_current_state is true. If the map is on several instances, in_several_instances lists them. Every bond_changes list in the receipt (event, nearby_legal_events, matching_legal_events) carries the same atom_instances on each edit. On accepted, state is the mixture after the step. On rejected, ambiguous or deferred, state is the unchanged mixture the step was checked against. These labels do not change whether the step is accepted. On success, use that new state to propose the next step. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. continuation_options lists each event_id and the atom maps it materializes. The chemical edit is not verified until it is checked on that window. Only accepted steps can enter a reported path.',{'state_id':{'type':['string','null'],'description':'Use "start" to restart the chain. Omit to continue from the latest accepted state.'},'bond_changes':{'type':['array','null'],'items':{'type':'object','properties':{'atom_maps':{'type':'array','items':{'type':'integer'},'minItems':2,'maxItems':2},'before':{'type':'number'},'after':{'type':'number'}},'required':['atom_maps','before','after'],'additionalProperties':False}},'products':{'type':['array','null'],'items':S,'description':'SMILES of the step products or of the whole resulting mixture.'},'atom_maps':{'type':['array','null'],'items':{'type':'integer','minimum':1},'minItems':1,'maxItems':8,'uniqueItems':True,'description':'Mapped atoms of the reactive site. Use this when proposing a product or family without bond_changes so enumeration stays on that site.'},'family':{'type':['string','null'],'description':'Use the exact engine reaction family or rule ID from an injected card; if unsure, use null and supply concrete bond changes.'},'photons':{'type':['integer','null'],'minimum':0},'consumes_oxygen':{'type':['boolean','null']},'resonance_form':{'type':['integer','string','null'],'description':'Optional drawing of the returned state: a 0-based resonance-form index or a SMILES of that form. Null keeps the engine drawing. The chemistry is unchanged and this is not a step.'}},optional=('atom_maps','resonance_form',)),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap. If enumeration reaches the shared time budget, the result is partial and includes truncation_note.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':{'type':'boolean'},'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
@@ -601,7 +601,8 @@ def _search_from_verified_prefix(root,s,job,signatures,options,call_id):
  if not rows:
   from .mechanism_submission import unstored_search_note
   missed={**base,'status':'no_hit','next_action':('This bounded branch did not reach the target. The verified steps remain available.')}
-  note=unstored_search_note(result.get('path_storage_trace'), stored=False)
+  note=unstored_search_note(result.get('path_storage_trace'), stored=False,
+                            start_matches=result.get('target_already_present'))
   return {**missed, **note} if note else missed
  path=save_search_result(result,Path(root)/'branches'/digest({'call_id':call_id,'prefix':signatures})[:16])
  from .intermediate_selection import remember_result
@@ -695,7 +696,9 @@ def _mixture_view(s, *, offset=0, compact=False):
  rows=current['species']
  shown=[];size=0
  for row in rows[offset:]:
-  value={key:row[key] for key in ('token_kind','mapped_smiles','oxygen_term') if key in row}
+  value={key:row[key] for key in
+         ('kind','atom_maps','mapped_smiles','open_ports','oxygen_term','token_kind','smiles')
+         if key in row and row[key] not in (None, [])}
   length=len(value['mapped_smiles'])
   if len(shown)>=(8 if compact else 6) or (size+length>5000 and (compact or shown)):break
   size+=length;shown.append(value)
@@ -751,7 +754,14 @@ def _apply_model_conditions(job,s):
  elif 'max_photons' in stored:
   conditions.pop('light',None)
   conditions['max_photons']=stored['max_photons']
+ if stored.get('oxygen_reservoir'):
+  conditions['oxygen_reservoir']={'oxygen_term':stored['oxygen_reservoir']}
+ else:
+  conditions.pop('oxygen_reservoir',None)
  job['conditions']=conditions
+ template=((s.get('material_draft') or {}).get('model_inputs') or {})
+ if 'reactants' in template:
+  job['reactants']=deepcopy(template['reactants'])
  if 'targets' in stored:
   if stored['targets']:
    job['targets']=deepcopy(stored['targets'])
@@ -765,12 +775,29 @@ def _apply_model_conditions(job,s):
 
 
 def _with_task_conditions(s, result):
- """Echo recorded targets and the light condition on inspect and step receipts."""
+ """Echo recorded targets, light, written O2 and ozone on inspect, step and search receipts."""
  if not isinstance(result, dict):
   return result
- from .structure_definition import task_condition_receipt
+ from rdkit import Chem
+ from .structure_definition import (OXYGEN_HOW, OZONE_LEWIS_HOW, OZONE_NOT_LEWIS_HOW,
+                                   _is_ozone_lewis, _three_oxygen_only, task_condition_receipt)
  for key, value in task_condition_receipt(s).items():
   result.setdefault(key, value)
+ written=[]
+ ozone_notes=[]
+ for item in ((s.get('material_draft') or {}).get('model_inputs') or {}).get('reactants') or []:
+  if item.get('oxygen_term') is not None:
+   written.append({'smiles':item.get('smiles'),'oxygen_term':item.get('oxygen_term')})
+  mol=Chem.MolFromSmiles(item.get('smiles') or '')
+  if mol is not None and _three_oxygen_only(mol):
+   ozone_notes.append(OZONE_LEWIS_HOW if _is_ozone_lewis(mol) else OZONE_NOT_LEWIS_HOW)
+ if written:
+  result.setdefault('written_oxygen', written)
+  if any(row.get('oxygen_term')=='unknown' for row in written) and not (s.get('model_conditions') or {}).get('oxygen_reservoir'):
+   result.setdefault('oxygen_term_unassigned', True)
+   result.setdefault('oxygen_how', OXYGEN_HOW)
+ if ozone_notes:
+  result.setdefault('ozone_how', ' '.join(dict.fromkeys(ozone_notes)))
  return result
 
 
@@ -1449,7 +1476,8 @@ def execute(root,s,name,a,call_id):
      result=api.resume_task(str(checkpoint),storage='memory',**{**({'depth':s['search_resume_depth']} if s.get('search_resume_depth') else {}),**({'stop_after_paths':s['search_resume_paths']} if s.get('search_resume_paths') else {}),**watch})
     else:result=api.run_task(read(s['job_path']),storage='memory',db_path=str(checkpoint),**watch)
     target=save_search_result(result, directory);reused=False
-    if result.get('stop_reason')!='user_stopped':
+   if result.get('stop_reason')!='user_stopped':
+    with tool_time_budget():
      verification_inside=verified_paths(root,s,api,load_result(target))
   s.pop('search_force_resume',False)
   write(s['job_path'],result['job']);s['intent']['depth']=result['job']['search']['depth'];s['intent']['path_count']=s.get('search_resume_paths',s['intent']['path_count']);s['task_digest']=digest(result['job'])
@@ -1474,8 +1502,9 @@ def execute(root,s,name,a,call_id):
    summary['truncated']=True
   if data['job']['mode']=='network':summary['network_summary']=compact_network(data)
   from .mechanism_submission import unstored_search_note
-  note=unstored_search_note(data.get('path_storage_trace'), stored=bool(data.get('paths')))
-  return {**summary, **note} if note else summary
+  note=unstored_search_note(data.get('path_storage_trace'), stored=bool(data.get('paths')),
+                            start_matches=data.get('target_already_present'))
+  return _with_task_conditions(s, {**summary, **note} if note else summary)
  if name=='inspect_paths':
   view=a.get('view','summary');saved=None;source=s.get('result_path')
   if a.get('previous_hit'):

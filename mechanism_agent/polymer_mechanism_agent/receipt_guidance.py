@@ -10,7 +10,7 @@ DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
                           'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
-    'verify_step': ('event', 'state', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
+    'verify_step': ('state', 'checked_atom_instances', 'event', 'reaction_view', 'steps', 'target_reached', 'recorded_path', 'verification',
                     'matching_legal_events', 'matching_event_count', 'nearby_legal_events', 'reason',
                     'target_structure', 'element_inventory', 'continuation_options', 'continuation_required', 'continuation_reason',
                     'bond_edit_feedback', 'mapped_edit_issues', 'matching_edit_conflicts', 'matching_edit_count', 'window_failures',

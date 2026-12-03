@@ -472,16 +472,242 @@ def redraw_species(rows, selector):
     return drawn
 
 
-def species_view(network, tokens):
+def _open_ports(network, token):
+    """Continuation marks stored on this token. A * is not an atom."""
+    snapshot = (network.descriptor(token).get('snapshot') or {})
+    marks = (snapshot.get('metadata') or {}).get('marks') or {}
+    ports = []
+    for port in snapshot.get('open_ports') or []:
+        if port.get('status') not in (None, 'open'):
+            continue
+        row = {'written_star_map': marks.get(port.get('id')),
+               'anchor_map': port.get('anchor_map'),
+               'bond_order': port.get('bond_order')}
+        ports.append(row)
+    return ports
+
+
+def _fragment_rows(network, token, mol):
+    """One row per connected component. Identity is that component's atom maps."""
+    frags = Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False)
+    if not frags:
+        frags = [mol]
+    ports = _open_ports(network, token)
+    by_anchor = {}
+    for port in ports:
+        by_anchor.setdefault(port['anchor_map'], []).append(port)
+    oxygen_term = network.descriptor(token).get('term', 'unknown') if token.startswith('O|') else None
     rows = []
-    for token in tokens:
-        mol = _mol(network, token)
-        mapped = Chem.MolToSmiles(mol)
-        row = {'token_kind': token.split('|', 1)[0], 'smiles': _plain_smiles(mol), 'mapped_smiles': mapped}
+    for frag in frags:
+        try:
+            Chem.SanitizeMol(frag)
+        except Exception:
+            pass
+        maps = sorted(atom.GetAtomMapNum() for atom in frag.GetAtoms()
+                      if atom.GetAtomicNum() > 0 and atom.GetAtomMapNum())
+        own_ports = []
+        for number in maps:
+            own_ports.extend(by_anchor.get(number) or [])
         if token.startswith('O|'):
-            row['oxygen_term'] = network.descriptor(token).get('term', 'unknown')
+            kind = 'oxygen'
+        elif own_ports:
+            kind = 'polymer_region'
+        else:
+            kind = 'complete_species'
+        row = {'kind': kind, 'atom_maps': maps, 'mapped_smiles': Chem.MolToSmiles(frag)}
+        if own_ports:
+            row['open_ports'] = own_ports
+        if oxygen_term is not None:
+            row['oxygen_term'] = oxygen_term
+        row['token_kind'] = token.split('|', 1)[0]
+        row['smiles'] = _plain_smiles(frag)
         rows.append(row)
     return rows
+
+
+def species_view(network, tokens):
+    """Current mixture as connected instances, not as engine tokens.
+
+    A token may hold several disconnected components, including two molecules
+    of the same graph and two continuing chain fragments. Each component is
+    one instance. Its identity is its atom_maps. Continuation is open_ports
+    (the written * map and the real atom it is attached to), never a formula
+    and never a name. A * drawn in mapped_smiles is that mark, not an atom.
+    """
+    rows = []
+    for token in tokens:
+        rows.extend(_fragment_rows(network, token, _mol(network, token)))
+    return rows
+
+
+def instance_for_map(instances, number):
+    """Which current instance contains this atom map. Code lookup, not a name."""
+    number = int(number)
+    hits = [row for row in instances if number in row['atom_maps']]
+    if len(hits) == 1:
+        row = hits[0]
+        info = {'atom_map': number, 'kind': row['kind'],
+                'instance_atom_maps': row['atom_maps'],
+                'mapped_smiles': row['mapped_smiles']}
+        if row.get('open_ports'):
+            info['open_ports'] = row['open_ports']
+        if row.get('oxygen_term'):
+            info['oxygen_term'] = row['oxygen_term']
+        return info
+    if not hits:
+        return {'atom_map': number, 'instance_atom_maps': None,
+                'not_in_current_state': True}
+    return {'atom_map': number, 'instance_atom_maps': None,
+            'in_several_instances': [row['atom_maps'] for row in hits]}
+
+
+def annotate_bond_changes(changes, instances):
+    if not changes:
+        return changes
+    out = []
+    for edit in changes:
+        item = dict(edit)
+        maps = [int(n) for n in (edit.get('atom_maps') or []) if n is not None]
+        item['atom_instances'] = [instance_for_map(instances, n) for n in maps]
+        out.append(item)
+    return out
+
+
+def _annotate_event_bonds(obj, instances):
+    if isinstance(obj, dict):
+        new = {}
+        for key, value in obj.items():
+            if key == 'bond_changes' and isinstance(value, list) and value and isinstance(value[0], dict) and 'atom_maps' in value[0]:
+                new[key] = annotate_bond_changes(value, instances)
+            else:
+                new[key] = _annotate_event_bonds(value, instances)
+        return new
+    if isinstance(obj, list):
+        return [_annotate_event_bonds(item, instances) for item in obj]
+    return obj
+
+
+def checked_atom_instances(proposal, instances):
+    seen = []
+    for edit in proposal.get('bond_changes') or []:
+        for number in edit.get('atom_maps') or []:
+            if number is not None and int(number) not in seen:
+                seen.append(int(number))
+    for number in proposal.get('atom_maps') or []:
+        if number is not None and int(number) not in seen:
+            seen.append(int(number))
+    return [instance_for_map(instances, number) for number in seen]
+
+
+def receipt_with_instances(result, before, after=None, proposal=None):
+    """Lead with the current instance list. Label every changed map by the
+    instance it belonged to in the mixture the step was checked against.
+    Accepted: state is the mixture after the step. Rejected: state is unchanged.
+    Does not change whether the step is accepted.
+    """
+    state = after if after is not None else before
+    annotated = _annotate_event_bonds(result, before)
+    checked = checked_atom_instances(proposal or {}, before)
+    if not checked:
+        event = annotated.get('event') if isinstance(annotated.get('event'), dict) else {}
+        checked = checked_atom_instances(event, before)
+    ordered = {'state': state, 'checked_atom_instances': checked}
+    for key, value in annotated.items():
+        if key != 'state':
+            ordered[key] = value
+    return ordered
+
+
+
+
+def _proposal_atom_maps(proposal):
+    maps = set()
+    for edit in proposal.get('bond_changes') or []:
+        maps.update(int(n) for n in (edit.get('atom_maps') or []) if n is not None)
+    maps.update(int(n) for n in (proposal.get('atom_maps') or []) if n is not None)
+    return maps
+
+
+_O2_TERM_HOW = (
+    'Triplet O2 steps require oxygen_term X3Sigma_g- on the written O2. '
+    'Singlet O2 steps require a1Delta_g or b1Sigma_g+. '
+    'The drawing does not choose the term.')
+
+
+def recorded_oxygen_ozone_notes(ledger, proposal):
+    """Why an O2 or ozone step does not appear, from the recorded species, not from a guessed family."""
+    from .structure_definition import OXYGEN_HOW, OZONE_LEWIS_HOW, OZONE_NOT_LEWIS_HOW, _is_ozone_lewis, _three_oxygen_only
+    network = ledger['network']
+    node = ledger['session']['nodes'][ledger['node_id']]
+    used = _proposal_atom_maps(proposal)
+    consumes = proposal.get('consumes_oxygen')
+    reservoir = (ledger['job'].get('conditions') or {}).get('oxygen_reservoir')
+    notes = []
+    unknown = []
+    written = []
+    for token in node['tokens']:
+        if str(token).startswith('C|'):
+            continue
+        mol = _mol(network, token)
+        if mol is None:
+            continue
+        maps = {atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()}
+        kind = network.descriptor(token).get('kind')
+        if kind == 'oxygen_electronic_state':
+            term = network.descriptor(token).get('term')
+            written.append({'atom_maps': sorted(maps), 'oxygen_term': term,
+                            'smiles': Chem.MolToSmiles(mol)})
+            if term == 'unknown':
+                unknown.append(sorted(maps))
+            if used & maps and term == 'unknown':
+                why = ('This step uses written O2 that has no electronic term, so triplet and '
+                       'singlet O2 steps do not appear. ') + _O2_TERM_HOW + ' ' + OXYGEN_HOW
+                notes.append({'reason_code': 'oxygen_term_unassigned', 'reason': why, 'message': why,
+                              'detail': {'written_oxygen': [row for row in written if set(row['atom_maps']) & used]}})
+        elif used & maps and _three_oxygen_only(mol):
+            if _is_ozone_lewis(mol):
+                why = OZONE_LEWIS_HOW
+                code = 'ozone_lewis_recorded'
+            else:
+                why = OZONE_NOT_LEWIS_HOW
+                code = 'ozone_not_lewis'
+            notes.append({'reason_code': code, 'reason': why, 'message': why,
+                          'detail': {'atom_maps': sorted(maps),
+                                     'smiles': Chem.MolToSmiles(mol)}})
+    if consumes:
+        if not reservoir:
+            why = ('consumes_oxygen takes O2 from oxygen_reservoir, and there is no open oxygen supply. '
+                   'Written O2 is a finite molecule and is not that supply. '
+                   'To use an open air supply, omit the drawn O2 and set oxygen_reservoir to X3Sigma_g-. '
+                   'To use the written O2, do not set consumes_oxygen; set oxygen_term on that O2 and cite its atom maps.')
+            notes.append({'reason_code': 'oxygen_supply_missing', 'reason': why, 'message': why,
+                          'detail': {'written_oxygen': written, 'oxygen_reservoir': None}})
+        else:
+            pending = supply_edge(ledger['job'], network, node['tokens'])
+            if pending is not None:
+                why = ('consumes_oxygen takes O2 from the open supply, but that O2 is not yet a molecule in this mixture, '
+                       'so triplet and singlet O2 steps on it do not appear. '
+                       'Check the available_oxygen_supply event_id as its own step first. '
+                       'That step adds O=O with the recorded oxygen_reservoir term and the atom maps in available_oxygen_supply. '
+                       'Then write the O2 step on those atom maps. Do not set consumes_oxygen on the supply step itself.')
+                notes.append({'reason_code': 'oxygen_supply_not_in_mixture', 'reason': why, 'message': why,
+                              'detail': {'available_oxygen_supply': {'event_id': _digest(pending), **pending['reservoir']},
+                                         'oxygen_reservoir': reservoir}})
+        if unknown and not reservoir:
+            why = ('Written O2 has no electronic term, so triplet and singlet O2 steps on that molecule do not appear. '
+                   ) + OXYGEN_HOW
+            if not any(n['reason_code'] == 'oxygen_term_unassigned' for n in notes):
+                notes.append({'reason_code': 'oxygen_term_unassigned', 'reason': why, 'message': why,
+                              'detail': {'written_oxygen': written}})
+    # Keep one note per code, first occurrence.
+    seen = set()
+    out = []
+    for note in notes:
+        if note['reason_code'] in seen:
+            continue
+        seen.add(note['reason_code'])
+        out.append(note)
+    return out
 
 
 def available_oxygen_supply(ledger):
@@ -560,39 +786,91 @@ def _mixture_atom_maps(ledger):
     return occupied
 
 
+def _job_oxygen_term(job):
+    """Term already recorded for written O2; None means a later written O2 is unknown."""
+    for item in job.get('reactants') or []:
+        if isinstance(item, dict) and item.get('oxygen_term'):
+            return item['oxygen_term']
+    return None
+
+
 def pool_addition_problems(ledger, added_smiles, *, source_id='pool_addition'):
     """Every reason these components cannot be added to the current mixture."""
-    from .structure_definition import explicit_context_from_smiles, _problem
+    from .structure_definition import written_pool_inputs, _problem
     written = '.'.join(added_smiles)
     reserved = _mixture_atom_maps(ledger)
-    context, _provider, maps, written = explicit_context_from_smiles(source_id, written, reserved_maps=reserved)
-    clash = sorted(set(maps) & reserved)
+    job = ledger['session']['job']
+    try:
+        built = written_pool_inputs(source_id, written, reserved_maps=reserved,
+                                    oxygen_term=_job_oxygen_term(job),
+                                    separate_unmarked=True)
+    except ValueError as exc:
+        return [_problem('added_smiles_invalid', 'mapped_smiles', written,
+                         'a SMILES that parses', str(exc))], None
+    clash = sorted(set(built['maps']) & reserved)
     if clash:
         shown = ', '.join(str(n) for n in clash)
         return [_problem('added_map_reused', 'mapped_smiles', clash,
                          'map numbers not already used in the current mixture',
                          'These map numbers are already in the current mixture: '+shown+'. Give the new species unused map numbers.')], None
-    return [], (context, maps, written)
+    if (job.get('conditions') or {}).get('oxygen_reservoir') and any(
+            row.get('kind') == 'oxygen' for row in built['species']):
+        return [_problem('oxygen_supplied_twice', 'mapped_smiles', written,
+                         'either written O2 or oxygen_reservoir, not both',
+                         'An open oxygen supply is already recorded. Do not also add a drawn O2. '
+                         'Clear oxygen_reservoir, or omit the drawn O2.')], None
+    return [], built
 
 
 def build_pool_addition_edge(ledger, added_smiles, *, source_id='pool_addition'):
-    """An event that introduces already-written species into the current mixture."""
+    """An event that introduces already-written species into the current mixture.
+
+    A component that carries a continuation mark becomes a polymer context.
+    Every other added component is an ordinary reactant. Written O2 keeps the
+    recorded term, or unknown; it is never given the triplet by default.
+    Ozone is not O2.
+    """
+    from disk_backend.src.polymer_context import PolymerContext
+    from disk_backend.src.context_event_bridge import provider_from_spec
     problems, built = pool_addition_problems(ledger, added_smiles, source_id=source_id)
     if problems:
         raise ValueError(problems[0]['message'])
-    context, maps, written = built
-    token = ledger['network'].initial(context)
+    network = ledger['network']
     provenance = ledger['session'].setdefault('atom_provenance', {})
-    for number in maps:
-        key = str(number)
-        if key not in provenance:
-            provenance[key] = {'source_id': source_id, 'role': 'polymer'}
+    tokens, products, maps = [], [], []
+
+    def remember(numbers, role):
+        maps.extend(numbers)
+        for number in numbers:
+            key = str(number)
+            if key not in provenance:
+                provenance[key] = {'source_id': source_id, 'role': role}
+
+    for item in built['inputs'].get('reactants') or []:
+        if 'oxygen_term' in item:
+            token = network.initial(item['smiles'], oxygen_term=item['oxygen_term'])
+            role = 'oxygen'
+        else:
+            token = network.ordinary(item['smiles'])
+            role = 'reactant'
+        tokens.append(token)
+        products.append(item['smiles'])
+        mol = _mol(network, token)
+        remember(sorted(atom.GetAtomMapNum() for atom in mol.GetAtoms() if atom.GetAtomMapNum()), role)
+    for item in built['inputs'].get('contexts') or []:
+        context = PolymerContext.from_snapshot(item['snapshot'], provider=provider_from_spec(item.get('provider')))
+        token = network.initial(context)
+        tokens.append(token)
+        products.append(item['snapshot'].get('metadata', {}).get('written_smiles') or item['id'])
+        remember(sorted(node['map'] for node in item['snapshot']['nodes']), 'polymer')
     return {'rule_id': 'environment.reactant_pool_addition', 'rule_version': 1,
             'event_kind': POOL_ADDITION, 'family': 'reactant pool addition', 'physical_event': False,
-            'photons': 0, 'reactant_tokens': [], 'product_tokens': [token],
-            'reactants': [], 'products': [written], 'source_atom_maps': [],
+            'photons': 0, 'reactant_tokens': [], 'product_tokens': tokens,
+            'reactants': [], 'products': products, 'source_atom_maps': [],
             'physical_edits': [], 'radical_edits': [], 'charge_edits': [],
-            'pool_addition': {'source_id': source_id, 'atom_maps': sorted(maps), 'added_smiles': list(added_smiles)}}
+            'pool_addition': {'source_id': source_id, 'atom_maps': sorted(set(maps)),
+                              'added_smiles': list(added_smiles),
+                              'species': built['species']}}
 
 
 def apply_pool_addition(ledger, added_smiles, *, source_id='pool_addition'):
@@ -1182,6 +1460,11 @@ def check_step(ledger, proposal):
     """Match one proposal to a legal event and advance the chain when it hits."""
     network, session, node_id = ledger['network'], ledger['session'], ledger['node_id']
     node = session['nodes'][node_id]
+    before = species_view(network, node['tokens'])
+
+    def finish(result, after=None):
+        return receipt_with_instances(result, before, after, proposal)
+
     changes = proposal.get('bond_changes')
     products = proposal.get('products')
     facts = {}
@@ -1225,17 +1508,18 @@ def check_step(ledger, proposal):
             out['mapped_edit_issues'] = issues
         if bad:
             out['invalid_product_indices'] = bad
-        return out
+        return finish(out)
     event_id = proposal.get('event_id')
     if not changes and not products and not event_id:
         raise ValueError('Give bond_changes, products, or a returned event_id for the step')
     if proposal.get('auto_materialize') and changes and not products and not event_id:
         early = _auto_materialize(ledger, proposal)
         if early is not None:
-            return {**early, 'status': 'rejected',
-                    'reaction_view': proposal_reaction_view(network, ledger['session']['nodes'][ledger['node_id']]['tokens'], proposal)}
+            return finish({**early, 'status': 'rejected',
+                    'reaction_view': proposal_reaction_view(network, ledger['session']['nodes'][ledger['node_id']]['tokens'], proposal)})
         node_id = ledger['node_id']
         node = session['nodes'][node_id]
+        before = species_view(network, node['tokens'])
         proposal = _translate_proposal(ledger, proposal)
         changes = proposal.get('bond_changes')
     elif changes and not event_id:
@@ -1344,11 +1628,11 @@ def check_step(ledger, proposal):
         if supply:
             facts['available_oxygen_supply']={'event_id':supply_id, **supply['reservoir']}
         if matches:
-            return {**facts, 'status': 'ambiguous',
+            return finish({**facts, 'status': 'ambiguous',
                     'reason': 'More than one legal event matches. Choose the mapped bond_changes or one returned event_id.',
                     'matching_event_count': len(matches),
                     'matching_legal_events': [describe_event(network, edge, identity)
-                                              for identity, edge in sorted(matches, key=order)[:12]]}
+                                              for identity, edge in sorted(matches, key=order)[:12]]})
         # No fallback to unrelated families, photon/O2 channels or sites.
         relevant = [(identity, edge) for identity, edge in filtered
                     if _overlap(wanted_bonds, edge)[1] or family or
@@ -1418,13 +1702,13 @@ def check_step(ledger, proposal):
                        and (oxygen is None or row['consumes_oxygen'] == oxygen)]
             if blocked and not found:
                 continuation = {}
-                return {**facts, **budget_note, 'status': 'deferred', 'reason_code': 'window_support_failed',
+                return finish({**facts, **budget_note, 'status': 'deferred', 'reason_code': 'window_support_failed',
                         'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
                         'window_failures': blocked[:4], 'nearby_legal_events': [],
                         'reasons': [_reason_row({'reason_code': 'window_support_failed',
                                                  'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.',
                                                  'window_failures': blocked[:4]})],
-                        'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'}
+                        'next_action': 'Report the recorded reconstruction failure. Do not change these edits or repeat the same verification unchanged.'})
             if blocked:
                 note({'reason_code': 'window_support_failed', 'window_failures': blocked[:4],
                       'reason': 'The requested mapped edits were generated, but the engine could not reconstruct their polymer window.'})
@@ -1467,6 +1751,12 @@ def check_step(ledger, proposal):
                   'reason': 'No enumerated event has those bond changes or products',
                   'message': 'No enumerated event has those bond changes or products.',
                   'detail': {}})
+        recorded = recorded_oxygen_ozone_notes(ledger, proposal)
+        lead = [item for item in recorded if item['reason_code'] in ('oxygen_term_unassigned', 'oxygen_supply_missing', 'oxygen_supply_not_in_mixture', 'ozone_not_lewis')]
+        rest = [item for item in recorded if item not in lead]
+        if lead:
+            found[0:0] = lead
+        found.extend(rest)
         diagnosis = {**found[0], 'reasons': [_reason_row(item) for item in found]}
         # A single activation that adds nothing is applied here and is not
         # returned as a continuation the planner has to call.
@@ -1485,10 +1775,10 @@ def check_step(ledger, proposal):
                     committed = None
                 if committed is not None:
                     return check_step(ledger, {**proposal, '_silent_activation': True})
-        return {**facts, **budget_note, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
+        return finish({**facts, **budget_note, **continuation, **_bond_edit_feedback(wanted_bonds, relevant),
                 **diagnosis, 'status': 'rejected',
                 'nearby_legal_events': [describe_event(network, edge, identity)
-                                         for identity, edge in sorted(relevant, key=order)[:12]]}
+                                         for identity, edge in sorted(relevant, key=order)[:12]]})
 
     identity, edge = matches[0]
     # Validate the exact mapped atom and charge inventory, not the model's proposed products.
@@ -1512,7 +1802,8 @@ def check_step(ledger, proposal):
         record['reservoir']=edge['reservoir']
     if same_net_families:
         record = {**record, 'also_recorded_as': same_net_families}
-    return {**facts, 'status': 'accepted', 'event': record,
+    after = species_view(network, session['nodes'][child]['tokens'])
+    return finish({**facts, 'status': 'accepted', 'event': record,
             'legal_event_count': len(events), 'filtered_event_count': len(filtered),
             'filtered_event_matches_requested_step': True,
             'event_count_note': _count_note(len(events), len(filtered), True),
@@ -1520,11 +1811,11 @@ def check_step(ledger, proposal):
             'step_kind': 'supply' if ambient else 'representation' if representation else 'chemical' if chemical else 'electronic',
             'chemical_step': chemical, 'reaction_view': reaction_view,
             'signature': signature,
-            'state': species_view(network, session['nodes'][child]['tokens']),
+            'state': after,
             'photons': session['nodes'][child]['photons'],
             'steps': session['nodes'][child]['depth'],
             'target_reached': reached,
-            'result': result}
+            'result': result}, after=after)
 
 
 def run_gap(ledger, target_smiles, depth, budget):
@@ -1594,7 +1885,8 @@ def run_gap(ledger, target_smiles, depth, budget):
                'state': species_view(ledger['network'], final_node['tokens']),
                'signatures': [step['signature'] for step in applied]}
     from .mechanism_submission import unstored_search_note
-    note = unstored_search_note(found.get('path_storage_trace'), stored=bool(found.get('paths')))
+    note = unstored_search_note(found.get('path_storage_trace'), stored=bool(found.get('paths')),
+                                start_matches=found.get('target_already_present'))
     return {**receipt, **note} if note else receipt
 
 

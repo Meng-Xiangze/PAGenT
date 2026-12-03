@@ -80,13 +80,26 @@ def define_structure_schema():
         'that carried that *, with the same bond order; the segment may contain its own * marks. Use either mapped_smiles '
         'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
         'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
+        'A connected component that carries a * is the polymer fragment. Every other disconnected component is an ordinary '
+        'reactant of that pool, with its own atom maps; it is not part of the chain. '
         'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
-        'If the user named a product, stated that the work is in the dark or under light, or described acid, base, or hydrolysis, '
-        'fill targets, photons and ionic on this call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
+        'If the user named a product, stated that the work is in the dark or under light, described acid, base, or hydrolysis, '
+        'or stated the O2 electronic term or an open air supply, '
+        'fill targets, photons, ionic, oxygen_term and oxygen_reservoir on this call. You may also set or change them later with another define_structure call; omitted fields keep their previous values. '
+        'Neutral O2 written as its own component (O=O or [O][O]) is an oxygen species. Set oxygen_term, or it is recorded as unknown '
+        'and no triplet or singlet O2 step will run. The drawing does not choose the term, and the engine does not infer it from air or heat. '
+        'Ozone is not O2. A disconnected three-oxygen component is its own species. Write neutral ozone as [O-][O+]=O; that is the drawing concerted ozone plus alkene cycloaddition uses. '
+        'A diradical, cyclic, or OOO drawing is recorded as written, including any implicit hydrogens, and is not rewritten into [O-][O+]=O. '
+        'If the drawing is not that Lewis structure, ozone cycloaddition will not run, and the receipt says so and how to write it. '
+        'Do not set oxygen_term on ozone, and do not treat ozone formal charges as a reason to open ionic channels. '
         'This is not a separate task-building step. If you leave them unset, the job has no named product and does not forbid light: '
         'a submitted pathway is then recorded only as a verified sequence, not as a path to a named product, and photo rules remain allowed. '
         'Ionic channels stay off unless the written structure already contains a real ion, in which case they are opened automatically and the receipt shows ionic true. '
-        'The receipt lists every recorded target, the light condition (unspecified, dark, open illumination, or the numeric cap), and whether ionic channels are on. '
+        'The formal charges in Lewis ozone [O-][O+]=O are not a real ion and do not open ionic channels. '
+        'The receipt lists every recorded target, the light condition (unspecified, dark, open illumination, or the numeric cap), whether ionic channels are on, '
+        'pool_species (each connected component as polymer_fragment, molecule, oxygen, or ozone, with its atom maps; a component that continues has open_ports, each with written_star_map of that *, the real anchor_map it is on, and bond_order; a * is not an atom; for O2, oxygen_term), '
+        'and oxygen_reservoir. If written O2 is unknown, oxygen_term_unassigned is true and oxygen_how says how to set oxygen_term or oxygen_reservoir. '
+        'If a three-oxygen component is present, ozone_how says whether it is Lewis ozone, or why ozone steps will not run and how to write [O-][O+]=O. '
         'Do not ask the user to turn ionic chemistry on or off; set ionic here from what they already said. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
         'order), the real formula, the number of connected components. Every real atom may react. On failure every problem in the input is listed. ' + ENVELOPE), {
@@ -100,20 +113,39 @@ def define_structure_schema():
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
         'targets': {'type': ['array', 'null'],
-                    'description': 'The products the user named. Omit to keep a previously recorded list. Null or an empty list means no named product. Each item needs mode and either smiles or smarts, not both. mode=formed: the product need only appear at some step and may be consumed later. mode=final: it must still be in the mixture at the end. smiles is a complete molecule. smarts is a substructure (for a backbone feature use scope=polymer_fragment). scope is molecule, fragment, or polymer_fragment; default molecule for smiles and fragment for smarts. Use polymer_fragment for a feature on the polymer chain. A * is never part of a target. A path counts only when every listed product is satisfied.',
+                    'description': 'The products the user named. Omit to keep a previously recorded list. Null or an empty list means no named product. Each item needs mode and either smiles or smarts, not both. mode=formed: the product need only appear at some step and may be consumed later. mode=final: it must still be in the mixture at the end. smiles is a complete molecule. smarts is a substructure (for a backbone feature use scope=polymer_fragment). scope is molecule, fragment, or polymer_fragment; default molecule for smiles and fragment for smarts. Use polymer_fragment for a feature on the polymer chain: the match must lie on a connected component that carries a continuation mark. '
+                                   'A small molecule written beside the chain is not the chain. A * is never part of a target. '
+                                   'A path counts only when every listed product is satisfied, and only when a step of that path produced it. '
+                                   'A product already in the starting mixture is not a found path.',
                     'items': {'type': 'object', 'additionalProperties': False, 'required': ['mode'],
                               'properties': {
                                   'smiles': {'type': ['string', 'null'], 'description': 'Complete-molecule SMILES of this product. Null when smarts is used.'},
                                   'smarts': {'type': ['string', 'null'], 'description': 'Substructure SMARTS of this product. Null when smiles is used.'},
                                   'name': {'type': ['string', 'null'], 'maxLength': 120, 'description': 'Optional short name, for example HCl.'},
                                   'scope': {'type': 'string', 'enum': ['molecule', 'fragment', 'polymer_fragment'],
-                                            'description': 'molecule for a free complete molecule, polymer_fragment for a feature on the chain, fragment for another substructure.'},
+                                            'description': 'molecule for a free complete molecule. polymer_fragment for a feature on the chain: the matched atoms must sit on a connected component that carries a continuation mark, not on a disconnected small molecule in the same written structure. fragment for another substructure.'},
                                   'mode': {'type': 'string', 'enum': ['formed', 'final'],
                                            'description': 'formed: appears at some step. final: still present at the end.'}}}},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
                     'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination: photo rules are then forbidden. null if the user stated illumination without a finite dose: light is open and a path must absorb at least one photon. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light; omission does not forbid photo rules and does not change a previously recorded value. Do not add light the user did not state.'},
         'ionic': {'type': 'boolean',
-                  'description': 'User-stated ionic condition. True if the user described acid, base, hydrolysis, or other ionic chemistry: proton transfer and other ionic elementary steps are then allowed. False if the user required a non-ionic process. Omit only when the user said nothing about this; omission keeps the previous value, and if none was recorded ionic channels stay off, unless the written structure already contains a real ion: they are then opened automatically and the receipt shows ionic true. Do not ask the user to change this field; set it here from what they already said. If a step is rejected only because ionic channels are off, and the request involves acid, base or hydrolysis, set ionic=true and retry.'}},
+                  'description': 'User-stated ionic condition. True if the user described acid, base, hydrolysis, or other ionic chemistry: proton transfer and other ionic elementary steps are then allowed. False if the user required a non-ionic process. Omit only when the user said nothing about this; omission keeps the previous value, and if none was recorded ionic channels stay off, unless the written structure already contains a real ion: they are then opened automatically and the receipt shows ionic true. Do not ask the user to change this field; set it here from what they already said. If a step is rejected only because ionic channels are off, and the request involves acid, base or hydrolysis, set ionic=true and retry.'},
+        'oxygen_term': {'type': ['string', 'null'],
+                        'enum': ['X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+', 'unknown', None],
+                        'description': 'Electronic term of every neutral O2 written as its own component in mapped_smiles. '
+                                       'X3Sigma_g- for ground-state triplet O2 (ordinary air). a1Delta_g for O2(a1Δg). '
+                                       'b1Sigma_g+ for O2(b1Σg+). unknown when the term is not known: O2 steps then will not run. '
+                                       'Omit to keep the previous value; if none was recorded, written O2 is unknown. '
+                                       'Null clears a previous value, and written O2 is then unknown. '
+                                       'Do not set this when the structure contains no written O2. Do not also set oxygen_reservoir. '
+                                       'The drawing O=O or [O][O] does not itself choose a term. Ozone [O-][O+]=O and any other three-oxygen drawing are not O2 and do not take this field.'},
+        'oxygen_reservoir': {'type': ['string', 'null'],
+                             'enum': ['X3Sigma_g-', 'a1Delta_g', None],
+                             'description': 'An open oxygen supply that is not written as a molecule. '
+                                            'X3Sigma_g- for ambient air. a1Delta_g for a stated open singlet supply. '
+                                            'Null clears it. Omit to keep the previous value; if none was recorded there is no open supply. '
+                                            'Do not also draw O2 in mapped_smiles. Do not invent a finite O2 count for an open supply. '
+                                            'A step that takes O2 from this supply uses consumes_oxygen; the receipt then shows available_oxygen_supply and its event_id.'}},
         required=('name', 'mapped_smiles', 'assumptions'))
 
 
@@ -125,6 +157,14 @@ def check_steps_schema():
         'start_from. If it is accepted, the resulting mapped mixture becomes the latest state and the receipt returns it '
         'so you can propose the next step. If it is rejected, problems lists every reason found and the receipt lists the '
         'legal events at that site (event_id, bond changes, products). '
+        'The receipt leads with state, then checked_atom_instances. '
+        'Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. '
+        'checked_atom_instances lists every map in the proposed bond_changes, or in the returned event when the proposal named no maps. '
+        'Each entry is the instance that contained that map in the mixture the step was checked against. '
+        'If the map is not in that mixture, not_in_current_state is true. If the map is on several instances, in_several_instances lists them. '
+        'Every bond_changes list in the receipt (event, nearby_legal_events, matching_legal_events) carries the same atom_instances on each edit. '
+        'On accepted, state is the mixture after the step. On rejected, ambiguous or deferred, state is the unchanged mixture the step was checked against. '
+        'These labels do not change whether the step is accepted. '
         'submit=true (delivering the pathway): steps is the complete ordered pathway from the initial mixture of the '
         'current task; start_from must be "start" or omitted. The engine checks every step and that the final mixture '
         'contains every target. An accepted submit records the pathway as engine-verified; this is how to deliver '
@@ -142,8 +182,12 @@ def check_steps_schema():
         'structure, the receipt says so and names the *: attach a segment there with define_structure. '
         'route_hypothesis (at most 320 characters) is a brief candidate route toward the target, given on the first check. '
         'Give step_summary on every check. If the site, electronic state or rule is unclear, call inspect with what=mixture '
-        'and atom_maps (and family) first, and choose one of the returned event_id values. When a step needs O2 and the '
-        'receipt shows available_oxygen_supply, check that event_id as a step. A step that only redraws resonance or adds '
+        'and atom_maps (and family) first, and choose one of the returned event_id values. When a step needs O2 from the open supply and the '
+        'receipt shows available_oxygen_supply, check that event_id as a step. '
+        'Written O2 is a molecule in the mixture; its electronic term is the oxygen_term recorded by define_structure. '
+        'Triplet O2 capture requires oxygen_term X3Sigma_g- on that written O2, or oxygen_reservoir X3Sigma_g- with no drawn O2. '
+        'If the term is unknown, or there is no open supply, the receipt says so and repeats how to set oxygen_term or oxygen_reservoir; '
+        'the capture step will not appear among the legal events until one of those is set. A step that only redraws resonance or adds '
         'nothing is not a chemical step. '
         + ENVELOPE), {
         'submit': {'type': 'boolean', 'description': 'false: check one step and advance. true: deliver the complete pathway.'},
@@ -172,7 +216,11 @@ def search_schema():
         'only when the user asks to continue or widen it. '
         'Fields that the chosen scope does not use are listed as problems. A partial result caused by the shared time budget '
         'includes truncation_note. path_count 0 with stop_reason user_stopped is a stopped search, not an exhausted one. A '
-        'miss is not proof that the reaction cannot occur. ' + ENVELOPE), {
+        'miss is not proof that the reaction cannot occur. '
+        'A recorded path always contains at least one step that produced the target. A target already present in the starting '
+        'mixture is not a path; the receipt then says target_already_present and which species and atom maps matched, and path_count does not include it. '
+        'polymer_fragment on a target matches only a connected component that carries a continuation mark, not a disconnected small molecule written beside the chain. '
+        + ENVELOPE), {
         'scope': {'type': 'string', 'enum': ['task', 'gap', 'continue']},
         'target_smiles': {'type': 'string', 'minLength': 1, 'description': 'scope=gap only: the nearby intermediate to reach.'},
         'depth': {'type': 'integer', 'minimum': 1, 'description': 'scope=gap: 1 or 2. scope=continue: new depth limit.'},
@@ -194,7 +242,9 @@ INSPECT_FIELDS = {
 def inspect_schema():
     return _schema('inspect', (
         'Read recorded facts. Never changes the structure, task or mixture and never ends the turn. what selects the source: '
-        'what="mixture": the current mapped mixture (species with atom maps). Add atom_maps and/or family to list the legal '
+        'what="mixture": the current mapped mixture. species is the current state as connected instances. '
+        'Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. '
+        'Add atom_maps and/or family to list the legal '
         'events at those atoms (all listed atoms must take part); candidate_limit 1-6 (default 4); species_offset pages the '
         'species list; resonance_form chooses the drawing only. '
         'what="structure": graph facts of the recorded starting structure (source="research", default) or of the canvas '
