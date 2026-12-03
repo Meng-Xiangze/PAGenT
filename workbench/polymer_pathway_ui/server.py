@@ -505,18 +505,17 @@ def create(body:dict):
  staged=None
  if body.get('drawing_document'):
   from polymer_mechanism_agent.drawing import save_drawing
-  from polymer_mechanism_agent.session import confirm_material
   drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   try:
    staged=stage_conversation_sketch(drawing_state,body['drawing_document'])
    if not staged:
+    # The attached drawing is context the model reads; the research structure is recorded only by define_structure.
     save_drawing(drawing_state,body['drawing_document'])
-    if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':body.get('origin')!='rule_intake','purpose':'rule_intake' if body.get('origin')=='rule_intake' else 'research'})
- if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
+ if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
 @app.get('/api/added-rules')

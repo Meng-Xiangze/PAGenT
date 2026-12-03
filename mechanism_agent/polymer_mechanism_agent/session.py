@@ -914,7 +914,8 @@ def _prepare_job_from_defined_structure(root,s,call_id):
  directory=Path(root)/'searches'/key[:16]
  directory.mkdir(parents=True,exist_ok=True)
  write(directory/'job.json',normalized)
- s.update(intent={'mode':'network'},job_path=str(directory/'job.json'),search_directory=str(directory),task_digest=key)
+ # The search summary reads these fields; record the settings this job was built with.
+ s.update(intent={'mode':normalized.get('mode','network'),'path_count':1,'stop_mode':'min_paths','depth':normalized['search']['depth'],'timeout_enabled':False},job_path=str(directory/'job.json'),search_directory=str(directory),task_digest=key)
 
 
 def execute(root,s,name,a,call_id):
@@ -1871,6 +1872,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   state_path=root/'session.json'
   s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready'}
   if not isinstance(s.get('enabled_added_rule_ids'), list):
+   load_kernel()
    from disk_backend.src.rule_intake import added_rule_snapshot
    s['enabled_added_rule_ids']=added_rule_snapshot(s)
    if state_path.exists():
