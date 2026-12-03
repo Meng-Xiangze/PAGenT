@@ -1,11 +1,13 @@
-"""Check a written step n against the current material pool.
+"""Check one submitted step n on the current material pool.
 
-The model writes the step. This checks atom conservation, charge conservation,
-and whether the rule library produces exactly that step. It does not rank, does
-not judge the task complete, does not list legal events, and does not extend
-the chain or add material. Accepting applies the verified change to the pool
-and returns the complete pool. Failing leaves the pool as it was.
+The model submits only the rule_id and the pool atom number of each role.
+This tool reads that one rule, looks only at those atoms, and executes the
+rule's defined structural change, including hydrogen scheme B. It does not
+take a bond-change table, after-structures, or an event id. It does not
+enumerate, rank, or judge the task complete. Accepting applies the change
+to the pool and returns the complete pool. Failing leaves the pool as it was.
 """
+
 from __future__ import annotations
 
 from collections import Counter
@@ -584,11 +586,214 @@ def _structure_mismatches(trial, written):
     return problems
 
 
+def _pool_mol_to_rdkit(mol):
+    """Real atoms keep their pool numbers. Hydrogen info on an atom is unmapped H.
+
+    A written [H] is already a numbered atom. A * is not an atom. Unmapped H
+    is that atom's hydrogen info for scheme B; the rule moves it, and the tool
+    numbers it only when it must become a written [H].
+    """
+    rw = Chem.RWMol()
+    index = {}
+    problems = []
+    for atom in mol['atoms']:
+        try:
+            node = Chem.Atom(atom['element'])
+        except Exception:
+            problems.append(_problem(
+                'atom_not_readable', 'atom_roles', atom.get('number'),
+                'an element the rule can execute',
+                f"Atom {atom.get('number')} has element {atom.get('element')!r} the tool cannot build."))
+            continue
+        node.SetFormalCharge(int(atom.get('formal_charge') or 0))
+        node.SetNumRadicalElectrons(int(atom.get('unpaired_electrons') or 0))
+        node.SetNoImplicit(True)
+        node.SetNumExplicitHs(0)
+        node.SetAtomMapNum(int(atom['number']))
+        index[int(atom['number'])] = rw.AddAtom(node)
+    if problems:
+        return None, problems
+    for bond in mol['bonds']:
+        order = _int_order(bond['order'])
+        if order not in BOND:
+            problems.append(_problem(
+                'bond_order_not_integer', 'atom_roles', bond,
+                'integer bond order 1, 2 or 3',
+                f"Bond {bond['atoms']} has order {bond['order']}, not an integer 1, 2 or 3."))
+            continue
+        a, b = (int(x) for x in bond['atoms'])
+        if a not in index or b not in index:
+            problems.append(_problem(
+                'bond_atom_missing', 'atom_roles', bond['atoms'],
+                'two atom numbers of this molecule',
+                f"Bond {bond['atoms']} names an atom that is not in this molecule."))
+            continue
+        rw.AddBond(index[a], index[b], BOND[order])
+    if problems:
+        return None, problems
+    for atom in mol['atoms']:
+        if atom['element'] == 'H':
+            continue
+        number = int(atom['number'])
+        for _ in range(int(atom.get('hydrogen') or 0)):
+            h = Chem.Atom(1)
+            h.SetNoImplicit(True)
+            h.SetNumExplicitHs(0)
+            h.SetAtomMapNum(0)
+            hi = rw.AddAtom(h)
+            rw.AddBond(index[number], hi, Chem.BondType.SINGLE)
+    out = rw.GetMol()
+    saved = {int(atom['number']): (int(atom.get('formal_charge') or 0),
+                                   int(atom.get('unpaired_electrons') or 0))
+             for atom in mol['atoms']}
+    try:
+        Chem.SanitizeMol(out)
+        Chem.Kekulize(out, clearAromaticFlags=True)
+    except Exception as exc:
+        return None, [_problem(
+            'molecule_not_executable', 'atom_roles', mol.get('mol_id'),
+            'a molecule the rule can execute',
+            f'Molecule {mol.get("mol_id")} could not be prepared for the rule: {exc}')]
+    # A * is not an atom, so a chain-end carbon looks electron-deficient to RDKit.
+    # Keep the pool charge and radical. Do not let sanitize invent a radical or an H.
+    for atom in out.GetAtoms():
+        n = atom.GetAtomMapNum()
+        if n in saved:
+            charge, rad = saved[n]
+            atom.SetFormalCharge(charge)
+            atom.SetNumRadicalElectrons(rad)
+            atom.SetNoImplicit(True)
+            atom.SetNumExplicitHs(0)
+        elif atom.GetAtomicNum() == 1:
+            atom.SetNoImplicit(True)
+            atom.SetNumExplicitHs(0)
+            atom.SetNumRadicalElectrons(0)
+    return out, []
+
+
+def _states_of(mol):
+    term = _oxygen_term(mol)
+    if not term:
+        return {}
+    return {int(atom['number']): {'oxygen_term': term} for atom in mol['atoms']}
+
+
+def _graph_of(mols, orig):
+    """Mapped atoms, mapped-mapped bonds, carbon hydrogen info, and H that must be numbered."""
+    atoms, bonds, carbon_h = {}, {}, {}
+    new_h = []
+    for mol in mols:
+        for atom in mol.GetAtoms():
+            n = atom.GetAtomMapNum()
+            if not n:
+                continue
+            atoms[n] = {
+                'element': atom.GetSymbol(),
+                'formal_charge': int(atom.GetFormalCharge()),
+                'unpaired_electrons': int(atom.GetNumRadicalElectrons()),
+            }
+            if atom.GetSymbol() == 'C':
+                carbon_h[n] = 0
+        for atom in mol.GetAtoms():
+            if atom.GetAtomicNum() != 1 or atom.GetAtomMapNum():
+                continue
+            neighbors = list(atom.GetNeighbors())
+            if len(neighbors) != 1:
+                continue
+            owner = neighbors[0]
+            n = owner.GetAtomMapNum()
+            if not n:
+                continue
+            if owner.GetSymbol() == 'C':
+                carbon_h[n] = carbon_h.get(n, 0) + 1
+            else:
+                new_h.append(n)
+        for bond in mol.GetBonds():
+            a = bond.GetBeginAtom().GetAtomMapNum()
+            b = bond.GetEndAtom().GetAtomMapNum()
+            if not a or not b:
+                continue
+            if a not in orig or b not in orig:
+                continue
+            bonds[(a, b) if a < b else (b, a)] = int(bond.GetBondTypeAsDouble())
+    for mol in mols:
+        for atom in mol.GetAtoms():
+            n = atom.GetAtomMapNum()
+            if not n or n in orig:
+                continue
+            links = []
+            for nb in atom.GetNeighbors():
+                on = nb.GetAtomMapNum()
+                if on not in orig:
+                    continue
+                bond = mol.GetBondBetweenAtoms(atom.GetIdx(), nb.GetIdx())
+                links.append({'atom': on, 'order': int(bond.GetBondTypeAsDouble())})
+            new_h.append({'element': atom.GetSymbol(), 'bonded_to': links})
+    numbered = []
+    pending = []
+    for item in new_h:
+        if isinstance(item, dict):
+            numbered.append(item)
+        else:
+            pending.append(item)
+    for owner in pending:
+        numbered.append({'element': 'H', 'bonded_to': [{'atom': owner, 'order': 1}]})
+    return atoms, bonds, carbon_h, numbered
+
+
+def _edits_from_execution(pool, before_mols, after_mols):
+    orig = {int(atom['number']) for mol in pool.molecules for atom in mol['atoms']}
+    before_atoms, before_bonds, before_h, before_new = _graph_of(before_mols, orig)
+    after_atoms, after_bonds, after_h, after_new = _graph_of(after_mols, orig)
+    if before_new:
+        return None, [_problem(
+            'hydrogen_not_in_pool', 'atom_roles', before_new,
+            'hydrogen info on carbon, or a numbered [H] already in the pool',
+            'A hydrogen that is not a pool atom is on a non-carbon atom before the step. '
+            'That H should already be a numbered atom.')]
+    bond_changes = []
+    for pair in sorted(set(before_bonds) | set(after_bonds)):
+        before = before_bonds.get(pair, 0)
+        after = after_bonds.get(pair, 0)
+        if before != after:
+            bond_changes.append({'atoms': [pair[0], pair[1]], 'order': after})
+    atom_changes = []
+    for n in sorted(set(before_atoms) | set(after_atoms)):
+        if n not in orig:
+            continue
+        if n not in after_atoms:
+            return None, [_problem(
+                'atom_missing_after_rule', 'rule_id', n,
+                'every named atom still present after the rule',
+                f'Atom {n} is gone after the rule. This tool does not delete an existing atom number.')]
+        b, a = before_atoms[n], after_atoms[n]
+        if b['element'] != a['element']:
+            return None, [_problem(
+                'element_changed', 'rule_id', {'atom': n, 'before': b['element'], 'after': a['element']},
+                'the same element',
+                f'Atom {n} changed element from {b["element"]} to {a["element"]}.')]
+        patch = {}
+        if b['formal_charge'] != a['formal_charge']:
+            patch['formal_charge'] = a['formal_charge']
+        if b['unpaired_electrons'] != a['unpaired_electrons']:
+            patch['unpaired_electrons'] = a['unpaired_electrons']
+        bh = before_h.get(n, 0)
+        ah = after_h.get(n, 0)
+        if bh != ah:
+            patch['hydrogen'] = ah
+        if patch:
+            atom_changes.append({'atom': n, **patch})
+    return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': after_new}, []
+
+
 def check_written_step(session, proposal):
-    """Verify one written step against the session material pool. Does not write the session."""
+    """Execute the named rule on the named role atoms. Does not write the session."""
+    from disk_backend.src.rule_object import execute_rule, find_rule
+
     pool = pool_on(session)
     step_n = session.get('n') or 1
     view = pool.complete()
+    proposal = proposal or {}
 
     def reject(problems, expansion=False):
         rows = [dict(item) for item in problems]
@@ -600,231 +805,161 @@ def check_written_step(session, proposal):
                'message': first['message'], 'problems': rows, 'pool': view, 'n': step_n,
                'pool_established': view['established'],
                'next_action': ('The pool is unchanged. Read this complete pool and every reason. n is unchanged. '
+                               'Submit the rule_id and the pool atom of each role. '
                                'This is not a judgment that the task failed or that the task is complete.')}
         return emphasize_current_expansion(out) if expansion else out
 
     if not pool.established:
         return reject([_problem('pool_not_established', 'check_steps', None,
-                                'define_structure once, then write step n against that complete pool',
+                                'define_structure once, then submit step n against that complete pool',
                                 'The material pool is not established. Call define_structure once. Do not call a read tool for the pool.')])
-    if (proposal or {}).get('state_id') == 'start' or (isinstance((proposal or {}).get('start_from'), str)
-                                                     and proposal.get('start_from') not in (None, 'latest')):
-        return reject([_problem('pool_is_the_current_state', 'start_from', proposal.get('state_id') or proposal.get('start_from'),
-                                'omitted; the complete pool in the latest receipt is the current state',
-                                'The material pool is the current state. This tool does not restart it. Write step n against the complete pool in the latest receipt.')])
-    if isinstance((proposal or {}).get('start_from'), dict):
-        return reject([_problem('pool_is_the_current_state', 'start_from', proposal.get('start_from'),
-                                'omitted; the complete pool in the latest receipt is the current state',
-                                'The material pool is the current state. This tool does not select a recorded intermediate. Write step n against the complete pool in the latest receipt.')])
-    if (proposal or {}).get('event_id'):
-        return reject([_problem('event_id_is_not_a_step', 'steps[0].event_id', proposal.get('event_id'),
-                                'omitted; write the chemical step itself',
-                                'Do not submit an event_id. Write the chemical step with bond_changes and the structures before and after.')])
-    if (proposal or {}).get('auto_materialize'):
-        return reject([_problem('auto_materialize_is_not_used', 'steps[0].auto_materialize', True,
-                                'omitted',
-                                'Verification does not extend the chain and does not add material. Call expand_chain or supplement_pool. Neither is a chemical step, and n does not change.')])
 
-    wanted, problems = _written_bonds((proposal or {}).get('bond_changes'), pool)
-    conditions = (session or {}).get('model_conditions') or {}
-    family = (proposal or {}).get('family') or ''
-    photons = (proposal or {}).get('photons')
-    photo = photons not in (None, 0) or 'photo' in str(family).lower() or 'absorption' in str(family).lower()
-    if conditions.get('light') == 'dark' and photo:
-        problems.append(_problem('light_forbidden', 'photons' if photons not in (None, 0) else 'steps[0].family',
-                                 {'photons': photons, 'family': family or None, 'light': 'dark'},
-                                 'a thermal step, or a recorded light condition that is not dark',
-                                 'The recorded light condition is dark, so a photon-absorption or photo-family step is forbidden.'))
+    problems = []
+    forbidden = ('bond_changes', 'products', 'event_id', 'atom_maps', 'family', 'steps', 'photons',
+                 'consumes_oxygen', 'resonance_form', 'state_id', 'start_from', 'submit')
+    for key in forbidden:
+        if proposal.get(key) not in (None, False):
+            problems.append(_problem(
+                'not_the_step', key, proposal.get(key),
+                'omitted; submit rule_id and atom_roles only',
+                f'{key} is not how a step is submitted. Submit the rule_id and the pool atom number of each role. '
+                'Do not submit a bond-change table, after-structures, or an event id.'))
+    rule_id = proposal.get('rule_id')
+    if not isinstance(rule_id, str) or not rule_id.strip():
+        problems.append(_problem(
+            'rule_id_missing', 'rule_id', rule_id,
+            'the rule_id of one rule in the rule library',
+            'Submit the rule_id of the one rule to execute.'))
+        rule = None
+    else:
+        rule_id = rule_id.strip()
+        rule = find_rule(rule_id)
+        if not rule:
+            problems.append(_problem(
+                'unknown_rule', 'rule_id', rule_id,
+                'a rule_id in the rule library',
+                f'{rule_id} is not a rule in the rule library.'))
+    roles_in = proposal.get('atom_roles')
+    if not isinstance(roles_in, dict) or not roles_in:
+        problems.append(_problem(
+            'atom_roles_missing', 'atom_roles', roles_in,
+            'each role name of that rule mapped to one pool atom number',
+            'Submit the pool atom number of each role of that rule. Do not name a hydrogen.'))
+        roles_in = {}
+    index = _atom_index(pool)
+    roles = {}
+    for name, number in roles_in.items():
+        where = f'atom_roles.{name}'
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            problems.append(_problem(
+                'role_atom_not_a_pool_number', where, number,
+                'a current pool atom number',
+                f'Role {name} must be a current pool atom number. Do not name a hydrogen number the model invented.'))
+            continue
+        if number not in index:
+            problems.append(_problem(
+                'atom_not_in_pool', where, number,
+                'an atom number in the current complete pool',
+                f'Atom {number} is not in the current complete pool.'))
+            continue
+        roles[str(name)] = number
+    if rule is not None:
+        expected = list((rule.get('atom_roles') or {}))
+        for name in expected:
+            if name not in roles_in:
+                problems.append(_problem(
+                    'missing_role', f'atom_roles.{name}', None,
+                    f'atom_roles.{name} = a pool atom number',
+                    f'Rule {rule_id} needs role {name}. Name the pool atom of that role.'))
+        for name in roles_in:
+            if name not in expected:
+                problems.append(_problem(
+                    'unknown_role', f'atom_roles.{name}', roles_in[name],
+                    'a role of ' + rule_id + ': ' + ', '.join(expected),
+                    f'{name} is not a role of {rule_id}. Roles: {", ".join(expected)}.'))
     if problems:
         return reject(problems)
 
-    index = _atom_index(pool)
-    focus = sorted({n for pair in wanted for n in pair})
-    written, written_problems = _read_written_structures((proposal or {}).get('products'))
-    named = set(focus)
-    if written is not None:
-        named |= set(written['atoms'])
-        named |= {n for pair in written['bonds'] for n in pair}
-        named |= set(written['stars'])
-        named |= set(written['new_h'])
-    missing = sorted(n for n in named if n not in index)
-    if missing:
-        written_problems = list(written_problems)
-        for n in missing:
-            written_problems.append(_problem(
-                'atom_not_in_pool', 'steps[0]', n,
-                'atom numbers in the current complete pool',
-                f'Atom {n} is not in the current pool. Read atom numbers from the complete pool.'))
-        named -= set(missing)
-    if written_problems and not named:
-        return reject(written_problems)
-    # Molecules that contain the written atoms. The rule enumerator still focuses the written bond atoms.
-    owners = []
-    for n in list(focus) + sorted(named - set(focus)):
-        mol_id = index[n][0]['mol_id']
-        if mol_id not in owners:
-            owners.append(mol_id)
-    if len(owners) > 2:
-        return reject([_problem('step_names_more_than_two_molecules', 'steps[0].bond_changes', owners,
-                                'atoms of one or two molecules in the complete pool',
-                                'The rule library checks a step of one or two molecules. This written step names atoms of more than two molecules.')])
+    conditions = (session.get('model_conditions') or {})
+    photons = int((rule.get('structural_edits') or {}).get('photons') or 0)
+    dark = conditions.get('light') == 'dark' or conditions.get('max_photons') == 0
+    if photons and dark:
+        return reject([_problem(
+            'light_forbidden', 'rule_id', rule_id,
+            'a thermal rule, or a recorded light condition that is not dark',
+            f'The recorded light condition is dark, so {rule_id} is forbidden.')])
 
-    try:
-        bridge = _rule_network(session)
-        tokens, temp_h, found = _register(bridge, pool)
+    participating, seen = [], set()
+    for number in roles.values():
+        mol = index[number][0]
+        if mol['mol_id'] not in seen:
+            seen.add(mol['mol_id'])
+            participating.append(mol)
+    mols, states, build_problems = [], {}, []
+    for mol in participating:
+        rdmol, found = _pool_mol_to_rdkit(mol)
         if found:
-            return reject(found)
-        reactant_tokens = tuple(tokens[mol_id] for mol_id in owners)
-        events = list(bridge.candidates(reactant_tokens, focus_atom_maps=focus) or [])
-        if len(reactant_tokens) == 1:
-            events += list(bridge.excitation(reactant_tokens[0], focus_atom_maps=focus) or [])
-    except WindowInsufficient as exc:
-        row = _problem('needs_expand_chain', 'steps[0]', str(exc),
-                       'expand_chain at the open site first',
-                       f'This step needs more of the chain than is in the current pool. {exc}. Call expand_chain. That is not a chemical step, and n does not change.')
-        return reject([row], expansion=True)
-    except (ChemicalStateError, PolymerContextError, ValueError) as exc:
-        return reject([_problem('rule_library_cannot_use_pool', 'pool', str(exc),
-                                'the current complete pool, presented as it is',
-                                f'The rule library could not be applied to the current pool: {exc}')])
+            build_problems.extend(found)
+            continue
+        mols.append(rdmol)
+        states.update(_states_of(mol))
+    if build_problems:
+        return reject(build_problems)
 
-    participating = set()
-    index = _atom_index(pool)
-    for mol_id in owners:
-        for atom in next(mol['atoms'] for mol in pool.molecules if mol['mol_id'] == mol_id):
-            participating.add(atom['number'])
-    matches = []
-    seen = set()
-    unusable = []
-    light_blocked = False
-    for event in events:
-        if conditions.get('light') == 'dark' and (event.get('photons') or 0):
-            edits, kind = translate_event(event, bridge, pool, temp_h, participating)
-            if edits and {tuple(sorted(item['atoms'])): item['order'] for item in edits['bond_changes']} == wanted:
-                light_blocked = True
-            continue
-        edits, kind = translate_event(event, bridge, pool, temp_h, participating)
-        if edits is None:
-            if kind:
-                unusable.append(kind)
-            continue
-        got = {tuple(sorted(item['atoms'])): item['order'] for item in edits['bond_changes']}
-        if got != wanted:
-            continue
-        key = _edits_key(edits)
-        if key in seen:
-            continue
-        seen.add(key)
-        matches.append(edits)
+    result = execute_rule(rule_id, mols, roles, states=states)
+    if not result.get('ok'):
+        rows = []
+        for err in result.get('errors') or []:
+            text = err if isinstance(err, str) else str(err)
+            rows.append(_problem('rule_not_applicable', 'atom_roles', roles, 'the roles as this rule defines them', text))
+        if not rows:
+            rows.append(_problem('rule_not_applicable', 'atom_roles', roles,
+                                 'the roles as this rule defines them',
+                                 f'{rule_id} did not execute on these atoms.'))
+        return reject(rows)
 
-    if light_blocked and not matches:
-        return reject([_problem('light_forbidden', 'steps[0]', None,
-                                'a thermal step, or a recorded light condition that is not dark',
-                                'The recorded light condition is dark, so this photon step is forbidden.')])
-    if not matches:
-        rows = [_problem('no_matching_rule', 'steps[0].bond_changes',
-                         [{'atoms': list(pair), 'after': after} for pair, after in sorted(wanted.items())],
-                         'bond changes that one rule in the rule library produces on the current pool',
-                         'No rule in the rule library produces exactly these bond changes on the current pool.')]
-        for kind in dict.fromkeys(unusable):
-            row = _reason_for(kind)
-            if row is not None:
-                rows.append(row)
-        expansion = any(kind == 'needs_expand' for kind in unusable) and not any(
-            True for event in events if translate_event(event, bridge, pool, temp_h, participating)[0])
-        return reject(rows, expansion=expansion)
-    if written_problems:
-        return reject(written_problems)
-    if written is not None:
-        kept = []
-        per_match = []
-        for m in matches:
-            trial = pool.copy()
-            found, _, _ = trial.apply_reaction(
-                m['bond_changes'], m['atom_changes'], new_atoms=m['new_atoms'] or None)
-            if found:
-                continue
-            diff = _structure_mismatches(trial, written)
-            if not diff:
-                kept.append(m)
-            else:
-                per_match.append((m, diff))
-        if not kept:
-            rows = [_problem('structures_after_do_not_match', 'steps[0].products',
-                             [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
-                               'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
-                                             for item in m['new_atoms']],
-                               'family': m.get('family'),
-                               'why_this_change_does_not_match': [row['message'] for row in diff]}
-                              for m, diff in per_match],
-                             'structures after that are exactly the change the rule library produces',
-                             'The structures after this step do not match the change the rule library produces for these bond changes.')]
-            if len(per_match) == 1:
-                rows.extend(per_match[0][1])
-            else:
-                rows.append(_problem(
-                    'structures_after_do_not_match', 'steps[0].products',
-                    [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
-                      'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
-                                    for item in m['new_atoms']],
-                      'family': m.get('family'),
-                      'why_this_change_does_not_match': [row['message'] for row in diff]}
-                     for m, diff in per_match],
-                    'the structures after, compared with each rule change that has these bond changes',
-                    'More than one rule change has these bond changes, and none of them matches the structures after. '
-                    'Each change is listed with every difference of that change only. Those differences are not one combined event.'))
-            return reject(rows)
-        matches = kept
-    if len(matches) > 1:
-        return reject([_problem('step_ambiguous', 'steps[0]',
-                                [{'bond_changes': m['bond_changes'], 'atom_changes': m['atom_changes'],
-                                  'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']}
-                                                for item in m['new_atoms']],
-                                  'family': m.get('family')} for m in matches],
-                                'one verified change',
-                                'These bond changes match more than one verified change. Write the structures after this step, with the current atom numbers, so only one change matches. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] without a number. Do not invent its number.')])
-
-    edits = matches[0]
-    trial = pool.copy()
-    found, after, replaced = trial.apply_reaction(
-        edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+    edits, found = _edits_from_execution(pool, mols, result.get('mols') or [])
     if found:
         return reject(found)
+    trial = pool.copy()
+    applied, after, replaced = trial.apply_reaction(
+        edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+    if applied:
+        return reject(applied)
     before_el, before_charge, before_h = _inventory(pool)
     after_el, after_charge, after_h = _inventory(trial)
     conservation = []
     delta = after_el - before_el
     extra_h = delta.get('H', 0)
     if any(element != 'H' and count for element, count in delta.items()) or extra_h != len(edits['new_atoms']) or extra_h < 0:
-        conservation.append(_problem('atom_conservation', 'steps[0]',
-                                     {'before': dict(before_el), 'after': dict(after_el),
-                                      'new_atoms': len(edits['new_atoms'])},
-                                     'the same atoms before and after; hydrogen info that leaves a carbon becomes an H atom',
-                                     'This step does not conserve atoms.'))
+        conservation.append(_problem(
+            'atom_conservation', 'rule_id',
+            {'before': dict(before_el), 'after': dict(after_el), 'new_atoms': len(edits['new_atoms'])},
+            'the same atoms before and after; hydrogen info that leaves a carbon becomes an H atom when it must be written [H]',
+            'This step does not conserve atoms.'))
     if before_charge != after_charge:
-        conservation.append(_problem('charge_conservation', 'steps[0]',
-                                     {'before': before_charge, 'after': after_charge},
-                                     'the same total formal charge before and after',
-                                     'This step does not conserve charge.'))
+        conservation.append(_problem(
+            'charge_conservation', 'rule_id',
+            {'before': before_charge, 'after': after_charge},
+            'the same total formal charge before and after',
+            'This step does not conserve charge.'))
     if before_h != after_h:
-        conservation.append(_problem('atom_conservation', 'steps[0]',
-                                     {'hydrogen_before': before_h, 'hydrogen_after': after_h},
-                                     'hydrogen info plus H atoms conserved',
-                                     'This step does not conserve hydrogen.'))
+        conservation.append(_problem(
+            'atom_conservation', 'rule_id',
+            {'hydrogen_before': before_h, 'hydrogen_after': after_h},
+            'hydrogen info plus H atoms conserved',
+            'This step does not conserve hydrogen.'))
     if conservation:
         return reject(conservation)
     from disk_backend.src.material_pool import pool_to_store
     return {
-        'status': 'accepted', 'pool': after, 'n': step_n,  # caller adds 1 after storing
+        'status': 'accepted', 'pool': after, 'n': step_n,
         'pool_store': pool_to_store(trial),
         'pool_established': True,
         'replaced': replaced,
-        'verified_change': {
-            'bond_changes': edits['bond_changes'],
-            'atom_changes': edits['atom_changes'],
-            'new_atoms': [{'element': item['element'], 'bonded_to': item['bonded_to']} for item in edits['new_atoms']],
-            'family': edits.get('family'),
-        },
+        'rule_id': rule_id,
+        'atom_roles': roles,
         'next_action': ('The step is accepted. n increases by 1. Read this complete pool. '
-                        'Do not treat acceptance as the task being complete. Write the next step, or organize the figure and call draw.'),
+                        'Do not treat acceptance as the task being complete. '
+                        'Submit the next step as rule_id and atom_roles, or organize the figure and call draw.'),
     }

@@ -103,44 +103,28 @@ def define_structure_schema():
 
 def check_steps_schema():
     return _schema('check_steps', (
-        'Hand the written step n to verification. You write the step. This tool does not write it, does not search, '
-        'does not rank, does not list legal events, and does not judge whether the question is answered. '
-        'It checks atom conservation, charge conservation, and whether the rule library produces exactly this step on the current complete pool. '
+        'Submit step n. You name the rule and the atoms. This tool does not search, does not rank, '
+        'does not list legal events, and does not judge whether the question is answered. '
+        'rule_id is the rule_id of one rule in the rule library you were given. '
+        'atom_roles maps each role name of that rule to the current pool atom number of that role. '
         'The complete pool is in the latest tool receipt. Do not call a read tool for it. Do not restart the pool. '
-        'submit must be false. steps must contain exactly one step. '
-        'Write that step with bond_changes, and write the structures after in products. '
-        'bond_changes name pool atom numbers. before must equal the current bond order in the pool. Orders are integers. '
-        'The rule library checks one or two molecules. A step that names atoms of more than two molecules is rejected. '
-        'A hydrogen that leaves a carbon becomes an H atom on the atom it moved to. Do not invent that H atom number; the pool assigns it on accept, from the next number. '
-        'If several rule changes have the same bond changes, the structures after must identify one of them. If they still do not, the receipt shows how those changes differ, the pool is unchanged, n is unchanged. '
-        'Do not submit an event_id. Do not pass start_from "start" or a recorded intermediate. Omit start_from, or pass "latest". The current pool is the only state. '
-        'On accept the verified change is applied, the receipt returns the complete pool, n increases by 1, and replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'Do not submit a bond-change table, the structures after, or an event id. Do not invent a hydrogen number. '
+        'Name the atom that carries the hydrogen. The rule executes its defined structural change, including hydrogen scheme B. '
+        'Unwritten H on an atom is that atom hydrogen info. A written [H] is already a numbered atom. '
+        'If a hydrogen must become a written [H], the tool assigns its number. '
+        'The tool reads that one rule, looks only at the atoms you named, and executes it. '
+        'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded conditions. '
+        'On accept the change is applied, the receipt returns the complete pool, n increases by 1, and replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
-        'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, the receipt says so; call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
-        'submit=true does not output a figure. Do not call it to output a figure. When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
+        'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
+        'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
         'Accepting a step is not the task being complete. '
         + ENVELOPE), {
-        'submit': {'type': 'boolean', 'description': 'false. Check the one written step. true does not output a figure and is rejected.'},
-        'steps': {'type': 'array', 'items': STEP, 'minItems': 1, 'maxItems': 1,
-                  'description': 'Exactly one written step n. bond_changes is required. products is the structures after.'},
-        'start_from': {'description': 'Omit, or "latest". The complete pool in the latest receipt is the current state. "start" and a recorded intermediate are rejected.',
-                       'anyOf': [{'type': 'string', 'enum': ['latest', 'start']},
-                                 {'type': 'object', 'additionalProperties': False, 'required': ['prefix_digest'],
-                                  'properties': {'prefix_digest': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'}}},
-                                 {'type': 'object', 'additionalProperties': False, 'required': ['path_digest', 'step_number'],
-                                  'properties': {'path_digest': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'},
-                                                 'step_number': {'type': 'integer', 'minimum': 1}}}]},
-        'route_hypothesis': {'type': 'string', 'minLength': 1,
-                             'description': 'Optional. Not used to accept or reject the step. A longer text does not stop the step from being checked.'}},
-        required=('submit', 'steps'))
-
-
-INSPECT_FIELDS = {
-    'mixture': ('resonance_form',),
-    'structure': ('source', 'view', 'atom_ids'),
-    'paths': ('view', 'event_id', 'path_rank', 'step_number', 'atom_maps', 'rule_id', 'previous_hit'),
-    'receipt': ('call_id', 'tool'),
-}
+        'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
+                    'description': 'Exact rule_id of one rule in the rule library.'},
+        'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {'type': 'integer', 'minimum': 1},
+                       'description': 'Each role name of that rule mapped to one current pool atom number. Do not name a hydrogen.'}},
+        required=('rule_id', 'atom_roles'))
 
 
 def inspect_schema():
@@ -342,38 +326,7 @@ def translate(s, name, args):
     """Return (internal_name, internal_arguments, notes). Raises ToolProblems listing every problem."""
     args = dict(args or {})
     if name == 'check_steps':
-        steps = args.get('steps') or []
-        start = args.get('start_from', 'latest')
-        problems = []
-        if isinstance(start, dict):
-            problems.append({'code': 'pool_is_the_current_state', 'field': 'start_from', 'actual': start,
-                             'expected': 'omitted or "latest"',
-                             'message': 'The complete pool in the latest receipt is the current state. This tool does not select a recorded intermediate.'})
-            raise ToolProblems(problems)
-        if args.get('submit'):
-            if not steps:
-                problems.append({'code': 'one_step_when_checking', 'field': 'steps', 'actual': 0, 'expected': 1,
-                                 'message': 'Write exactly one step n. submit=true does not output a figure.'})
-            if problems:
-                raise ToolProblems(problems)
-            ignored = sorted({k for step in steps for k in step if k in VERIFY_ONLY_FIELDS})
-            clean = [{k: v for k, v in step.items() if k in SUBMIT_FIELDS} for step in steps]
-            internal = {'steps': clean}
-            if s.get('task_digest'):
-                internal['task_digest'] = s['task_digest']
-            return 'submit_mechanism', internal, ({'ignored_fields': ignored} if ignored else {})
-        if len(steps) != 1:
-            raise ToolProblems([{'code': 'one_step_when_checking', 'field': 'steps', 'actual': len(steps), 'expected': 1,
-                                 'message': 'Write exactly one step n. Send the next step after this one is accepted. submit=true does not output a figure.'}])
-        step = steps[0]
-        internal = {'state_id': 'start' if start == 'start' else None,
-                    'bond_changes': step.get('bond_changes'), 'family': step.get('family'),
-                    'photons': step.get('photons'), 'consumes_oxygen': step.get('consumes_oxygen')}
-        if 'products' in step:
-            internal['products'] = step['products']
-        # atom_maps, resonance_form, step_summary, route_hypothesis are not the step.
-        # Do not copy them into verification. A length limit on them must not stop the check.
-        return 'verify_step', internal, {}
+        return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
     if name == 'inspect':
         what = args.get('what')
         problems = _unused(args, INSPECT_FIELDS.get(what, ()), 'what', what)
