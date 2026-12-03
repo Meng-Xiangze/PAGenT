@@ -109,7 +109,7 @@ That `result` also contains the complete `pool`. The new hydrogen is atom 12, bo
 
 On failure the result keeps the original pool, `n` does not change, and every error is in the receipt. The defined structure for this case was `*CC[CH]CC*.O=O`: carbon 3 is the radical, oxygens 6 and 7 are triplet O₂, sites `s1` at atom 1 and `s2` at atom 5.
 
-The final report and the stepwise drawings the model called are also in this file. A drawing is a `draw` / `draw_chemistry` journal entry whose result has `chemical_drawing` (`reactants`, `products`, `caption`). It does not change the pool or `n`.
+The final report and the stepwise drawings are also in this file. The model calls `draw`. The journal records it as `tool` `draw_chemistry` and `model_tool` `draw`. The arguments are `reactants`, `products`, and `caption`, all as written SMILES. The result is `status` `drawn`, `basis` `illustration`, `reaction_verified` `false`, and `chemical_drawing` of the form `{"kind": "reaction", "reactants": [...], "products": [...], "caption": "..."}`. A drawing does not change the pool or `n`.
 
 ## What `decisions.jsonl` stores
 
