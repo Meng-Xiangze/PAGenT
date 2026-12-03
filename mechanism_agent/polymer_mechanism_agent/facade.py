@@ -127,6 +127,14 @@ def check_steps_schema():
         required=('rule_id', 'atom_roles'))
 
 
+INSPECT_FIELDS = {
+    'mixture': ('resonance_form',),
+    'structure': ('source', 'view', 'atom_ids'),
+    'paths': ('view', 'event_id', 'path_rank', 'step_number', 'atom_maps', 'rule_id', 'previous_hit'),
+    'receipt': ('call_id', 'tool'),
+}
+
+
 def inspect_schema():
     return _schema('inspect', (
         'Read a recorded fact. It does not change the pool and n does not change. '
