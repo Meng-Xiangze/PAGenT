@@ -79,7 +79,6 @@ def define_structure_schema():
         'names the [*:N] to replace (at=N) and segment_smiles. The first atom written in segment_smiles bonds to the atom '
         'that carried that *, with the same bond order; the segment may contain its own * marks. Use either mapped_smiles '
         'or attach, not both. Attaching, like any new definition, replaces the starting structure. Check the next steps from the start. '
-        'active_atom_maps: optional; null or omitted means every real atom may react. '
         'The reactant pool is the structure you write here. Components separated by a dot are separate species in that pool. '
         'To bring in another polymer chain, or a species the supply rules treat as unlimited, write it as its own component. If steps have already been accepted, writing new dot-separated components adds them to the current mixture and keeps those steps. '
         'If the user named a product, stated that the work is in the dark or under light, or described acid, base, or hydrolysis, '
@@ -90,7 +89,7 @@ def define_structure_schema():
         'The receipt lists every recorded target, the light condition (unspecified, dark, open illumination, or the numeric cap), and whether ionic channels are on. '
         'Do not ask the user to turn ionic chemistry on or off; set ionic here from what they already said. '
         'On success the result lists written_smiles, every continuation mark (written map number, the atom it is on, bond '
-        'order), the real formula, the number of connected components and the active atoms; On failure every problem in the input is listed. ' + ENVELOPE), {
+        'order), the real formula, the number of connected components. Every real atom may react. On failure every problem in the input is listed. ' + ENVELOPE), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
         'mapped_smiles': {'type': ['string', 'null'], 'description': 'The whole structure, including every separate species in the reactant pool. Null when attach is used.'},
         'attach': {'type': ['array', 'null'], 'minItems': 1, 'items': {'type': 'object', 'additionalProperties': False,
@@ -98,8 +97,6 @@ def define_structure_schema():
                        'at': {'type': 'integer', 'minimum': 1, 'description': 'N of the [*:N] in the recorded structure that this segment replaces.'},
                        'segment_smiles': {'type': 'string', 'minLength': 1, 'description': 'The segment. Its first written atom bonds where the * was. New map numbers must not repeat ones already used.'}}},
                    'description': 'Segments to attach at * marks of the recorded structure. Null when writing a whole structure.'},
-        'active_atom_maps': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1,
-                             'description': 'Optional map numbers of real atoms allowed to react. Null means all real atoms.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
         'targets': {'type': ['array', 'null'],

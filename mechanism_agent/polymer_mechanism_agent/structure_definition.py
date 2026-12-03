@@ -346,17 +346,6 @@ def define_structure(s, a):
         problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', marked_twice,
                                  'each * bonded to exactly one real atom',
                                  'A * marks one chain continuation on one atom, so it is bonded to exactly one atom.'))
-    real_numbers = {n for n in used}
-    active = a.get('active_atom_maps')
-    if active is not None:
-        if not isinstance(active, list) or not active or any(type(n) is not int for n in active):
-            problems.append(_problem('active_atom_maps_invalid', 'active_atom_maps', active, 'null or a nonempty list of map numbers',
-                                     'active_atom_maps is null or a list of real-atom map numbers.'))
-        else:
-            missing = sorted(set(active) - real_numbers)
-            if missing:
-                problems.append(_problem('active_atom_map_absent', 'active_atom_maps', missing, sorted(real_numbers),
-                                         'Every active map number must be on a real atom in the structure.'))
     patch, found = task_condition_problems(a)
     problems += found
     if problems:
@@ -392,12 +381,11 @@ def define_structure(s, a):
         graph.nodes[number]['stereo_neighbors'] = neighbors
     provider = StaticBlockProvider({})
     nodes = set(graph)
-    chosen = set(active) if active else {n for n in nodes if n in real_numbers} or nodes
     context = PolymerContext(graph, nodes, open_ports=[{k: v for k, v in p.items() if k != 'written_map'} for p in ports],
                              provider=provider, atom_budget=max(180, len(graph)),
                              metadata={'model': 'explicit_finite_context', 'written_smiles': written,
                                        'marks': {p['id']: p['written_map'] for p in ports}})
-    key = digest({'mapped_smiles': written, 'active_atom_maps': sorted(chosen)})
+    key = digest({'mapped_smiles': written})
     old = s.get('material_draft') or {}
     if old.get('structure_sha256') == key:
         unchanged = True
@@ -424,7 +412,6 @@ def define_structure(s, a):
         'continuation_marks': [{'written_map': p['written_map'], 'on_atom_map': p['anchor_map'],
                                 'bond_order': p['bond_order']} for p in ports],
         'continuation_mark_count': len(ports),
-        'active_atom_maps': sorted(chosen) if active else 'all real atoms',
         'structure': facts, 'assumptions': list(a.get('assumptions') or []), 'unchanged': unchanged,
         'structure_changed': not unchanged,
         'attached': [{'at': item.get('at'), 'segment_smiles': item.get('segment_smiles')} for item in attach or []],
