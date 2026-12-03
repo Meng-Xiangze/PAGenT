@@ -1,10 +1,156 @@
 # Live cases
 
-This folder is the archive of end-to-end PAGenT agent runs kept in the repository: **82 consecutive cases, `01` through `82`**. Each folder keeps the prompt and a `verified-run.json` record. A submitted pathway also keeps `result.json.gz` and `mechanism.html`.
+Each case folder stores only two files. Nothing else is stored there.
+
+- `session.json` is one JSON object. It is the conversation itself.
+- `decisions.jsonl` is one JSON object per line. It is the run log beside that conversation.
+
+The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)` is stored in this format. Cases `02` through `82` below still have the earlier files until they are replaced the same way.
+
+## What `session.json` stores
+
+The object uses `"schema": "mechanism-generation-session-v1"`. The fields that carry the run are:
+
+| Field | What it stores |
+| --- | --- |
+| `last_user_text` | The user prompt. `question` may be `null`; the same prompt is `messages[0]`. |
+| `messages` | The full conversation in order: the user prompt, each model reply, each tool receipt. |
+| `journal` | Every tool call, keyed by `call_id`. This holds what the model submitted and the complete receipt, including the pool after that call. |
+| `material_pool` | The pool at the end of the run. |
+| `n` | The step number at the end. It starts at 1 once the structure is defined and increases by 1 only when a step is accepted. |
+| `model_conditions` | Conditions recorded for the run, for example `{"light": "dark", "max_photons": 0}`. |
+| `status` | How the run ended, for example `reported`. |
+| `api_calls` | How many times the model was called. |
+| `language`, `api_format` | Language of the run, and the API format. |
+| `turn_started` | Unix time when the user prompt was recorded. |
+| `report` | The model's final written report. |
+
+There is no separate total wall-clock field. Wall clock is the last message `created_at` minus the first message `created_at`. `turn_started` is that same start. `journal` `started_at` / `completed_at` cover only the tool's own execution, not the wait for the model.
+
+A user message:
+
+```json
+{
+  "role": "user",
+  "content": "Consider polyethylene (PE) in air, without irradiation. Assume a carbon-centered radical is already present at an internal site on the PE backbone. Starting from that radical, propose a plausible reaction pathway that ultimately releases carbon dioxide (CO₂).",
+  "created_at": 1796320911.4352772
+}
+```
+
+A `journal` entry for a chemical step. The model submits only `rule_id` and `atom_roles`. It does not submit a bond-change table. `model_tool` is the name the model called. `tool` is the internal name.
+
+```json
+{
+  "status": "complete",
+  "tool": "verify_step",
+  "model_tool": "check_steps",
+  "arguments": {
+    "rule_id": "radical.H_atom_abstraction",
+    "atom_roles": {"a": 7, "b": 9}
+  },
+  "started_at": 1796320971.1858335,
+  "completed_at": 1796320971.1885018
+}
+```
+
+On success the `result` is `accepted`, `n` increases, and the result contains the complete `pool` plus `replaced`. Existing atom numbers do not change. A new atom, including a hydrogen the tool must write as `[H]`, is assigned the next number by the pool. If an open site number moved, `from_open_sites` records `was` / `now`. From that same step, after `*CCC(OO·)CC*` abstracted a hydrogen from another chain:
+
+```json
+{
+  "status": "accepted",
+  "n": 3,
+  "rule_id": "radical.H_atom_abstraction",
+  "atom_roles": {"a": 7, "b": 9},
+  "replaced": {
+    "consumed_mol_ids": ["mol_3", "mol_4"],
+    "new_molecules": [
+      {
+        "mol_id": "mol_5",
+        "atoms": [1, 2, 3, 4, 5, 6, 7, 12],
+        "from_open_sites": [
+          {"was": "s1", "atom": 1, "now": "s1"},
+          {"was": "s2", "atom": 5, "now": "s2"}
+        ],
+        "open_sites": ["s1", "s2"],
+        "new_atoms": [12]
+      }
+    ]
+  }
+}
+```
+
+That `result` also contains the complete `pool`. The new hydrogen is atom 12, bonded to oxygen 7. It is a numbered atom because it now sits on oxygen. Hydrogen that stays on carbon remains that carbon's `hydrogen` count, not a numbered atom. `*` is not an atom. An open continuation is an open site on a real atom. The hydroperoxide piece after that step:
+
+```json
+{
+  "mol_id": "mol_5",
+  "atoms": [
+    {"number": 1, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
+    {"number": 2, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
+    {"number": 3, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 1},
+    {"number": 4, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
+    {"number": 5, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
+    {"number": 6, "element": "O", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0},
+    {"number": 7, "element": "O", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0},
+    {"number": 12, "element": "H", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0}
+  ],
+  "bonds": [
+    {"atoms": [1, 2], "order": 1},
+    {"atoms": [2, 3], "order": 1},
+    {"atoms": [3, 4], "order": 1},
+    {"atoms": [3, 6], "order": 1},
+    {"atoms": [4, 5], "order": 1},
+    {"atoms": [6, 7], "order": 1},
+    {"atoms": [7, 12], "order": 1}
+  ],
+  "open_sites": [{"site": "s1", "atom": 1}, {"site": "s2", "atom": 5}]
+}
+```
+
+On failure the result keeps the original pool, `n` does not change, and every error is in the receipt. The defined structure for this case was `*CC[CH]CC*.O=O`: carbon 3 is the radical, oxygens 6 and 7 are triplet O₂, sites `s1` at atom 1 and `s2` at atom 5.
+
+The final report and the stepwise drawings the model called are also in this file. A drawing is a `draw` / `draw_chemistry` journal entry whose result has `chemical_drawing` (`reactants`, `products`, `caption`). It does not change the pool or `n`.
+
+## What `decisions.jsonl` stores
+
+One object per line, appended in time order. It is not a second copy of the conversation.
+
+`kind: "research_api"` is written after each model call. It stores the time, model, API format, reasoning effort, and token usage. It does not store the prompt, the reply, or the tool arguments.
+
+```json
+{
+  "time": 1796320964.768297,
+  "kind": "research_api",
+  "model": "deepseek-flash",
+  "api_format": "chat",
+  "reasoning_effort": "max",
+  "usage": {
+    "completion_tokens": 9065,
+    "prompt_tokens": 20965,
+    "total_tokens": 30030,
+    "completion_tokens_details": {"reasoning_tokens": 8888}
+  }
+}
+```
+
+`kind: "research_tool"` is written after each tool returns. `call_id` matches the `journal` key. `result` is the same receipt as in `session.json`. It does not store the model's arguments.
+
+```json
+{
+  "time": 1796320964.7838132,
+  "kind": "research_tool",
+  "call_id": "call_00_q0E9ZFtx3NguF16ItTxa5366",
+  "tool": "define_structure"
+}
+```
+
+The examples above are from `01-pe-radical-co2`, trimmed. The files themselves are complete. In that run the first user message is at 1796320911.4352772 and the final report is at 1796321062.2322133. `n` is 10. `api_calls` is 25. `status` is `reported`.
+
+## Earlier archive
 
 These 82 runs are the published record for all 54 cells of the polymer × degradation-mode matrix. Six of those cells are negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. Cases `54`, `56`, `66`, and `68` store no elementary pathway. Cases `67` and `69` store a graph that does not carry out the acid chemistry named in the prompt; the notes below record what each graph contains. The remaining runs store a replayed pathway (`generation_reviewed`). Some cells have more than one archived run. This list is separate from the scenario question list in `../scenarios.md` and from the earlier catalog in `../deepseek-cases.md`.
 
-A pathway folder contains `README.md`, `verified-run.json`, `result.json.gz`, and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`.
+Cases `02` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Case `01` no longer has those files.
 
 ## Grey cells
 
