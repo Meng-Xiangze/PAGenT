@@ -10,7 +10,8 @@ def _human(entry):
     out = {}
     for lang in ('zh', 'en'):
         local = display.get(lang) if isinstance(display.get(lang), dict) else {}
-        out[lang] = {'name': local.get('name') or '', 'summary': '', 'applicability': '',
+        text = (entry.get('model_description') or {}).get(lang) or ''
+        out[lang] = {'name': local.get('name') or '', 'summary': text, 'applicability': '',
                      'notes': local.get('notes') or ''}
     return out
 
@@ -56,8 +57,17 @@ def enrich(items):
             entry = _entry(library, family, key, suffix)
         if entry:
             item['human'] = _human(entry); item['scheme'] = _scheme(entry)
+            display = entry.get('display') or {}
+            item['scheme_display'] = {
+                lang: dict(local.get('scheme') or {}) if isinstance(local.get('scheme'), dict) else {}
+                for lang, local in (('zh', display.get('zh')), ('en', display.get('en')))
+                if isinstance(local, dict)
+            }
             item['documentation_id'] = entry['rule_id']
             item['recorded_references'] = item.get('references', [])
+            sources = (library.get('catalog_rule_sources') or {}).get(entry['rule_id']) or []
+            if sources:
+                item['references'] = [{'doi': doi} for doi in sources]
         elif str(key).startswith('module:'):
             item['human'] = {'zh': {'name': '实现模块：' + family, 'summary': '这是规则实现的文件分组，不是一条独立反应。请查看上方各反应条目的机制说明和对应文献。', 'applicability': '模块内各规则分别满足自己的局部结构和电子态条件。', 'limitations': '文件中出现的文献仅作为历史索引，不能自动分配给模块中的每条规则。'}, 'en': {'name': 'Implementation module: ' + family, 'summary': 'A source-file grouping, not a separate reaction. Consult the individual reaction entries for mechanisms and assigned references.', 'applicability': 'Each member rule has its own structural and electronic-state conditions.', 'limitations': 'References found in a file are a historical index, not evidence for every member rule.'}}
             item['entry_kind'] = 'module'

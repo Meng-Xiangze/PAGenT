@@ -66,6 +66,16 @@
   stroke-width: 2.5;
   stroke-linecap: butt;
 }
+
+.rule-list article .rule-description {
+  white-space: pre-wrap;
+}
+.rule-list article .rule-scheme {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
 </style>
 </head><body><div id="root"></div>
 <script>
@@ -176,6 +186,80 @@
   }
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener('popstate', schedule);
+  schedule();
+})();
+</script>
+
+<script>
+(function () {
+  var cache = null;
+  var timer = null;
+  function lang() {
+    try {
+      if (localStorage.getItem('polymer-language') === 'en') return 'en';
+    } catch (e) {}
+    return document.documentElement.lang === 'en' ? 'en' : 'zh';
+  }
+  function equation(item, code) {
+    var s = (item.scheme_display && item.scheme_display[code]) || item.scheme || {};
+    var left = (s.reactants || '').trim();
+    var right = (s.products || '').trim();
+    if (!left || !right) return '';
+    return left + ' \u2192 ' + right;
+  }
+  function byName(items, code) {
+    var map = {};
+    (items || []).forEach(function (item) {
+      var name = (((item.human || {})[code] || {}).name || '').trim();
+      if (name && (item.scheme_display || item.scheme)) map[name] = item;
+    });
+    return map;
+  }
+  function paint(items) {
+    var code = lang();
+    var map = byName(items, code);
+    document.querySelectorAll('section:not(.added-rules) .rule-list article').forEach(function (article) {
+      var title = article.querySelector(':scope > .rule-title');
+      var nameEl = article.querySelector(':scope > .rule-title h3');
+      var desc = article.querySelector(':scope > p.rule-description');
+      var existing = article.querySelector(':scope > p.rule-scheme');
+      if (!title || !nameEl || !desc) {
+        if (existing) existing.remove();
+        return;
+      }
+      var item = map[(nameEl.textContent || '').trim()];
+      var text = item ? equation(item, code) : '';
+      if (!text) {
+        if (existing) existing.remove();
+        return;
+      }
+      if (!existing) {
+        existing = document.createElement('p');
+        existing.className = 'rule-scheme';
+        article.insertBefore(existing, desc);
+      } else if (existing.nextElementSibling !== desc) {
+        article.insertBefore(existing, desc);
+      }
+      if (existing.textContent !== text) existing.textContent = text;
+    });
+  }
+  function load() {
+    if (cache) {
+      paint(cache);
+      return;
+    }
+    fetch('/api/rules').then(function (res) { return res.json(); }).then(function (data) {
+      cache = Array.isArray(data) ? data : (data.rules || data.items || []);
+      paint(cache);
+    }).catch(function () {});
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(load, 80);
+  }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('popstate', schedule);
+  window.addEventListener('storage', schedule);
   schedule();
 })();
 </script>

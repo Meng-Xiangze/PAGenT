@@ -1537,6 +1537,263 @@
     "neutral beta-HF elimination",
     "concerted.neutral_beta-HF_elimination"
   ],
+  "catalog_rule_sources": {
+    "photo.absorption.carbon_halogen": [
+      "10.1063/5.0282223",
+      "10.1021/acs.jpca.0c02800",
+      "10.1021/jp970846y"
+    ],
+    "photo.absorption.halogen_halogen": [
+      "10.1016/s0009-2614(99)00393-0",
+      "10.1063/1.463285",
+      "10.1063/1.1410977",
+      "10.1063/1.1615951"
+    ],
+    "radical.sigma_homolysis": [
+      "10.1021/ar020230d"
+    ],
+    "radical.H_atom_abstraction": [
+      "10.1002/9780470084960.ch14",
+      "10.1039/d0cp02560g",
+      "10.1021/ja00241a056"
+    ],
+    "radical.atom_abstraction": [
+      "10.1002/9780470084960.ch14"
+    ],
+    "radical.alkoxy_beta_scission": [
+      "10.1021/cr020527p"
+    ],
+    "radical.acyloxy_decarboxylation": [
+      "10.1021/ja00007a049"
+    ],
+    "radical.beta_scission": [
+      "10.1002/9780470084960.ch14",
+      "10.1021/ar50041a002",
+      "10.1134/s0023158408010011",
+      "10.1139/v02-206"
+    ],
+    "radical.radical_addition_to_pi_bond": [
+      "10.1002/9780470084960.ch15",
+      "10.1002/9780470084960.ch16",
+      "10.1139/v02-206"
+    ],
+    "radical.radical_recombination": [
+      "10.1002/9780470084960.ch14",
+      "10.1021/jp067585p"
+    ],
+    "radical.radical_disproportionation": [
+      "10.1002/9780470084960.ch14"
+    ],
+    "radical.acyl_radical_decarbonylation": [
+      "10.1002/9780470084960.ch14"
+    ],
+    "radical.triplet_O2_radical_capture": [
+      "10.1016/j.pecs.2010.06.006",
+      "10.1021/jp112152n"
+    ],
+    "ros.singlet_O2_radical_capture": [
+      "10.1016/j.combustflame.2012.11.020"
+    ],
+    "radical.triplet_O2_H_abstraction": [
+      "10.1016/j.pecs.2010.06.006"
+    ],
+    "proton_transfer_hetero": [
+      "10.1002/anie.198603441",
+      "10.1139/v99-048",
+      "10.1351/pac199870112221"
+    ],
+    "sp3_nucleophilic_substitution": [
+      "10.1002/9780470084960.ch10"
+    ],
+    "nucleophilic_carbonyl_addition": [
+      "10.1002/9780470084960.ch16",
+      "10.1021/cr60291a004",
+      "10.1021/jp304495f"
+    ],
+    "carbonyl_forming_elimination": [
+      "10.1002/9780470084960.ch16",
+      "10.1021/cr60291a004",
+      "10.1021/jp304495f"
+    ],
+    "beta_elimination_e2": [
+      "10.1002/9780470084960.ch17"
+    ],
+    "tetracoordinate_silicon_addition": [
+      "10.1021/om011055s",
+      "10.1039/c9nj03719e"
+    ],
+    "pentacoordinate_silicon_ligand_departure": [
+      "10.1021/om011055s",
+      "10.1039/c9nj03719e"
+    ],
+    "sulfide_peroxide_oxygen_transfer": [
+      "10.1021/ja036762m"
+    ],
+    "radical.CO_peroxy_addition": [
+      "10.1134/s0023158408010011",
+      "10.1021/jp067597a",
+      "10.1039/c9cp06642j"
+    ],
+    "photo.absorption.carbonyl": [
+      "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h",
+      "10.1039/c6cp04046b",
+      "10.1063/1.2804862"
+    ],
+    "photo.absorption.alkene": [
+      "10.1063/1.1807378",
+      "10.1021/jp907111u"
+    ],
+    "photo.excited_carbonyl_alpha_cleavage": [
+      "10.1002/1439-7641(20010518)2:5<273::aid-cphc273>3.0.co;2-h",
+      "10.1063/1.3020761"
+    ],
+    "singlet_oxygen_perepoxide_addition": [
+      "10.1021/ja027225p",
+      "10.1021/ja803879k",
+      "10.1016/s0040-4020(99)00950-3"
+    ],
+    "perepoxide_allylic_hydrogen_abstraction": [
+      "10.1021/ja027225p",
+      "10.1021/ja803879k",
+      "10.1016/s0040-4020(99)00950-3"
+    ],
+    "concerted.thermal_6pi_electrocyclic": [
+      "10.1021/jp984710r",
+      "10.1021/acs.joc.3c02103"
+    ],
+    "thermal 1,5 hydrogen sigmatropic shift": [
+      "10.1021/jo025917q",
+      "10.1039/b605100f"
+    ],
+    "legacy.1,3-hydrogen_tautomerization": [
+      "10.1021/ja00017a015",
+      "10.1135/cccc19821897"
+    ],
+    "concerted.thermal_1,4_molecular_H2_elimination": [
+      "10.1039/tf9676300985"
+    ],
+    "legacy.QOOH_cyclic_ether_/_OH_concerted": [
+      "10.1021/jp112152n",
+      "10.1016/j.pecs.2010.06.006"
+    ],
+    "legacy.Korcek_gamma-ketohydroperoxide_cyclization": [
+      "10.1021/ja4034439"
+    ],
+    "legacy.Korcek_cyclic_peroxide_concerted_fragmentation": [
+      "10.1021/ja4034439"
+    ],
+    "ros.singlet_O2_diene_diradical_addition": [
+      "10.1021/ja010138x"
+    ],
+    "singlet_oxygen_diene_4_2_cycloaddition": [
+      "10.1016/s0040-4020(01)86413-9",
+      "10.1039/b111251c",
+      "10.1021/ja010138x"
+    ],
+    "ros.diene_peroxide_diradical_ring_closure": [
+      "10.1021/ja010138x"
+    ],
+    "ros.singlet_O2_sulfide_persulfoxide_addition": [
+      "10.1021/ja973782d"
+    ],
+    "hydroperoxysulfonium_alkoxide_addition": [
+      "10.1021/ja973782d"
+    ],
+    "ros.persulfoxide_outer_oxygen_transfer": [
+      "10.1021/ja973782d"
+    ],
+    "superoxide O-alkyl substitution": [
+      "10.1021/jp2073914"
+    ],
+    "superoxide protonation": [
+      "10.1002/cphc.202000318"
+    ],
+    "legacy.closed-shell_six-center_elimination": [
+      "10.1016/j.cherd.2020.03.001"
+    ],
+    "singlet_oxygen.physical_deactivation": [
+      "10.1021/cr010371d"
+    ],
+    "ros.hydroperoxyl_H-atom_disproportionation": [
+      "10.1063/1.555739"
+    ],
+    "ros.hydroperoxyl_superoxide_electron_transfer": [
+      "10.1063/1.555739"
+    ],
+    "photo.excited_carbonyl_beta_cleavage": [
+      "10.1021/ja00244a032",
+      "10.1021/jo00288a019",
+      "10.1021/jp805593m",
+      "10.1021/cr300177k",
+      "10.1021/acs.jpca.4c03615"
+    ],
+    "c_halogen_heterolysis": [
+      "10.1016/s0079-6700(02)00063-1",
+      "10.1021/cr60257a002"
+    ],
+    "halide_beta_h_abstraction": [
+      "10.1016/s0079-6700(02)00063-1",
+      "10.1021/cr60257a002"
+    ],
+    "photo.absorption.peroxide": [
+      "10.1063/1.458081",
+      "10.1021/acs.jpca.1c07785",
+      "10.1021/acs.jpca.5c00762"
+    ],
+    "photo.absorption.disulfide": [
+      "10.1063/1.466881",
+      "10.1002/app.1965.070091025"
+    ],
+    "dipolar_3_2_cycloaddition": [
+      "10.1002/anie.197507451",
+      "10.1021/jp710104d",
+      "10.1039/c3cp52598h"
+    ],
+    "primary_ozonide_cycloreversion": [
+      "10.1002/anie.197507451",
+      "10.1002/(sici)1521-3765(19990604)5:6<1809::aid-chem1809>3.0.co;2-n",
+      "10.1063/1.5028117"
+    ],
+    "carbonyl_oxide_dioxirane_closure": [
+      "10.1002/anie.198804271"
+    ],
+    "concerted.double_hydrogen_shift": [
+      "10.1002/(sici)1521-3773(20000303)39:5<891::aid-anie891>3.0.co;2-e",
+      "10.1002/1521-3765(20020104)8:1<66::aid-chem66>3.0.co;2-f",
+      "10.1007/s10965-023-03439-6",
+      "10.1021/acssuschemeng.4c00564",
+      "10.1007/s00214-015-1774-8",
+      "10.1002/qua.20085",
+      "10.1002/aic.690440217",
+      "10.1002/anie.201003530",
+      "10.1021/ja00503a007",
+      "10.1021/jp020689p"
+    ],
+    "concerted.alder_ene": [
+      "10.1021/ja00257a008",
+      "10.1021/jp064588t"
+    ],
+    "hydride_transfer": [
+      "10.1016/j.apcata.2007.07.043"
+    ],
+    "radical.photo_fries_recombination": [
+      "10.1063/1.1752885",
+      "10.1021/ja00809a021",
+      "10.1021/ma60033a001",
+      "10.1016/0144-2880(83)90102-1",
+      "10.1016/0141-3910(80)90029-4"
+    ],
+    "concerted.pi_xy_addition": [
+      "10.1021/cr60257a002",
+      "10.1016/j.molstruc.2009.03.026",
+      "10.1021/jp046020v",
+      "10.1016/j.fuel.2025.136459",
+      "10.1021/acscatal.2c03978",
+      "10.1021/acs.iecr.8b01162",
+      "10.1002/app.40834"
+    ]
+  },
+
   "entries": [
     {
       "rule_id": "photo.absorption.carbon_halogen",
@@ -3563,8 +3820,7 @@
             "after": 1
           }
         ],
-        "photons": 1,
-        "excited_state": "S1/T1"
+        "photons": 1
       },
       "model_description": {
         "zh": "可吸光的中性羰基生色团吸收一个光子，以显式双自由基近似表示激发态；随后的断键另计。 Norrish-type reactions (Norrish I/II) are treated stepwise in this rule library; their first step is usually this carbonyl excitation to the C•–O• diradical, followed by ordinary local radical steps (e.g. alpha/beta cleavage, intramolecular H abstraction). In this system, 'Norrish-type intermediate' refers to this excited carbonyl diradical.\n需具备光照条件，且分子含醛、酮、酯或酰胺中的C=O。吸光单元整体呈中性，不含自由基，羰基按中性C=O表示；该局部羰基吸收一个光子。",
@@ -3640,8 +3896,7 @@
             "after": 1
           }
         ],
-        "photons": 1,
-        "excited_state": "S1/T1"
+        "photons": 1
       },
       "model_description": {
         "zh": "共轭烯烃吸收一个光子。\n仅共轭的非芳香C=C。孤立烯烃不生成。激发态记为S1/T1。不吸收孤立双键。",
@@ -3688,8 +3943,7 @@
               "to": "c",
               "order": 1
             }
-          ],
-          "excited_state": "S1/T1"
+          ]
         },
         "b": {
           "elements": [
@@ -3739,8 +3993,7 @@
             "before": 0,
             "after": 1
           }
-        ],
-        "excited_state_consumed": "S1/T1"
+        ]
       },
       "model_description": {
         "zh": "S1/T1羰基发生α断裂。\n仅S1/T1羰基双自由基。断开羰基C—C或酰基C—O，不含C—H。基态羰基不进入。",
@@ -6197,8 +6450,7 @@
               "to": "c",
               "order": 1
             }
-          ],
-          "excited_state": "S1/T1"
+          ]
         },
         "b": {
           "elements": [
@@ -6259,8 +6511,7 @@
             "before": 0,
             "after": 1
           }
-        ],
-        "excited_state_consumed": "S1/T1"
+        ]
       },
       "model_description": {
         "zh": "S1/T1羰基双自由基断开羰基碳的β键。α原子可以是C、O或N。与α断裂并列，不分先后。\n仅S1/T1羰基双自由基。α为碳时，Y为O、S、Cl、Br、I或共振稳定的碳。α为氧或氮时，断开O—R或N—R，R不是氢。基态羰基不进入。α断裂同时列出。",

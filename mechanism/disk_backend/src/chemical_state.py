@@ -536,10 +536,6 @@ def validate_molecule(value, *, policy='restricted_ions', state_scope='ordinary'
     _check_atomic_electrons(mol)
     components = _connected_metadata(mol)
     _check_component_policy(components, policy, state_scope=state_scope, mol=mol)
-    if state_scope == 'ordinary':
-        paired = normalize_ordinary_pairs(mol, check_remaining=False)
-        if paired['adjustments']:
-            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
     return {'policy': policy, 'state_scope':state_scope, 'atom_count': mol.GetNumAtoms(),
             'net_charge': sum(x['net_charge'] for x in components),
             'formal_unpaired_electrons': sum(x['formal_unpaired_electrons'] for x in components),
@@ -625,10 +621,6 @@ def validate_context_molecule(value, ports, *, policy='restricted_ions', state_s
     _check_atomic_electrons(mol, omit_stubs=True)
     components = _connected_metadata(mol, omit_stubs=True)
     _check_component_policy(components, policy, state_scope=state_scope, mol=mol)
-    if state_scope == 'ordinary':
-        paired = normalize_ordinary_pairs(mol, check_remaining=False)
-        if paired['adjustments']:
-            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
     return {'policy': policy, 'state_scope':state_scope, 'atom_count': len(real), 'boundary_stub_count': len(stubs),
             'net_charge': sum(c['net_charge'] for c in components),
             'formal_unpaired_electrons': sum(c['formal_unpaired_electrons'] for c in components),
