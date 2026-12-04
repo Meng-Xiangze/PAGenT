@@ -5,7 +5,7 @@ Each case folder stores only two files. Nothing else is stored there.
 - `session.json` is one JSON object. It is the conversation itself.
 - `decisions.jsonl` is one JSON object per line. It is the run log beside that conversation.
 
-The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)` is stored in this format. Cases `02` through `82` below still have the earlier files until they are replaced the same way.
+The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)`, `[02-ipp-ketone-end](02-ipp-ketone-end/)`, `[03-ps-styrene](03-ps-styrene/)`, `[04-plla-lactide](04-plla-lactide/)`, and `[05-pet-terephthalic-acid](05-pet-terephthalic-acid/)` are stored in this format. Cases `06` through `82` below still have the earlier files until they are replaced the same way.
 
 ## What `session.json` stores
 
@@ -150,7 +150,7 @@ The examples above are from `01-pe-radical-co2`, trimmed. The files themselves a
 
 These 82 runs are the published record for all 54 cells of the polymer × degradation-mode matrix. Six of those cells are negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. Cases `54`, `56`, `66`, and `68` store no elementary pathway. Cases `67` and `69` store a graph that does not carry out the acid chemistry named in the prompt; the notes below record what each graph contains. The remaining runs store a replayed pathway (`generation_reviewed`). Some cells have more than one archived run. This list is separate from the scenario question list in `../scenarios.md` and from the earlier catalog in `../deepseek-cases.md`.
 
-Cases `02` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Case `01` no longer has those files.
+Cases `06` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Cases `01` through `05` no longer have those files.
 
 ## Grey cells
 
