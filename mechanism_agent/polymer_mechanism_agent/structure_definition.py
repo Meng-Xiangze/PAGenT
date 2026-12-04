@@ -711,7 +711,7 @@ def first_written_atom_is_star(smiles):
 
 
 def define_structure(s, a):
-    """Establish the material pool once from the structure the model writes. Returns (result, problems)."""
+    """Establish the material pool from the structure the model writes. Returns (result, problems)."""
     from rdkit import Chem
     from disk_backend.src.material_pool import MaterialPool, pool_on, pool_to_store
     problems = []
@@ -728,10 +728,11 @@ def define_structure(s, a):
         problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
                                  'Write the whole starting structure in mapped_smiles, every separate species included. Dot-separated components are separate molecules.'))
     previous_pool = pool_on(s)
-    if previous_pool.established:
+    replacing = bool(previous_pool.established and s.get('exploration_handed_back'))
+    if previous_pool.established and not replacing:
         problems.append(_problem('pool_already_established', 'pool', True,
-                                 'establish the pool only once',
-                                 'The material pool has already been established. It can be established only once. '
+                                 'establish the pool only once during this exploration',
+                                 'The material pool has already been established. It can be established only once while this exploration is still going. '
                                  'Use expand_chain or supplement_pool afterwards. Conditions cannot be changed later. n is unchanged.'))
         return None, problems
     mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
@@ -755,6 +756,8 @@ def define_structure(s, a):
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
     stored_before = s.get('model_conditions') or {}
+    if replacing:
+        stored_before = {}
     oxygen_term = patch['oxygen_term'] if 'oxygen_term' in patch else stored_before.get('oxygen_term')
     species, found = written_to_pool_species(mol, oxygen_term=oxygen_term)
     problems += found
@@ -770,6 +773,8 @@ def define_structure(s, a):
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
     previous_conditions = dict(s.get('model_conditions') or {})
+    if replacing:
+        s['model_conditions'] = {}
     apply_task_conditions(s, patch)
     pool = MaterialPool()
     found, view = pool.establish(species)
@@ -781,6 +786,7 @@ def define_structure(s, a):
     s['material_pool'] = pool_to_store(pool)
     s['n'] = 1
     s['structure_pending'] = False
+    s.pop('exploration_handed_back', None)
     written = smiles.strip()
     result = {
         'name': name.strip(),

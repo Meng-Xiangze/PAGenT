@@ -1082,6 +1082,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
       'next_action':('The pool is unchanged. Read this complete pool and every reason. '
                      'This is not a chemical step. n is unchanged.')})
  s['material_pool']=pool_to_store(pool)
+ s.pop('exploration_handed_back',None)
  view=pool.complete()
  what=('The chain was expanded at an open site. New atoms were numbered by the pool.' if name=='expand_chain' else
        'Another polymer chain, or another molecule of an allowed supply, was added. New atoms were numbered by the pool.')
@@ -1598,6 +1599,7 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')=='accepted' and store is not None:
    s['material_pool']=store
    s['n']=(outcome.get('n') or 1)+1
+   s.pop('exploration_handed_back',None)
    outcome['n']=s['n']
    outcome['pool']=_pool_on(s).complete()
    outcome['after']=outcome['pool']
@@ -1790,7 +1792,7 @@ def execute(root,s,name,a,call_id):
  if name=='report_infeasible':
   reason=str(a.get('reason') or '').strip()
   if not reason:raise ValueError('Tell the human why this exploration is stopping.')
-  s['question']=None;s['status']='not_achievable';s['report']=reason
+  s['question']=None;s['status']='not_achievable';s['report']=reason;s['exploration_handed_back']=True
   return {'status':'not_achievable','reason':reason,'report':reason,
           'message':'The exploration stopped. The dialog is handed back to the human. Do not start another round unless the human asks.'}
  if name=='request_user_decision':
@@ -2265,6 +2267,8 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   from .provider import model_client_kwargs
   c,key=api_settings();client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs())
   if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
+  if s.get('status') in ('reported','not_achievable'):
+   s['exploration_handed_back']=True
   s['api_format']=c['api_format'];s['status']='running';s.pop('error',None)
   write(state_path,s)
   token=stop_check.set(stop_requested)
@@ -2410,7 +2414,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       continue
      if action=='block':withhold_unverified_drawings(s)
      if text!=message.get('content'):message['content']=text
-     s.update(report=message['content'],status='reported')
+     s.update(report=message['content'],status='reported',exploration_handed_back=True)
      current_receipts=[e for e in s['journal'].values() if e.get('completed_at',0)>=s.get('turn_started',0)]
      inspected=any(e.get('tool') in ('inspect_structure','inspect_paths') for e in current_receipts)
      generated=any((e.get('result') or {}).get('recorded_path') is True or
@@ -2447,7 +2451,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     failed_batches=failed_batches+1 if errors_only else 0
     concluded=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='report_infeasible' and s['journal'][x['id']]['result'].get('status')=='not_achievable']
     if concluded:
-     s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report']
+     s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report'];s['exploration_handed_back']=True
      write(state_path,s);return {'status':'not_achievable','report':s['report'],'api_calls':s['api_calls']}
     if failed_batches>=3:
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}

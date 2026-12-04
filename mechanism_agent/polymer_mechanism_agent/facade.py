@@ -63,8 +63,9 @@ def _schema(name, description, properties, required=(), extra=None):
 
 def define_structure_schema():
     return _schema('define_structure', (
-        'Establish the material pool once from the starting structure you write. This is not a chemical step. n is 1. '
-        'It succeeds only once. After it succeeds, do not call it again. A second call fails, the pool is unchanged, n is unchanged. '
+        'Establish the material pool from the starting structure you write. This is not a chemical step. n is 1. '
+        'During one exploration it succeeds only once. After it succeeds, do not call it again while that exploration is still going. A second call then fails, the pool is unchanged, n is unchanged. '
+        'After the task is complete, or after you stopped the exploration and handed the dialog back, if the human asks again, judge from that new question whether the material pool must be established again. If it must, call this tool. That replaces the pool. n is 1. The conditions are those of this call, not the previous exploration. If the new question still uses the current material, do not call this tool. Do not use supplement_pool to put a new starting material into the previous exploration. '
         'Do not pass attach. To lengthen the current chain at an open site, call expand_chain at any time. '
         'To add another polymer chain, or another molecule of an already-allowed supply, call supplement_pool. '
         'mapped_smiles: the whole starting structure. Components separated by a dot are separate molecules. '
@@ -79,7 +80,7 @@ def define_structure_schema():
         'Unspecified oxygen, or a drawn O=O, is triplet 3O2. Write it as its own dot-separated molecule O=O. '
         '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
-        'Conditions and supply cannot be changed later. If the user stated dark or light, acid, base or hydrolysis, '
+        'Conditions and supply cannot be changed later during this exploration. If this call replaces the pool, the conditions are only what this call states. If the user stated dark or light, acid, base or hydrolysis, '
         'or the O2 electronic term of a written O2, fill photons, ionic and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
         'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
