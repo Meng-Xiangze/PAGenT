@@ -1111,15 +1111,22 @@ def execute(root,s,name,a,call_id):
                            'Specify the structures you want drawn. The tool only draws what you specify.')
    else:
     result['next_action']=('The tool drew only what you specified and returned this drawing receipt. '
-                           'It did not verify chemistry against the rule library, and it did not read engine history to stitch a figure. '
+                           'The receipt lists the atoms actually drawn, the bonds actually drawn, and the element counts of each side. '
+                           'A written [H] keeps its existing atom number and counts in the element count. '
+                           'Unwritten hydrogen counts as the unwritten hydrogen on its atom. The two are not counted twice. No hydrogen number is invented. '
+                           'The tool did not compare mixture strings, did not ask you to copy a string, '
+                           'did not verify chemistry against the rule library, and did not read engine history to stitch a figure. '
                            'n is unchanged. The pool is unchanged. '
                            'If you have not yet judged the original question answered, this drawing is not the stepwise figure. '
                            'Continue from this pool: write step n and hand it to check_steps. '
                            'If you have already judged it answered, this receipt is for the current step i of the figure. '
-                           'Check this receipt: is the current step i drawn correctly, against that verified step? '
-                           'If not, change only the current step i and call the drawing tool again for that step. Do not change steps already locked. '
-                           'If it is correct, lock the current step i. Do not go back to locked steps. '
-                           'If not all N verified elementary-reaction steps are locked, go to the next step, i = i + 1, and organize that step. '
+                           'Rebuild that step from the verified receipt of that step: the atom list and the bond list of the structures before and after. '
+                           'Do not reuse the previous figure\'s fragment string. '
+                           'Explicitly check only the current step i: atoms, bonds, and both sides\' element counts, against that verified receipt. '
+                           'If they do not match, change only the current step i and call the drawing tool again for that step. Do not change steps already locked. '
+                           'If they match, lock the current step i. Do not go back to locked steps. '
+                           'Later figures may already have been drawn. Do not check them until the current step i is locked. Checking and locking stay serial. '
+                           'If not all N verified elementary-reaction steps are locked, go to the next step, i = i + 1, and organize that step from its verified receipt. '
                            'If all N verified elementary-reaction steps are locked, write the text explanation step by step, '
                            'state honestly how plausible the path is, then the task is complete. Hand the dialog back.')
    return result
@@ -1593,6 +1600,7 @@ def execute(root,s,name,a,call_id):
    s['n']=(outcome.get('n') or 1)+1
    outcome['n']=s['n']
    outcome['pool']=_pool_on(s).complete()
+   outcome['after']=outcome['pool']
   return outcome
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):

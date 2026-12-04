@@ -4,7 +4,7 @@ This folder is the fixed published set for the model's ability to draw a polymer
 
 `*` has two uses. In the automatically produced mechanism figure it is drawn as a wavy line, meaning the chain continues there. To extend the written segment, use `*`: it is the place where another segment can be attached. A real end group is written as its atoms.
 
-These cases are not the mechanism archive in `../live-cases/` and not the scenario question list in `../scenarios.json`. Each item is a drawing request. The `observe` line says what to look for in the structure the model writes. It is not a locked SMILES.
+These cases are not the mechanism archive in `../live-cases/`. Each item is a drawing request. The `observe` line says what to look for in the structure the model writes. It is not a locked SMILES.
 
 | id | channel | what it asks |
 | --- | --- | --- |

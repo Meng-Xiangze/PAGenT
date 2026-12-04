@@ -21,8 +21,8 @@ def public_settings():
  p=settings_path();return {**DEFAULTS,**(json.loads(p.read_text(encoding='utf-8')) if p.exists() else {})}
 def validate(c):
  u=urlparse(c['base_url'])
- if u.scheme!='https' or u.hostname!='api.deepseek.com' or u.username or u.password or u.query or u.fragment:raise ValueError('This prototype uses https://api.deepseek.com only; do not enter the full chat/completions or responses endpoint')
- if u.path.rstrip('/') not in ('','/v1'):raise ValueError('Base URL must be https://api.deepseek.com or https://api.deepseek.com/v1')
+ if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.query or u.fragment:raise ValueError('Base URL must be an http or https origin; do not enter the full chat/completions or responses endpoint')
+ if u.path.rstrip('/') not in ('','/v1'):raise ValueError('Base URL path must be empty or /v1')
  if c['api_format'] not in ('chat','responses'):raise ValueError('Choose chat or responses')
  if c['reasoning_effort'] not in ('low','high','max'):raise ValueError('Choose low, high or max')
  if not c['model'].strip():raise ValueError('Model required')

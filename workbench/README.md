@@ -67,7 +67,7 @@ python test/check_kernel.py
 
 The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
 
-The repository's chemistry, agent and workbench tests are in `test/`. See [test/README.md](../test/README.md). The scenario runner and the archived live cases are in [cases/](../cases/README.md).
+The repository's chemistry, agent and workbench tests are in `test/`. See [test/README.md](../test/README.md). The archived live cases are in [cases/](../cases/README.md).
 
 Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The Windows x64 portable package is described in [packaging/windows/README.md](../packaging/windows/README.md).
 

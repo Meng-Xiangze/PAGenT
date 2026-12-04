@@ -382,6 +382,19 @@ def _inventory(pool):
     return elements, charge, hydrogen
 
 
+def _element_counts(molecules):
+    """Element counts of these molecules. A written [H] is an H atom and counts
+    once. Unwritten hydrogen is the hydrogen count on its atom. Not counted twice.
+    A * is not an atom.
+    """
+    counts = Counter()
+    for mol in molecules:
+        for atom in mol['atoms']:
+            counts[atom['element']] += 1
+            counts['H'] += int(atom.get('hydrogen') or 0)
+    return {element: counts[element] for element in sorted(counts)}
+
+
 def _reason_for(kind):
     return {
         'needs_expand': _problem(
@@ -953,7 +966,11 @@ def check_written_step(session, proposal):
         return reject(conservation)
     from disk_backend.src.material_pool import pool_to_store
     return {
-        'status': 'accepted', 'pool': after, 'n': step_n,
+        'status': 'accepted', 'before': view, 'after': after, 'pool': after, 'n': step_n,
+        'element_counts': {
+            'before': _element_counts(view['molecules']),
+            'after': _element_counts(after['molecules']),
+        },
         'pool_store': pool_to_store(trial),
         'pool_established': True,
         'replaced': replaced,

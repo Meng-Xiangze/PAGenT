@@ -10,7 +10,7 @@ pytest test/
 python test/check_kernel.py
 ```
 
-Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source. Result and checkpoint fixtures for those checks are in `test/fixtures/`. Agent case material — archived runs, the scenario list, and the earlier DeepSeek catalog — is in [cases/](../cases/README.md).
+Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source. Result and checkpoint fixtures for those checks are in `test/fixtures/`. Agent case material — archived runs and the earlier DeepSeek catalog — is in [cases/](../cases/README.md).
 
 To compare local queue ordering with DeepSeek branch selection on PET, PMMA and
 PLA, configure the model in the workbench, then run

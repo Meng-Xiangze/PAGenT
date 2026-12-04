@@ -3,78 +3,92 @@ from collections import Counter
 from rdkit import Chem, rdBase
 
 
-def _identity(molecule):
-    clean = Chem.Mol(molecule)
-    for atom in clean.GetAtoms():
-        atom.SetAtomMapNum(0)
-    clean = Chem.RemoveHs(clean)
-    return Chem.MolToSmiles(clean, isomericSmiles=True)
+def _bond_order(bond):
+    value = bond.GetBondTypeAsDouble()
+    return int(value) if value == int(value) else value
 
 
-def _facts(molecule):
-    atoms = Counter((a.GetSymbol(), a.GetIsotope()) for a in Chem.AddHs(molecule).GetAtoms())
-    return (atoms, sum(a.GetFormalCharge() for a in molecule.GetAtoms()),
-            sum(a.GetNumRadicalElectrons() for a in molecule.GetAtoms()))
+def _element_counts(atoms):
+    counts = Counter()
+    for atom in atoms:
+        counts[atom['element']] += 1
+        counts['H'] += int(atom.get('hydrogen') or 0)
+    return {element: counts[element] for element in sorted(counts)}
 
 
-def _reactant_mismatches(molecules, rows):
-    available = {}
-    with rdBase.BlockLogs():
-        for row in rows:
-            source = row.get('smiles') or row.get('mapped_smiles')
-            mol = Chem.MolFromSmiles(source) if source else None
-            if mol is None:
-                continue
-            for frag in Chem.GetMolFrags(mol, asMols=True):
-                key = _identity(frag)
-                if key not in available:
-                    atoms, charge, radicals = _facts(frag)
-                    available[key] = [0, atoms, charge, radicals]
-                available[key][0] += 1
-    mismatches = []
-    for index, molecule in enumerate(molecules, 1):
-        for frag in Chem.GetMolFrags(molecule, asMols=True):
-            key = _identity(frag)
-            if key in available and available[key][0]:
-                available[key][0] -= 1
-                continue
-            atoms, charge, radicals = _facts(frag)
-            candidates = []
-            heavy = {k:v for k,v in atoms.items() if k[0]!='H'}
-            for exact, (count, expected, expected_charge, expected_radicals) in available.items():
-                if {k:v for k,v in expected.items() if k[0]!='H'} != heavy:
-                    continue
-                candidates.append({
-                    'recorded_smiles':exact, 'remaining_count':count,
-                    'hydrogen_delta':sum(v for k,v in atoms.items() if k[0]=='H')-
-                                     sum(v for k,v in expected.items() if k[0]=='H'),
-                    'formal_charge_delta':charge-expected_charge,
-                    'unpaired_electron_delta':radicals-expected_radicals,
-                })
-            candidates.sort(key=lambda c: (abs(c['hydrogen_delta']), abs(c['formal_charge_delta']),
-                                           abs(c['unpaired_electron_delta']), c['recorded_smiles']))
-            mismatches.append({'reactant_number':index, 'submitted_smiles':key,
-                               'same_heavy_atom_inventory':candidates[:3]})
-    return mismatches
+def _drawn_molecule(molecule):
+    """What was actually drawn. A * is a continuation mark, not an atom.
+
+    Atom number is the map already on that atom. An atom with no map is listed
+    without a number. This does not invent a number. Written [H] is an H atom;
+    its map, if any, is kept. Unwritten hydrogen is the hydrogen count on its
+    atom. The two are not counted twice.
+    """
+    pending = []
+    for atom in molecule.GetAtoms():
+        if atom.GetAtomicNum() == 0:
+            continue
+        row = {
+            'element': atom.GetSymbol(),
+            'formal_charge': int(atom.GetFormalCharge()),
+            'unpaired_electrons': int(atom.GetNumRadicalElectrons()),
+            'hydrogen': 0 if atom.GetAtomicNum() == 1 else int(atom.GetTotalNumHs()),
+        }
+        number = int(atom.GetAtomMapNum() or 0)
+        if number:
+            row['number'] = number
+        pending.append((0 if number else 1, number, atom.GetIdx(), row))
+    pending.sort(key=lambda item: (item[0], item[1], item[2]))
+    atoms = [item[3] for item in pending]
+    row_of = {item[2]: i for i, item in enumerate(pending)}
+    bonds = []
+    open_sites = []
+    for bond in molecule.GetBonds():
+        begin, end = bond.GetBeginAtom(), bond.GetEndAtom()
+        order = _bond_order(bond)
+        if begin.GetAtomicNum() == 0 or end.GetAtomicNum() == 0:
+            dummy, real = (begin, end) if begin.GetAtomicNum() == 0 else (end, begin)
+            site = {'order': order}
+            anchor = int(real.GetAtomMapNum() or 0)
+            if anchor:
+                site['atom'] = anchor
+            star = int(dummy.GetAtomMapNum() or 0)
+            if star:
+                site['written_star_map'] = star
+            open_sites.append(site)
+            continue
+        left, right = row_of[begin.GetIdx()], row_of[end.GetIdx()]
+        if left > right:
+            left, right = right, left
+        first, second = atoms[left].get('number'), atoms[right].get('number')
+        item = {'atoms': [first, second], 'order': order}
+        if first is None or second is None:
+            item['drawn_index'] = [left, right]
+        elif first > second:
+            item['atoms'] = [second, first]
+        bonds.append(item)
+    bonds.sort(key=lambda item: (0, item['atoms'][0], item['atoms'][1])
+               if item['atoms'][0] is not None and item['atoms'][1] is not None
+               else (1, item['drawn_index']))
+    drawn = {'atoms': atoms, 'bonds': bonds, 'element_counts': _element_counts(atoms)}
+    if open_sites:
+        drawn['open_sites'] = open_sites
+    return drawn
 
 
-def _balance_delta(reactants, products):
-    delta = Counter()
-    charge = 0
-    for sign, molecules in ((-1, reactants), (1, products)):
-        for mol in molecules:
-            atoms, formal_charge, _ = _facts(mol)
-            for k,n in atoms.items():
-                delta[k] += sign*n
-            charge += sign*formal_charge
-    return {'atoms': {f'{isotope or ""}{element}':n for (element,isotope),n in sorted(delta.items()) if n},
-            'formal_charge':charge}
+def _side(molecules, specified):
+    rows = []
+    counts = Counter()
+    for molecule, smiles in zip(molecules, specified):
+        drawn = _drawn_molecule(molecule)
+        counts.update(drawn['element_counts'])
+        rows.append({'specified': smiles, **drawn})
+    return rows, {element: counts[element] for element in sorted(counts)}
 
 
 def draw_chemistry(args, language='zh', *, mixture=None):
     reactants = args.get('reactants') or []
     products = args.get('products') or []
-    zh = language != 'en'
     parser = Chem.SmilesParserParams()
     parser.removeHs = False
     parsed = {'reactants': [], 'products': []}
@@ -92,29 +106,15 @@ def draw_chemistry(args, language='zh', *, mixture=None):
         return {'status': 'rejected', 'reason_code': 'missing_structure',
                 'reason': 'Provide at least one structure.',
                 'state_changed': False}
-    basis = args.get('basis') or ('current' if mixture and products else 'illustration')
     caption = (args.get('caption') or '').strip()
-    checked = {}
-    if products and basis == 'current':
-        if not mixture:
-            return {'status':'rejected','reason_code':'no_current_state','state_changed':False,
-                    'reason':'There is no recorded current mixture.'}
-        checked = {'reference_prefix':mixture['prefix_digest']}
-        mismatches = _reactant_mismatches(parsed['reactants'],mixture['species'])
-        if mismatches:
-            return {'status':'rejected','reason_code':'reactants_do_not_match_current_state',
-                    'reason':('Drawn reactants do not match the current verified mixture. Copy each reactant from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the mixture smiles. Do not add or remove atoms, hydrogens, or radicals to force a match. Deltas are drawn minus recorded.'),
-                    'state_changed':False,'reaction_verified':False,
-                    'reactant_mismatches':mismatches,**checked}
-        delta = _balance_delta(parsed['reactants'],parsed['products'])
-        if delta['atoms'] or delta['formal_charge']:
-            return {'status':'rejected','reason_code':'drawing_not_balanced',
-                    'reason':('Drawn reactants and products do not balance. Deltas are products minus reactants.'),
-                    'state_changed':False,'reaction_verified':False,'balance_delta':delta,**checked}
-        checked['reactants_match_current_state'] = True
-    if products and checked:
-        label = ('候选步骤，未验证。' if zh else 'Proposed step, not verified.')
-        caption = (label+' '+caption).strip()
-    return {'status': 'drawn', 'state_changed': False, 'reaction_verified': False, 'basis':basis, **checked,
-            'chemical_drawing': {'kind': 'reaction' if products else 'structure',
-                                 'reactants': reactants, 'products': products, 'caption':caption}}
+    reactant_rows, reactant_counts = _side(parsed['reactants'], reactants)
+    product_rows, product_counts = _side(parsed['products'], products)
+    drawing = {'kind': 'reaction' if products else 'structure',
+               'reactants': reactant_rows, 'products': product_rows,
+               'element_counts': {'reactants': reactant_counts, 'products': product_counts},
+               'caption': caption}
+    result = {'status': 'drawn', 'state_changed': False, 'reaction_verified': False,
+              'chemical_drawing': drawing}
+    if args.get('basis') not in (None, ''):
+        result['basis'] = args.get('basis')
+    return result
