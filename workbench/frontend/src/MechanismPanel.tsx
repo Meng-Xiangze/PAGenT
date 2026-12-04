@@ -10,7 +10,7 @@ export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;dr
 
 function smilesList(value:unknown){return Array.isArray(value)?value.filter((s):s is string=>typeof s==='string'&&!!s.trim()):[]}
 
-/** Accepted steps of the latest exploration, by step number, with each step's current drawing.
+/** Accepted chemical steps of the latest exploration, numbered as accepted_step.
  *  A withdrawn step is not a current step. A drawing the model redrew later is replaced by the later one. */
 export function mechanismSteps(events:any[]):PanelStep[]{
  const records=activityRecords(events||[]);
@@ -21,12 +21,13 @@ export function mechanismSteps(events:any[]):PanelStep[]{
   if(row.type!=='tool'||row.state==='error')continue;
   const r:any=row.result||{};
   if(row.tool==='define_structure'&&r.status==='accepted'){if(current.size)segments.push(current);current=new Map();continue}
-  if(row.tool==='verify_step'&&r.pool&&r.status==='accepted'&&Number.isInteger(r.n)){
+  if(row.tool==='verify_step'&&r.pool&&r.status==='accepted'&&Number.isInteger(r.accepted_step)){
    if(r.step_withdrawn)continue;
+   const n=r.accepted_step;
    const before=smilesList(r.reaction_view?.before),after=smilesList(r.reaction_view?.after);
-   const step:PanelStep={n:r.n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after}:null,drawing:null};
-   for(const n of [...current.keys()])if(n>=r.n)current.delete(n);
-   current.set(r.n,step);byCall.set(row.id,step);continue;
+   const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after}:null,drawing:null};
+   for(const k of [...current.keys()])if(k>=n)current.delete(k);
+   current.set(n,step);byCall.set(row.id,step);continue;
   }
   if(row.tool==='withdraw_steps'&&r.status==='accepted'&&Number.isInteger(r.k)){
    for(const n of [...current.keys()])if(n>=r.k)current.delete(n);
