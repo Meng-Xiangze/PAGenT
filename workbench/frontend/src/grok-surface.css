@@ -314,6 +314,10 @@ button:hover {
 }
 
 .sidebar-bottom > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -1208,6 +1212,10 @@ button.clean-mechanism-molecule {
   .sidebar-tools .sidebar-icon,
   .sidebar-bottom > button,
   .sidebar .compact-language {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
     width: 36px;
     min-width: 36px;
     height: 42px;
