@@ -559,6 +559,14 @@ def enable_added_rule(rule_id:str, body:dict):
  try:return set_enabled(rule_id, body.get('enabled'))
  except ValueError as exc:raise HTTPException(422,str(exc))
 
+@app.post('/api/added-rules/{rule_id}/delete')
+@serialized
+def delete_added_rule(rule_id:str, body:dict):
+ if body.get('confirmed') is not True:raise HTTPException(422,'Confirm deletion before removing an added rule')
+ from disk_backend.src.rule_intake import delete_record
+ try:return delete_record(rule_id)
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
 @app.post('/api/tasks/{task_id}/added-rule/confirm')
 @serialized
 def confirm_added_rule(task_id:str, body:dict):

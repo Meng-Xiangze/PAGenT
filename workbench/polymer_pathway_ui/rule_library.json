@@ -7205,72 +7205,43 @@
     {
       "rule_id": "concerted.double_hydrogen_shift",
       "atom_roles": {
-        "a": {
-          "radicals": 0,
-          "charge": 0,
-          "bonds": [
-            {
-              "to": "b",
-              "order": 2
-            }
-          ]
-        },
-        "b": {
-          "elements": [
-            "C"
-          ],
-          "radicals": 0,
-          "charge": 0,
-          "bonds": [
-            {
-              "to": "c",
-              "order": 1
-            }
-          ]
-        },
-        "c": {
-          "elements": [
-            "C"
-          ],
-          "radicals": 0,
-          "charge": 0,
+        "d1": {
+          "not_hydrogen": true,
           "has_hydrogen": true
         },
-        "f": {
-          "radicals": 0,
-          "charge": 0,
+        "d2": {
+          "not_hydrogen": true,
           "has_hydrogen": true
+        },
+        "a1": {
+          "optional": true,
+          "not_hydrogen": true
+        },
+        "a2": {
+          "optional": true,
+          "not_hydrogen": true
         }
       },
       "structural_edits": {
-        "bonds": [
-          {
-            "roles": [
-              "a",
-              "b"
-            ],
-            "before": 2,
-            "after": 1
-          },
-          {
-            "roles": [
-              "b",
-              "c"
-            ],
-            "before": 1,
-            "after": 2
-          }
-        ],
+        "bonds": {
+          "kind": "six_atom_alternation"
+        },
         "hydrogen": {
           "scheme": "B",
           "moves": [
             {
-              "from": "f",
-              "to": "a"
+              "from": "d1",
+              "to": "a1"
             },
             {
-              "from": "c",
-              "to": "f"
+              "from": "d2",
+              "to": "a2"
+            }
+          ],
+          "form_h2": [
+            {
+              "from": "d1",
+              "and_from": "d2"
             }
           ]
         }

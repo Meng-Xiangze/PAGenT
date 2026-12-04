@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Plus,Search,BookOpen,AlertCircle,X,Check} from 'lucide-react';
+import {Plus,Search,BookOpen,AlertCircle,X,Check,Trash2} from 'lucide-react';
 
 type Any=Record<string,any>;
 
@@ -63,6 +63,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
   citations:'文献',description:'说明',confirm:'确认保存',sending:'发送',placeholder:'用平常的话描述你要的那一步反应。',
   close:'关闭对话',saved:'这条规则已保存。',discarded:'这条提议已放弃，没有保存。',waiting:'模型正在检查…',none:'还没有添加的规则。',
   userLabel:'用户断言，未经文献核验',
+  delete:'删除',confirmDelete:'确认删除',cancelDelete:'取消',
  }:{
   title:'Rule library',intro:'Built-in rules and rules you add are listed here. Use + to describe a step in plain language and draft it with the model.',
   add:'New rule',search:'Search name, description or citation',all:'All',builtin:'Built in',added:'Added',empty:'No matching rules',
@@ -70,6 +71,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
   citations:'Citations',description:'Description',confirm:'Save this rule',sending:'Send',placeholder:'Describe the one step you want, in plain language.',
   close:'Close chat',saved:'This rule is saved.',discarded:'This proposal was discarded and was not saved.',waiting:'The model is checking…',none:'No added rules yet.',
   userLabel:'user-asserted, not literature-verified',
+  delete:'Delete',confirmDelete:'Confirm delete',cancelDelete:'Cancel',
  };
  const [catalog,setCatalog]=useState<Any[]>([]);
  const [added,setAdded]=useState<Any[]>([]);
@@ -81,6 +83,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
  const [task,setTask]=useState<Any|null>(null);
  const [draft,setDraft]=useState('');
  const [busy,setBusy]=useState(false);
+ const [pendingDelete,setPendingDelete]=useState<string|null>(null);
  const [savedNote,setSavedNote]=useState('');
 
  async function reload(){
@@ -131,6 +134,15 @@ export default function Rules({language}:{language:'zh'|'en'}){
   try{await api('/added-rules/'+encodeURIComponent(rule.id)+'/enabled',{enabled:!rule.enabled});await reload()}
   catch(reason){setError(String(reason))}
  }
+ async function remove(rule:Any){
+  if(pendingDelete!==rule.id){setPendingDelete(rule.id);return}
+  setError('');
+  try{
+   await api('/added-rules/'+encodeURIComponent(rule.id)+'/delete',{confirmed:true});
+   setPendingDelete(null);await reload()
+  }
+  catch(reason){setError(String(reason));setPendingDelete(null)}
+ }
 
  return <main className="rules-page">
   <div className="eyebrow">{zh?'规则库':'Rule library'}</div>
@@ -156,7 +168,11 @@ export default function Rules({language}:{language:'zh'|'en'}){
      <p><strong>{text.validation}{zh?'：':': '}</strong>{validation.status==='rejected'?text.rejected:warned?text.warning:text.passed}
       {(validation.warnings||validation.elementary_issues||[]).length?` — ${(validation.warnings||validation.elementary_issues).join(' ')}`:''}</p>
      <div className="rule-references"><h4>{text.citations}</h4>{rule.citations?.length?rule.citations.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
-     <footer><span>{rule.enabled?text.enabled:text.disabled}</span><button type="button" onClick={()=>toggle(rule)}>{rule.enabled?(zh?'停用':'Turn off'):<><Check size={12}/>{zh?'启用':'Turn on'}</>}</button></footer>
+     <footer><span>{rule.enabled?text.enabled:text.disabled}</span><button type="button" onClick={()=>toggle(rule)}>{rule.enabled?(zh?'停用':'Turn off'):<><Check size={12}/>{zh?'启用':'Turn on'}</>}</button>
+      {pendingDelete===rule.id?<>
+       <button type="button" className="danger" onClick={()=>remove(rule)}>{text.confirmDelete}</button>
+       <button type="button" onClick={()=>setPendingDelete(null)}>{text.cancelDelete}</button>
+      </>:<button type="button" onClick={()=>remove(rule)}><Trash2 size={12}/>{text.delete}</button>}</footer>
     </article>})}
    </div>
   </section>}

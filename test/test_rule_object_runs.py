@@ -920,7 +920,7 @@ class RuleObjectRuns(unittest.TestCase):
         c = carbon_of(b, exclude=(cho_o.GetIdx(),))
         ooh = [a for a in heavy(mols, 'O') if any(n.GetAtomicNum() == 1 for n in a.GetNeighbors())][0]
         r = run('concerted.double_hydrogen_shift', mols,
-                {'a': amap(cho_o), 'b': amap(b), 'c': amap(c), 'f': amap(ooh)}, states)
+                {'d1': amap(ooh), 'a1': amap(cho_o), 'd2': amap(c), 'a2': amap(ooh)}, states)
         p = r['mols']
         self.assertEqual(order(p, amap(cho_o), amap(b)), 1)
         self.assertEqual(order(p, amap(b), amap(c)), 2)

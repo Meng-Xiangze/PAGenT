@@ -736,6 +736,15 @@ def store_record(record, path=None):
     return record
 
 
+def delete_record(identifier, path=None):
+    rows = load_records(path)
+    kept = [row for row in rows if row.get("id") != identifier]
+    if len(kept) == len(rows):
+        raise ValueError("No added rule with that id")
+    write_records(kept, path)
+    return {"deleted": identifier}
+
+
 def set_enabled(identifier, enabled, path=None):
     if type(enabled) is not bool:
         raise ValueError("enabled must be true or false")

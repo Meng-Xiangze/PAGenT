@@ -13,6 +13,8 @@ from pathlib import Path
 from rdkit import Chem
 
 from .photochemical_event_rules import apply_spec, _conjugated_alkene
+from .concerted_event_rules import _TypedRules
+from .hydrogen_exchange_rules import apply_named as apply_named_double_hydrogen_shift
 
 LIBRARY_PATH = (
     Path(__file__).resolve().parents[3]
@@ -122,6 +124,8 @@ def _check_roles(mol, rule, role_idx, states):
     roles = rule['atom_roles']
     for name, spec in roles.items():
         if name not in role_idx:
+            if spec.get('optional'):
+                continue
             errors.append('missing role %s' % name)
             continue
         atom = mol.GetAtomWithIdx(role_idx[name])
@@ -327,6 +331,13 @@ def execute_rule(rule_id, mols, roles, states=None):
     hydrogen = edits.get('hydrogen') or {}
     if hydrogen and hydrogen.get('scheme') != 'B':
         errors.append('hydrogen scheme is not B')
+    bonds = edits.get('bonds')
+    if isinstance(bonds, dict) and bonds.get('kind') == 'six_atom_alternation':
+        if errors:
+            return {'ok': False, 'errors': errors, 'mols': originals,
+                    'rule_id': rule['rule_id']}
+        return _execute_six_atom_alternation(
+            rule, combined, originals, role_idx, states, edits)
     if not errors:
         for move in hydrogen.get('moves') or []:
             src, dst = move['from'], move['to']
@@ -537,6 +548,159 @@ def execute_rule(rule_id, mols, roles, states=None):
         'states': result_states,
         'photons': edits.get('photons', 0),
     }
+
+
+def _unmapped_product_key(typed, target):
+    """Product identity without atom-map numbers. Which hydrogen moved is not a second product."""
+    new = typed.info(target)
+    if new is None:
+        return None
+    from .hydrogen_exchange_rules import _unmapped_product
+    return _unmapped_product(new['key'])
+
+
+def _donor_hydrogens(mol, idx, used):
+    found = _explicit_hydrogens(mol, idx, used)
+    if found:
+        return [(atom.GetIdx(), None) for atom in found]
+    h_idx, new_map = _realize_hydrogen(mol, idx, used)
+    if h_idx is None:
+        return []
+    return [(h_idx, new_map)]
+
+
+def _execute_six_atom_alternation(rule, combined, originals, role_idx, states, edits):
+    """Apply the declared six-atom alternation on the named donors and acceptors.
+
+    Hydrogen is scheme B: the model names the hydrogen-carrying atoms. The tool
+    takes that atom's hydrogen and assigns a number only when one must be written.
+    Other hydrogen pairs and other acceptors are not searched.
+    """
+    d1 = role_idx.get('d1')
+    d2 = role_idx.get('d2')
+    a1 = role_idx.get('a1')
+    a2 = role_idx.get('a2')
+    if d1 is None or d2 is None:
+        return {'ok': False, 'errors': ['missing role d1 or d2'], 'mols': originals,
+                'rule_id': rule['rule_id']}
+    h1_opts = _donor_hydrogens(combined, d1, set())
+    if d1 == d2:
+        h2_opts = h1_opts
+    else:
+        used = {h for h, _ in h1_opts}
+        h2_opts = _donor_hydrogens(combined, d2, used)
+    assigned = {}
+    for src, opts in (('d1', h1_opts), ('d2', h2_opts)):
+        for _, new_map in opts:
+            if new_map:
+                assigned.setdefault(src, []).append(new_map)
+    if not h1_opts:
+        return {'ok': False, 'errors': ['role d1 has no hydrogen to move'],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    if not h2_opts:
+        return {'ok': False, 'errors': ['role d2 has no hydrogen to move'],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    try:
+        typed = _TypedRules(combined)
+    except (ValueError, RuntimeError) as exc:
+        return {'ok': False, 'errors': ['this structure cannot take the six-atom change: %s' % exc],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    info = typed.info(typed.initial)
+    if info is None:
+        return {'ok': False, 'errors': ['this structure cannot take the six-atom change'],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    found = []
+    seen = set()
+    last_errors = []
+    for h1, _m1 in h1_opts:
+        for h2, _m2 in h2_opts:
+            if h1 == h2:
+                continue
+            target, errors = apply_named_double_hydrogen_shift(
+                typed, typed.initial, info, d1, d2, h1, h2, a1, a2)
+            last_errors = errors
+            if target is None:
+                continue
+            signature = _unmapped_product_key(typed, target)
+            if signature is None or signature in seen:
+                continue
+            seen.add(signature)
+            found.append(target)
+    if not found:
+        return {'ok': False, 'errors': last_errors or ['those atoms do not close one six-atom double hydrogen shift'],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    if len(found) > 1:
+        return {'ok': False, 'errors': ['those atoms close more than one double hydrogen shift'],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    try:
+        product = typed.graph_mol(found[0])
+    except ValueError as exc:
+        return {'ok': False, 'errors': ['apply failed: %s' % exc],
+                'mols': originals, 'rule_id': rule['rule_id']}
+    fragments = Chem.GetMolFrags(product, asMols=True, sanitizeFrags=False)
+    source = combined.GetMol()
+    result_states = {}
+    consumed_term = edits.get('oxygen_term_consumed')
+    consumed_ex = edits.get('excited_state_consumed')
+
+    def component_maps(mol, idx):
+        return [mol.GetAtomWithIdx(j).GetAtomMapNum()
+                for j in _component(mol, idx) if mol.GetAtomWithIdx(j).GetAtomMapNum()]
+
+    def _map_components(mol):
+        seen_c = set()
+        out = []
+        for atom in mol.GetAtoms():
+            if atom.GetIdx() in seen_c:
+                continue
+            comp = _component(mol, atom.GetIdx())
+            seen_c.update(comp)
+            out.append(frozenset(
+                mol.GetAtomWithIdx(j).GetAtomMapNum()
+                for j in comp if mol.GetAtomWithIdx(j).GetAtomMapNum()))
+        return out
+
+    unchanged = set()
+    product_comps = _map_components(product)
+    for comp in _map_components(source):
+        if comp in product_comps:
+            unchanged.update(comp)
+    for mapped, state in states.items():
+        idx = _idx_in(product, mapped)
+        if idx is None or mapped not in unchanged:
+            continue
+        carried = dict(state)
+        if consumed_term and carried.get('oxygen_term') == consumed_term:
+            keep = True
+            for name, spec_role in rule['atom_roles'].items():
+                if spec_role.get('oxygen_term') == consumed_term:
+                    src_idx = role_idx.get(name)
+                    if src_idx is not None and mapped in component_maps(source, src_idx):
+                        keep = False
+            if not keep:
+                carried.pop('oxygen_term', None)
+        if consumed_ex and carried.get('excited_state'):
+            keep = True
+            for name, spec_role in rule['atom_roles'].items():
+                if spec_role.get('excited_state'):
+                    src_idx = role_idx.get(name)
+                    if src_idx is not None and mapped in component_maps(source, src_idx):
+                        keep = False
+            if not keep:
+                carried.pop('excited_state', None)
+        if carried:
+            result_states.setdefault(mapped, {}).update(
+                {k: v for k, v in carried.items() if k not in result_states.get(mapped, {})})
+    return {
+        'ok': True,
+        'errors': [],
+        'rule_id': rule['rule_id'],
+        'mols': list(fragments),
+        'hydrogen_maps': assigned,
+        'states': result_states,
+        'photons': edits.get('photons', 0),
+    }
+
 
 
 def _idx_in(mol, mapped):
