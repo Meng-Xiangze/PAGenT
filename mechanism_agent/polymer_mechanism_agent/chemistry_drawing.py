@@ -227,3 +227,127 @@ def page_reaction_view(record):
     if any(value is None for value in smiles_before + smiles_after):
         return None
     return {'before': smiles_before, 'after': smiles_after}
+
+
+def page_species_key(smiles):
+    """Same structure on the page, ignoring atom maps.
+
+    Written [H] and unwritten hydrogen on that atom are the same structure
+    here. The page draws both as ordinary hydrogen.
+    """
+    if not isinstance(smiles, str) or not smiles.strip():
+        return None
+    params = Chem.SmilesParserParams()
+    params.removeHs = False
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(smiles, params)
+        if mol is None:
+            return None
+        for atom in mol.GetAtoms():
+            atom.SetAtomMapNum(0)
+        try:
+            Chem.SanitizeMol(mol)
+        except Exception:
+            pass
+        try:
+            mol = Chem.RemoveHs(mol, sanitize=False)
+        except Exception:
+            return None
+        for atom in mol.GetAtoms():
+            atom.SetAtomMapNum(0)
+        try:
+            Chem.SanitizeMol(mol)
+        except Exception:
+            pass
+        try:
+            return Chem.MolToSmiles(mol, isomericSmiles=False)
+        except Exception:
+            return None
+
+
+def _page_smiles_list(items):
+    if not isinstance(items, list):
+        return []
+    return [item.strip() for item in items if isinstance(item, str)]
+
+
+def page_shown_drawing(drawing):
+    """The drawing the page actually shows. Same rule as the page."""
+    shown = page_chemical_drawing(drawing)
+    if not isinstance(shown, dict) or shown.get('kind') not in ('structure', 'reaction'):
+        return None
+    reactants = _page_smiles_list(shown.get('reactants'))
+    products = _page_smiles_list(shown.get('products'))
+    if not reactants or any(not item for item in reactants + products):
+        return None
+    if (shown.get('kind') == 'reaction') != bool(products):
+        return None
+    return {**shown, 'reactants': reactants, 'products': products}
+
+
+def page_equation_key(reactants, products):
+    left = [page_species_key(item) for item in _page_smiles_list(reactants)]
+    right = [page_species_key(item) for item in _page_smiles_list(products)]
+    if not left or not right or any(item is None for item in left + right):
+        return None
+    return (tuple(sorted(left)), tuple(sorted(right)))
+
+
+def _page_verified_key(record):
+    if not isinstance(record, dict) or record.get('status') != 'accepted':
+        return None
+    view = record.get('reaction_view') if isinstance(record.get('reaction_view'), dict) else page_reaction_view(record)
+    if not view:
+        return None
+    return page_equation_key(view.get('before'), view.get('after'))
+
+
+def page_withdrawn_call_ids(journal):
+    """Earlier drawings of a step that was drawn again. Page only.
+
+    A shown reaction is that verified step when their structures are the
+    same. A shown reaction that matches no verified step is an attempt at
+    the earliest verified step that still has no matching drawing. A later
+    drawing of the same step withdraws the earlier ones. The drawings are
+    not deleted. Illustration drawings are not a pathway step. The journal
+    is not changed.
+    """
+    journal = journal or {}
+    verifies = []
+    draws = []
+    for call_id, entry in journal.items():
+        if not isinstance(entry, dict):
+            continue
+        started = entry.get('started_at')
+        started = started if isinstance(started, (int, float)) else 0
+        result = entry.get('result') if isinstance(entry.get('result'), dict) else {}
+        if entry.get('tool') == 'verify_step':
+            key = _page_verified_key(result)
+            if key:
+                verifies.append((started, call_id, key))
+        elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
+            arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
+            if arguments.get('basis') == 'illustration':
+                continue
+            shown = page_shown_drawing(result.get('chemical_drawing'))
+            if not shown or shown.get('kind') != 'reaction':
+                continue
+            draws.append((started, call_id, page_equation_key(shown['reactants'], shown['products'])))
+    verifies.sort()
+    draws.sort()
+    matched = set()
+    assigned = {}
+    for started, call_id, key in draws:
+        index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
+        if index is not None:
+            matched.add(index)
+        else:
+            index = next((i for i in range(len(verifies)) if i not in matched), None)
+        if index is None:
+            continue
+        assigned.setdefault(index, []).append(call_id)
+    withdrawn = set()
+    for call_ids in assigned.values():
+        withdrawn.update(call_ids[:-1])
+    return withdrawn
+

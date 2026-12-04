@@ -195,6 +195,13 @@ def attach_tool_io(events,journal):
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
+ from polymer_mechanism_agent.chemistry_drawing import page_withdrawn_call_ids
+ withdrawn=page_withdrawn_call_ids(journal)
+ for event in out:
+  if event.get('kind')=='tool_end' and event.get('call_id') in withdrawn:
+   result=event.get('result')
+   if isinstance(result,dict):
+    event['result']={**result,'withdrawn':True}
  return out
 
 def annotate_job(job):
