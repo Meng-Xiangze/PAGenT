@@ -12,6 +12,13 @@ async function api(path:string,body?:any){
 
 function citationText(item:Any){return item?.formatted_citation||item?.citation||item?.doi||''}
 
+type Recorded={catalog_rule_sources?:Record<string,string[]>;references?:Record<string,Any>};
+// The recorded literature of a live builtin rule: its DOIs in the library, each expanded to the library's own citation, else the DOI.
+function recordedReferences(rule:Any,recorded:Recorded|null):Any[]{
+ const dois=recorded?.catalog_rule_sources?.[String(rule.documentation_id||'')]||[];
+ return dois.map(doi=>recorded?.references?.[doi.toLowerCase()]||{doi});
+}
+
 function localizedRule(rule:Any, language:'zh'|'en', catalog:Any[]=[]){
  const id=String(rule.id||rule.rule_id||'');
  const documented=catalog.find(item=>[item.rule_id,item.id,item.documentation_id].includes(id));
@@ -74,6 +81,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
   delete:'Delete',confirmDelete:'Confirm delete',cancelDelete:'Cancel',
  };
  const [catalog,setCatalog]=useState<Any[]>([]);
+ const [recorded,setRecorded]=useState<Recorded|null>(null);
  const [added,setAdded]=useState<Any[]>([]);
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState('all');
@@ -91,6 +99,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
   setCatalog(library);setAdded(extra);
  }
  useEffect(()=>{reload().catch(reason=>setError(String(reason)))},[]);
+ useEffect(()=>{fetch('/assets/rule_citations.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>setRecorded(data)).catch(()=>{})},[]);
  useEffect(()=>{
   if(!chatId)return;
   let stop=false;
@@ -100,7 +109,8 @@ export default function Rules({language}:{language:'zh'|'en'}){
   return ()=>{stop=true;clearInterval(timer)};
  },[chatId]);
 
- const builtin=catalog.filter(rule=>rule.builtin&&!String(rule.rule_id||rule.id||'').startsWith('module:'));
+ // Only live library rules are builtin cards. Source-template and module-index rows have no library entry, name or literature.
+ const builtin=catalog.filter(rule=>rule.builtin&&!!rule.documentation_id&&!String(rule.rule_id||rule.id||'').startsWith('module:'));
  const uniqueBuiltin=builtin.filter((rule,index,all)=>!rule.documentation_id||all.findIndex(item=>item.documentation_id===rule.documentation_id)===index);
  const needle=query.toLowerCase();
  const shownBuiltin=uniqueBuiltin.filter(rule=>JSON.stringify(rule).toLowerCase().includes(needle));
@@ -132,7 +142,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
  async function toggle(rule:Any){
   setError('');
   try{await api('/added-rules/'+encodeURIComponent(rule.id)+'/enabled',{enabled:!rule.enabled});await reload()}
-  catch(reason){setError(String(reason))}
+  catch(reason){await afterFailure(rule,reason)}
  }
  async function remove(rule:Any){
   if(pendingDelete!==rule.id){setPendingDelete(rule.id);return}
@@ -141,7 +151,15 @@ export default function Rules({language}:{language:'zh'|'en'}){
    await api('/added-rules/'+encodeURIComponent(rule.id)+'/delete',{confirmed:true});
    setPendingDelete(null);await reload()
   }
-  catch(reason){setError(String(reason));setPendingDelete(null)}
+  catch(reason){setPendingDelete(null);await afterFailure(rule,reason)}
+ }
+ // After a failed change, read the list from the server again. A rule the server no longer lists leaves the page with no error.
+ // A rule the server still lists keeps its card, and the server's own error text is shown.
+ async function afterFailure(rule:Any,reason:unknown){
+  let rows:Any[]|null=null;
+  try{const [library,extra]=await Promise.all([api('/rules'),api('/added-rules')]);setCatalog(library);setAdded(extra);rows=extra}catch{}
+  if(rows&&!rows.some(row=>row.id===rule.id))return;
+  setError(String(reason));
  }
 
  return <main className="rules-page">
@@ -181,7 +199,7 @@ export default function Rules({language}:{language:'zh'|'en'}){
    <div className="rule-list">{shownBuiltin.map(rule=>{const copy=localizedRule(rule, language);return (<article key={rule.rule_id||rule.id}>
     <div className="rule-title"><BookOpen size={16}/><div><h3>{copy.name}</h3></div><span className="status">{text.builtin}</span></div>
     <p className="rule-description">{copy.description}</p>
-    <div className="rule-references"><h4>{text.citations}</h4>{rule.references?.length?rule.references.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>}</div>
+    <div className="rule-references"><h4>{text.citations}</h4>{(()=>{const own=recordedReferences(rule,recorded),refs=own.length?own:(rule.references||[]);return refs.length?refs.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>})()}</div>
    </article>)})}</div>
    {!shownBuiltin.length&&!shownAdded.length&&<p>{text.empty}</p>}
   </section>}

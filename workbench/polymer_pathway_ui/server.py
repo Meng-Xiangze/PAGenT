@@ -203,6 +203,15 @@ def attach_tool_io(events,journal):
    result=event.get('result')
    if isinstance(result,dict):
     event['result']={**result,'withdrawn':True}
+ # The page's mechanism panel: which accepted step each drawing shows, and which accepted steps a later withdraw undid.
+ from polymer_mechanism_agent.chemistry_drawing import page_drawing_step_call_ids
+ step_of=page_drawing_step_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
+ for event in out:
+  if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
+  call_id=event.get('call_id');entry=(journal or {}).get(call_id) or {}
+  if call_id in step_of:event['result']={**event['result'],'page_step_call_id':step_of[call_id]}
+  if isinstance(entry,dict) and entry.get('withdrawn') and (entry.get('tool') or event.get('tool'))=='verify_step':
+   event['result']={**event['result'],'step_withdrawn':True}
  return out
 
 def annotate_job(job):

@@ -85,13 +85,21 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
  const replaced=r.replaced||{};
  const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:Minus;
  const title=zh?'核验第 n 步':'Check step n';
+ // The accepted step's own consumed and created pool molecules, as the server's reaction view gives them.
+ const view=r.reaction_view;
+ const before=strings(view?.before),after=strings(view?.after);
  return <article className="verify-step-card" data-verify-outcome={status} aria-label="check_steps">
   <div className="verify-step-head">
    {attempt!==undefined&&<span className="verify-attempt">{String(attempt).padStart(2,'0')}</span>}
    <strong>{title}</strong>
-   <span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{labels[status]?.[zh?0:1]||status}</span>
+   <span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{(labels as Record<string,string[]>)[status]?.[zh?0:1]||status}</span>
    <span className="verify-duration">{duration}</span>
   </div>
+  {status==='accepted'&&(before.length>0||after.length>0)&&<div className="verify-equation">
+   <div><small>{zh?'反应前':'Reactants'}</small><Species zh={zh} values={before} depictions={view?.before_depictions} fallback={zh?'未记录反应物':'Reactants not recorded'}/></div>
+   <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
+   <div><small>{zh?'反应后':'Verified products'}</small><Species zh={zh} values={after} depictions={view?.after_depictions} fallback={zh?'未记录产物':'Products not recorded'}/></div>
+  </div>}
   <p className="verify-outcome-note">{zh?`n = ${r.n}`:`n = ${r.n}`}{status==='accepted'?(zh?'，已接受，物料池已更新。接受不是任务完成。':', accepted. The pool is updated. Acceptance is not the task being complete.'):(zh?'，未通过。物料池不变，n 不变。':', not accepted. The pool is unchanged and n is unchanged.')}</p>
   {status==='accepted'&&change.bond_changes&&<p className="verify-edits"><strong>{zh?'已验证的键变化：':'Verified bond changes: '}</strong>
    {(change.bond_changes||[]).map((e:any)=>`#${(e.atoms||e.atom_maps||[]).join('–#')}  ${e.order??`${e.before}→${e.after}`}`).join(zh?'；':'; ')}</p>}

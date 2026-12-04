@@ -351,3 +351,49 @@ def page_withdrawn_call_ids(journal):
         withdrawn.update(call_ids[:-1])
     return withdrawn
 
+
+
+def page_drawing_step_call_ids(journal):
+    """Which accepted step each shown reaction drawing is a drawing of. Page only.
+
+    Same matching as page_withdrawn_call_ids: a shown reaction is the
+    accepted step whose structures it shows, otherwise the earliest accepted
+    step that still has no matching drawing. Returns draw call_id -> the
+    call_id of that step. Withdrawn steps are left out by the caller. The
+    journal is not changed.
+    """
+    journal = journal or {}
+    verifies = []
+    draws = []
+    for call_id, entry in journal.items():
+        if not isinstance(entry, dict):
+            continue
+        started = entry.get('started_at')
+        started = started if isinstance(started, (int, float)) else 0
+        result = entry.get('result') if isinstance(entry.get('result'), dict) else {}
+        if entry.get('tool') == 'verify_step':
+            key = _page_verified_key(result)
+            if key:
+                verifies.append((started, call_id, key))
+        elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
+            arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
+            if arguments.get('basis') == 'illustration':
+                continue
+            shown = page_shown_drawing(result.get('chemical_drawing'))
+            if not shown or shown.get('kind') != 'reaction':
+                continue
+            draws.append((started, call_id, page_equation_key(shown['reactants'], shown['products'])))
+    verifies.sort()
+    draws.sort()
+    matched = set()
+    assigned = {}
+    for started, call_id, key in draws:
+        index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
+        if index is not None:
+            matched.add(index)
+        else:
+            index = next((i for i in range(len(verifies)) if i not in matched), None)
+        if index is None:
+            continue
+        assigned[call_id] = verifies[index][1]
+    return assigned
