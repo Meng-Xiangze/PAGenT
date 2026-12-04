@@ -1110,10 +1110,18 @@ def execute(root,s,name,a,call_id):
     result['next_action']=('The tool did not draw this. n is unchanged. The pool is unchanged. problems lists every reason. '
                            'Specify the structures you want drawn. The tool only draws what you specify.')
    else:
-    result['next_action']=('The tool drew what you specified. It did not verify a step. n is unchanged. Read this complete pool. '
-                           'If you have already judged the original question answered and this was the figure you organized, '
-                           'write the text explanation in that figure’s order and hand the dialog back. '
-                           'If it is not yet fully answered, continue from this pool: write step n and hand it to check_steps.')
+    result['next_action']=('The tool drew only what you specified and returned this drawing receipt. '
+                           'It did not verify chemistry against the rule library, and it did not read engine history to stitch a figure. '
+                           'n is unchanged. The pool is unchanged. '
+                           'If you have not yet judged the original question answered, this drawing is not the stepwise figure. '
+                           'Continue from this pool: write step n and hand it to check_steps. '
+                           'If you have already judged it answered, this receipt is for the current step i of the figure. '
+                           'Check this receipt: is the current step i drawn correctly, against that verified step? '
+                           'If not, change only the current step i and call the drawing tool again for that step. Do not change steps already locked. '
+                           'If it is correct, lock the current step i. Do not go back to locked steps. '
+                           'If not all N verified elementary-reaction steps are locked, go to the next step, i = i + 1, and organize that step. '
+                           'If all N verified elementary-reaction steps are locked, write the text explanation step by step, '
+                           'state honestly how plausible the path is, then the task is complete. Hand the dialog back.')
    return result
   result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
   user=s.get('last_user_text') or ''
