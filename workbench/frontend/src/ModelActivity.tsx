@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Sparkles,Wrench} from 'lucide-react';
+import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Wrench} from 'lucide-react';
 import Markdown from './Markdown';
 import VerifyStepActivity from './VerifyStepActivity';
 import ChatChemistry,{chatDrawing} from './ChatChemistry';
@@ -111,7 +111,6 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
 
  return <section className="model-activity agent-conversation" aria-label={zh?'研究对话':'Research conversation'} ref={section}>
   <div className="conversation-content">
-  {!compact&&<div className="conversation-label"><Sparkles size={13}/>PAGenT · {zh?'研究对话':'Research conversation'}</div>}
   <div className="agent-timeline">{(()=>{const nodes:React.ReactNode[]=[];for(let i=0;i<timeline.length;){const row=timeline[i];if(plainTool(row)){let j=i;while(j<timeline.length&&plainTool(timeline[j]))j++;const group=timeline.slice(i,j);nodes.push(group.length>1?<ToolGroup key={activityKey(group[0])} rows={group} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>:<ToolActivity key={activityKey(group[0])} row={group[0]} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>);i=j;continue}if(row!==reportRow)nodes.push(row.type==='message'?message(row.message,activityKey(row)):row.type==='tool'?<ToolActivity key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost} attempt={attemptNumbers.get(row.id)}/>:model(row));i++}return nodes})()}</div>
   {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&(!task.drawing_proposal.explanation||!messages.some((m:any)=>m.role==='assistant'&&presentReply(m.content||'',lang)===presentReply(task.drawing_proposal.explanation,lang)))&&<article className="model-text drawing-result"><small>PAGenT</small><p>{zh?'结构修改草稿已生成，请查看画布。':'The revised structure is ready on the canvas.'}</p><Markdown text={presentReply(task.drawing_proposal.explanation||'',lang)}/></article>}
   {!task.live&&['paused','interrupted'].includes(task.status)&&<p role="status">{zh?'本轮已停止，进度已保存。':'This run stopped; progress is saved.'}</p>}

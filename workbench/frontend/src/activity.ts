@@ -32,6 +32,7 @@ const toolLabels:Record<string,[string,string]>={
  expand_chain:['展开链段','Expand the chain'],
  supplement_pool:['补充物料','Supplement the pool'],
  check_steps:['核验步骤','Check a step'],
+ withdraw_steps:['撤回步骤','Withdraw steps'],
  verify_step:['核验步骤','Check a step'],
  draw_chemistry:['绘制结构','Draw structure'],
  catalog:['查看材料库','Open the catalog'],
@@ -81,7 +82,7 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
  }
- if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='check_steps'||tool==='verify_step'){
+ if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'){
   if(r.pool){
    const n=r.n, st=r.status;
    const bit=st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';

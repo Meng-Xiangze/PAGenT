@@ -965,6 +965,69 @@ def _site_label(at):
  return None
 
 
+def _withdraw_steps(s,a,call_id):
+ """Withdraw accepted step k and every later accepted step. Restore the pool recorded just before step k. n = k.
+
+ The model names k. This only executes the restore and reports what it restored.
+ It does not judge whether the withdrawal is warranted. Same exploration: the pool
+ is not established again and the conditions are unchanged.
+ """
+ from .structure_definition import _problem
+ from disk_backend.src.material_pool import pool_on, pool_from_store, pool_to_store
+ n=_current_n(s)
+ pool=pool_on(s)
+ k=a.get('k')
+ log=list(s.get('exploration_log') or [])
+ problems=[]
+ if not pool.established:
+  problems.append(_problem('pool_not_established','k',k,'an established material pool',
+                           'The material pool has not been established in this exploration. There is no accepted step to withdraw.'))
+ if type(k) is not int:
+  problems.append(_problem('k_not_integer','k',k,'an integer step number',
+                           'k must be the integer step number of an accepted step.'))
+ elif not 1<=k<n:
+  problems.append(_problem('k_out_of_range','k',k,f'an integer from 1 to {n-1}' if n>1 else 'no accepted step yet',
+                           f'k must be the step number of an accepted step, from 1 to n - 1. n is {n}.'
+                           if n>1 else 'No step has been accepted in this exploration. There is nothing to withdraw.'))
+ index=None
+ if type(k) is int and 1<=k<n:
+  index=next((i for i,row in enumerate(log) if row.get('kind')=='step' and row.get('step')==k),None)
+  recorded=sorted(row.get('step') for row in log if row.get('kind')=='step')
+  if index is None or recorded!=list(range(1,n)):
+   problems.append(_problem('step_not_recorded','k',k,recorded,
+                            f'The pool before step {k} and every later accepted step are not all recorded in this exploration, so it cannot be restored. Recorded accepted steps: {recorded}.'))
+   index=None
+ if problems:
+  view=pool.complete()
+  return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],
+          'message':problems[0]['message'],'problems':problems,'pool':view,'n':n,
+          'pool_established':view['established'],'not_a_chemical_step':True,
+          'next_action':('Nothing was withdrawn. The pool is unchanged. n is unchanged. problems lists every reason. '
+                         'Return to judging whether the goal is reasonable.')}
+ undone=log[index:]
+ restored=pool_from_store(undone[0]['pool_before'])
+ s['material_pool']=pool_to_store(restored)
+ s['n']=k
+ s['exploration_log']=log[:index]
+ s.pop('exploration_handed_back',None)
+ journal=s.get('journal') or {}
+ for row in undone:
+  entry=journal.get(row.get('call_id'))
+  if isinstance(entry,dict):
+   entry['withdrawn']={'by_call_id':call_id,'k':k}
+ view=restored.complete()
+ withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
+            for row in undone if row.get('kind')=='step']
+ changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in undone if row.get('kind')!='step']
+ return {'status':'accepted','k':k,'n':k,'withdrawn_steps':withdrawn,'undone_pool_changes':changes,
+         'restored':f'the complete pool as it was just before step {k} was accepted',
+         'pool':view,'pool_established':True,'not_a_chemical_step':True,'same_exploration':True,
+         'reason':(f'Step {k} and every later accepted step were withdrawn. The pool was restored to its state before step {k}. '
+                   f'n is {k}. This is the same exploration.'),
+         'next_action':('Read this complete pool. The withdrawn steps are no longer accepted steps of this exploration. '
+                        'Return to judging whether the goal is reasonable.')}
+
+
 def _apply_expand_or_supplement(root,s,name,a,call_id):
  """Chain expansion or pool supplement on the current material pool. Not a chemical step. n does not change."""
  from .structure_definition import _problem, smiles_to_one_species
@@ -1083,6 +1146,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
                      'This is not a chemical step. n is unchanged.')})
  s['material_pool']=pool_to_store(pool)
  s.pop('exploration_handed_back',None)
+ s.setdefault('exploration_log',[]).append({'kind':name,'call_id':call_id,'n':n})
  view=pool.complete()
  what=('The chain was expanded at an open site. New atoms were numbered by the pool.' if name=='expand_chain' else
        'Another polymer chain, or another molecule of an allowed supply, was added. New atoms were numbered by the pool.')
@@ -1591,12 +1655,19 @@ def execute(root,s,name,a,call_id):
           'problems':[{'code':'figure_is_drawn_by_draw','field':'submit','actual':True,'expected':False,'message':reason}],
           'pool':view,'n':s.get('n') or 1,'pool_established':view['established'],
           'next_action':reason}
+ if name=='withdraw_steps':
+  return _withdraw_steps(s,a,call_id)
  if name=='verify_step':
   from .pool_step import check_written_step
   from disk_backend.src.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
+  pool_before=_pool_to_store(_pool_on(s))
   outcome=check_written_step(s,a)
   store=outcome.pop('pool_store',None)
   if outcome.get('status')=='accepted' and store is not None:
+   step=outcome.get('n') or 1
+   s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
+       'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),'pool_before':pool_before})
+   outcome['accepted_step']=step
    s['material_pool']=store
    s['n']=(outcome.get('n') or 1)+1
    s.pop('exploration_handed_back',None)
@@ -2101,7 +2172,7 @@ def provider_messages(s):
    if entry.get('result') is not None:
     result=entry['result'];view=model_tool_result(entry.get('tool'),result,'en')
     tool=entry.get('model_tool') or entry.get('tool')
-    if tool in ('define_structure','expand_chain','supplement_pool','verify_step','check_steps',
+    if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
                 'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
                 'draw','draw_chemistry','search_paths','search_gap','continue_search'):
      from .structure_definition import task_condition_receipt
@@ -2137,7 +2208,7 @@ def provider_messages(s):
      entry=s.get('journal',{}).get(last,{})
      result=entry.get('result');view=model_tool_result(entry.get('tool'),result,'en')
      tool=entry.get('model_tool') or entry.get('tool')
-     if tool in ('define_structure','expand_chain','supplement_pool','verify_step','check_steps',
+     if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
                  'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
                  'draw','draw_chemistry','search_paths','search_gap','continue_search'):
       from .structure_definition import task_condition_receipt

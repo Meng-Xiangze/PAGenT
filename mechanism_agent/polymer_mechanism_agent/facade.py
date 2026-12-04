@@ -115,7 +115,7 @@ def check_steps_schema():
         'If a hydrogen must become a written [H], the tool assigns its number. '
         'The tool reads that one rule, looks only at the atoms you named, and executes it. '
         'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded conditions. '
-        'On accept the change is applied, n increases by 1. The receipt returns before and after: the complete pool before this step and the complete pool after this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. element_counts gives the element counts of the pool before and of the pool after. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. Rebuild a figure of this step from these lists; do not reuse a previous fragment string. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'On accept the change is applied, n increases by 1. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. The receipt returns before and after: the complete pool before this step and the complete pool after this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. element_counts gives the element counts of the pool before and of the pool after. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. Rebuild a figure of this step from these lists; do not reuse a previous fragment string. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
         'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
@@ -267,6 +267,25 @@ def supplement_pool_schema():
         required=('kind', 'mapped_smiles'))
 
 
+def withdraw_steps_schema():
+    return _schema('withdraw_steps', (
+        'Withdraw accepted step k and every accepted step after it, in this same exploration. '
+        'You decide whether to withdraw and which k. This tool does not judge whether a withdrawal is warranted, does not rank, and does not judge whether the question is answered. '
+        'k is the step number of an accepted step, from 1 to n - 1. The accepted_step field of each accepted check_steps receipt gives that number. '
+        'On success the complete pool is restored to the pool exactly as it was just before step k was accepted: '
+        'every structure change of step k and of every later accepted step is undone, and every expand_chain and supplement_pool made after that point is undone too. '
+        'An expand_chain or supplement_pool made before step k stays. n becomes k. '
+        'This is the same exploration. It is not define_structure: the pool is not established again, the conditions do not change, and n is not reset to 1 unless k is 1. '
+        'Atom numbers and open-site numbers are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
+        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool), and the complete restored pool. '
+        'A withdrawn step is no longer an accepted step of this exploration. Do not draw it and do not explain it as part of the pathway. '
+        'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
+        'After success or failure, return to judging whether the goal is reasonable. ' + ENVELOPE), {
+        'k': {'type': 'integer', 'minimum': 1,
+              'description': 'The step number of the earliest accepted step to withdraw. That step and every later accepted step are withdrawn.'}},
+        required=('k',))
+
+
 def model_tool_definitions(s, internal):
 
     """Model-facing tools. ``internal`` is the full internal list (used to copy shared schemas)."""
@@ -275,6 +294,7 @@ def model_tool_definitions(s, internal):
     tools.append(expand_chain_schema())
     tools.append(supplement_pool_schema())
     tools.append(check_steps_schema())
+    tools.append(withdraw_steps_schema())
     tools.append(inspect_schema())
     tools.append(draw_schema())
     for name in ('review_paths', 'request_user_decision', 'report_infeasible'):
@@ -294,7 +314,7 @@ def model_tool_definitions(s, internal):
     return tools
 
 
-PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'inspect', 'draw', 'review_paths',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'withdraw_steps', 'inspect', 'draw', 'review_paths',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL)
 
 

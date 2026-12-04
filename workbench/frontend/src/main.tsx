@@ -297,7 +297,10 @@ function App(){
     return <li className={'chat-list-row '+(archived?'archived-chat-row':'history-chat-row')} key={a.id}>
      <button className="archive-open" title={a.title} onClick={()=>open(a.id)}><span>{a.title}</span></button>
      {date?<time className="chat-list-date" dateTime={date.iso}>{date.short}</time>:<span className="chat-list-date">—</span>}
-     {archived?<button className="restore-chat" disabled={busy} aria-label={`${unarchive}: ${a.title}`} onClick={()=>act(()=>manageChat(a,{archived:false}))}>{unarchive}</button>:
+     {archived?<div className="archive-actions">
+      <button className="restore-chat" disabled={busy} aria-label={`${unarchive}: ${a.title}`} onClick={()=>act(()=>manageChat(a,{archived:false}))}>{unarchive}</button>
+      <button disabled={busy||a.live} aria-label={`${t.deleteTask}: ${a.title}`} onClick={()=>act(async()=>{if(!window.confirm(t.deleteConfirm))return;await api('/tasks/'+a.id,'DELETE');if(activeId.current===a.id)selectTask(null);await refresh()})}>{t.deleteTask}</button>
+     </div>:
      <div className="archive-actions">
       <button disabled={busy} onClick={()=>act(()=>renameChat(a))}>{t.rename}</button>
       <button disabled={busy||a.live} aria-label={`${t.archive}: ${a.title}`} title={a.live?t.archiveRunning:t.archive} onClick={()=>act(()=>manageChat(a,{archived:true}))}>{t.archive}</button>
@@ -316,7 +319,6 @@ function App(){
      {materialDrawings.map((d:Any,i:number)=><React.Fragment key={i}>{renderDrawing({d})}</React.Fragment>)}
      {materialNeedsConfirmation&&<>{material.assumptions?.length>0&&<ul>{material.assumptions.map((a:string,i:number)=><li key={i}>{a}</li>)}</ul>}<footer><span className="muted">{t.noSearchYet}</span><button className="primary" disabled={busy||task.archived} onClick={()=>act(async()=>{await api(`/tasks/${id}/structure/confirm`,'POST',{confirmed:true,structure_sha256:material.structure_sha256,language:lang});await refresh();document.querySelector<HTMLTextAreaElement>('.reply-row textarea')?.focus({preventScroll:true})})}>{t.confirmStructure}<Check size={14}/></button></footer></>}
     </section>}
-   <div className="drawing-entry"><button disabled={busy||task.archived} onClick={()=>openDrawing()}><Atom size={15}/>{(task.drawing_working_document||task.drawing_document)?(lang==='zh'?'查看结构':'View structure'):(lang==='zh'?'绘制研究结构':'Draw research structure')}</button>{(task.status==='drawing_saved'||task.drawing_pending)&&<span>{lang==='zh'?'绘图已保存':'Drawing saved'}</span>}</div>
     <div id="research-dialogue" className="task-conversation">
      <ModelActivity key={task.id} task={task} lang={lang} clock={clock} connectionLost={connectionLost}
       followEnabled={!drawingOpen&&!zoomDrawing&&!editor&&!exporting&&!renameDialog&&!resumeDialog}

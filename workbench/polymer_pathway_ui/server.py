@@ -196,7 +196,8 @@ def attach_tool_io(events,journal):
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
  from polymer_mechanism_agent.chemistry_drawing import page_withdrawn_call_ids
- withdrawn=page_withdrawn_call_ids(journal)
+ # A step withdrawn in the main loop is no longer an accepted step; drawings are matched only to accepted steps.
+ withdrawn=page_withdrawn_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
  for event in out:
   if event.get('kind')=='tool_end' and event.get('call_id') in withdrawn:
    result=event.get('result')

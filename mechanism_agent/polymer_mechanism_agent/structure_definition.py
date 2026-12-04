@@ -785,6 +785,7 @@ def define_structure(s, a):
         return {'pool': view, 'n': 1, 'pool_established': False, 'not_a_chemical_step': True}, translated
     s['material_pool'] = pool_to_store(pool)
     s['n'] = 1
+    s['exploration_log'] = []
     s['structure_pending'] = False
     s.pop('exploration_handed_back', None)
     written = smiles.strip()
