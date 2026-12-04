@@ -7,6 +7,8 @@ Each case folder stores only two files. Nothing else is stored there.
 
 The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)`, `[02-ipp-ketone-end](02-ipp-ketone-end/)`, `[03-ps-styrene](03-ps-styrene/)`, `[04-plla-lactide](04-plla-lactide/)`, and `[05-pet-terephthalic-acid](05-pet-terephthalic-acid/)` are stored in this format. Cases `06` through `82` below still have the earlier files until they are replaced the same way.
 
+These five runs used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+
 ## What `session.json` stores
 
 The object uses `"schema": "mechanism-generation-session-v1"`. The fields that carry the run are:
@@ -119,16 +121,16 @@ One object per line, appended in time order. It is not a second copy of the conv
 
 ```json
 {
-  "time": 1796320964.768297,
+  "time": 1796384530.4346237,
   "kind": "research_api",
   "model": "deepseek-flash",
   "api_format": "chat",
-  "reasoning_effort": "max",
+  "reasoning_effort": "low",
   "usage": {
-    "completion_tokens": 9065,
-    "prompt_tokens": 20965,
-    "total_tokens": 30030,
-    "completion_tokens_details": {"reasoning_tokens": 8888}
+    "completion_tokens": 12832,
+    "prompt_tokens": 22660,
+    "total_tokens": 35492,
+    "completion_tokens_details": {"reasoning_tokens": 12575}
   }
 }
 ```
@@ -144,7 +146,7 @@ One object per line, appended in time order. It is not a second copy of the conv
 }
 ```
 
-The examples above are from `01-pe-radical-co2`, trimmed. The files themselves are complete. In that run the first user message is at 1796320911.4352772 and the final report is at 1796321062.2322133. `n` is 10. `api_calls` is 25. `status` is `reported`.
+The examples above are from `01-pe-radical-co2`, trimmed. The files themselves are complete. In that run the first user message is at 1796384460.1514053 and the final report is at 1796384599.1606843. `n` is 10. `api_calls` is 21. `status` is `reported`.
 
 ## Earlier archive
 
