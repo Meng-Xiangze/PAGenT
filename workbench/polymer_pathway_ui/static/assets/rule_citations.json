@@ -258,7 +258,9 @@
   ],
   "radical.norrish_ii_biradical_fragmentation": [
    "10.1021/ar50041a002",
-   "10.1021/ja00776a033"
+   "10.1021/ja00776a033",
+   "10.1002/app.1972.070160118",
+   "10.1039/c6ra21985c"
   ]
  },
  "references": {
@@ -1911,6 +1913,34 @@
    "status": "bibliography_checked",
    "checked_on": "2026-12-04",
    "formatted_citation": "Wagner, Peter J.; Kelso, Philip A.; Zepp, Richard G. Type II photoprocesses of phenyl ketones. Evidence for a biradical intermediate. Journal of the American Chemical Society, 1972, 94: 7480-7488. DOI: 10.1021/ja00776a033."
+  },
+  "10.1002/app.1972.070160118": {
+   "doi": "10.1002/app.1972.070160118",
+   "title": "Photochemical degradation of poly(ethylene terephthalate). III. Determination of decomposition products and reaction mechanism",
+   "authors": "Day, M.; Wiles, D. M.",
+   "year": 1972,
+   "journal": "Journal of Applied Polymer Science",
+   "volume": "16",
+   "pages": "203-215",
+   "url": "https://doi.org/10.1002/app.1972.070160118",
+   "metadata_source": "https://api.crossref.org/works/10.1002/app.1972.070160118",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-04",
+   "formatted_citation": "Day, M.; Wiles, D. M. Photochemical degradation of poly(ethylene terephthalate). III. Determination of decomposition products and reaction mechanism. Journal of Applied Polymer Science, 1972, 16: 203-215. DOI: 10.1002/app.1972.070160118."
+  },
+  "10.1039/c6ra21985c": {
+   "doi": "10.1039/c6ra21985c",
+   "title": "Photodegradation behavior and mechanism of poly(ethylene glycol-co-1,4-cyclohexanedimethanol terephthalate) (PETG) random copolymers: correlation with copolymer composition",
+   "authors": "Chen, Tingting; Zhang, Jun; You, Hongjun",
+   "year": 2016,
+   "journal": "RSC Advances",
+   "volume": "6",
+   "pages": "102778-102790",
+   "url": "https://doi.org/10.1039/c6ra21985c",
+   "metadata_source": "https://api.crossref.org/works/10.1039/c6ra21985c",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-04",
+   "formatted_citation": "Chen, Tingting; Zhang, Jun; You, Hongjun. Photodegradation behavior and mechanism of poly(ethylene glycol-co-1,4-cyclohexanedimethanol terephthalate) (PETG) random copolymers: correlation with copolymer composition. RSC Advances, 2016, 6: 102778-102790. DOI: 10.1039/c6ra21985c."
   }
  }
 }
