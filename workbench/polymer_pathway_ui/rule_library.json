@@ -2580,8 +2580,8 @@
         ]
       },
       "model_description": {
-        "zh": "1,4-双自由基中，中间的 b–c 单键断开，同时两端各形成一根双键（a=b 和 c=d），两个自由基电子都配对，不产生新的自由基。断键吸能、成键放能，断键同时成两根键，所以这根键容易断；这里不限定元素种类，只要求相关主族原子在新键级下仍满足八隅体。\n需连续链 a–b–c–d：a 是中性自由基，与 b 为单键；b、c 是中性、非自由基、非芳香原子，b–c 为单键，c–d 为单键；d 是中性自由基。四个原子可以是 C、O 等。典型例子：酮 Norrish II 的 R–C·(OH)–CH₂–CH₂–C·H–R′ 得到烯醇和烯烃；酯的 C·–CH₂–O–C· 得到 C=C 和 C=O。",
-        "en": "In a 1,4-biradical the central b–c single bond breaks while a double bond forms at each end (a=b and c=d); both radical electrons pair and no new radical forms. Bond breaking absorbs energy and bond forming releases it, and here one break is paired with two forms, which is why this bond is easy to break. No element is required; the relevant main-group atoms must still satisfy the octet rule at the new bond orders.\nA continuous chain a–b–c–d: a is a neutral radical single-bonded to b; b and c are neutral, non-radical, non-aromatic atoms joined by a single bond, and c is single-bonded to d; d is a neutral radical. The four atoms may be C, O or others. Examples: the ketone Norrish II biradical R–C·(OH)–CH₂–CH₂–C·H–R′ gives an enol and an alkene; an ester C·–CH₂–O–C· gives C=C and C=O."
+        "zh": "中间的 b–c 单键断开，同时两端各形成一根双键（a=b 和 c=d），两个自由基都配对，不产生新的自由基。思想是能量上有利：断键吸能、成键放能，断键的同时伴随着成键，这样的键容易断。不限定这四个原子是什么元素。这条规则只执行上述结构变化；是否在当前结构上使用、用在哪四个原子上，由模型根据化学自己判断。\n典型例子：酮 Norrish II 的 R–C•(OH)–CH₂–CH₂–C•H–R′ 得到烯醇和烯烃；酯的 C•–CH₂–O–C• 得到 C=C 和 C=O。\n需连续链 a–b–c–d：a 是中性自由基，与 b 为单键；b、c 是中性、非自由基、非芳香原子，b–c 为单键；c 与 d 为单键；d 是中性自由基。",
+        "en": "The central b–c single bond breaks while a double bond forms at each end (a=b and c=d); both radicals pair and no new radical forms. The idea is energetic: bond breaking absorbs energy and bond forming releases it, and when a break is accompanied by forming, that bond breaks easily. The four atoms are not restricted to any element. This rule only carries out the structural change above; whether to use it on the current structure, and on which four atoms, is the model's own chemical judgment.\nTypical examples: the ketone Norrish II biradical R–C•(OH)–CH₂–CH₂–C•H–R′ gives an enol and an alkene; an ester C•–CH₂–O–C• gives C=C and C=O.\nA continuous chain a–b–c–d is required: a is a neutral radical single-bonded to b; b and c are neutral, non-radical, non-aromatic atoms joined by a single b–c bond; c is single-bonded to d; d is a neutral radical."
       },
       "display": {
         "zh": {
@@ -2591,7 +2591,7 @@
             "products": "X=Y + Z=W",
             "caption": "反应示意"
           },
-          "notes": "Wagner 1971 年的综述和 Wagner、Kelso、Zepp 1972 年的工作描述了酮 γ-氢夺取后形成的1,4-双自由基断裂为烯醇和烯烃。Day 与 Wiles 1972 年把 PET 光解中羧基端基的生成归于 Norrish II 型光重排，Chen、Zhang、You 2016 年在对苯二甲酸酯共聚物中报道了 Norrish I 和 II 两类机理；这些酯类文献说明的是总体路线，没有单独证明酯的双自由基这一步。规则本身按键能逻辑放宽到任意元素，只要求主族原子满足八隅体，不指定速率，也不包含环化或回到原物的分支。"
+          "notes": "Wagner 1971 年的综述和 Wagner、Kelso、Zepp 1972 年的工作描述了酮 γ-氢夺取后形成的1,4-双自由基断裂为烯醇和烯烃。Day 与 Wiles 1972 年把 PET 光解中羧基端基的生成归于 Norrish II 型光重排，Chen、Zhang、You 2016 年在对苯二甲酸酯共聚物中报道了 Norrish I 和 II 两类机理；这些酯类文献说明的是总体路线，没有单独证明酯的双自由基这一步。规则不限定元素，用在哪里是否合理由模型自己判断；不指定速率，也不包含环化或回到原物的分支。"
         },
         "en": {
           "name": "1,4-Biradical beta fragmentation (Norrish II type)",
@@ -2600,7 +2600,7 @@
             "products": "X=Y + Z=W",
             "caption": "Reaction scheme"
           },
-          "notes": "Wagner (1971 review) and Wagner, Kelso and Zepp (1972) describe the ketone 1,4-biradical formed by gamma-hydrogen abstraction cleaving to an enol and an alkene. Day and Wiles (1972) attribute carboxylic end-group formation in PET photolysis to a Norrish type II photorearrangement, and Chen, Zhang and You (2016) report Norrish I and II mechanisms in terephthalate copolymers; these ester papers support the overall route and do not separately establish the ester biradical step. The rule itself is widened by bond-energy reasoning to any element, requiring only that main-group atoms keep their octet. No rate is asserted, and cyclization and reverse-transfer branches are not included."
+          "notes": "Wagner (1971 review) and Wagner, Kelso and Zepp (1972) describe the ketone 1,4-biradical formed by gamma-hydrogen abstraction cleaving to an enol and an alkene. Day and Wiles (1972) attribute carboxylic end-group formation in PET photolysis to a Norrish type II photorearrangement, and Chen, Zhang and You (2016) report Norrish I and II mechanisms in terephthalate copolymers; these ester papers support the overall route and do not separately establish the ester biradical step. The rule does not restrict element; whether a use is reasonable is the model's judgment. No rate is asserted, and cyclization and reverse-transfer branches are not included."
         }
       }
     },
