@@ -162,6 +162,14 @@ def attach_tool_io(events,journal):
    if not isinstance(event.get('ended_at'),(int,float)) and isinstance(entry.get('completed_at'),(int,float)):event['ended_at']=entry['completed_at']
   record=dict(entry.get('result') or {})
   if record.get('withheld_answer'):record.pop('chemical_drawing',None)
+  if event.get('kind') in ('tool_end','tool_error') and entry.get('result') is not None:
+   from polymer_mechanism_agent.chemistry_drawing import page_chemical_drawing,page_reaction_view
+   drawing=record.get('chemical_drawing')
+   if isinstance(drawing,dict):
+    record={**record,'chemical_drawing':page_chemical_drawing(drawing)}
+   if name in ('verify_step','check_steps'):
+    view=page_reaction_view(record)
+    if view:record={**record,'reaction_view':view}
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
    if name=='build_search_task' and record.get('validated'):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial

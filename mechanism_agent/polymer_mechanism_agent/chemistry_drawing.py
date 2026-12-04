@@ -118,3 +118,112 @@ def draw_chemistry(args, language='zh', *, mixture=None):
     if args.get('basis') not in (None, ''):
         result['basis'] = args.get('basis')
     return result
+
+
+_BOND = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
+
+
+def depiction_smiles(molecule):
+    """SMILES of one pool molecule, for the existing page to draw it.
+
+    Atom numbers stay as maps. Unwritten hydrogen is the hydrogen count on that
+    atom. A numbered H is an H atom. A * is an open site, not an atom.
+    """
+    if not isinstance(molecule, dict):
+        return None
+    atoms = molecule.get('atoms') or []
+    if not atoms:
+        return None
+    rw = Chem.RWMol()
+    index = {}
+    for atom in atoms:
+        number = atom.get('number')
+        element = atom.get('element')
+        if not isinstance(number, int) or not element:
+            return None
+        node = Chem.Atom(element)
+        node.SetFormalCharge(int(atom.get('formal_charge') or 0))
+        node.SetNumRadicalElectrons(int(atom.get('unpaired_electrons') or 0))
+        node.SetNoImplicit(True)
+        if element != 'H':
+            node.SetNumExplicitHs(int(atom.get('hydrogen') or 0))
+        node.SetAtomMapNum(number)
+        index[number] = rw.AddAtom(node)
+    for bond in molecule.get('bonds') or []:
+        pair = bond.get('atoms') or []
+        if len(pair) != 2 or pair[0] not in index or pair[1] not in index:
+            return None
+        order = bond.get('order')
+        kind = _BOND.get(order if type(order) is int else int(order) if isinstance(order, float) and order == int(order) else None)
+        if kind is None:
+            return None
+        rw.AddBond(index[pair[0]], index[pair[1]], kind)
+    for site in molecule.get('open_sites') or []:
+        anchor = site.get('atom')
+        if anchor not in index:
+            return None
+        dummy = Chem.Atom(0)
+        dummy.SetNoImplicit(True)
+        rw.AddBond(index[anchor], rw.AddAtom(dummy), Chem.BondType.SINGLE)
+    built = rw.GetMol()
+    with rdBase.BlockLogs():
+        try:
+            Chem.SanitizeMol(built)
+        except Exception:
+            pass
+        try:
+            return Chem.MolToSmiles(built)
+        except Exception:
+            return None
+
+
+def _specified_smiles(items):
+    if not isinstance(items, list):
+        return None
+    out = []
+    for item in items:
+        if isinstance(item, str) and item.strip():
+            out.append(item)
+        elif isinstance(item, dict) and isinstance(item.get('specified'), str) and item['specified'].strip():
+            out.append(item['specified'])
+        else:
+            return None
+    return out
+
+
+def page_chemical_drawing(drawing):
+    """The page still reads reactants and products as SMILES strings."""
+    if not isinstance(drawing, dict):
+        return drawing
+    reactants = _specified_smiles(drawing.get('reactants'))
+    products = _specified_smiles(drawing.get('products'))
+    if reactants is None or products is None:
+        return drawing
+    return {**drawing, 'reactants': reactants, 'products': products}
+
+
+def page_reaction_view(record):
+    """The page still reads reaction_view.before and after as SMILES strings."""
+    if not isinstance(record, dict) or record.get('reaction_view'):
+        return None
+    before = record.get('before') if isinstance(record.get('before'), dict) else None
+    after = record.get('after') if isinstance(record.get('after'), dict) else None
+    if not before or not after:
+        return None
+    replaced = record.get('replaced') if isinstance(record.get('replaced'), dict) else {}
+    consumed = [mol_id for mol_id in replaced.get('consumed_mol_ids') or [] if isinstance(mol_id, str)]
+    created = [row.get('mol_id') for row in replaced.get('new_molecules') or []
+               if isinstance(row, dict) and isinstance(row.get('mol_id'), str)]
+    before_by = {row.get('mol_id'): row for row in before.get('molecules') or [] if isinstance(row, dict)}
+    after_by = {row.get('mol_id'): row for row in after.get('molecules') or [] if isinstance(row, dict)}
+    if consumed or created:
+        before_mols = [before_by[mol_id] for mol_id in consumed if mol_id in before_by]
+        after_mols = [after_by[mol_id] for mol_id in created if mol_id in after_by]
+    else:
+        before_mols = [row for row in before.get('molecules') or [] if isinstance(row, dict)]
+        after_mols = [row for row in after.get('molecules') or [] if isinstance(row, dict)]
+    smiles_before = [depiction_smiles(row) for row in before_mols]
+    smiles_after = [depiction_smiles(row) for row in after_mols]
+    if any(value is None for value in smiles_before + smiles_after):
+        return None
+    return {'before': smiles_before, 'after': smiles_after}
