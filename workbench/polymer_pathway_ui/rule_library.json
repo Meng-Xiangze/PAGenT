@@ -1517,6 +1517,19 @@
       "metadata_source": "https://api.crossref.org/works/10.1002/app.1965.070091025",
       "status": "bibliography_checked",
       "checked_on": "2026-11-30"
+    },
+    "10.1021/ja00776a033": {
+      "doi": "10.1021/ja00776a033",
+      "title": "Type II photoprocesses of phenyl ketones. Evidence for a biradical intermediate",
+      "authors": "Wagner, Peter J.; Kelso, Philip A.; Zepp, Richard G.",
+      "year": 1972,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "94",
+      "pages": "7480-7488",
+      "url": "https://doi.org/10.1021/ja00776a033",
+      "metadata_source": "https://api.crossref.org/works/10.1021/ja00776a033",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-04"
     }
   },
   "catalog_retired_rule_ids": [
@@ -1791,6 +1804,10 @@
       "10.1021/acscatal.2c03978",
       "10.1021/acs.iecr.8b01162",
       "10.1002/app.40834"
+    ],
+    "radical.norrish_ii_biradical_fragmentation": [
+      "10.1021/ar50041a002",
+      "10.1021/ja00776a033"
     ]
   },
 
@@ -2430,8 +2447,8 @@
         ]
       },
       "model_description": {
-        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基中心—中间原子—离去原子的连续连接，如C·—C—C或C·—O—O。中间原子与离去原子之间为单键，自由基中心与中间原子之间的键可提高一个键级；断裂后离去端能够形成自由基。",
-        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms. On a biradical, both radical centres can pair into the new pi bonds in the same step.\nA radical-centre–middle–leaving sequence, such as C·–C–C or C·–O–O. The cleaved bond is single. A biradical may use this step: when the leaving atom is bonded to the second radical centre, both centres pair into pi bonds."
+        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基碳—中间碳—离去原子的连续连接，如C·—C—C或C·—C—O。中间碳与离去原子之间为单键，自由基中心与中间碳之间的键提高一个键级；断裂后离去原子成为自由基。",
+        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms; the radical moves to the leaving atom.\nA radical carbon–middle carbon–leaving atom sequence, such as C·–C–C or C·–C–O. The cleaved bond is single. The radical-centre–middle bond goes up one order, and the leaving atom becomes the radical."
       },
       "display": {
         "zh": {
@@ -2441,7 +2458,7 @@
             "products": "R—CH=CH₂ + R′·",
             "caption": "反应示意"
           },
-          "notes": "双自由基中，若同一根键对两个自由基中心都处于β位，则两个自由基电子在同一步配成新的π键，例如 Norrish II 的烯醇端和乙烯端。RO–O–C·=O 中的 O—O 键断裂则生成 CO₂ 和 RO·。"
+          "notes": "单自由基上，β位单键断开，自由基中心与中间碳之间形成一根新的π键，自由基转移到离去原子上。一步只形成一根π键。1,4-双自由基两端同时成键的 Norrish II 断裂是另一条规则 radical.norrish_ii_biradical_fragmentation。"
         },
         "en": {
           "name": "Radical beta scission",
@@ -2450,7 +2467,136 @@
             "products": "R—CH=CH₂ + R′·",
             "caption": "Reaction scheme"
           },
-          "notes": "Norrish type II fragmentation of 1,4-biradicals, e.g. Wagner, Acc. Chem. Res. 1971, 4, 168: HO–C·(R)–CH₂–CH₂–C·H–R′ cleaves to an enol and a vinyl end. On a monoradical the radical moves to the departing fragment, as in RO–O–C·=O giving CO₂ and RO·."
+          "notes": "On a monoradical the beta single bond breaks, one new pi bond forms between the radical centre and the middle carbon, and the radical moves to the leaving atom. One pi bond forms per step. Norrish type II fragmentation of a 1,4-biradical, where both ends pair, is the separate rule radical.norrish_ii_biradical_fragmentation."
+        }
+      }
+    },
+    {
+      "rule_id": "radical.norrish_ii_biradical_fragmentation",
+      "atom_roles": {
+        "a": {
+          "elements": [
+            "C"
+          ],
+          "radicals": 1,
+          "charge": 0,
+          "bonds": [
+            {
+              "to": "b",
+              "order": 1
+            },
+            {
+              "to": "o",
+              "order": 1
+            }
+          ]
+        },
+        "b": {
+          "elements": [
+            "C"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "aromatic": false,
+          "bonds": [
+            {
+              "to": "c",
+              "order": 1
+            }
+          ]
+        },
+        "c": {
+          "elements": [
+            "C"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "aromatic": false,
+          "bonds": [
+            {
+              "to": "d",
+              "order": 1
+            }
+          ]
+        },
+        "d": {
+          "elements": [
+            "C"
+          ],
+          "radicals": 1,
+          "charge": 0
+        },
+        "o": {
+          "elements": [
+            "O"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "hydrogen_count": 1
+        }
+      },
+      "structural_edits": {
+        "bonds": [
+          {
+            "roles": [
+              "a",
+              "b"
+            ],
+            "before": 1,
+            "after": 2
+          },
+          {
+            "roles": [
+              "b",
+              "c"
+            ],
+            "before": 1,
+            "after": 0
+          },
+          {
+            "roles": [
+              "c",
+              "d"
+            ],
+            "before": 1,
+            "after": 2
+          }
+        ],
+        "radicals": [
+          {
+            "role": "a",
+            "before": 1,
+            "after": 0
+          },
+          {
+            "role": "d",
+            "before": 1,
+            "after": 0
+          }
+        ]
+      },
+      "model_description": {
+        "zh": "酮 Norrish II 的1-羟基-1,4-双自由基中，α碳—β碳单键断裂，两端同时各形成一根双键，两个自由基电子都配对：羟基所在的自由基碳与α碳成烯醇双键，β碳与γ自由基碳成烯烃双键。不产生新的自由基。\n需羟基自由基碳(a，连一个O—H)—α碳(b)—β碳(c)—γ自由基碳(d)的连续碳链，四个碳都是碳，a—b、b—c、c—d均为单键，b、c不是芳香原子。o为a上羟基的氧。",
+        "en": "In the 1-hydroxy-1,4-biradical of ketone Norrish type II, the alpha–beta carbon single bond breaks and both ends form a double bond in the same step; both radical electrons pair. The hydroxyl-bearing radical carbon and the alpha carbon become the enol C=C, and the beta carbon and the gamma radical carbon become the alkene C=C. No new radical forms.\nA continuous carbon chain: hydroxyl-bearing radical carbon (a, with one O–H) – alpha carbon (b) – beta carbon (c) – gamma radical carbon (d). All four are carbon; a–b, b–c and c–d are single bonds; b and c are not aromatic. o is the hydroxyl oxygen on a."
+      },
+      "display": {
+        "zh": {
+          "name": "Norrish II 1,4-双自由基断裂",
+          "scheme": {
+            "reactants": "R—C·(OH)—CH₂—CH₂—C·H—R′",
+            "products": "R—C(OH)=CH₂ + CH₂=CH—R′",
+            "caption": "反应示意"
+          },
+          "notes": "Wagner 1971 年的综述和 Wagner、Kelso、Zepp 1972 年的工作描述了酮 γ-氢夺取后形成的1,4-双自由基断裂为烯醇和烯烃。这里只覆盖这种全碳链的羟基双自由基，不指定速率，也不包含环化或回到原酮的分支。"
+        },
+        "en": {
+          "name": "Norrish type II 1,4-biradical fragmentation",
+          "scheme": {
+            "reactants": "R—C·(OH)—CH₂—CH₂—C·H—R′",
+            "products": "R—C(OH)=CH₂ + CH₂=CH—R′",
+            "caption": "Reaction scheme"
+          },
+          "notes": "Wagner (1971 review) and Wagner, Kelso and Zepp (1972) describe the 1,4-biradical formed by gamma-hydrogen abstraction in ketones cleaving to an enol and an alkene. Only this all-carbon hydroxy biradical is covered. No rate is asserted, and the cyclization and reverse-transfer branches are not included."
         }
       }
     },
