@@ -336,8 +336,11 @@ def internal_tool_definitions(s):
  step_parameters.pop('allOf', None)
  for key in ('bond_changes','products','event_id','atom_maps','family','photons','consumes_oxygen','resonance_form','state_id','auto_materialize','route_hypothesis','step_summary'):
   step_parameters['properties'].pop(key, None)
- from .facade import check_steps_schema as _check_steps_schema
- step_parameters['properties']['electron_rearrangement']=_check_steps_schema()['function']['parameters']['properties']['electron_rearrangement']
+ from .facade import decide_rearrangement_schema as _decide_schema
+ _decide=_decide_schema()['function']['parameters']['properties']
+ step_parameters['properties']['electron_rearrangement']=_decide['electron_rearrangement']
+ step_parameters['properties']['rearrangement_decision']=_decide['decision']
+ step_parameters['properties']['reason']=_decide['reason']
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -1359,6 +1362,7 @@ def execute(root,s,name,a,call_id):
   from disk_backend.src.material_pool import pool_on
   previous=pool_on(s).copy()
   previous_conditions=dict(s.get('model_conditions') or {})
+  previous_log=list(s.get('exploration_log') or [])
   built,problems=define_structure(s,a)
   from disk_backend.src.material_pool import pool_to_store
   if problems:
@@ -1366,11 +1370,17 @@ def execute(root,s,name,a,call_id):
    s['model_conditions']=previous_conditions
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
-           'problems':problems,'pool_established':pool['established'],'n':1,'pool':pool,'not_a_chemical_step':True,
-           'next_action':('The pool was not established. n is 1. problems lists every reason. '
+           'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True,
+           'next_action':(('The pool was not replaced. The pool and n are unchanged. ' if pool['established'] else 'The pool was not established. n is 1. ')+'problems lists every reason. '
                           'This is not a chemical step. Correct the structure and call define_structure again, '
                           'or hand the dialog back.')}
   out={'status':'accepted',**built}
+  if built.get('re_established'):
+   # The steps of the replaced pool are no longer accepted steps of this exploration.
+   for row in previous_log:
+    entry=(s.get('journal') or {}).get(row.get('call_id'))
+    if row.get('kind')=='step' and isinstance(entry,dict):
+     entry['withdrawn']={'by_call_id':call_id,'re_established':True}
   view=pool_on(s).complete()
   out.setdefault('pool',view)
   out.setdefault('n',1)
@@ -1663,13 +1673,35 @@ def execute(root,s,name,a,call_id):
   from .pool_step import check_written_step
   from disk_backend.src.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
   pool_before=_pool_to_store(_pool_on(s))
-  outcome=check_written_step(s,a)
+  decision=a.get('rearrangement_decision')
+  pending=s.get('pending_step')
+  if decision is None:
+   # check_steps: a step whose rule passes waits for the rearrangement decision; nothing is committed yet.
+   outcome=check_written_step(s,{'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')})
+   outcome.pop('pool_store',None)
+   if outcome.get('status')=='accepted':
+    s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles')}
+    outcome['status']='waiting_for_rearrangement_decision'
+    outcome['pool']=outcome['before']
+    outcome.pop('next_action',None)
+   return outcome
+  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')}
+  if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
+  outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
+  outcome['rearrangement_decision']=decision
+  if decision=='none_needed':outcome['reason_no_rearrangement']=a.get('reason')
+  if pending:outcome['rule_checked_call_id']=pending.get('call_id')
+  if outcome.get('status')!='accepted':
+   outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
+   s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
        'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
+       'rearrangement_decision':decision,
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
+       **({'reason':a.get('reason')} if decision=='none_needed' else {}),
        'pool_before':pool_before})
    outcome['accepted_step']=step
    s['material_pool']=store

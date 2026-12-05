@@ -729,12 +729,8 @@ def define_structure(s, a):
                                  'Write the whole starting structure in mapped_smiles, every separate species included. Dot-separated components are separate molecules.'))
     previous_pool = pool_on(s)
     replacing = bool(previous_pool.established and s.get('exploration_handed_back'))
-    if previous_pool.established and not replacing:
-        problems.append(_problem('pool_already_established', 'pool', True,
-                                 'establish the pool only once during this exploration',
-                                 'The material pool has already been established. It can be established only once while this exploration is still going. '
-                                 'Use expand_chain or supplement_pool afterwards. Conditions cannot be changed later. n is unchanged.'))
-        return None, problems
+    # Re-established by the model during the same exploration: the question and conditions stay.
+    re_establishing = bool(previous_pool.established and not replacing)
     mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
     if smiles and mol is None and not problems:
         problems.append(_problem('mapped_smiles_invalid', 'mapped_smiles', smiles, 'a valid SMILES', 'The SMILES does not parse.'))
@@ -752,6 +748,14 @@ def define_structure(s, a):
                                  'A * marks one chain continuation on one atom, so it is bonded to exactly one atom.'))
     patch, found = task_condition_problems(a)
     problems += found
+    if re_establishing and not found:
+        probe = {'model_conditions': dict(s.get('model_conditions') or {})}
+        apply_task_conditions(probe, patch)
+        if probe['model_conditions'] != apply_task_conditions({'model_conditions': dict(s.get('model_conditions') or {})}, {}):
+            problems.append(_problem('conditions_unchanged', 'conditions', patch,
+                                     'the conditions already recorded in this exploration',
+                                     'Re-establishing the pool keeps the question and conditions of this exploration. '
+                                     'Omit photons, ionic and oxygen_term, or give the values already recorded.'))
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
@@ -783,6 +787,8 @@ def define_structure(s, a):
         translated = [_problem(item['code'], item['field'], item.get('value'), item.get('expected'), item['message'])
                       for item in found]
         return {'pool': view, 'n': 1, 'pool_established': False, 'not_a_chemical_step': True}, translated
+    dropped_steps = sorted(row.get('step') for row in s.get('exploration_log') or [] if row.get('kind') == 'step')
+    had_pending = bool(s.pop('pending_step', None))
     s['material_pool'] = pool_to_store(pool)
     s['n'] = 1
     s['exploration_log'] = []
@@ -798,6 +804,11 @@ def define_structure(s, a):
         'pool': view,
         'not_a_chemical_step': True,
     }
+    if re_establishing:
+        result['re_established'] = True
+        result['dropped_steps'] = dropped_steps
+        if had_pending:
+            result['dropped_waiting_step'] = True
     if written_o2:
         states = [item['electronic_state'] for item in written_o2]
         result['oxygen_how'] = (
