@@ -1,11 +1,5 @@
 name: Release packages
 on:
-  push:
-    branches: ['release/v0.7.1']
-  pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: read
