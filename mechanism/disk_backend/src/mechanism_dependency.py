@@ -94,6 +94,42 @@ def in_polymer_fragment(network, token, mol, ports):
              getattr(network, 'has_finite_chain_cutoff', lambda mol: False)(mol)))
 
 
+def _continuation_anchors(ports):
+    return {p.get('anchor_map') for p in (ports or [])
+            if isinstance(p, dict) and p.get('anchor_map')}
+
+
+def component_continues(mol, atom_indices, ports, network=None):
+    """True when the connected component of these atoms is the continuing chain.
+
+    A continuation mark (* open port) or a finite-chain cutoff on that component
+    makes it the polymer fragment. A disconnected small molecule in the same
+    token is not, even when another component of the token has a mark or cutoff.
+    """
+    wanted = set(atom_indices)
+    if not wanted:
+        return False
+    cutoff = bool(network is not None and
+                  getattr(network, 'has_finite_chain_cutoff', lambda m: False)(mol))
+    index_frags = Chem.GetMolFrags(mol, asMols=False)
+    mol_frags = Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False)
+    for frag_idx, frag_mol in zip(index_frags, mol_frags):
+        component = set(frag_idx)
+        if not (wanted & component):
+            continue
+        if not wanted <= component:
+            return False
+        maps = {atom.GetAtomMapNum() for atom in frag_mol.GetAtoms() if atom.GetAtomMapNum()}
+        if maps & _continuation_anchors(ports):
+            return True
+        if any(atom.GetAtomicNum() == 0 for atom in frag_mol.GetAtoms()):
+            return True
+        if cutoff and network.has_finite_chain_cutoff(frag_mol):
+            return True
+        return False
+    return False
+
+
 def _matched_details(network, token, spec):
     """Return (real maps, query-index maps) for each accepted exact match."""
     descriptor = _descriptor(network, token)
@@ -122,6 +158,8 @@ def _matched_details(network, token, spec):
     found, seen = [], set()
     for match in matches:
         if any(not mol.GetAtomWithIdx(i).GetAtomicNum() for i in match):
+            continue
+        if scope == 'polymer_fragment' and not component_continues(mol, match, ports, network):
             continue
         if scope == 'molecule' and any(a.GetSymbol() != 'H' and a.GetIdx() not in match for a in real):
             continue

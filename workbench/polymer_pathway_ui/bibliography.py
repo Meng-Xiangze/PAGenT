@@ -9,7 +9,7 @@ def clean(value):
 
 def normalize_reference(reference, *, resolve=False):
  ref=dict(reference);ref['citation']=clean(ref.get('citation'));ref['url']=str(ref.get('url') or '').strip()
- match=re.search(r'10\.\d{4,9}/[^\s\"<>]+',urllib.parse.unquote(' '.join(str(ref.get(k) or '') for k in ('doi','url','citation'))),re.I)
+ match=re.search(r'10\.\d{4,9}/[^\s\"]+',urllib.parse.unquote(' '.join(str(ref.get(k) or '') for k in ('doi','url','citation'))),re.I)
  doi=match.group(0).rstrip('.,;') if match else ''
  if doi:
   library=json.loads(Path(__file__).with_name('rule_library.json').read_text(encoding='utf-8'))

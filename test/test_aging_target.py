@@ -14,35 +14,12 @@ class AgingTarget(unittest.TestCase):
             'target_smiles': 'CC=O', 'thermal': True, 'photons': 0, 'reactants': [{'smiles': 'O=O', 'count': 1, 'role': 'oxidant'}]}
 
     def build(self, root, state, **options):
+        if not (state.get('material_draft') or {}).get('repeat_smiles'):
+            session.execute(root, state, 'define_material', {
+                'name': 'PE', 'repeat_smiles': '[*:1]CC[*:2]', 'topology': 'linear',
+                'description': '', 'assumptions': [], 'clarification': None,
+            }, 'define')
         return session.execute(root, state, 'build_search_task', {**self.args, **options}, 'test')
-
-    def test_invented_target_is_not_prepared_or_searched(self):
-        build = {'id': 'b', 'function': {'name': 'build_search_task',
-                 'arguments': json.dumps({**self.args, 'target_quote': 'acetaldehyde'})}}
-        search = {'id': 's', 'function': {'name': 'search_paths', 'arguments': '{}'}}
-        calls = {'n': 0}
-
-        def invoke(*_args):
-            calls['n'] += 1
-            if calls['n'] == 1:
-                return {'role': 'assistant', 'content': '', 'tool_calls': [build, search]}, {}
-            return {'role': 'assistant', 'content': 'The aging target is still missing.'}, {}
-
-        with (tempfile.TemporaryDirectory() as directory,
-            patch('polymer_mechanism_agent.connection.api_settings',
-                  return_value=({'api_format': 'chat', 'base_url': 'https://example.test'}, 'fixture-key')),
-            patch('openai.OpenAI'),
-            patch('polymer_mechanism_agent.provider.invoke', side_effect=invoke),
-        ):
-            root = Path(directory)
-            result = session.ask('How does PE age under heat, starting from the chain end?', root, language='en')
-            state = read(root / 'session.json')
-            self.assertNotEqual(result['status'], 'waiting_user')
-            self.assertIsNone(result.get('question'))
-            self.assertIsNone(state.get('question'))
-            self.assertEqual(state['journal']['b']['result']['reason_code'], 'target_not_affirmed')
-            self.assertNotIn('job_path', state)
-            self.assertFalse((root / 'searches').exists())
 
     def test_fixed_explicit_product_and_chain_bound_target(self):
         for text, options in (

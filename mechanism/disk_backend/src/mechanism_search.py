@@ -28,7 +28,8 @@ from .chemical_state import (assign_global_maps, atom_inventory, canonical_key,
     ion_pair_metadata, parse_molecule, validate_molecule)
 from .reaction_engine import UnifiedReactionNetwork
 from .mechanism_dependency import (analyze_target_dependencies, matched_atom_sets,
-                                  query_pending_reasons, same_molecule, in_polymer_fragment)
+                                  query_pending_reasons, same_molecule, in_polymer_fragment,
+                                  component_continues)
 from .mechanism_storage import ContentPool, intern_content, pack_checkpoint, unpack_checkpoint
 from .mechanism_query_history import evaluate_constraint_history
 from .mechanism_conditions import summarize_participation
@@ -187,15 +188,20 @@ def normalize_job(job):
     photon_limit = conditions['max_photons']
     if photon_limit is not None and (type(photon_limit) is not int or photon_limit < 0):
         raise ValueError('Photon limit must be null (open light supply) or a nonnegative integer')
+    light = conditions.get('light')
+    if light not in (None, 'dark'):
+        raise ValueError('light must be dark when set')
+    if light != 'dark':
+        conditions.pop('light', None)
+    else:
+        if photon_limit not in (0, None):
+            raise ValueError('dark forbids a positive photon cap')
+        conditions['max_photons'] = 0
+        photon_limit = 0
     for name in ('allow_thermal', 'enable_ionic', 'allow_atomic_radical_dissociation'):
         if not isinstance(conditions[name], bool):
             raise ValueError(name+' must be a boolean')
-    # Omission and explicit false have identical semantics and job identity.
-    extended_oxygen = conditions.get('allow_extended_oxygen', False)
-    if not isinstance(extended_oxygen, bool):
-        raise ValueError('allow_extended_oxygen must be a boolean')
-    if not extended_oxygen:
-        conditions.pop('allow_extended_oxygen', None)
+    conditions.pop('allow_extended_oxygen', None)
     gas_phase = conditions.get('gas_phase_pyrolysis', False)
     if not isinstance(gas_phase, bool):
         raise ValueError('gas_phase_pyrolysis must be a boolean')
@@ -268,9 +274,7 @@ def normalize_job(job):
             context = context_from_repeat_smiles(template, sequence=model.get('sequence'),
                 minimum_repeats=model.get('minimum_repeats', 3),
                 atom_budget=model.get('atom_budget', limits['atom_limit']), reserved_maps=reserved)
-            # A linear repeat is an infinite chain. Both outer cuts stay open
-            # continuations. A finite end is an end group present in the
-            # supplied structure.
+            # Each * is an infinite continuation. Atoms without * are part of the supplied structure.
             from .chemical_state import validate_context_molecule
             from .polymer_context import graph_to_mol
             validate_context_molecule(
@@ -325,7 +329,6 @@ def _make_network(job):
     network = UnifiedReactionNetwork(limits['local'], limits['atom_limit'],
         policy=c['policy'], allow_thermal=c['allow_thermal'], enable_ionic=c['enable_ionic'],
         allow_atomic_radical_dissociation=c['allow_atomic_radical_dissociation'],
-        allow_extended_oxygen=c.get('allow_extended_oxygen', False),
         gas_phase_pyrolysis=c.get('gas_phase_pyrolysis', False))
     network.custom_rules = job.get('custom_rules', [])
     if job.get('contexts'):
@@ -392,6 +395,9 @@ class Selector:
             result = False
             for match in mol.GetSubstructMatches(query, useChirality=True):
                 if any(mol.GetAtomWithIdx(i).GetSymbol() == '*' for i in match):
+                    continue
+                if spec['scope'] == 'polymer_fragment' and not component_continues(
+                        mol, match, ports, self.network):
                     continue
                 if spec['scope'] == 'molecule' and any(a.GetSymbol() != 'H'
                         and a.GetIdx() not in match for a in real):
@@ -508,7 +514,11 @@ def _source_roles(job, network):
     mapped = assign_global_maps(feeds, reserved_maps=reserved)
     state, ledger = [], []
     for graph, item in zip(mapped, inputs):
-        token = network.initial(graph, oxygen_term=item.get('oxygen_term', 'X3Sigma_g-'))
+        from .elementary_event_network import is_oxygen
+        term = item.get('oxygen_term')
+        if term is None and is_oxygen(graph):
+            term = 'unknown'
+        token = network.initial(graph, oxygen_term=term) if term is not None else network.initial(graph)
         state.append(token)
         ledger.append({**item, 'token': token, 'mapped_smiles': graph,
                        'atom_maps': sorted(a.GetAtomMapNum() for a in parse_molecule(graph).GetAtoms())})
@@ -805,8 +815,31 @@ def _job_supplies_dioxygen(reactants):
     return False
 
 
+
+def _finite_photon_cap(limit):
+    """Positive integer caps stay finite. 0 is the unset default, not a ban on light."""
+    return type(limit) is int and limit > 0
+
+
+def _photon_budget(job):
+    """Inclusive photon cap, or None when light is not capped.
+
+    Dark is a cap of 0. A positive max_photons is a cap. Open illumination
+    (max_photons is null) and the unset default 0 are not caps.
+    """
+    conditions = job.get('conditions') or {}
+    if conditions.get('light') == 'dark':
+        return 0
+    limit = conditions.get('max_photons', 0)
+    if type(limit) is int and limit > 0:
+        return limit
+    return None
+
+
 def _light_required(job):
     """The parsed task allows photons, so an accepted path must absorb one."""
+    if (job.get('conditions') or {}).get('light') == 'dark':
+        return False
     return job.get('conditions', {}).get('max_photons', 0) != 0
 
 
@@ -868,21 +901,9 @@ def _constraint_deficit(node, limits, job):
 
 
 def _progress_score(node):
-    """Target-substructure penalty plus the existing endpoint and run terms."""
-    return (node['target_distance'] + 2 * node.get('endpoint_distance', 0)
-            + (node.get('expansions', 0) if node['participation']['ionic'] else 0)
-            + 0.25 * node.get('charge_separation', 0)
-            + 0.05 * max(0, node.get('same_family_run', 0) - 1))
-
-
-def _bookkeeping_penalty(node, job):
-    """On a light task, a window move is not a chemical continuation.
-
-    Thermal searches keep the historical order: the penalty is zero there.
-    """
-    if not _light_required(job):
-        return 0
-    return 1 if node.get('last_kind') == 'context_expansion' else 0
+    """Target distance plus endpoint distance, on one scale."""
+    return (node['target_distance'] + node.get('endpoint_distance', 0)
+            + (node.get('expansions', 0) if node['participation']['ionic'] else 0))
 
 
 def _cached_value(session, slot, node_id, compute):
@@ -907,7 +928,6 @@ def _candidate_rank(session, node_id):
         node = session['nodes'][node_id]
         return (_constraint_deficit(node, limits, session['job']) + _progress_score(node),
                 -node.get('endpoint_closure_ready', False),
-                _bookkeeping_penalty(node, session['job']),
                 -node.get('continuity', 0),
                 -min(limits['min_photons'], node.get('photo_reactions', 0)),
                 node_activation_rank(node), node['depth'],
@@ -965,10 +985,9 @@ def _select_ranked(session, candidates, network, limits):
         return (-n['progress'][1], -n['progress'][0].bit_count(),
                 _constraint_deficit(n, limits, session['job']) + _progress_score(n),
                 -n.get('endpoint_closure_ready', False),
-                _bookkeeping_penalty(n, session['job']),
                 -n.get('continuity', 0) if limits.get('strategy') in ('adaptive', 'goal_directed') else 0,
                 -min(limits['min_photons'], n.get('photo_reactions', 0)),
-                node_activation_rank(n), n['uphill'], n['depth'],
+                node_activation_rank(n), n['depth'],
                 n.get('prephoto_steps', 0) if limits['min_photons'] else 0, node_id)
     def fair_rank(node_id):
         hierarchy = (_adaptive_priority(session, node_id) if limits.get('strategy') in ('adaptive', 'goal_directed') else ())
@@ -1238,16 +1257,19 @@ def _target_distance(network, state, target):
             descriptor = network.descriptor(token)
             if not token.startswith('C|') or not descriptor.get('snapshot', descriptor.get('context', {})).get('open_ports'):
                 continue
-        molecules.append((Chem.RemoveHs(_mol(network, token), sanitize=False), 0 if _ordinary(network, token) else 1))
+        descriptor = network.descriptor(token)
+        ports = descriptor.get('snapshot', descriptor.get('context', {})).get('open_ports', [])
+        mol = Chem.RemoveHs(_mol(network, token), sanitize=False)
+        need_chain = target.get('scope') == 'polymer_fragment'
+        molecules.append((mol, 0 if _ordinary(network, token) else 1, ports if need_chain else None))
     for kept, positions, penalty, relaxed in patterns:
         if penalty - 5 >= best:
             continue
-        for mol, electronic_penalty in molecules:
+        for mol, electronic_penalty, ports in molecules:
             for match in mol.GetSubstructMatches(relaxed, uniquify=False, maxMatches=128):
+                if ports is not None and not component_continues(mol, match, ports, network):
+                    continue
                 score = float(penalty + electronic_penalty)
-                protonation_only = penalty == 0 and electronic_penalty == 0
-                hetero_charge_differences = 0
-                charged_oxo_completion = False
                 for bond in query.GetBonds():
                     x, y = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
                     if x not in positions or y not in positions:
@@ -1255,7 +1277,6 @@ def _target_distance(network, state, target):
                     actual = mol.GetBondBetweenAtoms(match[positions[x]], match[positions[y]])
                     desired = bond.GetBondTypeAsDouble()
                     if desired:
-                        protonation_only &= actual.GetBondTypeAsDouble() == desired
                         score += 2 * abs(actual.GetBondTypeAsDouble() - desired)
                 for i in kept:
                     atom = query.GetAtomWithIdx(i)
@@ -1264,16 +1285,6 @@ def _target_distance(network, state, target):
                     score += charge_difference
                     if complete:
                         score += abs(actual.GetNumRadicalElectrons() - atom.GetNumRadicalElectrons())
-                    if charge_difference:
-                        protonation_only &= actual.GetSymbol() in ('N', 'O', 'S') and charge_difference == 1
-                        hetero_charge_differences += 1
-                        charged_oxo_completion |= (actual.GetSymbol() == 'O' and
-                            actual.GetFormalCharge() == 1 and atom.GetFormalCharge() == 0 and
-                            actual.GetTotalNumHs() > 0 and
-                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(actual).GetSymbol() == 'C' for b in actual.GetBonds()) and
-                            any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(atom).GetSymbol() == 'C' for b in atom.GetBonds()))
-                    elif not complete and not atom.Match(actual):
-                        protonation_only = False
                     if not complete:
                         score += not atom.Match(actual) and actual.GetFormalCharge() == atom.GetFormalCharge()
                     allowed = atom.GetDegree()
@@ -1283,69 +1294,7 @@ def _target_distance(network, state, target):
                             used = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds())
                             allowed += max(0, valence - used - atom.GetNumExplicitHs())
                     excess_neighbors = max(0, actual.GetDegree() - allowed)
-                    protonation_only &= excess_neighbors == 0
                     score += excess_neighbors
-                # One-step radical release: use the existing beta topology as
-                # a goal-distance hint, including when its support needs a real
-                # window expansion. This does not emit a reaction or seed any
-                # intermediate. All events still pass normal rule validation.
-                if complete and penalty == 0 and electronic_penalty == 0:
-                    missing_pi = []
-                    compatible = True
-                    for qb in query.GetBonds():
-                        qa, qz = qb.GetBeginAtomIdx(), qb.GetEndAtomIdx()
-                        ab = mol.GetBondBetweenAtoms(match[qa], match[qz])
-                        if ab.GetBondTypeAsDouble() != qb.GetBondTypeAsDouble():
-                            if ab.GetBondTypeAsDouble() == 1 and qb.GetBondTypeAsDouble() == 2:
-                                missing_pi.append((qa, qz))
-                            else:
-                                compatible = False
-                    if compatible and len(missing_pi) == 1:
-                        for r, b in (missing_pi[0], missing_pi[0][::-1]):
-                            external = [a for a in mol.GetAtomWithIdx(match[b]).GetNeighbors()
-                                        if a.GetIdx() not in match]
-                            if (len(external) != 1 or not external[0].GetAtomicNum() or
-                                mol.GetBondBetweenAtoms(match[b], external[0].GetIdx()).GetBondTypeAsDouble() != 1):
-                                continue
-                            if all(
-                                mol.GetAtomWithIdx(match[i]).GetFormalCharge() == qa.GetFormalCharge() and
-                                mol.GetAtomWithIdx(match[i]).GetNumRadicalElectrons() == qa.GetNumRadicalElectrons() + (i == r) and
-                                mol.GetAtomWithIdx(match[i]).GetDegree() == qa.GetDegree() + (i == b) and
-                                mol.GetAtomWithIdx(match[i]).GetTotalNumHs() == qa.GetTotalNumHs()
-                                for i, qa in enumerate(query.GetAtoms())):
-                                score = min(score, 0.25)
-                # Carbonyl heavy topology already correct, with only its oxo
-                # protonation mismatch: finish that state assignment
-                # before generating more activated precursors. Not a pKa.
-                if protonation_only and hetero_charge_differences == 1 and charged_oxo_completion:
-                    score = min(score, 0.125)
-                nearby = set(match)
-                nearby.update(n.GetIdx() for i in match for n in mol.GetAtomWithIdx(i).GetNeighbors())
-                activated = False
-                activated_tetra = False
-                activated_leaving = False
-                for i in nearby:
-                    atom = mol.GetAtomWithIdx(i)
-                    if atom.GetSymbol() == 'O' and atom.GetFormalCharge() == 1:
-                        activated |= any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(atom).GetSymbol() == 'C'
-                                         for b in atom.GetBonds())
-                    if atom.GetSymbol() == 'C' and all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds()):
-                        hetero = [n for n in atom.GetNeighbors() if n.GetSymbol() in ('O', 'N', 'S')]
-                        activated_tetra |= len(hetero) >= 3 and any(n.GetFormalCharge() == 1 for n in hetero)
-                        activated |= activated_tetra
-                        # A departing heteroatom may be absent from a carbonyl
-                        # product query: its matched acyl center is still relevant.
-                        carbonyl_goal = any(b.GetBondTypeAsDouble() == 2 and
-                            {b.GetBeginAtom().GetSymbol(), b.GetEndAtom().GetSymbol()} == {'C', 'O'}
-                            for b in query.GetBonds())
-                        activated_leaving |= len(hetero) >= 3 and any(
-                            (n.GetIdx() in match or carbonyl_goal and atom.GetIdx() in match) and
-                            n.GetFormalCharge() == 1 and (n.GetSymbol() == 'N' or n.GetDegree() >= 2)
-                            for n in hetero)
-                # Soft local activation preference, not energy or a required intermediate.
-                if score >= 0.25 and (activated or activated_leaving):
-                    score = max(0.25 if activated_leaving else 0.5,
-                                score - (3.0 if activated_tetra else 2.0 if activated else 0.0) - (3.0 if activated_leaving else 0.0))
                 best = min(best, score)
     return best
 
@@ -1712,6 +1661,8 @@ def _protonation_compatible(network, token, spec):
     for match in mol.GetSubstructMatches(relaxed.GetMol(), uniquify=False, maxMatches=128):
         if any(mol.GetAtomWithIdx(i).GetAtomicNum() == 0 for i in match):
             continue
+        if spec['scope'] == 'polymer_fragment' and not component_continues(mol, match, ports, network):
+            continue
         if spec['scope'] == 'molecule' and len(match) != mol.GetNumAtoms():
             continue
         valid = True
@@ -1851,14 +1802,38 @@ def _trace(session, **info):
     session['path_storage_trace'].append(info)
 
 
+def _match_site(network, token, spec):
+    """Which species and atom maps of this token satisfy the target query."""
+    mol = _mol(network, token)
+    return {'token': token,
+            'species_smiles': Chem.MolToSmiles(mol),
+            'scope': spec.get('scope'),
+            'atom_maps': [list(maps) for maps in matched_atom_sets(network, token, spec)]}
+
+
+def _start_target_matches(session, selector, network):
+    """Named-target matches already in the starting mixture. Not a found path."""
+    job = session['job']
+    specs = list(job.get('targets') or [])
+    if not specs and job.get('target'):
+        specs = [job['target']]
+    found = []
+    for spec in specs:
+        plain = {key: value for key, value in spec.items() if key != 'mode'}
+        for token in session['start']:
+            if selector.matches(token, plain):
+                found.append(_match_site(network, token, plain))
+    return found
+
+
 def _resolve_dependency(dependency, steps, target):
     """A motif already present before every recorded event is not a new product.
 
-    An empty feature slice means no event wrote the matched atoms. A later
-    reaction can still mint a new polymer token that carries the old end
-    group; that carry-over is not a hit.
+    An empty feature slice means no event wrote the matched atoms, including
+    when the path has no steps yet. A later reaction can still mint a new
+    polymer token that carries the old end group; that carry-over is not a hit.
     """
-    if not steps or dependency.get('event_indices'):
+    if dependency.get('event_indices'):
         return dependency, None
     return None, 'carried from initial state'
 
@@ -1892,7 +1867,8 @@ def _admit_target(session, node_id, selector, network, target, steps, record):
             continue
         dependency, reason = _resolve_dependency(dependency, steps, target)
         if reason:
-            _trace(session, reason=reason, node_id=node_id, target_token=target)
+            _trace(session, reason=reason, node_id=node_id, target_token=target,
+                   already_present=_match_site(network, target, job['target']))
             continue
         if not _constraints_satisfied(steps, dependency, job['constraints'], selector, network,
                                       target_token=target, target_spec=job['target']):
@@ -2057,10 +2033,22 @@ def _goal_matches(session, node_id, selector, network):
             hits = [token for token in tokens if selector.matches(token, plain)]
             if not hits:
                 return None
-            analyses = analyze_target_dependencies(network, steps, hits[0], plain)
-            if not analyses:
-                return None
-            matches.append({'mode': 'final', 'token': hits[0], 'spec': plain, 'dependency': analyses[0]})
+            chosen = None
+            carried = None
+            for token in hits:
+                analyses = analyze_target_dependencies(network, steps, token, plain)
+                usable = [item for item in analyses if item.get('event_indices')]
+                if usable:
+                    chosen = {'mode': 'final', 'token': token, 'spec': plain, 'dependency': usable[0]}
+                    break
+                if analyses and carried is None:
+                    carried = {'mode': 'final', 'token': token, 'spec': plain, 'dependency': analyses[0]}
+            if chosen is None:
+                if carried is None:
+                    return None
+                matches.append(carried)
+                continue
+            matches.append(chosen)
             continue
         found = None
         for edge in steps:
@@ -2089,6 +2077,11 @@ def _register_goal_list(session, node_id, selector, network):
     if not matches:
         return False
     steps = _path(session, node_id)
+    carried = [item for item in matches if not item['dependency'].get('event_indices')]
+    if carried:
+        _trace(session, reason='carried from initial state', node_id=node_id,
+               already_present=[_match_site(network, item['token'], item['spec']) for item in carried])
+        return False
     dependency = _merge_goal_dependencies([item['dependency'] for item in matches], steps)
     if (dependency.get('status') == 'pending' and job['constraints']['scope'] == 'target_dependency'
             and (job['constraints']['via'] or job['constraints']['ordered'])):
@@ -2216,7 +2209,12 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
     for node in session['nodes'].values():
         for token in node['tokens']:
             if token not in species:
-                species[token] = network.descriptor(token)
+                # resonance_truncated is recomputed on replay. A value cached
+                # from an earlier drawing is not part of the stored descriptor.
+                descriptor = network.descriptor(token)
+                if 'resonance_truncated' in descriptor:
+                    descriptor = {k: v for k, v in descriptor.items() if k != 'resonance_truncated'}
+                species[token] = descriptor
     for path in session['paths']:
         if not session['initial_ion_pairs']:
             break
@@ -2236,6 +2234,7 @@ def _export(session, network, *, include_checkpoint=True, checkpoint_path=None):
         'pending': {'frontier_remaining': len(session['frontier'])-session['cursor'],
                     'next_layer': len(session['next_candidates']), 'backlog': len(session['backlog'])},
         'path_storage_trace': session['path_storage_trace'],
+        'target_already_present': list(session.get('target_already_present') or []),
         'truncation_diagnostics': deepcopy(session.get('truncation_diagnostics', {})),
         'electronic_states': session['descriptors'],
         'network_runtime_state': deepcopy(session.get('network_runtime_state', {})),
@@ -2308,6 +2307,7 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
     if include_checkpoint is None:
         include_checkpoint = checkpoint_path is None
     if len(session['nodes']) == 1:
+        session['target_already_present'] = _start_target_matches(session, selector, network)
         _register_path(session, session['root_id'], selector, network)
     expanded_now = set(session['expanded_ids'])
     while True:
@@ -2387,11 +2387,12 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 else:
                     supply = _oxygen_supply(job, network, state)
                     edges = [supply] if supply else []
-                if len(reactants) == 1 and (job['conditions']['max_photons'] is None or node['photons'] < job['conditions']['max_photons']):
+                budget = _photon_budget(job)
+                if len(reactants) == 1 and (budget is None or node['photons'] < budget):
                     edges += network.excitation(reactants[0])
                 elif len(reactants) == 1:
                     _record_truncation(session, 'absorption_not_enumerated_at_photon_limit', node_id,
-                        token=reactants[0], limit=job['conditions']['max_photons'],
+                        token=reactants[0], limit=budget,
                         meaning='Unary absorption request gated; number of eligible channels was not enumerated')
             if node.get('focus_windows'):
                 edges = [edge for edge in edges if _focus_admits(edge, node['focus_windows'])]
@@ -2418,16 +2419,18 @@ def _execute(session, network, *, checkpoint_path=None, stop_after=None,
                 edge = _intern_edge(network, edge)
                 expansion = edge.get('event_kind') == 'context_expansion'
                 supply = edge.get('event_kind') == OXYGEN_SUPPLY
-                boundary = expansion or supply
+                addition = edge.get('event_kind') == 'reactant_pool_addition'
+                segment = edge.get('event_kind') == 'chain_segment_expansion'
+                boundary = expansion or supply or addition or segment
                 if expansion and node['expansions'] >= limits['max_context_expansions']:
                     _record_truncation(session, 'context_expansion_limit', node_id,
                         limit=limits['max_context_expansions'], rule_id=edge.get('rule_id'),
                         required_maps=edge.get('required_maps', []), proposal_saved=False)
                     continue
                 photons = node['photons']+edge.get('photons', 0)
-                if job['conditions']['max_photons'] is not None and photons > job['conditions']['max_photons']:
+                if budget is not None and photons > budget:
                     _record_truncation(session, 'photon_limit', node_id,
-                        limit=job['conditions']['max_photons'], rule_id=edge.get('rule_id'),
+                        limit=budget, rule_id=edge.get('rule_id'),
                         proposed_total_photons=photons, proposal_saved=False)
                     continue
                 consumed = Counter(edge['reactant_tokens'])
@@ -2629,7 +2632,7 @@ def enumerate_legal_events(network, job, tokens, photons, *, focus_atom_maps=Non
                         if not (Counter(item) - Counter(state))]
     supply = _oxygen_supply(job, network, state)
     edges = [supply] if supply else []
-    max_photons = job['conditions']['max_photons']
+    max_photons = _photon_budget(job)
     from search_observer import enumeration_expired
     map_cache = {}
     with focus_scope(focus, family, stats=None) as scope:
@@ -2680,9 +2683,11 @@ def follow_edge(session, network, selector, node_id, edge):
     edge = _intern_edge(network, edge)
     expansion = edge.get('event_kind') == 'context_expansion'
     supply = edge.get('event_kind') == OXYGEN_SUPPLY
-    boundary = expansion or supply
+    addition = edge.get('event_kind') == 'reactant_pool_addition'
+    segment = edge.get('event_kind') == 'chain_segment_expansion'
+    boundary = expansion or supply or addition or segment
     if supply:
-        expected = _oxygen_supply(job, network, state)
+        expected = _oxygen_supply(job, network, state, only_if_none_free=False)
         if expected is None or _json(_intern_edge(network, expected)) != _json(edge):
             raise ValueError('Ambient supply differs from the authorized reservoir transition')
     photons = node['photons'] + edge.get('photons', 0)

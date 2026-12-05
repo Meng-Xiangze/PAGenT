@@ -35,6 +35,8 @@ function statusOf(row:ActivityRecord,state:string|undefined,connectionLost:boole
  if(state==='error')return 'tool-error';
  if(state==='interrupted')return 'interrupted';
  if(state==='running')return connectionLost?'offline':'running';
+ if(row.result?.step_withdrawn)return 'withdrawn';
+ if(row.result?.status==='waiting_for_rearrangement_decision')return 'awaiting-rearrangement';
  if(row.result?.status==='accepted')return 'accepted';
  if(row.result?.status==='rejected'){
   if(row.result?.continuation_required)return 'needs-context';
@@ -49,7 +51,31 @@ const labels={
  unmatched:['规则未匹配','No rule match'],'needs-context':['待展开链段','Chain expansion needed'],ambiguous:['待选定位点','Site selection needed'],
  'tool-error':['工具错误','Tool error'],interrupted:['已中断','Interrupted'],running:['验证中','Checking'],
  offline:['状态待更新','Status unavailable'],deferred:['未执行','Not run'],unknown:['暂无验证结论','No verification outcome'],
+ 'awaiting-rearrangement':['待重排决定','Awaiting rearrangement decision'],withdrawn:['已撤回','Withdrawn'],
 };
+function outcomeNote(r:any,status:string,zh:boolean){
+ const n=`n = ${r.n}`;
+ if(status==='withdrawn')return zh?`${n}，已撤回。`:`${n}, withdrawn.`;
+ if(status==='awaiting-rearrangement')return zh?`${n}，规则已通过，等待电子重排决定。物料池未更新，n 不变。`:`${n}, the rule passed; awaiting a rearrangement decision. The pool is not updated and n is unchanged.`;
+ if(status==='accepted')return zh?`${n}，已接受，物料池已更新。接受不是任务完成。`:`${n}, accepted. The pool is updated. Acceptance is not the task being complete.`;
+ return zh?`${n}，未通过。物料池不变，n 不变。`:`${n}, not accepted. The pool is unchanged and n is unchanged.`;
+}
+function rearrangementNote(r:any,a:any,zh:boolean){
+ const decision=r.rearrangement_decision||a.rearrangement_decision;
+ if(!decision)return '';
+ if(decision==='none_needed'){
+  const reason=r.reason_no_rearrangement||a.reason||'';
+  return zh?`电子重排：不需要。${reason?`理由：${reason}`:''}`:`Electronic rearrangement: none needed.${reason?` Reason: ${reason}`:''}`;
+ }
+ const raw=r.electron_rearrangement;
+ const requested=(raw&&typeof raw==='object'&&raw.requested)||a.electron_rearrangement||raw||{};
+ const bonds=Array.isArray(requested.bonds)?requested.bonds:[];
+ const atoms=Array.isArray(requested.atoms)?requested.atoms:[];
+ const bondText=bonds.map((b:any)=>`#${(b.atoms||[]).join('–#')} → ${b.order}`).join(zh?'；':'; ');
+ const atomText=atoms.map((x:any)=>`#${x.atom}`+(x.unpaired_electrons!=null?` ·${x.unpaired_electrons}`:'')+(x.formal_charge!=null?` ${x.formal_charge}`:'')).join(zh?'；':'; ');
+ const bits=[bondText,atomText].filter(Boolean).join(zh?'；':'; ');
+ return zh?`电子重排：${bits||'已提交'}`:`Electronic rearrangement: ${bits||'submitted'}`;
+}
 function SpeciesStructure({smiles,count,zh,depiction}:{smiles:string,count:number,zh:boolean,depiction?:BoundaryDrawing|null}){
  const [unavailable,setUnavailable]=useState(false);
  return <div className="verify-species-structure">
@@ -70,8 +96,65 @@ function Species({values,fallback,zh,depictions}:{values:string[],fallback:strin
   <SpeciesStructure smiles={value} count={count} zh={zh} depiction={depiction}/>
  </div>)}</div>:<span className="verify-missing">{fallback}</span>;
 }
+function poolAtom(atom:any){
+ const bits=[`${atom?.element}${atom?.number}`];
+ if(atom?.formal_charge)bits.push(atom.formal_charge>0?`+${atom.formal_charge}`:`${atom.formal_charge}`);
+ if(atom?.unpaired_electrons)bits.push(`·${atom.unpaired_electrons}`);
+ if(atom?.hydrogen)bits.push(`H${atom.hydrogen}`);
+ return bits.join('');
+}
+function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boolean,duration:string,attempt?:number,status:string}){
+ const r=row.result||{},a=row.arguments||{};
+ const pool=r.pool||{};
+ const problems=Array.isArray(r.problems)?r.problems:[];
+ const change=r.verified_change||{};
+ const replaced=r.replaced||{};
+ const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:status==='awaiting-rearrangement'?HelpCircle:Minus;
+ const title=zh?'核验第 n 步':'Check step n';
+ // The accepted step's own consumed and created pool molecules, as the server's reaction view gives them.
+ const view=r.reaction_view;
+ const before=strings(view?.before),after=strings(view?.after);
+ const showEquation=(status==='accepted'||status==='awaiting-rearrangement'||status==='withdrawn')&&(before.length>0||after.length>0);
+ const rearr=rearrangementNote(r,a,zh);
+ return <article className="verify-step-card" data-verify-outcome={status} aria-label="check_steps">
+  <div className="verify-step-head">
+   {attempt!==undefined&&<span className="verify-attempt">{String(attempt).padStart(2,'0')}</span>}
+   <strong>{title}</strong>
+   <span className="verify-status"><Icon size={14} aria-hidden="true" className={status==='running'?'agent-spinner':undefined}/>{(labels as Record<string,string[]>)[status]?.[zh?0:1]||status}</span>
+   <span className="verify-duration">{duration}</span>
+  </div>
+  {showEquation&&<div className="verify-equation">
+   <div><small>{zh?'反应前':'Reactants'}</small><Species zh={zh} values={before} depictions={view?.before_depictions} fallback={zh?'未记录反应物':'Reactants not recorded'}/></div>
+   <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
+   <div><small>{zh?'反应后':'Verified products'}</small><Species zh={zh} values={after} depictions={view?.after_depictions} fallback={zh?'未记录产物':'Products not recorded'}/></div>
+  </div>}
+  <p className="verify-outcome-note">{outcomeNote(r,status,zh)}</p>
+  {rearr?<p className="verify-outcome-note">{rearr}</p>:null}
+  {status==='accepted'&&change.bond_changes&&<p className="verify-edits"><strong>{zh?'已验证的键变化：':'Verified bond changes: '}</strong>
+   {(change.bond_changes||[]).map((e:any)=>`#${(e.atoms||e.atom_maps||[]).join('–#')}  ${e.order??`${e.before}→${e.after}`}`).join(zh?'；':'; ')}</p>}
+  {status==='accepted'&&Array.isArray(change.atom_changes)&&change.atom_changes.length>0&&<p className="verify-edits"><strong>{zh?'原子：':'Atoms: '}</strong>
+   {change.atom_changes.map((e:any)=>`#${e.atom}`+(e.unpaired_electrons!=null?` ·${e.unpaired_electrons}`:'')+(e.hydrogen!=null?` H${e.hydrogen}`:'')+(e.formal_charge!=null?` ${e.formal_charge}`:'')).join(zh?'；':'; ')}</p>}
+  {status==='accepted'&&Array.isArray(change.new_atoms)&&change.new_atoms.length>0&&<p className="verify-edits"><strong>{zh?'新原子由池子编号：':'New atoms numbered by the pool: '}</strong>
+   {change.new_atoms.map((e:any)=>`${e.element} `+((e.bonded_to||[]).map((b:any)=>`#${b.atom}`).join(','))).join(zh?'；':'; ')}</p>}
+  {status==='accepted'&&change.family&&<p className="verify-edits"><strong>{zh?'规则：':'Rule: '}</strong>{change.family}</p>}
+  {status==='accepted'&&replaced.consumed_mol_ids&&<p className="verify-edits"><strong>{zh?'替换：':'Replaced: '}</strong>
+   {(replaced.consumed_mol_ids||[]).join(', ')}
+   {(replaced.new_molecules||[]).map((m:any)=>` → ${m.mol_id} [${(m.atoms||[]).join(',')}]`+((m.from_open_sites||[]).length?` `+(m.from_open_sites.map((s:any)=>`${s.was}→${s.now}@${s.atom}`).join(', ')):'')).join('')}</p>}
+  {problems.length>0&&<div className="verify-outcome-note">{problems.map((p:any,i:number)=><p key={i}>{p.message||p.code}</p>)}</div>}
+  {Array.isArray(pool.molecules)&&pool.molecules.length>0&&<details className="verify-step-details">
+   <summary>{zh?'完整物料池':'Complete pool'}</summary>
+   {pool.molecules.map((m:any)=><p className="verify-edits" key={m.mol_id}><strong>{m.mol_id}</strong>{' '}
+    {(m.atoms||[]).map(poolAtom).join(' ')}
+    {(m.bonds||[]).length?` | `+(m.bonds.map((b:any)=>`#${b.atoms[0]}–#${b.atoms[1]} ${b.order}`).join(', ')):''}
+    {(m.open_sites||[]).length?` | `+(m.open_sites.map((s:any)=>`${s.site}@${s.atom}`).join(', ')):''}
+    {m.electronic_state?` | ${m.electronic_state}`:''}</p>)}
+  </details>}
+  <details className="tool-io"><summary>{zh?'输入与输出':'Input and output'}</summary><pre>{JSON.stringify({input:a,output:r},null,2)}</pre></details>
+ </article>;
+}
 export default function VerifyStepActivity({row,state,zh,duration,connectionLost,attempt}:{row:ActivityRecord,state?:string,zh:boolean,duration:string,connectionLost:boolean,attempt?:number}){
  const status=statusOf(row,state,connectionLost);
+ if(row.result?.pool)return <PoolReceipt row={row} zh={zh} duration={duration} attempt={attempt} status={status}/>;
  const isAccepted=status==='accepted',isRejected=status==='rejected',isAmbiguous=status==='ambiguous',isUnmatched=status==='unmatched';
  const r=row.result||{},a=row.arguments||{},view=r.reaction_view;
  const isMixture=view?.before_kind==='mixture';

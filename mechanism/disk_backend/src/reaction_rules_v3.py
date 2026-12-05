@@ -1,5 +1,9 @@
-"""Typed CHOCl reaction-family prototype; no species-specific reaction list.
-Neutral CHOCl states, triplet O2, restricted radicals; no kinetics/DFT.
+"""Bond-order enumerator; no species-specific reaction list.
+
+An atom's maximum bond-order sum is its valence-electron count when that
+count is at most two, and eight minus that count otherwise. The bonds
+already drawn are not a cap. Neutral states, triplet O2, restricted
+radicals; no kinetics/DFT.
 CO keeps its necessary octet Lewis encoding. Full spin surfaces unresolved.
 """
 import itertools, json
@@ -8,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 import networkx as nx
 from rdkit import Chem
+from .chemical_state import VALENCE_ELECTRONS
 from .pi_xy_rules import generate as pi_xy_candidates
 from .hydrogen_exchange_rules import generate as hydrogen_exchange_candidates
 from .generic_radical_rules import transfer_topology_allowed
@@ -15,8 +20,6 @@ from .thermal_pi_rules import phenoxy_ring_hydrogen_transfer, photo_fries_coupli
 
 PHOTO_FRIES = 'photo-Fries radical-pair recombination'
 
-VAL={'C':4,'H':1,'O':2,'Cl':1}
-VE={'C':4,'H':1,'O':6,'Cl':7}
 STATE_POLICY={'version':'neutral_CHOCl_no_charge_separation_v3',
               'charge_separated_intermediates':False,
               'CO_representation_exception':'Isolated neutral closed-shell CO may use [C-]#[O+]; this is not an ionic reaction center.',
@@ -39,8 +42,23 @@ def charge_state_allowed(value):
         if len(atoms)!=2 or {a.GetSymbol() for a in atoms}!={'C','O'}:return False
         bond=m.GetBondBetweenAtoms(*component)
         if bond is None or bond.GetBondTypeAsDouble()!=3:return False
-        if any(a.GetNumRadicalElectrons() or a.GetFormalCharge()!=VE[a.GetSymbol()]-5 for a in atoms):return False
+        if any(a.GetNumRadicalElectrons() or a.GetFormalCharge()!=VALENCE_ELECTRONS[a.GetSymbol()]-5 for a in atoms):return False
     return True
+
+def maximum_bond_sum(electrons):
+    """Bond-order cap from the valence-electron count, not from a drawn graph.
+
+    Two or fewer valence electrons can all sit in bonds (a duet). Every
+    other count leaves eight minus that count as the bond-order sum. This
+    is bookkeeping for generated bond states. It does not list elements.
+    """
+    if electrons <= 2:
+        return electrons
+    cap = 8 - electrons
+    if cap <= 0:
+        raise ValueError('No bond-order capacity for valence-electron count %s' % electrons)
+    return cap
+
 
 def molecule(s):
     p=Chem.SmilesParserParams(); p.removeHs=False
@@ -66,7 +84,17 @@ class Rules:
         if not charge_state_allowed(m):
             raise ValueError('Outside neutral-only model: ionic or charge-separated input (isolated CO encoding excepted)')
         self.elements=[a.GetSymbol() for a in m.GetAtoms()]
-        if any(e not in VAL for e in self.elements): raise ValueError('CHOCl only')
+        self.bond_capacity=[]
+        self.valence_electrons=[]
+        for atom in m.GetAtoms():
+            total=sum(bond.GetBondTypeAsDouble() for bond in atom.GetBonds())
+            if total!=int(total):
+                raise ValueError('Non-integer bond order in the bond-order enumerator')
+            electrons=VALENCE_ELECTRONS.get(atom.GetSymbol())
+            if electrons is None:
+                raise ValueError('No valence-electron count for '+atom.GetSymbol())
+            self.bond_capacity.append(maximum_bond_sum(electrons))
+            self.valence_electrons.append(electrons)
         self.n=len(self.elements)
         self.pairs=list(itertools.combinations(range(self.n),2))
         self.indices={p:k for k,p in enumerate(self.pairs)}
@@ -87,9 +115,9 @@ class Rules:
                 q[i]=1; q[candidates[0]]=-1
         r=[]; lone=[]
         for i,e in enumerate(self.elements):
-            unpaired=0 if q[i] else VAL[e]-sums[i]
+            unpaired=0 if q[i] else self.bond_capacity[i]-sums[i]
             if unpaired<0: return None
-            remaining=VE[e]-q[i]-sums[i]-unpaired
+            remaining=self.valence_electrons[i]-q[i]-sums[i]-unpaired
             if remaining<0 or remaining%2: return None
             r.append(unpaired); lone.append(remaining//2)
         # Reject alternate isolated O-O single-bond encoding of triplet O2.

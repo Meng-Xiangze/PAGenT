@@ -25,7 +25,7 @@ class Workbench(unittest.TestCase):
   edge=self.result['paths'][0]['steps'][0];edit=mapped_edits(edge)[0]
   self.assertEqual(edit['maps'],[edge['source_atom_maps'][i] for i in edit['atoms']])
  def test_stop_resume_equivalent(self):
-  j=self.result['job']
+  j={'mode':'network','reactants':['CC','O'],'conditions':{'enable_ionic':False},'search':{'budget':6,'depth':2,'beam':4,'family_cap':8,'local':4,'time_budget_seconds':None}}
   with tempfile.TemporaryDirectory() as td:
    file=Path(td)/'checkpoint.json.gz';seen=[]
    paused=api.run_task(j,db_path=file,progress_callback=seen.append,stop_requested=lambda:len(seen)>0)

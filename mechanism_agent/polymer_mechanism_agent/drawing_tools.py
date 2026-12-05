@@ -27,22 +27,23 @@ def drawing_tool_schema():
     return {'type':'function','function':{'name':'propose_drawing_edit',
         'description':('Update the working canvas. Applied edits can be undone and do not change a saved research result. '
             'kind=replace with mapped_smiles replaces the whole structure. kind=edit with atom_edits and bond_edits changes it locally. '
-            'kind=assemble joins catalog repeats or supplied two-port repeats, in order, into one linear periodic structure. '
+            'kind=assemble joins supplied two-port repeats, in order, into one linear segment; its two outer * marks stay continuation marks. '
             'Adding a group adds its atoms and bonds. When the user names a complete target molecule, also give its full expected_smiles so the graph can be checked. '
             'A SMILES map :N is atom id aN. In connections a continuation may be aN, *:N or [*:N]. '
-            'A single linear repeat with two degree-one * ports omits connections; the program pairs them. '
+            ''
             'Draw the local backbone and side groups in full. A * is a single-bonded continuation, not an R group, a radical or a cap. '
-            'Making both ends infinite keeps the backbone and replaces only the cut endpoints and their connections. '
+            'To extend the written segment, use *. A * is the place where another segment can be attached. '
+            'Do not reject or omit a * because the structure mode is finite, and do not require * marks to be paired. '
             'Omit connections and mode on an edit to keep them. Coordinates are generated.'),
         'parameters':{'type':'object','properties':{
             'kind':{'type':'string','enum':['replace','edit','assemble']},'explanation':string,
-            'units':{'type':'array','minItems':2,'description':'For assemble, supply repeats in chain order. Each item has exactly one catalog_name or repeat_smiles; a supplied repeat uses [*:1] for its left port and [*:2] for its right port. The program joins units and pairs the two outer ports.',
-                'items':{'type':'object','properties':{'catalog_name':string,'repeat_smiles':string},'additionalProperties':False}},
+            'units':{'type':'array','minItems':2,'description':'For assemble, supply repeats in chain order. Each item has repeat_smiles with [*:1] for its left port and [*:2] for its right port. The program joins units. Outer * marks stay continuation marks and are not paired.',
+                'items':{'type':'object','properties':{'repeat_smiles':string},'required':['repeat_smiles'],'additionalProperties':False}},
             'mapped_smiles':{'type':['string','null']},
             'expected_smiles':{'type':['string','null'],'description':'Full independently specified target SMILES when the user names a complete target molecule; the actual connectivity, charge, radicals and isotopes must match.'},
             'mode':{'type':['string','null'],'enum':['finite','periodic','unspecified',None]},
             'connections':{'type':['array','null'],'items':connection,
-                'description':'For a connected periodic graph with exactly two degree-one * ports, omit or use null to connect them as one linear repeat. An explicit array is used as supplied; multiple ports require explicit connectivity.'},
+                'description':'Optional. Each item {a, b, offset} says that copies of the drawn unit join at * a and * b, for mode=periodic. Used exactly as supplied. Omitted or null means no pairs; every * then stays a continuation mark.'},
             'atom_edits':{'type':'array','items':atom},'bond_edits':{'type':'array','items':bond}},
             'required':['kind','explanation'],'additionalProperties':False}}}
 
@@ -91,7 +92,8 @@ def _replace(current, args):
     smiles=args.get('mapped_smiles')
     if not isinstance(smiles,str) or not smiles.strip():raise ValueError('replace requires mapped_smiles')
     mode=args.get('mode')
-    if mode not in ('finite','periodic','unspecified'):raise ValueError('replace requires a structure mode')
+    if mode not in ('finite','periodic','unspecified'):
+        mode='unspecified'
     mol=Chem.MolFromSmiles(smiles)
     if mol is None:raise ValueError('Invalid mapped SMILES or valence')
     maps=[a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomMapNum()]
@@ -107,11 +109,6 @@ def _replace(current, args):
     mapped_ports={atom_id for atom_id,atom in zip(ids,mol.GetAtoms()) if atom.GetAtomicNum()==0 and atom.GetAtomMapNum()}
     raw_connections=args.get('connections')
     connections=deepcopy(raw_connections or [])
-    if (raw_connections is None and mode=='periodic' and len(ports)==2
-            and len(Chem.GetMolFrags(mol))==1
-            and all(atom.GetDegree()==1 for atom in mol.GetAtoms() if atom.GetAtomicNum()==0)):
-        a,b=sorted(ports,key=lambda value:int(value[1:]))
-        connections=[{'a':a,'b':b,'offset':[1,0,0]}]
     for connection in connections:
         for field in ('a','b'):
             value=connection.get(field)
@@ -126,33 +123,16 @@ def _replace(current, args):
     return _make_document(mol,ids,current,mode,connections)
 
 
-def _catalog_repeat_smiles(name):
-    # Reuse the actual catalog input templates, never a stored task goal or pathway.
-    from .session import CATALOG, root_kernel
-    from .store import read
-    if not isinstance(name,str) or name not in CATALOG:
-        raise ValueError('Unknown catalog repeat '+str(name)+'. Available names: '+', '.join(sorted(CATALOG)))
-    template=read(root_kernel()/'examples'/CATALOG[name])
-    repeat=template.get('polymer',{}).get('repeat_smiles')
-    if not repeat:
-        repeats={item.get('source_repeat_smiles') for context in template.get('contexts',[])
-                 for item in context.get('provider',{}).get('content',{}).get('templates',[])
-                 if item.get('source_repeat_smiles')}
-        if len(repeats)!=1:raise ValueError('Catalog material '+name+' does not have one unambiguous repeat structure')
-        repeat=repeats.pop()
-    return repeat
-
-
 def _assemble(current, args):
     units=args.get('units')
     if not isinstance(units,list) or len(units)<2:raise ValueError('assemble requires at least two ordered repeat units')
     if args.get('mode') not in (None,'periodic') or args.get('connections') is not None:
-        raise ValueError('assemble builds one periodic linear repeat and automatically pairs its two outer ports')
+        raise ValueError('assemble joins the supplied repeat units; omit mode and connections')
     molecules=[]
     for index,unit in enumerate(units):
-        if not isinstance(unit,dict) or set(unit) not in ({'catalog_name'},{'repeat_smiles'}):
-            raise ValueError('Unit '+str(index+1)+' requires exactly one catalog_name or repeat_smiles')
-        smiles=_catalog_repeat_smiles(unit['catalog_name']) if 'catalog_name' in unit else unit['repeat_smiles']
+        if not isinstance(unit,dict) or set(unit)!={'repeat_smiles'}:
+            raise ValueError('Unit '+str(index+1)+' requires repeat_smiles')
+        smiles=unit['repeat_smiles']
         if not isinstance(smiles,str) or not smiles.strip():raise ValueError('Unit '+str(index+1)+' requires a repeat SMILES')
         mol=Chem.MolFromSmiles(smiles)
         if mol is None or len(Chem.GetMolFrags(mol))!=1:
@@ -179,7 +159,7 @@ def _assemble(current, args):
     if sorted(ports)!=[1,2] or len(Chem.GetMolFrags(merged))!=1:
         raise ValueError('The supplied repeat units could not be joined into one linear structure')
     smiles=Chem.MolToSmiles(merged,isomericSmiles=True)
-    return _replace(current,{'mapped_smiles':smiles,'mode':'periodic','connections':None})
+    return _replace(current,{'mapped_smiles':smiles,'mode':'unspecified','connections':None})
 
 
 def _load_graph(document):

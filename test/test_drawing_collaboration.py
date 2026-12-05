@@ -42,22 +42,21 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertNotIn('document',fields)
         self.assertEqual(set(fields['kind']['enum']),{'replace','edit','assemble'})
         validate(replace('[*:1]CC[*:2]','periodic',[{'a':'a1','b':'a2','offset':[1,0,0]}]),spec['parameters'])
-        validate({'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+        validate({'kind':'assemble','units':[{'repeat_smiles':'[*:1]CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}],
                   'explanation':'Ordered repeats.'},spec['parameters'])
 
-    def test_assemble_catalog_repeats_builds_actual_alternating_graph(self):
+    def test_assemble_ordered_repeats_builds_the_joined_graph(self):
         state={'job_path':'old/job','result_path':'old/result'}
         original=drawing('[CH3]');stage_assistance(state,original)
         receipt=propose_edit_request(state,{'kind':'assemble',
-            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+            'units':[{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'},{'repeat_smiles':'[*:1]CC(c1ccccc1)[*:2]'}],
             'explanation':'One repeat of each.'})
         expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)*'))
         self.assertEqual(receipt['canonical_smiles'],expected)
         self.assertEqual((receipt['formula'],receipt['charge'],receipt['radical'],receipt['ports']),
                          ('C13H16*2O2',0,0,2))
         proposal=receipt['proposal'];self.assertFalse(proposal['pending'])
-        self.assertEqual(proposal['document']['mode'],'periodic')
-        self.assertEqual(proposal['document']['connections'],[{'a':'a1','b':'a2','offset':[1,0,0]}])
+        self.assertEqual(proposal['document']['connections'],[])
         self.assertEqual(state['drawing_working_document'],original)
         self.assertNotIn('drawing_document',state)
         self.assertEqual((state['job_path'],state['result_path']),('old/job','old/result'))
@@ -104,22 +103,20 @@ class DrawingCollaboration(unittest.TestCase):
 
     def test_assemble_accepts_more_than_two_repeats_in_order(self):
         state={};receipt=propose_edit_request(state,{'kind':'assemble',
-            'units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'},{'catalog_name':'PMMA'}],
+            'units':[{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'},{'repeat_smiles':'[*:1]CC(c1ccccc1)[*:2]'},{'repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]'}],
             'explanation':'Three ordered units.'})
         expected=Chem.MolToSmiles(Chem.MolFromSmiles('*CC(C)(C(=O)OC)CC(c1ccccc1)CC(C)(C(=O)OC)*'))
         self.assertEqual(receipt['canonical_smiles'],expected)
         self.assertEqual((receipt['ports'],receipt['charge'],receipt['radical']),(2,0,0))
 
     def test_assemble_rejects_ambiguous_units_without_mutation(self):
-        base={'kind':'assemble','units':[{'catalog_name':'PMMA'},{'catalog_name':'PS'}],
+        base={'kind':'assemble','units':[{'repeat_smiles':'[*:1]CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}],
               'explanation':'Join repeats.'}
         variants=[
-            {**base,'units':[{'catalog_name':'PMMA'}]},
-            {**base,'units':[{'catalog_name':'PMMA','repeat_smiles':'[*:1]CC[*:2]'}, {'catalog_name':'PS'}]},
-            {**base,'units':[{'catalog_name':'unknown'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'*CC*'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'catalog_name':'PS'}]},
-            {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'catalog_name':'PS'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]CC[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'*CC*'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]C.[*:2]C'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
+            {**base,'units':[{'repeat_smiles':'[*:1]=CC[*:2]'},{'repeat_smiles':'[*:1]CO[*:2]'}]},
             {**base,'mode':'finite'}, {**base,'connections':[]}]
         for args in variants:
             state={'job_path':'old/job','result_path':'old/result'};before=deepcopy(state)
@@ -173,26 +170,13 @@ class DrawingCollaboration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,r'Available port IDs: a1, a2'):
             propose_edit_request(state,replace('[*:1]CC[*:2]','periodic',[{'a':'1','b':'a2','offset':[1,0,0]}]))
 
-    def test_only_unambiguous_linear_repeats_default_connections(self):
+    def test_omitted_connections_leave_every_star_unpaired(self):
         base={'kind':'replace','mapped_smiles':'[*:1]CC[*:2]','mode':'periodic','explanation':'Linear repeat.'}
-        for marker in ('omitted','null'):
-            state={};stage_assistance(state,blank());args=deepcopy(base)
-            if marker=='null':args['connections']=None
+        for args in (deepcopy(base),{**base,'connections':None},{**base,'connections':[]}):
+            state={};stage_assistance(state,blank())
             proposal=propose_edit_request(state,args)['proposal']
-            self.assertEqual(proposal['document']['connections'],[{'a':'a1','b':'a2','offset':[1,0,0]}])
+            self.assertEqual(proposal['document']['connections'],[])
             self.assertFalse(proposal['pending'])
-        state={};stage_assistance(state,blank())
-        explicit=propose_edit_request(state,{**base,'connections':[]})['proposal']
-        self.assertEqual(explicit['document']['connections'],[])
-        self.assertIn('continuation_connections',explicit['pending'])
-        state={};stage_assistance(state,blank())
-        multiple=propose_edit_request(state,{**base,'mapped_smiles':'[*:1]CC([*:3])C[*:2]'})['proposal']
-        self.assertEqual(multiple['document']['connections'],[])
-        self.assertIn('continuation_connections',multiple['pending'])
-        state={};stage_assistance(state,blank())
-        disconnected=propose_edit_request(state,{**base,'mapped_smiles':'[*:1]C.[*:2]C'})['proposal']
-        self.assertEqual(disconnected['document']['connections'],[])
-        self.assertIn('continuation_connections',disconnected['pending'])
 
     def test_radical_and_ion_start_keep_explicit_state(self):
         for smiles,charge,radical,hydrogens in [('[CH3]',0,1,3),('[NH4+]',1,0,4)]:
@@ -311,10 +295,10 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(english,english_before)
         with self.assertRaisesRegex(ValueError,'Unknown atom identifier'):inspect_structure(state,'continuation',['missing'])
         self.assertEqual(state,before)
-        self.assertIn('所示单元的组成',inspect_structure(state,'summary')['reply'])
+        self.assertIn('所示链段的组成',inspect_structure(state,'summary')['reply'])
         state={};stage_assistance(state,blank());args['connections']=[];propose_edit_request(state,args)
         before=deepcopy(state);pending=inspect_structure(state,'continuation')
-        self.assertIn('尚未配对',pending['reply']);self.assertEqual(pending['facts']['connections'],[])
+        self.assertNotIn('尚未配对',pending['reply']);self.assertIn('继续连接',pending['reply']);self.assertEqual(pending['facts']['connections'],[])
         self.assertEqual(state,before)
 
     def test_inspection_empty_and_unknown_identifiers_do_not_mutate(self):
@@ -351,7 +335,7 @@ class DrawingCollaboration(unittest.TestCase):
     def test_stage_propose_followup_reject_and_adopt_do_not_clear_task(self):
         original=drawing('C');state={};save_drawing(state,original)
         state.update(job_path='existing/job',result_path='existing/result',search_directory='existing/search')
-        baseline=deepcopy(state['drawing_document']);material=deepcopy(state['material_draft'])
+        baseline=deepcopy(state['drawing_document'])
         stage_assistance(state,original)
         first=propose_edit_request(state,replace('CO'))['proposal']
         stage_assistance(state,first['document'])
@@ -361,7 +345,6 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(receipt['document'],original)
         self.assertEqual(state['drawing_assistance_document'],original)
         self.assertEqual(state['drawing_document'],baseline)
-        self.assertEqual(state['material_draft'],material)
         self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
         second=propose_edit_request(state,replace('CO'))['proposal']
         stage_assistance(state,second['document'])
@@ -371,11 +354,11 @@ class DrawingCollaboration(unittest.TestCase):
         self.assertEqual(adopted['document'],third['document'])
         self.assertEqual(state['drawing_working_document'],third['document'])
         self.assertEqual(state['drawing_document'],baseline)
-        self.assertEqual(state['material_draft'],material)
         self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
         save_drawing(state,adopted['document'])
         self.assertEqual(state['drawing_document'],adopted['document'])
-        self.assertNotIn('job_path',state);self.assertNotIn('result_path',state)
+        # The canvas only shows a structure; saving it keeps the recorded research job.
+        self.assertEqual(state['job_path'],'existing/job');self.assertEqual(state['result_path'],'existing/result')
 
     def test_main_chat_refines_visible_proposal_without_staging(self):
         original=drawing('CC');state={};save_drawing(state,original);stage_assistance(state,original)

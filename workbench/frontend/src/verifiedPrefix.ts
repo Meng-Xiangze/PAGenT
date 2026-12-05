@@ -27,6 +27,8 @@ export function verifiedPrefix(events:any[]):VerifiedPrefix {
     const steps=r.verified_mechanism.map((row:any)=>project(row.event,row.reaction_view)).filter(Boolean) as VerifiedStep[];
     active={steps,targetReached:false,missingEarlier:steps.length!==r.verified_mechanism.length};
    }else active=byPrefix.get(r.prefix_digest)??{...empty(),missingEarlier:true};
+  }else if(item.tool==='verify_step'&&r.pool){
+   continue;
   }else if(item.tool==='verify_step'&&r.status==='accepted'){
    if(task&&r.task_used&&task!==r.task_used)continue;
    if(item.arguments?.state_id==='start')active=empty();

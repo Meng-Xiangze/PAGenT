@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from polymer_mechanism_agent import step_check
 from polymer_mechanism_agent.provider import progress_sink, stop_check
-from polymer_mechanism_agent.session import execute, tool_definitions
+from polymer_mechanism_agent.session import execute, internal_tool_definitions
 from polymer_pathway_ui.common import write
 
 from test_model_led_steps import _job
@@ -60,7 +60,7 @@ class StepFeedback(unittest.TestCase):
         self.assertEqual(saved['node_id'], ledger['node_id'])
         self.assertEqual(step_check.describe_event(saved['network'], saved['edges'][0])['event_id'],
                          accepted['event']['event_id'])
-        schema = next(t['function']['parameters'] for t in tool_definitions({})
+        schema = next(t['function']['parameters'] for t in internal_tool_definitions({})
                       if t['function']['name'] == 'verify_step')
         self.assertIn('event_id', schema['properties'])
         self.assertNotIn('event_id', schema['required'])

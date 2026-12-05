@@ -1,6 +1,6 @@
 """Unified state-aware event network for polymer pathway generation.
 
-The proven CHOCl neutral event backend is retained as one registered domain.
+The neutral bond-order enumerator is retained as one registered domain.
 Explicit ionic and wider-element radical events use the same mapped state,
 conservation, electronic-state and unknown-energy services. No quantum job,
 solvation, kinetics, lifetime or property calculation is performed here.
@@ -20,8 +20,8 @@ from .elementary_event_network import ElementaryBondNetwork, is_oxygen
 from .generic_radical_rules import generate as radical_events
 from .ionic_event_rules import generate as ionic_events
 from .screening_energy import ScreeningEnergy
-from .event_policy import (admits_connected_oxygen, atomic_radical_policy, canonical_rule_fields,
-                           oxygen_component_policy, validate_event as replay_event)
+from .event_policy import (atomic_radical_policy, canonical_rule_fields,
+                           validate_event as replay_event)
 from .photochemical_event_rules import (photo_absorption_specs, photo_chemical_specs,
                                        apply_spec, photo_state, complete_ordinary_spec)
 from .singlet_oxygen_rules import (perepoxide_abstraction_specs, singlet_oxygen_deactivation_details,
@@ -64,13 +64,31 @@ def _ordinary_metadata(graph, policy):
             'validation': info}
 
 
+def _bond_changes(edge):
+    maps = edge.get('source_atom_maps') or []
+    changes = []
+    for edit in edge.get('physical_edits') or edge.get('edits') or []:
+        atoms = edit.get('atoms') or []
+        if len(atoms) == 2 and maps and all(isinstance(i, int) and 0 <= i < len(maps) for i in atoms):
+            changes.append({'atom_maps': [maps[i] for i in atoms],
+                            'before': edit.get('before'), 'after': edit.get('after')})
+    return changes
+
+
 def _legacy_eligible(graphs):
+    """Any element set may enter the neutral bond-order enumerator.
+
+    The check is the ordinary validator, not an element list. A graph with an
+    unsupported element, a formal charge this enumerator cannot bookkeep, or
+    inconsistent electrons is not a neutral representation, so the enumerator
+    does not run. Inside the enumerator, an atom's maximum bond-order sum is
+    its valence-electron count when that count is at most two, and eight
+    minus that count otherwise.
+    """
     for graph in graphs:
         mol = parse_molecule(graph)
-        if any(a.GetSymbol() not in {'C', 'H', 'O', 'Cl'} for a in mol.GetAtoms()):
-            return False
         try:
-            validate_molecule(mol, policy='neutral_only',state_scope='representation')
+            validate_molecule(mol, policy='neutral_only', state_scope='representation')
         except ValueError:
             return False
     return True
@@ -80,7 +98,7 @@ _LEGACY_RADICAL_FAMILIES = frozenset((
     'radical recombination',
     'photo-Fries radical-pair recombination',
 ))
-# Ground-state radical steps the current rules own. The legacy CHOCl generator
+# Ground-state radical steps the current rules own. The bond-order enumerator
 # is not asked for these; a second implementation would record a legacy id.
 _CURRENT_RADICAL_FAMILIES = (
     'radical recombination',
@@ -105,7 +123,7 @@ def _event_site(edge):
 class UnifiedReactionNetwork:
     def __init__(self, limit=64, atom_limit=128, *, policy='restricted_ions',
                  guard_maps=(), allow_thermal=True, enable_ionic=True,
-                 allow_atomic_radical_dissociation=False, allow_extended_oxygen=False,
+                 allow_atomic_radical_dissociation=False,
                  gas_phase_pyrolysis=False):
         if policy not in ('neutral_only', 'restricted_ions'):
             raise ValueError('Unknown chemical-state policy')
@@ -113,7 +131,6 @@ class UnifiedReactionNetwork:
         self.policy, self.allow_thermal = policy, bool(allow_thermal)
         self.enable_ionic = bool(enable_ionic) and policy == 'restricted_ions'
         self.allow_atomic_radical_dissociation = bool(allow_atomic_radical_dissociation)
-        self.allow_extended_oxygen = bool(allow_extended_oxygen)
         self.gas_phase_pyrolysis = bool(gas_phase_pyrolysis)
         self.polar_or_protic_medium = False
         self.guard_maps = set(guard_maps)
@@ -574,7 +591,9 @@ class UnifiedReactionNetwork:
                     if _enumeration_expired():
                         break
                     try:out.append(self._annotate_legacy(edge))
-                    except ChemicalStateError as exc:self.deferred.append({'status':'ordinary_state_policy_rejected','family':edge['family'],'reason':str(exc)})
+                    except ChemicalStateError as exc:
+                        self.deferred.append({'status': 'ordinary_state_policy_rejected',
+                            'reason': str(exc), 'bond_changes': _bond_changes(edge)})
             elif biradical and ordinary:
                 for edge in radical_events(graphs, policy=self.policy,
                         allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
@@ -592,7 +611,18 @@ class UnifiedReactionNetwork:
                     allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
                     families=_CURRENT_RADICAL_FAMILIES):
                 out.append(self._wrap_local(reactants, edge))
-        if not legacy and ordinary and len(reactants) <= 2 and self.allow_thermal:
+            # The bond-order enumerator does not record every radical step it
+            # can reach, including an H abstraction whose product is diradical
+            # O2. Ask the radical rules for that family when this call has not
+            # already recorded it. Element identity does not decide.
+            if not any(edge.get('family') == 'H atom abstraction' for edge in out):
+                for edge in radical_events(graphs, policy=self.policy,
+                        allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation,
+                        families=('H atom abstraction',)):
+                    out.append(self._wrap_local(reactants, edge))
+        # Element identity does not choose this generator. A neutral graph the
+        # bond-order enumerator can bookkeep still gets these concerted steps.
+        if ordinary and len(reactants) <= 2 and self.allow_thermal:
             for spec in concerted_specs([parse_molecule(g) for g in graphs], policy=self.policy,
                                          gas_phase_pyrolysis=self.gas_phase_pyrolysis):
                 if (spec.get('charge_edits') and not self.enable_ionic and
@@ -666,15 +696,11 @@ class UnifiedReactionNetwork:
                 for graph in graphs[1:]:
                     dienone_mol = Chem.CombineMols(dienone_mol, parse_molecule(graph))
                 if moves_dienone_ring_hydrogen_to_carbonyl(dienone_mol, dienone_edits):
-                    self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge.get('family'),
-                        'status': 'dienone_rearomatization_requires_external_proton_transfer'})
-                    continue
-            if not admits_connected_oxygen(edge.get('rule_id'),
-                                           allow_extended_oxygen=self.allow_extended_oxygen):
-                oxygen_decision = oxygen_component_policy(edge['products'])
-                if not oxygen_decision['allowed']:
-                    self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge['family'],
-                        'status': oxygen_decision['status'], 'reason': oxygen_decision['reason']})
+                    self.deferred.append({
+                        'rule_id': edge.get('rule_id'), 'family': edge.get('family'),
+                        'status': 'dienone_rearomatization_requires_external_proton_transfer',
+                        'reason': 'dienone rearomatization requires an external proton source',
+                        'bond_changes': _bond_changes(edge)})
                     continue
             dedicated_photo = (edge.get('documented_photo_atomic_channel', False) or
                 (edge['family'] == 'excited carbonyl alpha cleavage' and
@@ -683,9 +709,10 @@ class UnifiedReactionNetwork:
                 allow_atomic=self.allow_atomic_radical_dissociation,
                 documented_photo=dedicated_photo)
             if not decision['allowed']:
-                self.deferred.append({'rule_id': edge.get('rule_id'), 'family': edge['family'],
+                self.deferred.append({
+                    'rule_id': edge.get('rule_id'), 'family': edge['family'],
                     'status': decision['status'], 'reason': decision['reason'],
-                    'created': decision['created']})
+                    'bond_changes': _bond_changes(edge), 'created': decision['created']})
                 continue
             edge['atomic_radical_policy'] = decision
             maps = edge['source_atom_maps']
@@ -776,8 +803,7 @@ class UnifiedReactionNetwork:
                         products = (self.ordinary(Chem.MolToSmiles(paired['mol'])),)
                     except ChemicalStateError as exc:
                         self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                            'family': channel_name('relax'), 'reason': str(exc),
-                            'reactants': (token,)})
+                            'reason': str(exc), 'reactants': (token,)})
                         return out
                     details = ({'ordinary_pairing_adjustments': paired['adjustments'],
                                 'ordinary_state_policy': paired['policy']}
@@ -893,6 +919,5 @@ class UnifiedReactionNetwork:
                 'photo_scope': 'neutral closed-shell carbonyl, peroxide, disulfide, and supported halogen bonds; wavelength, surface and energy pending',
                 'oxygen_scope': 'X3 radical/H abstraction; a1 perepoxide addition then allylic abstraction, diene diradical addition/closure, concerted diene [4+2] endoperoxide when s-cis is accessible, sulfide persulfoxide then proton transfer and sulfurane addition; a1 physical deactivation to X3; HO2 H-atom and HO2/superoxide electron-transfer disproportionation to X3 O2; superoxide explicit protonation and O-alkyl substitution; b1 and unrestricted electron transfer not implemented',
                 'atomic_radical_dissociation': self.allow_atomic_radical_dissociation,
-                'allow_extended_oxygen': self.allow_extended_oxygen,
                 'generation_trace': self.generation_trace,
                 'deferred': self.deferred + self.legacy.deferred}

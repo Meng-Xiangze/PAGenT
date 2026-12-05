@@ -35,12 +35,15 @@ class HalogenPhoto(unittest.TestCase):
                                     for g in edge['products']))
 
     def test_dark_excludes_photo_and_retains_same_thermal_events(self):
-        def events(photons):
+        def events(photons, light=None):
+            conditions = {'max_photons': photons, 'allow_thermal': True}
+            if light is not None:
+                conditions['light'] = light
             job = {'mode': 'network', 'reactants': [{'smiles': s} for s in ('CCl', 'ClCl', 'CC')],
-                   'conditions': {'max_photons': photons, 'allow_thermal': True},
+                   'conditions': conditions,
                    'search': {'depth': 1, 'budget': 40}}
             return list(run_task(job)['network']['events'].values())
-        dark, light = events(0), events(1)
+        dark, light = events(0, light='dark'), events(1)
         self.assertEqual({e['family'] for e in light if e['photons']},
                          {'C–halogen photohomolysis', 'halogen–halogen photohomolysis'})
         self.assertFalse(any(e['photons'] for e in dark))

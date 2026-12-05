@@ -21,8 +21,8 @@ from .chemical_state import (atom_inventory, canonical_key, context_atom_invento
     validate_context_molecule, _component_invariants, normalize_ordinary_pairs, ChemicalStateError,
     is_biradical)
 from .generic_radical_rules import generate_context_specs
-from .event_policy import (admits_connected_oxygen, atomic_radical_policy_context, canonical_family,
-                           canonical_rule_fields, canonical_rule_id, oxygen_component_policy)
+from .event_policy import (atomic_radical_policy_context, canonical_family,
+                           canonical_rule_fields, canonical_rule_id)
 from .oxygen_reservoir import MAP_FLOOR as OXYGEN_MAP_FLOOR
 from .ionic_event_rules import (RULE_VERSION as IONIC_RULE_VERSION,
     _proton_transfers, _carbonyl_additions,
@@ -40,7 +40,7 @@ from .concerted_event_rules import generate_context_specs as concerted_context_s
 from .ozonolysis_rules import ozonolysis_specs
 from .stereo_policy import stereo_edits_for
 from .context_merge import merge_contexts
-from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient, port_is_methyl_cap,
+from .polymer_context import (PolymerContext, PolymerContextError, WindowInsufficient,
     RepeatingChainProvider, StaticBlockProvider, deserialize_provider, serialize_provider,
     graph_from_mol, graph_to_mol)
 
@@ -305,28 +305,6 @@ def _continuation_groups(ctx):
     return result
 
 
-def _validate_continuation_charges(ctx):
-    """Reject opposite formal charges on one real connected polymer species."""
-    groups = _continuation_groups(ctx)
-    for atoms, _status in groups:
-        radicals = sum(int(ctx.graph.nodes[m].get('radical_electrons', 0)) for m in atoms)
-        charges=[int(ctx.graph.nodes[m].get('formal_charge',0)) for m in atoms]
-        if any(q>0 for q in charges) and any(q<0 for q in charges):
-            elements={ctx.graph.nodes[m].get('element'):m for m in atoms}
-            co=(len(atoms)==2 and set(elements)=={'C','O'} and
-                ctx.graph.has_edge(elements['C'],elements['O']) and
-                ctx.graph[elements['C']][elements['O']].get('order')==3 and
-                ctx.graph.nodes[elements['C']].get('formal_charge')==-1 and
-                ctx.graph.nodes[elements['O']].get('formal_charge')==1 and
-                not radicals and not any(p['anchor_map'] in atoms for p in ctx.open_ports.values()))
-            if not co:
-                from .chemical_state import local_charge_separation_exception
-                material = graph_to_mol(ctx, include_boundary_stubs=True)
-                indices = [a.GetIdx() for a in material.GetAtoms() if a.GetAtomMapNum() in atoms]
-                if not local_charge_separation_exception(material, indices):
-                    raise PolymerContextError('One real connected polymer species contains opposite formal charges')
-
-
 def _connected_polymer_can_absorb(ctx, site_maps):
     """Use known external connectivity when checking the whole species."""
     site = set(site_maps)
@@ -526,6 +504,20 @@ def context_resonance_forms(mol, ports, *, max_forms=128, policy='restricted_ion
 # Optional verifier-only observation; never stored on events or in checkpoints.
 support_cause_sink = ContextVar("pagent_support_cause_sink", default=None)
 support_failure_sink = ContextVar("pagent_support_failure_sink", default=None)
+
+def _mapped_bond_changes(source, spec):
+    """Atom-map bond edits of a generated spec, for a drop receipt."""
+    if source is None or not spec:
+        return []
+    maps = [atom.GetAtomMapNum() for atom in source.GetAtoms()]
+    changes = []
+    for edit in spec.get('physical_edits') or spec.get('edits') or []:
+        atoms = edit.get('atoms') or []
+        if len(atoms) == 2 and all(isinstance(i, int) and 0 <= i < len(maps) for i in atoms):
+            changes.append({'atom_maps': [maps[i] for i in atoms],
+                            'before': edit.get('before'), 'after': edit.get('after')})
+    return changes
+
 
 class ContextEventBridge:
     """Augment an ordinary UnifiedReactionNetwork with polymer states."""
@@ -797,7 +789,6 @@ class ContextEventBridge:
                 value.metadata.setdefault('initial_pairing_normalizations',[]).extend(paired['adjustments'])
             validate_context_molecule(mol, list(value.open_ports.values()), policy=self.policy,
                 state_scope='ordinary' if ordinary else 'excited')
-            _validate_continuation_charges(value)
             provider = serialize_provider(value.provider)
             if provider is not None and provider['sha256'] != value.provider_sha256:
                 raise PolymerContextError('Context and external provider content differ')
@@ -872,7 +863,10 @@ class ContextEventBridge:
             return self._fingerprints[token]
         state = self.descriptor(token)
         ctx = self.context(token)
-        forms = context_resonance_forms(self.graph(token), list(ctx.open_ports.values()), policy=self.policy)
+        # Resonance identity follows the stored snapshot. The cached context
+        # view can be a later drawing and must not change this diagnostic.
+        forms = context_resonance_forms(graph_to_mol(ctx, include_boundary_stubs=True),
+                                        list(ctx.open_ports.values()), policy=self.policy)
         snap = deepcopy(state['snapshot'])
         nodes = snap.pop('nodes')
         bonds = snap.pop('bonds')
@@ -1133,11 +1127,7 @@ class ContextEventBridge:
             frontier = {v for u in frontier for v in ctx.graph.neighbors(u)} - shell
             shell.update(frontier)
         needs_activation = bool(local_active_site - ctx.active)
-        # A methyl cap on the same atom as the main chain must not hide the
-        # elementary step or become the only offered continuation.
-        needs_continuation = any(
-            p['anchor_map'] in shell and not port_is_methyl_cap(ctx.provider, p)
-            for p in ctx.open_ports.values())
+        needs_continuation = any(p['anchor_map'] in shell for p in ctx.open_ports.values())
         if not needs_activation and not needs_continuation:
             result = None
         elif _search_cancelled() or _budget_expired():
@@ -1146,8 +1136,8 @@ class ContextEventBridge:
             failures = []
             result = self.expansion(token, reserved_maps, required=required, radius=self.support_radius,
                                     activate=local_active_site, failures=failures)
-            if result is None:
-                result = failures[0] if failures else False
+            if result is None and failures:
+                result = failures[0]
         if cache is not None and not _search_cancelled() and not _budget_expired():
             cache[cache_key] = result
         return result
@@ -1254,38 +1244,20 @@ class ContextEventBridge:
             return None
         if before_inv != _inventory(product) or before_q != _charge(product) or before_e != _electrons(product):
             raise AssertionError('A chemical event changed atom, total charge or electron inventory')
-        # The primary ozonide is three directly connected oxygens. That product is
-        # the defined outcome of the dipolar cycloaddition, so the generic
-        # oxygen-connectivity gate does not defer it.
-        if not admits_connected_oxygen(spec.get('rule_id'),
-                                       allow_extended_oxygen=self.network.allow_extended_oxygen):
-            oxygen_decision = oxygen_component_policy([product])
-            if not oxygen_decision['allowed']:
-                self.deferred.append({'status': oxygen_decision['status'],
-                                      'reason': oxygen_decision['reason'], 'family': spec['family']})
-                return None
         decision = atomic_radical_policy_context([source], [product], reactant_ports=[ports],
             product_ports=[ports], policy=self.policy,
             allow_atomic=self.network.allow_atomic_radical_dissociation,
             documented_photo=bool(spec.get('documented_photo_atomic_channel')))
         if not decision['allowed']:
             self.deferred.append({'status': decision['status'], 'reason': decision['reason'],
-                                  'family': spec['family'], 'created': decision['created']})
+                                  'family': spec['family'], 'rule_id': spec.get('rule_id'),
+                                  'bond_changes': _mapped_bond_changes(source, spec),
+                                  'created': decision['created']})
             return None
         prepared = getattr(self, '_current_prepared', {})
         old_context = (prepared['context'] if prepared.get('reactants') == tuple(reactants)
                        else self.context(token))
         after = self._result_context(token, source, product, reactants)
-        try:
-            _validate_continuation_charges(after)
-        except WindowInsufficient as exc:
-            self.deferred.append({'status': 'external_connectivity_unresolved',
-                                  'reason': str(exc), 'family': spec['family']})
-            return None
-        except PolymerContextError as exc:
-            self.deferred.append({'status': 'connected_charge_policy', 'reason': str(exc),
-                                  'family': spec['family']})
-            return None
         touched = {source_maps[i] for i in _rule_active_indices(source, spec)}
         after.active.update(touched & set(after.graph))
         if spec.get('photons', 0) and spec.get('kind') in ('localized_peroxide_excited', 'localized_disulfide_excited',
@@ -1470,19 +1442,26 @@ class ContextEventBridge:
         return result
 
     def _build_event_specs(self, reactants, mols, source):
-        result=[];rejected=Counter()
+        result=[];rejected=Counter();dropped=[]
         for spec in self._event_specs_raw(reactants,mols,source):
             try:
                 from .thermal_pi_rules import moves_dienone_ring_hydrogen_to_carbonyl
                 if moves_dienone_ring_hydrogen_to_carbonyl(
                         source, spec.get('physical_edits') or spec.get('edits') or []):
-                    rejected['dienone rearomatization requires an external proton source'] += 1
+                    reason = 'dienone rearomatization requires an external proton source'
+                    rejected[reason] += 1
+                    dropped.append({'reason': reason, 'bond_changes': _mapped_bond_changes(source, spec)})
                     continue
                 if not spec.get('source_excitation_consumed') or spec.get('product_state_policy')=='ordinary_products_spin_unresolved':
                     spec=complete_ordinary_spec(source,spec)
                 result.append(_with_stereo_records(source,spec))
-            except (ValueError,RuntimeError) as exc:rejected[str(exc)]+=1
-        if rejected:self.deferred.append({'status':'ordinary_state_policy_rejected','reactants':reactants,'counts':dict(rejected)})
+            except (ValueError,RuntimeError) as exc:
+                rejected[str(exc)] += 1
+                dropped.append({'reason': str(exc), 'bond_changes': _mapped_bond_changes(source, spec)})
+        if rejected:
+            self.deferred.append({'status':'ordinary_state_policy_rejected','reactants':reactants,
+                                  'counts':dict(rejected),'dropped':dropped,
+                                  'reason':dropped[0]['reason'] if len({item['reason'] for item in dropped})==1 else None})
         return result
 
     def candidates(self, reactants, *, focus_atom_maps=None, family=None):
@@ -1515,8 +1494,7 @@ class ContextEventBridge:
         duplicate_specs, inactive_specs, unrelated_specs = 0, 0, 0
         # Only an exact mapped event is deduplicated. H siblings are put in the
         # same scheduling site, but all mapped/isotopic variants are retained.
-        source_pending = (any(a.GetAtomicNum() and (a.GetFormalCharge() or
-                             a.GetSymbol() not in {'C', 'H', 'O', 'Cl'}) for a in source.GetAtoms())
+        source_pending = (any(a.GetAtomicNum() and a.GetFormalCharge() for a in source.GetAtoms())
                           or any(self.descriptor(t)['kind'] != 'ordinary_polymer' for t in context_tokens))
         from .site_focus import admit_spec
         for spec in raw_specs:
@@ -1956,8 +1934,8 @@ class ContextEventBridge:
                 paired = normalize_ordinary_pairs(source)
             except ChemicalStateError as exc:
                 self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                    'family': channel_name('relax'), 'reason': str(exc),
-                    'reactants': (token,)})
+                    'reason': str(exc), 'reactants': (token,),
+                    'bond_changes': _mapped_bond_changes(source, {})})
                 return []
             notation = {}
             if paired['adjustments']:
@@ -1989,8 +1967,8 @@ class ContextEventBridge:
                 product = self.initial(ctx)
             except ChemicalStateError as exc:
                 self.deferred.append({'status': 'ordinary_state_policy_rejected',
-                    'family': channel_name('relax'), 'reason': str(exc),
-                    'reactants': (token,)})
+                    'reason': str(exc), 'reactants': (token,),
+                    'bond_changes': _mapped_bond_changes(source, notation)})
                 return []
             return [self._electronic_edge((token,), (product,), channel_name('relax'),
                 channel_kind('relax'), context_before=ctx.snapshot(),

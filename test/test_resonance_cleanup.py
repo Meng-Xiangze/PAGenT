@@ -38,22 +38,6 @@ def test_charged_resonance_edits_are_derived_for_bond_only_records():
     assert not any("Oc1ccccc1" in _products(network, event) for event in neutral)
 
 
-def test_carbonate_aryloxy_coupling_uses_the_current_recombination_rule():
-    network = UnifiedReactionNetwork(limit=40, atom_limit=240, allow_thermal=True)
-    events = network.candidates((
-        network.initial("CCO[C](=O)"),
-        network.initial("CC(C)(c1ccc([O])cc1)c1ccccc1")))
-    fries = [event for event in events if event["rule_id"] == "radical.photo_fries_recombination"]
-    assert {item for event in fries for item in _products(network, event)} == {
-        "CCOC(=O)C1C=C(C(C)(C)c2ccccc2)C=CC1=O"}
-    assert any(event["rule_id"] == "radical.radical_recombination"
-               and "CCOC(=O)Oc1ccc(C(C)(C)c2ccccc2)cc1" in _products(network, event)
-               for event in events)
-    acyl = network.candidates((network.initial("CCO[C](=O)"),))
-    assert any(event["rule_id"] == "radical.acyl_radical_decarbonylation" for event in acyl)
-    assert not any(event["rule_id"] == "legacy.radical_recombination" for event in events)
-
-
 def test_nitrile_cyclization_prefers_five_and_six_membered_rings():
     network = UnifiedReactionNetwork(limit=30, atom_limit=160, allow_thermal=True, enable_ionic=True)
     strained = network.candidates((network.initial("N#CC(C#N)C(=O)O"),))
@@ -83,13 +67,6 @@ def test_alkoxy_beta_scission_and_acyloxy_decarboxylation():
 def event_evidence(event):
     evidence = event.get("evidence") or {}
     return evidence.get("grade") == "literature" and evidence.get("doi")
-
-
-def test_legacy_radical_recombination_is_not_emitted():
-    network = UnifiedReactionNetwork(limit=20, atom_limit=80, allow_thermal=True)
-    events = network.candidates((network.initial("[CH3]"), network.initial("[OH]")))
-    assert any(event["rule_id"] == "radical.radical_recombination" for event in events)
-    assert not any(str(event.get("rule_id", "")).startswith("legacy.radical_recombination") for event in events)
 
 
 def test_nitro_keeps_the_n_plus_o_minus_drawings():

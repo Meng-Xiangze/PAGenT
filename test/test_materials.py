@@ -18,8 +18,13 @@ class MaterialDefinition(unittest.TestCase):
   args={'material':'CUSTOM','target_smiles':'O=C=O','target_scope':'molecule','path_count':1,'thermal':True,'photons':0,'oxygen_molecules':0,'depth':2,'stop_mode':'min_paths','timeout_enabled':True,'timeout_seconds':120,'via':[],'ordered':[],'assumptions':[]}
   with tempfile.TemporaryDirectory() as directory:
    result=execute(directory,s,'build_search_task',args,'build');self.assertEqual(result['structure_source'],'described_repeat');self.assertTrue(result['no_reference_intermediate_seeds'])
- def test_two_distinct_ports_required(self):
-  with self.assertRaises(ValueError):execute('.',{},'define_material',{'name':'bad','repeat_smiles':'[*:1]CC','topology':'linear','description':'incomplete','assumptions':[],'clarification':None},'test')
+ def test_one_port_keeps_written_atoms_and_two_ports_stay_two(self):
+  one=execute('.',{},'define_material',{'name':'ended','repeat_smiles':'O[C@@H](C)C(=O)[*:2]','topology':'linear','description':'one continuation','assumptions':[],'clarification':None},'one')
+  self.assertEqual(one['status'],'structure_ready')
+  self.assertEqual(one['open_port_count'],1)
+  self.assertIn('O', one['actual_formula'])
+  with self.assertRaises(ValueError):execute('.',{},'define_material',{'name':'bad','repeat_smiles':'CC','topology':'linear','description':'no port','assumptions':[],'clarification':None},'none')
+  with self.assertRaises(ValueError):execute('.',{},'define_material',{'name':'bad','repeat_smiles':'[*:1]C([*:2])C[*:3]','topology':'linear','description':'three ports','assumptions':[],'clarification':None},'three')
  def test_structure_only_has_no_required_reaction_target(self):
   s={'last_user_text':'Just model the material'}
   a={'action':'model_material','material':'new repeat','target':None,'conditions':None,'path_count':2,'search_mode':'min_paths','requested_depth':None,'timeout_enabled':True,'timeout_seconds':120,'search_change_consent':'none','search_consent_quote':None,'clarification':None}

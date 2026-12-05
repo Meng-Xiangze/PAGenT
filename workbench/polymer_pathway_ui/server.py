@@ -162,12 +162,22 @@ def attach_tool_io(events,journal):
    if not isinstance(event.get('ended_at'),(int,float)) and isinstance(entry.get('completed_at'),(int,float)):event['ended_at']=entry['completed_at']
   record=dict(entry.get('result') or {})
   if record.get('withheld_answer'):record.pop('chemical_drawing',None)
+  if event.get('kind') in ('tool_end','tool_error') and entry.get('result') is not None:
+   from polymer_mechanism_agent.chemistry_drawing import page_chemical_drawing,page_reaction_view
+   drawing=record.get('chemical_drawing')
+   if isinstance(drawing,dict):
+    record={**record,'chemical_drawing':page_chemical_drawing(drawing)}
+   if name in ('verify_step','check_steps'):
+    view=page_reaction_view(record)
+    if view:record={**record,'reaction_view':view}
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
    if name=='build_search_task' and record.get('validated'):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
    elif name=='search_gap' and record.get('applied_steps'):
     mixture=record.get('state') or []
-   if name=='verify_step':
+   if name=='verify_step' and record.get('pool') is not None:
+    pass
+   elif name=='verify_step':
     if args.get('state_id')=='start':mixture=initial
     # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
     if not record.get('reaction_view'):
@@ -178,11 +188,30 @@ def attach_tool_io(events,journal):
    event['result']=public_tool_value(record)
   if event.get('kind')=='tool_error':
    if not event.get('error'):event['error']=record.get('error')
-   if name=='verify_step':
+   if name=='verify_step' and (record.get('pool') is not None):
+    event['result']=public_tool_value(record)
+   elif name=='verify_step':
     if args.get('state_id')=='start':mixture=initial
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
+ from polymer_mechanism_agent.chemistry_drawing import page_withdrawn_call_ids
+ # A step withdrawn in the main loop is no longer an accepted step; drawings are matched only to accepted steps.
+ withdrawn=page_withdrawn_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
+ for event in out:
+  if event.get('kind')=='tool_end' and event.get('call_id') in withdrawn:
+   result=event.get('result')
+   if isinstance(result,dict):
+    event['result']={**result,'withdrawn':True}
+ # The page's mechanism panel: which accepted step each drawing shows, and which accepted steps a later withdraw undid.
+ from polymer_mechanism_agent.chemistry_drawing import page_drawing_step_call_ids
+ step_of=page_drawing_step_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
+ for event in out:
+  if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
+  call_id=event.get('call_id');entry=(journal or {}).get(call_id) or {}
+  if call_id in step_of:event['result']={**event['result'],'page_step_call_id':step_of[call_id]}
+  if isinstance(entry,dict) and entry.get('withdrawn') and (entry.get('tool') or event.get('tool'))=='verify_step':
+   event['result']={**event['result'],'step_withdrawn':True}
  return out
 
 def annotate_job(job):
@@ -342,11 +371,6 @@ def tasks(brief:bool=False):
   return result
  return [state(p.parent) for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True)]
 
-@app.get('/api/materials')
-def materials():
- from polymer_mechanism_agent.session import CATALOG
- return [{'id':name,**{k:v for k,v in read(KERNEL/'examples'/file).items() if k in ('polymer','contexts')}} for name,file in CATALOG.items()]
-
 @app.get('/api/rules')
 def rules():
  from .rules import catalog
@@ -482,11 +506,8 @@ def save_structure_drawing(task_id:str,body:dict):
   receipt=save_drawing(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  s['question']=None;s['pending_question']=None
- if not s.get('drawing_pending'):
-  from polymer_mechanism_agent.session import confirm_material
-  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='drawing_use_button')
  write(p/'session.json',s)
- return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
+ return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'drawing_saved',receipt)
 
 
 def model_connection_issue():
@@ -513,18 +534,17 @@ def create(body:dict):
  staged=None
  if body.get('drawing_document'):
   from polymer_mechanism_agent.drawing import save_drawing
-  from polymer_mechanism_agent.session import confirm_material
   drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   try:
    staged=stage_conversation_sketch(drawing_state,body['drawing_document'])
    if not staged:
+    # The attached drawing is context the model reads; the research structure is recorded only by define_structure.
     save_drawing(drawing_state,body['drawing_document'])
-    if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':body.get('origin')!='rule_intake','purpose':'rule_intake' if body.get('origin')=='rule_intake' else 'research'})
- if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
+ if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
 @app.get('/api/added-rules')
@@ -547,6 +567,14 @@ def create_added_rule(body:dict):
 def enable_added_rule(rule_id:str, body:dict):
  from disk_backend.src.rule_intake import set_enabled
  try:return set_enabled(rule_id, body.get('enabled'))
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/added-rules/{rule_id}/delete')
+@serialized
+def delete_added_rule(rule_id:str, body:dict):
+ if body.get('confirmed') is not True:raise HTTPException(422,'Confirm deletion before removing an added rule')
+ from disk_backend.src.rule_intake import delete_record
+ try:return delete_record(rule_id)
  except ValueError as exc:raise HTTPException(422,str(exc))
 
 @app.post('/api/tasks/{task_id}/added-rule/confirm')

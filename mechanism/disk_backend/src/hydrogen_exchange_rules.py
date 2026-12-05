@@ -37,6 +37,8 @@ This is a graph heuristic. Barriers are not copied from the model studies.
 
 from collections import deque
 
+from rdkit import Chem
+
 from .thermal_pi_rules import exocyclic_carbonyl_gains_ring_hydrogen
 
 FAMILY = 'double hydrogen shift'
@@ -507,6 +509,74 @@ def _alder_ene(rule, state, info):
                         'evidence': dict(_ENE_EVIDENCE),
                         'hydrogen_shift': 'single',
                     }
+
+
+def _unmapped_product(key):
+    """Product identity without atom-map numbers. Which hydrogen moved is not a second product."""
+    from .chemical_state import parse_molecule
+    mol = parse_molecule(key)
+    for atom in mol.GetAtoms():
+        atom.SetAtomMapNum(0)
+    return Chem.MolToSmiles(mol)
+
+
+def apply_named(rule, state, info, d1, d2, h1, h2, a1=None, a2=None):
+    """The general six-atom double hydrogen shift on the named atoms only.
+
+    The model names the two hydrogen-carrying donors, and the two acceptors
+    when the hydrogens move to acceptors. This does not search other hydrogen
+    pairs or other acceptors. Both carbon donors are only the 1,4-cyclohexadiene
+    H-H loss, and that form does not use acceptors.
+    """
+    if info is None or 'components' not in info:
+        return None, ['this structure cannot be read as the double hydrogen shift']
+    if h1 == h2 or d1 is None or d2 is None:
+        return None, ['the two migrating hydrogens must be different']
+    ring = _is_14_cyclohexadiene_pair(rule, state, info, d1, d2)
+    hh = ring is not None
+    if rule.elements[d1] == 'C' and rule.elements[d2] == 'C' and not hh:
+        return None, ['two carbon donors are only the 1,4-cyclohexadiene H-H loss']
+    if hh:
+        if a1 is not None or a2 is not None:
+            return None, ['1,4-cyclohexadiene H-H loss does not take acceptors']
+        pool = set()
+    else:
+        if a1 is None or a2 is None:
+            return None, ['both acceptors are required']
+        pool = {a1, a2}
+    found = []
+    seen = set()
+    for path, got_a1, got_a2 in _closing_cycles(
+            info['neighbors'], rule, state, info, h1, d1, h2, d2, pool, hh):
+        if not hh and (got_a1, got_a2) != (a1, a2):
+            continue
+        if not _induced_six(rule, state, path):
+            continue
+        owners = {_component_index(info['components'], atom) for atom in path
+                  if _component_index(info['components'], atom) is not None}
+        if len(owners) > 2:
+            continue
+        target = _alternation(rule, state, path, h1, d1, h2, d2, got_a1, got_a2)
+        if target is None:
+            continue
+        new = rule.info(target)
+        if new is None or new['key'] == info['key']:
+            continue
+        if not hh and not _local_acceptor_rearrangement(
+                rule, state, target, h1, d1, h2, d2, got_a1, got_a2):
+            continue
+        if exocyclic_carbonyl_gains_ring_hydrogen(rule, state, target):
+            continue
+        product = _unmapped_product(new['key'])
+        if product in seen:
+            continue
+        seen.add(product)
+        found.append(target)
+    if not found:
+        return None, ['those atoms do not close one six-atom double hydrogen shift']
+    if len(found) > 1:
+        return None, ['those atoms close more than one double hydrogen shift']
+    return found[0], []
 
 
 def generate(rule, state, info):

@@ -1,3 +1,266 @@
-<!doctype html><html><head><meta charset="UTF-8"/><script>try{document.documentElement.lang=localStorage.getItem('polymer-language')==='en'?'en':'zh'}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#ffffff"/><title>PAGenT</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><link rel="icon" href="/favicon.ico" sizes="32x32" type="image/x-icon"/>  <script type="module" crossorigin src="/assets/index-CvyR6m_x.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Ba917ffs.css">
-</head><body><div id="root"></div></body></html>
+<!doctype html><html><head><meta charset="UTF-8"/><script>try{document.documentElement.lang=localStorage.getItem('polymer-language')==='en'?'en':'zh'}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#ffffff"/><title>PAGenT</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><link rel="icon" href="/favicon.ico" sizes="32x32" type="image/x-icon"/>  <script type="module" crossorigin src="/assets/index-BzBqcgg1.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BoHJ5quN.css">
+
+<style>
+.chat-chemistry-body.is-reaction,
+.verify-equation,
+.verify-equation.verify-products-only {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.chat-chemistry-body.is-reaction .chat-chemistry-arrow,
+.verify-equation .verify-arrow {
+  transform: none !important;
+  flex: 0 0 auto;
+}
+.chat-chemistry-side,
+.verify-equation > div {
+  flex: 0 0 auto !important;
+  min-width: auto !important;
+  max-width: none !important;
+}
+.chat-chemistry-species,
+.verify-equation .verify-species {
+  flex-wrap: nowrap !important;
+}
+.verify-equation .verify-species-item,
+.verify-equation .verify-species-structure {
+  flex: 0 0 auto !important;
+  min-width: auto !important;
+  max-width: none !important;
+}
+.chat-chemistry-species img,
+.verify-equation .verify-species-structure img {
+  display: block !important;
+  height: 96px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+.chat-chemistry.chemistry-withdrawn {
+  position: relative;
+}
+.chat-chemistry.chemistry-withdrawn > :not(.chemistry-withdrawn-x) {
+  opacity: 0.34;
+  filter: contrast(0.72) brightness(1.06);
+}
+.chat-chemistry > .chemistry-withdrawn-x {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 2;
+}
+.chat-chemistry > .chemistry-withdrawn-x line {
+  stroke: #5c5c5c;
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+}
+
+.rule-list article .rule-description {
+  white-space: pre-wrap;
+}
+.rule-list article .rule-scheme {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+</style>
+</head><body><div id="root"></div>
+<script>
+(function () {
+  var CLASS = 'chemistry-withdrawn';
+  function smilesList(items) {
+    return Array.isArray(items) ? items.filter(function (item) { return typeof item === 'string'; }).map(function (item) { return item.trim(); }) : [];
+  }
+  function shownDrawing(drawing) {
+    if (!drawing || (drawing.kind !== 'structure' && drawing.kind !== 'reaction')) return null;
+    var reactants = smilesList(drawing.reactants);
+    var products = smilesList(drawing.products);
+    if (!reactants.length || reactants.some(function (item) { return !item; }) || products.some(function (item) { return !item; })) return null;
+    if ((drawing.kind === 'reaction') !== (products.length > 0)) return null;
+    return drawing;
+  }
+  function pageDraws(events) {
+    var rows = new Map();
+    var order = [];
+    for (var i = 0; i < events.length; i++) {
+      var event = events[i];
+      if (!event || typeof event.kind !== 'string' || !event.kind.startsWith('tool_') || !Number.isFinite(event.time)) continue;
+      var id = event.call_id || ('legacy:' + event.tool + ':' + event.time);
+      var row = rows.get(id);
+      if (!row) {
+        row = { id: id, time: event.time, tool: event.tool, result: null };
+        rows.set(id, row);
+        order.push(row);
+      }
+      if (event.tool) row.tool = event.tool;
+      if (event.kind === 'tool_end') row.result = event.result;
+    }
+    return order.filter(function (row) {
+      return row.tool === 'draw_chemistry' && shownDrawing(row.result && row.result.chemical_drawing);
+    }).sort(function (a, b) { return a.time - b.time; });
+  }
+  function corner(radius, width, height, left, top) {
+    var r = Math.max(0, Math.min(parseFloat(radius) || 0, width / 2, height / 2));
+    return [left ? r : width - r, top ? r : height - r];
+  }
+  function layoutX(el) {
+    var svg = el.querySelector(':scope > svg.chemistry-withdrawn-x');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'chemistry-withdrawn-x');
+      svg.setAttribute('aria-hidden', 'true');
+      var a = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      var b = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      a.setAttribute('class', 'a');
+      b.setAttribute('class', 'b');
+      svg.appendChild(a);
+      svg.appendChild(b);
+      el.appendChild(svg);
+    }
+    var width = el.offsetWidth;
+    var height = el.offsetHeight;
+    if (!width || !height) return;
+    var cs = getComputedStyle(el);
+    var tl = corner(cs.borderTopLeftRadius, width, height, true, true);
+    var tr = corner(cs.borderTopRightRadius, width, height, false, true);
+    var bl = corner(cs.borderBottomLeftRadius, width, height, true, false);
+    var br = corner(cs.borderBottomRightRadius, width, height, false, false);
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.querySelector('line.a').setAttribute('x1', tl[0]);
+    svg.querySelector('line.a').setAttribute('y1', tl[1]);
+    svg.querySelector('line.a').setAttribute('x2', br[0]);
+    svg.querySelector('line.a').setAttribute('y2', br[1]);
+    svg.querySelector('line.b').setAttribute('x1', tr[0]);
+    svg.querySelector('line.b').setAttribute('y1', tr[1]);
+    svg.querySelector('line.b').setAttribute('x2', bl[0]);
+    svg.querySelector('line.b').setAttribute('y2', bl[1]);
+  }
+  var observers = new WeakMap();
+  function mark(el, on) {
+    if (on) {
+      el.classList.add(CLASS);
+      layoutX(el);
+      if (!observers.has(el)) {
+        var ro = new ResizeObserver(function () { layoutX(el); });
+        ro.observe(el);
+        observers.set(el, ro);
+      }
+    } else {
+      el.classList.remove(CLASS);
+      var svg = el.querySelector(':scope > svg.chemistry-withdrawn-x');
+      if (svg) svg.remove();
+    }
+  }
+  var timer = null;
+  function refresh() {
+    var id = new URLSearchParams(location.search).get('task') || '';
+    var figures = Array.prototype.slice.call(document.querySelectorAll('.chat-chemistry'));
+    if (!id || !figures.length) {
+      figures.forEach(function (el) { mark(el, false); });
+      return;
+    }
+    fetch('/api/tasks/' + encodeURIComponent(id)).then(function (res) { return res.json(); }).then(function (data) {
+      var draws = pageDraws(data.model_events || []);
+      if (draws.length !== figures.length) return;
+      figures.forEach(function (el, i) {
+        mark(el, !!(draws[i].result && draws[i].result.withdrawn));
+      });
+    }).catch(function () {});
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 80);
+  }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('popstate', schedule);
+  schedule();
+})();
+</script>
+
+<script>
+(function () {
+  var cache = null;
+  var timer = null;
+  function lang() {
+    try {
+      if (localStorage.getItem('polymer-language') === 'en') return 'en';
+    } catch (e) {}
+    return document.documentElement.lang === 'en' ? 'en' : 'zh';
+  }
+  function equation(item, code) {
+    var s = (item.scheme_display && item.scheme_display[code]) || item.scheme || {};
+    var left = (s.reactants || '').trim();
+    var right = (s.products || '').trim();
+    if (!left || !right) return '';
+    return left + ' \u2192 ' + right;
+  }
+  function byName(items, code) {
+    var map = {};
+    (items || []).forEach(function (item) {
+      var name = (((item.human || {})[code] || {}).name || '').trim();
+      if (name && (item.scheme_display || item.scheme)) map[name] = item;
+    });
+    return map;
+  }
+  function paint(items) {
+    var code = lang();
+    var map = byName(items, code);
+    document.querySelectorAll('section:not(.added-rules) .rule-list article').forEach(function (article) {
+      var title = article.querySelector(':scope > .rule-title');
+      var nameEl = article.querySelector(':scope > .rule-title h3');
+      var desc = article.querySelector(':scope > p.rule-description');
+      var existing = article.querySelector(':scope > p.rule-scheme');
+      if (!title || !nameEl || !desc) {
+        if (existing) existing.remove();
+        return;
+      }
+      var item = map[(nameEl.textContent || '').trim()];
+      var text = item ? equation(item, code) : '';
+      if (!text) {
+        if (existing) existing.remove();
+        return;
+      }
+      if (!existing) {
+        existing = document.createElement('p');
+        existing.className = 'rule-scheme';
+        article.insertBefore(existing, desc);
+      } else if (existing.nextElementSibling !== desc) {
+        article.insertBefore(existing, desc);
+      }
+      if (existing.textContent !== text) existing.textContent = text;
+    });
+  }
+  function load() {
+    if (cache) {
+      paint(cache);
+      return;
+    }
+    fetch('/api/rules').then(function (res) { return res.json(); }).then(function (data) {
+      cache = Array.isArray(data) ? data : (data.rules || data.items || []);
+      paint(cache);
+    }).catch(function () {});
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(load, 80);
+  }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('popstate', schedule);
+  window.addEventListener('storage', schedule);
+  schedule();
+})();
+</script>
+</body></html>

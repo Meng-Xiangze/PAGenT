@@ -35,14 +35,14 @@ python PAGenT.py
 
 Leave the terminal open. In the browser, open **Model settings** and configure DeepSeek. On Windows the API key can be saved encrypted with DPAPI. That encryption is Windows-only: on Linux and macOS the key must come from the `DEEPSEEK_API_KEY` environment variable, and the form should be saved without typing the key. Then enter a request such as:
 
-> Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen.
+> Find one thermal pathway from repeat [*:1]CC[*:2] to C=C without light or oxygen.
 
 Click a step to see the bond edits and products. In the same conversation you can ask “Which atoms gained or lost a bond in step 2?” or “Where did the oxygen go on that branch?” PAGenT reads the saved structures. **Export** saves the figure, data, or a report in the selected language. The home page also opens saved examples.
 
 The command-line agent takes the same choice:
 
 ```sh
-polymer-mechanism-agent ask "Find one pathway from PMMA to free MMA by pyrolysis without light or oxygen." --language en --session work/demo
+polymer-mechanism-agent ask "Find one thermal pathway from repeat [*:1]CC[*:2] to C=C without light or oxygen." --language en --session work/demo
 ```
 
 For a target-product search, add “use goal-directed search” to your request or pass
@@ -105,21 +105,11 @@ The agent sees its research tools on every turn. There is no required classifier
 
 `define_material` defines a periodic linear repeat. Every feature in that repeat, including a radical or a charge, is copied into each unit. Backbone bond cleavage (chain scission) on that repeat-defined chain is supported directly: the engine materializes the needed window and keeps open infinite continuation ports on both sides. Prefer a repeat unit for a polymer chain, and do not hand-write a capped finite segment to stand in for an infinite chain. A single local radical, defect, or intermediate belongs in `define_explicit_context`: a finite connected structure, with the active region away from artificial ends. Use that tool only for a genuinely specific finite structure or defined end groups. A known finite model cutoff can be recorded on that structure. Figures mark the omitted finite segment with a double slash and mark an infinite repeat continuation with a dashed tail. The cutoff records a known boundary for identity and drawing. It does not change the reaction.
 
-## Questions, live cases, and the scenario runner
+## Live cases
 
-`cases/scenarios.json` is a fixed list of 26 questions (S1–S26). `cases/scenarios.md` is the same list as a table. It is the question list the runner reads. `python cases/run_scenarios.py` sends those questions through the same agent loop as the workbench and the command-line agent. By default it writes the run outside the repository, under the per-user PAGenT data directory (`scenario-scratch/results`: the model's answer, path figures, and a gzip result that keeps the reported paths). It does not grade the chemistry and it does not write a result archive into the repository.
+The kept archive of end-to-end agent runs is [cases/live-cases/](cases/live-cases/): 82 consecutive cases, numbered `01` through `82`. Each case has its prompt, written report, and replayable result. The [catalog](cases/live-cases/README.md) lists every case. Those 82 runs cover all 54 cells of the polymer × degradation-mode matrix, including six negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. The earlier DeepSeek catalog remains in [cases/deepseek-cases.md](cases/deepseek-cases.md).
 
-The kept archive of end-to-end agent runs is [cases/live-cases/](cases/live-cases/): 82 consecutive cases, numbered `01` through `82`. Each case has its prompt, written report, and replayable result. The [catalog](cases/live-cases/README.md) lists every case. Those 82 runs cover all 54 cells of the polymer × degradation-mode matrix, including six negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. That archive is separate from the scenario question list. The earlier DeepSeek catalog remains in [cases/deepseek-cases.md](cases/deepseek-cases.md).
-
-The recorded configuration is DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The runner does not add a time limit. `--effort` overrides reasoning effort for that process; omit it to keep the saved default. The key is read only from `DEEPSEEK_API_KEY`.
-
-```sh
-DEEPSEEK_API_KEY=... python cases/run_scenarios.py --model deepseek-flash --effort max
-python cases/run_scenarios.py --only S3,S12 --effort max
-python cases/run_scenarios.py --skip-done --effort max
-```
-
-`--out DIR` chooses another result directory. The default, and the search checkpoints, stay in the per-user PAGenT data directory (`scenario-scratch`), not in the repository. The suite adds no time limit. The agent loop stops when the model gives its final answer, the user presses Stop, or an error occurs. A model call has no read timeout, so a long reasoning response is not cut off; connecting still times out, and a transient network error is retried. Ctrl+C records the current scenario as an error and stops; `--skip-done` runs it again later.
+The recorded configuration is DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The key is read only from `DEEPSEEK_API_KEY`.
 
 ## Windows portable build
 
@@ -132,7 +122,6 @@ python cases/run_scenarios.py --skip-done --effort max
 - [Workbench guide](workbench/README.md)
 - [Mechanism kernel](mechanism/README.md)
 - [Mechanism agent](mechanism_agent/README.md)
-- [Scenario questions](cases/scenarios.md)
 - [Archived live cases](cases/live-cases/)
 - [Earlier DeepSeek catalog](cases/deepseek-cases.md)
 - [Chemistry tests](test/README.md)

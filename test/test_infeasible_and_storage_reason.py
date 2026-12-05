@@ -109,11 +109,11 @@ class StorageGateTests(unittest.TestCase):
 class InfeasibleExitTests(unittest.TestCase):
     def test_prompt_allows_the_conclusion_only_after_an_attempt(self):
         self.assertIn('report_infeasible', system_prompt('en'))
-        self.assertIn('Only after a real attempt', system_prompt('en'))
-        self.assertIn('which constraint blocks the task', system_prompt('en'))
-        self.assertIn('只有在真实尝试之后', system_prompt('zh'))
-        self.assertIn('哪一条约束', system_prompt('zh'))
-        for language, needle in (('en', 'real attempt'), ('zh', '真实尝试')):
+        self.assertIn('only after a real attempt', system_prompt('en'))
+        self.assertIn('name the constraint that blocks the task', system_prompt('en'))
+        self.assertIn('只有真实尝试之后', system_prompt('zh'))
+        self.assertIn('挡住任务的约束', system_prompt('zh'))
+        for language, needle in (('en', 'real attempt'), ('zh', 'real attempt')):
             tools = {item['function']['name']: item['function']['description']
                      for item in tool_definitions({'language': language})}
             self.assertIn(needle, tools['report_infeasible'])
@@ -157,9 +157,8 @@ class InfeasibleExitTests(unittest.TestCase):
             self.assertIn('report_infeasible', names)
             return ({'role': 'assistant', 'content': '', 'tool_calls': [
                 {'id': 'step', 'type': 'function', 'function': {
-                    'name': 'verify_step', 'arguments': json.dumps({
-                        'state_id': None, 'bond_changes': None, 'products': None,
-                        'family': None, 'photons': None, 'consumes_oxygen': None})}},
+                    'name': 'check_steps', 'arguments': json.dumps({
+                        'submit': False, 'steps': [{'products': ['CC']}]})}},
                 {'id': 'done', 'type': 'function', 'function': {
                     'name': 'report_infeasible', 'arguments': json.dumps({'reason': REASON})}},
             ]}, {})

@@ -58,7 +58,7 @@ class SearchReplayCache(unittest.TestCase):
   ask_text='Continue after the checked route.'
   job=read(self.directory/'job.json');job['search']['depth']=2;write(self.directory/'job.json',job)
   self.state.update(task_digest='fixture',route_check={'task_digest':'fixture','call_id':'initial','accepted_call_id':'initial'})
-  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':json.dumps({'task_digest':'fixture'})}}]}
+  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search','arguments':json.dumps({'scope':'task'})}}]}
   write(self.root/'session.json',self.state)
   with patch.object(self.api,'run_task',side_effect=run),patch.object(self.api,'export_result',side_effect=export),patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',return_value=(call,{})):
    result=session.ask(ask_text,self.root,stop_requested=stop.is_set)
@@ -72,7 +72,7 @@ class SearchReplayCache(unittest.TestCase):
   self.state.update(result_path=str(target),search_summary={'path_count':1},
    inspection={'result_sha256':digest(self.data),'verification':self.verification,'verified_at':1})
   write(self.root/'session.json',self.state)
-  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search_paths','arguments':'{}'}}]}
+  call={'role':'assistant','content':'','tool_calls':[{'id':'search1','type':'function','function':{'name':'search','arguments':json.dumps({'scope':'task'})}}]}
   answer={'role':'assistant','content':'Fabricated atom claim'}
   with patch.object(self.api,'verify_result') as verify,patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=[(call,{}),(answer,{})]) as invoke:
    result=session.ask('Review the saved search',self.root)
