@@ -32,6 +32,7 @@ const toolLabels:Record<string,[string,string]>={
  expand_chain:['展开链段','Expand the chain'],
  supplement_pool:['补充物料','Supplement the pool'],
  check_steps:['核验步骤','Check a step'],
+ decide_rearrangement:['电子重排决定','Decide rearrangement'],
  withdraw_steps:['撤回步骤','Withdraw steps'],
  verify_step:['核验步骤','Check a step'],
  draw_chemistry:['绘制结构','Draw structure'],
@@ -82,12 +83,13 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
  }
- if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'){
+ if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'||tool==='decide_rearrangement'){
   if(r.pool){
    const n=r.n, st=r.status;
-   const bit=st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
+   const bit=r.step_withdrawn?(zh?'已撤回':'withdrawn'):st==='waiting_for_rearrangement_decision'?(zh?'待重排决定':'awaiting rearrangement decision'):st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
    const mols=typeof r.pool?.molecule_count==='number'?(zh?`${r.pool.molecule_count} 个分子`:`${r.pool.molecule_count} molecules`):'';
-   return [bit, typeof n==='number'?`n=${n}`:'', mols].filter(Boolean).join(' ');
+   const decision=r.rearrangement_decision==='none_needed'?(zh?'不需要重排':'none needed'):r.rearrangement_decision==='rearrange'?(zh?'已重排':'rearranged'):'';
+   return [bit, decision, typeof n==='number'?`n=${n}`:'', mols].filter(Boolean).join(' ');
   }
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);

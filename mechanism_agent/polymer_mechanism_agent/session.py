@@ -1363,6 +1363,7 @@ def execute(root,s,name,a,call_id):
   previous=pool_on(s).copy()
   previous_conditions=dict(s.get('model_conditions') or {})
   previous_log=list(s.get('exploration_log') or [])
+  previous_pending=dict(s.get('pending_step') or {})
   built,problems=define_structure(s,a)
   from disk_backend.src.material_pool import pool_to_store
   if problems:
@@ -1380,6 +1381,11 @@ def execute(root,s,name,a,call_id):
    for row in previous_log:
     entry=(s.get('journal') or {}).get(row.get('call_id'))
     if row.get('kind')=='step' and isinstance(entry,dict):
+     entry['withdrawn']={'by_call_id':call_id,'re_established':True}
+   pending_cid=previous_pending.get('call_id')
+   if pending_cid:
+    entry=(s.get('journal') or {}).get(pending_cid)
+    if isinstance(entry,dict):
      entry['withdrawn']={'by_call_id':call_id,'re_established':True}
   view=pool_on(s).complete()
   out.setdefault('pool',view)
