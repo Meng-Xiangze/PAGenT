@@ -307,7 +307,8 @@ def page_withdrawn_call_ids(journal):
 
     A shown reaction is that verified step when their structures are the
     same. A shown reaction that matches no verified step is an attempt at
-    the earliest verified step that still has no matching drawing. A later
+    the earliest accepted step that still has no matching drawing, including
+    an accepted step whose equation key could not be formed. A later
     drawing of the same step withdraws the earlier ones. The drawings are
     not deleted. Illustration drawings are not a pathway step. The journal
     is not changed.
@@ -321,10 +322,11 @@ def page_withdrawn_call_ids(journal):
         started = entry.get('started_at')
         started = started if isinstance(started, (int, float)) else 0
         result = entry.get('result') if isinstance(entry.get('result'), dict) else {}
-        if entry.get('tool') == 'verify_step':
-            key = _page_verified_key(result)
-            if key:
-                verifies.append((started, call_id, key))
+        if entry.get('tool') == 'verify_step' and result.get('status') == 'accepted':
+            # Keep the step even when no equation key can be formed (a
+            # verified structure that SMILES cannot name). Exact match
+            # still requires a key; leftover assignment uses the rest.
+            verifies.append((started, call_id, _page_verified_key(result)))
         elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
             arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
             if arguments.get('basis') == 'illustration':
@@ -338,7 +340,7 @@ def page_withdrawn_call_ids(journal):
     matched = set()
     assigned = {}
     for started, call_id, key in draws:
-        index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
+        index = next((i for i, row in enumerate(verifies) if key is not None and row[2] == key), None)
         if index is None:
             # The earliest accepted step that still has no drawing, including
             # when the drawing's equation key does not match (spectator
@@ -360,7 +362,8 @@ def page_drawing_step_call_ids(journal):
 
     Same matching as page_withdrawn_call_ids: a shown reaction is the
     accepted step whose structures it shows, otherwise the earliest accepted
-    step that still has no matching drawing. Returns draw call_id -> the
+    step that still has no matching drawing, including an accepted step
+    whose equation key could not be formed. Returns draw call_id -> the
     call_id of that step. Withdrawn steps are left out by the caller. The
     journal is not changed.
     """
@@ -373,10 +376,11 @@ def page_drawing_step_call_ids(journal):
         started = entry.get('started_at')
         started = started if isinstance(started, (int, float)) else 0
         result = entry.get('result') if isinstance(entry.get('result'), dict) else {}
-        if entry.get('tool') == 'verify_step':
-            key = _page_verified_key(result)
-            if key:
-                verifies.append((started, call_id, key))
+        if entry.get('tool') == 'verify_step' and result.get('status') == 'accepted':
+            # Keep the step even when no equation key can be formed (a
+            # verified structure that SMILES cannot name). Exact match
+            # still requires a key; leftover assignment uses the rest.
+            verifies.append((started, call_id, _page_verified_key(result)))
         elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
             arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
             if arguments.get('basis') == 'illustration':
@@ -390,7 +394,7 @@ def page_drawing_step_call_ids(journal):
     matched = set()
     assigned = {}
     for started, call_id, key in draws:
-        index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
+        index = next((i for i, row in enumerate(verifies) if key is not None and row[2] == key), None)
         if index is None:
             # The earliest accepted step that still has no drawing, including
             # when the drawing's equation key does not match (spectator
