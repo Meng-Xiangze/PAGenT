@@ -10,7 +10,7 @@ DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
                           'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
-    'verify_step': ('pool', 'n', 'pool_established', 'replaced', 'verified_change', 'problems', 'reason',
+    'verify_step': ('pool', 'n', 'pool_established', 'replaced', 'verified_change', 'electron_rearrangement', 'problems', 'reason',
                     'reason_code', 'message', 'under_current_expansion_of_the_chain'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'window_failures'),
@@ -191,7 +191,7 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
             return give('use_accepted_state',
                         '这一步已接受，n 加一。读这份完整物料池。接受这一步不是任务完成。再判断目标是否合理；尚未完整回答原问题时，自己写下一步。',
                         'This step is accepted and n increases by 1. Read this complete pool. Accepting this step is not the task being complete. Judge whether the goal is reasonable; if the original question is not yet fully answered, write the next step yourself.',
-                        'verify_step', ('pool', 'n', 'replaced', 'verified_change'))
+                        'verify_step', ('pool', 'n', 'replaced', 'verified_change', 'electron_rearrangement'))
         if result.get('reason_code') == 'needs_expand_chain' or result.get('under_current_expansion_of_the_chain'):
             return give('revise_step_n_unchanged',
                         '这一步未通过。n 不变，物料池不变。problems 列出了全部原因。若需要在开口的 * 上把当前链再接一段，调用 expand_chain。那不是化学反应，n 不变。',

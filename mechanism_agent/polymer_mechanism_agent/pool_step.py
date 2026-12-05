@@ -837,6 +837,10 @@ def check_written_step(session, proposal):
                 'omitted; submit rule_id and atom_roles only',
                 f'{key} is not how a step is submitted. Submit the rule_id and the pool atom number of each role. '
                 'Do not submit a bond-change table, after-structures, or an event id.'))
+    from . import electron_rearrangement as rearrangement
+    rearrange = proposal.get('electron_rearrangement')
+    problems.extend(rearrangement.shape_problems(rearrange))
+    rearrange = rearrange if rearrangement.requested(rearrange) else None
     rule_id = proposal.get('rule_id')
     if not isinstance(rule_id, str) or not rule_id.strip():
         problems.append(_problem(
@@ -939,6 +943,28 @@ def check_written_step(session, proposal):
         edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
     if applied:
         return reject(applied)
+    rearranged = None
+    if rearrange is not None:
+        # The rule product is checked first; the rearrangement is checked on it,
+        # then rule and rearrangement are applied to the pool as one change.
+        found, bond_orders, atom_patches, changes = rearrangement.check(trial, replaced, rearrange)
+        if found:
+            return reject(found)
+        raw_ids = [row['mol_id'] for row in replaced.get('new_molecules') or []]
+        raw_product = [row for row in after['molecules'] if row['mol_id'] in raw_ids]
+        edits = rearrangement.merge(edits, bond_orders, atom_patches)
+        trial = pool.copy()
+        applied, after, replaced = trial.apply_reaction(
+            edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+        if applied:
+            return reject(applied)
+        new_ids = [row['mol_id'] for row in replaced.get('new_molecules') or []]
+        rearranged = {
+            'requested': rearrange,
+            'rule_product': raw_product,
+            'rearranged_product': [row for row in after['molecules'] if row['mol_id'] in new_ids],
+            'changes': changes,
+        }
     before_el, before_charge, before_h = _inventory(pool)
     after_el, after_charge, after_h = _inventory(trial)
     conservation = []
@@ -976,6 +1002,7 @@ def check_written_step(session, proposal):
         'replaced': replaced,
         'rule_id': rule_id,
         'atom_roles': roles,
+        **({'electron_rearrangement': rearranged} if rearranged else {}),
         'next_action': ('The step is accepted. n increases by 1. Read this complete pool. '
                         'Do not treat acceptance as the task being complete. '
                         'Submit the next step as rule_id and atom_roles, or organize the figure and call draw.'),

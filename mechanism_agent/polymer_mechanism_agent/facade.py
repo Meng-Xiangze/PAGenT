@@ -120,9 +120,24 @@ def check_steps_schema():
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
         'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
         'Accepting a step is not the task being complete. '
+        'Optional electron_rearrangement: after the rule runs, you may re-assign bond orders between atoms already bonded in its products, and where unpaired electrons and charges sit '
+        '(for example two adjacent radical centres pairing into a double bond, or a radical moving along a conjugated system); it is part of this same step, the engine checks it, and it never forms or breaks a sigma bond or moves hydrogen. Omit it when nothing needs to move. '
         + ENVELOPE), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
+        'electron_rearrangement': {
+            'type': ['object', 'null'], 'additionalProperties': False,
+            'description': 'Optional. New values after the rule, on its products: bonds lists bonds that already exist with their new order; atoms lists atoms with their new unpaired_electrons and/or formal_charge.',
+            'properties': {
+                'bonds': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
+                          'properties': {'atoms': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 2, 'maxItems': 2},
+                                         'order': {'type': 'integer', 'minimum': 0, 'maximum': 3, 'description': 'New order, 1 to 3. The bond must already exist.'}},
+                          'required': ['atoms', 'order']}},
+                'atoms': {'type': 'array', 'items': {'type': 'object',
+                          'properties': {'atom': {'type': 'integer', 'minimum': 1},
+                                         'unpaired_electrons': {'type': 'integer', 'minimum': 0},
+                                         'formal_charge': {'type': 'integer'}},
+                          'required': ['atom']}}}},
         'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {'type': 'integer', 'minimum': 1},
                        'description': 'Each role name of that rule mapped to one current pool atom number. Do not name a hydrogen.'}},
         required=('rule_id', 'atom_roles'))
@@ -359,7 +374,10 @@ def translate(s, name, args):
     """Return (internal_name, internal_arguments, notes). Raises ToolProblems listing every problem."""
     args = dict(args or {})
     if name == 'check_steps':
-        return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
+        internal = {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}
+        if args.get('electron_rearrangement') is not None:
+            internal['electron_rearrangement'] = args.get('electron_rearrangement')
+        return 'verify_step', internal, {}
     if name == 'inspect':
         what = args.get('what')
         problems = _unused(args, INSPECT_FIELDS.get(what, ()), 'what', what)

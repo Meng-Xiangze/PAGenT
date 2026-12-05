@@ -336,6 +336,8 @@ def internal_tool_definitions(s):
  step_parameters.pop('allOf', None)
  for key in ('bond_changes','products','event_id','atom_maps','family','photons','consumes_oxygen','resonance_form','state_id','auto_materialize','route_hypothesis','step_summary'):
   step_parameters['properties'].pop(key, None)
+ from .facade import check_steps_schema as _check_steps_schema
+ step_parameters['properties']['electron_rearrangement']=_check_steps_schema()['function']['parameters']['properties']['electron_rearrangement']
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -1666,7 +1668,9 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')=='accepted' and store is not None:
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
-       'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),'pool_before':pool_before})
+       'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
+       **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
+       'pool_before':pool_before})
    outcome['accepted_step']=step
    s['material_pool']=store
    s['n']=(outcome.get('n') or 1)+1
