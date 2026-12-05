@@ -1,1 +1,120 @@
-<svg font-family="-apple-system-body, ui-sans-serif, -apple-system, system-ui, &quot;Segoe UI&quot;, Helvetica, &quot;Apple Color Emoji&quot;, Arial, sans-serif, &quot;Segoe UI Emoji&quot;, &quot;Segoe UI Symbol&quot;" font-weight="400" data-d-component="svg" fill="currentColor" style="color:rgb(13, 13, 13)" viewBox="-180 0 1020 858" width="100%" xmlns="http://www.w3.org/2000/svg"><defs><marker id="edit-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#83909c"/></marker></defs><g fill="none" stroke="#83909c" stroke-width="1.5" marker-end="url(#edit-arrow)"><path d="M235 84 V104"/><path d="M650 84 V137 H410"/><path d="M235 170 V190"/><path d="M235 248 V270"/><path d="M60 219 H18 V646 H60"/><path d="M410 304 H480"/><path d="M235 338 V358"/><path d="M650 326 V342"/><path d="M235 400 V466"/><path d="M650 450 V493 H410"/><path d="M235 520 V540"/><path d="M235 600 V624"/><path d="M410 570 H650 V624"/><path d="M235 731 V749"/><path d="M650 731 V749"/><path d="M60 680 H-20 V48 H60" stroke="#b18a57" stroke-width="1.8"/></g><g stroke="#8b98a5" stroke-width="1.2" fill="#8295a9" fill-opacity=".06"><rect x="60" y="12" width="350" height="72" rx="6"/><rect x="480" y="12" width="340" height="72" rx="6" stroke="#659a89" fill="#659a89" fill-opacity=".09"/><rect x="60" y="104" width="350" height="66" rx="6"/><path d="M235 190 L410 219 L235 248 L60 219 Z"/><path d="M235 270 L410 304 L235 338 L60 304 Z" stroke="#b59b65" fill="#b59b65" fill-opacity=".10"/><rect x="60" y="358" width="350" height="42" rx="5"/><rect x="480" y="248" width="340" height="78" rx="5" stroke="#b59b65" fill="#b59b65" fill-opacity=".09"/><rect x="480" y="342" width="340" height="108" rx="5" stroke="#b59b65" fill="#b59b65" fill-opacity=".09"/><rect x="60" y="466" width="350" height="54" rx="5"/><path d="M235 540 L410 570 L235 600 L60 570 Z"/><rect x="60" y="624" width="350" height="107" rx="6" stroke="#bd7777" fill="#bd7777" fill-opacity=".09"/><rect x="480" y="624" width="340" height="107" rx="6" stroke="#72a88a" fill="#659a89" fill-opacity=".09"/><rect x="60" y="749" width="760" height="43" rx="5"/><rect x="60" y="804" width="760" height="46" rx="5"/></g><rect x="-170" y="352" width="135" height="91" rx="5" fill="#b18a57" fill-opacity=".09" stroke="#b18a57" stroke-width="1.2"/><g fill="#997846" text-anchor="middle" font-size="12" font-weight="bold"><text x="-102" y="376">模型修改重交，</text><text x="-102" y="397">或不再填写</text><text x="-102" y="418">电子重排</text></g><g fill="currentColor" text-anchor="middle"><text x="235" y="33" font-size="16" font-weight="bold">模型自主选择并提交本步反应</text><text x="235" y="53" font-size="13">规则编号 + 角色对应的真实原子编号</text><text x="235" y="72" font-size="13" font-weight="bold" fill="#b18a57">可选填：电子重排</text><text x="650" y="33" font-size="16" font-weight="bold">唯一反应规则库</text><text x="650" y="53" font-size="13">内置与新增规则统一，五段式规则对象不变</text><text x="650" y="72" font-size="12">模型读取、界面展示、工具执行同一份</text><text x="235" y="124" font-size="15" font-weight="bold">统一反应工具：执行指定规则</text><text x="235" y="143" font-size="12">只读取该规则，检查指定原子及适用条件</text><text x="235" y="160" font-size="12">在临时状态执行规则自身改动，得到原始产物</text><text x="235" y="224" font-size="15" font-weight="bold">规则是否成功执行？</text><text x="235" y="309" font-size="15" font-weight="bold">是否填写电子重排？</text><text x="235" y="375" font-size="14" font-weight="bold">直接采用规则原始产物</text><text x="235" y="391" font-size="12">保持原有反应工具逻辑</text><text x="650" y="267" font-size="15" font-weight="bold">在规则产物上执行指定电子重排</text><text x="650" y="285" font-size="12">① π 键位置移动：烯丙基、苯氧自由基等</text><text x="650" y="301" font-size="12">② 单电子移动：含两个单电子配成 π 键</text><text x="650" y="317" font-size="12">③ 形式电荷移动：如烯醇负离子</text><text x="650" y="360" font-size="14" font-weight="bold">电子重排的确定性检查</text><text x="650" y="375" font-size="10.5">仅修改已成键原子之间的键级，不新成或断开 σ 键</text><text x="650" y="388" font-size="10.5">不挪氢、不增减原子，总电荷守恒</text><text x="650" y="401" font-size="10.5">单电子数守恒；每配成一个 π 键减少 2</text><text x="650" y="414" font-size="9.7">不变电荷的原子：键级之和 + 单电子数不变</text><text x="650" y="427" font-size="9.2">带电原子：按孤对电子核算（孤对数非负且为偶数，电荷变化不超过 1）</text><text x="650" y="441" font-size="10.5">芳香环由工具内部按单双键交替展开再挪</text><text x="235" y="483" font-size="15" font-weight="bold">汇总本步确定性验证</text><text x="235" y="499" font-size="12">规则库验证、原子守恒、电荷守恒、氢及通用约束</text><text x="235" y="514" font-size="11">不枚举、不排序、不替模型选择、不判断任务完成</text><text x="235" y="575" font-size="15" font-weight="bold">整步是否通过检查？</text><text x="235" y="644" font-size="16" font-weight="bold" fill="#b05252">不通过：整步拒绝</text><text x="235" y="663" font-size="13">规则改动与电子重排均不生效</text><text x="235" y="680" font-size="13">保持原物料池，n 不变</text><text x="235" y="697" font-size="13">死代码一次回传全部报错原因</text><text x="235" y="718" font-size="12" font-weight="bold">模型可修改重交，或不再填写电子重排</text><text x="650" y="644" font-size="16" font-weight="bold" fill="#52967d">通过：主循环接受当前步</text><text x="650" y="662" font-size="13">n = n + 1，此时才正式更新物料池</text><text x="650" y="679" font-size="12">重排后产物直接替换规则原始产物</text><text x="650" y="696" font-size="12">回执同时记录原始产物和重排后产物</text><text x="650" y="709" font-size="9.7">界面与机理图中该步直接显示为：反应物 → 重排后产物；</text><text x="650" y="722" font-size="10">原始产物只留在回执和记录中，不显示</text><text x="440" y="765" font-size="13" font-weight="bold">完整工具回执</text><text x="440" y="783" font-size="12">成功或失败、完整物料池、全部开放位点编号及旧新编号对应关系；未参与分子的位点编号不变</text><text x="440" y="818" font-size="12">电子重排不是反应规则，不进入规则库；氢仍按方案 B；涉及氢转移的互变异构仍走反应规则。</text><text x="440" y="832" font-size="12">激发态羰基 C•–O• 由模型选择不填写重排，工具不作特判。</text><text x="440" y="845" font-size="12" font-weight="bold">机理图及最终回答只使用本步最终接受的产物。</text></g><g fill="currentColor" font-size="12"><text x="31" y="210">否</text><text x="248" y="263">是</text><text x="437" y="295" fill="#b18a57">是</text><text x="248" y="352">否</text><text x="248" y="617" fill="#b05252">否</text><text x="438" y="561" fill="#52967d">是</text><text x="433" y="128" font-size="11">读取指定规则</text></g></svg>
+<svg font-family="-apple-system-body, ui-sans-serif, -apple-system, system-ui, &quot;Segoe UI&quot;, Helvetica, &quot;Apple Color Emoji&quot;, Arial, sans-serif, &quot;Segoe UI Emoji&quot;, &quot;Segoe UI Symbol&quot;" font-weight="400" data-d-component="svg" fill="currentColor" style="color:rgb(13, 13, 13)" viewBox="0 0 740 1340" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="v2arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#8998a8"/>
+    </marker>
+    <marker id="v2gold" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#b18e57"/>
+    </marker>
+  </defs>
+
+  <rect width="740" height="1340" fill="#fff"/>
+
+  <!-- Main-column downward arrows -->
+  <g fill="none" stroke="#8998a8" stroke-width="1.5" marker-end="url(#v2arr)">
+    <path d="M370 94 V122"/>
+    <path d="M370 188 V216"/>
+    <path d="M370 282 V310"/>
+    <path d="M370 376 V404"/>
+    <path d="M370 500 V528"/>
+    <path d="M370 594 V634"/>
+    <path d="M370 700 V728"/>
+    <path d="M370 794 V822"/>
+    <path d="M370 888 V916"/>
+    <path d="M370 982 V1010"/>
+    <path d="M370 1076 V1104"/>
+  </g>
+
+  <!-- Side branches: rule fail down the outer right; no-rearr down the inner right; rearr fail up the left -->
+  <g fill="none" stroke="#b18e57" stroke-width="1.6" marker-end="url(#v2gold)">
+    <!-- D3 否 → right red box -->
+    <path d="M510 249 H578"/>
+    <!-- Right red box → down outer edge → 返回主循环 -->
+    <path d="M710 304 V1131 H560"/>
+    <!-- D6 否 → inner right → 接受本步 (does not merge with other lines) -->
+    <path d="M510 561 H578 V949 H560"/>
+    <!-- D9 否 → left red box -->
+    <path d="M230 855 H162"/>
+    <!-- Left red box → up left edge → D6 -->
+    <path d="M36 805 V561 H230"/>
+  </g>
+
+  <!-- Boxes -->
+  <g stroke="#9ba8b8" stroke-width="1.2">
+    <rect x="180" y="18" width="380" height="76" rx="6" fill="#e8eef5"/>
+    <rect x="180" y="122" width="380" height="66" rx="6" fill="#e8eef5"/>
+    <path d="M370 216 L510 249 L370 282 L230 249 Z" fill="#f1e8d8" stroke="#b69a68"/>
+    <rect x="180" y="310" width="380" height="66" rx="6" fill="#e8eef5"/>
+    <rect x="180" y="404" width="380" height="96" rx="6" fill="#e8eef5"/>
+    <path d="M370 528 L510 561 L370 594 L230 561 Z" fill="#f1e8d8" stroke="#b69a68"/>
+    <rect x="180" y="634" width="380" height="66" rx="6" fill="#e8eef5"/>
+    <rect x="180" y="728" width="380" height="66" rx="6" fill="#e8eef5"/>
+    <path d="M370 822 L510 855 L370 888 L230 855 Z" fill="#f1e8d8" stroke="#b69a68"/>
+    <rect x="180" y="916" width="380" height="66" rx="6" fill="#dceee7" stroke="#78a692"/>
+    <rect x="180" y="1010" width="380" height="66" rx="6" fill="#e8eef5"/>
+    <rect x="180" y="1104" width="380" height="54" rx="27" fill="#dceee7" stroke="#78a692"/>
+    <rect x="578" y="194" width="148" height="110" rx="6" fill="#f3dddd" stroke="#c47b7b"/>
+    <rect x="14" y="805" width="148" height="100" rx="6" fill="#f3dddd" stroke="#c47b7b"/>
+  </g>
+
+  <!-- Main text -->
+  <g fill="#293746" text-anchor="middle">
+    <text x="370" y="42" font-size="16" font-weight="bold">模型提交本步反应</text>
+    <text x="370" y="64" font-size="13">rule_id + 规则角色对应的真实原子编号</text>
+    <text x="370" y="82" font-size="13">不提交键变化表、反应后结构或事件编号</text>
+    <text x="370" y="148" font-size="16" font-weight="bold">统一反应工具执行指定规则</text>
+    <text x="370" y="170" font-size="13">只检查指定原子，按规则定义执行结构变化（氢按方案 B）</text>
+    <text x="370" y="254" font-size="15" font-weight="bold">规则执行及验证是否通过？</text>
+    <text x="370" y="336" font-size="16" font-weight="bold">返回规则原始产物回执</text>
+    <text x="370" y="358" font-size="13">规则通过，正式物料池暂不更新</text>
+    <text x="370" y="428" font-size="16" font-weight="bold">工具询问模型（必经，每步一次）</text>
+    <text x="370" y="448" font-size="16" font-weight="bold">是否需要电子重排？ ①</text>
+    <text x="370" y="470" font-size="13">不违背规则原意，使电子态能量更低，</text>
+    <text x="370" y="488" font-size="13">并为下一步反应做准备</text>
+    <text x="370" y="566" font-size="15" font-weight="bold">模型选择</text>
+    <text x="370" y="660" font-size="16" font-weight="bold">模型提交指定电子重排</text>
+    <text x="370" y="682" font-size="13">作用于本步产物分子，在规则原始产物上执行</text>
+    <text x="370" y="754" font-size="16" font-weight="bold">电子重排确定性检查 ②</text>
+    <text x="370" y="776" font-size="13">只检查提交的重排，不替模型选择</text>
+    <text x="370" y="860" font-size="15" font-weight="bold">重排检查是否通过？</text>
+    <text x="370" y="942" font-size="16" font-weight="bold" fill="#478b78">接受本步反应</text>
+    <text x="370" y="964" font-size="13">重排通过，或模型明确声明不需要</text>
+    <text x="370" y="1036" font-size="16" font-weight="bold">正式更新物料池，n = n + 1</text>
+    <text x="370" y="1058" font-size="13">重排属于本步，不另计步数</text>
+    <text x="370" y="1137" font-size="17" font-weight="bold" fill="#478b78">返回主循环</text>
+  </g>
+
+  <!-- Side box text -->
+  <g fill="#a64f4f" text-anchor="middle">
+    <text x="652" y="222" font-size="14" font-weight="bold">规则验证失败</text>
+    <text x="652" y="244" font-size="13" fill="#5c3a3a">整步拒绝</text>
+    <text x="652" y="264" font-size="12" fill="#5c3a3a">物料池不变，n 不变</text>
+    <text x="652" y="284" font-size="12" fill="#5c3a3a">返回全部报错</text>
+    <text x="88" y="834" font-size="14" font-weight="bold">重排不通过</text>
+    <text x="88" y="856" font-size="13" fill="#5c3a3a">返回全部报错</text>
+    <text x="88" y="876" font-size="12" fill="#5c3a3a">物料池不变，n 不变</text>
+  </g>
+
+  <!-- Branch labels -->
+  <g font-size="12" font-weight="bold">
+    <text x="528" y="240" fill="#536170">否</text>
+    <text x="385" y="300" fill="#536170">是</text>
+    <text x="385" y="618" fill="#8a7045">是：提交电子重排</text>
+    <text x="584" y="578" fill="#8a7045">否：明确声明不需要</text>
+    <text x="584" y="596" fill="#8a7045">并给出理由</text>
+    <text x="178" y="846" fill="#8a7045">否</text>
+    <text x="385" y="906" fill="#8a7045">是</text>
+    <text x="48" y="582" fill="#8a7045">模型修改本次重排</text>
+    <text x="48" y="600" fill="#8a7045">或改为声明不需要</text>
+  </g>
+
+  <!-- Bottom annotations, inside the figure -->
+  <path d="M30 1182 H710" stroke="#9ba8b8" stroke-width="1" fill="none"/>
+  <g fill="#465565" font-size="13">
+    <text x="30" y="1206" font-weight="bold">① 电子重排</text>
+    <text x="30" y="1226">共振式调整、π 键位置移动、单电子位置移动、形式电荷移动；例如把相邻单电子配成 π 键</text>
+    <text x="30" y="1244">（已有键的键级升高，不是新形成 σ 键）。若规则本身就是要产生某种电子态（如激发态），保持不动。</text>
+    <text x="30" y="1274" font-weight="bold">② 检查约束</text>
+    <text x="30" y="1294">不形成也不断开 σ 键；不改氢；只作用于已有的键；电荷与自由基守恒；逐原子守恒。</text>
+  </g>
+</svg>
