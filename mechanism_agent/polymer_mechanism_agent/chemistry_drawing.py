@@ -339,12 +339,14 @@ def page_withdrawn_call_ids(journal):
     assigned = {}
     for started, call_id, key in draws:
         index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
-        if index is not None:
-            matched.add(index)
-        else:
+        if index is None:
+            # The earliest accepted step that still has no drawing, including
+            # when the drawing's equation key does not match (spectator
+            # species, or several species written as one dotted SMILES).
             index = next((i for i in range(len(verifies)) if i not in matched), None)
         if index is None:
             continue
+        matched.add(index)
         assigned.setdefault(index, []).append(call_id)
     withdrawn = set()
     for call_ids in assigned.values():
@@ -389,11 +391,13 @@ def page_drawing_step_call_ids(journal):
     assigned = {}
     for started, call_id, key in draws:
         index = next((i for i, row in enumerate(verifies) if row[2] == key), None)
-        if index is not None:
-            matched.add(index)
-        else:
+        if index is None:
+            # The earliest accepted step that still has no drawing, including
+            # when the drawing's equation key does not match (spectator
+            # species, or several species written as one dotted SMILES).
             index = next((i for i in range(len(verifies)) if i not in matched), None)
         if index is None:
             continue
+        matched.add(index)
         assigned[call_id] = verifies[index][1]
     return assigned
