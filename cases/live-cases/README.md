@@ -5,7 +5,7 @@ Each case folder stores only two files. Nothing else is stored there.
 - `session.json` is one JSON object. It is the conversation itself.
 - `decisions.jsonl` is one JSON object per line. It is the run log beside that conversation.
 
-The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)`, `[02-ipp-ketone-end](02-ipp-ketone-end/)`, `[03-ps-styrene](03-ps-styrene/)`, `[04-plla-lactide](04-plla-lactide/)`, `[05-pet-terephthalic-acid](05-pet-terephthalic-acid/)`, `[06-pe-backbone-alkene](06-pe-backbone-alkene/)`, `[07-pp-backbone-alkene](07-pp-backbone-alkene/)`, `[08-pmma-mma](08-pmma-mma/)`, `[09-pmma-radical-mma](09-pmma-radical-mma/)`, `[10-pvc-hcl](10-pvc-hcl/)`, `[11-ptfe-tfe](11-ptfe-tfe/)`, `[12-disulfide-ss](12-disulfide-ss/)`, `[13-pe-hydroperoxide](13-pe-hydroperoxide/)`, `[14-pdms-formaldehyde](14-pdms-formaldehyde/)`, `[15-pmma-photo-mma](15-pmma-photo-mma/)`, `[16-pet-tpa](16-pet-tpa/)`, `[17-pla-lactic-acid](17-pla-lactic-acid/)`, `[18-pa6-amide](18-pa6-amide/)`, `[19-pu-urethane](19-pu-urethane/)`, and `[20-pdms-sio](20-pdms-sio/)` are stored in this format. Cases `21` through `82` below still have the earlier files until they are replaced the same way.
+The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)`, `[02-ipp-ketone-end](02-ipp-ketone-end/)`, `[03-ps-styrene](03-ps-styrene/)`, `[04-plla-lactide](04-plla-lactide/)`, `[05-pet-terephthalic-acid](05-pet-terephthalic-acid/)`, `[06-pe-backbone-alkene](06-pe-backbone-alkene/)`, `[07-pp-backbone-alkene](07-pp-backbone-alkene/)`, `[08-pmma-mma](08-pmma-mma/)`, `[09-pmma-radical-mma](09-pmma-radical-mma/)`, `[10-pvc-hcl](10-pvc-hcl/)`, `[11-ptfe-tfe](11-ptfe-tfe/)`, `[12-disulfide-ss](12-disulfide-ss/)`, `[13-pe-hydroperoxide](13-pe-hydroperoxide/)`, `[14-pdms-formaldehyde](14-pdms-formaldehyde/)`, `[15-pmma-photo-mma](15-pmma-photo-mma/)`, `[16-pet-tpa](16-pet-tpa/)`, `[17-pla-lactic-acid](17-pla-lactic-acid/)`, `[18-pa6-amide](18-pa6-amide/)`, `[19-pu-urethane](19-pu-urethane/)`, `[20-pdms-sio](20-pdms-sio/)`, `[21-pla-lactate](21-pla-lactate/)`, `[22-pet-terephthalate](22-pet-terephthalate/)`, `[23-bpa-pc-phenoxide](23-bpa-pc-phenoxide/)`, `[24-pbat-carboxylate](24-pbat-carboxylate/)`, and `[25-pbd-hydroperoxide](25-pbd-hydroperoxide/)` are stored in this format. Cases `26` through `82` below still have the earlier files until they are replaced the same way.
 
 Cases `01` through `05` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
 
@@ -20,6 +20,10 @@ Cases `11` through `15` were run on code `f722423`.
 Cases `16` through `20` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
 
 Cases `16` through `20` were run on code `f722423`.
+
+Cases `21` through `25` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+
+Cases `21` through `25` were run on code `7edbfff`.
 
 ## What `session.json` stores
 
@@ -164,7 +168,7 @@ The examples above are from `01-pe-radical-co2`, trimmed. The files themselves a
 
 These 82 runs are the published record for all 54 cells of the polymer × degradation-mode matrix. Six of those cells are negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. Cases `54`, `56`, `66`, and `68` store no elementary pathway. Cases `67` and `69` store a graph that does not carry out the acid chemistry named in the prompt; the notes below record what each graph contains. The remaining runs store a replayed pathway (`generation_reviewed`). Some cells have more than one archived run. This list is separate from the scenario question list in `../scenarios.md` and from the earlier catalog in `../deepseek-cases.md`.
 
-Cases `21` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Cases `01` through `20` no longer have those files.
+Cases `26` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Cases `01` through `25` no longer have those files.
 
 ## Grey cells
 
@@ -208,11 +212,11 @@ Cases `64`, `80`, `81`, and `82` use the β-(1→4) D-glucopyranose repeat `OC[C
 | 18 | [18-pa6-amide](18-pa6-amide/) | Acid-catalyzed hydrolysis of a nylon 6 (PA6) backbone amide |
 | 19 | [19-pu-urethane](19-pu-urethane/) | Acid-catalyzed hydrolysis of a urethane linkage in a polyurethane made from MDI and 1,4-butanediol |
 | 20 | [20-pdms-sio](20-pdms-sio/) | Acid-catalyzed hydrolysis of a PDMS backbone Si–O bond |
-| 21 | [21-pla-alkaline-hydrolysis](21-pla-alkaline-hydrolysis/) | Alkaline hydrolysis of poly(lactic acid) to free lactate |
-| 22 | [22-pet-alkaline-hydrolysis](22-pet-alkaline-hydrolysis/) | Alkaline hydrolysis of poly(ethylene terephthalate) to free terephthalate |
-| 23 | [23-bpa-pc-alkaline-hydrolysis](23-bpa-pc-alkaline-hydrolysis/) | Alkaline hydrolysis of bisphenol-A polycarbonate to a phenoxide terminus |
-| 24 | [24-pbat-alkaline-hydrolysis](24-pbat-alkaline-hydrolysis/) | Alkaline hydrolysis of a PBAT backbone ester to a carboxylate terminus and a hydroxyl terminus |
-| 25 | [25-pbd-singlet-oxygen-hydroperoxide](25-pbd-singlet-oxygen-hydroperoxide/) | Singlet-oxygen ene reaction on a polybutadiene chain to a chain-bound allylic hydroperoxide |
+| 21 | [21-pla-lactate](21-pla-lactate/) | Alkaline hydrolysis of poly(lactic acid) to free lactate |
+| 22 | [22-pet-terephthalate](22-pet-terephthalate/) | Alkaline hydrolysis of poly(ethylene terephthalate) to free terephthalate |
+| 23 | [23-bpa-pc-phenoxide](23-bpa-pc-phenoxide/) | Alkaline hydrolysis of bisphenol-A polycarbonate to a phenoxide terminus |
+| 24 | [24-pbat-carboxylate](24-pbat-carboxylate/) | Alkaline hydrolysis of a PBAT backbone ester to a carboxylate terminus and a hydroxyl terminus |
+| 25 | [25-pbd-hydroperoxide](25-pbd-hydroperoxide/) | Singlet-oxygen ene reaction on a polybutadiene chain to a chain-bound allylic hydroperoxide |
 | 26 | [26-diene-singlet-oxygen-endoperoxide](26-diene-singlet-oxygen-endoperoxide/) | Cyclic endoperoxide from singlet oxygen and a conjugated diene |
 | 27 | [27-pvc-moist-dehydrochlorination](27-pvc-moist-dehydrochlorination/) | Release of HCl or a backbone double bond from moist, alkaline PVC |
 | 28 | [28-pvac-acetic-acid](28-pvac-acetic-acid/) | Thermal release of acetic acid from poly(vinyl acetate) |
