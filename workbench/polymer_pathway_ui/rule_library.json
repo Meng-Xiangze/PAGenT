@@ -2278,7 +2278,7 @@
         ]
       },
       "model_description": {
-        "zh": "烷氧自由基 RO· 断开 β 位碳–碳键，得到羰基和碳自由基。\n末端氧自由基、与它单键相连的碳、以及该碳上另一根连到碳的单键。该碳上没有端羰基。不需要热解声明。",
+        "zh": "烷氧自由基 RO· 断开 β 位碳–碳键，得到羰基和碳自由基。\n末端氧自由基、与它单键相连的碳、以及该碳上另一根连到碳的单键。该碳上没有端羰基。",
         "en": "RO· cleaves a beta C–C bond to a carbonyl and R·.\nTerminal alkoxy radical and a beta carbon–carbon single bond."
       },
       "display": {
@@ -2383,7 +2383,7 @@
         ]
       },
       "model_description": {
-        "zh": "酰氧自由基 RC(=O)O· 脱羧，得到 R· 和 CO₂。\n末端氧自由基连在带有端羰基的碳上，该碳还以单键连着一个非氢原子。不需要热解声明。",
+        "zh": "酰氧自由基 RC(=O)O· 脱羧，得到 R· 和 CO₂。\n末端氧自由基连在带有端羰基的碳上，该碳还以单键连着一个非氢原子。",
         "en": "RC(=O)O· decarboxylates to R· and CO₂.\nTerminal acyloxy radical on a carbon that also bears one other single bond."
       },
       "display": {
@@ -6738,8 +6738,8 @@
         ]
       },
       "model_description": {
-        "zh": "烯丙基或叔碳C—Cl/C—Br异裂，且只在明确的极性或质子性介质中生成。\n饱和烯丙基碳或叔碳上的C—Cl或C—Br，并且混合物中有明确的极性或质子性介质。不生成C—F。伯碳和仲碳不进入。未声明或非极性介质不提供这一离子对。",
-        "en": "Allylic or tertiary C–Cl/C–Br heterolysis, only in an explicit polar or protic medium.\nAllylic or tertiary saturated C–Cl or C–Br, and only when a polar or protic medium is explicit. Not C–F. Primary and secondary centres are excluded. An undeclared or nonpolar mixture does not offer this separated ion pair."
+        "zh": "烯丙基或叔碳C—Cl/C—Br异裂。\n饱和烯丙基碳或叔碳上的C—Cl或C—Br。不生成C—F。伯碳和仲碳不进入。",
+        "en": "Allylic or tertiary C–Cl/C–Br heterolysis.\nAllylic or tertiary saturated C–Cl or C–Br. Not C–F. Primary and secondary centres are excluded."
       },
       "display": {
         "zh": {
@@ -6749,7 +6749,7 @@
             "products": "R3C+ + Cl−",
             "caption": "反应示意"
           },
-          "notes": "产物是分开的碳正离子和卤离子。介质是水、醇、羧酸等带O—H的中性分子，闭壳层阳离子酸（水合氢离子或铵），或声明的高介电溶剂。氯化氢、溴化氢等卤化氢试剂本身不是这一介质。随后可由卤离子夺取β氢。"
+          "notes": "产物是分开的碳正离子和卤离子。随后可由卤离子夺取β氢。"
         },
         "en": {
           "name": "Allylic or tertiary carbon–halogen heterolysis",
@@ -6758,7 +6758,7 @@
             "products": "R3C+ + Cl−",
             "caption": "Reaction scheme"
           },
-          "notes": "The products are a separated carbenium ion and halide. The medium is water, an alcohol or a carboxylic acid, a closed-shell cationic acid such as H3O+ or ammonium, or a declared high-dielectric solvent. A hydrogen halide reagent is not this medium. The halide can then abstract a beta hydrogen."
+          "notes": "The products are a separated carbenium ion and halide. The halide can then abstract a beta hydrogen."
         }
       }
     },
@@ -7747,8 +7747,8 @@
         }
       },
       "model_description": {
-        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，不需要热解声明，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举，不需要热解声明，也不需要额外加碱。离子型质子化、捕获、离去和去质子化只在允许离子过程、并且所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
-        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps, without a pyrolysis declaration and without an additional base."
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举。离子型质子化、捕获、离去和去质子化只在所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
+        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps."
       },
       "display": {
         "zh": {
@@ -7756,7 +7756,7 @@
           "scheme": {
             "reactants": "C=C + X–Y",
             "products": "X–C–C–Y",
-            "condition": "中性四中心不需要热解声明；离子型须已有酸、碱或 X–Y",
+            "condition": "离子型须已有酸、碱或 X–Y",
             "caption": "逆反应是 1,2-消除，重新形成该 π 键"
           },
           "notes": "是否采用四中心步骤由模型判断。同一分子里已有的 O–H 或 N–H 对 C≡N 或 C=N 加成、成五元或六元环时生成环化，不另加反应物。聚丙烯腈与衣康酸共聚物的羧基成环和随后的亚胺成环走这一步。混合物里已有另一分子酸时，该酸可质子化 C≡N 或 C=N。C–F 异裂不生成。烷氧基 β 氢失去羧酸仍走六中心酯热解。碱促进的消除仍是 E2。"
@@ -7766,7 +7766,6 @@
           "scheme": {
             "reactants": "C=C + X–Y",
             "products": "X–C–C–Y",
-            "condition": "no pyrolysis flag",
             "caption": "The reverse is 1,2-elimination, which reforms the pi bond"
           },
           "notes": "The model judges whether a four-centre step is the path. An O–H or N–H already in the molecule may add across C≡N or C=N and close a five- or six-membered ring. That cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."

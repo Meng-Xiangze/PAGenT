@@ -75,8 +75,8 @@ def define_structure_schema():
         'Unspecified oxygen, or a drawn O=O, is triplet 3O2. Write it as its own dot-separated molecule O=O. '
         '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
-        'Conditions and supply cannot be changed later during this exploration. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, acid, base or hydrolysis, '
-        'or the O2 electronic term of a written O2, fill photons, ionic and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
+        'Conditions and supply cannot be changed later during this exploration. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
+        'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
         'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
@@ -86,8 +86,6 @@ def define_structure_schema():
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
                     'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination. null if the user stated illumination without a finite dose. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light.'},
-        'ionic': {'type': 'boolean',
-                  'description': 'True if the user described acid, base, hydrolysis, or other ionic chemistry. False if the user required a non-ionic process. Omit only when the user said nothing about this. Do not ask the user to change this field.'},
         'oxygen_term': {'type': ['string', 'null'],
                         'enum': ['X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+', 'unknown', None],
                         'description': 'Electronic term of neutral O2 written as its own molecule. '
@@ -109,8 +107,8 @@ def check_steps_schema():
         'Unwritten H on an atom is that atom hydrogen info. A written [H] is already a numbered atom. '
         'If a hydrogen must become a written [H], the tool assigns its number. '
         'The tool reads that one rule, looks only at the atoms you named, and executes it. '
-        'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded conditions. '
-        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. Rebuild a figure of this step from these lists; do not reuse a previous fragment string. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded light conditions. '
+        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
         'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
@@ -162,9 +160,7 @@ def decide_rearrangement_schema():
 
 
 INSPECT_FIELDS = {
-    'mixture': ('resonance_form',),
     'structure': ('source', 'view', 'atom_ids'),
-    'paths': ('view', 'event_id', 'path_rank', 'step_number', 'atom_maps', 'rule_id', 'previous_hit'),
     'receipt': ('call_id', 'tool'),
 }
 
@@ -174,25 +170,13 @@ def inspect_schema():
         'Read a recorded fact. It does not change the pool and n does not change. '
         'Do not call this tool to read the material pool. Once the pool is established, the complete pool and every error are in the latest tool receipt. '
         'This tool does not list legal events, does not list pathways, and does not search. '
-        'what="mixture": do not use. Read the complete pool from the latest tool receipt. If you call it anyway, the receipt returns that same complete pool and does not list legal events. '
-        'what="structure": graph facts of the recorded starting structure (source="research") or of the canvas (source="drawing"). This is not the current pool. '
-        'what="paths": do not use. There is no recorded pathway to inspect. Write step n and hand it to check_steps. '
+        'what="structure": graph facts of the canvas (source="drawing"). This is not the current pool. '
         'what="receipt": earlier tool receipts of this conversation; call_id for one call, tool to filter by tool name, neither for the 5 most recent. '
         'A field that the chosen what does not use is reported as a problem. '), {
-        'what': {'type': 'string', 'enum': ['mixture', 'structure', 'paths', 'receipt']},
-        'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1, 'maxItems': 8, 'uniqueItems': True},
-        'family': {'type': 'string', 'minLength': 1, 'maxLength': 100},
-        'candidate_limit': {'type': 'integer', 'minimum': 1, 'maximum': 6},
-        'species_offset': {'type': 'integer', 'minimum': 0},
-        'resonance_form': {'type': ['integer', 'string']},
-        'source': {'type': 'string', 'enum': ['research', 'drawing']},
-        'view': {'type': 'string', 'enum': ['summary', 'atoms', 'changes', 'continuation', 'bond_changes', 'oxygen_fate', 'local_structure']},
+        'what': {'type': 'string', 'enum': ['structure', 'receipt']},
+        'source': {'type': 'string', 'enum': ['drawing']},
+        'view': {'type': 'string', 'enum': ['summary', 'atoms', 'changes']},
         'atom_ids': {'type': 'array', 'items': S},
-        'event_id': {'type': ['string', 'integer']},
-        'path_rank': {'type': 'integer', 'minimum': 1},
-        'step_number': {'type': 'integer', 'minimum': 1},
-        'rule_id': {'type': 'string'},
-        'previous_hit': {'type': 'boolean'},
         'call_id': {'type': 'string'},
         'tool': {'type': 'string'}},
         required=('what',))
@@ -331,13 +315,8 @@ def model_tool_definitions(s, internal):
     tools.append(withdraw_steps_schema())
     tools.append(inspect_schema())
     tools.append(draw_schema())
-    for name in ('review_paths', 'request_user_decision', 'report_infeasible'):
+    for name in ('request_user_decision', 'report_infeasible'):
         tools.append(deepcopy(by_name[name]))
-    review = tools[-3]['function']
-    review['description'] = (
-        'Does not verify a step, does not output the stepwise mechanism figure, and does not judge whether the question is answered. '
-        'This tool does not output the mechanism figure. Organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
-        'This tool does not end the turn. ')
     tools[-1]['function']['description'] = (
         'When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. '
         'reason (1-4000 characters) is that explanation. Then hand the dialog back and wait. Do not start another round yourself. '
@@ -348,7 +327,7 @@ def model_tool_definitions(s, internal):
     return tools
 
 
-PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'draw', 'review_paths',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'draw',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL)
 
 
@@ -427,23 +406,12 @@ def translate(s, name, args):
     if name == 'inspect':
         what = args.get('what')
         problems = _unused(args, INSPECT_FIELDS.get(what, ()), 'what', what)
-        view = args.get('view')
-        if what == 'structure' and view and view not in ('summary', 'atoms', 'changes', 'continuation'):
-            problems.append({'code': 'view_not_for_structure', 'field': 'view', 'actual': view,
-                             'expected': ['summary', 'atoms', 'changes', 'continuation'], 'message': 'This view is for what=paths.'})
-        if what == 'paths' and view and view not in ('summary', 'bond_changes', 'oxygen_fate', 'local_structure'):
-            problems.append({'code': 'view_not_for_paths', 'field': 'view', 'actual': view,
-                             'expected': ['summary', 'bond_changes', 'oxygen_fate', 'local_structure'], 'message': 'This view is for what=structure.'})
         if problems:
             raise ToolProblems(problems)
         rest = {k: v for k, v in args.items() if k != 'what'}
-        if what == 'mixture':
-            return 'inspect_current_mixture', rest, {}
         if what == 'structure':
             return 'inspect_structure', {'focus': rest.get('view', 'summary'), 'atom_ids': rest.get('atom_ids', []),
-                                         'source': rest.get('source', 'research')}, {}
-        if what == 'paths':
-            return 'inspect_paths', rest, {}
+                                         'source': rest.get('source', 'drawing')}, {}
         return 'inspect_tool_receipt', {'call_id': rest.get('call_id'), 'tool': rest.get('tool')}, {}
     if name == 'draw':
         action = args.get('action')
@@ -503,9 +471,7 @@ def problems_from(result):
 
 
 PUBLIC_NAMES = {
-    'verify_step': 'check_steps (submit=false)', 'submit_mechanism': 'check_steps (submit=true)',
-    'select_intermediate': 'check_steps (start_from an intermediate)',
-    'search_paths': 'search (scope=task)', 'search_gap': 'search (scope=gap)', 'continue_search': 'search (scope=continue)',
+    'verify_step': 'check_steps',
     'inspect_current_mixture': 'inspect (what=mixture)', 'inspect_structure': 'inspect (what=structure)',
     'inspect_paths': 'inspect (what=paths)', 'inspect_tool_receipt': 'inspect (what=receipt)',
     'draw_chemistry': 'draw (action=show)', 'propose_drawing_edit': 'draw (action=canvas)',

@@ -32,7 +32,7 @@ OXYGEN_HOW = (
 
 OZONE_LEWIS_HOW = (
     'This component is neutral ozone, recorded as the Lewis structure [O-][O+]=O. '
-    'It is not O2, it does not take oxygen_term, and its formal charges do not open ionic channels. '
+    'It is not O2, and it does not take oxygen_term. '
     'It is not given any other electronic term. Concerted ozone plus alkene cycloaddition uses this drawing. '
     'A diradical, cyclic, or OOO drawing is not this representation and is not rewritten into it.'
 )
@@ -225,7 +225,7 @@ def _light_label(conditions):
 
 
 def task_condition_problems(a):
-    """Validate optional photons, ionic and oxygen on this call. Returns (patch, problems).
+    """Validate optional photons and oxygen on this call. Returns (patch, problems).
 
     The patch contains only fields present in the call, to be merged into the
     session. An empty patch means those fields were omitted and previous values stay.
@@ -250,13 +250,6 @@ def task_condition_problems(a):
             problems.append(_problem('photons_invalid', 'photons', value,
                                      '0 (dark), null (open illumination), a positive cap, or omitted',
                                      'photons is 0 for dark, null for open illumination, a positive integer for a finite cap, or omitted when the user said nothing about light.'))
-    if 'ionic' in a:
-        value = a.get('ionic')
-        if type(value) is bool:
-            patch['enable_ionic'] = value
-        else:
-            problems.append(_problem('ionic_invalid', 'ionic', value, 'true, false, or omitted',
-                                     'ionic is true when the user described acid, base, hydrolysis or other ionic chemistry, false when they required a non-ionic process, or omitted when they said nothing about it.'))
     if 'oxygen_term' in a:
         value = a.get('oxygen_term')
         if value is None:
@@ -302,17 +295,13 @@ def apply_task_conditions(s, patch):
 
 
 def task_condition_receipt(s):
-    """Receipt fields: the light condition, ionic channels, and oxygen."""
+    """Receipt fields: the light condition and oxygen."""
     stored = s.get('model_conditions') or {}
     receipt = {'light': _light_label(stored)}
     if stored.get('light') == 'dark':
         receipt['photons'] = 0
     elif 'max_photons' in stored:
         receipt['photons'] = stored['max_photons']
-    if 'enable_ionic' in stored:
-        receipt['ionic'] = bool(stored['enable_ionic'])
-    else:
-        receipt['ionic'] = False
     if 'oxygen_term' in stored:
         receipt['oxygen_term'] = stored['oxygen_term']
     return receipt
@@ -755,7 +744,7 @@ def define_structure(s, a):
             problems.append(_problem('conditions_unchanged', 'conditions', patch,
                                      'the conditions already recorded in this exploration',
                                      'Re-establishing the pool keeps the question and conditions of this exploration. '
-                                     'Omit photons, ionic and oxygen_term, or give the values already recorded.'))
+                                     'Omit photons and oxygen_term, or give the values already recorded.'))
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems

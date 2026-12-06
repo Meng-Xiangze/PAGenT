@@ -33,10 +33,16 @@ def _draft_opens_ionic(draft):
  except ChemicalStateError:
   return False
 def accepted_arguments(name, arguments):
- """Drop a clarification the model sometimes attaches to build_search_task. Ask with request_user_decision instead."""
- if name=='build_search_task' and isinstance(arguments, dict) and 'clarification' in arguments:
+ """Drop a clarification the model sometimes attaches to build_search_task. Ask with request_user_decision instead.
+ Silently drop retired define_structure field ionic so an old call still validates."""
+ if not isinstance(arguments, dict):
+  return arguments
+ if name=='build_search_task' and 'clarification' in arguments:
   arguments=dict(arguments)
   arguments.pop('clarification', None)
+ if name=='define_structure' and 'ionic' in arguments:
+  arguments=dict(arguments)
+  arguments.pop('ionic', None)
  return arguments
 
 def _schema_allows_null(schema):
@@ -1180,8 +1186,8 @@ def execute(root,s,name,a,call_id):
    return result
   result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
   user=s.get('last_user_text') or ''
-  if asks_for_mechanism(user):
-   result['unverified_knowledge_answer' if explicit_engine_opt_out(user) else 'not_a_mechanism_answer']=True
+  if asks_for_mechanism(user) and explicit_engine_opt_out(user):
+   result['unverified_knowledge_answer']=True
   return result
  if name=='select_intermediate':
   from .intermediate_selection import select_intermediate
@@ -2085,11 +2091,9 @@ def model_state(s):
   recent.append(_pool_receipt_glance(cid,entry))
  return {('当前可见画布' if zh else 'Visible canvas'):current,
          ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
-         ('已确定的条件和物料供给' if zh else 'Conditions and supply already set'):s.get('model_conditions') or {},
+         ('已确定的条件和物料供给' if zh else 'Conditions and supply already set'):{k:v for k,v in (s.get('model_conditions') or {}).items() if k!='enable_ionic'},
          'n':s.get('n') or 1,
          ('完整物料池' if zh else 'Complete pool'):pool,
-         ('本轮所回答的问题' if zh else 'Question being answered'):{k:v for k,v in (s.get('pending_question') or {}).items() if k in ('question','options','proposed_changes')},
-         ('当前待回答问题' if zh else 'Current question'):s.get('question'),
          ('最近操作回执' if zh else 'Recent receipts'):recent}
 
 
@@ -2107,9 +2111,6 @@ def _pool_receipt_glance(cid,entry):
   glance['problems']=result.get('problems')
  if result.get('replaced'):
   glance['replaced']=result.get('replaced')
- if result.get('verified_change'):
-  glance['verified_change']=result.get('verified_change')
- glance['note']='The complete pool is the Complete pool field of this snapshot and of the latest tool receipt. Do not call a read tool for it.'
  return glance
 
 

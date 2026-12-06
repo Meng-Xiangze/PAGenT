@@ -10,7 +10,7 @@ DRAW_EDIT = {'propose_drawing_edit', 'resolve_drawn_structure'}
 FACTS = {
     'build_search_task': ('task_digest', 'target_structure', 'element_inventory', 'initial_state',
                           'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
-    'verify_step': ('pool', 'n', 'accepted_step', 'pool_established', 'before', 'after', 'replaced', 'verified_change', 'electron_rearrangement', 'problems', 'reason',
+    'verify_step': ('pool', 'n', 'accepted_step', 'pool_established', 'before', 'after', 'replaced', 'electron_rearrangement', 'problems', 'reason',
                     'reason_code', 'message', 'under_current_expansion_of_the_chain'),
     'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'window_failures'),
@@ -109,10 +109,6 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     'Report the miss within the actual bounds and why the run stopped. Do not resume, widen bounds, or claim impossibility.',
                     required=('stop_reason',) if 'stop_reason' in visible else ())
 
-    if tool == 'draw_chemistry' and result.get('not_a_mechanism_answer'):
-        return give('continue_mechanism_engine',
-                    '这张图不是逐步反应机理图，也不判断问题是否答完。用户画出的结构是问题的上下文。若这是机理问题且你判断合规，按主循环探索第 n 步并用工具层验证；已完成时再调用工具输出已验证步骤的机理图。没有建立任务或设定目标的工具。',
-                    'This drawing is not the stepwise mechanism figure, and it does not judge whether the question is answered. A structure the user drew is context of the question. If this is a mechanism question and you judge it in order, explore step n in the main loop and have the tool layer verify it. When it is complete, call the tool that outputs the figure of the verified steps. There is no tool that builds a task or sets a target.')
     if tool == 'submit_mechanism' and status == 'accepted':
         return give('write_text_after_figure',
                     '逐步反应机理图已输出。现在按图的顺序写文字机理讲解，如实说明这条路径的可能性。写完即任务完成，把对话框交还给人类。不要再用工具判断任务是否完成。',
@@ -207,7 +203,7 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'decide_rearrangement', ('before', 'after', 'replaced', 'n'))
         if status == 'accepted':
             return give('use_accepted_state', ACCEPTED_ZH, ACCEPTED_EN,
-                        'verify_step', ('pool', 'n', 'replaced', 'verified_change'))
+                        'verify_step', ('pool', 'n', 'replaced'))
         if result.get('rearrangement_decision'):
             return give('revise_rearrangement', REARRANGEMENT_REJECTED_ZH, REARRANGEMENT_REJECTED_EN,
                         'decide_rearrangement', ('problems', 'pool', 'n'))
@@ -276,7 +272,7 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                         'verify_step')
         if status == 'accepted':
             return give('use_accepted_state', ACCEPTED_ZH, ACCEPTED_EN,
-                        'verify_step', ('pool', 'n', 'replaced', 'verified_change'))
+                        'verify_step', ('pool', 'n', 'replaced'))
         if result.get('reason_code') == 'step_ambiguous':
             return give('revise_step_n_unchanged',
                         '这些改键对应不止一种已验证的变化。n 不变，物料池不变。把这一步之后的结构写出来，只用当前原子编号，让其中只有一种对得上。离开碳的氢写在它落到的那个原子上，写成不带编号的 [H]，不要给它编造编号。不要选用 event_id。',
