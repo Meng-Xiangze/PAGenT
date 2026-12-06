@@ -395,6 +395,19 @@ def _element_counts(molecules):
     return {element: counts[element] for element in sorted(counts)}
 
 
+def _touched_side(view, mol_ids):
+    """A pool-shaped view listing only these molecules, in pool order."""
+    wanted = {mol_id for mol_id in mol_ids if mol_id}
+    molecules = [row for row in view.get('molecules') or [] if row.get('mol_id') in wanted]
+    return {
+        'established': view.get('established'),
+        'molecule_count': len(molecules),
+        'max_assigned_atom_number': view.get('max_assigned_atom_number'),
+        'next_molecule_number': view.get('next_molecule_number'),
+        'molecules': molecules,
+    }
+
+
 def _reason_for(kind):
     return {
         'needs_expand': _problem(
@@ -991,11 +1004,16 @@ def check_written_step(session, proposal):
     if conservation:
         return reject(conservation)
     from disk_backend.src.material_pool import pool_to_store
+    consumed = [mol_id for mol_id in (replaced.get('consumed_mol_ids') or []) if mol_id]
+    produced = [row['mol_id'] for row in (replaced.get('new_molecules') or [])
+                if isinstance(row, dict) and row.get('mol_id')]
+    before_view = _touched_side(view, consumed)
+    after_view = _touched_side(after, produced)
     return {
-        'status': 'accepted', 'before': view, 'after': after, 'pool': after, 'n': step_n,
+        'status': 'accepted', 'before': before_view, 'after': after_view, 'pool': after, 'n': step_n,
         'element_counts': {
-            'before': _element_counts(view['molecules']),
-            'after': _element_counts(after['molecules']),
+            'before': _element_counts(before_view['molecules']),
+            'after': _element_counts(after_view['molecules']),
         },
         'pool_store': pool_to_store(trial),
         'pool_established': True,

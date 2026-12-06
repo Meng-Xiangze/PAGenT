@@ -1172,33 +1172,11 @@ def execute(root,s,name,a,call_id):
   pool=_pool_on(s)
   if pool.established:
    result=draw_chemistry(a,s.get('language','zh'),mixture=None)
-   view=pool.complete()
-   result={**result,'pool':view,'n':s.get('n') or 1,'pool_established':True}
    if result.get('status')!='drawn':
     result.setdefault('problems',[{'code':result.get('reason_code') or 'not_drawn','field':'reactants',
       'actual':a.get('reactants'),'expected':'drawable structures you specify','message':result.get('reason') or 'The tool only draws what you specify.'}])
     result['next_action']=('The tool did not draw this. n is unchanged. The pool is unchanged. problems lists every reason. '
                            'Specify the structures you want drawn. The tool only draws what you specify.')
-   else:
-    result['next_action']=('The tool drew only what you specified and returned this drawing receipt. '
-                           'The receipt lists the atoms actually drawn, the bonds actually drawn, and the element counts of each side. '
-                           'A written [H] keeps its existing atom number and counts in the element count. '
-                           'Unwritten hydrogen counts as the unwritten hydrogen on its atom. The two are not counted twice. No hydrogen number is invented. '
-                           'The tool did not compare mixture strings, did not ask you to copy a string, '
-                           'did not verify chemistry against the rule library, and did not read engine history to stitch a figure. '
-                           'n is unchanged. The pool is unchanged. '
-                           'If you have not yet judged the original question answered, this drawing is not the stepwise figure. '
-                           'Continue from this pool: write step n and hand it to check_steps. '
-                           'If you have already judged it answered, this receipt is for the current step i of the figure. '
-                           'Rebuild that step from the verified receipt of that step: the atom list and the bond list of the structures before and after. '
-                           'Do not reuse the previous figure\'s fragment string. '
-                           'Explicitly check only the current step i: atoms, bonds, and both sides\' element counts, against that verified receipt. '
-                           'If they do not match, change only the current step i and call the drawing tool again for that step. Do not change steps already locked. '
-                           'If they match, lock the current step i. Do not go back to locked steps. '
-                           'Later figures may already have been drawn. Do not check them until the current step i is locked. Checking and locking stay serial. '
-                           'If not all N verified elementary-reaction steps are locked, go to the next step, i = i + 1, and organize that step from its verified receipt. '
-                           'If all N verified elementary-reaction steps are locked, write the text explanation step by step, '
-                           'state honestly how plausible the path is, then the task is complete. Hand the dialog back.')
    return result
   result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
   user=s.get('last_user_text') or ''
@@ -1688,7 +1666,7 @@ def execute(root,s,name,a,call_id):
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles')}
     outcome['status']='waiting_for_rearrangement_decision'
-    outcome['pool']=outcome['before']
+    outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
    return outcome
   proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')}
@@ -1715,7 +1693,6 @@ def execute(root,s,name,a,call_id):
    s.pop('exploration_handed_back',None)
    outcome['n']=s['n']
    outcome['pool']=_pool_on(s).complete()
-   outcome['after']=outcome['pool']
   return outcome
  if name in ('verify_step','search_gap'):
   if not s.get('job_path'):
@@ -2216,7 +2193,7 @@ def provider_messages(s):
     tool=entry.get('model_tool') or entry.get('tool')
     if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
                 'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
-                'draw','draw_chemistry','search_paths','search_gap','continue_search'):
+                'search_paths','search_gap','continue_search'):
      from .structure_definition import task_condition_receipt
      for key, value in task_condition_receipt(s).items():
       view.setdefault(key, value)
@@ -2252,7 +2229,7 @@ def provider_messages(s):
      tool=entry.get('model_tool') or entry.get('tool')
      if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
                  'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
-                 'draw','draw_chemistry','search_paths','search_gap','continue_search'):
+                 'search_paths','search_gap','continue_search'):
       from .structure_definition import task_condition_receipt
       for key, value in task_condition_receipt(s).items():
        view.setdefault(key, value)
@@ -2286,13 +2263,9 @@ def provider_messages(s):
    'This is main chat. The canvas is only for you and the person to communicate a structure; it is not a persistent state for later research. To study a reaction, record the research structure with define_structure, then check steps with check_steps. Record the canvas as the research structure with define_structure only when the user explicitly asks for that. Do not build a separate task. An earlier drawing instruction is not an edit for this turn. Set edit_requested=true only when this turn asks to edit the canvas or its continuations.')
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
- drawing_policy=(
-  '\n\n任何对话阶段都可用 draw 且 action=show 给用户看结构式，尤其在讨论中间体、候选断键或用户要求看图时。优先用已记录的准确结构；候选或被拦的反应用图注说明尚未通过，不把绘图当作验证。用正常文字解释要点，不重复贴 SMILES。若用户在问机理、路径、基元步骤或产物如何生成或释放，且没有明确说不用工具或不经过引擎，不要只用这张图作答。'
-  if language=='zh' else
-  '\n\nUse draw with action=show whenever a structure would make the discussion clearer. Prefer a structure the tools already recorded. A proposed or rejected step stays labeled as such: the drawing is not the verification. Explain the chemistry in prose, and do not paste the SMILES again. A mechanism, pathway, elementary step, or product-formation question is still answered through the engine unless the user explicitly said to skip tools or the engine.')
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
- return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+drawing_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
@@ -2459,7 +2432,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
         if isinstance(result,dict):
          from disk_backend.src.material_pool import pool_on as _pool_after
          view=_pool_after(working).complete()
-         if view['established']:
+         if view['established'] and name not in ('draw', 'draw_chemistry'):
           result.setdefault('pool',view)
           result.setdefault('n',working.get('n') or 1)
           result.setdefault('pool_established',True)
@@ -2478,7 +2451,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
       from disk_backend.src.material_pool import pool_on as _pool_on_err
       view=_pool_on_err(s).complete()
-      if view['established']:
+      if view['established'] and name not in ('draw', 'draw_chemistry'):
        result.setdefault('pool',view)
        result.setdefault('n',s.get('n') or 1)
        result.setdefault('pool_established',True)

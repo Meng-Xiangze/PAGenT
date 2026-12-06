@@ -20,11 +20,6 @@ STAR = ('About *: a * has exactly two uses. (1) When you organize the mechanism 
         'an R group or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure '
         'because it contains *, never guesses what lies beyond a *, and never expands the chain by itself.')
 
-ENVELOPE = ('Receipt: every call returns {schema, call_id, tool, ok, outcome, result, problems, next_action}. ok=true means '
-            'the operation did what was asked and result holds what was built or found. ok=false means it did not; problems '
-            'lists every problem found, each {code, field, actual, expected, message}. outcome is one of returned, rejected, '
-            'deferred, ambiguous, interrupted, error.')
-
 BOND_CHANGE = {'type': 'object', 'properties': {
     'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 2, 'maxItems': 2,
                   'description': 'The two atom-map numbers of the bond.'},
@@ -84,7 +79,7 @@ def define_structure_schema():
         'or the O2 electronic term of a written O2, fill photons, ionic and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
         'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
-        'On failure the pool is unchanged, n is 1, and problems lists every reason. ' + ENVELOPE), {
+        'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'The whole starting structure. Dot-separated components are separate molecules. Do not number new atoms; if any real atom is unmapped, the pool assigns all of them from 1.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
@@ -115,12 +110,12 @@ def check_steps_schema():
         'If a hydrogen must become a written [H], the tool assigns its number. '
         'The tool reads that one rule, looks only at the atoms you named, and executes it. '
         'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded conditions. '
-        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. The receipt returns before and after: the complete pool before this step and the rule\'s original product as the complete pool after this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. element_counts gives the element counts of the pool before and of the pool after. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. Rebuild a figure of this step from these lists; do not reuse a previous fragment string. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. Rebuild a figure of this step from these lists; do not reuse a previous fragment string. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
         'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
         'Accepting a step is not the task being complete. '
-        + ENVELOPE), {
+       ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
         'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {'type': 'integer', 'minimum': 1},
@@ -158,7 +153,7 @@ def decide_rearrangement_schema():
         'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: submit again, or declare none_needed. '
         'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
         'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
-        + ENVELOPE), {
+       ), {
         'decision': {'type': 'string', 'enum': ['rearrange', 'none_needed']},
         'electron_rearrangement': REARRANGEMENT,
         'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
@@ -183,7 +178,7 @@ def inspect_schema():
         'what="structure": graph facts of the recorded starting structure (source="research") or of the canvas (source="drawing"). This is not the current pool. '
         'what="paths": do not use. There is no recorded pathway to inspect. Write step n and hand it to check_steps. '
         'what="receipt": earlier tool receipts of this conversation; call_id for one call, tool to filter by tool name, neither for the 5 most recent. '
-        'A field that the chosen what does not use is reported as a problem. ' + ENVELOPE), {
+        'A field that the chosen what does not use is reported as a problem. '), {
         'what': {'type': 'string', 'enum': ['mixture', 'structure', 'paths', 'receipt']},
         'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1, 'maxItems': 8, 'uniqueItems': True},
         'family': {'type': 'string', 'minLength': 1, 'maxLength': 100},
@@ -246,7 +241,7 @@ def draw_schema():
         'action="canvas" edits the workbench canvas: kind=replace with mapped_smiles, kind=edit with '
         'atom_edits and bond_edits (canvas atom ids aN), or kind=assemble with units. Applied canvas edits can be undone and '
         'do not change the research structure. The canvas is only for communicating a structure. To use it as the research structure, the user must ask for that explicitly. '
-        + STAR + ' Fields of the other action are reported as problems. ' + ENVELOPE),
+        + STAR + ' Fields of the other action are reported as problems. '),
         props, required=('action',))
 
 
@@ -271,7 +266,7 @@ def expand_chain_schema():
         'A closed site number is never reused on this molecule. A written [*:N] on a remaining * is kept only if sN was never used on this molecule; otherwise the call fails. '
         'On success the result is the updated complete pool and what was added, with n unchanged. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. '
-        'Each error states that it is under the current expansion of the chain. ' + ENVELOPE), {
+        'Each error states that it is under the current expansion of the chain. '), {
         'at': {'type': ['integer', 'string'],
                'description': 'The open site to expand, as sN from the complete pool. An integer N is read as sN.'},
         'mol_id': {'type': 'string',
@@ -297,7 +292,7 @@ def supplement_pool_schema():
         'On success the result is the updated complete pool and the added molecule, with n unchanged. '
         'On failure the pool stays as it was before this call, n is unchanged, and problems lists every reason. '
         'Once the pool is established, each of those errors states that it is under the current expansion of the chain. If the pool is not established, the error does not say that. '
-        'After success or failure, read the returned complete pool. ' + ENVELOPE), {
+        'After success or failure, read the returned complete pool. '), {
         'kind': {'type': 'string', 'enum': ['another_chain', 'another_allowed_molecule'],
                  'description': 'another_chain adds another polymer chain. another_allowed_molecule adds another molecule of an already-allowed supply.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1,
@@ -318,7 +313,7 @@ def withdraw_steps_schema():
         'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool), and the complete restored pool. '
         'A withdrawn step is no longer an accepted step of this exploration. Do not draw it and do not explain it as part of the pathway. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
-        'After success or failure, return to judging whether the goal is reasonable. ' + ENVELOPE), {
+        'After success or failure, return to judging whether the goal is reasonable. '), {
         'k': {'type': 'integer', 'minimum': 1,
               'description': 'The step number of the earliest accepted step to withdraw. That step and every later accepted step are withdrawn.'}},
         required=('k',))
@@ -342,11 +337,11 @@ def model_tool_definitions(s, internal):
     review['description'] = (
         'Does not verify a step, does not output the stepwise mechanism figure, and does not judge whether the question is answered. '
         'This tool does not output the mechanism figure. Organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
-        'This tool does not end the turn. ' + ENVELOPE)
+        'This tool does not end the turn. ')
     tools[-1]['function']['description'] = (
         'When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. '
         'reason (1-4000 characters) is that explanation. Then hand the dialog back and wait. Do not start another round yourself. '
-        'A step that failed verification is not task complete. ' + ENVELOPE)
+        'A step that failed verification is not task complete. ')
     for name in ('web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL):
         if name in by_name:
             tools.append(deepcopy(by_name[name]))

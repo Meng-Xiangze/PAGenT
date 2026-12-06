@@ -41,77 +41,12 @@ FACTS['resolve_drawn_structure'] = FACTS['propose_drawing_edit']
 ACCEPTED_ZH = '这一步已接受，n 加一。读这份完整物料池。接受这一步不是任务完成。再判断目标是否合理；尚未完整回答原问题时，自己写下一步。'
 ACCEPTED_EN = ('This step is accepted and n increases by 1. Read this complete pool. Accepting this step is not the task being complete. '
                'Judge whether the goal is reasonable; if the original question is not yet fully answered, write the next step yourself.')
-WAITING_ZH = ('规则已通过，这一步还没有接受：物料池没有更新，n 不变。after 是规则的原始产物。'
-              '在不违背规则原意的前提下，本步产物是否需要电子重排，使电子态能量更低，并为下一步反应做准备？'
-              '调用 decide_rearrangement 回答：需要就提交重排，不需要就说明理由。')
-WAITING_EN = ("The rule passed. This step is not accepted yet: the pool is not updated and n is unchanged. after is the rule's original product. "
-              "Without going against the rule's intent, do this step's products need an electronic rearrangement, so that their electronic state "
-              'is lower in energy and ready for the next step? Answer with decide_rearrangement: submit the rearrangement if one is needed, '
-              'or declare none_needed and say why.')
+WAITING_ZH = '规则已通过，这一步还没有接受：物料池没有更新，n 不变。after 是规则的原始产物。'
+WAITING_EN = "The rule passed. This step is not accepted yet: the pool is not updated and n is unchanged. after is the rule's original product."
 REARRANGEMENT_REJECTED_ZH = ('电子重排没有通过。物料池不变，n 不变，这一步仍在等待。problems 列出了全部原因。'
                              '修改后用 decide_rearrangement 再提交，或声明不需要并说明理由。')
 REARRANGEMENT_REJECTED_EN = ('The electronic rearrangement did not pass. The pool is unchanged, n is unchanged, and this step is still waiting. '
                              'problems lists every reason. Submit a revised one with decide_rearrangement, or declare none_needed and say why.')
-
-
-def product_molecules(result):
-    """The molecules formed in this accepted step, not the rest of the pool."""
-    if not isinstance(result, dict):
-        return []
-    after = result.get('after') or result.get('pool') or {}
-    if isinstance(after, dict):
-        mols = after.get('molecules') or []
-    elif isinstance(after, list):
-        mols = after
-    else:
-        mols = []
-    by_id = {row.get('mol_id'): row for row in mols if isinstance(row, dict) and row.get('mol_id')}
-    new = (result.get('replaced') or {}).get('new_molecules') or []
-    ids = [row.get('mol_id') for row in new if isinstance(row, dict) and row.get('mol_id')]
-    return [by_id[i] for i in ids if i in by_id]
-
-
-def electronic_state_summary(result, language='en'):
-    """Compact facts: unpaired electrons and formal charges on this step's product molecules."""
-    mols = product_molecules(result)
-    if not mols:
-        return ''
-    zh = language != 'en'
-    none = '无' if zh else 'none'
-    sep = '、' if zh else ', '
-    parts = []
-    for mol in mols:
-        unpaired, charges = [], []
-        for atom in mol.get('atoms') or []:
-            if not isinstance(atom, dict):
-                continue
-            number = atom.get('number')
-            element = atom.get('element')
-            if number is None or not element:
-                continue
-            unpaired_count = atom.get('unpaired_electrons') or 0
-            charge = atom.get('formal_charge') or 0
-            if unpaired_count > 0:
-                unpaired.append(f'{number} {element} {unpaired_count}')
-            if charge:
-                sign = f'{charge:+d}'
-                charges.append(f'{number} {element} {sign}')
-        if zh:
-            parts.append(f"{mol.get('mol_id')}：单电子 {sep.join(unpaired) or none}；形式电荷 {sep.join(charges) or none}")
-        else:
-            parts.append(f"{mol.get('mol_id')}: unpaired electrons {sep.join(unpaired) or none}; formal charge {sep.join(charges) or none}")
-    if zh:
-        return '本步产物电子状态：' + '。'.join(parts) + '。'
-    return "This step's products: " + '. '.join(parts) + '.'
-
-
-def waiting_step_guidance(result, language='en'):
-    """Receipt of a step whose rule passed: the rearrangement question and the product electronic-state facts."""
-    view = {'after': (result or {}).get('after'), 'replaced': (result or {}).get('replaced')}
-    if language == 'en':
-        summary = electronic_state_summary(view, 'en')
-        return WAITING_EN + ((' ' + summary) if summary else '')
-    return WAITING_ZH + electronic_state_summary(view, 'zh')
 
 
 _STORAGE_REASON_CODES = {
@@ -267,8 +202,8 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
     if tool == 'verify_step' and 'pool' in result:
         if status == 'waiting_for_rearrangement_decision':
             return give('decide_rearrangement',
-                        waiting_step_guidance(visible, 'zh'),
-                        waiting_step_guidance(visible, 'en'),
+                        WAITING_ZH,
+                        WAITING_EN,
                         'decide_rearrangement', ('before', 'after', 'replaced', 'n'))
         if status == 'accepted':
             return give('use_accepted_state', ACCEPTED_ZH, ACCEPTED_EN,

@@ -4457,8 +4457,7 @@
           "bonds": [
             {
               "to": "d",
-              "order": 2,
-              "z_configuration": true
+              "order": 2
             }
           ],
           "aromatic": false
@@ -4553,8 +4552,8 @@
         ]
       },
       "model_description": {
-        "zh": "可闭环或开环，键级反号。\n闭环须为明确Z型的共轭三烯，且六个碳非芳香。开环须为已有该σ键的六元碳环。",
-        "en": "6π closure or opening.\nClosure needs a Z triene. Opening needs a six-carbon ring that already has the sigma bond."
+        "zh": "可闭环或开环，键级反号。\n闭环须为共轭三烯，且六个碳非芳香。开环须为已有该σ键的六元碳环。",
+        "en": "6π closure or opening.\nClosure needs a conjugated triene whose six carbons are not aromatic. Opening needs a six-carbon ring that already has the sigma bond."
       },
       "display": {
         "zh": {
@@ -4564,7 +4563,7 @@
             "products": "diene",
             "caption": "反应示意"
           },
-          "notes": "两个方向保留各自原有的共轭、芳香性和立体条件。"
+          "notes": "两个方向保留各自原有的共轭和芳香性条件。"
         },
         "en": {
           "name": "Thermal 6π electrocyclization",
@@ -4573,7 +4572,7 @@
             "products": "diene",
             "caption": "Reaction scheme"
           },
-          "notes": "Each direction keeps its existing conjugation, aromaticity and stereochemistry gate."
+          "notes": "Each direction keeps its existing conjugation and aromaticity conditions."
         }
       }
     },
