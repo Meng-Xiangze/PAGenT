@@ -1,6 +1,6 @@
 # Live cases
 
-This catalog lists 86 cases, numbered `01` through `86`, grouped into six mechanism blocks.
+This catalog lists 89 cases, numbered `01` through `89`, grouped into six mechanism blocks.
 
 Runs are pending. When a case is rerun, its folder will hold only `session.json` and `decisions.jsonl`. This README will record the model and the reasoning effort used for those runs.
 
@@ -20,10 +20,10 @@ Auto-oxidation in air, in the dark: first the formation of a chain hydroperoxide
 **4. Photodegradation and photo-oxidation** (`58`–`70`, 13 cases)
 Reactions that involve light: anaerobic photodepolymerization, Norrish scission, photolysis of a disulfide bond, photo-oxidation to a hydroperoxide, the photo-Fries rearrangement of polycarbonate, and UV dehydrochlorination of PVC.
 
-**5. Singlet oxygen, ozone and hydroxyl radical** (`71`–`81`, 11 cases)
-Reactions caused directly by singlet oxygen, ozone, or an external supply of hydroxyl radical, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
+**5. Singlet oxygen, ozone, hydroxyl radical and superoxide anion** (`71`–`84`, 14 cases)
+Reactions caused directly by singlet oxygen, ozone, an external supply of hydroxyl radical, or superoxide anion, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
 
-**6. Stabilization** (`82`–`86`, 5 cases)
+**6. Stabilization** (`85`–`89`, 5 cases)
 Antioxidants and light stabilizers: a hindered phenol, a hindered amine, a phosphite, a thioether secondary antioxidant, and a UV absorber.
 
 ## Cases
@@ -324,9 +324,9 @@ Bisphenol A polycarbonate is irradiated with ultraviolet light in the absence of
 
 Bisphenol A polycarbonate is irradiated with ultraviolet light in the absence of oxygen. The sample is dry, and no water, acid or base is present. Propose a plausible elementary pathway for the photo-Fries rearrangement that forms a phenyl salicylate unit in the polymer. The phenyl salicylate unit must still be in the polymer at the end.
 
-### 5. Singlet oxygen, ozone and hydroxyl radical (`71`–`81`)
+### 5. Singlet oxygen, ozone, hydroxyl radical and superoxide anion (`71`–`84`)
 
-Reactions caused directly by singlet oxygen, ozone, or an external supply of hydroxyl radical, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
+Reactions caused directly by singlet oxygen, ozone, an external supply of hydroxyl radical, or superoxide anion, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
 
 #### 71
 
@@ -372,33 +372,45 @@ Polypropylene is in contact with water containing ample hydroxyl radicals, in th
 
 Poly(ethylene terephthalate) (PET), repeating unit –O–CH2CH2–O–C(=O)–C6H4–C(=O)–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that leads to oxidative chain scission and forms a carboxylic acid chain end on the PET fragments.
 
-### 6. Stabilization (`82`–`86`)
-
-Antioxidants and light stabilizers: a hindered phenol, a hindered amine, a phosphite, a thioether secondary antioxidant, and a UV absorber.
-
 #### 82
 
-A polyethylene chain bears a secondary peroxyl radical, –CH2–CH(OO·)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is present in unlimited supply, in the dark, in air. Propose a plausible elementary pathway by which the chain peroxyl radical is converted to a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is converted to the corresponding phenoxyl radical.
+A polyethylene chain containing one isolated in-chain ketone group, –CH2–C(=O)–CH2–, is irradiated with UV light in air. Oxygen is in unlimited supply. Propose a plausible elementary pathway that forms superoxide anion (O₂•⁻). The superoxide anion must be present at the end.
 
 #### 83
 
-A polyethylene chain bears a secondary alkyl radical, –CH2–CH·–CH2–, and 2,2,6,6-tetramethylpiperidin-1-oxyl is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the radical-bearing carbon on the chain becomes bonded to the oxygen of the nitroxyl radical, giving the corresponding alkoxyamine, and the alkyl radical is consumed.
+Consider a polylactic acid (PLA) chain with a carboxylic acid chain end (–COOH), in contact with superoxide anion (O₂•⁻). Superoxide anion is in unlimited supply. Propose a plausible elementary pathway that forms the hydroperoxyl radical (HOO•). The hydroperoxyl radical must be present at the end.
 
 #### 84
 
-A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and triphenyl phosphite is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and triphenyl phosphite is converted to triphenyl phosphate.
+Poly(ethylene terephthalate) (PET), repeating unit –O–CH2CH2–O–C(=O)–C6H4–C(=O)–, is exposed to superoxide anion (O₂•⁻) in the dark. Superoxide anion is in unlimited supply. Propose a plausible elementary pathway that cleaves a backbone ester linkage and leaves a carboxylate chain end (–C(=O)O⁻). The carboxylate chain end must still be on a PET fragment at the end.
+
+### 6. Stabilization (`85`–`89`)
+
+Antioxidants and light stabilizers: a hindered phenol, a hindered amine, a phosphite, a thioether secondary antioxidant, and a UV absorber.
 
 #### 85
 
-A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and dilauryl thiodipropionate is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and dilauryl thiodipropionate is oxidized to the corresponding sulfoxide.
+A polyethylene chain bears a secondary peroxyl radical, –CH2–CH(OO·)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is present in unlimited supply, in the dark, in air. Propose a plausible elementary pathway by which the chain peroxyl radical is converted to a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is converted to the corresponding phenoxyl radical.
 
 #### 86
+
+A polyethylene chain bears a secondary alkyl radical, –CH2–CH·–CH2–, and 2,2,6,6-tetramethylpiperidin-1-oxyl is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the radical-bearing carbon on the chain becomes bonded to the oxygen of the nitroxyl radical, giving the corresponding alkoxyamine, and the alkyl radical is consumed.
+
+#### 87
+
+A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and triphenyl phosphite is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and triphenyl phosphite is converted to triphenyl phosphate.
+
+#### 88
+
+A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and dilauryl thiodipropionate is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and dilauryl thiodipropionate is oxidized to the corresponding sulfoxide.
+
+#### 89
 
 Polyethylene is present with 2-hydroxybenzophenone in unlimited supply, under UV light, under nitrogen, without oxygen. Propose a plausible elementary pathway in which 2-hydroxybenzophenone absorbs one photon and returns to the ground state, with no chemical change to the molecule itself and no chemical change to the polyethylene chain.
 
 ## Mechanism × material matrix
 
-Rows are the six mechanism blocks above. Columns keep the nine polymer super-classes used in the earlier manuscript matrix, and add a tenth, **Stabilizers and additives**, for cases `82`–`86`. Those five are set on a polyethylene segment, but the subject of the case is the additive, so they are not counted again under Polyolefins. Polystyrene remains under Polyolefins, and siloxanes remain grouped with sulfur polymers, as in that earlier matrix. A polyethylene chain that carries one conjugated diene, one conjugated triene, or one thioether unit is classed with dienes and polyenes, or with siloxanes and sulfur polymers, following the same scheme. Autocatalytic and cross-infection cases are no longer a separate column; they sit inside hydrolysis, except for purely thermal zipper chemistry, which sits in inert thermal degradation. Numbers in the cells are the case numbers `01`–`86`.
+Rows are the six mechanism blocks above. Columns keep the nine polymer super-classes used in the earlier manuscript matrix, and add a tenth, **Stabilizers and additives**, for cases `85`–`89`. Those five are set on a polyethylene segment, but the subject of the case is the additive, so they are not counted again under Polyolefins. Polystyrene remains under Polyolefins, and siloxanes remain grouped with sulfur polymers, as in that earlier matrix. A polyethylene chain that carries one conjugated diene, one conjugated triene, or one thioether unit is classed with dienes and polyenes, or with siloxanes and sulfur polymers, following the same scheme. Autocatalytic and cross-infection cases are no longer a separate column; they sit inside hydrolysis, except for purely thermal zipper chemistry, which sits in inert thermal degradation. Numbers in the cells are the case numbers `01`–`89`.
 
 | Block | Polyolefins | Dienes & polyenes | Halogenated vinyls | Polar vinyls & acrylics | Polyesters | Carbonates, urethanes & amides | Polyethers & acetals | Siloxanes & sulfur polymers | Polysaccharides | Stabilizers & additives | Row total |
 |---|---|---|---|---|---|---|---|---|---|---|---:|
@@ -406,9 +418,9 @@ Rows are the six mechanism blocks above. Columns keep the nine polymer super-cla
 | 2. Hydrolysis and acid-catalyzed non-oxidative scission | 40, 41 | 42, 43 | 35 | 33, 39 | 20, 28, 29, 31, 37 | 21, 22, 30, 32, 38 | 25, 26 | 23, 27, 34 | 24, 36 | — | 24 |
 | 3. Thermo-oxidative aging | 44, 45, 46, 54, 55, 56 | 47 | 50 | 52 | 49 | 51 | 48 | 57 | 53 | — | 14 |
 | 4. Photodegradation and photo-oxidation | 59, 60, 65 | 66 | 62 | 58 | 63, 64 | 69, 70 | 67 | 61 | 68 | — | 13 |
-| 5. Singlet oxygen, ozone and hydroxyl radical | 80 | 71, 72, 74 | 75 | 76 | 81 | 77 | 78 | 73 | 79 | — | 11 |
-| 6. Stabilization | — | — | — | — | — | — | — | — | — | 82, 83, 84, 85, 86 | 5 |
-| Column total | 15 | 8 | 9 | 9 | 11 | 10 | 6 | 7 | 6 | 5 | 86 |
+| 5. Singlet oxygen, ozone, hydroxyl radical and superoxide anion | 80, 82 | 71, 72, 74 | 75 | 76 | 81, 83, 84 | 77 | 78 | 73 | 79 | — | 14 |
+| 6. Stabilization | — | — | — | — | — | — | — | — | — | 85, 86, 87, 88, 89 | 5 |
+| Column total | 16 | 8 | 9 | 9 | 13 | 10 | 6 | 7 | 6 | 5 | 89 |
 
 Counts only (empty cells marked 0):
 
@@ -418,8 +430,8 @@ Counts only (empty cells marked 0):
 | 2. Hydrolysis and acid-catalyzed non-oxidative scission | 2 | 2 | 1 | 2 | 5 | 5 | 2 | 3 | 2 | 0 | 24 |
 | 3. Thermo-oxidative aging | 6 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 14 |
 | 4. Photodegradation and photo-oxidation | 3 | 1 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 0 | 13 |
-| 5. Singlet oxygen, ozone and hydroxyl radical | 1 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 11 |
+| 5. Singlet oxygen, ozone, hydroxyl radical and superoxide anion | 2 | 3 | 1 | 1 | 3 | 1 | 1 | 1 | 1 | 0 | 14 |
 | 6. Stabilization | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 5 |
-| Column total | 15 | 8 | 9 | 9 | 11 | 10 | 6 | 7 | 6 | 5 | 86 |
+| Column total | 16 | 8 | 9 | 9 | 13 | 10 | 6 | 7 | 6 | 5 | 89 |
 
-Fourteen cells are empty, all at the intersection of the stabilization block and the additives column with the other classes. The nine polymer classes and the first five blocks fill every cell. Twenty-eight cells have only one case.
+Fourteen cells are empty, all at the intersection of the stabilization block and the additives column with the other classes. The nine polymer classes and the first five blocks fill every cell. Twenty-six cells have only one case.
