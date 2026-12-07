@@ -39,21 +39,17 @@ def _int_order(value):
 
 
 def _is_written_o2(mol):
-    atoms = mol.get('atoms') or []
-    bonds = mol.get('bonds') or []
-    return (len(atoms) == 2 and all(a.get('element') == 'O' for a in atoms)
-            and not any(a.get('formal_charge') for a in atoms)
-            and len(bonds) == 1 and bonds[0].get('order') == 2)
+    from disk_backend.src.material_pool import _is_neutral_o2
+    return _is_neutral_o2(mol)
 
 
 def _oxygen_term(mol):
-    """The electronic term of one pool molecule. The state is kept on the molecule only."""
+    """The electronic term of a neutral O2 molecule. Other molecules have no O2 term."""
+    if not _is_written_o2(mol):
+        return None
     state = mol.get('electronic_state')
-    if _is_written_o2(mol):
-        if state in (None, 'triplet'):
-            return 'X3Sigma_g-'
-        if isinstance(state, str) and state:
-            return state
+    if state in (None, 'triplet'):
+        return 'X3Sigma_g-'
     if isinstance(state, str) and state:
         return state
     return 'unknown'
@@ -167,7 +163,7 @@ def _register(bridge, pool):
             tokens[mol['mol_id']] = bridge.initial(context)
         else:
             tokens[mol['mol_id']] = bridge.initial(
-                Chem.MolToSmiles(presented), oxygen_term=_oxygen_term(mol))
+                Chem.MolToSmiles(presented), oxygen_term=_oxygen_term(mol) or 'unknown')
     return tokens, temp_h, problems
 
 

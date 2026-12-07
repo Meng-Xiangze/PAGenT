@@ -507,11 +507,13 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
     not already a written [H], is turned into H atoms; the pool numbers them.
     Atom numbers and site numbers are separate. A * may use the same N as an atom.
     This does not AddHs, and it does not use a separate number range for any species.
-    Neutral written O2 gets electronic_state triplet when the term was not stated,
-    or X3Sigma_g- was stated; any other stated term is stored as written.
+    A neutral O2 molecule (exactly two O atoms, no hydrogen and no other atom)
+    gets electronic_state triplet when the term was not stated, or X3Sigma_g-
+    was stated; any other stated term is stored as written. HOO·, H2O2, ROO·
+    and O2·⁻ are not O2 and do not receive an electronic state.
     """
     from rdkit import Chem
-    from disk_backend.src.material_pool import _components, _site_n
+    from disk_backend.src.material_pool import _components, _site_n, _is_neutral_o2
     problems = []
     mol = Chem.Mol(mol)
     try:
@@ -556,13 +558,6 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
                                  'Several real atoms carry the same map number. Give each real atom its own map number. '
                                  'A * is not an atom; its number is a site number and may equal an atom number.'))
         return None, problems
-
-    def is_o2(idxs):
-        atoms = [mol.GetAtomWithIdx(i) for i in idxs]
-        if len(atoms) != 2 or any(a.GetAtomicNum() != 8 or a.GetFormalCharge() != 0 for a in atoms):
-            return False
-        orders = [o for a, b, o in real_bonds if a in set(idxs) and b in set(idxs)]
-        return len(orders) == 1 and orders[0] in (1, 2)
 
     # Materialize non-carbon H that is not already a written [H] atom.
     extra_h = []  # (owner_idx, count)
@@ -653,7 +648,7 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
             # Expand: an unmarked * is numbered by the pool on that molecule.
             sites.extend({'site': None, 'atom': owner_index} for owner_index in pending)
         item = {'atoms': atoms, 'bonds': bonds, 'open_sites': sites}
-        if is_o2(idxs):
+        if _is_neutral_o2(item):
             if oxygen_term in (None, 'X3Sigma_g-'):
                 item['electronic_state'] = 'triplet'
             else:

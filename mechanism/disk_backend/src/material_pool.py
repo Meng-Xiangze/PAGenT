@@ -100,7 +100,7 @@ class MaterialPool:
                 'bonds': [dict(b) for b in _sort_bonds(mol['bonds'])],
                 'open_sites': [dict(s) for s in _sort_sites(mol['open_sites'])],
             }
-            if mol.get('electronic_state') not in (None, ''):
+            if mol.get('electronic_state') not in (None, '') and _is_neutral_o2(mol):
                 row['electronic_state'] = mol['electronic_state']
             if mol.get('structure_attributes'):
                 row['structure_attributes'] = dict(mol['structure_attributes'])
@@ -359,6 +359,8 @@ class MaterialPool:
             problems.extend(site_problems)
             mol['open_sites'] = real_sites
             mol['used_site_numbers'] = {_site_n(site['site']) for site in real_sites}
+            if not _is_neutral_o2(mol):
+                mol['electronic_state'] = None
             built.append(mol)
         if problems:
             self._restore(previous)
@@ -408,6 +410,8 @@ class MaterialPool:
             return site_problems, self.complete(), None
         mol['open_sites'] = real_sites
         mol['used_site_numbers'] = {_site_n(site['site']) for site in real_sites}
+        if not _is_neutral_o2(mol):
+            mol['electronic_state'] = None
         self.molecules.append(mol)
         added = {'mol_id': mol['mol_id'],
                  'atoms': [atom['number'] for atom in numbered],
@@ -522,7 +526,7 @@ class MaterialPool:
         mol['open_sites'].extend(added_sites)
         mol['used_site_numbers'].update(_site_n(site['site']) for site in added_sites)
         if electronic_state is not None:
-            mol['electronic_state'] = electronic_state
+            mol['electronic_state'] = electronic_state if _is_neutral_o2(mol) else None
         if structure_attributes:
             mol.setdefault('structure_attributes', {}).update(structure_attributes)
         if atom_origin:

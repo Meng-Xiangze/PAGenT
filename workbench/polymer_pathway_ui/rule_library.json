@@ -1700,6 +1700,54 @@
       "url": "https://doi.org/10.1016/s0040-4039(00)81495-1",
       "status": "bibliography_checked",
       "checked_on": "2026-12-07"
+    },
+    "10.1146/annurev.pc.21.100170.002435": {
+      "doi": "10.1146/annurev.pc.21.100170.002435",
+      "title": "Photoreactivity of n,π* Excited States of Alkyl Ketones",
+      "authors": "Dalton, J. C.; Turro, N. J.",
+      "year": 1970,
+      "journal": "Annual Review of Physical Chemistry",
+      "volume": "21",
+      "pages": "499-560",
+      "url": "https://doi.org/10.1146/annurev.pc.21.100170.002435",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
+    },
+    "10.1351/pac198052020285": {
+      "doi": "10.1351/pac198052020285",
+      "title": "Studies of the mechanism of polyolefin photodegradation",
+      "authors": "Guillet, J. E.",
+      "year": 1980,
+      "journal": "Pure and Applied Chemistry",
+      "volume": "52",
+      "pages": "285-294",
+      "url": "https://doi.org/10.1351/pac198052020285",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
+    },
+    "10.3998/ark.5550190.0008.815": {
+      "doi": "10.3998/ark.5550190.0008.815",
+      "title": "Peroxy-radical-mediated chemiluminescence: mechanistic diversity and fundamentals for antioxidant assay",
+      "authors": "Fedorova, Galina F.; Trofimov, Alexey V.; Vasil’ev, Rostislav F.; Veprintsev, Timur L.",
+      "year": 2006,
+      "journal": "Arkivoc",
+      "volume": "2007",
+      "pages": "163-215",
+      "url": "https://doi.org/10.3998/ark.5550190.0008.815",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
+    },
+    "10.1023/b:jtan.0000027805.48648.c2": {
+      "doi": "10.1023/b:jtan.0000027805.48648.c2",
+      "title": "DSC combined with chemiluminescence for studying polymer oxidation",
+      "authors": "Fearon, P. K.; Bigger, S. W.; Billingham, N. C.",
+      "year": 2004,
+      "journal": "Journal of Thermal Analysis and Calorimetry",
+      "volume": "76",
+      "pages": "75-83",
+      "url": "https://doi.org/10.1023/b:jtan.0000027805.48648.c2",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
     }
   },
   "catalog_retired_rule_ids": [
@@ -2005,7 +2053,12 @@
       "10.1021/ja00713a072",
       "10.1016/s0040-4039(00)81495-1"
     ],
-    "photo.excited_carbonyl_deactivation": []
+    "photo.excited_carbonyl_deactivation": [
+      "10.1146/annurev.pc.21.100170.002435",
+      "10.1351/pac198052020285",
+      "10.3998/ark.5550190.0008.815",
+      "10.1023/b:jtan.0000027805.48648.c2"
+    ]
   },
 
   "entries": [
