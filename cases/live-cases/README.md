@@ -6,10 +6,11 @@ Each archived case folder holds only `session.json` and `decisions.jsonl`.
 
 On 2026-12-07 a serial run used model DeepSeek-V4.1-Flash, with thinking enabled and reasoning effort Low. The archive is under `deepseek-v4.1-flash_low/`. That batch still used the pre-superoxide 86-case numbering, so its stabilizer cases (then `82`–`86`) are stored here as `85`–`89`; superoxide cases `82`–`84` are not in this archive. Status counts below use the batch's own numbers. `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
 
-- reported: 72 from the serial batch, plus a later replacement for archive `87` (see below)
+- reported: 72 from the serial batch, plus five replacement runs for `47`, `49`, `51`, `55`, `68` (see below), plus a later replacement for archive `87` (see below)
 - not_achievable: 7 — run `06`, `12`, `26`, `40`, `41`, `42`, `43`; stored as produced
 - waiting_user: 1 — run `10`; stored as produced
-- needs_attention: 5 — run `47`, `49`, `51`, `55`, `68`, all Connection error; omitted here because they will be fully rerun later from new sessions, never resumed
+
+Later on 2026-12-07 the five Connection-error cases from the serial batch (`47`, `49`, `51`, `55`, `68`) were fully rerun from new sessions under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. Their folders under `deepseek-v4.1-flash_low/` now hold those new runs (`session.json`, `decisions.jsonl` only). All five ended as reported.
 
 Later on 2026-12-07, after the element-allowlist removal and the built-in `phosphite_peroxide_oxygen_transfer` rule were synced to the workbench, archive case `87` (batch run `84`, triphenyl phosphite + chain hydroperoxide) was fully rerun from a new session under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. The folder `deepseek-v4.1-flash_low/87-polyethylene-chain-bears-secondary-hydroperoxide/` now holds that new run (`session.json`, `decisions.jsonl` only); the earlier not_achievable session from the serial batch is no longer kept there. Final status of the new run: reported.
 
