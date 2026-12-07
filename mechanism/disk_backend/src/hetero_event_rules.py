@@ -29,7 +29,8 @@ RULE_REACTANT_ARITIES = {
     'tetracoordinate_silicon_addition': (1, 2),
     'pentacoordinate_silicon_ligand_departure': (1,),
     'sulfide_peroxide_oxygen_transfer': (1, 2),
-    'phosphite_peroxide_oxygen_transfer': (1, 2),
+    'phosphite_hydroperoxide_ion_pair': (1, 2),
+    'hydroxyphosphonium_alkoxide_proton_transfer': (1, 2),
 }
 SILICON_ACID_REFERENCE = 'https://pubs.acs.org/doi/10.1021/om011055s'
 SILICON_BASE_REFERENCE = 'https://pubs.rsc.org/en/content/articlehtml/2019/nj/c9nj03719e'
@@ -54,11 +55,15 @@ def _scoped_evidence(spec, mol):
         if disulfide:
             grade='structural_extension_surface_unresolved'
             scope+=' This S-S-containing acceptor is outside the directly studied sulfide model.'
-    elif rule=='phosphite_peroxide_oxygen_transfer':
-        scope=('Reference: trisubstituted phosphite + hydroperoxide oxygen transfer '
-               '(Denney 1960; P attacks the hydroxyl oxygen). ROOH donors and polymer '
-               'sites are structural extensions. Not the catechol-phosphite acid-catalyzed '
-               'decomposition path; not a persistent phosphorane default.')
+    elif rule=='phosphite_hydroperoxide_ion_pair':
+        scope=('Reference: trisubstituted phosphite + hydroperoxide (Denney 1960): P attacks '
+               'the hydroxyl oxygen to give the hydroxyphosphonium/alkoxide ion pair. ROOH '
+               'donors and polymer sites are structural extensions. Not a one-step net '
+               'phosphate-forming elementary step.')
+    elif rule=='hydroxyphosphonium_alkoxide_proton_transfer':
+        scope=('Reference: Denney 1960 ion-pair collapse: proton transfer from '
+               'hydroxyphosphonium to alkoxide gives phosphate and alcohol. Structural '
+               'extensions to polymer ROOH sites do not transfer a barrier.')
     return {'grade':grade,'url':[spec['reference']] if spec.get('reference') else [],'scope':scope}
 
 
@@ -266,7 +271,7 @@ def _oxidizable_phosphite(atom):
     return all(bond.GetOtherAtom(atom).GetSymbol() == 'O' for bond in bonds)
 
 
-def _phosphite_oxygen_transfer(mol):
+def _phosphite_hydroperoxide_ion_pair(mol):
     for phosphorus in mol.GetAtoms():
         if not _oxidizable_phosphite(phosphorus):
             continue
@@ -275,14 +280,60 @@ def _phosphite_oxygen_transfer(mol):
             a, b, hi = transfer.GetIdx(), leaving.GetIdx(), h.GetIdx()
             if p in (a, b, hi) or mol.GetBondBetweenAtoms(p, a) or mol.GetBondBetweenAtoms(b, hi):
                 continue
-            yield {'rule_id': 'phosphite_peroxide_oxygen_transfer',
-                'family': 'phosphite peroxide oxygen transfer',
-                'bond_changes': [(p, a, 2), (a, b, 0), (a, hi, 0), (b, hi, 1)],
-                'charge_changes': [], 'center': [p, a, b, hi],
+            # Keep the hydroxyl H on the transferred oxygen; P gets +1, leaving O gets -1.
+            yield {'rule_id': 'phosphite_hydroperoxide_ion_pair',
+                'family': 'phosphite hydroperoxide ion pair',
+                'bond_changes': [(p, a, 1), (a, b, 0)],
+                'charge_changes': [(p, 1), (b, -1)], 'center': [p, a, b],
                 'stereo_centers': [p],
-                'note': 'peroxide oxygen transfer to a phosphite',
+                'note': 'phosphite attack on hydroperoxide hydroxyl oxygen to an ion pair',
                 'reference': PHOSPHITE_OXIDATION_REFERENCE,
                 'evidence_grade': 'model_quantum_chemistry_partial'}
+
+
+def _hydroxyphosphonium(atom):
+    if atom.GetSymbol() != 'P' or not _closed(atom) or atom.GetFormalCharge() != 1:
+        return False
+    bonds = list(atom.GetBonds())
+    if len(bonds) != 4 or any(bond.GetBondTypeAsDouble() != 1 for bond in bonds):
+        return False
+    return True
+
+
+def _hydroxyphosphonium_alkoxide_proton_transfer(mol):
+    for phosphorus in mol.GetAtoms():
+        if not _hydroxyphosphonium(phosphorus):
+            continue
+        p = phosphorus.GetIdx()
+        oh_options = []
+        for bond in phosphorus.GetBonds():
+            oxygen = bond.GetOtherAtom(phosphorus)
+            if (oxygen.GetSymbol() == 'O' and _closed(oxygen) and oxygen.GetFormalCharge() == 0
+                    and bond.GetBondTypeAsDouble() == 1
+                    and any(n.GetSymbol() == 'H' for n in oxygen.GetNeighbors())):
+                oh_options.append(oxygen)
+        if not oh_options:
+            continue
+        alkoxides = [atom for atom in mol.GetAtoms()
+                     if atom.GetSymbol() == 'O' and _closed(atom)
+                     and atom.GetFormalCharge() == -1
+                     and atom.GetIdx() != p
+                     and not mol.GetBondBetweenAtoms(p, atom.GetIdx())]
+        for oh in oh_options:
+            hi = [n for n in oh.GetNeighbors() if n.GetSymbol() == 'H'][0].GetIdx()
+            o = oh.GetIdx()
+            for alk in alkoxides:
+                a = alk.GetIdx()
+                if a in (p, o, hi) or mol.GetBondBetweenAtoms(a, hi):
+                    continue
+                yield {'rule_id': 'hydroxyphosphonium_alkoxide_proton_transfer',
+                    'family': 'hydroxyphosphonium alkoxide proton transfer',
+                    'bond_changes': [(p, o, 2), (o, hi, 0), (a, hi, 1)],
+                    'charge_changes': [(p, 0), (a, 0)], 'center': [p, o, a, hi],
+                    'stereo_centers': [p],
+                    'note': 'proton transfer from hydroxyphosphonium to alkoxide',
+                    'reference': PHOSPHITE_OXIDATION_REFERENCE,
+                    'evidence_grade': 'model_quantum_chemistry_partial'}
 
 
 def _sulfur_resonance_variants(mol, *, typed_context=False):
@@ -334,7 +385,8 @@ def _templates(mol, oxygen, _owners, policy, *, typed_context=False):
                  (mol, _anionic_silicon_additions(mol, oxygen), None),
                  (mol, _anionic_pentacoordinate_collapses(mol), None),
                  (mol, _sulfide_oxygen_transfer(mol), None),
-                 (mol, _phosphite_oxygen_transfer(mol), None)]
+                 (mol, _phosphite_hydroperoxide_ion_pair(mol), None),
+                 (mol, _hydroxyphosphonium_alkoxide_proton_transfer(mol), None)]
     if policy == 'restricted_ions':
         for sulfur, variant, redrawn_bonds, redrawn_charges in _sulfur_resonance_variants(
                 mol, typed_context=typed_context):

@@ -439,20 +439,29 @@ class RuleObjectRuns(unittest.TestCase):
         self.assertEqual(hcount(p, amap(c)), 2)
         self.assertEqual(hcount(p, amap(b)), 0)
 
-    def test_phosphite_peroxide_oxygen_transfer(self):
+    def test_phosphite_hydroperoxide_two_step_denney_path(self):
         mols, states = load('COP(OC)OC', 'COO')
         phosphorus = heavy(mols, 'P')[0]
         b = [a for a in mols[1].GetAtoms()
              if a.GetSymbol() == 'O' and hcount(mols, amap(a)) == 1][0]
         c = [a for a in mols[1].GetAtoms()
              if a.GetSymbol() == 'O' and amap(a) != amap(b)][0]
-        r = run('phosphite_peroxide_oxygen_transfer', mols,
-                {'a': amap(phosphorus), 'b': amap(b), 'c': amap(c)}, states)
-        p = r['mols']
+        r1 = run('phosphite_hydroperoxide_ion_pair', mols,
+                 {'a': amap(phosphorus), 'b': amap(b), 'c': amap(c)}, states)
+        mid = r1['mols']
+        self.assertEqual(order(mid, amap(phosphorus), amap(b)), 1)
+        self.assertEqual(order(mid, amap(b), amap(c)), 0)
+        self.assertEqual(chg(mid, amap(phosphorus)), 1)
+        self.assertEqual(chg(mid, amap(c)), -1)
+        self.assertEqual(hcount(mid, amap(b)), 1)
+        r2 = run('hydroxyphosphonium_alkoxide_proton_transfer', mid,
+                 {'a': amap(phosphorus), 'b': amap(b), 'c': amap(c)}, r1['states'])
+        p = r2['mols']
         self.assertEqual(order(p, amap(phosphorus), amap(b)), 2)
-        self.assertEqual(order(p, amap(b), amap(c)), 0)
         self.assertEqual(hcount(p, amap(c)), 1)
         self.assertEqual(hcount(p, amap(b)), 0)
+        self.assertEqual(chg(p, amap(phosphorus)), 0)
+        self.assertEqual(chg(p, amap(c)), 0)
 
     def test_co_peroxy_addition(self):
         mols, states = load('CCO[O]', '[C-]#[O+]')
@@ -1011,7 +1020,7 @@ def covered_rule_ids():
         'sp3_nucleophilic_substitution', 'nucleophilic_carbonyl_addition',
         'carbonyl_forming_elimination', 'beta_elimination_e2',
         'tetracoordinate_silicon_addition', 'pentacoordinate_silicon_ligand_departure',
-        'sulfide_peroxide_oxygen_transfer', 'phosphite_peroxide_oxygen_transfer', 'radical.CO_peroxy_addition',
+        'sulfide_peroxide_oxygen_transfer', 'phosphite_hydroperoxide_ion_pair', 'hydroxyphosphonium_alkoxide_proton_transfer', 'radical.CO_peroxy_addition',
         'photo.absorption.carbonyl', 'photo.absorption.alkene',
         'photo.excited_carbonyl_alpha_cleavage', 'singlet_oxygen_perepoxide_addition',
         'perepoxide_allylic_hydrogen_abstraction', 'concerted.thermal_6pi_electrocyclic',

@@ -1777,22 +1777,23 @@
     }
   },
   "catalog_retired_rule_ids": [
-    "silicon_nucleophilic_substitution",
-    "siloxane substitution",
     "acid-assisted siloxane substitution",
     "acid_assisted_silicon_substitution",
-    "base_assisted_silicon_substitution",
-    "base-assisted siloxane substitution",
     "aromatic electronic excitation",
-    "singlet O2 ene hydroperoxide candidate",
-    "sulfoxide_peroxide_oxygen_transfer",
-    "neutral beta-HCl elimination",
-    "concerted.neutral_beta-HCl_elimination",
-    "persulfoxide protic solvent addition",
-    "neutral beta-HBr elimination",
+    "base-assisted siloxane substitution",
+    "base_assisted_silicon_substitution",
     "concerted.neutral_beta-HBr_elimination",
+    "concerted.neutral_beta-HCl_elimination",
+    "concerted.neutral_beta-HF_elimination",
+    "neutral beta-HBr elimination",
+    "neutral beta-HCl elimination",
     "neutral beta-HF elimination",
-    "concerted.neutral_beta-HF_elimination"
+    "persulfoxide protic solvent addition",
+    "phosphite_peroxide_oxygen_transfer",
+    "silicon_nucleophilic_substitution",
+    "siloxane substitution",
+    "singlet O2 ene hydroperoxide candidate",
+    "sulfoxide_peroxide_oxygen_transfer"
   ],
   "catalog_rule_sources": {
     "photo.absorption.carbon_halogen": [
@@ -2085,9 +2086,12 @@
       "10.3998/ark.5550190.0008.815",
       "10.1023/b:jtan.0000027805.48648.c2"
     ],
-    "phosphite_peroxide_oxygen_transfer": [
+    "phosphite_hydroperoxide_ion_pair": [
       "10.1021/ja01491a027",
       "10.1351/pac197336010163"
+    ],
+    "hydroxyphosphonium_alkoxide_proton_transfer": [
+      "10.1021/ja01491a027"
     ]
   },
   "entries": [
@@ -4074,7 +4078,7 @@
       }
     },
     {
-      "rule_id": "phosphite_peroxide_oxygen_transfer",
+      "rule_id": "phosphite_hydroperoxide_ion_pair",
       "atom_roles": {
         "a": {
           "elements": [
@@ -4115,7 +4119,7 @@
               "b"
             ],
             "before": 0,
-            "after": 2
+            "after": 1
           },
           {
             "roles": [
@@ -4126,6 +4130,87 @@
             "after": 0
           }
         ],
+        "charges": [
+          {
+            "role": "a",
+            "before": 0,
+            "after": 1
+          },
+          {
+            "role": "c",
+            "before": 0,
+            "after": -1
+          }
+        ]
+      },
+      "model_description": {
+        "zh": "亚磷酸酯中的三价磷进攻过氧化氢或有机氢过氧化物（ROOH）的羟基氧，断开O—O，生成羟基鏻/烷氧离子对 [(RO)₃P–OH]⁺ [R′O]⁻。\n磷为中性闭壳层亚磷酸酯，三根单键连氧；氧供体须有完整O—O—H。此步不移动质子、不生成磷酸酯；离子对是中间体。按Denney 1960主路径，下一步才是质子转移。",
+        "en": "Phosphite P(III) attacks the hydroxyl oxygen of H₂O₂ or ROOH, cleaves O–O, and forms the hydroxyphosphonium/alkoxide ion pair [(RO)₃P–OH]⁺ [R′O]⁻.\nRequires a neutral closed-shell phosphite with three single bonds to oxygen and an intact O–O–H donor. This step does not move the proton or make the phosphate; the ion pair is an intermediate. Following Denney 1960, proton transfer is a later elementary step."
+      },
+      "display": {
+        "zh": {
+          "name": "亚磷酸酯与氢过氧化物成离子对",
+          "scheme": {
+            "reactants": "(RO)₃P + R′OOH",
+            "products": "[(RO)₃P–OH]⁺ + [R′O]⁻",
+            "caption": "反应示意"
+          }
+        },
+        "en": {
+          "name": "Phosphite–hydroperoxide ion-pair formation",
+          "scheme": {
+            "reactants": "(RO)₃P + R′OOH",
+            "products": "[(RO)₃P–OH]⁺ + [R′O]⁻",
+            "caption": "Reaction scheme"
+          }
+        }
+      }
+    },
+    {
+      "rule_id": "hydroxyphosphonium_alkoxide_proton_transfer",
+      "atom_roles": {
+        "a": {
+          "elements": [
+            "P"
+          ],
+          "radicals": 0,
+          "charge": 1,
+          "coordination": 4,
+          "all_single_bonds": true
+        },
+        "b": {
+          "elements": [
+            "O"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "bonds": [
+            {
+              "to": "a",
+              "order": 1
+            }
+          ],
+          "has_hydrogen": true
+        },
+        "c": {
+          "elements": [
+            "O"
+          ],
+          "radicals": 0,
+          "charge": -1
+        }
+      },
+      "structural_edits": {
+        "bonds": [
+          {
+            "roles": [
+              "a",
+              "b"
+            ],
+            "before": 1,
+            "after": 2
+          }
+        ],
         "hydrogen": {
           "scheme": "B",
           "moves": [
@@ -4134,25 +4219,37 @@
               "to": "c"
             }
           ]
-        }
+        },
+        "charges": [
+          {
+            "role": "a",
+            "before": 1,
+            "after": 0
+          },
+          {
+            "role": "c",
+            "before": -1,
+            "after": 0
+          }
+        ]
       },
       "model_description": {
-        "zh": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向亚磷酸酯中的三价磷转移氧原子，形成磷酸酯（P=O）与醇（或水）。\n磷为中性闭壳层亚磷酸酯，带三根与氧相连的单键，如(RO)₃P；氧供体须有完整O—O—H连接，普通O₂不能替代。按Denney路径，磷进攻氢过氧化物的羟基氧，质子落到碳上的烷氧上；同一步完成P(III)→P=O与ROOH→ROH。这不是邻苯二酚类亚磷酸酯的酸催化氢过氧化物分解通道，也不以持续磷烷中间体为主路径。",
-        "en": "H₂O₂ or an organic hydroperoxide (ROOH) transfers oxygen to a phosphite P(III) center, giving a phosphate (P=O) and an alcohol (or water).\nRequires a neutral closed-shell phosphite with three single bonds to oxygen, as in (RO)₃P, plus an intact O–O–H donor; ordinary O₂ is not a substitute. Following Denney, phosphorus attacks the hydroxyl oxygen of the hydroperoxide and the proton ends on the carbon-bound alkoxy oxygen, so P(III)→P=O and ROOH→ROH occur in one elementary step. This is not the catechol-phosphite acid-catalyzed hydroperoxide decomposition path, and a persistent phosphorane is not the default route."
+        "zh": "羟基鏻离子 [(RO)₃P–OH]⁺ 上的质子转移到烷氧负离子 [R′O]⁻，得到磷酸酯 (RO)₃P=O 与醇（或水）R′OH。\n需已有的羟基鏻（P电荷+1，四根单键，其中一根连OH）与烷氧负离子。这是Denney路径中离子对之后的第二步，不是把亚磷酸酯与ROOH写成一步净反应。",
+        "en": "The proton on hydroxyphosphonium [(RO)₃P–OH]⁺ transfers to alkoxide [R′O]⁻, giving phosphate (RO)₃P=O and alcohol (or water) R′OH.\nRequires an existing hydroxyphosphonium (P charge +1, four single bonds including P–OH) and an alkoxide. This is the second Denney step after the ion pair, not a one-step net phosphite + ROOH reaction."
       },
       "display": {
         "zh": {
-          "name": "氢过氧化物氧化亚磷酸酯",
+          "name": "羟基鏻–烷氧质子转移",
           "scheme": {
-            "reactants": "(RO)₃P + R′OOH",
+            "reactants": "[(RO)₃P–OH]⁺ + [R′O]⁻",
             "products": "(RO)₃P=O + R′OH",
             "caption": "反应示意"
           }
         },
         "en": {
-          "name": "Peroxide oxidation of phosphites",
+          "name": "Hydroxyphosphonium–alkoxide proton transfer",
           "scheme": {
-            "reactants": "(RO)₃P + R′OOH",
+            "reactants": "[(RO)₃P–OH]⁺ + [R′O]⁻",
             "products": "(RO)₃P=O + R′OH",
             "caption": "Reaction scheme"
           }
