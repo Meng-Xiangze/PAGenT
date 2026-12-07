@@ -1,280 +1,425 @@
 # Live cases
 
-Each case folder stores only two files. Nothing else is stored there.
+This catalog lists 86 cases, numbered `01` through `86`, grouped into six mechanism blocks.
 
-- `session.json` is one JSON object. It is the conversation itself.
-- `decisions.jsonl` is one JSON object per line. It is the run log beside that conversation.
+Runs are pending. When a case is rerun, its folder will hold only `session.json` and `decisions.jsonl`. This README will record the model and the reasoning effort used for those runs.
 
-The record can be traced from these two files alone. Do not add a README, a verified-run record, an engine result, a mechanism page, a screenshot, or a runner script to the folder. `[01-pe-radical-co2](01-pe-radical-co2/)`, `[02-ipp-ketone-end](02-ipp-ketone-end/)`, `[03-ps-styrene](03-ps-styrene/)`, `[04-plla-lactide](04-plla-lactide/)`, `[05-pet-terephthalic-acid](05-pet-terephthalic-acid/)`, `[06-pe-backbone-alkene](06-pe-backbone-alkene/)`, `[07-pp-backbone-alkene](07-pp-backbone-alkene/)`, `[08-pmma-mma](08-pmma-mma/)`, `[09-pmma-radical-mma](09-pmma-radical-mma/)`, `[10-pvc-hcl](10-pvc-hcl/)`, `[11-ptfe-tfe](11-ptfe-tfe/)`, `[12-disulfide-ss](12-disulfide-ss/)`, `[13-pe-hydroperoxide](13-pe-hydroperoxide/)`, `[14-pdms-formaldehyde](14-pdms-formaldehyde/)`, `[15-pmma-photo-mma](15-pmma-photo-mma/)`, `[16-pet-tpa](16-pet-tpa/)`, `[17-pla-lactic-acid](17-pla-lactic-acid/)`, `[18-pa6-amide](18-pa6-amide/)`, `[19-pu-urethane](19-pu-urethane/)`, `[20-pdms-sio](20-pdms-sio/)`, `[21-pla-lactate](21-pla-lactate/)`, `[22-pet-terephthalate](22-pet-terephthalate/)`, `[23-bpa-pc-phenoxide](23-bpa-pc-phenoxide/)`, `[24-pbat-carboxylate](24-pbat-carboxylate/)`, `[25-pbd-hydroperoxide](25-pbd-hydroperoxide/)`, `[26-pe-endoperoxide](26-pe-endoperoxide/)`, `[27-pvc-alkene](27-pvc-alkene/)`, `[28-pvac-acetic-acid](28-pvac-acetic-acid/)`, `[29-pe-norrish-ii](29-pe-norrish-ii/)`, and `[30-pdms-silanolate](30-pdms-silanolate/)` are stored in this format. Cases `31` through `82` below still have the earlier files until they are replaced the same way.
+The blocks follow a conventional order in polymer aging research: non-oxidative chemistry first (inert thermal, then hydrolysis), then oxidative chemistry (thermo-oxidation, photochemistry, reactive oxygen species), and finally stabilization. Thermal dehydrohalogenation is placed in inert thermal degradation; PVC in alkaline water is placed in hydrolysis; UV dehydrochlorination of PVC is placed in photodegradation. Hydroperoxide formation and later scission or oxygenated products are one thermo-oxidative block. Within each block, related polymers or related reactions are kept together.
 
-Cases `01` through `05` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+## The six blocks
 
-Cases `06` through `10` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. One call in `06` has `reasoning_tokens` 0; every other call in these five runs has `reasoning_tokens` greater than 0.
+**1. Inert thermal degradation** (`01`–`19`, 19 cases)
+Thermal chemistry in the dark, without oxygen and without added water: random scission, depolymerization to monomer, eliminations (including thermal dehydrohalogenation), and cyclization. This is the first class usually treated in aging studies.
 
-Cases `06` through `10` were run on code `3405221`.
+**2. Hydrolysis and acid-catalyzed non-oxidative scission** (`20`–`43`, 24 cases)
+Cleavage of esters, amides, urethanes, siloxanes, acetals, glycosides and related linkages in acid or base, or in moist environments, including autocatalysis. The PVC case in alkaline water is included here. The last four cases are controls on saturated or olefinic backbones, where such cleavage is not expected.
 
-Cases `11` through `15` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+**3. Thermo-oxidative aging** (`44`–`57`, 14 cases)
+Auto-oxidation in air, in the dark: first the formation of a chain hydroperoxide, then further scission or oxygenated products such as ketones, carboxylic acids, carbon dioxide and formaldehyde.
 
-Cases `11` through `15` were run on code `f722423`.
+**4. Photodegradation and photo-oxidation** (`58`–`70`, 13 cases)
+Reactions that involve light: anaerobic photodepolymerization, Norrish scission, photolysis of a disulfide bond, photo-oxidation to a hydroperoxide, the photo-Fries rearrangement of polycarbonate, and UV dehydrochlorination of PVC.
 
-Cases `16` through `20` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+**5. Singlet oxygen, ozone and hydroxyl radical** (`71`–`81`, 11 cases)
+Reactions caused directly by singlet oxygen, ozone, or an external supply of hydroxyl radical, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
 
-Cases `16` through `20` were run on code `f722423`.
+**6. Stabilization** (`82`–`86`, 5 cases)
+Antioxidants and light stabilizers: a hindered phenol, a hindered amine, a phosphite, a thioether secondary antioxidant, and a UV absorber.
 
-Cases `21` through `25` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0.
+## Cases
 
-Cases `21` through `25` were run on code `7edbfff`.
+### 1. Inert thermal degradation (`01`–`19`)
 
-Cases `26` through `30` used model `deepseek-flash`, with thinking enabled and reasoning effort `low`. Every `research_api` line in their `decisions.jsonl` files has `"model": "deepseek-flash"` and `"reasoning_effort": "low"`. The files have no separate thinking on/off field. Each of those calls has `reasoning_tokens` greater than 0, except one call in `30`, which has `"reasoning_tokens": 0`.
+Thermal chemistry in the dark, without oxygen and without added water: random scission, depolymerization to monomer, eliminations (including thermal dehydrohalogenation), and cyclization. This is the first class usually treated in aging studies.
 
-Cases `26` through `30` were run on code `e610e16`.
+#### 01
 
-## What `session.json` stores
+Consider polyethylene (PE) undergoing thermal degradation in the dark without oxygen. Propose a plausible sequence of elementary reactions that forms a carbon–carbon double bond on the polymer backbone.
 
-The object uses `"schema": "mechanism-generation-session-v1"`. The fields that carry the run are:
+#### 02
 
-| Field | What it stores |
-| --- | --- |
-| `last_user_text` | The user prompt. `question` may be `null`; the same prompt is `messages[0]`. |
-| `messages` | The full conversation in order: the user prompt, each model reply, each tool receipt. |
-| `journal` | Every tool call, keyed by `call_id`. This holds what the model submitted and the complete receipt, including the pool after that call. |
-| `material_pool` | The pool at the end of the run. |
-| `n` | The step number at the end. It starts at 1 once the structure is defined and increases by 1 only when a step is accepted. |
-| `model_conditions` | Conditions recorded for the run, for example `{"light": "dark", "max_photons": 0}`. |
-| `status` | How the run ended, for example `reported`. |
-| `api_calls` | How many times the model was called. |
-| `language`, `api_format` | Language of the run, and the API format. |
-| `turn_started` | Unix time when the user prompt was recorded. |
-| `report` | The model's final written report. |
+Consider polypropylene (PP) undergoing thermal degradation in the dark without oxygen. Propose a plausible sequence of elementary reactions that forms a carbon–carbon double bond on the polymer backbone.
 
-There is no separate total wall-clock field. Wall clock is the last message `created_at` minus the first message `created_at`. `turn_started` is that same start. `journal` `started_at` / `completed_at` cover only the tool's own execution, not the wait for the model.
+#### 03
 
-A user message:
+Consider poly(vinyl chloride) (PVC) heated in the dark without oxygen. Propose a plausible elementary pathway that releases hydrogen chloride (HCl) and leaves a C=C bond on the polymer backbone.
 
-```json
-{
-  "role": "user",
-  "content": "Consider polyethylene (PE) in air, without irradiation. Assume a carbon-centered radical is already present at an internal site on the PE backbone. Starting from that radical, propose a plausible reaction pathway that ultimately releases carbon dioxide (CO₂).",
-  "created_at": 1796320911.4352772
-}
-```
+#### 04
 
-A `journal` entry for a chemical step. The model submits only `rule_id` and `atom_roles`. It does not submit a bond-change table. `model_tool` is the name the model called. `tool` is the internal name.
+Consider a PVC chain whose backbone contains the segment –CH=CH–CH=CH–CHCl–CH2–CHCl–, with hydrogen chloride present, kept in the dark without oxygen. Propose a plausible elementary pathway by which that hydrogen chloride leads to the release of another hydrogen chloride molecule and extends the diene to a triene.
 
-```json
-{
-  "status": "complete",
-  "tool": "verify_step",
-  "model_tool": "check_steps",
-  "arguments": {
-    "rule_id": "radical.H_atom_abstraction",
-    "atom_roles": {"a": 7, "b": 9}
-  },
-  "started_at": 1796320971.1858335,
-  "completed_at": 1796320971.1885018
-}
-```
+#### 05
 
-On success the `result` is `accepted`, `n` increases, and the result contains the complete `pool` plus `replaced`. Existing atom numbers do not change. A new atom, including a hydrogen the tool must write as `[H]`, is assigned the next number by the pool. If an open site number moved, `from_open_sites` records `was` / `now`. From that same step, after `*CCC(OO·)CC*` abstracted a hydrogen from another chain:
+Poly(vinylidene fluoride) is heated in the dark without oxygen. Propose a plausible elementary pathway that releases a free hydrogen fluoride molecule and leaves a carbon–carbon double bond in the polymer backbone. Free hydrogen fluoride must be present at the end.
 
-```json
-{
-  "status": "accepted",
-  "n": 3,
-  "rule_id": "radical.H_atom_abstraction",
-  "atom_roles": {"a": 7, "b": 9},
-  "replaced": {
-    "consumed_mol_ids": ["mol_3", "mol_4"],
-    "new_molecules": [
-      {
-        "mol_id": "mol_5",
-        "atoms": [1, 2, 3, 4, 5, 6, 7, 12],
-        "from_open_sites": [
-          {"was": "s1", "atom": 1, "now": "s1"},
-          {"was": "s2", "atom": 5, "now": "s2"}
-        ],
-        "open_sites": ["s1", "s2"],
-        "new_atoms": [12]
-      }
-    ]
-  }
-}
-```
+#### 06
 
-That `result` also contains the complete `pool`. The new hydrogen is atom 12, bonded to oxygen 7. It is a numbered atom because it now sits on oxygen. Hydrogen that stays on carbon remains that carbon's `hydrogen` count, not a numbered atom. `*` is not an atom. An open continuation is an open site on a real atom. The hydroperoxide piece after that step:
+Poly(vinyl chloride) is heated in the dark without oxygen and without water. Propose a plausible elementary pathway that releases free phosgene (COCl2). Free phosgene must be present at the end.
 
-```json
-{
-  "mol_id": "mol_5",
-  "atoms": [
-    {"number": 1, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
-    {"number": 2, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
-    {"number": 3, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 1},
-    {"number": 4, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
-    {"number": 5, "element": "C", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 2},
-    {"number": 6, "element": "O", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0},
-    {"number": 7, "element": "O", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0},
-    {"number": 12, "element": "H", "formal_charge": 0, "unpaired_electrons": 0, "hydrogen": 0}
-  ],
-  "bonds": [
-    {"atoms": [1, 2], "order": 1},
-    {"atoms": [2, 3], "order": 1},
-    {"atoms": [3, 4], "order": 1},
-    {"atoms": [3, 6], "order": 1},
-    {"atoms": [4, 5], "order": 1},
-    {"atoms": [6, 7], "order": 1},
-    {"atoms": [7, 12], "order": 1}
-  ],
-  "open_sites": [{"site": "s1", "atom": 1}, {"site": "s2", "atom": 5}]
-}
-```
+#### 07
 
-On failure the result keeps the original pool, `n` does not change, and every error is in the receipt. The defined structure for this case was `*CC[CH]CC*.O=O`: carbon 3 is the radical, oxygens 6 and 7 are triplet O₂, sites `s1` at atom 1 and `s2` at atom 5.
+Polystyrene is heated in the dark without oxygen. Propose a plausible reaction pathway that releases styrene.
 
-The final report and the stepwise drawings are also in this file. The model calls `draw`. The journal records it as `tool` `draw_chemistry` and `model_tool` `draw`. The arguments are `reactants`, `products`, and `caption`, all as written SMILES. The result is `status` `drawn`, `basis` `illustration`, `reaction_verified` `false`, and `chemical_drawing` of the form `{"kind": "reaction", "reactants": [...], "products": [...], "caption": "..."}`. A drawing does not change the pool or `n`.
+#### 08
 
-## What `decisions.jsonl` stores
+Consider poly(methyl methacrylate) (PMMA) heated in the dark without oxygen. Propose a plausible sequence of elementary reactions that releases a free, neutral methyl methacrylate (MMA) molecule.
 
-One object per line, appended in time order. It is not a second copy of the conversation.
+#### 09
 
-`kind: "research_api"` is written after each model call. It stores the time, model, API format, reasoning effort, and token usage. It does not store the prompt, the reply, or the tool arguments.
+Consider poly(tetrafluoroethylene) (PTFE) heated in the dark without oxygen. Propose a plausible sequence of elementary reactions that releases a free tetrafluoroethylene (CF₂=CF₂) molecule.
 
-```json
-{
-  "time": 1796384530.4346237,
-  "kind": "research_api",
-  "model": "deepseek-flash",
-  "api_format": "chat",
-  "reasoning_effort": "low",
-  "usage": {
-    "completion_tokens": 12832,
-    "prompt_tokens": 22660,
-    "total_tokens": 35492,
-    "completion_tokens_details": {"reasoning_tokens": 12575}
-  }
-}
-```
+#### 10
 
-`kind: "research_tool"` is written after each tool returns. `call_id` matches the `journal` key. `result` is the same receipt as in `session.json`. It does not store the model's arguments.
+A hydroxyl-terminated polylactic acid chain undergoes thermal depolymerization without added reagents. Propose a plausible reaction pathway that releases lactide.
 
-```json
-{
-  "time": 1796320964.7838132,
-  "kind": "research_tool",
-  "call_id": "call_00_q0E9ZFtx3NguF16ItTxa5366",
-  "tool": "define_structure"
-}
-```
+#### 11
 
-The examples above are from `01-pe-radical-co2`, trimmed. The files themselves are complete. In that run the first user message is at 1796384460.1514053 and the final report is at 1796384599.1606843. `n` is 10. `api_calls` is 21. `status` is `reported`.
+Poly(ethylene terephthalate) is heated in the dark without oxygen. Propose a plausible elementary pathway by which a backbone ester linkage is cleaved, giving a vinyl ester chain end and a carboxylic acid chain end.
 
-## Earlier archive
+#### 12
 
-These 82 runs are the published record for all 54 cells of the polymer × degradation-mode matrix. Six of those cells are negative, control, or boundary records: `54`, `56`, `66`, `67`, `68`, and `69`. Cases `54`, `56`, `66`, and `68` store no elementary pathway. Cases `67` and `69` store a graph that does not carry out the acid chemistry named in the prompt; the notes below record what each graph contains. The remaining runs store a replayed pathway (`generation_reviewed`). Some cells have more than one archived run. This list is separate from the scenario question list in `../scenarios.md` and from the earlier catalog in `../deepseek-cases.md`.
+A linear polyurethane made from hexamethylene diisocyanate and 1,4-butanediol is heated in the dark without oxygen. Propose a plausible elementary pathway by which a urethane linkage dissociates into an isocyanate chain end (–N=C=O) and a hydroxyl chain end.
 
-Cases `31` through `82` still contain the earlier `README.md`, `verified-run.json`, and, where a pathway was stored, `result.json.gz` and `mechanism.html`. Cases `54`, `56`, and `66` contain `README.md` and `verified-run.json` only. Case `68` contains `README.md`, `verified-run.json`, and `result.json.gz`, and it has no `mechanism.html`. Cases `01` through `30` no longer have those files.
+#### 13
 
-## Grey cells
+Consider poly(vinyl acetate) (PVAc) heated in the dark without oxygen or added reagents. Propose a plausible elementary pathway that releases a free, closed-shell acetic acid molecule and leaves an unsaturation on the polymer backbone.
 
-`54` ends `not_achievable`: oxygen-free PVC pyrolysis does not reach free phosgene. `56` is the dry BPA-polycarbonate photo-Fries control and ends `no_hit` (no proton source, no accepted pathway). `66` ends `not_achievable`: saturated polyethylene in aqueous base, in the dark and without oxygen, has no alkaline hydrolytic scission. The published polycarbonate records in this archive are `23` (alkaline hydrolysis), `55` (photo-Fries with a proton source), and `56` (dry photo-Fries control).
+#### 14
 
-`67-pe-acid-autocatalytic-infeasible` asked for acid-autocatalytic backbone scission of saturated polyethylene with a trace of acetic acid or HCl, in the dark, under anaerobic conditions, at mild to moderate temperature. The stored graph is an unflagged 5-step thermal radical cascade: `radical.sigma_homolysis`, `radical.H_atom_abstraction`, `radical.acyloxy_decarboxylation`, `radical.H_atom_abstraction`, `radical.beta_scission` (three polymer-window expansions sit beside those steps). The stored net bond-enthalpy change is +333 kJ/mol (`net_dH_bond_kJ_mol` and `net_dH_state_aware_kJ_mol`; no DFT). Photons are 0. Acetic acid is consumed and is absent at the end. HCl takes no chemical step and is still present at the end. Run status is `generation_reviewed`. The exported report notes that initiation is high-barrier homolysis rather than an acid-catalysed event, that HCl has no acid-specific step, and that the acid is not restored. It does not call the cascade unrealistic, and it does not close the case as infeasible.
+Poly(vinyl alcohol) is heated in the dark without oxygen. Propose a plausible elementary pathway that eliminates a water molecule from the backbone and leaves a carbon–carbon double bond in the main chain. Free water must be present at the end.
 
-`68-pbd-alkaline-hydrolysis-infeasible` is a clean negative. Run status is `reported`. The verified-run step list is empty (0 elementary steps). `result.json.gz` has 0 paths and stopped on `wall_time_budget`. There is no `mechanism.html`. The written report concludes that a 1,4-polybutadiene backbone of only C–C and C=C bonds cannot undergo alkaline hydrolytic scission to alcohol or carboxylate ends under aqueous base, in the dark, without oxygen, at mild hydrolysis temperature. The verification replay covers the search dump (1202 events, 0 paths), not an accepted mechanism.
+#### 15
 
-`69-pbd-acid-autocatalytic-control` is a report-versus-graph mismatch. The written report says the chain cut would be β-scission of a backbone carbenium ion, that this step is not in the built-in library, and that thermal σ-homolysis is not acid-catalysed and was not the route used. The stored graph is a 2-step thermal radical scission: `radical.sigma_homolysis`, then `radical.H_atom_abstraction` (three window expansions sit beside those steps). The stored net bond-enthalpy change is +348 kJ/mol. Photons are 0. HCl is idle: it takes no chemical step and is still present at the end. Run status is `generation_reviewed`.
+A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing hydroxyl groups at C2, C3 and C6, undergoes inert thermal pyrolysis under nitrogen, with no O2 and no irradiation. Propose a plausible elementary pathway that thermally eliminates water from a glucose unit, losing the C6 hydroxyl and forming a carbon–carbon double bond between C5 and C6. Water must be released as a product, and the double bond must remain on the polymer.
 
-## Disulfide photohomolysis
+#### 16
 
-`78-polydisulfide-photo-homolysis` (archived run `aade2bd9fe0d`, commit `563c274`) passed cleanly in one step after the S–S photohomolysis chromophore rule was added. The stored step is `photo.absorption.disulfide` (`photon_absorption`), with `photons=1` and 0 `verify_step` rejections. One `submit_mechanism` was accepted.
+Poly(ethylene oxide) (PEO), repeating unit –CH2CH2–O–, undergoes inert thermal pyrolysis under nitrogen, with no O2 and no irradiation. Propose a plausible elementary pathway that leads to chain scission and forms an aldehyde chain end on the PEO fragments.
 
-## Cellulose repeat
+#### 17
 
-Cases `64`, `80`, `81`, and `82` use the β-(1→4) D-glucopyranose repeat `OC[C@H]1O[C@@H](O[*:1])[C@H](O)[C@@H](O)C1[*:2]`. Case `52` uses the same β-(1→4) connectivity with stereochemistry left unspecified: `OCC1OC(O[*:1])C(O)C(O)C1[*:2]`. Case `64` is inert thermal 1,2-dehydration across C5–C6 on the stereospecific repeat. The verified alkene is the exocyclic `C5=CH2` on that ring, and water is released.
+An aliphatic polydisulfide with the backbone repeat –CH2CH2–S–S– is heated in the dark without oxygen. Propose a plausible elementary pathway in which a backbone S–S bond is cleaved to give sulfur-centered radicals.
 
-## Catalog
+#### 18
 
-| # | Folder | Subject |
-| --- | --- | --- |
-| 01 | [01-pe-radical-co2](01-pe-radical-co2/) | CO₂ from an internal polyethylene radical in the dark |
-| 02 | [02-ipp-ketone-end](02-ipp-ketone-end/) | Thermal oxidation of isotactic polypropylene |
-| 03 | [03-ps-styrene](03-ps-styrene/) | Thermal release of styrene from polystyrene |
-| 04 | [04-plla-lactide](04-plla-lactide/) | Stepwise thermal release of (S,S)-L-lactide from PLLA |
-| 05 | [05-pet-terephthalic-acid](05-pet-terephthalic-acid/) | Photo-oxidative release of terephthalic acid from PET |
-| 06 | [06-pe-backbone-alkene](06-pe-backbone-alkene/) | Thermal formation of a backbone double bond in polyethylene |
-| 07 | [07-pp-backbone-alkene](07-pp-backbone-alkene/) | Thermal formation of a backbone double bond in polypropylene |
-| 08 | [08-pmma-mma](08-pmma-mma/) | Thermal release of methyl methacrylate from PMMA |
-| 09 | [09-pmma-radical-mma](09-pmma-radical-mma/) | Thermal backbone cleavage of PMMA and release of MMA |
-| 10 | [10-pvc-hcl](10-pvc-hcl/) | Thermal dehydrochlorination of PVC releasing HCl |
-| 11 | [11-ptfe-tfe](11-ptfe-tfe/) | Thermal depolymerization of PTFE releasing tetrafluoroethylene |
-| 12 | [12-disulfide-ss](12-disulfide-ss/) | Thermal cleavage of a backbone disulfide to thiyl radicals |
-| 13 | [13-pe-hydroperoxide](13-pe-hydroperoxide/) | Thermo-oxidative formation of a backbone hydroperoxide on polyethylene |
-| 14 | [14-pdms-formaldehyde](14-pdms-formaldehyde/) | Thermo-oxidative release of formaldehyde from poly(dimethylsiloxane) |
-| 15 | [15-pmma-photo-mma](15-pmma-photo-mma/) | Photochemical release of methyl methacrylate from poly(methyl methacrylate) |
-| 16 | [16-pet-tpa](16-pet-tpa/) | Photo-oxidative release of terephthalic acid from poly(ethylene terephthalate), including a Norrish type I cleavage |
-| 17 | [17-pla-lactic-acid](17-pla-lactic-acid/) | Acid-catalyzed hydrolysis of poly(lactic acid) to free lactic acid |
-| 18 | [18-pa6-amide](18-pa6-amide/) | Acid-catalyzed hydrolysis of a nylon 6 (PA6) backbone amide |
-| 19 | [19-pu-urethane](19-pu-urethane/) | Acid-catalyzed hydrolysis of a urethane linkage in a polyurethane made from MDI and 1,4-butanediol |
-| 20 | [20-pdms-sio](20-pdms-sio/) | Acid-catalyzed hydrolysis of a PDMS backbone Si–O bond |
-| 21 | [21-pla-lactate](21-pla-lactate/) | Alkaline hydrolysis of poly(lactic acid) to free lactate |
-| 22 | [22-pet-terephthalate](22-pet-terephthalate/) | Alkaline hydrolysis of poly(ethylene terephthalate) to free terephthalate |
-| 23 | [23-bpa-pc-phenoxide](23-bpa-pc-phenoxide/) | Alkaline hydrolysis of bisphenol-A polycarbonate to a phenoxide terminus |
-| 24 | [24-pbat-carboxylate](24-pbat-carboxylate/) | Alkaline hydrolysis of a PBAT backbone ester to a carboxylate terminus and a hydroxyl terminus |
-| 25 | [25-pbd-hydroperoxide](25-pbd-hydroperoxide/) | Singlet-oxygen ene reaction on a polybutadiene chain to a chain-bound allylic hydroperoxide |
-| 26 | [26-pe-endoperoxide](26-pe-endoperoxide/) | Cyclic endoperoxide from singlet oxygen and one conjugated diene unit in a polyethylene chain |
-| 27 | [27-pvc-alkene](27-pvc-alkene/) | Formation of a backbone double bond in moist, alkaline PVC |
-| 28 | [28-pvac-acetic-acid](28-pvac-acetic-acid/) | Thermal release of acetic acid from poly(vinyl acetate) |
-| 29 | [29-pe-norrish-ii](29-pe-norrish-ii/) | Norrish type II scission of a polyethylene ketone |
-| 30 | [30-pdms-silanolate](30-pdms-silanolate/) | Alkaline hydrolysis of PDMS to silanolate or silanol chain ends |
-| 31 | [31-thioether-singlet-oxygen-sulfoxide](31-thioether-singlet-oxygen-sulfoxide/) | Singlet-oxygen oxidation of a backbone thioether to a sulfoxide |
-| 32 | [32-pe-humid-air-carboxylic-acid](32-pe-humid-air-carboxylic-acid/) | Carboxylic acid from hydroperoxidized polyethylene in humid air |
-| 33 | [33-polyene-ring-or-h2](33-polyene-ring-or-h2/) | Ring closure or hydrogen release from a conjugated polyene |
-| 34 | [34-pe-ketone-norrish-i-scission](34-pe-ketone-norrish-i-scission/) | Norrish type I scission of a polyethylene ketone |
-| 35 | [35-pvc-hcl-autocatalytic-zip](35-pvc-hcl-autocatalytic-zip/) | Hydrogen chloride lengthening a conjugated polyene on PVC |
-| 36 | [36-cellulose-acetate-vinegar-syndrome](36-cellulose-acetate-vinegar-syndrome/) | Acetic acid cleaving another acetate group on cellulose acetate |
-| 37 | [37-pet-carboxyl-autocatalytic-hydrolysis](37-pet-carboxyl-autocatalytic-hydrolysis/) | PET ester cleavage led by an existing carboxylic-acid end |
-| 38 | [38-pe-infectious-hydroperoxide](38-pe-infectious-hydroperoxide/) | A polyethylene hydroperoxide formed beside a small-molecule hydroperoxide |
-| 39 | [39-nylon6-acetic-acid-cross-infection](39-nylon6-acetic-acid-cross-infection/) | Acetic-acid cleavage of a nylon-6 amide in moist air |
-| 40 | [40-pbd-ozone-aldehyde-end](40-pbd-ozone-aldehyde-end/) | Ozone cleavage of polybutadiene to an aldehyde chain end |
-| 41 | [41-pom-acid-formaldehyde](41-pom-acid-formaldehyde/) | Acid-catalyzed release of formaldehyde from a polyoxymethylene hemiacetal end |
-| 42 | [42-pp-thermo-oxidation-tertiary-hydroperoxide](42-pp-thermo-oxidation-tertiary-hydroperoxide/) | Thermo-oxidative formation of a tertiary hydroperoxide on polypropylene |
-| 43 | [43-ps-photo-oxidation-benzylic-hydroperoxide](43-ps-photo-oxidation-benzylic-hydroperoxide/) | Photo-oxidative formation of a benzylic hydroperoxide on polystyrene |
-| 44 | [44-pva-thermal-dehydration](44-pva-thermal-dehydration/) | Thermal dehydration of poly(vinyl alcohol) |
-| 45 | [45-nr-thermo-oxidation-allylic-hydroperoxide](45-nr-thermo-oxidation-allylic-hydroperoxide/) | Thermo-oxidative formation of an allylic hydroperoxide on natural rubber |
-| 46 | [46-peo-thermo-oxidation-alpha-alkoxy-hydroperoxide](46-peo-thermo-oxidation-alpha-alkoxy-hydroperoxide/) | Thermo-oxidative formation of an α-alkoxy hydroperoxide on poly(ethylene oxide) |
-| 47 | [47-pla-thermo-oxidation-methine-hydroperoxide](47-pla-thermo-oxidation-methine-hydroperoxide/) | Thermo-oxidative formation of a methine hydroperoxide on PLA |
-| 48 | [48-pa66-alkaline-hydrolysis](48-pa66-alkaline-hydrolysis/) | Alkaline hydrolysis of nylon 6,6 to a carboxylate chain end |
-| 49 | [49-pet-thermal-vinyl-ester-end](49-pet-thermal-vinyl-ester-end/) | Anaerobic thermal scission of PET to a vinyl ester end and a carboxylic acid end |
-| 50 | [50-pu-thermal-isocyanate-release](50-pu-thermal-isocyanate-release/) | Thermal dissociation of a polyurethane linkage to isocyanate and alcohol ends |
-| 51 | [51-pmma-alkaline-hydrolysis-methanol](51-pmma-alkaline-hydrolysis-methanol/) | Alkaline hydrolysis of PMMA side-chain esters to methanol |
-| 52 | [52-cellulose-acid-glycosidic-hydrolysis](52-cellulose-acid-glycosidic-hydrolysis/) | Acid hydrolysis of a cellulose glycosidic bond |
-| 53 | [53-pp-hydroxyl-radical-scission](53-pp-hydroxyl-radical-scission/) | Hydroxyl-radical attack on polypropylene leading to chain scission |
-| 54 | [54-pvc-anaerobic-phosgene-infeasible](54-pvc-anaerobic-phosgene-infeasible/) | No route from oxygen-free PVC pyrolysis to phosgene |
-| 55 | [55-bpa-pc-photo-fries-acidic-water](55-bpa-pc-photo-fries-acidic-water/) | Photo-Fries rearrangement of BPA polycarbonate with a proton source present |
-| 56 | [56-bpa-pc-photo-fries-dry-control](56-bpa-pc-photo-fries-dry-control/) | Photo-Fries rearrangement of dry BPA polycarbonate with no proton source (control) |
-| 57 | [57-pvdf-thermal-hf](57-pvdf-thermal-hf/) | Thermal release of hydrogen fluoride from PVDF |
-| 58 | [58-pan-ia-thermal-nitrile-cyclization](58-pan-ia-thermal-nitrile-cyclization/) | Itaconic acid-initiated nitrile cyclization in an acrylonitrile–itaconic acid copolymer |
-| 59 | [59-pvc-thermo-oxidation-hydroperoxide](59-pvc-thermo-oxidation-hydroperoxide/) | Thermo-oxidative formation of a backbone hydroperoxide on PVC |
-| 60 | [60-pa6-thermo-oxidation-hydroperoxide](60-pa6-thermo-oxidation-hydroperoxide/) | Thermo-oxidative formation of an N-vicinal hydroperoxide on polyamide 6 |
-| 61 | [61-pmma-thermo-oxidation-hydroperoxide](61-pmma-thermo-oxidation-hydroperoxide/) | Thermo-oxidative formation of a hydroperoxide on PMMA |
-| 62 | [62-pet-hydroxyl-radical-scission](62-pet-hydroxyl-radical-scission/) | Hydroxyl-radical-initiated oxidative chain scission of PET |
-| 63 | [63-peo-thermal-scission](63-peo-thermal-scission/) | Inert thermal radical chain scission of poly(ethylene oxide) |
-| 64 | [64-cellulose-thermal-dehydration](64-cellulose-thermal-dehydration/) | Inert thermal dehydration of β-(1→4)-cellulose to an unsaturated anhydroglucose ring |
-| 65 | [65-nr-photo-oxidation-hydroperoxide](65-nr-photo-oxidation-hydroperoxide/) | Photo-oxidative formation of an allylic hydroperoxide on natural rubber |
-| 66 | [66-pe-alkaline-hydrolysis-infeasible](66-pe-alkaline-hydrolysis-infeasible/) | Negative control: alkaline hydrolytic chain scission of saturated polyethylene |
-| 67 | [67-pe-acid-autocatalytic-infeasible](67-pe-acid-autocatalytic-infeasible/) | Acid-autocatalytic backbone scission of saturated polyethylene |
-| 68 | [68-pbd-alkaline-hydrolysis-infeasible](68-pbd-alkaline-hydrolysis-infeasible/) | Alkaline hydrolytic backbone scission of 1,4-polybutadiene |
-| 69 | [69-pbd-acid-autocatalytic-control](69-pbd-acid-autocatalytic-control/) | Acid-autocatalytic degradation of 1,4-polybutadiene |
-| 70 | [70-pvc-photo-dehydrochlorination](70-pvc-photo-dehydrochlorination/) | UV photolysis of PVC to HCl and a backbone alkene |
-| 71 | [71-pvc-hydroxyl-radical-oxidation](71-pvc-hydroxyl-radical-oxidation/) | Hydroxyl-radical oxidation of PVC to a backbone hydroperoxide |
-| 72 | [72-pvac-acetic-acid-autocatalysis](72-pvac-acetic-acid-autocatalysis/) | Acetic-acid-assisted deacetylation of PVAc |
-| 73 | [73-pmma-hydroxyl-radical-scission](73-pmma-hydroxyl-radical-scission/) | Hydroxyl-radical oxidation or scission of PMMA |
-| 74 | [74-pa6-hydroxyl-radical-oxidation](74-pa6-hydroxyl-radical-oxidation/) | Hydroxyl-radical formation of an N-vicinal hydroperoxide on PA6 |
-| 75 | [75-peo-photo-oxidation-hydroperoxide](75-peo-photo-oxidation-hydroperoxide/) | Photo-oxidative formation of an α-ether hydroperoxide on PEO |
-| 76 | [76-pom-acid-hydrolysis-formaldehyde](76-pom-acid-hydrolysis-formaldehyde/) | Acid hydrolysis of POM to free formaldehyde |
-| 77 | [77-peo-hydroxyl-radical-scission](77-peo-hydroxyl-radical-scission/) | Hydroxyl-radical oxidation or scission of PEO |
-| 78 | [78-polydisulfide-photo-homolysis](78-polydisulfide-photo-homolysis/) | UV photohomolysis of an aliphatic polydisulfide to thiyl ends |
-| 79 | [79-pdms-acid-autocatalytic-cleavage](79-pdms-acid-autocatalytic-cleavage/) | Acid-catalyzed siloxane cleavage of PDMS with catalyst regeneration |
-| 80 | [80-cellulose-thermo-oxidation-hydroperoxide](80-cellulose-thermo-oxidation-hydroperoxide/) | Thermo-oxidative formation of a ring-carbon hydroperoxide on β-(1→4)-cellulose |
-| 81 | [81-cellulose-photo-oxidation-hydroperoxide](81-cellulose-photo-oxidation-hydroperoxide/) | Photo-oxidative formation of a ring-carbon hydroperoxide on β-(1→4)-cellulose |
-| 82 | [82-cellulose-hydroxyl-radical-oxidation](82-cellulose-hydroxyl-radical-oxidation/) | Hydroxyl-radical oxidation of β-(1→4)-cellulose |
+Consider a polyethylene chain containing one conjugated triene unit, –CH2–CH=CH–CH=CH–CH=CH–CH2–, in its backbone, heated in the dark without oxygen. Propose a plausible elementary pathway that forms a six-membered ring from that unit.
+
+#### 19
+
+A copolymer of acrylonitrile and itaconic acid, with one itaconic acid unit followed by two acrylonitrile units along the chain, is heated in the dark without oxygen. Propose a plausible elementary pathway in which the carboxylic acid group of the itaconic acid unit reacts with the nitrile group of the neighbouring acrylonitrile unit and forms a six-membered ring that contains a C=N bond. The six-membered ring with the C=N bond must still be in the polymer at the end.
+
+### 2. Hydrolysis and acid-catalyzed non-oxidative scission (`20`–`43`)
+
+Cleavage of esters, amides, urethanes, siloxanes, acetals, glycosides and related linkages in acid or base, or in moist environments, including autocatalysis. The PVC case in alkaline water is included here. The last four cases are controls on saturated or olefinic backbones, where such cleavage is not expected.
+
+#### 20
+
+Consider poly(lactic acid) (PLA) undergoing hydrolysis in acidic aqueous solution. Propose a plausible sequence of elementary reactions that releases free lactic acid.
+
+#### 21
+
+Consider nylon 6 (PA6) undergoing hydrolysis in acidic aqueous solution. Propose a plausible sequence of elementary reactions that cleaves a backbone amide bond.
+
+#### 22
+
+Consider a polyurethane made from 4,4′-methylene diphenyl diisocyanate (MDI) and 1,4-butanediol undergoing hydrolysis in acidic aqueous solution. Propose a plausible sequence of elementary reactions that cleaves a urethane linkage.
+
+#### 23
+
+Consider poly(dimethylsiloxane) (PDMS) undergoing hydrolysis in acidic aqueous solution. Propose a plausible sequence of elementary reactions that cleaves a backbone Si–O bond.
+
+#### 24
+
+A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing hydroxyl groups at C2, C3 and C6, is in contact with aqueous acid. Propose a plausible elementary pathway by which a backbone β-1,4-glycosidic bond is cleaved and forms a new hemiacetal (reducing) chain end and a new hydroxyl chain end.
+
+#### 25
+
+A polyoxymethylene chain ends in a hemiacetal –CH2OH group and is in contact with a trace of acid and water. Propose a plausible elementary pathway by which this chain end releases formaldehyde.
+
+#### 26
+
+Polyoxymethylene (POM), repeating unit –CH2–O–, is placed in aqueous acid (water and hydronium) in the dark, under anaerobic conditions. Propose a plausible elementary pathway that releases a free formaldehyde molecule.
+
+#### 27
+
+Poly(dimethylsiloxane) (PDMS), repeating unit –Si(CH3)2–O–, is in contact with a trace of acid and water (hydronium and water) in the dark, under anaerobic conditions. Propose a plausible elementary pathway that cleaves a siloxane (Si–O) linkage, forms silanol chain ends, and leaves the acid still present at the end.
+
+#### 28
+
+Consider poly(lactic acid) (PLA) undergoing hydrolysis in alkaline aqueous solution. Propose a plausible sequence of elementary reactions that releases free lactate.
+
+#### 29
+
+Consider poly(ethylene terephthalate) (PET) undergoing hydrolysis in alkaline aqueous solution. Propose a plausible sequence of elementary reactions that releases free terephthalate.
+
+#### 30
+
+Consider bisphenol-A polycarbonate undergoing hydrolysis in alkaline aqueous solution. Propose a plausible sequence of elementary reactions that cleaves a carbonate linkage and gives a polymer fragment bearing a phenoxide terminus.
+
+#### 31
+
+Consider poly(butylene adipate-co-terephthalate) (PBAT) undergoing hydrolysis in alkaline aqueous solution. Propose a plausible sequence of elementary reactions that cleaves one backbone ester linkage.
+
+#### 32
+
+Nylon 6,6 is immersed in aqueous sodium hydroxide. Propose a plausible elementary pathway by which hydroxide cleaves a backbone amide bond and forms a carboxylate chain end and an amine chain end. Both chain ends must be present at the end.
+
+#### 33
+
+Poly(methyl methacrylate) is immersed in aqueous sodium hydroxide. Propose a plausible elementary pathway by which hydroxide hydrolyzes a methyl ester side group and releases free methanol, leaving a carboxylate group on the polymer. Free methanol must be present at the end.
+
+#### 34
+
+Consider poly(dimethylsiloxane) (PDMS) in contact with aqueous base, without light. Water and hydroxide are in unlimited supply. Propose a plausible elementary pathway that cleaves a siloxane linkage and leaves silanolate chain ends.
+
+#### 35
+
+Consider poly(vinyl chloride) (PVC) in contact with moist, alkaline water in the dark, without added oxidants or light. Water and hydroxide are in unlimited supply. Propose a plausible elementary pathway that leaves a C=C bond on the polymer backbone.
+
+#### 36
+
+A cellulose acetate film is stored in moist air. Acetic acid has already formed. Propose a plausible elementary pathway by which that acetic acid leads to cleavage of another acetate side group, releasing a free acetic acid molecule and leaving a hydroxyl group on the chain.
+
+#### 37
+
+A PET chain that already has a carboxylic-acid end is kept in moist air. Propose a plausible elementary pathway in which that acid end leads to cleavage of a backbone ester.
+
+#### 38
+
+A nylon-6 article is stored in moist air in a closed space with a material that is giving off acetic acid. Propose a plausible elementary pathway by which that acetic acid leads to cleavage of a backbone amide bond.
+
+#### 39
+
+Poly(vinyl acetate) (PVAc), repeating unit –CH2–CH(OCOCH3)–, is heated under nitrogen, with no O2, in the presence of a trace of acetic acid already formed. Propose a plausible elementary pathway that forms a C=C bond on the polymer backbone and releases a free acetic acid molecule, so that acetic acid is still present at the end.
+
+#### 40
+
+Saturated polyethylene (PE), repeating unit –CH2CH2–, is placed in an aqueous alkaline medium. Water and hydroxide are in unlimited supply. The sample is kept in the dark, without oxygen. Propose a plausible elementary pathway for alkaline hydrolytic chain scission of the PE backbone that forms an alcohol chain end.
+
+#### 41
+
+Saturated polyethylene (PE), repeating unit –CH2CH2–, is in contact with a trace of acetic acid, in the dark, under anaerobic conditions. Propose a plausible elementary pathway in which acetic acid catalyzes backbone chain scission of the polyethylene chain.
+
+#### 42
+
+1,4-Polybutadiene, repeating unit –CH2–CH=CH–CH2–, is placed in an aqueous alkaline medium. Water and hydroxide are in unlimited supply. The sample is kept in the dark, without oxygen. Propose a plausible elementary pathway for alkaline hydrolytic backbone scission that forms an alcohol chain end on the polybutadiene fragments.
+
+#### 43
+
+1,4-Polybutadiene, repeating unit –CH2–CH=CH–CH2–, is in contact with a trace of acetic acid, in the dark, under anaerobic conditions. Propose a plausible elementary pathway in which acetic acid catalyzes chain scission of the polybutadiene backbone.
+
+### 3. Thermo-oxidative aging (`44`–`57`)
+
+Auto-oxidation in air, in the dark: first the formation of a chain hydroperoxide, then further scission or oxygenated products such as ketones, carboxylic acids, carbon dioxide and formaldehyde.
+
+#### 44
+
+Consider polyethylene (PE) heated in air without irradiation. Propose a plausible sequence of elementary reactions that forms a hydroperoxide group (–OOH) on the polymer.
+
+#### 45
+
+An unoxidized polyethylene article is kept in heated air next to an unlimited supply of tert-butyl hydroperoxide. Propose a plausible elementary pathway by which tert-butyl hydroperoxide leads to a hydroperoxide group on the polyethylene chain.
+
+#### 46
+
+Isotactic polypropylene undergoes thermo-oxidative aging in air, in the dark. Propose a plausible elementary pathway that forms a tertiary hydroperoxide group (C–OOH) on a backbone carbon that bears a methyl group. The hydroperoxide must still be on the polypropylene chain at the end.
+
+#### 47
+
+Natural rubber, that is polyisoprene, with the repeating unit –CH2–C(CH3)=CH–CH2–, undergoes thermo-oxidative aging in air, in the dark. Propose a plausible elementary pathway that forms an allylic hydroperoxide group (C–OOH) on an allylic carbon of a backbone methylene. The hydroperoxide must still be on the polyisoprene chain at the end.
+
+#### 48
+
+Poly(ethylene oxide), with the repeating unit –CH2CH2–O–, undergoes thermo-oxidative aging in air, in the dark. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on a CH2 carbon next to an ether oxygen. The hydroperoxide must still be on the poly(ethylene oxide) chain at the end.
+
+#### 49
+
+Polylactic acid undergoes thermo-oxidative aging in air, in the dark. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on a backbone methine carbon. The hydroperoxide must still be on the polymer chain at the end.
+
+#### 50
+
+Poly(vinyl chloride), repeating unit –CH2–CHCl–, undergoes thermo-oxidative aging in air in the dark, with no irradiation. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on the PVC backbone. The hydroperoxide must still be on the polymer chain at the end.
+
+#### 51
+
+Polyamide 6 (PA6, nylon 6), repeating unit –(CH2)5–C(=O)–NH–, undergoes thermo-oxidative aging in air in the dark, with no irradiation. Propose a plausible elementary pathway that forms an N-vicinal backbone hydroperoxide, that is a –CH(OOH)–NH–C(=O)– group on the polyamide chain. The hydroperoxide must still be on the PA6 chain at the end.
+
+#### 52
+
+Poly(methyl methacrylate) (PMMA), repeating unit –CH2–C(CH3)(COOCH3)–, undergoes thermo-oxidative aging in air in the dark, with no irradiation. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on the PMMA backbone. The hydroperoxide must still be on the polymer at the end.
+
+#### 53
+
+A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing hydroxyl groups at C2, C3 and C6, undergoes thermo-oxidative aging in air in the dark, with no irradiation. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on a ring carbon of the sugar unit. The hydroperoxide must still be on the cellulose chain at the end.
+
+#### 54
+
+Consider isotactic polypropylene heated in air, without irradiation. Propose a plausible reaction pathway in which the polymer backbone breaks and forms a ketone end group.
+
+#### 55
+
+Consider a polyethylene chain carrying one secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, heated in humid air in the dark. Propose a plausible elementary pathway that forms a carboxylic acid group on the chain.
+
+#### 56
+
+Consider polyethylene (PE) in air, without irradiation. Assume a carbon-centered radical is already present at an internal site on the PE backbone. Starting from that radical, propose a plausible reaction pathway that ultimately releases carbon dioxide (CO₂).
+
+#### 57
+
+Consider poly(dimethylsiloxane) (PDMS) heated in air without irradiation. Propose a plausible sequence of elementary reactions that releases free formaldehyde (CH₂O).
+
+### 4. Photodegradation and photo-oxidation (`58`–`70`)
+
+Reactions that involve light: anaerobic photodepolymerization, Norrish scission, photolysis of a disulfide bond, photo-oxidation to a hydroperoxide, the photo-Fries rearrangement of polycarbonate, and UV dehydrochlorination of PVC.
+
+#### 58
+
+Consider poly(methyl methacrylate) (PMMA) irradiated in the absence of oxygen. Propose a plausible sequence of elementary reactions that releases a free, neutral methyl methacrylate (MMA) molecule.
+
+#### 59
+
+A polyethylene chain containing one ketone group, –CH2–C(=O)–CH2–, in its backbone is left in sunlight. Propose a plausible elementary pathway by which the chain breaks at that ketone, giving a methyl-ketone chain end on one fragment and a vinyl chain end on the other.
+
+#### 60
+
+Consider a polyethylene chain containing one ketone group, –CH2–C(=O)–CH2–, in its backbone, exposed to sunlight. Propose a plausible elementary pathway that cleaves the chain at that ketone, leaving a chain-end acyl radical on one fragment and an alkyl radical end on the other.
+
+#### 61
+
+An aliphatic polydisulfide with the backbone repeat –CH2CH2–S–S– is irradiated with UV light under nitrogen, with no O2. Propose a plausible elementary pathway in which a backbone S–S bond is cleaved and forms sulfur-centered radical chain ends.
+
+#### 62
+
+Poly(vinyl chloride) (PVC), repeating unit –CH2–CHCl–, is irradiated with UV light under nitrogen, with no O2. Propose a plausible elementary pathway that releases hydrogen chloride (HCl) and leaves a C=C bond on the PVC backbone.
+
+#### 63
+
+Consider poly(ethylene terephthalate) (PET) exposed to light in air. Propose a plausible reaction pathway that releases terephthalic acid.
+
+#### 64
+
+Consider poly(ethylene terephthalate) (PET) exposed to light in air. Propose a plausible sequence of elementary reactions that releases free terephthalic acid. The pathway must include a Norrish type I cleavage.
+
+#### 65
+
+Polystyrene is exposed to sunlight in air. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on a backbone benzylic carbon, the carbon that carries the phenyl ring. The hydroperoxide must still be on the polystyrene chain at the end.
+
+#### 66
+
+Polyisoprene, repeating unit –CH2–C(CH3)=CH–CH2–, undergoes photo-oxidation under UV light in air. A hydroperoxide group is already present on the chain as the starting point for the photochemistry. Propose a plausible elementary pathway that forms an allylic hydroperoxide group (C–OOH) on the polyisoprene chain. The hydroperoxide must still be on the chain at the end.
+
+#### 67
+
+Poly(ethylene oxide) (PEO, repeating unit *CCO*) undergoes photo-oxidation under UV light in air. Assume a discrete trace of tert-butyl hydroperoxide (t-BuOOH, CC(C)(C)OO) is already present as a peroxide photoinitiator. Propose a plausible elementary pathway that forms a backbone α-ether hydroperoxide group (–CH(OOH)–O–) on the PEO chain. The hydroperoxide must still be on the polymer at the end.
+
+#### 68
+
+A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing hydroxyl groups at C2, C3 and C6, undergoes photo-oxidation under UV light in air. A discrete amount of tert-butyl hydroperoxide is already present as a peroxide photoinitiator and is not replenished. Propose a plausible elementary pathway that forms a hydroperoxide group (C–OOH) on a ring carbon of the sugar unit. The hydroperoxide must still be on the cellulose chain at the end.
+
+#### 69
+
+Bisphenol A polycarbonate is irradiated with ultraviolet light in the absence of oxygen, in contact with liquid water that contains acetic acid. Water and acetic acid are in unlimited supply. Propose a plausible elementary pathway for the photo-Fries rearrangement that forms a phenyl salicylate unit in the polymer. The phenyl salicylate unit must still be in the polymer at the end.
+
+#### 70
+
+Bisphenol A polycarbonate is irradiated with ultraviolet light in the absence of oxygen. The sample is dry, and no water, acid or base is present. Propose a plausible elementary pathway for the photo-Fries rearrangement that forms a phenyl salicylate unit in the polymer. The phenyl salicylate unit must still be in the polymer at the end.
+
+### 5. Singlet oxygen, ozone and hydroxyl radical (`71`–`81`)
+
+Reactions caused directly by singlet oxygen, ozone, or an external supply of hydroxyl radical, rather than ordinary thermo-oxidation or sunlight-driven auto-oxidation.
+
+#### 71
+
+Consider a polybutadiene chain reacting with singlet molecular oxygen (¹O₂). Singlet oxygen is in unlimited supply. Propose a plausible elementary pathway that forms an allylic hydroperoxide on the chain.
+
+#### 72
+
+Consider a polyethylene chain containing one conjugated diene unit, –CH2–CH=CH–CH=CH–CH2–, in its backbone, reacting with singlet molecular oxygen (¹O₂). Singlet oxygen is in unlimited supply. Propose a plausible elementary pathway that forms a cyclic endoperoxide at that unit.
+
+#### 73
+
+Consider a polyethylene chain containing one thioether unit, –CH2–CH2–S–CH2–CH2–, in its backbone, reacting with singlet molecular oxygen (¹O₂). Singlet oxygen is in unlimited supply. Propose a plausible elementary pathway that oxidizes that sulfide to a sulfoxide.
+
+#### 74
+
+A polybutadiene rubber is exposed, in the dark, to air containing a trace of ozone that is continuously replenished. Propose a plausible elementary pathway by which ozone cuts the chain and leaves an aldehyde chain end.
+
+#### 75
+
+Poly(vinyl chloride) (PVC), repeating unit –CH2–CHCl–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that forms a hydroperoxide group (C–OOH) on the PVC backbone. The hydroperoxide must still be on the polymer chain at the end.
+
+#### 76
+
+Poly(methyl methacrylate) (PMMA), repeating unit –CH2–C(CH3)(COOCH3)–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that forms a hydroperoxide group (C–OOH) on the PMMA chain. The hydroperoxide must still be on the chain at the end.
+
+#### 77
+
+Polyamide 6 (PA6, nylon 6), repeating unit –(CH2)5–C(=O)–NH–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that forms an N-vicinal backbone hydroperoxide, that is a –CH(OOH)–NH–C(=O)– group on the polyamide chain. The hydroperoxide must still be on the PA6 chain at the end.
+
+#### 78
+
+Poly(ethylene oxide) (PEO), repeating unit –CH2CH2–O–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that forms a backbone α-ether hydroperoxide (–CH(OOH)–O–) on the PEO chain. The hydroperoxide must still be on the polymer at the end.
+
+#### 79
+
+A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing hydroxyl groups at C2, C3 and C6, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that forms a hydroperoxide group (C–OOH) on a ring carbon of the sugar unit. The hydroperoxide must still be on the cellulose chain at the end.
+
+#### 80
+
+Polypropylene is in contact with water containing ample hydroxyl radicals, in the dark and without oxygen. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway in which the chain is cut and a C=C double bond is left at one new chain end. The chain end carrying the C=C double bond must be present at the end.
+
+#### 81
+
+Poly(ethylene terephthalate) (PET), repeating unit –O–CH2CH2–O–C(=O)–C6H4–C(=O)–, is exposed to hydroxyl radicals (HO•) in air. The hydroxyl radicals are in unlimited supply. Propose a plausible elementary pathway, initiated by HO•, that leads to oxidative chain scission and forms a carboxylic acid chain end on the PET fragments.
+
+### 6. Stabilization (`82`–`86`)
+
+Antioxidants and light stabilizers: a hindered phenol, a hindered amine, a phosphite, a thioether secondary antioxidant, and a UV absorber.
+
+#### 82
+
+A polyethylene chain bears a secondary peroxyl radical, –CH2–CH(OO·)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is present in unlimited supply, in the dark, in air. Propose a plausible elementary pathway by which the chain peroxyl radical is converted to a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and 2,6-di-tert-butyl-4-methylphenol is converted to the corresponding phenoxyl radical.
+
+#### 83
+
+A polyethylene chain bears a secondary alkyl radical, –CH2–CH·–CH2–, and 2,2,6,6-tetramethylpiperidin-1-oxyl is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the radical-bearing carbon on the chain becomes bonded to the oxygen of the nitroxyl radical, giving the corresponding alkoxyamine, and the alkyl radical is consumed.
+
+#### 84
+
+A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and triphenyl phosphite is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and triphenyl phosphite is converted to triphenyl phosphate.
+
+#### 85
+
+A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–CH2–, and dilauryl thiodipropionate is present in unlimited supply, in the dark, without oxygen. Propose a plausible elementary pathway by which the chain hydroperoxide is converted to an alcohol group, –CH2–CH(OH)–CH2–, and dilauryl thiodipropionate is oxidized to the corresponding sulfoxide.
+
+#### 86
+
+Polyethylene is present with 2-hydroxybenzophenone in unlimited supply, under UV light, under nitrogen, without oxygen. Propose a plausible elementary pathway in which 2-hydroxybenzophenone absorbs one photon and returns to the ground state, with no chemical change to the molecule itself and no chemical change to the polyethylene chain.
+
+## Mechanism × material matrix
+
+Rows are the six mechanism blocks above. Columns keep the nine polymer super-classes used in the earlier manuscript matrix, and add a tenth, **Stabilizers and additives**, for cases `82`–`86`. Those five are set on a polyethylene segment, but the subject of the case is the additive, so they are not counted again under Polyolefins. Polystyrene remains under Polyolefins, and siloxanes remain grouped with sulfur polymers, as in that earlier matrix. A polyethylene chain that carries one conjugated diene, one conjugated triene, or one thioether unit is classed with dienes and polyenes, or with siloxanes and sulfur polymers, following the same scheme. Autocatalytic and cross-infection cases are no longer a separate column; they sit inside hydrolysis, except for purely thermal zipper chemistry, which sits in inert thermal degradation. Numbers in the cells are the case numbers `01`–`86`.
+
+| Block | Polyolefins | Dienes & polyenes | Halogenated vinyls | Polar vinyls & acrylics | Polyesters | Carbonates, urethanes & amides | Polyethers & acetals | Siloxanes & sulfur polymers | Polysaccharides | Stabilizers & additives | Row total |
+|---|---|---|---|---|---|---|---|---|---|---|---:|
+| 1. Inert thermal degradation | 01, 02, 07 | 18 | 03, 04, 05, 06, 09 | 08, 13, 14, 19 | 10, 11 | 12 | 16 | 17 | 15 | — | 19 |
+| 2. Hydrolysis and acid-catalyzed non-oxidative scission | 40, 41 | 42, 43 | 35 | 33, 39 | 20, 28, 29, 31, 37 | 21, 22, 30, 32, 38 | 25, 26 | 23, 27, 34 | 24, 36 | — | 24 |
+| 3. Thermo-oxidative aging | 44, 45, 46, 54, 55, 56 | 47 | 50 | 52 | 49 | 51 | 48 | 57 | 53 | — | 14 |
+| 4. Photodegradation and photo-oxidation | 59, 60, 65 | 66 | 62 | 58 | 63, 64 | 69, 70 | 67 | 61 | 68 | — | 13 |
+| 5. Singlet oxygen, ozone and hydroxyl radical | 80 | 71, 72, 74 | 75 | 76 | 81 | 77 | 78 | 73 | 79 | — | 11 |
+| 6. Stabilization | — | — | — | — | — | — | — | — | — | 82, 83, 84, 85, 86 | 5 |
+| Column total | 15 | 8 | 9 | 9 | 11 | 10 | 6 | 7 | 6 | 5 | 86 |
+
+Counts only (empty cells marked 0):
+
+| Block | Polyolefins | Dienes & polyenes | Halogenated vinyls | Polar vinyls & acrylics | Polyesters | Carbonates, urethanes & amides | Polyethers & acetals | Siloxanes & sulfur polymers | Polysaccharides | Stabilizers & additives | Row total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. Inert thermal degradation | 3 | 1 | 5 | 4 | 2 | 1 | 1 | 1 | 1 | 0 | 19 |
+| 2. Hydrolysis and acid-catalyzed non-oxidative scission | 2 | 2 | 1 | 2 | 5 | 5 | 2 | 3 | 2 | 0 | 24 |
+| 3. Thermo-oxidative aging | 6 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 14 |
+| 4. Photodegradation and photo-oxidation | 3 | 1 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 0 | 13 |
+| 5. Singlet oxygen, ozone and hydroxyl radical | 1 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 11 |
+| 6. Stabilization | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 5 |
+| Column total | 15 | 8 | 9 | 9 | 11 | 10 | 6 | 7 | 6 | 5 | 86 |
+
+Fourteen cells are empty, all at the intersection of the stabilization block and the additives column with the other classes. The nine polymer classes and the first five blocks fill every cell. Twenty-eight cells have only one case.
