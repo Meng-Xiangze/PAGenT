@@ -533,8 +533,14 @@ class MaterialPool:
                  'open_sites': [site['site'] for site in added_sites]}
         return [], self.complete(), added
 
-    def apply_reaction(self, bond_changes=None, atom_changes=None, new_atoms=None):
+    def apply_reaction(self, bond_changes=None, atom_changes=None, new_atoms=None, state_changes=None):
         """Apply accepted chemical edits. Atom numbers of existing atoms never change.
+
+        state_changes is the one electronic-state channel, and it is only for O2:
+        [{'atom': n, 'electronic_state': term}] sets the electronic state of the
+        neutral O2 molecule that holds atom n, with no bond or atom change. The
+        state belongs to that molecule. Another molecule is rejected, and so is an
+        O2 that the same reaction also edits.
 
         new_atoms are added by this pool as M+1, M+2, ... in the order given.
         Each is bonded to named atoms already in the pool. The caller does not
@@ -667,7 +673,36 @@ class MaterialPool:
                                          'bonded_to naming at least one pool atom',
                                          'A new atom must be bonded to an atom already in the pool.'))
             added.append((patch, links))
-        if not (bond_changes or atom_changes or new_atoms):
+        edited = set(touched)
+        state_of_mol = {}
+        for i, change in enumerate(state_changes or []):
+            where = f'state_changes[{i}]'
+            n = (change or {}).get('atom')
+            value = (change or {}).get('electronic_state')
+            if type(n) is not int or n not in index:
+                problems.append(_problem('atom_not_in_pool', where, n,
+                                         'an atom number currently in the pool',
+                                         f'Atom {n} is not in the current pool. Read atom numbers from the complete pool.'))
+                continue
+            mol = index[n][0]
+            if not isinstance(value, str) or not value:
+                problems.append(_problem('state_change_value_invalid', where, value,
+                                         'the name of an electronic state',
+                                         'A state change names the electronic state the O2 molecule is in after the step.'))
+                continue
+            if not _is_neutral_o2(mol):
+                problems.append(_problem('state_change_not_o2', where, n,
+                                         'an atom of a neutral O2 molecule',
+                                         f'Atom {n} is not in a neutral O2 molecule. Only O2 takes an electronic-state change.'))
+                continue
+            if any(a['number'] in edited for a in mol['atoms']):
+                problems.append(_problem('state_change_with_edit', where, n,
+                                         'an O2 that this reaction does not also edit',
+                                         f'The O2 molecule of atom {n} is also edited by this reaction.'))
+                continue
+            state_of_mol[mol['mol_id']] = value
+            touched.add(n)
+        if not (bond_changes or atom_changes or new_atoms or state_changes):
             problems.append(_problem('reaction_has_no_changes', 'arguments', None,
                                      'at least one bond change, atom change, or new atom',
                                      'A chemical reaction must change a bond, a formal charge, a radical, or hydrogen info.'))
@@ -724,6 +759,9 @@ class MaterialPool:
             open_sites = [{'site': f's{i}', 'atom': site['atom']}
                           for i, site in enumerate(kept_sites, start=1)]
             mol_id = self._new_mol_id()
+            kept_state = next((state_of_mol[m['mol_id']] for m in participating
+                               if m['mol_id'] in state_of_mol
+                               and {a['number'] for a in m['atoms']} == belong), None)
             new_molecules.append({
                 'mol_id': mol_id,
                 'atoms': [atoms_by_number[n] for n in sorted(nums)],
@@ -732,7 +770,7 @@ class MaterialPool:
                           if a in belong and b in belong],
                 'open_sites': open_sites,
                 'used_site_numbers': {_site_n(site['site']) for site in open_sites},
-                'electronic_state': None,
+                'electronic_state': kept_state,
                 'structure_attributes': {},
                 'atom_origin': {n: origins[n] for n in nums if n in origins},
             })
@@ -747,6 +785,14 @@ class MaterialPool:
         self.molecules = other + new_molecules
         replaced = {'consumed_mol_ids': consumed, 'new_molecules': assigned}
         return [], self.complete(), replaced
+
+
+def _is_neutral_o2(mol):
+    atoms = mol.get('atoms') or []
+    bonds = mol.get('bonds') or []
+    return (len(atoms) == 2 and all(a.get('element') == 'O' and not a.get('formal_charge')
+                                    and not a.get('unpaired_electrons') and not a.get('hydrogen') for a in atoms)
+            and len(bonds) == 1 and bonds[0].get('order') == 2 and not mol.get('open_sites'))
 
 
 def pool_from_complete(view):

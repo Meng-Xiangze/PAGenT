@@ -304,4 +304,5 @@ def merge(edits, bond_orders, atom_patches):
     for n, patch in atom_patches.items():
         atoms.setdefault(n, {}).update(patch)
     atom_changes = [{'atom': n, **patch} for n, patch in sorted(atoms.items()) if patch]
-    return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': edits['new_atoms']}
+    return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': edits['new_atoms'],
+            'state_changes': edits.get('state_changes') or []}

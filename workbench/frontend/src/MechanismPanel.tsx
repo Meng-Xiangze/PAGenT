@@ -1,11 +1,11 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {ArrowRight,PanelRightClose,PanelRightOpen} from 'lucide-react';
 import {activityRecords} from './activity';
-import {chatDrawing,speciesURL} from './ChatChemistry';
+import {chatDrawing,o2TermLabel,speciesURL} from './ChatChemistry';
 import type {Language} from './i18n';
 import './mechanism-panel.css';
 
-type Shown={reactants:string[];products:string[];caption?:string};
+type Shown={reactants:string[];products:string[];caption?:string;reactantTerms?:Array<string|null>;productTerms?:Array<string|null>};
 export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;drawing:Shown|null};
 
 function smilesList(value:unknown){return Array.isArray(value)?value.filter((s):s is string=>typeof s==='string'&&!!s.trim()):[]}
@@ -25,7 +25,7 @@ export function mechanismSteps(events:any[]):PanelStep[]{
    if(r.step_withdrawn)continue;
    const n=r.accepted_step;
    const before=smilesList(r.reaction_view?.before),after=smilesList(r.reaction_view?.after);
-   const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after}:null,drawing:null};
+   const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after,reactantTerms:r.reaction_view?.before_terms,productTerms:r.reaction_view?.after_terms}:null,drawing:null};
    for(const k of [...current.keys()])if(k>=n)current.delete(k);
    current.set(n,step);byCall.set(row.id,step);continue;
   }
@@ -35,7 +35,7 @@ export function mechanismSteps(events:any[]):PanelStep[]{
   }
   if(row.tool==='draw_chemistry'&&r.status==='drawn'&&!r.withdrawn&&typeof r.page_step_call_id==='string'){
    const d=chatDrawing(r.chemical_drawing);
-   if(d&&d.kind==='reaction')drawings.push({time:row.time,step:r.page_step_call_id,shown:{reactants:d.reactants,products:d.products,caption:d.caption}});
+   if(d&&d.kind==='reaction')drawings.push({time:row.time,step:r.page_step_call_id,shown:{reactants:d.reactants,products:d.products,caption:d.caption,reactantTerms:d.reactantTerms,productTerms:d.productTerms}});
   }
  }
  const latest=current.size?current:segments[segments.length-1]||new Map();
@@ -55,9 +55,9 @@ function captionText(caption?:string){
  return (caption||'').trim().replace(/^(第\s*\d+\s*步|step\s*\d+)\s*[:：.、,，-]?\s*/i,'').trim();
 }
 
-function Side({items,label}:{items:string[];label:string}){
+function Side({items,label,terms}:{items:string[];label:string;terms?:Array<string|null>}){
  return <div className="mechanism-panel-side"><small>{label}</small><div className="mechanism-panel-species">
-  {items.map((smiles,i)=><React.Fragment key={i+':'+smiles}>{i>0&&<span aria-hidden="true">+</span>}<img src={speciesURL(smiles)} alt={label+' '+(i+1)+': '+smiles} loading="lazy" decoding="async"/></React.Fragment>)}
+  {items.map((smiles,i)=>{const text=o2TermLabel(terms?.[i],smiles);return <React.Fragment key={i+':'+smiles}>{i>0&&<span aria-hidden="true">+</span>}{text?<span className="o2-species">{text}</span>:<img src={speciesURL(smiles)} alt={label+' '+(i+1)+': '+smiles} loading="lazy" decoding="async"/>}</React.Fragment>})}
  </div></div>;
 }
 
@@ -94,9 +94,9 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{captionText(step.drawing?.caption)&&<em dir="auto">{captionText(step.drawing?.caption)}</em>}</h3>
      {shown?<div className="mechanism-panel-reaction">
-      <Side items={shown.reactants} label={zh?'反应前':'Before'}/>
+      <Side items={shown.reactants} terms={shown.reactantTerms} label={zh?'反应前':'Before'}/>
       <ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/>
-      <Side items={shown.products} label={zh?'反应后':'After'}/>
+      <Side items={shown.products} terms={shown.productTerms} label={zh?'反应后':'After'}/>
      </div>:<p className="mechanism-panel-empty">{zh?'这一步的结构未记录。':'Structures for this step were not recorded.'}</p>}
      {!step.drawing&&shown&&<small className="mechanism-panel-note">{zh?'核验回执中的结构':'Structures from the check receipt'}</small>}
     </li>})}</ol>

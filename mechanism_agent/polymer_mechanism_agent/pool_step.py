@@ -38,14 +38,18 @@ def _int_order(value):
     return None
 
 
-def _oxygen_term(mol):
-    state = mol.get('electronic_state')
+def _is_written_o2(mol):
     atoms = mol.get('atoms') or []
     bonds = mol.get('bonds') or []
-    written_o2 = (len(atoms) == 2 and all(a.get('element') == 'O' for a in atoms)
-                  and not any(a.get('formal_charge') for a in atoms)
-                  and len(bonds) == 1 and bonds[0].get('order') == 2)
-    if written_o2:
+    return (len(atoms) == 2 and all(a.get('element') == 'O' for a in atoms)
+            and not any(a.get('formal_charge') for a in atoms)
+            and len(bonds) == 1 and bonds[0].get('order') == 2)
+
+
+def _oxygen_term(mol):
+    """The electronic term of one pool molecule. The state is kept on the molecule only."""
+    state = mol.get('electronic_state')
+    if _is_written_o2(mol):
         if state in (None, 'triplet'):
             return 'X3Sigma_g-'
         if isinstance(state, str) and state:
@@ -53,6 +57,22 @@ def _oxygen_term(mol):
     if isinstance(state, str) and state:
         return state
     return 'unknown'
+
+
+def _o2_state_changes(molecules, after_states):
+    """O2 molecules whose term the rule changed. after_states is what execute_rule returned."""
+    changes = []
+    for mol in molecules:
+        if not _is_written_o2(mol):
+            continue
+        before = _oxygen_term(mol)
+        numbers = sorted(int(atom['number']) for atom in mol['atoms'])
+        after = next((after_states[n]['oxygen_term'] for n in numbers
+                      if (after_states.get(n) or {}).get('oxygen_term')), before)
+        if after != before:
+            changes.append({'atom': numbers[0],
+                            'electronic_state': 'triplet' if after == 'X3Sigma_g-' else after})
+    return changes
 
 
 def _present(mol, next_map):
@@ -699,6 +719,7 @@ def _pool_mol_to_rdkit(mol):
 
 
 def _states_of(mol):
+    """The atom-map view execute_rule reads, built from the molecule's own state."""
     term = _oxygen_term(mol)
     if not term:
         return {}
@@ -959,9 +980,11 @@ def check_written_step(session, proposal):
     edits, found = _edits_from_execution(pool, mols, result.get('mols') or [])
     if found:
         return reject(found)
+    edits['state_changes'] = _o2_state_changes(participating, result.get('states') or {})
     trial = pool.copy()
     applied, after, replaced = trial.apply_reaction(
-        edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+        edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None,
+        state_changes=edits['state_changes'] or None)
     if applied:
         return reject(applied)
     rearranged = None
@@ -976,7 +999,8 @@ def check_written_step(session, proposal):
         edits = rearrangement.merge(edits, bond_orders, atom_patches)
         trial = pool.copy()
         applied, after, replaced = trial.apply_reaction(
-            edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None)
+            edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None,
+            state_changes=edits['state_changes'] or None)
         if applied:
             return reject(applied)
         new_ids = [row['mol_id'] for row in replaced.get('new_molecules') or []]

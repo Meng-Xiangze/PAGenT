@@ -213,7 +213,7 @@ def draw_schema():
         **canvas}
     return _schema('draw', (
         'Draw exactly the chemistry you specify. action="show" draws the structures you pass in reactants, and if you also pass products, draws that as a reaction with those reactants and those products. '
-        'caption is drawn as you wrote it. The tool does not check the drawing against the pool, does not add a label, does not verify the chemistry, does not change the pool, and n does not change. '
+        'caption is drawn as you wrote it. The tool does not check the drawing against the pool, shows each O2 it draws as ¹O₂ or ³O₂ from the recorded electronic state, does not verify the chemistry, does not change the pool, and n does not change. '
         'It only draws what you specified. It does not compare mixture strings and does not ask you to copy a string. '
         'The receipt lists the atoms actually drawn (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom), the bonds actually drawn (the two atom numbers and the bond order), and the element counts of each side. '
         'A written [H] keeps its existing atom number and counts in the element count. Unwritten hydrogen counts as the unwritten hydrogen on its atom. The two are not counted twice. The tool does not invent a hydrogen number. A * is a continuation mark, not an atom. '

@@ -421,12 +421,39 @@ def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
     return svg.replace('</svg>', ''.join(marks)+'</svg>'), endpoints
 
 
+O2_TERM_LABELS = {'X3Sigma_g-': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+
+
+def o2_term_svg(term):
+    """Draw only the O2 electronic-state name, in the species slot. No O=O structure."""
+    label = O2_TERM_LABELS.get(term)
+    if not label:
+        return None
+    text = label.encode('ascii', 'xmlcharrefreplace').decode('ascii')
+    w, h = 80, 56
+    return (
+        "<?xml version='1.0' encoding='iso-8859-1'?>\n"
+        f"<svg version='1.1' xmlns='http://www.w3.org/2000/svg' width='{w}px' height='{h}px' viewBox='0 0 {w} {h}'>\n"
+        f"<text class='o2-term' x='{w/2:.1f}' y='{h/2 + 10:.1f}' text-anchor='middle' "
+        f"style='font-family:sans-serif;font-size:28px;font-weight:600;fill:#000000'>{text}</text>\n"
+        "</svg>"
+    )
+
+
+def _smiles_is_neutral_o2(smiles):
+    stripped = re.sub(r':\d+', '', smiles or '')
+    return stripped in ('O=O', '[O][O]', '[O]=[O]')
+
+
 @lru_cache(maxsize=256)
-def species_svg(smiles, boundaries=()):
+def species_svg(smiles, boundaries=(), term=''):
     from rdkit import Chem, rdBase
 
     if not 0 < len(smiles) <= 4096:
         raise ValueError('Unsupported structure length')
+    drawn = o2_term_svg(term if term in O2_TERM_LABELS else ('X3Sigma_g-' if _smiles_is_neutral_o2(smiles) else ''))
+    if drawn:
+        return drawn
     with rdBase.BlockLogs():
         params = Chem.SmilesParserParams()
         params.removeHs = False

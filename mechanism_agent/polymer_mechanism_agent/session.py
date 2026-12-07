@@ -1178,6 +1178,10 @@ def execute(root,s,name,a,call_id):
   pool=_pool_on(s)
   if pool.established:
    result=draw_chemistry(a,s.get('language','zh'),mixture=None)
+   if result.get('status')=='drawn':
+    from .chemistry_drawing import attach_o2_terms
+    from disk_backend.src.material_pool import pool_to_store as _pool_store
+    attach_o2_terms(result,_pool_store(pool),s.get('exploration_log'))
    if result.get('status')!='drawn':
     result.setdefault('problems',[{'code':result.get('reason_code') or 'not_drawn','field':'reactants',
       'actual':a.get('reactants'),'expected':'drawable structures you specify','message':result.get('reason') or 'The tool only draws what you specify.'}])
