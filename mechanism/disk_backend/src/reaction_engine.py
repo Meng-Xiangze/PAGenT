@@ -13,7 +13,7 @@ import json
 
 from rdkit import Chem,rdBase
 
-from .chemical_state import (SUPPORTED_ELEMENTS, assign_global_maps, atom_inventory, canonical_key,
+from .chemical_state import (VALENCE_ELECTRONS, assign_global_maps, atom_inventory, canonical_key,
     connected_metadata, electron_inventory, parse_molecule, validate_molecule, normalize_ordinary_pairs, ChemicalStateError,
     is_biradical)
 from .elementary_event_network import ElementaryBondNetwork, is_oxygen
@@ -41,7 +41,7 @@ except ImportError:
 
 ENGINE_POLICY = {
     'version': 'unified_main_group_events_v2',
-    'elements': sorted(SUPPORTED_ELEMENTS),
+    'elements': sorted(VALENCE_ELECTRONS),  # atoms with a valence-electron model, not an entrance allowlist
     'ionic_generation': 'explicit local rules and supplied reactants; no arbitrary heterolysis',
     'direct_excitation': 'neutral closed-shell parents only; no existing radical or O2 excitation',
     'solvent': 'explicit reacting molecules only; no nonbonded solvation model',
@@ -79,9 +79,9 @@ def _legacy_eligible(graphs):
     """Any element set may enter the neutral bond-order enumerator.
 
     The check is the ordinary validator, not an element list. A graph with an
-    unsupported element, a formal charge this enumerator cannot bookkeep, or
-    inconsistent electrons is not a neutral representation, so the enumerator
-    does not run. Inside the enumerator, an atom's maximum bond-order sum is
+    atom that has no valence-electron model, a formal charge this enumerator
+    cannot bookkeep, or inconsistent electrons is not a neutral representation,
+    so the enumerator does not run. Inside the enumerator, an atom's maximum bond-order sum is
     its valence-electron count when that count is at most two, and eight
     minus that count otherwise.
     """

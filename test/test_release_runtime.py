@@ -72,8 +72,9 @@ class Runtime(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    state={}
    self.define(td,state)
-   with self.assertRaisesRegex(ValueError,'Unsupported'):
-    session.execute(td,state,'build_search_task',self.args(reactants=[{'smiles':'[Na+]','count':1,'role':'reactant'}]),'bad')
+   # Transition metals have no valence-electron model; fail by bookkeeping, not by allowlist.
+   with self.assertRaisesRegex(ValueError,'No valence-electron model for Ni'):
+    session.execute(td,state,'build_search_task',self.args(reactants=[{'smiles':'[Ni]','count':1,'role':'reactant'}]),'bad')
  def test_cancellation_after_committed_tool_does_not_repeat_effect(self):
   from polymer_mechanism_agent.drawing import save_drawing
   from test_harness_workflow import drawing,initial,response

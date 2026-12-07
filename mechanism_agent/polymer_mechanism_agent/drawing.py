@@ -6,7 +6,19 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 from .store import digest
 
-ELEMENTS={'C','H','O','N','S','F','Cl','Br','Si','*'}
+# Real element symbols from the periodic table, plus '*' for a continuation.
+# This is not a chemistry allowlist: any real element may be drawn; validation
+# later refuses atoms that have no valence-electron model.
+_PERIODIC = frozenset(
+    Chem.GetPeriodicTable().GetElementSymbol(z) for z in range(1, 119)
+)
+DRAWABLE_ELEMENTS = _PERIODIC | {'*'}
+# Kept for callers that still import ELEMENTS; same set, not a closed club.
+ELEMENTS = DRAWABLE_ELEMENTS
+
+
+def _drawable_element(element):
+    return isinstance(element, str) and element in DRAWABLE_ELEMENTS
 
 
 def prepare_document(document):
@@ -21,7 +33,7 @@ def prepare_document(document):
     for record in atoms:
         key=record.get('id');element=record.get('element')
         if not isinstance(key,str) or not key or len(key)>40 or key in ids:raise ValueError('Each atom needs a unique identifier')
-        if element not in ELEMENTS:raise ValueError('Unsupported element: '+str(element))
+        if not _drawable_element(element):raise ValueError('Unsupported element: '+str(element))
         for k in ('x','y'):
             if not isinstance(record.get(k),(int,float)) or not math.isfinite(record[k]):raise ValueError('Invalid drawing position')
         charge=record.get('charge',0);radical=record.get('radical',0);isotope=record.get('isotope',0)

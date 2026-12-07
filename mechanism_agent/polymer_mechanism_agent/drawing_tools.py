@@ -6,7 +6,7 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point2D
 
-from .drawing import ELEMENTS, propose_edit, visible_document
+from .drawing import DRAWABLE_ELEMENTS, propose_edit, visible_document
 
 
 def drawing_tool_schema():
@@ -16,7 +16,7 @@ def drawing_tool_schema():
         'required':['a','b','offset'],'additionalProperties':False}
     atom={'type':'object','properties':{
         'op':{'type':'string','enum':['add','update','remove']},'id':string,
-        'element':{'type':'string','enum':sorted(ELEMENTS)},'charge':{'type':'integer','minimum':-3,'maximum':3},
+        'element':{'type':'string','description':'Element symbol or * for a continuation mark'},'charge':{'type':'integer','minimum':-3,'maximum':3},
         'radical':{'type':'integer','minimum':0,'maximum':2},'isotope':{'type':'integer','minimum':0,'maximum':300},
         'hydrogens':{'type':'integer','minimum':0,'maximum':8},
         'hydrogen_mode':{'type':'string','enum':['auto','manual']}},
@@ -196,7 +196,7 @@ def _bond_type(order):
 
 def _set_atom(atom, record):
     element=record.get('element')
-    if element not in ELEMENTS:raise ValueError('Atom '+record['id']+': unsupported element '+str(element))
+    if element not in DRAWABLE_ELEMENTS:raise ValueError('Atom '+record['id']+': unsupported element '+str(element))
     atom.SetAtomicNum(Chem.GetPeriodicTable().GetAtomicNumber(element) if element!='*' else 0)
     atom.SetFormalCharge(record.get('charge',0));atom.SetNumRadicalElectrons(record.get('radical',0))
     atom.SetIsotope(record.get('isotope',0))

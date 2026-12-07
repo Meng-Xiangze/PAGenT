@@ -7,7 +7,7 @@ the required context before using automatic hydrogen addition here.
 Charges and formal unpaired electrons are atom attributes. The electronic
 state (including O2 term and spin multiplicity) is a separate descriptor; a
 Lewis graph alone never determines it. Structural validation permits supplied
-ions under a restricted element/valence policy. It does not generate ionic
+ions when valence-electron bookkeeping is consistent. It does not generate ionic
 reactions.
 """
 from collections import Counter, OrderedDict, deque
@@ -21,15 +21,33 @@ class ChemicalStateError(ValueError):
     """An unsupported or inconsistent chemical graph or atom mapping."""
 
 
-SUPPORTED_ELEMENTS = frozenset(('C', 'H', 'O', 'N', 'S', 'F', 'Cl', 'Br', 'Si'))
-VALENCE_ELECTRONS = {'H': 1, 'C': 4, 'N': 5, 'O': 6, 'F': 7,
-                     'Si': 4, 'S': 6, 'Cl': 7, 'Br': 7}
+# Valence-electron bookkeeping for main-group atoms. There is no entrance
+# element allowlist: an atom is refused only when this table has no model for
+# it, or when the charge/bond/radical arithmetic does not balance. Transition
+# metals and other atoms without a model fail for that reason, not membership.
+VALENCE_ELECTRONS = {
+    'H': 1,
+    'Li': 1, 'Na': 1, 'K': 1,
+    'Be': 2, 'Mg': 2, 'Ca': 2,
+    'B': 3, 'Al': 3, 'Ga': 3,
+    'C': 4, 'Si': 4, 'Ge': 4, 'Sn': 4,
+    'N': 5, 'P': 5, 'As': 5, 'Sb': 5,
+    'O': 6, 'S': 6, 'Se': 6, 'Te': 6,
+    'F': 7, 'Cl': 7, 'Br': 7, 'I': 7,
+}
 # These are admissible *formal atomic charges*, not a ban on multiply charged
 # macromolecular components with several separate ionizable sites.
-FORMAL_CHARGES = {'H': {-1, 0, 1}, 'C': {-1, 0, 1}, 'N': {-1, 0, 1},
-                  'O': {-1, 0, 1}, 'F': {-1, 0, 1}, 'Si': {-1, 0, 1},
-                  'S': {-2, -1, 0, 1, 2}, 'Cl': {-1, 0, 1},
-                  'Br': {-1, 0, 1}}
+FORMAL_CHARGES = {
+    'H': {-1, 0, 1},
+    'Li': {0, 1}, 'Na': {0, 1}, 'K': {0, 1},
+    'Be': {0, 1, 2}, 'Mg': {0, 1, 2}, 'Ca': {0, 1, 2},
+    'B': {-1, 0, 1}, 'Al': {-1, 0, 1}, 'Ga': {-1, 0, 1},
+    'C': {-1, 0, 1}, 'Si': {-1, 0, 1}, 'Ge': {-1, 0, 1}, 'Sn': {-1, 0, 1},
+    'N': {-1, 0, 1}, 'P': {-1, 0, 1}, 'As': {-1, 0, 1}, 'Sb': {-1, 0, 1},
+    'O': {-1, 0, 1}, 'S': {-2, -1, 0, 1, 2}, 'Se': {-2, -1, 0, 1, 2},
+    'Te': {-2, -1, 0, 1, 2},
+    'F': {-1, 0, 1}, 'Cl': {-1, 0, 1}, 'Br': {-1, 0, 1}, 'I': {-1, 0, 1},
+}
 POLICIES = frozenset(('neutral_only', 'restricted_ions'))
 
 
@@ -421,8 +439,8 @@ def _check_atomic_electrons(mol, *, omit_stubs=False):
         element = atom.GetSymbol()
         if omit_stubs and atom.GetAtomicNum() == 0:
             continue
-        if element not in SUPPORTED_ELEMENTS:
-            raise ChemicalStateError('Unsupported element: ' + element)
+        if element not in VALENCE_ELECTRONS:
+            raise ChemicalStateError('No valence-electron model for ' + element)
         charge = atom.GetFormalCharge()
         if charge not in FORMAL_CHARGES[element]:
             raise ChemicalStateError('Unsupported formal charge: %s %+d' % (element, charge))
