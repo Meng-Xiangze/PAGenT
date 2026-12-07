@@ -16,7 +16,13 @@ Later on 2026-12-07, after that 86-case serial batch finished, superoxide cases 
 
 Later on 2026-12-07, after the phosphite + ROOH card was split into the two Denney elementary steps (`phosphite_hydroperoxide_ion_pair` then `hydroxyphosphonium_alkoxide_proton_transfer`), archive case `87` was rerun from a new session under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. That run is stored under `deepseek-v4.1-flash_low-87-denney-twostep/87-polyethylene-chain-bears-secondary-hydroperoxide/` (`session.json`, `decisions.jsonl` only) and ended as reported, using those two elementary steps. The serial-batch not_achievable run remains in `deepseek-v4.1-flash_low/87-polyethylene-chain-bears-secondary-hydroperoxide/` and is unchanged.
 
-Later on 2026-12-07 a serial run began with model DeepSeek-V4-Pro, with thinking enabled and reasoning effort Max. The archive is under `deepseek-v4-pro_max/`. So far cases `01`–`03` are stored there (`session.json`, `decisions.jsonl` only). All three ended as reported. The case `03` folder holds the original finished run only; a later follow-up dialogue in that session is not archived.
+Later on 2026-12-07 a serial run used model DeepSeek-V4-Pro, with thinking enabled and reasoning effort Max. The archive is under `deepseek-v4-pro_max/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+
+- reported: 84
+- not_achievable: 4 — `06`, `40`, `41`, `42`; stored as produced
+- waiting_user: 1 — `43`; stored as produced
+
+The case `03` folder holds the original finished run only; a later follow-up dialogue in that session is not archived.
 
 
 The blocks follow eight mechanism classes. Inert thermal chemistry in the dark, without oxygen and without added water, acid, or base as the driving medium, comes first. Thermo-oxidative auto-oxidation in air in the dark is next, then hydrolysis and acid- or base-promoted non-oxidative cleavage, then light-driven chemistry including photo-oxidation, then reactions caused directly by singlet oxygen, ozone, hydroxyl radical, or superoxide anion. The last three blocks are initiating species; de-excitation, energy transfer and electron transfer; and stabilization.
