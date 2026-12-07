@@ -24,6 +24,14 @@ The aim is to turn individual research findings into executable, versioned and r
 
 A rule passing software checks is not proof of physical feasibility, and a generated pathway is not a unique mechanism or a prediction of its contribution to ageing. Quantum chemistry and experiments remain essential to distinguish competing hypotheses. This distinction is central to the polymer ageing genome vision: from isolated explanations toward cumulative, testable chemical knowledge that may ultimately support lifetime control.
 
+## Elementary-step admission
+
+An elementary step is a reaction that has a findable transition state and no intermediate. The height of the barrier does not matter. Concerted 1,3-hydrogen transfer from a ketone to an enol, and four-centre addition of HCN, are elementary in this sense.
+
+A net conversion that goes through an intermediate is not one elementary step; each elementary step is written on its own. Every elementary step on a rule card must be executable in the engine. A step may be rejected because it is not elementary. It is not rejected because the barrier is high.
+
+Formation and decomposition of a tetroxide (ROOOOR) count as elementary even when computations find no saddle point.
+
 ## Quick start
 
 From the repository root. The first line is needed once. The recorded environment uses Python 3.14. The web interface ships with the package.
