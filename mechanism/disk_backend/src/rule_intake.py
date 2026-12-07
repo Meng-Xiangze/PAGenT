@@ -192,6 +192,25 @@ def normalize_proposal(payload):
         })
     if not cleaned_bonds and not cleaned_atoms:
         raise ValueError("A rule has to change a bond or an atom")
+    oxygen_edits = template.get("oxygen_edits") or []
+    if not isinstance(oxygen_edits, list):
+        raise ValueError("Oxygen edits must be a list")
+    cleaned_oxygen = []
+    for edit in oxygen_edits:
+        if not isinstance(edit, dict):
+            raise ValueError("An oxygen edit must name a label and the O2 term before, after, or both")
+        before, after = edit.get("before"), edit.get("after")
+        if (before is not None and before not in limits["oxygen_terms"]) or (after is not None and after not in limits["oxygen_terms"]):
+            raise ValueError("An O2 term must be one of " + ", ".join(limits["oxygen_terms"]))
+        if before is None and after is None:
+            raise ValueError("An oxygen edit needs the O2 term before, after, or both")
+        cleaned_oxygen.append({"label": _as_int(edit.get("label"), "oxygen label"), "before": before, "after": after})
+    if cleaned_oxygen:
+        queries = [Chem.MolFromSmarts(text) if isinstance(text, str) else None for text in patterns]
+        oxygen = {atom.GetAtomMapNum() for query in queries if query is not None
+                  for atom in query.GetAtoms() if atom.GetAtomicNum() == 8}
+        if any(edit["label"] not in oxygen for edit in cleaned_oxygen):
+            raise ValueError("An oxygen edit must name an oxygen atom of the template")
     citations = _citations(payload.get("citations", template.get("citations", template.get("references"))))
     template_out = {
         "name": " ".join(name.split()),
@@ -200,6 +219,8 @@ def normalize_proposal(payload):
         "bond_edits": cleaned_bonds,
         "atom_edits": cleaned_atoms,
     }
+    if cleaned_oxygen:
+        template_out["oxygen_edits"] = cleaned_oxygen
     return {
         "id": identifier,
         "description": description,
@@ -374,6 +395,7 @@ def _engine_rule(proposal, kind):
         "reactant_smarts": proposal["template"]["reactant_smarts"],
         "bond_edits": proposal["template"]["bond_edits"],
         "atom_edits": proposal["template"]["atom_edits"],
+        **({"oxygen_edits": proposal["template"]["oxygen_edits"]} if proposal["template"].get("oxygen_edits") else {}),
         "kind": kind,
         "description": proposal["description"],
         "citations": citations,
@@ -655,6 +677,9 @@ def template_key(template):
         for edit in template.get("atom_edits") or []:
             atom_edits.setdefault(int(edit["label"]), []).append(
                 (edit.get("field"), int(edit["before"]), int(edit["after"])))
+        oxygen_edits = {}
+        for edit in template.get("oxygen_edits") or []:
+            oxygen_edits.setdefault(int(edit["label"]), []).append((str(edit.get("before")), str(edit.get("after"))))
         nodes = []
         edges = []
         label_to_node = {}
@@ -671,7 +696,7 @@ def template_key(template):
                 nodes.append((
                     "atom", smarts, int(atom.GetFormalCharge()), int(atom.GetIsotope()),
                     int(atom.GetIsAromatic()), tuple(sorted(atom_edits.get(label, []))),
-                ))
+                ) + ((tuple(sorted(oxygen_edits[label])),) if label in oxygen_edits else ()))
                 edges.append((hub, node, ("member",)))
             for bond in mol.GetBonds():
                 left = label_to_node[int(bond.GetBeginAtom().GetAtomMapNum())]

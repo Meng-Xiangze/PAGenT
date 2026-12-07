@@ -295,7 +295,62 @@ def _combine(mols):
     return Chem.RWMol(out), copies
 
 
-def execute_rule(rule_id, mols, roles, states=None):
+def template_rule(rule):
+    """The five-part rule object of an added template rule (user.* or literature.*).
+
+    Each template label is a role, named by its number. The reactant SMARTS must
+    match on the named atoms. oxygen_edits {label, before, after}: before is the
+    term the O2 holding that label must have; after is the term of the O2 that
+    holds that label after the step.
+    """
+    roles = {}
+    for text in rule.get('reactant_smarts') or []:
+        query = Chem.MolFromSmarts(text) if isinstance(text, str) else None
+        for atom in (query.GetAtoms() if query is not None else []):
+            if atom.GetAtomMapNum():
+                roles[str(atom.GetAtomMapNum())] = {}
+    edits = {
+        'bonds': [{'roles': [str(x) for x in e['labels']], 'before': e['before'], 'after': e['after']}
+                  for e in rule.get('bond_edits') or []],
+        'radicals': [{'role': str(e['label']), 'before': e['before'], 'after': e['after']}
+                     for e in rule.get('atom_edits') or [] if e.get('field') == 'radicals'],
+        'charges': [{'role': str(e['label']), 'before': e['before'], 'after': e['after']}
+                    for e in rule.get('atom_edits') or [] if e.get('field') == 'charge'],
+    }
+    for e in rule.get('oxygen_edits') or []:
+        name = str(e.get('label'))
+        if name not in roles:
+            continue
+        if e.get('before'):
+            roles[name]['oxygen_term'] = e['before']
+        if e.get('after'):
+            edits.setdefault('oxygen_terms', []).append({'role': name, 'after': e['after']})
+    return {'rule_id': rule.get('id'), 'atom_roles': roles, 'structural_edits': edits,
+            'reactant_smarts': list(rule.get('reactant_smarts') or [])}
+
+
+def _template_errors(mol, rule, role_idx):
+    """Each reactant SMARTS of a template rule must match on the named atoms."""
+    errors = []
+    for text in rule.get('reactant_smarts') or []:
+        query = Chem.MolFromSmarts(text)
+        if query is None:
+            errors.append('pattern %s does not parse' % text)
+            continue
+        want = {}
+        for atom in query.GetAtoms():
+            name = str(atom.GetAtomMapNum())
+            if name not in role_idx:
+                break
+            want[atom.GetIdx()] = role_idx[name]
+        else:
+            if not any(all(match[q] == i for q, i in want.items())
+                       for match in mol.GetSubstructMatches(query, uniquify=False, maxMatches=10000)):
+                errors.append('pattern %s does not match on the named atoms' % text)
+    return errors
+
+
+def execute_rule(rule_id, mols, roles, states=None, rule=None):
     """Apply the rule's defined change.
 
     mols: mapped RDKit molecules (explicit H from parse_molecule is fine).
@@ -307,7 +362,7 @@ def execute_rule(rule_id, mols, roles, states=None):
     On success returns product fragment molecules, assigned hydrogen maps,
     and any oxygen-term or excited-state change the rule defined.
     """
-    rule = find_rule(rule_id)
+    rule = rule or find_rule(rule_id)
     if rule is None:
         return {'ok': False, 'errors': ['unknown rule_id %s' % rule_id],
                 'mols': [Chem.Mol(m) for m in mols]}
@@ -376,6 +431,8 @@ def _execute(rule, mols, roles, states=None):
     if extra:
         errors.append('roles not in the rule: %s' % sorted(extra))
     errors.extend(_check_roles(combined, rule, role_idx, states))
+    if rule.get('reactant_smarts') and not errors:
+        errors.extend(_template_errors(combined, rule, role_idx))
     edits = rule['structural_edits']
     used_h = set()
     assigned = {}
@@ -533,6 +590,11 @@ def _execute(rule, mols, roles, states=None):
                     if ai.GetSymbol() == 'O' and aj.GetSymbol() == 'O':
                         for mapped in component_maps(product, i):
                             result_states.setdefault(mapped, {})['oxygen_term'] = product_term
+    for item in edits.get('oxygen_terms') or []:
+        idx = _idx_in(product, source.GetAtomWithIdx(role_idx[item['role']]).GetAtomMapNum())
+        if idx is not None:
+            for mapped in component_maps(product, idx):
+                result_states.setdefault(mapped, {})['oxygen_term'] = item['after']
     if set_ex:
         for name, spec_role in rule['atom_roles'].items():
             if spec_role.get('closed_shell_component') or spec_role.get('excited_state'):

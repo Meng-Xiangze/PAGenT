@@ -59,19 +59,39 @@ def _oxygen_term(mol):
     return 'unknown'
 
 
-def _o2_state_changes(molecules, after_states):
-    """O2 molecules whose term the rule changed. after_states is what execute_rule returned."""
+def _o2_state_changes(molecules, after_states, products=()):
+    """O2 terms the rule set. after_states is what execute_rule returned.
+
+    An O2 already in the pool changes only when the rule changed its term. An O2
+    the rule forms (one of products) takes the term the rule gave it; with no
+    term it stays the triplet default.
+    """
     changes = []
+    known = set()
     for mol in molecules:
         if not _is_written_o2(mol):
             continue
         before = _oxygen_term(mol)
         numbers = sorted(int(atom['number']) for atom in mol['atoms'])
+        known.add(tuple(numbers))
         after = next((after_states[n]['oxygen_term'] for n in numbers
                       if (after_states.get(n) or {}).get('oxygen_term')), before)
         if after != before:
             changes.append({'atom': numbers[0],
                             'electronic_state': 'triplet' if after == 'X3Sigma_g-' else after})
+    for frag in products:
+        atoms = list(frag.GetAtoms())
+        if not (len(atoms) == 2 and all(a.GetSymbol() == 'O' and a.GetAtomMapNum() for a in atoms)
+                and not any(a.GetFormalCharge() or a.GetNumRadicalElectrons() for a in atoms)
+                and frag.GetNumBonds() == 1 and frag.GetBondWithIdx(0).GetBondTypeAsDouble() == 2):
+            continue
+        numbers = sorted(a.GetAtomMapNum() for a in atoms)
+        if tuple(numbers) in known:
+            continue
+        term = next((after_states[n]['oxygen_term'] for n in numbers
+                     if (after_states.get(n) or {}).get('oxygen_term')), None)
+        if term and term != 'X3Sigma_g-':
+            changes.append({'atom': numbers[0], 'electronic_state': term})
     return changes
 
 
@@ -173,6 +193,15 @@ def rules_for_verification(session):
     legacy = [rule for rule in ((session or {}).get('custom_rules') or [])
               if isinstance(rule, dict) and rule.get('kind') not in ('literature', 'user')]
     return legacy + list(enabled_engine_rules())
+
+
+def _added_rule(session, rule_id):
+    """The rule object of an enabled added rule, or None. Its roles are its template labels."""
+    from disk_backend.src.rule_object import template_rule
+    for rule in rules_for_verification(session):
+        if rule.get('id') == rule_id and rule.get('status', 'enabled') == 'enabled':
+            return template_rule(rule)
+    return None
 
 
 def _atom_index(pool):
@@ -892,7 +921,7 @@ def check_written_step(session, proposal):
         rule = None
     else:
         rule_id = rule_id.strip()
-        rule = find_rule(rule_id)
+        rule = find_rule(rule_id) or _added_rule(session, rule_id)
         if not rule:
             problems.append(_problem(
                 'unknown_rule', 'rule_id', rule_id,
@@ -965,7 +994,7 @@ def check_written_step(session, proposal):
     if build_problems:
         return reject(build_problems)
 
-    result = execute_rule(rule_id, mols, roles, states=states)
+    result = execute_rule(rule_id, mols, roles, states=states, rule=rule)
     if not result.get('ok'):
         rows = []
         for err in result.get('errors') or []:
@@ -980,7 +1009,8 @@ def check_written_step(session, proposal):
     edits, found = _edits_from_execution(pool, mols, result.get('mols') or [])
     if found:
         return reject(found)
-    edits['state_changes'] = _o2_state_changes(participating, result.get('states') or {})
+    edits['state_changes'] = _o2_state_changes(participating, result.get('states') or {},
+                                               result.get('mols') or [])
     trial = pool.copy()
     applied, after, replaced = trial.apply_reaction(
         edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None,

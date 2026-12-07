@@ -538,9 +538,10 @@ class MaterialPool:
 
         state_changes is the one electronic-state channel, and it is only for O2:
         [{'atom': n, 'electronic_state': term}] sets the electronic state of the
-        neutral O2 molecule that holds atom n, with no bond or atom change. The
-        state belongs to that molecule. Another molecule is rejected, and so is an
-        O2 that the same reaction also edits.
+        neutral O2 molecule that holds atom n after the reaction. That is either
+        an O2 already in the pool that the reaction does not edit, or an O2 that
+        the same reaction forms. The state belongs to that molecule. An atom that
+        is not in a neutral O2 after the reaction is rejected.
 
         new_atoms are added by this pool as M+1, M+2, ... in the order given.
         Each is bonded to named atoms already in the pool. The caller does not
@@ -675,6 +676,7 @@ class MaterialPool:
             added.append((patch, links))
         edited = set(touched)
         state_of_mol = {}
+        state_of_atom = {}
         for i, change in enumerate(state_changes or []):
             where = f'state_changes[{i}]'
             n = (change or {}).get('atom')
@@ -690,15 +692,14 @@ class MaterialPool:
                                          'the name of an electronic state',
                                          'A state change names the electronic state the O2 molecule is in after the step.'))
                 continue
+            if any(a['number'] in edited for a in mol['atoms']):
+                # The reaction edits this molecule: the state goes to the O2 it forms.
+                state_of_atom[n] = (where, value)
+                continue
             if not _is_neutral_o2(mol):
                 problems.append(_problem('state_change_not_o2', where, n,
                                          'an atom of a neutral O2 molecule',
                                          f'Atom {n} is not in a neutral O2 molecule. Only O2 takes an electronic-state change.'))
-                continue
-            if any(a['number'] in edited for a in mol['atoms']):
-                problems.append(_problem('state_change_with_edit', where, n,
-                                         'an O2 that this reaction does not also edit',
-                                         f'The O2 molecule of atom {n} is also edited by this reaction.'))
                 continue
             state_of_mol[mol['mol_id']] = value
             touched.add(n)
@@ -762,6 +763,19 @@ class MaterialPool:
             kept_state = next((state_of_mol[m['mol_id']] for m in participating
                                if m['mol_id'] in state_of_mol
                                and {a['number'] for a in m['atoms']} == belong), None)
+            formed_state = [state_of_atom[n] for n in sorted(nums) if n in state_of_atom]
+            if formed_state:
+                piece = {'atoms': [atoms_by_number[n] for n in sorted(nums)],
+                         'bonds': [{'atoms': [a, b], 'order': order}
+                                   for (a, b), order in bonds_by_pair.items() if a in belong and b in belong],
+                         'open_sites': kept_sites}
+                if not _is_neutral_o2(piece):
+                    for where, _ in formed_state:
+                        problems.append(_problem('state_change_not_o2', where, min(belong & set(state_of_atom)),
+                                                 'an atom of a neutral O2 molecule after the reaction',
+                                                 'This atom is not in a neutral O2 molecule after the reaction. Only O2 takes an electronic-state change.'))
+                    continue
+                kept_state = formed_state[0][1]
             new_molecules.append({
                 'mol_id': mol_id,
                 'atoms': [atoms_by_number[n] for n in sorted(nums)],
@@ -781,6 +795,9 @@ class MaterialPool:
                                                  for i, site in enumerate(kept_sites, start=1)],
                              'open_sites': [site['site'] for site in open_sites],
                              'new_atoms': [n for n in assigned_new if n in belong]})
+        if problems:
+            self._restore(previous)
+            return problems, previous.complete(), None
         other = [mol for mol in self.molecules if mol['mol_id'] not in seen_mol]
         self.molecules = other + new_molecules
         replaced = {'consumed_mol_ids': consumed, 'new_molecules': assigned}
