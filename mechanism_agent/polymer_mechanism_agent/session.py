@@ -401,9 +401,9 @@ def internal_tool_definitions(s):
   'Propose one added reaction rule when the built-in steps do not contain the step you need. The checker uses the rule standard below. It parses the template, checks atoms and charge, checks that a literature rule is one elementary step, and runs it on the test reactant. This call never saves a rule. In every session the user confirms or discards the proposal in the workbench. If the user has turned that reaction off, the checker says so and you must not submit the same template again.'
   +web_note+'\n\n'+standard_prompt(),
   {'id':{'type':'string','pattern':'^user\\.[a-z][a-z0-9_]{0,80}$'},
-   'description':{'type':'string','minLength':1,'maxLength':500},
+   'description':{'type':'string','minLength':1},
    'template':{'type':'object','additionalProperties':True},
-   'citations':{'type':'array','items':{'type':'string','minLength':1,'maxLength':500}},
+   'citations':{'type':'array','items':{'type':'string','minLength':1}},
    'test_reactants':{'type':'array','minItems':1,'maxItems':2,'items':{'type':'string','minLength':1,'maxLength':400}},
    'expected_products':{'type':'array','minItems':1,'maxItems':6,'items':{'type':'string','minLength':1,'maxLength':400}}}))
  if s.get('title_context') is not None:

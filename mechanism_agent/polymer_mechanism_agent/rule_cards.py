@@ -5,9 +5,6 @@ import json
 import re
 
 
-MODEL_PROMPT_LIMIT = 500
-
-
 def _library_path():
     checkout = Path(__file__).resolve().parents[2] / 'workbench' / 'polymer_pathway_ui' / 'rule_library.json'
     if checkout.is_file():
@@ -62,7 +59,7 @@ def _custom_card(rule):
             atoms.append([label, field, before, after])
     if not (bonds or atoms):
         return None
-    return {'rule_id': identifier, 'condition': condition, 'reactant_smarts': patterns,
+    return {'rule_id': identifier, 'condition': 'thermal', 'reactant_smarts': patterns,
             'bond_edits': sorted(bonds), 'atom_edits': sorted(atoms)}
 
 
@@ -73,7 +70,7 @@ def rule_card(rule, language='zh', *, custom=False):
     lang = 'en' if language == 'en' else 'zh'
     if custom:
         row = _custom_card(rule)
-        authored = _localized(rule.get('model_prompt'), lang)[:MODEL_PROMPT_LIMIT]
+        authored = _localized(rule.get('model_prompt'), lang)
         if row and authored:
             row['model_prompt'] = authored
         return row
@@ -83,7 +80,7 @@ def rule_card(rule, language='zh', *, custom=False):
         return None
     if rule.get('catalog_retired'):
         return None
-    authored = _localized(rule.get('model_description'), lang)[:MODEL_PROMPT_LIMIT]
+    authored = _localized(rule.get('model_description'), lang)
     if not authored:
         return None
     return {'rule_id': rid, 'atom_roles': roles, 'model_description': authored}

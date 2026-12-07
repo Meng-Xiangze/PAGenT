@@ -363,7 +363,8 @@ def _edits_key(edits):
     atoms = tuple(sorted((item['atom'], item.get('formal_charge'), item.get('unpaired_electrons'), item.get('hydrogen'))
                          for item in edits['atom_changes']))
     added = tuple(sorted((item['element'], item.get('formal_charge'), item.get('unpaired_electrons'),
-                          tuple(sorted((link['atom'], link['order']) for link in item['bonded_to'])))
+                          tuple(sorted((link.get('atom', 0), link.get('new_atom', -1), link['order'])
+                                       for link in item['bonded_to'])))
                          for item in edits['new_atoms']))
     return (bonds, atoms, added)
 
@@ -708,6 +709,7 @@ def _graph_of(mols, orig):
     """Mapped atoms, mapped-mapped bonds, carbon hydrogen info, and H that must be numbered."""
     atoms, bonds, carbon_h = {}, {}, {}
     new_h = []
+    h2_pairs = 0
     for mol in mols:
         for atom in mol.GetAtoms():
             n = atom.GetAtomMapNum()
@@ -729,6 +731,9 @@ def _graph_of(mols, orig):
             owner = neighbors[0]
             n = owner.GetAtomMapNum()
             if not n:
+                # Two unwritten H that a rule joined into H2: both become new H atoms.
+                if owner.GetAtomicNum() == 1 and atom.GetIdx() < owner.GetIdx():
+                    h2_pairs += 1
                 continue
             if owner.GetSymbol() == 'C':
                 carbon_h[n] = carbon_h.get(n, 0) + 1
@@ -764,6 +769,9 @@ def _graph_of(mols, orig):
             pending.append(item)
     for owner in pending:
         numbered.append({'element': 'H', 'bonded_to': [{'atom': owner, 'order': 1}]})
+    for _ in range(h2_pairs):
+        numbered.append({'element': 'H', 'bonded_to': []})
+        numbered.append({'element': 'H', 'bonded_to': [{'new_atom': len(numbered) - 1, 'order': 1}]})
     return atoms, bonds, carbon_h, numbered
 
 

@@ -10,7 +10,7 @@ An added rule is one local reaction the built-in set does not already contain. I
 - `description`: one or two plain sentences saying what the step does.
 - `template`:
   - `name`: a short name.
-  - `condition`: `thermal` or `ionic`.
+  - `condition`: `thermal`.
   - `reactant_smarts`: one or two SMARTS patterns. Each pattern is one connected piece. Every atom has its own positive map number (`[CH2:1]`), and the numbers are not reused.
   - `bond_edits`: each edit is `{labels: [a, b], before, after}` with bond orders 0, 1, 2, or 3. `before` is the bond on the reactant. `after` is the bond on the product. 0 means no bond.
   - `atom_edits`: each edit is `{label, field, before, after}`. `field` is `charge` or `radicals`. Use an empty list when no atom changes charge or radical count.
@@ -51,7 +51,7 @@ If the user has disabled an added rule, do not submit that reaction again under 
 ```standard
 {
   "id_pattern": "^user\\.[a-z][a-z0-9_]{0,80}$",
-  "conditions": ["thermal", "ionic"],
+  "conditions": ["thermal"],
   "reactant_pattern_min": 1,
   "reactant_pattern_max": 2,
   "bond_orders": [0, 1, 2, 3],

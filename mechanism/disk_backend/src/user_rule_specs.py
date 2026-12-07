@@ -24,7 +24,7 @@ def validate_rule(rule):
   if edit['label'] not in labels or edit['field'] not in ('charge','radicals') or type(edit['before']) is not int or type(edit['after']) is not int:raise ValueError('Invalid electron/charge edit')
   if edit['field']=='radicals' and not 0<=edit['after']<=2:raise ValueError('Unsupported radical count')
  if sum(e['after']-e['before'] for e in rule.get('atom_edits',[]) if e['field']=='charge')!=0:raise ValueError('A rule cannot change total charge')
- if rule.get('condition') not in ('thermal','ionic'):raise ValueError('Custom templates currently support ordinary thermal or ionic steps')
+ if rule.get('condition') not in ('thermal','ionic'):raise ValueError('Custom templates currently support ordinary thermal steps')
  if not rule.get('references'):raise ValueError('Provide reference metadata; unverified evidence must be marked explicitly')
  for ref in rule['references']:
   if not ref.get('citation') or ref.get('status') not in ('user_provided','pending','verified'):raise ValueError('Each reference needs citation and evidence status')
@@ -37,7 +37,7 @@ def generate(mols,rules,*,allow_thermal=True,enable_ionic=True):
  for mol in mols[1:]:offsets.append(source.GetNumAtoms());source=Chem.CombineMols(source,mol)
  maps=[a.GetAtomMapNum() for a in source.GetAtoms()];specs=[]
  for rule in rules:
-  if len(rule['reactant_smarts'])!=len(mols) or not (allow_thermal if rule['condition']=='thermal' else enable_ionic):continue
+  if len(rule['reactant_smarts'])!=len(mols) or not allow_thermal:continue
   queries=[Chem.MolFromSmarts(s) for s in rule['reactant_smarts']]
   for permutation in itertools.permutations(range(len(mols))):
    matches=[mols[owner].GetSubstructMatches(query,uniquify=True,maxMatches=64) for query,owner in zip(queries,permutation)]

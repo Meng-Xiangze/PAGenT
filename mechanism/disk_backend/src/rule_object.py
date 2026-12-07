@@ -170,6 +170,16 @@ def _check_roles(mol, rule, role_idx, states):
                         allylic = True
             if not (tertiary or allylic):
                 errors.append('role %s is not allylic or tertiary' % name)
+        if spec.get('carbon_only_as_nitrile') and atom.GetSymbol() == 'C' and not any(
+                bond.GetBondTypeAsDouble() == 3 and bond.GetOtherAtom(atom).GetSymbol() == 'N'
+                for bond in atom.GetBonds()):
+            errors.append('role %s is carbon but not a nitrile carbon' % name)
+        if spec.get('bonded_to_one_of'):
+            near = [other for other in spec['bonded_to_one_of'] if other in role_idx
+                    and _order(mol, atom.GetIdx(), role_idx[other]) == 1]
+            if not near:
+                errors.append('role %s is not single-bonded to one of %s' % (
+                    name, spec['bonded_to_one_of']))
         if spec.get('sulfur_two_carbon'):
             heavy = _heavy_neighbors(atom)
             if not (len(heavy) == 2 and all(n.GetSymbol() == 'C' for n in heavy)):
@@ -301,6 +311,48 @@ def execute_rule(rule_id, mols, roles, states=None):
     if rule is None:
         return {'ok': False, 'errors': ['unknown rule_id %s' % rule_id],
                 'mols': [Chem.Mol(m) for m in mols]}
+    result = _execute(rule, mols, roles, states)
+    if result.get('ok') or not rule['structural_edits'].get('reversible'):
+        return result
+    back = _execute(_reversed(rule), mols, roles, states)
+    if back.get('ok'):
+        return back
+    result['errors'] = (['forward: %s' % e for e in result.get('errors') or []]
+                        + ['reverse: %s' % e for e in back.get('errors') or []])
+    return result
+
+
+def _reversed(rule):
+    """The same rule read backwards: every declared bond, charge, radical and
+    hydrogen move runs from its after value to its before value."""
+    rule = json.loads(json.dumps(rule))
+    edits = rule['structural_edits']
+    flip = {}
+    for item in edits.get('bonds') or []:
+        if 'delta' in item:
+            item['delta'] = -item['delta']
+            continue
+        flip[frozenset(item['roles'])] = (item['before'], item['after'])
+        item['before'], item['after'] = item['after'], item['before']
+    for key in ('radicals', 'charges'):
+        for item in edits.get(key) or []:
+            if 'shift' in item:
+                item['shift'] = -item['shift']
+            else:
+                item['before'], item['after'] = item['after'], item['before']
+    hydrogen = edits.get('hydrogen') or {}
+    for move in hydrogen.get('moves') or []:
+        rule['atom_roles'][move['from']].pop('has_hydrogen', None)
+        move['from'], move['to'] = move['to'], move['from']
+    for name, spec in rule['atom_roles'].items():
+        for link in spec.get('bonds') or []:
+            pair = flip.get(frozenset((name, link['to'])))
+            if pair and link.get('order') == pair[0]:
+                link['order'] = pair[1]
+    return rule
+
+
+def _execute(rule, mols, roles, states=None):
     states = states or {}
     errors = []
     if not mols:

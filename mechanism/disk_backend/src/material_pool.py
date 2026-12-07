@@ -638,6 +638,11 @@ class MaterialPool:
             for j, link in enumerate((spec or {}).get('bonded_to') or []):
                 n = (link or {}).get('atom')
                 order = (link or {}).get('order')
+                earlier = (link or {}).get('new_atom')
+                if n is None and type(earlier) is int and 0 <= earlier < i and type(order) is int and order >= 1:
+                    # A bond to an earlier new atom of this same reaction, as in H2.
+                    links.append((('new', earlier), order))
+                    continue
                 if type(n) is not int:
                     problems.append(_problem('new_atom_bond_invalid', f'{where}.bonded_to[{j}]', link,
                                              'an atom number currently in the pool, and an integer bond order of at least 1',
@@ -655,7 +660,9 @@ class MaterialPool:
                                              'A new atom is added with a bond order of at least 1.'))
                     continue
                 links.append((n, order))
-            if not links:
+            if not links and not any((later or {}).get('new_atom') == i
+                                     for other in (new_atoms or [])[i + 1:]
+                                     for later in ((other or {}).get('bonded_to') or [])):
                 problems.append(_problem('new_atom_not_bonded', where, spec,
                                          'bonded_to naming at least one pool atom',
                                          'A new atom must be bonded to an atom already in the pool.'))
@@ -695,6 +702,8 @@ class MaterialPool:
             atoms_by_number[number] = {'number': number, **patch}
             assigned_new.append(number)
             for n, order in links:
+                if isinstance(n, tuple):
+                    n = assigned_new[n[1]]
                 pair = (n, number) if n < number else (number, n)
                 bonds_by_pair[pair] = order
         for n, patch in atom_patches.items():

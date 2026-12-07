@@ -2617,7 +2617,7 @@
           "bonds": [
             {
               "to": "c",
-              "order": 2
+              "order_at_least": 2
             }
           ]
         },
@@ -2634,8 +2634,7 @@
               "b",
               "c"
             ],
-            "before": 2,
-            "after": 1
+            "delta": -1
           },
           {
             "roles": [
@@ -3610,7 +3609,8 @@
         },
         "b": {
           "elements": [
-            "O"
+            "O",
+            "F"
           ],
           "radicals": 0
         },
@@ -4500,6 +4500,7 @@
         }
       },
       "structural_edits": {
+        "reversible": true,
         "bonds": [
           {
             "roles": [
@@ -4758,6 +4759,7 @@
         }
       },
       "structural_edits": {
+        "reversible": true,
         "hydrogen": {
           "scheme": "B",
           "moves": [
@@ -5168,10 +5170,6 @@
           "charge": 0,
           "bonds": [
             {
-              "to": "b",
-              "order": 1
-            },
-            {
               "to": "c",
               "order": 1
             },
@@ -5188,7 +5186,11 @@
           ],
           "radicals": 0,
           "charge": 0,
-          "has_hydrogen": true
+          "has_hydrogen": true,
+          "bonded_to_one_of": [
+            "a",
+            "d"
+          ]
         },
         "c": {
           "elements": [
@@ -7711,11 +7713,13 @@
             "Br",
             "S",
             "F",
-            "I"
+            "I",
+            "C"
           ],
           "radicals": 0,
           "charge": 0,
-          "has_hydrogen": true
+          "has_hydrogen": true,
+          "carbon_only_as_nitrile": true
         }
       },
       "structural_edits": {

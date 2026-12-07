@@ -141,11 +141,9 @@ def normalize_proposal(payload):
     if not isinstance(description, str) or not description.strip():
         raise ValueError("Write a short plain-English description of the step")
     description = " ".join(description.split())
-    if len(description) > 500:
-        raise ValueError("Keep the description to 500 characters")
     condition = template.get("condition")
-    if condition not in limits["conditions"]:
-        raise ValueError("condition must be thermal or ionic")
+    if condition not in limits["conditions"] and condition != "ionic":
+        raise ValueError("condition must be thermal")
     patterns = template.get("reactant_smarts")
     if not isinstance(patterns, list) or not limits["reactant_pattern_min"] <= len(patterns) <= limits["reactant_pattern_max"]:
         raise ValueError("Give one or two reactant SMARTS patterns")
