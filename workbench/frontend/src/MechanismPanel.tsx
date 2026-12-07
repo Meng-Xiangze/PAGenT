@@ -4,43 +4,86 @@ import {activityRecords} from './activity';
 import {chatDrawing,o2TermLabel,speciesURL} from './ChatChemistry';
 import type {Language} from './i18n';
 import './mechanism-panel.css';
+import {PaneResizeHandle} from './panelResize';
 
 type Shown={reactants:string[];products:string[];caption?:string;reactantTerms?:Array<string|null>;productTerms?:Array<string|null>};
 export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;drawing:Shown|null};
 
 function smilesList(value:unknown){return Array.isArray(value)?value.filter((s):s is string=>typeof s==='string'&&!!s.trim()):[]}
+function normSmiles(value:string){return value.trim().replace(/:\d+/g,'')}
+function speciesBag(shown:Shown|null){
+ const bag=new Set<string>();
+ if(!shown)return bag;
+ for(const raw of [...shown.reactants,...shown.products]){
+  for(const part of String(raw).split('.')){
+   const s=normSmiles(part);
+   if(s)bag.add(s);
+  }
+ }
+ return bag;
+}
+function equationKey(shown:Shown|null){
+ if(!shown)return '';
+ const left=shown.reactants.map(normSmiles).filter(Boolean).sort();
+ const right=shown.products.map(normSmiles).filter(Boolean).sort();
+ return left.length&&right.length?left.join('\n')+'\n>\n'+right.join('\n'):'';
+}
+function sharedCount(a:Set<string>,b:Set<string>){
+ let n=0;for(const x of a)if(b.has(x))n++;return n;
+}
 
 /** Accepted chemical steps of the latest exploration, numbered as accepted_step.
- *  A withdrawn step is not a current step. A drawing the model redrew later is replaced by the later one. */
+ *  A withdrawn step is not a current step. A later drawing of the same step replaces the earlier one.
+ *  Same step means: exact equation key first; otherwise the already-drawn step that shares
+ *  strictly more reactant/product species than the next undrawn step; otherwise the earliest undrawn step. */
 export function mechanismSteps(events:any[]):PanelStep[]{
  const records=activityRecords(events||[]);
- const segments:Map<number,PanelStep>[]=[];let current=new Map<number,PanelStep>();
- const byCall=new Map<string,PanelStep>();
- const drawings:{time:number;step:string;shown:Shown}[]=[];
+ type Seg={steps:Map<number,PanelStep>;drawings:{time:number;shown:Shown}[]};
+ const segments:Seg[]=[];let current:Seg={steps:new Map(),drawings:[]};
  for(const row of records){
   if(row.type!=='tool'||row.state==='error')continue;
   const r:any=row.result||{};
-  if(row.tool==='define_structure'&&r.status==='accepted'){if(current.size)segments.push(current);current=new Map();continue}
+  if(row.tool==='define_structure'&&r.status==='accepted'){if(current.steps.size)segments.push(current);current={steps:new Map(),drawings:[]};continue}
   if(row.tool==='verify_step'&&r.pool&&r.status==='accepted'&&Number.isInteger(r.accepted_step)){
    if(r.step_withdrawn)continue;
    const n=r.accepted_step;
    const before=smilesList(r.reaction_view?.before),after=smilesList(r.reaction_view?.after);
    const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after,reactantTerms:r.reaction_view?.before_terms,productTerms:r.reaction_view?.after_terms}:null,drawing:null};
-   for(const k of [...current.keys()])if(k>=n)current.delete(k);
-   current.set(n,step);byCall.set(row.id,step);continue;
+   for(const k of [...current.steps.keys()])if(k>=n)current.steps.delete(k);
+   current.steps.set(n,step);continue;
   }
   if(row.tool==='withdraw_steps'&&r.status==='accepted'&&Number.isInteger(r.k)){
-   for(const n of [...current.keys()])if(n>=r.k)current.delete(n);
+   for(const n of [...current.steps.keys()])if(n>=r.k)current.steps.delete(n);
    continue;
   }
-  if(row.tool==='draw_chemistry'&&r.status==='drawn'&&!r.withdrawn&&typeof r.page_step_call_id==='string'){
+  if(row.tool==='draw_chemistry'&&r.status==='drawn'&&!r.withdrawn&&row.arguments?.basis!=='illustration'){
    const d=chatDrawing(r.chemical_drawing);
-   if(d&&d.kind==='reaction')drawings.push({time:row.time,step:r.page_step_call_id,shown:{reactants:d.reactants,products:d.products,caption:d.caption,reactantTerms:d.reactantTerms,productTerms:d.productTerms}});
+   if(d&&d.kind==='reaction')current.drawings.push({time:row.time,shown:{reactants:d.reactants,products:d.products,caption:d.caption,reactantTerms:d.reactantTerms,productTerms:d.productTerms}});
   }
  }
- const latest=current.size?current:segments[segments.length-1]||new Map();
- for(const d of drawings.sort((a,b)=>a.time-b.time)){const step=byCall.get(d.step);if(step)step.drawing=d.shown}
- return [...latest.values()].sort((a,b)=>a.n-b.n);
+ const latest=current.steps.size?current:segments[segments.length-1]||current;
+ const list=[...latest.steps.values()].sort((a,b)=>a.n-b.n);
+ const matched=new Set<string>();
+ for(const d of latest.drawings.slice().sort((a,b)=>a.time-b.time)){
+  const key=equationKey(d.shown),species=speciesBag(d.shown);
+  let target=key?list.find(s=>equationKey(s.verified)===key):undefined;
+  if(!target){
+   const undrawn=list.find(s=>!matched.has(s.callId));
+   let best:PanelStep|undefined,bestScore=0;
+   for(const s of list){
+    if(!matched.has(s.callId))continue;
+    const verified=speciesBag(s.verified);
+    const score=sharedCount(species,verified.size?verified:speciesBag(s.drawing));
+    if(score>bestScore){best=s;bestScore=score}
+   }
+   const undrawnScore=undrawn?sharedCount(species,speciesBag(undrawn.verified)):-1;
+   target=(best&&bestScore>0&&(undrawn===undefined||bestScore>undrawnScore))?best:undrawn;
+  }
+  if(!target)continue;
+  target.drawing=d.shown;
+  matched.add(target.callId);
+ }
+ return list;
 }
 
 const unfinished=new Set(['paused','interrupted','error','needs_attention','api_limit_reached','running']);
@@ -87,6 +130,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    {open?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}<span>{title}</span>{steps.length>0&&<b>{steps.length}</b>}
   </button>
   {open&&<aside id="mechanism-panel" className="mechanism-panel" aria-label={title}>
+   <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{ready?(zh?'已完成':'Finished'):task?.live?(zh?'进行中':'In progress'):(zh?'未完成':'Not finished')}</span></header>
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}
    <ol>{steps.map(step=>{

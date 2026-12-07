@@ -5,6 +5,7 @@ import {Plus,ArrowUpRight,ArrowRight,FlaskConical,History,Settings,ChevronRight,
 import {zh,en,Language} from './i18n';
 import './style.css';
 import MechanismPanel from './MechanismPanel';
+import {PaneResizeHandle,usePaneWidths} from './panelResize';
 import Rules,{AddedRuleProposal} from './Rules';
 import Markdown from './Markdown';
 import WrittenMechanism from './WrittenMechanism';
@@ -51,6 +52,7 @@ function reactionName(step:Any,lang:Language){
 function App(){
  const [lang,setLang]=useState<Language>(()=>{const stored:Language=localStorage.getItem('polymer-language')==='en'?'en':'zh';document.documentElement.lang=stored;return stored});const t=lang==='zh'?zh:en;const tr=(v:string)=>(t as Any)[v]||v;
  useEffect(()=>{document.documentElement.lang=lang},[lang]);
+ usePaneWidths();
  const initialQuery=new URLSearchParams(location.search),initialId=initialQuery.get('task');const [page,setPage]=useState(()=>pageFromLocation(initialQuery)),[tasks,setTasks]=useState<Any[]>([]),[id,setId]=useState<string|null>(initialId),[taskCache,setTaskCache]=useState<Record<string,Any>>({}),[view,setView]=useState<Any|null>(null),[input,setInput]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[tab,setTab]=useState('mechanism'),[rank,setRank]=useState(1),[maps,setMaps]=useState(false),[compact,setCompact]=useState(true),[atom,setAtom]=useState<number|null>(null),[horizontal,setHorizontal]=useState(false),[editor,setEditor]=useState<Any|null>(null),[exporting,setExporting]=useState(false),[resumeDialog,setResumeDialog]=useState(false),[reply,setReply]=useState(()=>initialId?localStorage.getItem('pagen-draft-'+initialId)||'':''),[settings,setSettings]=useState<Any|null>(null),[key,setKey]=useState(''),[notice,setNotice]=useState(''),[mono,setMono]=useState(false),[figure,setFigure]=useState<Any>({width_mm:180,font_size:9,language:lang,orientation:'vertical',label_offset:0,checkpoint:false,dpi:300}),[networkFilter,setNetworkFilter]=useState({family:'',phase:'',network_limit:24,max_depth:100}),[figureSVG,setFigureSVG]=useState(''),[processKind,setProcessKind]=useState('history');
  const task=id?taskCache[id]||null:null;
  const [drawingOpen,setDrawingOpen]=useState(()=>!!initialId&&sessionStorage.getItem('pagent-drawing-open')===initialId),[drawDraft,setDrawDraft]=useState<Drawing>(emptyDrawing);
@@ -284,6 +286,7 @@ function App(){
     <div className="brand"><Logo/><div className="profile-copy"><strong>PAGenT</strong><small className="brand-tagline">{lang==='zh'?'高分子老化基因组':'Polymer ageing genome'}</small></div></div>
     <button title={t.settings} aria-label={t.settings} className={page==='settings'?'active':''} onClick={()=>{setFromResearchPreflight(false);openSection('settings')}}><Settings size={16}/>{t.settings}</button>
    </div>
+   <PaneResizeHandle edge="sidebar" label={lang==='zh'?'拖动调整侧栏宽度，双击恢复默认':'Drag to resize the sidebar; double-click to reset'}/>
   </aside>
   <div className="workspace" inert={drawingOpen||undefined}>{connectionLost&&<div className="error-banner" role="status">{disconnectedMessage(lang==='zh')}</div>}<header className="topbar"><div><span>{lang==='zh'?'研究工作区':'Workspace'}</span><ChevronRight size={12}/><strong>{page==='rules'?t.rules:page==='settings'?t.settings:page==='history'?t.history:page==='archive'?t.archivedChats:t.workspace}</strong></div></header>
   {error&&<div className="error-banner"><AlertCircle size={15}/><span>{error}</span><button onClick={()=>setError('')}><X size={14}/></button></div>}

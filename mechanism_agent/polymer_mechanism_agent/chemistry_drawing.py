@@ -439,17 +439,28 @@ def _page_verified_key(record):
     return page_equation_key(view.get('before'), view.get('after'))
 
 
-def page_withdrawn_call_ids(journal):
-    """Earlier drawings of a step that was drawn again. Page only.
+def _page_species_bag(reactants, products):
+    bag = set()
+    for item in _page_smiles_list(reactants) + _page_smiles_list(products):
+        for part in item.split('.'):
+            part = part.strip()
+            if not part:
+                continue
+            key = page_species_key(part)
+            bag.add(key if key is not None else part)
+    return bag
 
-    A shown reaction is that verified step when their structures are the
-    same. A shown reaction that matches no verified step is an attempt at
-    the earliest accepted step that still has no matching drawing, including
-    an accepted step whose equation key could not be formed. A later
-    drawing of the same step withdraws the earlier ones. The drawings are
-    not deleted. Illustration drawings are not a pathway step. The journal
-    is not changed.
-    """
+
+def _page_record_species(record):
+    if not isinstance(record, dict):
+        return set()
+    view = record.get('reaction_view') if isinstance(record.get('reaction_view'), dict) else page_reaction_view(record)
+    if not view:
+        return set()
+    return _page_species_bag(view.get('before'), view.get('after'))
+
+
+def _page_collect_steps_and_drawings(journal):
     journal = journal or {}
     verifies = []
     draws = []
@@ -463,7 +474,7 @@ def page_withdrawn_call_ids(journal):
             # Keep the step even when no equation key can be formed (a
             # verified structure that SMILES cannot name). Exact match
             # still requires a key; leftover assignment uses the rest.
-            verifies.append((started, call_id, _page_verified_key(result)))
+            verifies.append((started, call_id, _page_verified_key(result), _page_record_species(result)))
         elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
             arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
             if arguments.get('basis') == 'illustration':
@@ -471,74 +482,76 @@ def page_withdrawn_call_ids(journal):
             shown = page_shown_drawing(result.get('chemical_drawing'))
             if not shown or shown.get('kind') != 'reaction':
                 continue
-            draws.append((started, call_id, page_equation_key(shown['reactants'], shown['products'])))
+            draws.append((started, call_id, page_equation_key(shown['reactants'], shown['products']), _page_species_bag(shown['reactants'], shown['products'])))
     verifies.sort()
     draws.sort()
+    return verifies, draws
+
+
+def _page_assign_drawings(verifies, draws):
+    """draw call_id -> accepted verify call_id.
+
+    Exact equation key first. Otherwise, if an already drawn step shares
+    strictly more reactant/product species with this drawing than the
+    earliest undrawn step does, the drawing is a redraw of that step.
+    Otherwise it is the earliest accepted step that still has no drawing.
+    """
     matched = set()
     assigned = {}
-    for started, call_id, key in draws:
+    for _started, call_id, key, species in draws:
         index = next((i for i, row in enumerate(verifies) if key is not None and row[2] == key), None)
         if index is None:
-            # The earliest accepted step that still has no drawing, including
-            # when the drawing's equation key does not match (spectator
-            # species, or several species written as one dotted SMILES).
-            index = next((i for i in range(len(verifies)) if i not in matched), None)
+            undrawn = next((i for i in range(len(verifies)) if i not in matched), None)
+            best = None
+            best_score = 0
+            for i in matched:
+                score = len(species & verifies[i][3])
+                if score > best_score:
+                    best, best_score = i, score
+            undrawn_score = len(species & verifies[undrawn][3]) if undrawn is not None else -1
+            if best is not None and best_score > 0 and (undrawn is None or best_score > undrawn_score):
+                index = best
+            else:
+                index = undrawn
         if index is None:
             continue
         matched.add(index)
         assigned.setdefault(index, []).append(call_id)
+    return assigned
+
+
+def page_withdrawn_call_ids(journal):
+    """Earlier drawings of a step that was drawn again. Page only.
+
+    A shown reaction is that verified step when their structures are the
+    same. If the equation key does not match, a later drawing that shares
+    more species with an already drawn step than with the next undrawn
+    step is a redraw of the earlier step, not a drawing of the next one.
+    Otherwise it is an attempt at the earliest accepted step that still
+    has no matching drawing, including an accepted step whose equation
+    key could not be formed. A later drawing of the same step withdraws
+    the earlier ones. The drawings are not deleted. Illustration drawings
+    are not a pathway step. The journal is not changed.
+    """
+    assigned = _page_assign_drawings(*_page_collect_steps_and_drawings(journal))
     withdrawn = set()
     for call_ids in assigned.values():
         withdrawn.update(call_ids[:-1])
     return withdrawn
 
 
-
 def page_drawing_step_call_ids(journal):
     """Which accepted step each shown reaction drawing is a drawing of. Page only.
 
-    Same matching as page_withdrawn_call_ids: a shown reaction is the
-    accepted step whose structures it shows, otherwise the earliest accepted
-    step that still has no matching drawing, including an accepted step
-    whose equation key could not be formed. Returns draw call_id -> the
+    Same matching as page_withdrawn_call_ids. Returns draw call_id -> the
     call_id of that step. Withdrawn steps are left out by the caller. The
     journal is not changed.
     """
-    journal = journal or {}
-    verifies = []
-    draws = []
-    for call_id, entry in journal.items():
-        if not isinstance(entry, dict):
-            continue
-        started = entry.get('started_at')
-        started = started if isinstance(started, (int, float)) else 0
-        result = entry.get('result') if isinstance(entry.get('result'), dict) else {}
-        if entry.get('tool') == 'verify_step' and result.get('status') == 'accepted':
-            # Keep the step even when no equation key can be formed (a
-            # verified structure that SMILES cannot name). Exact match
-            # still requires a key; leftover assignment uses the rest.
-            verifies.append((started, call_id, _page_verified_key(result)))
-        elif entry.get('tool') == 'draw_chemistry' and result.get('status') == 'drawn':
-            arguments = entry.get('arguments') if isinstance(entry.get('arguments'), dict) else {}
-            if arguments.get('basis') == 'illustration':
-                continue
-            shown = page_shown_drawing(result.get('chemical_drawing'))
-            if not shown or shown.get('kind') != 'reaction':
-                continue
-            draws.append((started, call_id, page_equation_key(shown['reactants'], shown['products'])))
-    verifies.sort()
-    draws.sort()
-    matched = set()
-    assigned = {}
-    for started, call_id, key in draws:
-        index = next((i for i, row in enumerate(verifies) if key is not None and row[2] == key), None)
-        if index is None:
-            # The earliest accepted step that still has no drawing, including
-            # when the drawing's equation key does not match (spectator
-            # species, or several species written as one dotted SMILES).
-            index = next((i for i in range(len(verifies)) if i not in matched), None)
-        if index is None:
-            continue
-        matched.add(index)
-        assigned[call_id] = verifies[index][1]
-    return assigned
+    verifies, draws = _page_collect_steps_and_drawings(journal)
+    assigned = _page_assign_drawings(verifies, draws)
+    step_of = {}
+    for index, call_ids in assigned.items():
+        step = verifies[index][1]
+        for call_id in call_ids:
+            step_of[call_id] = step
+    return step_of
