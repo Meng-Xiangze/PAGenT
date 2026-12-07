@@ -4,13 +4,15 @@ This catalog lists 89 cases, numbered `01` through `89`, grouped into six mechan
 
 Each archived case folder holds only `session.json` and `decisions.jsonl`.
 
-On 2026-12-07 a serial run used model DeepSeek-V4.1-Flash, with thinking enabled and reasoning effort Low. The archive is under `deepseek-v4.1-flash_low/`. That batch still used the pre-superoxide 86-case numbering, so its stabilizer cases (then `82`–`86`) are stored here as `85`–`89`; superoxide cases `82`–`84` are not in this archive. Status counts below use the batch's own numbers. `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+On 2026-12-07 a serial run used model DeepSeek-V4.1-Flash, with thinking enabled and reasoning effort Low. The archive is under `deepseek-v4.1-flash_low/`. That batch still used the pre-superoxide 86-case numbering, so its stabilizer cases (then `82`–`86`) are stored here as `85`–`89`. Status counts below use the batch's own numbers. `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
 
-- reported: 72 from the serial batch, plus five replacement runs for `47`, `49`, `51`, `55`, `68` (see below)
+- reported: 72 from the serial batch, plus five replacement runs for `47`, `49`, `51`, `55`, `68` (see below), plus superoxide cases `82`–`84` (see below)
 - not_achievable: 8 — run `06`, `12`, `26`, `40`, `41`, `42`, `43`, `84` (run `84` = archive `87`); stored as produced
 - waiting_user: 1 — run `10`; stored as produced
 
 Later on 2026-12-07 the five Connection-error cases from the serial batch (`47`, `49`, `51`, `55`, `68`) were fully rerun from new sessions under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. Their folders under `deepseek-v4.1-flash_low/` now hold those new runs (`session.json`, `decisions.jsonl` only). All five ended as reported.
+
+Later on 2026-12-07, after that 86-case serial batch finished, superoxide cases `82`–`84` were run from new sessions under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. Their folders under `deepseek-v4.1-flash_low/` hold those runs (`session.json`, `decisions.jsonl` only). All three ended as reported.
 
 
 The blocks follow a conventional order in polymer aging research: non-oxidative chemistry first (inert thermal, then hydrolysis), then oxidative chemistry (thermo-oxidation, photochemistry, reactive oxygen species), and finally stabilization. Thermal dehydrohalogenation is placed in inert thermal degradation; PVC in alkaline water is placed in hydrolysis; UV dehydrochlorination of PVC is placed in photodegradation. Hydroperoxide formation and later scission or oxygenated products are one thermo-oxidative block. Within each block, related polymers or related reactions are kept together.
