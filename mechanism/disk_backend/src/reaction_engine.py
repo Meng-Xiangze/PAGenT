@@ -660,7 +660,7 @@ class UnifiedReactionNetwork:
                 if event is not None:
                     out.append(event)
         if not _search_cancelled() and ordinary and (self.allow_thermal or self.enable_ionic) and hetero_events is not None and any(
-                a.GetSymbol() in ('S', 'Si') for g in graphs for a in parse_molecule(g).GetAtoms()):
+                a.GetSymbol() in ('S', 'Si', 'P') for g in graphs for a in parse_molecule(g).GetAtoms()):
             for edge in hetero_events(graphs, policy=self.policy,
                                       allow_atomic_radical_dissociation=self.allow_atomic_radical_dissociation):
                 if (self.allow_thermal or edge.get('rule_id') in IONIC_SILICON_RULES) and (

@@ -969,6 +969,8 @@ _RULE_ID_SYNONYMS = {
     "sp3_nucleophilic_substitution": "sp3_nucleophilic_substitution",
     "sulfide peroxide oxygen transfer": "sulfide_peroxide_oxygen_transfer",
     "sulfide_peroxide_oxygen_transfer": "sulfide_peroxide_oxygen_transfer",
+    "phosphite peroxide oxygen transfer": "phosphite_peroxide_oxygen_transfer",
+    "phosphite_peroxide_oxygen_transfer": "phosphite_peroxide_oxygen_transfer",
     "superoxide O-alkyl substitution": "superoxide O-alkyl substitution",
     "superoxide protonation": "superoxide protonation",
     "anionic_silicon_addition": "tetracoordinate_silicon_addition",

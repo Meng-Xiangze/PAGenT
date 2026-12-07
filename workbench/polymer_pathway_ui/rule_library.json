@@ -1,6 +1,6 @@
 {
   "schema": "pagen-rule-library-v1",
-  "checked_on": "2026-11-29",
+  "checked_on": "2026-12-07",
   "references": {
     "10.1021/ja00257a008": {
       "doi": "10.1021/ja00257a008",
@@ -1748,6 +1748,32 @@
       "url": "https://doi.org/10.1023/b:jtan.0000027805.48648.c2",
       "status": "bibliography_checked",
       "checked_on": "2026-12-07"
+    },
+    "10.1021/ja01491a027": {
+      "doi": "10.1021/ja01491a027",
+      "title": "Concerning the Mechanism of the Reduction of Hydroperoxides by Trisubstituted Phosphines and Trisubstituted Phosphites",
+      "authors": "Denney, Donald B.; Goodyear, William F.; Goldstein, Bernard",
+      "year": "1960",
+      "journal": "Journal of the American Chemical Society",
+      "volume": "82",
+      "pages": "1393-1395",
+      "url": "https://doi.org/10.1021/ja01491a027",
+      "metadata_source": "https://api.crossref.org/works/10.1021/ja01491a027",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
+    },
+    "10.1351/pac197336010163": {
+      "doi": "10.1351/pac197336010163",
+      "title": "Mechanisms of antioxidant action. Phosphite esters",
+      "authors": "Humphris, K. J.; Scott, G.",
+      "year": "1973",
+      "journal": "Pure and Applied Chemistry",
+      "volume": "36",
+      "pages": "163-176",
+      "url": "https://doi.org/10.1351/pac197336010163",
+      "metadata_source": "https://api.crossref.org/works/10.1351/pac197336010163",
+      "status": "bibliography_checked",
+      "checked_on": "2026-12-07"
     }
   },
   "catalog_retired_rule_ids": [
@@ -2058,9 +2084,12 @@
       "10.1351/pac198052020285",
       "10.3998/ark.5550190.0008.815",
       "10.1023/b:jtan.0000027805.48648.c2"
+    ],
+    "phosphite_peroxide_oxygen_transfer": [
+      "10.1021/ja01491a027",
+      "10.1351/pac197336010163"
     ]
   },
-
   "entries": [
     {
       "rule_id": "photo.absorption.carbon_halogen",
@@ -4039,6 +4068,92 @@
           "scheme": {
             "reactants": "R—S—R′ + HOOH",
             "products": "R—S(=O)—R′ + H₂O",
+            "caption": "Reaction scheme"
+          }
+        }
+      }
+    },
+    {
+      "rule_id": "phosphite_peroxide_oxygen_transfer",
+      "atom_roles": {
+        "a": {
+          "elements": [
+            "P"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "coordination": 3,
+          "all_single_bonds": true
+        },
+        "b": {
+          "elements": [
+            "O"
+          ],
+          "radicals": 0,
+          "charge": 0,
+          "bonds": [
+            {
+              "to": "c",
+              "order": 1
+            }
+          ],
+          "has_hydrogen": true
+        },
+        "c": {
+          "elements": [
+            "O"
+          ],
+          "radicals": 0,
+          "charge": 0
+        }
+      },
+      "structural_edits": {
+        "bonds": [
+          {
+            "roles": [
+              "a",
+              "b"
+            ],
+            "before": 0,
+            "after": 2
+          },
+          {
+            "roles": [
+              "b",
+              "c"
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "hydrogen": {
+          "scheme": "B",
+          "moves": [
+            {
+              "from": "b",
+              "to": "c"
+            }
+          ]
+        }
+      },
+      "model_description": {
+        "zh": "过氧化氢（H₂O₂）或有机氢过氧化物（ROOH）向亚磷酸酯中的三价磷转移氧原子，形成磷酸酯（P=O）与醇（或水）。\n磷为中性闭壳层亚磷酸酯，带三根与氧相连的单键，如(RO)₃P；氧供体须有完整O—O—H连接，普通O₂不能替代。按Denney路径，磷进攻氢过氧化物的羟基氧，质子落到碳上的烷氧上；同一步完成P(III)→P=O与ROOH→ROH。这不是邻苯二酚类亚磷酸酯的酸催化氢过氧化物分解通道，也不以持续磷烷中间体为主路径。",
+        "en": "H₂O₂ or an organic hydroperoxide (ROOH) transfers oxygen to a phosphite P(III) center, giving a phosphate (P=O) and an alcohol (or water).\nRequires a neutral closed-shell phosphite with three single bonds to oxygen, as in (RO)₃P, plus an intact O–O–H donor; ordinary O₂ is not a substitute. Following Denney, phosphorus attacks the hydroxyl oxygen of the hydroperoxide and the proton ends on the carbon-bound alkoxy oxygen, so P(III)→P=O and ROOH→ROH occur in one elementary step. This is not the catechol-phosphite acid-catalyzed hydroperoxide decomposition path, and a persistent phosphorane is not the default route."
+      },
+      "display": {
+        "zh": {
+          "name": "氢过氧化物氧化亚磷酸酯",
+          "scheme": {
+            "reactants": "(RO)₃P + R′OOH",
+            "products": "(RO)₃P=O + R′OH",
+            "caption": "反应示意"
+          }
+        },
+        "en": {
+          "name": "Peroxide oxidation of phosphites",
+          "scheme": {
+            "reactants": "(RO)₃P + R′OOH",
+            "products": "(RO)₃P=O + R′OH",
             "caption": "Reaction scheme"
           }
         }

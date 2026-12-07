@@ -439,6 +439,21 @@ class RuleObjectRuns(unittest.TestCase):
         self.assertEqual(hcount(p, amap(c)), 2)
         self.assertEqual(hcount(p, amap(b)), 0)
 
+    def test_phosphite_peroxide_oxygen_transfer(self):
+        mols, states = load('COP(OC)OC', 'COO')
+        phosphorus = heavy(mols, 'P')[0]
+        b = [a for a in mols[1].GetAtoms()
+             if a.GetSymbol() == 'O' and hcount(mols, amap(a)) == 1][0]
+        c = [a for a in mols[1].GetAtoms()
+             if a.GetSymbol() == 'O' and amap(a) != amap(b)][0]
+        r = run('phosphite_peroxide_oxygen_transfer', mols,
+                {'a': amap(phosphorus), 'b': amap(b), 'c': amap(c)}, states)
+        p = r['mols']
+        self.assertEqual(order(p, amap(phosphorus), amap(b)), 2)
+        self.assertEqual(order(p, amap(b), amap(c)), 0)
+        self.assertEqual(hcount(p, amap(c)), 1)
+        self.assertEqual(hcount(p, amap(b)), 0)
+
     def test_co_peroxy_addition(self):
         mols, states = load('CCO[O]', '[C-]#[O+]')
         a = [a for a in heavy(mols, 'O') if a.GetNumRadicalElectrons() == 1][0]
@@ -996,7 +1011,7 @@ def covered_rule_ids():
         'sp3_nucleophilic_substitution', 'nucleophilic_carbonyl_addition',
         'carbonyl_forming_elimination', 'beta_elimination_e2',
         'tetracoordinate_silicon_addition', 'pentacoordinate_silicon_ligand_departure',
-        'sulfide_peroxide_oxygen_transfer', 'radical.CO_peroxy_addition',
+        'sulfide_peroxide_oxygen_transfer', 'phosphite_peroxide_oxygen_transfer', 'radical.CO_peroxy_addition',
         'photo.absorption.carbonyl', 'photo.absorption.alkene',
         'photo.excited_carbonyl_alpha_cleavage', 'singlet_oxygen_perepoxide_addition',
         'perepoxide_allylic_hydrogen_abstraction', 'concerted.thermal_6pi_electrocyclic',

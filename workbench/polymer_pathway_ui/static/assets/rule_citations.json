@@ -1,6 +1,6 @@
 {
  "note": "Copy of rule_library.json catalog_rule_sources and references, for the rule library page. Reading layer only; not rule objects.",
- "checked_on": "2026-11-29",
+ "checked_on": "2026-12-07",
  "catalog_rule_sources": {
   "photo.absorption.carbon_halogen": [
    "10.1063/5.0282223",
@@ -261,6 +261,40 @@
    "10.1021/ja00776a033",
    "10.1002/app.1972.070160118",
    "10.1039/c6ra21985c"
+  ],
+  "ros.excited_diradical_electron_transfer_to_O2": [
+   "10.1111/j.1751-1097.1991.tb02071.x",
+   "10.1021/ma00212a018"
+  ],
+  "ros.trioxyl_radical_O2_loss": [
+   "10.1063/1.1574316",
+   "10.1021/acs.jpca.3c08043"
+  ],
+  "ros.tetroxide_russell_excited_carbonyl": [
+   "10.1021/ja01571a068",
+   "10.1021/ja01006a037",
+   "10.1063/1.1574316",
+   "10.1039/c6cp04670c",
+   "10.1126/sciadv.aeb6495"
+  ],
+  "ros.alpha_hydroxyperoxyl_HO2_elimination": [
+   "10.1515/znb-1977-0811",
+   "10.1111/j.1751-1097.1978.tb06984.x",
+   "10.1002/anie.199112291"
+  ],
+  "singlet_oxygen_dioxetane_formation": [
+   "10.1021/ja00713a072",
+   "10.1016/s0040-4039(00)81495-1"
+  ],
+  "photo.excited_carbonyl_deactivation": [
+   "10.1146/annurev.pc.21.100170.002435",
+   "10.1351/pac198052020285",
+   "10.3998/ark.5550190.0008.815",
+   "10.1023/b:jtan.0000027805.48648.c2"
+  ],
+  "phosphite_peroxide_oxygen_transfer": [
+   "10.1021/ja01491a027",
+   "10.1351/pac197336010163"
   ]
  },
  "references": {
@@ -1941,6 +1975,242 @@
    "status": "bibliography_checked",
    "checked_on": "2026-12-04",
    "formatted_citation": "Chen, Tingting; Zhang, Jun; You, Hongjun. Photodegradation behavior and mechanism of poly(ethylene glycol-co-1,4-cyclohexanedimethanol terephthalate) (PETG) random copolymers: correlation with copolymer composition. RSC Advances, 2016, 6: 102778-102790. DOI: 10.1039/c6ra21985c."
+  },
+  "10.1111/j.1751-1097.1991.tb02071.x": {
+   "doi": "10.1111/j.1751-1097.1991.tb02071.x",
+   "title": "DEFINITION OF TYPE I and TYPE II PHOTOSENSITIZED OXIDATION",
+   "authors": "Foote, Christopher S.",
+   "year": 1991,
+   "journal": "Photochemistry and Photobiology",
+   "volume": "54",
+   "pages": "659-659",
+   "url": "https://doi.org/10.1111/j.1751-1097.1991.tb02071.x",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Foote, Christopher S. DEFINITION OF TYPE I and TYPE II PHOTOSENSITIZED OXIDATION. Photochemistry and Photobiology, 1991, 54: 659-659. DOI: 10.1111/j.1751-1097.1991.tb02071.x."
+  },
+  "10.1021/ma00212a018": {
+   "doi": "10.1021/ma00212a018",
+   "title": "Singlet oxygen formation in a solid organic polymer upon irradiation of the oxygen-polymer charge-transfer band",
+   "authors": "Ogilby, Peter R.; Kristiansen, Marianne; Clough, Roger L.",
+   "year": 1990,
+   "journal": "Macromolecules",
+   "volume": "23",
+   "pages": "2698-2704",
+   "url": "https://doi.org/10.1021/ma00212a018",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Ogilby, Peter R.; Kristiansen, Marianne; Clough, Roger L. Singlet oxygen formation in a solid organic polymer upon irradiation of the oxygen-polymer charge-transfer band. Macromolecules, 1990, 23: 2698-2704. DOI: 10.1021/ma00212a018."
+  },
+  "10.1063/1.1574316": {
+   "doi": "10.1063/1.1574316",
+   "title": "Combustion and atmospheric oxidation of hydrocarbons: Theoretical study of the methyl peroxyl self-reaction",
+   "authors": "Ghigo, Giovanni; Maranzana, Andrea; Tonachini, Glauco",
+   "year": 2003,
+   "journal": "The Journal of Chemical Physics",
+   "volume": "118",
+   "pages": "10575-10583",
+   "url": "https://doi.org/10.1063/1.1574316",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Ghigo, Giovanni; Maranzana, Andrea; Tonachini, Glauco. Combustion and atmospheric oxidation of hydrocarbons: Theoretical study of the methyl peroxyl self-reaction. The Journal of Chemical Physics, 2003, 118: 10575-10583. DOI: 10.1063/1.1574316."
+  },
+  "10.1021/acs.jpca.3c08043": {
+   "doi": "10.1021/acs.jpca.3c08043",
+   "title": "Multireference and Coupled-Cluster Study of Dimethyltetroxide (MeO4Me) Formation and Decomposition",
+   "authors": "Salo, Vili-Taneli; Chen, Jing; Runeberg, Nino; Kjaergaard, Henrik G.; Kurtén, Theo",
+   "year": 2024,
+   "journal": "The Journal of Physical Chemistry A",
+   "volume": "128",
+   "pages": "1825-1836",
+   "url": "https://doi.org/10.1021/acs.jpca.3c08043",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Salo, Vili-Taneli; Chen, Jing; Runeberg, Nino; Kjaergaard, Henrik G.; Kurtén, Theo. Multireference and Coupled-Cluster Study of Dimethyltetroxide (MeO4Me) Formation and Decomposition. The Journal of Physical Chemistry A, 2024, 128: 1825-1836. DOI: 10.1021/acs.jpca.3c08043."
+  },
+  "10.1021/ja01571a068": {
+   "doi": "10.1021/ja01571a068",
+   "title": "Deuterium-isotope Effects in the Autoxidation of Aralkyl Hydrocarbons. Mechanism of the Interaction of PEroxy Radicals1",
+   "authors": "Russell, Glen A.",
+   "year": 1957,
+   "journal": "Journal of the American Chemical Society",
+   "volume": "79",
+   "pages": "3871-3877",
+   "url": "https://doi.org/10.1021/ja01571a068",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Russell, Glen A. Deuterium-isotope Effects in the Autoxidation of Aralkyl Hydrocarbons. Mechanism of the Interaction of PEroxy Radicals1. Journal of the American Chemical Society, 1957, 79: 3871-3877. DOI: 10.1021/ja01571a068."
+  },
+  "10.1021/ja01006a037": {
+   "doi": "10.1021/ja01006a037",
+   "title": "Self-reaction of sec-butylperoxy radicals. Confirmation of the Russell mechanism",
+   "authors": "Howard, J. A.; Ingold, K. U.",
+   "year": 1968,
+   "journal": "Journal of the American Chemical Society",
+   "volume": "90",
+   "pages": "1056-1058",
+   "url": "https://doi.org/10.1021/ja01006a037",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Howard, J. A.; Ingold, K. U. Self-reaction of sec-butylperoxy radicals. Confirmation of the Russell mechanism. Journal of the American Chemical Society, 1968, 90: 1056-1058. DOI: 10.1021/ja01006a037."
+  },
+  "10.1039/c6cp04670c": {
+   "doi": "10.1039/c6cp04670c",
+   "title": "Why are sec-alkylperoxyl bimolecular self-reactions orders of magnitude faster than the analogous reactions of tert-alkylperoxyls? The unanticipated role of CH hydrogen bond donation",
+   "authors": "Lee, Richmond; Gryn'ova, Ganna; Ingold, K. U.; Coote, Michelle L.",
+   "year": 2016,
+   "journal": "Physical Chemistry Chemical Physics",
+   "volume": "18",
+   "pages": "23673-23679",
+   "url": "https://doi.org/10.1039/c6cp04670c",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Lee, Richmond; Gryn'ova, Ganna; Ingold, K. U.; Coote, Michelle L. Why are sec-alkylperoxyl bimolecular self-reactions orders of magnitude faster than the analogous reactions of tert-alkylperoxyls? The unanticipated role of CH hydrogen bond donation. Physical Chemistry Chemical Physics, 2016, 18: 23673-23679. DOI: 10.1039/c6cp04670c."
+  },
+  "10.1515/znb-1977-0811": {
+   "doi": "10.1515/znb-1977-0811",
+   "title": "Mechanism of the First Order Decay of 2-Hydroxy-propyl-2-peroxyl Radicals and of O 2 ~ Formation in Aqueous Solution",
+   "authors": "Bothe, Eberhard; Behrens, Günther; Schulte-Frohlinde, Dietrich",
+   "year": 1977,
+   "journal": "Zeitschrift für Naturforschung B",
+   "volume": "32",
+   "pages": "886-889",
+   "url": "https://doi.org/10.1515/znb-1977-0811",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Bothe, Eberhard; Behrens, Günther; Schulte-Frohlinde, Dietrich. Mechanism of the First Order Decay of 2-Hydroxy-propyl-2-peroxyl Radicals and of O 2 ~ Formation in Aqueous Solution. Zeitschrift für Naturforschung B, 1977, 32: 886-889. DOI: 10.1515/znb-1977-0811."
+  },
+  "10.1111/j.1751-1097.1978.tb06984.x": {
+   "doi": "10.1111/j.1751-1097.1978.tb06984.x",
+   "title": "HO2 ELIMINATION FROM α‐HYDROXYALKYLPEROXYL RADICALS IN AQUEOUS SOLUTION",
+   "authors": "Bothe, Eberhard; Schuchmann, Man Nien; Schulte‐Frohlinde, Dietrich; Sonntag, Clemens von",
+   "year": 1978,
+   "journal": "Photochemistry and Photobiology",
+   "volume": "28",
+   "pages": "639-643",
+   "url": "https://doi.org/10.1111/j.1751-1097.1978.tb06984.x",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Bothe, Eberhard; Schuchmann, Man Nien; Schulte‐Frohlinde, Dietrich; Sonntag, Clemens von. HO2 ELIMINATION FROM α‐HYDROXYALKYLPEROXYL RADICALS IN AQUEOUS SOLUTION. Photochemistry and Photobiology, 1978, 28: 639-643. DOI: 10.1111/j.1751-1097.1978.tb06984.x."
+  },
+  "10.1002/anie.199112291": {
+   "doi": "10.1002/anie.199112291",
+   "title": "The Elucidation of Peroxyl Radical Reactions in Aqueous Solution with the Help of Radiation‐Chemical Methods",
+   "authors": "von Sonntag, Clemens; Schuchmann, Heinz‐Peter",
+   "year": 1991,
+   "journal": "Angewandte Chemie International Edition in English",
+   "volume": "30",
+   "pages": "1229-1253",
+   "url": "https://doi.org/10.1002/anie.199112291",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "von Sonntag, Clemens; Schuchmann, Heinz‐Peter. The Elucidation of Peroxyl Radical Reactions in Aqueous Solution with the Help of Radiation‐Chemical Methods. Angewandte Chemie International Edition in English, 1991, 30: 1229-1253. DOI: 10.1002/anie.199112291."
+  },
+  "10.1021/ja00713a072": {
+   "doi": "10.1021/ja00713a072",
+   "title": "Stereospecific formation of 1,2-dioxetanes from cis- and trans-diethoxyethylenes by singlet oxygen",
+   "authors": "Bartlett, Paul Doughty; Schaap, A. Paul",
+   "year": 1970,
+   "journal": "Journal of the American Chemical Society",
+   "volume": "92",
+   "pages": "3223-3225",
+   "url": "https://doi.org/10.1021/ja00713a072",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Bartlett, Paul Doughty; Schaap, A. Paul. Stereospecific formation of 1,2-dioxetanes from cis- and trans-diethoxyethylenes by singlet oxygen. Journal of the American Chemical Society, 1970, 92: 3223-3225. DOI: 10.1021/ja00713a072."
+  },
+  "10.1016/s0040-4039(00)81495-1": {
+   "doi": "10.1016/s0040-4039(00)81495-1",
+   "title": "Chemistry of singlet oxygen. 41 direct observation of a dioxetane from the singlet oxygen photooxygenation of a thioketene acetal",
+   "authors": "Geller, George G.; Foote, Christopher S.; Pechman, David B.",
+   "year": 1983,
+   "journal": "Tetrahedron Letters",
+   "volume": "24",
+   "pages": "673-676",
+   "url": "https://doi.org/10.1016/s0040-4039(00)81495-1",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Geller, George G.; Foote, Christopher S.; Pechman, David B. Chemistry of singlet oxygen. 41 direct observation of a dioxetane from the singlet oxygen photooxygenation of a thioketene acetal. Tetrahedron Letters, 1983, 24: 673-676. DOI: 10.1016/s0040-4039(00)81495-1."
+  },
+  "10.1146/annurev.pc.21.100170.002435": {
+   "doi": "10.1146/annurev.pc.21.100170.002435",
+   "title": "Photoreactivity of n,π* Excited States of Alkyl Ketones",
+   "authors": "Dalton, J. C.; Turro, N. J.",
+   "year": 1970,
+   "journal": "Annual Review of Physical Chemistry",
+   "volume": "21",
+   "pages": "499-560",
+   "url": "https://doi.org/10.1146/annurev.pc.21.100170.002435",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Dalton, J. C.; Turro, N. J. Photoreactivity of n,π* Excited States of Alkyl Ketones. Annual Review of Physical Chemistry, 1970, 21: 499-560. DOI: 10.1146/annurev.pc.21.100170.002435."
+  },
+  "10.1351/pac198052020285": {
+   "doi": "10.1351/pac198052020285",
+   "title": "Studies of the mechanism of polyolefin photodegradation",
+   "authors": "Guillet, J. E.",
+   "year": 1980,
+   "journal": "Pure and Applied Chemistry",
+   "volume": "52",
+   "pages": "285-294",
+   "url": "https://doi.org/10.1351/pac198052020285",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Guillet, J. E. Studies of the mechanism of polyolefin photodegradation. Pure and Applied Chemistry, 1980, 52: 285-294. DOI: 10.1351/pac198052020285."
+  },
+  "10.3998/ark.5550190.0008.815": {
+   "doi": "10.3998/ark.5550190.0008.815",
+   "title": "Peroxy-radical-mediated chemiluminescence: mechanistic diversity and fundamentals for antioxidant assay",
+   "authors": "Fedorova, Galina F.; Trofimov, Alexey V.; Vasil’ev, Rostislav F.; Veprintsev, Timur L.",
+   "year": 2006,
+   "journal": "Arkivoc",
+   "volume": "2007",
+   "pages": "163-215",
+   "url": "https://doi.org/10.3998/ark.5550190.0008.815",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Fedorova, Galina F.; Trofimov, Alexey V.; Vasil’ev, Rostislav F.; Veprintsev, Timur L. Peroxy-radical-mediated chemiluminescence: mechanistic diversity and fundamentals for antioxidant assay. Arkivoc, 2006, 2007: 163-215. DOI: 10.3998/ark.5550190.0008.815."
+  },
+  "10.1023/b:jtan.0000027805.48648.c2": {
+   "doi": "10.1023/b:jtan.0000027805.48648.c2",
+   "title": "DSC combined with chemiluminescence for studying polymer oxidation",
+   "authors": "Fearon, P. K.; Bigger, S. W.; Billingham, N. C.",
+   "year": 2004,
+   "journal": "Journal of Thermal Analysis and Calorimetry",
+   "volume": "76",
+   "pages": "75-83",
+   "url": "https://doi.org/10.1023/b:jtan.0000027805.48648.c2",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Fearon, P. K.; Bigger, S. W.; Billingham, N. C. DSC combined with chemiluminescence for studying polymer oxidation. Journal of Thermal Analysis and Calorimetry, 2004, 76: 75-83. DOI: 10.1023/b:jtan.0000027805.48648.c2."
+  },
+  "10.1021/ja01491a027": {
+   "doi": "10.1021/ja01491a027",
+   "title": "Concerning the Mechanism of the Reduction of Hydroperoxides by Trisubstituted Phosphines and Trisubstituted Phosphites",
+   "authors": "Denney, Donald B.; Goodyear, William F.; Goldstein, Bernard",
+   "year": "1960",
+   "journal": "Journal of the American Chemical Society",
+   "volume": "82",
+   "pages": "1393-1395",
+   "url": "https://doi.org/10.1021/ja01491a027",
+   "metadata_source": "https://api.crossref.org/works/10.1021/ja01491a027",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Denney, Donald B.; Goodyear, William F.; Goldstein, Bernard. Concerning the Mechanism of the Reduction of Hydroperoxides by Trisubstituted Phosphines and Trisubstituted Phosphites. Journal of the American Chemical Society, 1960, 82: 1393-1395. DOI: 10.1021/ja01491a027."
+  },
+  "10.1351/pac197336010163": {
+   "doi": "10.1351/pac197336010163",
+   "title": "Mechanisms of antioxidant action. Phosphite esters",
+   "authors": "Humphris, K. J.; Scott, G.",
+   "year": "1973",
+   "journal": "Pure and Applied Chemistry",
+   "volume": "36",
+   "pages": "163-176",
+   "url": "https://doi.org/10.1351/pac197336010163",
+   "metadata_source": "https://api.crossref.org/works/10.1351/pac197336010163",
+   "status": "bibliography_checked",
+   "checked_on": "2026-12-07",
+   "formatted_citation": "Humphris, K. J.; Scott, G. Mechanisms of antioxidant action. Phosphite esters. Pure and Applied Chemistry, 1973, 36: 163-176. DOI: 10.1351/pac197336010163."
   }
  }
 }
