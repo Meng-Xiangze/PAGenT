@@ -24,6 +24,16 @@ Later on 2026-12-07 a serial run used model DeepSeek-V4-Pro, with thinking enabl
 
 The case `03` folder holds the original finished run only; a later follow-up dialogue in that session is not archived.
 
+On 2026-12-08 a trial run used model GLM-5.3-Flash, with thinking enabled and reasoning effort max. The archive is under `glm-5.3-flash_max/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+
+- reported: 82
+- needs_attention: 2 — `04`, `55`; the model returned no content after a single reasoning stream; stored as produced
+- timeout: 1 — `43`; stopped at the one-hour limit while the model was still reasoning; stored as produced
+- not_achievable: 3 — `40`, `41`, `42`; stored as produced
+- waiting_user: 1 — `06`; stored as produced
+
+Cases `20` and `64` were rerun from new sessions under the same model and settings; their folders hold the new runs, and both ended as reported. The earlier attempts were deleted.
+
 
 The blocks follow eight mechanism classes. Inert thermal chemistry in the dark, without oxygen and without added water, acid, or base as the driving medium, comes first. Thermo-oxidative auto-oxidation in air in the dark is next, then hydrolysis and acid- or base-promoted non-oxidative cleavage, then light-driven chemistry including photo-oxidation, then reactions caused directly by singlet oxygen, ozone, hydroxyl radical, or superoxide anion. The last three blocks are initiating species; de-excitation, energy transfer and electron transfer; and stabilization.
 
