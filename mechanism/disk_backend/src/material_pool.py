@@ -287,7 +287,7 @@ class MaterialPool:
             return [_problem('pool_already_established', 'pool', True,
                              'establish the pool only once',
                              'The material pool has already been established. It can be established only once. '
-                             'Use supplement or expansion afterwards. Conditions cannot be changed later.')], previous.complete()
+                             'Use supplement or expansion afterwards.')], previous.complete()
         if not species:
             return [_problem('pool_has_no_species', 'species', species, 'at least one connected species',
                              'Establishing the pool needs at least one connected species.')], self.complete()

@@ -42,7 +42,7 @@
     <text x="220" y="132" font-weight="bold">物料池是否已建立？</text>
 
     <text x="627" y="84" font-weight="bold">模型调用工具建立初始物料池</text>
-    <text x="627" y="104" font-size="13">仅成功初始化一次，沿用既定条件及供给规则</text>
+    <text x="627" y="104" font-size="13">记下条件；k=0 可从根撤回后再记</text>
     <text x="627" y="123" font-size="13">成功：返回完整物料池，进入读取节点</text>
     <text x="627" y="145" font-size="13" fill="#b05252">失败：死代码回传全部报错</text>
     <text x="627" y="164" font-size="13">物料池仍未建立，n 不变</text>

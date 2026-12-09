@@ -976,12 +976,54 @@ def _site_label(at):
  return None
 
 
+def _withdraw_root(s,call_id,log):
+ """Undo the initial pool and the conditions recorded with it. Same exploration."""
+ from disk_backend.src.material_pool import MaterialPool, pool_to_store
+ from .structure_definition import task_condition_receipt
+ journal=s.get('journal') or {}
+ for row in log:
+  entry=journal.get(row.get('call_id'))
+  if isinstance(entry,dict):
+   entry['withdrawn']={'by_call_id':call_id,'k':0}
+ pending=s.pop('pending_step',None)
+ if isinstance(pending,dict):
+  entry=journal.get(pending.get('call_id'))
+  if isinstance(entry,dict):
+   entry['withdrawn']={'by_call_id':call_id,'k':0}
+ s['material_pool']=pool_to_store(MaterialPool())
+ s['model_conditions']={}
+ s['n']=1
+ s['exploration_log']=[]
+ s.pop('exploration_handed_back',None)
+ view=MaterialPool().complete()
+ withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
+            for row in log if row.get('kind')=='step']
+ changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in log if row.get('kind')!='step']
+ receipt={'status':'accepted','k':0,'n':1,'root_withdrawn':True,'withdrawn_steps':withdrawn,
+          'undone_pool_changes':changes,
+          'restored':'before the initial material pool was established',
+          'pool':view,'pool_established':False,'not_a_chemical_step':True,'same_exploration':True,
+          'reason':('The initial pool establishment and the conditions recorded there were withdrawn, '
+                    'together with every accepted step. The pool is not established. n is 1. '
+                    'This is the same exploration.'),
+          'next_action':('The initial setup is withdrawn. The pool is not established. '
+                         'Return to judging whether the goal is reasonable.')}
+ receipt.update(task_condition_receipt(s))
+ return receipt
+
+
 def _withdraw_steps(s,a,call_id):
- """Withdraw accepted step k and every later accepted step. Restore the pool recorded just before step k. n = k.
+ """Withdraw from accepted step k, or from the root when k is 0.
+
+ k from 1 to n - 1 restores the pool recorded just before step k. n = k.
+ The conditions stay as recorded.
+
+ k = 0 undoes the initial pool establishment and the conditions recorded there,
+ and every accepted step. The pool is not established. n = 1. The same exploration
+ continues, and a later define_structure records the conditions again.
 
  The model names k. This only executes the restore and reports what it restored.
- It does not judge whether the withdrawal is warranted. Same exploration: the pool
- is not established again and the conditions are unchanged.
+ It does not judge whether the withdrawal is warranted.
  """
  from .structure_definition import _problem
  from disk_backend.src.material_pool import pool_on, pool_from_store, pool_to_store
@@ -992,14 +1034,16 @@ def _withdraw_steps(s,a,call_id):
  problems=[]
  if not pool.established:
   problems.append(_problem('pool_not_established','k',k,'an established material pool',
-                           'The material pool has not been established in this exploration. There is no accepted step to withdraw.'))
+                           'The material pool has not been established in this exploration. There is no initial setup and no accepted step to withdraw.'))
  if type(k) is not int:
-  problems.append(_problem('k_not_integer','k',k,'an integer step number',
-                           'k must be the integer step number of an accepted step.'))
+  problems.append(_problem('k_not_integer','k',k,'0, or an integer step number',
+                           'k is 0 to withdraw from the root, or the integer step number of an accepted step.'))
+ elif k==0:
+  pass
  elif not 1<=k<n:
-  problems.append(_problem('k_out_of_range','k',k,f'an integer from 1 to {n-1}' if n>1 else 'no accepted step yet',
-                           f'k must be the step number of an accepted step, from 1 to n - 1. n is {n}.'
-                           if n>1 else 'No step has been accepted in this exploration. There is nothing to withdraw.'))
+  problems.append(_problem('k_out_of_range','k',k,f'0, or an integer from 1 to {n-1}' if n>1 else '0',
+                           f'k is 0 to withdraw from the root, or the step number of an accepted step, from 1 to n - 1. n is {n}.'
+                           if n>1 else 'No reaction step has been accepted. k = 0 withdraws from the root and undoes the initial pool and the recorded conditions.'))
  index=None
  if type(k) is int and 1<=k<n:
   index=next((i for i,row in enumerate(log) if row.get('kind')=='step' and row.get('step')==k),None)
@@ -1015,6 +1059,8 @@ def _withdraw_steps(s,a,call_id):
           'pool_established':view['established'],'not_a_chemical_step':True,
           'next_action':('Nothing was withdrawn. The pool is unchanged. n is unchanged. problems lists every reason. '
                          'Return to judging whether the goal is reasonable.')}
+ if k==0:
+  return _withdraw_root(s,call_id,log)
  undone=log[index:]
  restored=pool_from_store(undone[0]['pool_before'])
  s['material_pool']=pool_to_store(restored)
