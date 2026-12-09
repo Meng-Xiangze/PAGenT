@@ -471,6 +471,14 @@ def draw_species(smiles:str,boundaries:str='',term:str=''):
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
 
 
+@app.get('/api/structures/species.ket')
+def species_viewer(smiles:str):
+ from .species_svg import species_ket
+ try:ket=species_ket(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'This structure cannot be opened in the viewer') from exc
+ return Response(ket,media_type='application/json',headers={'Cache-Control':'private, max-age=3600'})
+
+
 @app.post('/api/structures/preview')
 def preview_structure(body:dict):
  from polymer_mechanism_agent.drawing import prepare_document

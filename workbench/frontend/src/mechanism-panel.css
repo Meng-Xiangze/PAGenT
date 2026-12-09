@@ -24,6 +24,12 @@
 .mechanism-panel-side small { display: block; color: #777; font-size: 11px; margin-bottom: 2px; }
 .mechanism-panel-species { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .mechanism-panel-species img { display: block; height: 76px; width: auto; max-width: none; }
+.mechanism-panel-species button.mechanism-panel-structure {
+  padding: 0; border: 0; background: transparent; border-radius: 6px; line-height: 0; cursor: pointer;
+}
+.mechanism-panel-species button.mechanism-panel-structure:hover {
+  background: transparent; border-color: transparent;
+}
 .mechanism-panel-arrow { flex: 0 0 auto; color: #444; }
 .mechanism-panel-note { display: block; margin-top: 4px; color: #888; font-size: 11px; }
 .mechanism-panel-empty { color: #777; font-size: 13px; }

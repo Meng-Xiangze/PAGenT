@@ -1,5 +1,6 @@
 """Skeletal display controls do not modify the mapped chemical record."""
-import re
+import json, re
+from math import hypot
 from pathlib import Path
 import unittest
 from xml.etree import ElementTree
@@ -115,3 +116,55 @@ class SharedDepiction(unittest.TestCase):
         self.assertLess(float(re.search(r"font-size:([0-9.]+)px", count.group(1)).group(1)), size)
         self.assertRegex(anion, r'<path class="formal-charge"[^>]*stroke="#1565C0"')
         self.assertRegex(anion, r"<text\b[^>]*>\s*-\s*</text>")
+
+    def test_chain_end_asterisk_matches_the_radical_dot(self):
+        from polymer_pathway_ui.species_svg import enlarge_dummy_asterisks, mol_svg_drawer, prepare_draw_options, species_ket, species_svg
+        species_svg.cache_clear()
+        svg = species_svg('[*]CC([CH2])C[*]')
+        ElementTree.fromstring(svg)
+        radius = float(re.search(r'class="radical-dot"[^>]*\br="([0-9.]+)"', svg).group(1))
+        glyphs = re.findall(r"<path class='(atom-\d+)' d='([^']*)'\s*fill='([^']+)'", svg, re.S)
+        self.assertEqual(len(glyphs), 2)
+        centres = []
+        for _name, path, fill in glyphs:
+            nums = [float(value) for value in re.findall(r'[-+]?\d*\.?\d+', path)]
+            xs, ys = nums[0::2], nums[1::2]
+            self.assertAlmostEqual(max(max(xs)-min(xs), max(ys)-min(ys)), 2*radius, delta=0.2)
+            self.assertEqual(fill, '#191919')
+            centres.append(((min(xs)+max(xs))/2, (min(ys)+max(ys))/2))
+        ends = []
+        for path in re.findall(r"<path class='bond-[^']+' d='([^']+)'", svg):
+            nums = [float(value) for value in re.findall(r'[-+]?\d*\.?\d+', path)]
+            ends.extend(((nums[0], nums[1]), (nums[-2], nums[-1])))
+        for cx, cy in centres:
+            self.assertGreaterEqual(min(hypot(x-cx, y-cy) for x, y in ends), radius-0.05)
+        bounded = species_svg('[*:1]CC[*:2]', ((1, 'infinite'), (2, 'infinite')))
+        ElementTree.fromstring(bounded)
+        self.assertIn('dashed-continuation', bounded)
+        self.assertNotRegex(bounded, r"class='atom-\d+' d='M")
+        ket = json.loads(species_ket('[*]CC([CH2])C[*]'))
+        atoms = ket['mol0']['atoms']
+        self.assertEqual([atom['label'] for atom in atoms].count('*'), 2)
+        self.assertEqual(sum(atom.get('radical') == 2 for atom in atoms), 1)
+        self.assertTrue(all(len(atom['location']) == 3 for atom in atoms))
+        with self.assertRaises(ValueError):
+            species_ket('[N]')
+        with self.assertRaises(ValueError):
+            species_ket('O=O')
+        # The mapped figure drawer uses text asterisks. They scale the same way.
+        params_mol = parse('[*]C')
+        from polymer_pathway_ui.species_svg import depict_coordinates, skeletal_mol
+        drawn = skeletal_mol(params_mol)
+        for atom in drawn.GetAtoms():
+            atom.SetAtomMapNum(0)
+        depict_coordinates(drawn)
+        drawer = mol_svg_drawer(240, 140, noFreetype=True)
+        options = prepare_draw_options(drawer)
+        options.fixedBondLength = 25
+        drawer.DrawMolecule(drawn)
+        drawer.FinishDrawing()
+        text = enlarge_dummy_asterisks(drawer.GetDrawingText(), drawn, drawer)[0]
+        ElementTree.fromstring(text)
+        self.assertRegex(text, r'<g transform="translate\([^"]*\) scale\(([0-9.]+)\)')
+        scale = float(re.search(r'scale\(([0-9.]+)\)', text).group(1))
+        self.assertGreater(scale, 1.4)
