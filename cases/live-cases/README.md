@@ -34,6 +34,15 @@ On 2026-12-08 a trial run used model GLM-5.3-Flash, with thinking enabled and re
 
 Cases `20` and `64` were rerun from new sessions under the same model and settings; their folders hold the new runs, and both ended as reported. The earlier attempts were deleted.
 
+On 2026-12-09 a trial run used model qwen3.8-flash, with thinking enabled and reasoning effort xhigh. The archive is under `qwen3.8-flash_xhigh/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+
+- reported: 75
+- needs_attention: 9 — `04`, `07`, `08`, `09`, `19`, `34`, `46`, `49`, `85`; repeated tool calls failed and the run stopped; stored as produced
+- not_achievable: 5 — `06`, `40`, `41`, `42`, `43`; stored as produced
+
+Case `28` ended as needs_attention with a connection error. It was deleted and rerun from a new session under the same model and settings. The folder holds that rerun, which ended as reported.
+
+
 
 The blocks follow eight mechanism classes. Inert thermal chemistry in the dark, without oxygen and without added water, acid, or base as the driving medium, comes first. Thermo-oxidative auto-oxidation in air in the dark is next, then hydrolysis and acid- or base-promoted non-oxidative cleavage, then light-driven chemistry including photo-oxidation, then reactions caused directly by singlet oxygen, ozone, hydroxyl radical, or superoxide anion. The last three blocks are initiating species; de-excitation, energy transfer and electron transfer; and stabilization.
 
