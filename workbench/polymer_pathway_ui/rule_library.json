@@ -2666,9 +2666,6 @@
       "rule_id": "radical.beta_scission",
       "atom_roles": {
         "a": {
-          "elements": [
-            "C"
-          ],
           "radicals": 1,
           "charge": 0,
           "bonds": [
@@ -2730,8 +2727,8 @@
         ]
       },
       "model_description": {
-        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基碳—中间碳—离去原子的连续连接，如C·—C—C或C·—C—O。中间碳与离去原子之间为单键，自由基中心与中间碳之间的键提高一个键级；断裂后离去原子成为自由基。",
-        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms; the radical moves to the leaving atom.\nA radical carbon–middle carbon–leaving atom sequence, such as C·–C–C or C·–C–O. The cleaved bond is single. The radical-centre–middle bond goes up one order, and the leaving atom becomes the radical."
+        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基中心—中间碳—离去原子的连续连接。中间碳与离去原子之间为单键，自由基中心与中间碳之间的键提高一个键级；断裂后离去原子成为自由基。",
+        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms; the radical moves to the leaving atom.\nThe radical centre, the middle carbon and the leaving atom are bonded in that order. The cleaved bond is single. The radical-centre–middle bond goes up one order, and the leaving atom becomes the radical."
       },
       "display": {
         "zh": {

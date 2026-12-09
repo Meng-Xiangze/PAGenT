@@ -256,6 +256,19 @@ class RuleObjectRuns(unittest.TestCase):
         self.assertEqual(rad(p, amap(a)), 0)
         self.assertEqual(rad(p, amap(c)), 1)
 
+    def test_beta_scission_of_trichloromethoxy(self):
+        mols, states = load('[O]C(Cl)(Cl)Cl')
+        oxygen = [a for a in heavy(mols, 'O') if a.GetNumRadicalElectrons() == 1][0]
+        carbon = carbon_of(oxygen)
+        chlorine = next(a for a in carbon.GetNeighbors() if a.GetSymbol() == 'Cl')
+        r = run('radical.beta_scission', mols,
+                {'a': amap(oxygen), 'b': amap(carbon), 'c': amap(chlorine)}, states)
+        p = r['mols']
+        self.assertEqual(order(p, amap(oxygen), amap(carbon)), 2)
+        self.assertEqual(order(p, amap(carbon), amap(chlorine)), 0)
+        self.assertEqual(rad(p, amap(oxygen)), 0)
+        self.assertEqual(rad(p, amap(chlorine)), 1)
+
     def test_radical_addition_to_pi_bond(self):
         mols, states = load('[CH2]C', 'C=C')
         a = [a for a in mols[0].GetAtoms() if a.GetNumRadicalElectrons() == 1][0]
