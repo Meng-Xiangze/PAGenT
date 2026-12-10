@@ -1050,7 +1050,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row,
-.new-page .reply-row {
+.new-page .reply-row,
+.notes-dialog .reply-row {
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -1065,7 +1066,8 @@ button.clean-mechanism-molecule {
 .composer-add,
 .composer-draw,
 .conversation-dock .reply-row button.primary,
-.new-page .reply-row button.primary {
+.new-page .reply-row button.primary,
+.notes-dialog .reply-row button.primary {
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -1091,7 +1093,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row button.primary,
-.new-page .reply-row button.primary {
+.new-page .reply-row button.primary,
+.notes-dialog .reply-row button.primary {
   align-self: flex-end;
   margin-bottom: 4px;
   background: var(--user-bubble);
@@ -1099,7 +1102,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row button.primary:disabled,
-.new-page .reply-row button.primary:disabled {
+.new-page .reply-row button.primary:disabled,
+.notes-dialog .reply-row button.primary:disabled {
   background: #d5d5d6;
   color: #fff;
   opacity: 1;
@@ -1118,7 +1122,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row textarea,
-.new-page .reply-row textarea {
+.new-page .reply-row textarea,
+.notes-dialog .reply-row textarea {
   flex: 1;
   min-height: 40px;
   height: 44px;
@@ -1620,3 +1625,7 @@ button.clean-mechanism-molecule {
   background: var(--pill);
   border-color: transparent;
 }
+
+/* Model settings: free-text vendor parameters */
+.settings-form .settings-json { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; resize: vertical; min-height: 64px; }
+.settings-form .settings-hint { font-size: 12px; line-height: 1.5; color: var(--muted); }

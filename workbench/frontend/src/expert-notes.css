@@ -1,0 +1,70 @@
+/* Expert Notes page. Chat, dialog, composer and evidence panel reuse the
+   main conversation's classes; this file only lays out what is new. */
+.expert-notes-page { padding-bottom: 140px; }
+.expert-notes-page .page-heading h1 { margin: 0; }
+.expert-notes-page .notes-lang { margin-right: 0; }
+.notes-meta { display: flex; align-items: center; gap: var(--space-5); margin: var(--space-4) 0 var(--space-2); }
+.notes-switch-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); }
+.notes-switch { position: relative; width: 38px; height: 22px; min-width: 38px; padding: 0; border: 0; border-radius: var(--radius-pill); background: #c9c9cb; cursor: pointer; transition: background .15s; }
+.notes-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.notes-switch[aria-checked=true] { background: var(--user-bubble); }
+.notes-switch[aria-checked=true]::after { left: 19px; }
+.notes-switch:hover { background: #b5b5b7; }
+.notes-switch[aria-checked=true]:hover { background: #000; }
+.notes-count { display: flex; align-items: center; gap: 10px; font-size: var(--font-sm); color: var(--muted); }
+.notes-count b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.notes-capbar { width: 120px; height: 4px; border-radius: var(--radius-pill); background: var(--pill); overflow: hidden; }
+.notes-capbar > i { display: block; height: 100%; background: var(--user-bubble); border-radius: var(--radius-pill); transition: width .25s; }
+.notes-capbar.warn > i { background: #b4691f; }
+.notes-card { margin-top: var(--space-4); padding: 6px 22px 14px; border-radius: var(--radius-lg); background: var(--bubble); transition: opacity .2s; }
+.notes-card.off { opacity: .55; }
+.notes-sec { padding-top: var(--space-3); }
+.notes-sec-h { display: flex; align-items: baseline; gap: var(--space-3); }
+.notes-sec-h h2 { font-size: var(--font-title); font-weight: 600; margin: var(--space-2) 0; color: var(--ink); }
+.notes-prose { font-size: var(--font-body); line-height: 1.75; color: var(--ink); margin: 0 0 var(--space-2); }
+.notes-sent { cursor: pointer; border-radius: 4px; transition: background .12s; }
+.notes-sent:hover { background: #e4e4e5; }
+.notes-sent.sel { background: #dcdcde; }
+.notes-sent.just { animation: notes-just 1.6s ease-out; }
+@keyframes notes-just { from { background: #cfe3d6; } to { background: transparent; } }
+.notes-pop { position: fixed; z-index: 40; display: flex; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid #e4e4e2; border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(22,22,22,.12); }
+.notes-pop button { border: 0; background: transparent; padding: 7px 12px; font-size: 13px; color: var(--ink); border-radius: 8px; }
+.notes-pop button:hover { background: var(--pill); }
+.notes-pop button.danger { color: #b3261e; }
+.notes-evidence .notes-ev-quote { margin: 0 var(--space-4) var(--space-3); padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bubble); font-size: 13px; line-height: 1.6; color: var(--ink); }
+.notes-evidence ol { list-style: none; margin: 0; padding: 0; }
+.notes-evidence .mechanism-panel-step h3 { display: flex; align-items: center; gap: 8px; }
+.notes-evidence dl { margin: 6px 0 0; font-size: 12px; line-height: 1.6; }
+.notes-evidence dt { color: var(--muted); margin-top: 6px; }
+.notes-evidence dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.notes-evidence dd.qbad { color: #b4691f; }
+.notes-own { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.notes-pend { font-size: 11px; color: #8a6a1f; background: #f5eedb; border-radius: var(--radius-pill); padding: 2px 8px; }
+.notes-ev-act, .notes-ev-btns { display: flex; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
+.notes-ev-btns { margin: var(--space-3) var(--space-4); }
+.notes-ev-btns button, .notes-ev-act button:not(.primary) { background: var(--pill); font-size: 12px; padding: 7px 12px; border-radius: var(--radius-pill); }
+.notes-ev-act button.primary { font-size: 12px; padding: 7px 12px; border-radius: var(--radius-pill); }
+.notes-dialog { width: min(760px, 100%); display: flex; flex-direction: column; }
+.notes-dialog > header { margin-bottom: var(--space-3); }
+.notes-scope { padding: 10px 14px; margin-bottom: var(--space-3); border-left: 2px solid var(--user-bubble); font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--bubble); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.notes-thread { max-height: 42vh; overflow-y: auto; padding-right: 4px; }
+.notes-thread .agent-timeline { gap: var(--space-2); }
+.notes-trace { align-self: flex-start; margin: 0; font-size: 12px; color: var(--muted); border: 0; padding: 0; }
+.notes-trace > div { margin: 4px 0 0 2px; overflow-wrap: anywhere; }
+.notes-trace b { font-weight: 500; color: var(--ink); margin-right: 4px; }
+.notes-draft { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid #ececed; }
+.notes-diff-sec h4 { margin: var(--space-2) 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.notes-dl { font-size: 14px; line-height: 1.65; padding: 8px 12px; margin: 4px 0; border-radius: var(--radius-sm); color: var(--ink); }
+.notes-dl .tag { display: inline-block; font-size: 11px; margin-right: 8px; color: var(--muted); }
+.notes-dl.add { background: #eef5f0; }
+.notes-dl.add .tag { color: #2f6b45; }
+.notes-dl.del { background: #f8eeee; color: #8a8a8a; text-decoration: line-through; }
+.notes-dl.del .tag { text-decoration: none; color: #a33a32; }
+.notes-dl.ctx { color: #8a8a8a; }
+.notes-dl-ev { margin-top: 3px; font-size: 12px; color: var(--muted); }
+.notes-diff-meta { display: flex; flex-direction: column; gap: 2px; margin-top: var(--space-2); font-size: 12px; color: var(--muted); }
+.notes-diff-meta .over { color: #b4691f; font-weight: 600; }
+.notes-warn { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); padding: 10px 12px; border-radius: var(--radius-sm); background: #faf3e6; font-size: 12px; color: #6d5320; }
+.notes-warn button { margin-left: auto; flex: none; background: var(--paper); border-radius: var(--radius-pill); font-size: 12px; }
+.notes-dialog .notes-reply { margin-top: var(--space-3); }
+.notes-dialog footer { margin-top: var(--space-3); }

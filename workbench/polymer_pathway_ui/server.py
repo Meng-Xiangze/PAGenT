@@ -404,6 +404,23 @@ def activate_rule(rule_id:str,body:dict):
  else:rule['status']='draft'
  write(path,rule);return rule
 
+@app.get('/api/expert-notes')
+def get_expert_notes():
+ from . import expert_notes
+ return expert_notes.load()
+
+@app.put('/api/expert-notes')
+def put_expert_notes(body:dict):
+ from . import expert_notes
+ try:return expert_notes.save(body)
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/expert-notes/chat')
+def expert_notes_chat(body:dict):
+ from . import expert_notes
+ try:return expert_notes.chat(body)
+ except Exception as exc:raise HTTPException(502,'%s: %s'%(type(exc).__name__,str(exc)[:200]))
+
 @app.post('/api/structures/assist')
 @serialized
 def assist_structure(body:dict):

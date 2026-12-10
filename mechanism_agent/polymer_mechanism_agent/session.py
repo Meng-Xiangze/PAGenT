@@ -2316,7 +2316,9 @@ def provider_messages(s):
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
- return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
+ notes='\n\n'+notes if notes else ''
+ return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules+notes},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
@@ -2337,6 +2339,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     current=read(state_path);current['enabled_added_rule_ids']=s['enabled_added_rule_ids'];write(state_path,current)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
+  if 'expert_notes' not in s:
+   from .expert_notes import snapshot as expert_notes_snapshot
+   notes=expert_notes_snapshot()
+   if notes:
+    s['expert_notes']=notes
+    if state_path.exists():
+     current=read(state_path);current['expert_notes']=notes;write(state_path,current)
   if search_strategy is not None:
    if search_strategy not in ('adaptive','goal_directed'):raise ValueError('search_strategy must be adaptive or goal_directed')
    s['preferred_search_strategy']=search_strategy
