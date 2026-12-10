@@ -42,6 +42,15 @@ On 2026-12-09 a trial run used model qwen3.8-flash, with thinking enabled and re
 
 Case `28` ended as needs_attention with a connection error. It was deleted and rerun from a new session under the same model and settings. The folder holds that rerun, which ended as reported.
 
+On 2026-12-09 and 2026-12-10 a serial run used model Doubao-Seed-2.1-turbo, with thinking enabled and reasoning effort high. The archive is under `doubao-seed-2.1-turbo_high/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+
+- reported: 81
+- needs_attention: 2 — `56`, `64`; the model returned no content; stored as produced
+- timeout: 1 — `19`; stopped at the one-hour limit while the model was still working; stored as produced
+- not_achievable: 5 — `06`, `40`, `41`, `42`, `43`; stored as produced
+
+Cases `10`, `19`, `24`, `25` and `68` were rerun from new sessions under the same model and settings; their folders hold the new runs, and the earlier attempts are not archived.
+
 
 
 The blocks follow eight mechanism classes. Inert thermal chemistry in the dark, without oxygen and without added water, acid, or base as the driving medium, comes first. Thermo-oxidative auto-oxidation in air in the dark is next, then hydrolysis and acid- or base-promoted non-oxidative cleavage, then light-driven chemistry including photo-oxidation, then reactions caused directly by singlet oxygen, ozone, hydroxyl radical, or superoxide anion. The last three blocks are initiating species; de-excitation, energy transfer and electron transfer; and stabilization.
