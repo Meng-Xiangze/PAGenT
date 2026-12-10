@@ -1,161 +1,285 @@
 {
- "enabled": true,
- "version": 0,
- "secs": [
-  {
-   "id": "x203",
-   "h": {
-    "zh": "键断裂与离子化",
-    "en": "Bond cleavage & ionization"
-   }
-  },
-  {
-   "id": "x101",
-   "h": {
-    "zh": "中间体表示形式",
-    "en": "Intermediate representations"
-   }
-  }
- ],
- "state": {
-  "x203": [
-   "n201",
-   "n318",
-   "n319",
-   "n320"
-  ],
-  "x101": [
-   "n101"
-  ]
- },
- "sentences": {
-  "n201": {
-   "id": "n201",
-   "txt": {
-    "zh": "在酸、碱或无机盐溶液等看似“含离子”的环境中，断键方式的优选顺序：先看环境中有无合适的受体（能溶剂化或稳定所生成正、负离子的介质、亲核/亲电协助物种、可承接电荷的基团）——有则异裂可优先。",
-    "en": "In media that merely look ionic — aqueous acid, base or inorganic salt solutions — the preferred order for how a bond breaks is: first check whether the medium offers a suitable acceptor (a medium that solvates or stabilizes the cation and anion formed, a nucleophilic/electrophilic assisting species, a group able to take up the charge) — if so, heterolysis may be preferred."
-   },
-   "ev": [
+  "enabled": true,
+  "version": 5,
+  "secs": [
     {
-     "kind": "lit",
-     "title": {
-      "zh": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores",
-      "en": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores"
-     },
-     "doi": {
-      "zh": "10.1021/jacsau.6c00989",
-      "en": "10.1021/jacsau.6c00989"
-     },
-     "quote": {
-      "zh": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present.",
-      "en": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present."
-     },
-     "ok": true,
-     "chk": {
-      "zh": "Crossref 查到该 DOI：Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)",
-      "en": "DOI found in Crossref: Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)"
-     },
-     "qok": true,
-     "qchk": {
-      "zh": "原句已在网页中核对",
-      "en": "Quote found in a fetched page"
-     },
-     "qurl": ""
+      "id": "x203",
+      "h": {
+        "zh": "键断裂与离子化",
+        "en": "Bond cleavage & ionization"
+      }
     },
     {
-     "kind": "lit",
-     "title": {
-      "zh": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization",
-      "en": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization"
-     },
-     "doi": {
-      "zh": "10.1021/jacs.2c04262",
-      "en": "10.1021/jacs.2c04262"
-     },
-     "quote": {
-      "zh": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY.",
-      "en": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY."
-     },
-     "ok": true,
-     "chk": {
-      "zh": "Crossref 查到该 DOI：Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)",
-      "en": "DOI found in Crossref: Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)"
-     },
-     "qok": true,
-     "qchk": {
-      "zh": "原句已在网页中核对",
-      "en": "Quote found in a fetched page"
-     },
-     "qurl": ""
-    }
-   ]
-  },
-  "n318": {
-   "id": "n318",
-   "txt": {
-    "zh": "描述六元环式过渡态走向生成物的过程时，环上相邻原子之间的成键状态优选按交替来读：沿环依次是正在生成的新键、正在断裂的旧键、正在生成、正在断裂、正在生成、正在断裂，粗略记作“有、无、有、无、有、无”（三处成键与三处断键交替），而不是把整环当作同时、均等地成键或断键。",
-    "en": "In describing a six-membered cyclic transition state on its way to products, the bonding around the ring is preferably read as alternating: going round the ring the successive pairs are forming, breaking, forming, breaking, forming, breaking — roughly recorded as present, absent, present, absent, present, absent (three bonds forming and three breaking, in alternation) — rather than the whole ring bonding or breaking simultaneously and equally."
-   },
-   "ev": []
-  },
-  "n319": {
-   "id": "n319",
-   "txt": {
-    "zh": "当同一次原子转移既可用“先异裂成离子、分步进行”描述，也可用“近邻位置一步协同”描述、且两种写法等效时，优选顺序：一步协同、在近邻位置完成转移（不必先把 H 或离子移到远处）→ 分步进行、先异裂再结合。把电荷或原子先分离到远处的写法，能量代价更高，排在后面。",
-    "en": "When the same atom transfer can be described either as first ionizing into ions and then proceeding in separate steps, or as one concerted transfer at neighbouring positions, and the two descriptions are equivalent, the preferred order is: the one concerted transfer at neighbouring positions (without first moving an H or an ion far away) → ionizing first and recombining afterwards; separating charge or atoms to a distance first is the costlier description and comes after."
-   },
-   "ev": []
-  },
-  "n320": {
-   "id": "n320",
-   "txt": {
-    "zh": "当水或卤化氢这类助剂只写作“存在”、未说明以离子形式存在、也未提到溶剂时，断键与消除方式的优选顺序：先按其中一个分子本体考虑——同一分子既拿出一个 H 交给离去基团，又用其上的位点接受 β-H，经六元环式过渡态协同双氢转移，一步完成消除且该分子原样返回（可继续作为催化剂）→ 再把先异裂成离子、分步进行的写法排在后面。",
-    "en": "When an assistant such as water or a hydrogen halide is stated only to be present — no indication that it is ionic and no solvent mentioned — the preferred order for how the bond breaks and the elimination proceeds is: first take one molecule of it as such, where the same molecule both supplies the H given to the leaving group and offers its own site to accept the beta-H, a concerted double hydrogen transfer through a six-membered cyclic transition state that completes the elimination in one step and returns the molecule unchanged (able to serve again as catalyst) → then place ionizing it first and proceeding in separate steps after that."
-   },
-   "ev": [
+      "id": "x322",
+      "h": {
+        "zh": "夺氢位点的远近",
+        "en": "Distance of the hydrogen-donor site"
+      }
+    },
     {
-     "kind": "own",
-     "body": {
-      "zh": "在讨论 PVC 含共轭二烯段、外加 HCl、避光无氧条件下的路径时，检查器把“一分子 HCl 助催化的六元环协同双氢转移消除”作为一步基本步骤验证通过（作为加入规则待确认，未保存）；同一环上 HCl 交出质子给离去氯、其氯接受 β-H，HCl 原样返回并可继续催化下一轮。同一对话里，先烯丙位 C–Cl 异裂、再氯离子夺取 β-H 的两步离子路径也用内置规则走通，两步产物相同。对话存于会话记录 deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains。",
-      "en": "In a discussion of a PVC segment containing a conjugated diene with added HCl, dark and oxygen-free, the checker validated an HCl-assisted six-membered concerted double hydrogen transfer elimination as a single elementary step (as an added rule awaiting confirmation, not saved): on the same ring the HCl hands its proton to the leaving chlorine while its chlorine accepts the beta-H, and the HCl returns unchanged and can catalyse the next round. In the same conversation the two-step ionic route — allylic C–Cl heterolysis then chloride abstraction of the beta-H — was also carried through with the built-in rules, giving the same products. Stored in the conversation record deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains."
-     }
+      "id": "x101",
+      "h": {
+        "zh": "中间体表示形式",
+        "en": "Intermediate representations"
+      }
     }
-   ]
+  ],
+  "state": {
+    "x203": [
+      "n201",
+      "n318",
+      "n319",
+      "n320",
+      "n324"
+    ],
+    "x322": [
+      "n323"
+    ],
+    "x101": [
+      "n101",
+      "n321"
+    ]
   },
-  "n101": {
-   "id": "n101",
-   "txt": {
-    "zh": "在邻位双自由基、邻位电荷分离这类中间表示形式之间取舍时，优选顺序：先看该物种的电子结构是否本身只能这样写（即以未配对电子或分离电荷为基础，如氧气、Criegee 中间体）→ 否则，在满足反应规则原意的前提下，把邻位双自由基当作同一步电子重排中的瞬时描述、其电子配对在该步内即已完成并使能量降到最低，排在把它留成需另立步骤才配对、或可沿多轮链传递反复沿用的稳定中间体之前。一个光子生成的一个激发态一般只用于下一轮反应，故这类形式优先作为单次过程的瞬时表示。",
-    "en": "In choosing between vicinal diradical and vicinal charge-separated representations of an intermediate, the preferred order is: first check whether the electronic structure of the species can itself only be written that way (with unpaired electrons or separated charges as the basis, as with oxygen or a Criegee intermediate) → otherwise, while respecting the intent of the reaction rules, place treating the vicinal diradical as a transient description within the electron rearrangement of one step, its electron pairing completed in that same step and the energy thereby lowered, ahead of leaving it as a stable intermediate that needs a separate step to pair or that is carried through multi-round chain propagation. One photon generates one excited state that generally serves only the next round of reaction, so such a form goes first as a single-event transient description."
-   },
-   "ev": [
-    {
-     "kind": "lit",
-     "title": {
-      "zh": "Photochemistry of Alkenes, Dienes, and Polyenes",
-      "en": "Photochemistry of Alkenes, Dienes, and Polyenes"
-     },
-     "doi": {
-      "zh": "10.1007/978-3-319-45934-9_7",
-      "en": "10.1007/978-3-319-45934-9_7"
-     },
-     "quote": {
-      "zh": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states.",
-      "en": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states."
-     },
-     "ok": true,
-     "chk": {
-      "zh": "Crossref 查到该 DOI：Photochemistry of Alkenes, Dienes, and Polyenes (2016)",
-      "en": "DOI found in Crossref: Photochemistry of Alkenes, Dienes, and Polyenes (2016)"
-     },
-     "qok": true,
-     "qchk": {
-      "zh": "原句已在网页中核对",
-      "en": "Quote found in a fetched page"
-     },
-     "qurl": "https://link.springer.com/chapter/10.1007/978-3-319-45934-9_7?error=cookies_not_supported&code=111126b0-1266-4a3b-abec-56ed5ca682b1"
+  "sentences": {
+    "n318": {
+      "id": "n318",
+      "txt": {
+        "zh": "描述六元环式过渡态走向生成物的过程时，环上相邻原子之间的成键状态优选按交替来读：沿环依次是正在生成的新键、正在断裂的旧键、正在生成、正在断裂、正在生成、正在断裂，粗略记作“有、无、有、无、有、无”（三处成键与三处断键交替），而不是把整环当作同时、均等地成键或断键。",
+        "en": "In describing a six-membered cyclic transition state on its way to products, the bonding around the ring is preferably read as alternating: going round the ring the successive pairs are forming, breaking, forming, breaking, forming, breaking — roughly recorded as present, absent, present, absent, present, absent (three bonds forming and three breaking, in alternation) — rather than the whole ring bonding or breaking simultaneously and equally."
+      },
+      "ev": []
+    },
+    "n324": {
+      "id": "n324",
+      "txt": {
+        "zh": "当把一步断键的原因归于“受光照”而没指明吸光物种时，优选顺序：先看体系里谁在吸这段波长（主链上自身可吸收的基团、侧基羰基一类的发色团、外加的或残留的发色团与杂质），以及能量如何传到要断的那根键上 → 再把光直接打断主链上那根键当作说明性简化排在后面。",
+        "en": "When a bond cleavage is attributed to irradiation without naming what absorbs the light, the preferred order is: first identify what absorbs at that wavelength (groups on the backbone that absorb by themselves, chromophores such as side-group carbonyls, added or residual chromophores and impurities) and how the energy reaches the bond that breaks → then place direct cleavage of that backbone bond by the photon after it, as a descriptive simplification."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation",
+            "en": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation"
+          },
+          "doi": {
+            "zh": "10.1007/978-1-4899-0112-5_50",
+            "en": "10.1007/978-1-4899-0112-5_50"
+          },
+          "quote": {
+            "zh": "If we introduce some chromophore having the absorption at longer wavelength than 320 nm, the threshold wavelength of main-chain scission of PMMA would shift to the longer wavelength.",
+            "en": "If we introduce some chromophore having the absorption at longer wavelength than 320 nm, the threshold wavelength of main-chain scission of PMMA would shift to the longer wavelength."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)",
+            "en": "DOI found in Crossref: Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://link.springer.com/chapter/10.1007/978-1-4899-0112-5_50?error=cookies_not_supported&code=43c53708-9288-4c8e-b67e-fdeb32cc587d"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation",
+            "en": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation"
+          },
+          "doi": {
+            "zh": "10.1007/978-1-4899-0112-5_50",
+            "en": "10.1007/978-1-4899-0112-5_50"
+          },
+          "quote": {
+            "zh": "On irradiating PMMA at ambient temperature in the presence of oxygen, the threshold wavelength of main-chain scission in PMMA was found to be below 320 nm in our previous study1.",
+            "en": "On irradiating PMMA at ambient temperature in the presence of oxygen, the threshold wavelength of main-chain scission in PMMA was found to be below 320 nm in our previous study1."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)",
+            "en": "DOI found in Crossref: Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://link.springer.com/chapter/10.1007/978-1-4899-0112-5_50?error=cookies_not_supported&code=43c53708-9288-4c8e-b67e-fdeb32cc587d"
+        }
+      ]
+    },
+    "n201": {
+      "id": "n201",
+      "txt": {
+        "zh": "在酸、碱或无机盐溶液等看似“含离子”的环境中，断键方式的优选顺序：先看环境中有无合适的受体（能溶剂化或稳定所生成正、负离子的介质、亲核/亲电协助物种、可承接电荷的基团）——有则异裂可优先。",
+        "en": "In media that merely look ionic — aqueous acid, base or inorganic salt solutions — the preferred order for how a bond breaks is: first check whether the medium offers a suitable acceptor (a medium that solvates or stabilizes the cation and anion formed, a nucleophilic/electrophilic assisting species, a group able to take up the charge) — if so, heterolysis may be preferred."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores",
+            "en": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores"
+          },
+          "doi": {
+            "zh": "10.1021/jacsau.6c00989",
+            "en": "10.1021/jacsau.6c00989"
+          },
+          "quote": {
+            "zh": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present.",
+            "en": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)",
+            "en": "DOI found in Crossref: Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": ""
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization",
+            "en": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization"
+          },
+          "doi": {
+            "zh": "10.1021/jacs.2c04262",
+            "en": "10.1021/jacs.2c04262"
+          },
+          "quote": {
+            "zh": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY.",
+            "en": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)",
+            "en": "DOI found in Crossref: Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": ""
+        }
+      ]
+    },
+    "n319": {
+      "id": "n319",
+      "txt": {
+        "zh": "当同一次原子转移既可用“先异裂成离子、分步进行”描述，也可用“近邻位置一步协同”描述、且两种写法等效时，优选顺序：一步协同、在近邻位置完成转移（不必先把 H 或离子移到远处）→ 分步进行、先异裂再结合。把电荷或原子先分离到远处的写法，能量代价更高，排在后面。",
+        "en": "When the same atom transfer can be described either as first ionizing into ions and then proceeding in separate steps, or as one concerted transfer at neighbouring positions, and the two descriptions are equivalent, the preferred order is: the one concerted transfer at neighbouring positions (without first moving an H or an ion far away) → ionizing first and recombining afterwards; separating charge or atoms to a distance first is the costlier description and comes after."
+      },
+      "ev": []
+    },
+    "n323": {
+      "id": "n323",
+      "txt": {
+        "zh": "当一步夺氢（例如过氧自由基末端 O• 要摘取一个 H 以生成 C–OOH）可选的供氢 C–H 有多个时，优选顺序：先比各 C–H 的键能，键能越低（生成的自由基越易稳定）越靠前，粗略估算即可 → 再比邻近环境中各供氢位点的可利用浓度，即空间上凑到自由基中心附近有多容易：同一条链上折叠过来的远端重复单元、恰好落在近旁的另一条链上的单元，以及溶剂或介质本身提供的位点，都在这一层一起估，跨距大致相当于六元环、环张力较小的排在需要更大构象变动才凑近的之前 → 最后才轮到要靠更长跨距或更大环张力、或在邻近环境中明显占不到浓度的位点。凑近越费力、位点越稀，与其它双分子去向竞争时越不利。",
+        "en": "When a single H-abstraction — for instance the terminal O• of a peroxyl taking an H to finish a C–OOH — has several C–H donors to choose from, the preferred order is: first compare the C–H bond strengths, the weaker bond (the better-stabilized radical formed) coming first, a rough estimate being enough → then compare how much of each donor is available in the neighbourhood, i.e. how easily a donor site comes close to the radical centre: a remote repeat unit folded back on the same chain, a unit of another chain that happens to lie nearby, and sites offered by the solvent or medium itself are all weighed at this stage, with a span roughly that of a six-membered ring and low ring strain ahead of donors that need a larger conformational change to come close → only then sites reached over a longer span, through a more strained ring, or clearly scarce in the neighbourhood; the more effort it takes to bring the donor close and the sparser it is, the less well it competes with other bimolecular fates."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "H migration in peroxy radicals under atmospheric conditions",
+            "en": "H migration in peroxy radicals under atmospheric conditions"
+          },
+          "doi": {
+            "zh": "10.5194/acp-20-7429-2020",
+            "en": "10.5194/acp-20-7429-2020"
+          },
+          "quote": {
+            "zh": "The rate coefficient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety, and the nature of the substitution.",
+            "en": "The rate coefficient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety, and the nature of the substitution."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：H migration in peroxy radicals under atmospheric conditions (2020)",
+            "en": "DOI found in Crossref: H migration in peroxy radicals under atmospheric conditions (2020)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://acp.copernicus.org/articles/20/7429/2020/"
+        }
+      ]
+    },
+    "n320": {
+      "id": "n320",
+      "txt": {
+        "zh": "当水或卤化氢这类助剂只写作“存在”、未说明以离子形式存在、也未提到溶剂时，断键与消除方式的优选顺序：先按其中一个分子本体考虑——同一分子既拿出一个 H 交给离去基团，又用其上的位点接受 β-H，经六元环式过渡态协同双氢转移，一步完成消除且该分子原样返回（可继续作为催化剂）→ 再把先异裂成离子、分步进行的写法排在后面。",
+        "en": "When an assistant such as water or a hydrogen halide is stated only to be present — no indication that it is ionic and no solvent mentioned — the preferred order for how the bond breaks and the elimination proceeds is: first take one molecule of it as such, where the same molecule both supplies the H given to the leaving group and offers its own site to accept the beta-H, a concerted double hydrogen transfer through a six-membered cyclic transition state that completes the elimination in one step and returns the molecule unchanged (able to serve again as catalyst) → then place ionizing it first and proceeding in separate steps after that."
+      },
+      "ev": [
+        {
+          "kind": "own",
+          "body": {
+            "zh": "在讨论 PVC 含共轭二烯段、外加 HCl、避光无氧条件下的路径时，检查器把“一分子 HCl 助催化的六元环协同双氢转移消除”作为一步基本步骤验证通过（作为加入规则待确认，未保存）；同一环上 HCl 交出质子给离去氯、其氯接受 β-H，HCl 原样返回并可继续催化下一轮。同一对话里，先烯丙位 C–Cl 异裂、再氯离子夺取 β-H 的两步离子路径也用内置规则走通，两步产物相同。对话存于会话记录 deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains。",
+            "en": "In a discussion of a PVC segment containing a conjugated diene with added HCl, dark and oxygen-free, the checker validated an HCl-assisted six-membered concerted double hydrogen transfer elimination as a single elementary step (as an added rule awaiting confirmation, not saved): on the same ring the HCl hands its proton to the leaving chlorine while its chlorine accepts the beta-H, and the HCl returns unchanged and can catalyse the next round. In the same conversation the two-step ionic route — allylic C–Cl heterolysis then chloride abstraction of the beta-H — was also carried through with the built-in rules, giving the same products. Stored in the conversation record deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains."
+          }
+        }
+      ]
+    },
+    "n101": {
+      "id": "n101",
+      "txt": {
+        "zh": "在邻位双自由基、邻位电荷分离这类中间表示形式之间取舍时，优选顺序：先看该物种的电子结构是否本身只能这样写（即以未配对电子或分离电荷为基础，如氧气、Criegee 中间体）→ 否则，在满足反应规则原意的前提下，把邻位双自由基当作同一步电子重排中的瞬时描述、其电子配对在该步内即已完成并使能量降到最低，排在把它留成需另立步骤才配对、或可沿多轮链传递反复沿用的稳定中间体之前。一个光子生成的一个激发态一般只用于下一轮反应，故这类形式优先作为单次过程的瞬时表示。",
+        "en": "In choosing between vicinal diradical and vicinal charge-separated representations of an intermediate, the preferred order is: first check whether the electronic structure of the species can itself only be written that way (with unpaired electrons or separated charges as the basis, as with oxygen or a Criegee intermediate) → otherwise, while respecting the intent of the reaction rules, place treating the vicinal diradical as a transient description within the electron rearrangement of one step, its electron pairing completed in that same step and the energy thereby lowered, ahead of leaving it as a stable intermediate that needs a separate step to pair or that is carried through multi-round chain propagation. One photon generates one excited state that generally serves only the next round of reaction, so such a form goes first as a single-event transient description."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Photochemistry of Alkenes, Dienes, and Polyenes",
+            "en": "Photochemistry of Alkenes, Dienes, and Polyenes"
+          },
+          "doi": {
+            "zh": "10.1007/978-3-319-45934-9_7",
+            "en": "10.1007/978-3-319-45934-9_7"
+          },
+          "quote": {
+            "zh": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states.",
+            "en": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Photochemistry of Alkenes, Dienes, and Polyenes (2016)",
+            "en": "DOI found in Crossref: Photochemistry of Alkenes, Dienes, and Polyenes (2016)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://link.springer.com/chapter/10.1007/978-3-319-45934-9_7?error=cookies_not_supported&code=111126b0-1266-4a3b-abec-56ed5ca682b1"
+        }
+      ]
+    },
+    "n321": {
+      "id": "n321",
+      "txt": {
+        "zh": "当一步断键新空出的未配对电子恰好与相邻原子上的未配对电子相邻（后者可能是原有的，也可能是同一步里产生的）时，优选顺序：在该步的电子重排里直接把这两个电子配对——成键或提高该相邻键的键级，使能量在这一步内降下来 → 把它们各自留成稳定自由基，另立一步再配对，或分别去参与后续反应。",
+        "en": "When the unpaired electron newly freed by a bond cleavage happens to sit adjacent to an unpaired electron on a neighbouring atom — whether that one was already there or was produced in the same step — the preferred order is: pair the two electrons directly in the electron rearrangement of that step (form the bond, or raise the order of that adjacent bond, so the energy drops within the same step) → leave them as separate stable radicals, to be paired in a further step or to react independently afterwards."
+      },
+      "ev": [
+        {
+          "kind": "own",
+          "body": {
+            "zh": "在 HO• 引发 PET 氧化断链的讨论中，HO• 加成到酯羰基得到四面体烷氧自由基后，用 σ 键均裂断开该碳与酯氧之间的 C–O 键，产物是相邻的碳自由基与氧自由基；随后在电子重排中把这两个相邻的未配对电子配对（C–O 键级提到 2），重排检查通过，一步得到羧酸端，最终片段为羧酸端与带烷氧自由基的乙二醇链端。同一对话的报告也注明，四面体烷氧自由基直接均裂 C–O 是较强的简化。对话存于会话记录 ebcf4a0734eb（HO•-Initiated PET Oxidative Chain Scission）。",
+            "en": "In a discussion of HO•-initiated oxidative chain scission of PET, HO• was added to the ester carbonyl to give a tetrahedral alkoxy radical; sigma homolysis of the C–O bond between that carbon and the ester oxygen then gave adjacent carbon- and oxygen-centred radicals, and the subsequent electron rearrangement paired those two adjacent unpaired electrons (raising the C–O bond order to 2). The rearrangement check passed and the carboxylic acid end was obtained in one step, the fragments being the acid end and an ethylene glycol chain end bearing an alkoxy radical. The report of that same conversation also notes that direct homolysis of C–O in a tetrahedral alkoxy radical is a fairly strong simplification. The conversation is stored as session ebcf4a0734eb (HO•-Initiated PET Oxidative Chain Scission)."
+          }
+        }
+      ]
     }
-   ]
   }
- }
 }
