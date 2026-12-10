@@ -129,11 +129,12 @@ def build_messages(p):
     msgs = [{'role': 'system', 'content': SYSTEM}]
     for h in hist[-10:]:
         msgs.append({'role': 'user' if h.get('role') == 'user' else 'assistant', 'content': str(h.get('text', ''))[:3000]})
-    ctx = ('【当前笔记 JSON】\n' + json.dumps(notes.get('sections', []), ensure_ascii=False) +
+    draft = p.get('draft') if isinstance(p.get('draft'), dict) else notes
+    ctx = ('【已写入的笔记 JSON】\n' + json.dumps(notes.get('sections', []), ensure_ascii=False) +
+           '\n【当前草稿 JSON】\n' + json.dumps(draft.get('sections', []), ensure_ascii=False) +
            '\n【当前字数】中文版 %s / 1500 字；英文版 %s / 1000 词' % (notes.get('count_zh', 0), notes.get('count_en', 0)) +
            '\n【当前选中的句子 id】' + str(p.get('selected') or '无') +
            '\n【界面语言】' + str(p.get('lang', 'zh')) +
-           ('\n【本次对话中尚未确认的草稿（相对已写入笔记的改动）】\n' + json.dumps(p.get('draft'), ensure_ascii=False) if p.get('draft') else '') +
            '\n【用户消息】\n' + str(p.get('text', '')))
     msgs.append({'role': 'user', 'content': ctx})
     return msgs
@@ -141,6 +142,7 @@ def build_messages(p):
 
 def run_tools(msgs):
     trace, fetched, calls = [], [], 0
+    activity = []  # what the model produced, in order: reasoning, its text, and each tool call with its result
     usage_total = {'reasoning_tokens': 0, 'completion_tokens': 0}
     nudged = False
     nudge = {'role': 'user', 'content': '（本轮工具调用次数已用完，不能再调用工具。请只根据已有内容，按规定的 JSON 格式给出最终回答。）'}
@@ -153,15 +155,19 @@ def run_tools(msgs):
         usage_total['reasoning_tokens'] += (u.get('completion_tokens_details') or {}).get('reasoning_tokens') or 0
         m = d['choices'][0]['message']
         tcs = m.get('tool_calls') or []
+        if m.get('reasoning_content'):
+            activity.append({'type': 'reasoning', 'text': m['reasoning_content']})
         if not tcs:
             if 'DSML' in (m.get('content') or '') and not nudged:
                 msgs.append(nudge); nudged = True; calls = MAX_TOOL_CALLS
                 continue
-            return m, usage_total, trace, fetched, d
+            return m, usage_total, trace, fetched, d, activity
         am = {'role': 'assistant', 'content': m.get('content') or '', 'tool_calls': tcs}
         if m.get('reasoning_content') is not None:
             am['reasoning_content'] = m['reasoning_content']
         msgs.append(am)
+        if m.get('content'):
+            activity.append({'type': 'text', 'text': m['content']})
         for tc in tcs:
             fn = tc['function']['name']
             try:
@@ -193,7 +199,27 @@ def run_tools(msgs):
             else:
                 res = {'error': 'unknown tool'}
             msgs.append({'role': 'tool', 'tool_call_id': tc['id'], 'content': json.dumps(res, ensure_ascii=False)})
-    return m, usage_total, trace, fetched, d
+            activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': _short_result(fn, res)})
+    return m, usage_total, trace, fetched, d, activity
+
+
+def _short_result(fn, res):
+    """A short view of a tool result for the dialog; the model still receives the full result."""
+    if not isinstance(res, dict):
+        return res
+    if res.get('error'):
+        return {'error': res['error']}
+    if fn == 'web_search':
+        return {'count': len(res.get('results', [])),
+                'results': [{'title': x.get('title', ''), 'url': x.get('url', '')} for x in res.get('results', [])[:5]]}
+    if fn == 'web_fetch':
+        return {k: res.get(k) for k in ('url', 'status', 'title', 'chars_total') if k in res} | {'excerpt': (res.get('text') or '')[:300]}
+    if fn == 'list_sessions':
+        return {'count': res.get('count'),
+                'sessions': [{'id': x.get('id'), 'title': x.get('title'), 'status': x.get('status')} for x in res.get('sessions', [])[:10]]}
+    if fn == 'read_session':
+        return {k: res.get(k) for k in ('id', 'chars_total') if k in res} | {'excerpt': (res.get('text') or '')[:300]}
+    return res
 
 
 def verify_quote(quote, fetched):
@@ -221,41 +247,85 @@ def extract_json(raw):
     return [o for o in objs if isinstance(o, dict)]
 
 
+
+def _doc_index(doc):
+    """id -> (zh, en) and id -> section id for a notes document in the client payload shape."""
+    txt, where = {}, {}
+    for sec in (doc or {}).get('sections') or []:
+        if not isinstance(sec, dict):
+            continue
+        for x in sec.get('sentences') or []:
+            if isinstance(x, dict) and x.get('id'):
+                txt[x['id']] = (str(x.get('zh') or '').strip(), str(x.get('en') or '').strip())
+                where[x['id']] = sec.get('id')
+    return txt, where
+
+
+def _doc_evidence(notes, p):
+    """Evidence of new or textually changed sentences in the model's full-document output.
+    A sentence that only reuses an id, or keeps its text, keeps its evidence and is not re-checked."""
+    if not isinstance(notes, dict):
+        return []
+    base = p.get('draft') if isinstance(p.get('draft'), dict) else (p.get('notes') or {})
+    known, _ = _doc_index(base)
+    saved, _ = _doc_index(p.get('notes') or {})
+    known = dict(saved, **known)
+    out = []
+    for sec in notes.get('sections') or []:
+        if not isinstance(sec, dict):
+            continue
+        for x in sec.get('sentences') or []:
+            if not isinstance(x, dict):
+                continue
+            old = known.get(x.get('id')) if x.get('id') else None
+            if old is not None:
+                zh = str(x['zh']).strip() if x.get('zh') is not None else old[0]
+                en = str(x['en']).strip() if x.get('en') is not None else old[1]
+                if (zh, en) == old:
+                    continue
+            for e in x.get('evidence') or []:
+                out.append(e)
+    return out
+
 def chat(p):
     t0 = time.time()
     msgs = build_messages(p)
-    m, usage, trace, fetched, d = run_tools(msgs)
+    m, usage, trace, fetched, d, activity = run_tools(msgs)
     raw = m.get('content') or ''
     multi = False
     try:
         objs = extract_json(raw)
         if not objs:
             raise ValueError
+        # Plain prose may contain braces; only an object in the output format is a proposal.
+        objs = [o for o in objs if 'reply' in o or isinstance(o.get('notes'), dict)]
+        if not objs:
+            raise ValueError
         multi = len(objs) > 1
-        out = next((o for o in reversed(objs) if o.get('changes')), objs[-1])
+        out = next((o for o in reversed(objs) if isinstance(o.get('notes'), dict)), objs[-1])
         out.setdefault('reply', '')
-        if not isinstance(out.get('changes'), list):
-            out['changes'] = []
+        if not isinstance(out.get('notes'), dict) or not isinstance(out['notes'].get('sections'), list):
+            out.pop('notes', None)
     except Exception:
-        out = {'status': 'parse_error', 'reply': raw.strip()[:1500], 'changes': []}
-    for c in out['changes']:
-        for e in (c.get('evidence') or []) if isinstance(c, dict) else []:
-            if isinstance(e, dict):
-                for k in ('file', 'path', 'attachment', 'file_path'):
-                    e.pop(k, None)
-            if isinstance(e, dict) and e.get('kind') == 'lit':
-                e['doi'] = str(e.get('doi') or '')
-                e['quote'] = str(e.get('quote') or '')
-                e['quote_check'] = verify_quote(e['quote'], fetched)
-                e['check'] = crossref(e.get('doi'))
-                if e['check'].get('status') == 'found' and e.get('title'):
-                    a = re.sub(r'\W+', ' ', str(e['title']).lower()).strip()
-                    b2 = re.sub(r'\W+', ' ', (e['check'].get('title') or '').lower()).strip()
-                    e['check']['match'] = difflib.SequenceMatcher(None, a, b2).ratio() >= 0.6
+        out = {'reply': raw.strip()[:1500]}
+    for e in _doc_evidence(out.get('notes'), p):
+        if isinstance(e, dict):
+            for k in ('file', 'path', 'attachment', 'file_path'):
+                e.pop(k, None)
+        if isinstance(e, dict) and e.get('kind') == 'lit':
+            e['doi'] = str(e.get('doi') or '')
+            e['quote'] = str(e.get('quote') or '')
+            e['quote_check'] = verify_quote(e['quote'], fetched)
+            e['check'] = crossref(e.get('doi'))
+            if e['check'].get('status') == 'found' and e.get('title'):
+                a = re.sub(r'\W+', ' ', str(e['title']).lower()).strip()
+                b2 = re.sub(r'\W+', ' ', (e['check'].get('title') or '').lower()).strip()
+                e['check']['match'] = difflib.SequenceMatcher(None, a, b2).ratio() >= 0.6
     out['_meta'] = {'model': d.get('model'), 'effort': _effort(), 'seconds': round(time.time() - t0, 2),
                     'reasoning_tokens': usage['reasoning_tokens'], 'completion_tokens': usage['completion_tokens'], 'multi_json': multi,
                     'tool_calls': len([x for x in trace if not x.get('skipped')])}
     out['_trace'] = trace
+    out['_activity'] = activity
     return out
 
 

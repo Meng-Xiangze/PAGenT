@@ -51,6 +51,9 @@ const toolLabels:Record<string,[string,string]>={
  select_intermediate:['选择中间体','Select an intermediate'],
  propose_added_rule:['提议规则','Propose a rule'],
  web_search:['检索资料','Search sources'],
+ web_fetch:['打开网页','Open a page'],
+ list_sessions:['列出历史对话','List conversations'],
+ read_session:['读取历史对话','Read a conversation'],
  read_source:['阅读来源','Read a source'],
 };
 export function toolName(name:string|undefined,zh=false){
@@ -94,6 +97,9 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
  if(tool==='submit_mechanism')return clip(a.title||a.summary);
+ if(tool==='web_search'||tool==='list_sessions')return clip(a.query,64);
+ if(tool==='web_fetch')return clip(a.url,64);
+ if(tool==='read_session')return clip(a.id,64);
  if(r.question)return clip(r.question,64);
  if(typeof r.path_count==='number')return r.path_count?(zh?`${r.path_count} 条候选`:`${r.path_count} candidates`):(zh?'未命中':'No hit');
  return clip(a.name)||clip(a.question)||'';
