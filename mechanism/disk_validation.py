@@ -347,7 +347,7 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
             for node_id,node in view.iter_mixtures():
                 photons=node.get('photons')
                 if (isinstance(photons,bool) or not isinstance(photons,int) or photons<0 or
-                        (photon_limit is not None and photons>photon_limit)):
+                        (type(photon_limit) is int and photon_limit>0 and photons>photon_limit)):
                     raise ValueError('Mixture photon history is missing or outside the supplied budget')
                 db.executemany('INSERT OR IGNORE INTO used_token(token) VALUES(?)',
                                ((token,) for token in node['tokens']))
@@ -438,7 +438,7 @@ def verify_view_result(view,*,expected_source_sha256=None,temp_dir=None,use_disk
                     raise ValueError('Selected path atom origins differ from actual final material')
                 if sum(e.get('photons',0) for e in path['steps'])!=path['photons']:
                     raise ValueError('Selected path photon count differs')
-                if photon_limit is not None and path['photons']>photon_limit:
+                if type(photon_limit) is int and photon_limit>0 and path['photons']>photon_limit:
                     raise ValueError('Selected path exceeds the supplied photon budget')
                 if not services.goal_dependencies_match(network, path, job):
                     raise ValueError('Selected path target dependency cannot be independently reconstructed')

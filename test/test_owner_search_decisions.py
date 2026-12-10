@@ -1,4 +1,4 @@
-"""Owner decisions: unbounded search with stop, catalog repeat check, summary count."""
+"""Owner decisions: unbounded search with stop, and summary count."""
 import tempfile
 import unittest
 
@@ -6,12 +6,8 @@ from polymer_mechanism_agent import session
 from polymer_mechanism_agent.provider import progress_sink, stop_check
 from polymer_mechanism_agent.reporting import pathway_report
 from polymer_mechanism_agent.search_policy import search_limits
-from polymer_mechanism_agent.session import align_named_repeat, execute, stopped_search_payload
+from polymer_mechanism_agent.session import execute, stopped_search_payload
 from polymer_mechanism_agent.store import read
-
-
-def _repeat_key(smiles):
-    return session._repeat_identity(smiles)
 
 
 class OwnerSearchDecisions(unittest.TestCase):
@@ -19,6 +15,10 @@ class OwnerSearchDecisions(unittest.TestCase):
         self.assertIsNone(search_limits()['time_budget_seconds'])
         with tempfile.TemporaryDirectory() as directory:
             state = {'language': 'en'}
+            execute(directory, state, 'define_material', {
+                'name': 'PE', 'repeat_smiles': '[*:1]CC[*:2]', 'topology': 'linear',
+                'description': '', 'assumptions': [], 'clarification': None,
+            }, 'define')
             execute(directory, state, 'build_search_task', {
                 'material': 'PE', 'target_smiles': 'C=C', 'thermal': True, 'photons': 0,
                 'reactants': [], 'path_count': 1, 'depth': 2,
@@ -41,23 +41,6 @@ class OwnerSearchDecisions(unittest.TestCase):
             self.assertEqual(payload['status'], 'paused')
             self.assertEqual(payload['path_count'], result['path_count'])
             self.assertEqual(payload['candidates'], result['candidates'])
-
-    def test_named_polymer_repeat_is_replaced_when_it_does_not_match_the_catalog(self):
-        submitted = '[*:1]OCC(=O)c1ccc(cc1)C(=O)[*:2]'
-        canonical = session.known_repeat_smiles('PET')
-        self.assertNotEqual(_repeat_key(submitted), _repeat_key(canonical))
-        with tempfile.TemporaryDirectory() as directory:
-            state = {'language': 'en'}
-            result = execute(directory, state, 'define_material', {
-                'name': 'PET', 'repeat_smiles': submitted, 'topology': 'linear',
-                'description': 'polyethylene terephthalate', 'assumptions': [], 'clarification': None,
-            }, 'define')
-            self.assertEqual(_repeat_key(result['repeat_smiles']), _repeat_key(canonical))
-            self.assertTrue(any('catalog' in note.lower() for note in result['assumptions']))
-            self.assertIn(submitted, result['assumptions'][0])
-            alias, note = align_named_repeat('polyethylene terephthalate', submitted, 'en')
-            self.assertEqual(_repeat_key(alias), _repeat_key(canonical))
-            self.assertIn('catalog', note.lower())
 
     def test_formatted_summary_uses_the_actual_path_count(self):
         empty = pathway_report({'paths': [], 'job': {}}, [1], 'en')

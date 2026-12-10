@@ -328,7 +328,11 @@ def serialize_provider(provider):
         for name, definition in sorted(provider.templates.items()):
             item = {k: deepcopy(v) for k, v in definition.items() if k != 'graph'}
             item.update(name=name, graph=_provider_graph_data(definition['graph']))
-            _local_id(item['left']); _local_id(item['right'])
+            for side in ('left', 'right'):
+                if item.get(side) is not None:
+                    _local_id(item[side])
+                else:
+                    item[side] = None
             templates.append(item)
         content = {'kind': 'repeating_chain', 'identifier': provider.identifier,
                    'chain_id': provider.chain_id, 'sequence': list(provider.sequence),
@@ -465,42 +469,6 @@ def _validate_graph(graph):
             raise PolymerContextError('Invalid materialized bond')
 
 
-def port_is_methyl_cap(provider, port):
-    """True when this continuation is only a methyl carbon and its hydrogens.
-
-    A methine can carry two ports at once: that methyl, and the main chain.
-    Callers use this to tell the side group from the chain without copying
-    the provider block.
-    """
-    blocks = getattr(provider, 'blocks', None)
-    if not isinstance(blocks, dict):
-        return False
-    external = port.get('external_id') or ''
-    base, sep, kept = external.partition('~')
-    spec = blocks.get(base if sep else external)
-    if not spec or 'graph' not in spec:
-        return False
-    graph = spec['graph']
-    if sep:
-        wanted = []
-        for token in kept.split(','):
-            if not token:
-                return False
-            node = token if token in graph else None
-            if node is None and token.lstrip('-').isdigit():
-                number = int(token)
-                if number in graph:
-                    node = number
-            if node is None or node in wanted:
-                return False
-            wanted.append(node)
-        heavy = [node for node in wanted if graph.nodes[node].get('element') not in ('H', '*', None, '')]
-    else:
-        heavy = [node for node, attrs in graph.nodes(data=True)
-                 if attrs.get('element') not in ('H', '*', None, '')]
-    return len(heavy) == 1 and graph.nodes[heavy[0]].get('element') == 'C'
-
-
 def _validate_port(port, graph):
     port = deepcopy(port)
     if not isinstance(port.get('id'), str) or not port['id']:
@@ -576,9 +544,10 @@ class StaticBlockProvider:
 class RepeatingChainProvider:
     """Lazy infinite linear repeat instances with a periodic sequence.
 
-    ``templates[name]`` contains ``graph``, ``left`` and ``right`` local atom
-    IDs. Explicit hydrogens are part of the supplied repeat graph. Neither
-    anchor is capped for the absent neighbouring repeat. ``sequence`` is an
+    ``templates[name]`` contains ``graph`` and ``left`` and/or ``right`` local
+    atom IDs. A missing side is a real chain end already written in the
+    template. Explicit hydrogens are part of the supplied repeat graph.
+    ``sequence`` is an
     ordered nonempty tuple, e.g. ``('A', 'B')`` for an alternating copolymer.
     More complex networks can use StaticBlockProvider or a provider with the
     same ``resolve`` interface and explicit shared external IDs.
@@ -595,7 +564,10 @@ class RepeatingChainProvider:
         self.identifier = identifier or 'repeat-chain-v1:' + chain_id
         for template in self.templates.values():
             graph = _copy_graph(template['graph'])
-            if not graph or template['left'] not in graph or template['right'] not in graph:
+            left, right = template.get('left'), template.get('right')
+            if not graph or (left is None and right is None):
+                raise PolymerContextError('A repeat needs one or two continuation anchors')
+            if (left is not None and left not in graph) or (right is not None and right not in graph):
                 raise PolymerContextError('Repeat anchor missing from template graph')
             if any(attrs.get('element') in (None, '', '*') for _, attrs in graph.nodes(data=True)):
                 raise PolymerContextError('Repeat templates contain real atoms only')
@@ -625,21 +597,23 @@ class RepeatingChainProvider:
             return None
         name = self.sequence[index % len(self.sequence)]
         template = self.templates[name]
-        left, right = template['left'], template['right']
-        return {'graph': _copy_graph(template['graph']),
-                'connections': {self.port_id(index - 1, 'right'): left,
-                                self.port_id(index + 1, 'left'): right},
-                'new_ports': [
-                    {'id': self.port_id(index, 'left'), 'anchor': left,
-                     'external_id': self.instance_id(index - 1), 'bond_order': 1,
-                     'reciprocal_id': self.port_id(index - 1, 'right')},
-                    {'id': self.port_id(index, 'right'), 'anchor': right,
-                     'external_id': self.instance_id(index + 1), 'bond_order': 1,
-                     'reciprocal_id': self.port_id(index + 1, 'left')}],
-                'template_name': name}
+        left, right = template.get('left'), template.get('right')
+        connections, new_ports = {}, []
+        if left is not None:
+            connections[self.port_id(index - 1, 'right')] = left
+            new_ports.append({'id': self.port_id(index, 'left'), 'anchor': left,
+                              'external_id': self.instance_id(index - 1), 'bond_order': 1,
+                              'reciprocal_id': self.port_id(index - 1, 'right')})
+        if right is not None:
+            connections[self.port_id(index + 1, 'left')] = right
+            new_ports.append({'id': self.port_id(index, 'right'), 'anchor': right,
+                              'external_id': self.instance_id(index + 1), 'bond_order': 1,
+                              'reciprocal_id': self.port_id(index + 1, 'left')})
+        return {'graph': _copy_graph(template['graph']), 'connections': connections,
+                'new_ports': new_ports, 'template_name': name}
 
     def seed(self, index=0, *, atom_budget=500, reserved_maps=(), metadata=None):
-        """Materialize one repeat with both true chain continuations open."""
+        """Materialize one repeat. Each present anchor stays an open continuation."""
         external = self.instance_id(index)
         spec = self.resolve(external)
         local_graph = spec['graph']
@@ -825,10 +799,13 @@ class PolymerContext:
         if external in self.metadata.get('retired_instances', ()) and external not in self.instances:
             raise WindowInsufficient('External instance was detached; its existing atom identities must be reconnected: ' + external)
         if self.provider is None:
-            raise WindowInsufficient('No external structure provider for ' + external)
+            # An open * with nothing beyond it is the written chain end.
+            # Do not invent atoms there, and do not fail the local step.
+            return False
         spec = self.provider.resolve(external)
         if spec is None:
-            raise WindowInsufficient('External instance is unknown: ' + external)
+            # Same marker: no external block is attached to this *.
+            return False
         try:
             template = _copy_graph(spec['graph'])
             connections = spec['connections']
@@ -1215,8 +1192,32 @@ def graph_to_mol(context, *, include_boundary_stubs=False):
     return mol
 
 
+def _assign_continuation_maps(markers):
+    """One or two * ports. An unmapped * takes the unused port number in atom order."""
+    maps = [marker.GetAtomMapNum() for marker in markers]
+    if len(markers) == 1:
+        if maps[0] not in (0, 1, 2):
+            raise PolymerContextError('A single continuation port is an unmapped *, [*:1], or [*:2]')
+        if maps[0] == 0:
+            markers[0].SetAtomMapNum(1)
+        return
+    if set(maps) == {0}:
+        ordered = sorted(markers, key=lambda atom: atom.GetIdx())
+        ordered[0].SetAtomMapNum(1)
+        ordered[1].SetAtomMapNum(2)
+    elif set(maps) == {0, 1}:
+        next(atom for atom in markers if atom.GetAtomMapNum() == 0).SetAtomMapNum(2)
+    elif set(maps) == {0, 2}:
+        next(atom for atom in markers if atom.GetAtomMapNum() == 0).SetAtomMapNum(1)
+    elif set(maps) != {1, 2}:
+        raise PolymerContextError('Two continuation ports must be [*:1] and [*:2]')
+
+
 def _repeat_smiles_template(value):
-    """Convert two labelled attachment markers to an uncapped real template."""
+    """Convert one or two attachment markers to a real template.
+
+    Each * is an infinite-chain continuation. Atoms without * are real atoms.
+    """
     if not isinstance(value, str) or not value.strip():
         raise PolymerContextError('A repeat template must be a nonempty SMILES string')
     params = Chem.SmilesParserParams()
@@ -1225,8 +1226,9 @@ def _repeat_smiles_template(value):
     if mol is None:
         raise PolymerContextError('Invalid repeat SMILES')
     markers = [a for a in mol.GetAtoms() if a.GetAtomicNum() == 0]
-    if len(markers) != 2 or {a.GetAtomMapNum() for a in markers} != {1, 2}:
-        raise PolymerContextError('Repeat needs exactly two attachment markers [*:1] and [*:2]')
+    if len(markers) not in (1, 2):
+        raise PolymerContextError('A repeat needs one or two continuation markers. Each * is an infinite-chain continuation; atoms without * are real atoms.')
+    _assign_continuation_maps(markers)
     marker_indices = {a.GetIdx() for a in markers}
     for marker in markers:
         if (marker.GetDegree() != 1 or marker.GetFormalCharge() or marker.GetIsotope()
@@ -1262,17 +1264,18 @@ def _repeat_smiles_template(value):
     for local, original in original_maps.items():
         if original:
             graph.nodes[local]['template_input_map'] = original
-    return {'graph': graph, 'left': anchors[1], 'right': anchors[2],
+    return {'graph': graph, 'left': anchors.get(1), 'right': anchors.get(2),
             'source_repeat_smiles': value}
 
 
 def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
                                minimum_repeats=3, atom_budget=500,
                                reserved_maps=(), chain_id='polymer'):
-    """Create a linear/periodic context with two real continuation ports.
+    """Create a linear/periodic context with one or two continuation ports.
 
     A string names one repeat. A mapping names templates and ``sequence``
     gives their periodic order. Markers are never actual material atoms.
+    A one-port repeat is the written structure and is not tiled.
     """
     if isinstance(minimum_repeats, bool) or not isinstance(minimum_repeats, int) or minimum_repeats < 1:
         raise PolymerContextError('minimum_repeats must be a positive integer')
@@ -1289,6 +1292,11 @@ def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
     else:
         raise PolymerContextError('Repeat input must be a SMILES string or a named-template mapping')
     templates = {name: _repeat_smiles_template(value) for name, value in raw.items()}
+    one_port = any(item.get('left') is None or item.get('right') is None for item in templates.values())
+    if one_port and minimum_repeats != 1:
+        raise PolymerContextError(
+            'A repeat with one continuation port is the written structure and does not tile into further copies. '
+            f'minimum_repeats is {minimum_repeats}; set it to 1, or write the longer chain in the SMILES.')
     provider = RepeatingChainProvider(templates, tuple(sequence), chain_id=chain_id)
     ctx = provider.seed(index=0, atom_budget=atom_budget, reserved_maps=reserved_maps,
                         metadata={'model': 'repeat_smiles', 'minimum_repeats': minimum_repeats})

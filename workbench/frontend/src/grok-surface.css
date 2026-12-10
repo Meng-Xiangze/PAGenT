@@ -91,6 +91,58 @@ button:hover {
   flex-direction: column;
 }
 
+.pane-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: col-resize;
+  z-index: 12;
+  touch-action: none;
+}
+.pane-resize-handle:hover,
+.pane-resize-handle:focus-visible,
+.pane-resize-handle:active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.pane-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  border-radius: 1px;
+  transition: background .12s;
+}
+.pane-resize-handle:hover::after,
+.pane-resize-handle:focus-visible::after,
+body.is-resizing-panes .pane-resize-handle::after {
+  background: #b7c4b8;
+}
+.sidebar > .pane-resize-handle {
+  right: 0;
+}
+.mechanism-panel > .pane-resize-handle {
+  left: 0;
+  z-index: 42;
+}
+body.is-resizing-panes,
+body.is-resizing-panes * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
 .sidebar-tools {
   display: flex;
   justify-content: flex-end;
@@ -314,6 +366,10 @@ button:hover {
 }
 
 .sidebar-bottom > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -1208,6 +1264,10 @@ button.clean-mechanism-molecule {
   .sidebar-tools .sidebar-icon,
   .sidebar-bottom > button,
   .sidebar .compact-language {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
     width: 36px;
     min-width: 36px;
     height: 42px;
@@ -1239,6 +1299,10 @@ button.clean-mechanism-molecule {
   .workspace {
     margin: var(--compact-toolbar-height, 52px) 0 0;
     width: 100%;
+  }
+
+  .sidebar > .pane-resize-handle {
+    display: none;
   }
 
   .conversation-dock {

@@ -9,7 +9,12 @@ from polymer_mechanism_agent.session import execute
 class VerifyInitialState(unittest.TestCase):
     def test_build_returns_actual_mapped_polymer_window_and_reagent(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = execute(Path(tmp), {'language':'en'}, 'build_search_task', {
+            state = {'language':'en'}
+            execute(Path(tmp), state, 'define_material', {
+                'name':'PE','repeat_smiles':'[*:1]CC[*:2]','topology':'linear',
+                'description':'','assumptions':[],'clarification':None,
+            }, 'define')
+            result = execute(Path(tmp), state, 'build_search_task', {
                 'material':'PE','target_smiles':'C=C','thermal':True,'photons':0,
                 'mode':'paths','research_scope':'other',
                 'reactants':[{'smiles':'O=O','count':1,'role':'oxidant','oxygen_term':'X3Sigma_g-'}],

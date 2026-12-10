@@ -24,8 +24,9 @@ class StoredResult(unittest.TestCase):
             self.assertEqual(default_data_dir(bare), user_data_dir())
 
     def test_path_result_is_gzip_and_keeps_only_the_path(self):
-        job = json.loads((Path(__file__).resolve().parents[1] / 'mechanism' / 'examples' / 'current_typical_sweep' / 'pmma_dark_mma.job.json').read_text(encoding='utf-8'))
-        job['search']['time_budget_seconds'] = None
+        job = {'reactants': ['CCC', 'O'], 'target': {'smiles': 'C'}, 'conditions': {'enable_ionic': False},
+               'search': {'budget': 20, 'depth': 3, 'local': 16, 'beam': 8, 'family_cap': 32,
+                          'stop_after_paths': 1, 'time_budget_seconds': None}}
         full = run_job(job)
         self.assertGreater(len(full['network']['mixtures']), 1)
         self.assertIn('checkpoint', full)

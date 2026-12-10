@@ -1,3 +1,4 @@
+import {useState,type ImgHTMLAttributes} from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -84,4 +85,9 @@ export function prepareMarkdown(text:string){
  }
  return out+prepareProse(text.slice(at));
 }
-export default function Markdown({text,mechanism=false}:{text:string;mechanism?:boolean}){return <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{throwOnError:false,strict:'ignore',errorColor:'currentColor'}]]}>{mechanism?mechanismProse(text):prepareMarkdown(text)}</ReactMarkdown></div>}
+function MarkdownImage({node:_node,src,alt,...props}:{node?:unknown}&ImgHTMLAttributes<HTMLImageElement>){
+ const [failed,setFailed]=useState(false);
+ if(!src||failed)return null;
+ return <img {...props} src={src} alt={alt??''} onError={()=>setFailed(true)}/>;
+}
+export default function Markdown({text,mechanism=false}:{text:string;mechanism?:boolean}){return <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{throwOnError:false,strict:'ignore',errorColor:'currentColor'}]]} components={{img:MarkdownImage}}>{mechanism?mechanismProse(text):prepareMarkdown(text)}</ReactMarkdown></div>}

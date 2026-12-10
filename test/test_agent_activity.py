@@ -75,6 +75,7 @@ class ActivityTests(unittest.TestCase):
   from polymer_mechanism_agent.session import execute
   s={'language':'en','last_user_text':'Find MMA'}
   with tempfile.TemporaryDirectory() as temp:
+   execute(temp,s,'define_material',{'name':'PMMA','repeat_smiles':'[*:1]CC(C)(C(=O)OC)[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None},'define')
    execute(temp,s,'build_search_task',{'material':'PMMA','target_smiles':'CC(=C)C(=O)OC','target_name':'MMA','thermal':True,'photons':0,'reactants':[{'smiles':'O=O','count':1,'role':'oxidant','oxygen_term':'X3Sigma_g-'}],'oxygen_molecules':0,'assumptions':['The user asked for MMA.']},'build')
    job=json.loads(Path(s['job_path']).read_text(encoding='utf-8'))
   self.assertNotIn('oxygen_molecules',s['intent'])
@@ -90,12 +91,16 @@ class ActivityTests(unittest.TestCase):
   note='Heating without a stated temperature is taken as thermal pyrolysis, including four-centre HCl elimination.'
   with tempfile.TemporaryDirectory() as temp:
    on={'language':'en'}
+   pvc={'name':'PVC','repeat_smiles':'[*:1]CC(Cl)[*:2]','topology':'linear','description':'','assumptions':[],'clarification':None}
+   execute(temp,on,'define_material',pvc,'define')
    execute(temp,on,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True,'assumptions':[note]},'build')
    job=json.loads(Path(on['job_path']).read_text(encoding='utf-8'))
    off={'language':'en'}
+   execute(temp,off,'define_material',pvc,'define-off')
    execute(temp,off,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':False,'assumptions':[]},'off')
    quiet=json.loads(Path(off['job_path']).read_text(encoding='utf-8'))
    bare={'language':'en'}
+   execute(temp,bare,'define_material',pvc,'define-bare')
    execute(temp,bare,'build_search_task',{'material':'PVC','target_smiles':'Cl','target_name':'HCl','thermal':True,'photons':0,'reactants':[],'research_scope':'other','gas_phase_pyrolysis':True},'bare')
    recorded=json.loads(Path(bare['job_path']).read_text(encoding='utf-8'))
   self.assertTrue(job['conditions']['gas_phase_pyrolysis'])
@@ -186,10 +191,10 @@ class InteractionTests(unittest.TestCase):
    def invoke(_client,_config,messages,_tools):
     index=len(seen);seen.append(messages)
     if index in (0,2):
-     args=({'view':'local_structure','path_rank':1,'step_number':1} if index==0 else
-           {'view':'local_structure','event_id':event_id,'atom_maps':[47]})
+     args=({'what':'paths','view':'local_structure','path_rank':1,'step_number':1} if index==0 else
+           {'what':'paths','view':'local_structure','event_id':event_id,'atom_maps':[47]})
      return ({'role':'assistant','content':'','tool_calls':[{'id':f'read{index}',
-              'type':'function','function':{'name':'inspect_paths','arguments':json.dumps(args)}}]}, {})
+              'type':'function','function':{'name':'inspect','arguments':json.dumps(args)}}]}, {})
     return ({'role':'assistant','content':'已查看该步骤的局部结构。'}, {})
    with patch('polymer_mechanism_agent.connection.api_settings',return_value=({'api_format':'chat','base_url':'http://unused'},'test-key')),patch('openai.OpenAI'),patch('polymer_mechanism_agent.provider.invoke',side_effect=invoke):
     first=session.ask('第一条路径第一步的改键是什么？',root,language='zh')
@@ -198,9 +203,9 @@ class InteractionTests(unittest.TestCase):
    self.assertEqual(len(seen),4)
    for i in (1,3):
     tool=next(m for m in reversed(seen[i]) if m['role']=='tool')
-    payload=json.loads(tool['content'])['evidence']
+    payload=json.loads(tool['content'])['result']
     self.assertIn('center',payload['local_structure'])
-   detail=json.loads(next(m for m in reversed(seen[3]) if m['role']=='tool')['content'])['evidence']['local_structure']
+   detail=json.loads(next(m for m in reversed(seen[3]) if m['role']=='tool')['content'])['result']['local_structure']
    proton=next(a for a in detail['atoms'] if a['map']==47)
    self.assertIn(48,{n['map'] for n in proton['before']['neighbors']})
    self.assertIn(1,{n['map'] for n in proton['after']['neighbors']})
@@ -220,7 +225,7 @@ class InteractionTests(unittest.TestCase):
   state={'api_calls':0,'journal':{},'messages':[],'limits':{'max_api_calls':1},'language':'zh'}
   stage_assistance(state,doc)
   call={'role':'assistant','content':'hidden preamble','tool_calls':[{'id':'read','type':'function',
-        'function':{'name':'inspect_structure','arguments':json.dumps({'focus':'atoms','atom_ids':['a1','a2'],'source':'drawing'})}}]}
+        'function':{'name':'inspect','arguments':json.dumps({'what':'structure','view':'atoms','atom_ids':['a1','a2'],'source':'drawing'})}}]}
   follow={'role':'assistant','content':'每个碳连接氢 3。'}
   with tempfile.TemporaryDirectory() as tmp:
    path=Path(tmp)/'session.json';write(path,state)
@@ -255,16 +260,8 @@ class InteractionTests(unittest.TestCase):
       self.assertTrue(field['description'].strip())
       field['description']='<localized text>'
    self.assertEqual(a['function']['parameters'],b['function']['parameters'])
-   self.assertNotEqual(a['function']['description'],b['function']['description'])
   self.assertIn('中文',system_prompt('zh'));self.assertIn('English',system_prompt('en'))
-  self.assertIn('标准回执',instruction('tool_result','zh'))
-
-class ToolRegistryTests(unittest.TestCase):
- def test_current_tools_never_expose_retired_classifier(self):
-  from polymer_mechanism_agent.session import tool_definitions
-  for state in ({},{'interpretation_needed':True},{'semantic_intent':{'action':'discuss'}}):
-   names=[x['function']['name'] for x in tool_definitions(state)]
-   self.assertNotIn('interpret_request',names);self.assertIn('propose_drawing_edit',names)
+  self.assertIn('回执',instruction('tool_result','zh'))
 
 class PersistedStatusTests(unittest.TestCase):
  def test_path_inspection_reply_survives_refresh_without_exposing_payload(self):

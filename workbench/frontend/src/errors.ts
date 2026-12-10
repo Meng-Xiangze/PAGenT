@@ -18,7 +18,7 @@ export function friendlyError(error:unknown,zh:boolean):string{
  if(/draw between 1 and 150 atoms/i.test(text))return zh?'请绘制 1 至 150 个原子。':'Draw between 1 and 150 atoms.';
  if(/unsupported (?:drawn )?element\s*:\s*R\b/i.test(text))return zh?'续链端点未能正确读取。请关闭并重新打开绘图，再保存结构。':'A continuation endpoint could not be read. Close and reopen the drawing, then save the structure.';
  if(/editor atom records differ from the drawing/i.test(text))return zh?'画布与保存的结构没有同步。请重新打开绘图后再保存。':'The canvas and saved structure are out of sync. Reopen the drawing before saving.';
- if(/invalid continuation ports/i.test(text))return zh?'续链连接引用了已移除的端点。请在“结构与连接设置”中重新配对。':'A continuation refers to an endpoint that was removed. Update the pairs in Structure & connection settings.';
+ if(/invalid continuation ports/i.test(text))return zh?'续链连接引用了已移除的星号。请重画该处，或让绘图助手修正。':'A continuation refers to a star that was removed. Redraw it there, or ask the drawing assistant to fix it.';
  if(/valence|hydrogen count|hydrogens.*inconsistent/i.test(text))return zh?'请检查绘图中的化学键、氢数和电荷。':'Check the bonds, hydrogens and charges in the drawing.';
  if(text.includes(MODEL_KEY_MISSING)||/Missing DeepSeek API key|Please enter API key/i.test(text))return modelKeyMissingMessage(zh);
  if(text.includes(MODEL_CONFIG_UNREADABLE))return zh?'无法读取模型配置或已保存的密钥。请检查设置后重试。':'The model configuration or saved key could not be read. Check Settings and retry.';

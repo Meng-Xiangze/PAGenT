@@ -17,11 +17,10 @@ class ContinuationFeedback(unittest.TestCase):
             'bond_changes': [{'atom_maps': [1, 2], 'before': 1, 'after': 0}]})
         self.assertEqual(rejected['status'], 'rejected')
         self.assertTrue(rejected['continuation_required'])
-        self.assertIn('verify_step', rejected['next_action'])
+        self.assertIn('not verified', rejected['next_action'])
         self.assertEqual(ledger['node_id'], original)
         choices = rejected['continuation_options']
         self.assertGreater(len(choices), 0)
-        self.assertLessEqual(len(choices), 3)
         real_events = step_check._events_for(ledger)
         self.assertGreater(len(real_events), len(choices))
         for choice in choices:

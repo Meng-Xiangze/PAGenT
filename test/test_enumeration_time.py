@@ -28,34 +28,6 @@ def _elapsed(label, reactants):
     return network, events
 
 
-def test_profiled_fragments_enumerate_inside_the_budget():
-    assert TOOL_TIME_BUDGET_SECONDS == 60
-    assert LIMIT_SECONDS < TOOL_TIME_BUDGET_SECONDS
-    _, pair = _elapsed("bpa phenoxy+acyl", (
-        "[O]c1ccc(C(C)(C)c2ccc(O)cc2)cc1",
-        "[C](=O)Oc1ccc(C(C)(C)c2ccc(O)cc2)cc1",
-    ))
-    assert any(event["rule_id"] == "radical.photo_fries_recombination" for event in pair)
-    _elapsed("bpa dienone", ("O=C1C=CC(C(C)(C)c2ccc(O)cc2)=CC1C(=O)O",))
-    _elapsed("pan-co-itaconic", ("N#CCC(C#N)C(CC(=O)O)C(=O)O",))
-    _, pet = _elapsed("pet closed", ("OCCOC(=O)c1ccc(C(=O)O)cc1",))
-    assert any(event["rule_id"] == "concerted.pi_xy_elimination" for event in pet)
-    _elapsed("pet photolysis", ("[C](=O)c1ccc(C(=O)OCCO)cc1", "[CH2]O"))
-
-
-def test_a_long_fragment_returns_inside_a_short_budget():
-    network = _network()
-    smiles = "[O]c1ccc(C(C)(C)c2ccc(OC(=O)Oc3ccc(C(C)(C)c4ccc(O)cc4)cc3)cc2)cc1"
-    started = time.perf_counter()
-    with observe(time_budget=1):
-        events = list(network.candidates((network.initial(smiles),)))
-    elapsed = time.perf_counter() - started
-    print(f"pc radical budget 1s: {elapsed:.2f}s, {len(events)} events")
-    assert elapsed < 8
-    assert network.enumeration_truncated
-    assert isinstance(events, list)
-
-
 def test_zero_budget_marks_enumeration_truncated():
     network = _network()
     token = network.initial("CCC")

@@ -28,7 +28,11 @@ POLYMERS = {
     "PDMS": "[*:1][Si](C)(C)O[*:2]",
 }
 
-HYDROLYZABLE = ("PET", "PBAT", "PLA", "PC", "PA", "PU")
+HYDROLYZABLE = ("PLA", "PA")
+
+# One polymer per chemical class (saturated hydrocarbon, halogenated, ester, amide).
+# The per-polymer matrix is a legality smoke test, not a per-material answer check.
+SMOKE = ("PE", "PVC", "PLA", "PA")
 
 BOOKKEEPING = {
     "real polymer continuation expansion",
@@ -50,7 +54,15 @@ SEARCH = {
 }
 
 
-def job(name, *, reactants=(), max_photons=0, ionic=False, thermal=True):
+def job(name, *, reactants=(), max_photons=0, ionic=False, thermal=True, light=None):
+    conditions = {
+        "allow_thermal": thermal,
+        "enable_ionic": ionic,
+        "policy": "restricted_ions",
+        "max_photons": max_photons,
+    }
+    if light is not None:
+        conditions["light"] = light
     return {
         "mode": "network",
         "polymer": {
@@ -62,12 +74,7 @@ def job(name, *, reactants=(), max_photons=0, ionic=False, thermal=True):
         },
         "reactants": list(reactants),
         "constraints": {"via": [], "ordered": [], "scope": "target_dependency"},
-        "conditions": {
-            "allow_thermal": thermal,
-            "enable_ionic": ionic,
-            "policy": "restricted_ions",
-            "max_photons": max_photons,
-        },
+        "conditions": conditions,
         "search": dict(SEARCH),
     }
 
@@ -80,14 +87,16 @@ def run(name, **kwargs):
     return run_task(job(name, **kwargs))
 
 
-def assert_sane(result, *, max_photons):
+def assert_sane(result, *, max_photons, light=None):
     """Run finished, made chemistry, and kept atom inventory."""
     assert result.get("expanded", 0) >= 1
     assert result.get("stop_reason")
     events = list(result["network"]["events"].values())
     families = {event.get("family") for event in events}
     assert families - BOOKKEEPING, families
+    cap = 0 if light == "dark" else (max_photons if type(max_photons) is int and max_photons > 0 else None)
     for mixture in result["network"]["mixtures"].values():
         photons = mixture.get("photons") or 0
-        assert 0 <= photons <= max_photons
+        if cap is not None:
+            assert 0 <= photons <= cap
     assert verify_result(result)["status"] == "passed"

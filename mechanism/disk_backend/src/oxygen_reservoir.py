@@ -25,14 +25,19 @@ def validate_config(conditions):
         raise ValueError('oxygen_reservoir needs an explicitly supported dioxygen term')
 
 
-def supply_edge(job, network, tokens):
-    """One fresh molecule when no free molecule of the declared term remains."""
+def supply_edge(job, network, tokens, *, only_if_none_free=True):
+    """One fresh molecule of the recorded open oxygen supply.
+
+    By default, only when no free molecule of that term remains. Search uses that
+    default. A model supplement of another allowed molecule may pass
+    only_if_none_free=False; map numbers still continue from the recorded supply.
+    """
     config = job['conditions'].get('oxygen_reservoir')
     if not config or not tokens:
         return None
     term = config['oxygen_term']
     states = [network.descriptor(token) for token in tokens]
-    if any(d.get('kind') == 'oxygen_electronic_state' and d.get('term') == term for d in states):
+    if only_if_none_free and any(d.get('kind') == 'oxygen_electronic_state' and d.get('term') == term for d in states):
         return None
     if all(d.get('kind') == 'oxygen_electronic_state' for d in states):
         return None

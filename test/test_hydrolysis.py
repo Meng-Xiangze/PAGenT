@@ -32,7 +32,8 @@ def test_hydrolysis_is_plausible(polymer, medium):
         ionic=True,
         thermal=False,
         max_photons=0,
+        light='dark',
     )
-    assert_sane(result, max_photons=0)
+    assert_sane(result, max_photons=0, light='dark')
     families = {event.get("family") for event in result["network"]["events"].values()}
     assert families & CLEAVAGE

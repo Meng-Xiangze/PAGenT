@@ -6,7 +6,19 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 from .store import digest
 
-ELEMENTS={'C','H','O','N','S','F','Cl','Br','Si','*'}
+# Real element symbols from the periodic table, plus '*' for a continuation.
+# This is not a chemistry allowlist: any real element may be drawn; validation
+# later refuses atoms that have no valence-electron model.
+_PERIODIC = frozenset(
+    Chem.GetPeriodicTable().GetElementSymbol(z) for z in range(1, 119)
+)
+DRAWABLE_ELEMENTS = _PERIODIC | {'*'}
+# Kept for callers that still import ELEMENTS; same set, not a closed club.
+ELEMENTS = DRAWABLE_ELEMENTS
+
+
+def _drawable_element(element):
+    return isinstance(element, str) and element in DRAWABLE_ELEMENTS
 
 
 def prepare_document(document):
@@ -21,7 +33,7 @@ def prepare_document(document):
     for record in atoms:
         key=record.get('id');element=record.get('element')
         if not isinstance(key,str) or not key or len(key)>40 or key in ids:raise ValueError('Each atom needs a unique identifier')
-        if element not in ELEMENTS:raise ValueError('Unsupported element: '+str(element))
+        if not _drawable_element(element):raise ValueError('Unsupported element: '+str(element))
         for k in ('x','y'):
             if not isinstance(record.get(k),(int,float)) or not math.isfinite(record[k]):raise ValueError('Invalid drawing position')
         charge=record.get('charge',0);radical=record.get('radical',0);isotope=record.get('isotope',0)
@@ -73,9 +85,8 @@ def prepare_document(document):
     for marker in markers.values():
         if marker.GetDegree()!=1 or marker.GetNeighbors()[0].GetAtomicNum()==0 or marker.GetBonds()[0].GetBondTypeAsDouble()!=1:
             raise ValueError('A continuation marker must have one single bond to a real atom')
-    if any(m.GetNeighbors()[0].GetChiralTag()!=Chem.ChiralType.CHI_UNSPECIFIED for m in markers.values()):
-        raise ValueError('Draw the stereocentre and its full neighbouring connectivity before placing a continuation boundary')
-    if markers and d['mode']=='finite':raise ValueError('Finite molecules cannot contain unassigned continuation markers')
+    # A * is a continuation mark and the place to extend the segment. It is allowed
+    # beside a stereocentre and in every structure mode; the engine does not pair it.
     supplied=d.get('connections',[])
     if not isinstance(supplied,list):raise ValueError('Invalid continuation connections')
     used={};connections=[];canonical=set()
@@ -100,9 +111,6 @@ def prepare_document(document):
     for i,atom in enumerate(mol.GetAtoms()):atom.SetAtomMapNum(i+1)
     labelled_smiles=Chem.MolToSmiles(mol)
     pending=[]
-    if d['mode']=='unspecified':pending.append('structure_type')
-    if markers and set(markers)!=set(used):pending.append('continuation_connections')
-    if d['mode']=='periodic' and not markers:pending.append('continuation_positions')
     structure_key=digest({'atoms':[{k:a.get(k,0) for k in ('id','element','charge','radical','isotope','hydrogens','hydrogen_mode')} for a in atoms],
                           'bonds':bonds,'mode':d['mode'],'connections':connections,'stereo':Chem.MolToSmiles(mol)})
     result={'name':str(d.get('name') or 'Drawn material')[:100],'description':str(d.get('notes',''))[:12000],
@@ -120,40 +128,52 @@ def prepare_document(document):
         return result
     from .session import load_kernel
     load_kernel()
-    from disk_backend.src.polymer_context import PeriodicNetworkProvider,graph_from_mol,serialize_provider,graph_to_mol
+    from disk_backend.src.polymer_context import PolymerContext,StaticBlockProvider,PeriodicNetworkProvider,graph_from_mol,serialize_provider,graph_to_mol
     from disk_backend.src.chemical_state import validate_context_molecule
-    ports={key:{'anchor':mol.GetAtomWithIdx(ids[key]).GetNeighbors()[0].GetAtomMapNum(),'order':1} for key in markers}
+    paired=set(used)==set(markers) and bool(markers)
     real=Chem.RWMol(mol)
     for index in sorted((ids[key] for key in markers),reverse=True):real.RemoveAtom(index)
     for atom in real.GetAtoms():atom.SetNoImplicit(True)
     graph=graph_from_mol(real.GetMol())
-    provider=PeriodicNetworkProvider(graph,ports,connections)
-    context=provider.seed(atom_budget=180,metadata={'model':'hand_drawn_periodic_cell','drawing_sha256':result['drawing_sha256']})
-    validate_context_molecule(graph_to_mol(context,include_boundary_stubs=True),list(context.open_ports.values()),policy='restricted_ions')
+    if paired:
+        ports={key:{'anchor':mol.GetAtomWithIdx(ids[key]).GetNeighbors()[0].GetAtomMapNum(),'order':1} for key in markers}
+        provider=PeriodicNetworkProvider(graph,ports,connections)
+        context=provider.seed(atom_budget=180,metadata={'model':'hand_drawn_periodic_cell','drawing_sha256':result['drawing_sha256']})
+        validate_context_molecule(graph_to_mol(context,include_boundary_stubs=True),list(context.open_ports.values()),policy='restricted_ions')
+    else:
+        ports=[]
+        for key,marker in markers.items():
+            neighbor=marker.GetNeighbors()[0]
+            ports.append({'id':key,'anchor_map':neighbor.GetAtomMapNum(),'external_id':key,
+                          'bond_order':marker.GetBonds()[0].GetBondTypeAsDouble()})
+        stereo={}
+        for atom in mol.GetAtoms():
+            if atom.GetAtomicNum() and str(atom.GetChiralTag())!='CHI_UNSPECIFIED':
+                stereo[atom.GetAtomMapNum()]=[n.GetAtomMapNum() for n in atom.GetNeighbors()]
+        for number,neighbors in stereo.items():
+            if number in graph.nodes:
+                graph.nodes[number]['stereo_neighbors']=neighbors
+        provider=StaticBlockProvider({})
+        context=PolymerContext(graph,set(graph),open_ports=ports,provider=provider,
+                               atom_budget=max(180,len(graph)),
+                               metadata={'model':'drawn_continuation_marks','drawing_sha256':result['drawing_sha256']})
     result['preview_context']=context.snapshot()
     result['model_inputs']={'contexts':[{'id':result['name'],'snapshot':context.snapshot(),'provider':serialize_provider(provider)}]}
     return result
 
 
 def save_drawing(state,document):
-    draft=prepare_document(document);old=state.get('material_draft') or {}
+    draft=prepare_document(document)
     document=draft['drawing_document']
     if state.get('drawing_document')!=document:state.pop('drawing_proposal',None)
     state['drawing_document']=deepcopy(document);state['drawing_pending']=bool(draft['pending'])
     state['drawing_working_document']=deepcopy(document);state['drawing_assistance_document']=deepcopy(document)
     state.pop('drawing_assistance_issues',None)
     state['drawing_summary']={k:v for k,v in draft.items() if k not in ('preview_context','model_inputs','drawing_document')}
-    if not draft['pending'] and old.get('structure_sha256')==draft['structure_sha256']:
-        old['drawing_document']=deepcopy(document);old['drawing_sha256']=draft['drawing_sha256']
-        return {'status':'structure_ready','unchanged':True,'requires_confirmation':not old.get('confirmed')}
-    if old:state.setdefault('material_history',[]).append(deepcopy(old))
-    draft['version']=old.get('version',0)+1
-    state['material_draft']=draft;state['structure_pending']=not bool(draft['pending']);state['task_review_pending']=False
-    if state.get('job_path'):state.setdefault('task_history',[]).append({'job_path':state['job_path'],'result_path':state.get('result_path')})
-    for key in ('job_path','search_directory','result_path','search_summary','review','confirmed_task_digest','intent'):state.pop(key,None)
-    state['interpretation_needed']=True
-    return {'status':'needs_connectivity' if draft['pending'] else 'structure_ready','material':state['drawing_summary'],
-            'requires_confirmation':not bool(draft['pending'])}
+    # The canvas is only for showing a structure. Saving it does not replace
+    # the recorded research structure and does not clear the job used later.
+    return {'status':'needs_connectivity' if draft['pending'] else 'drawing_saved',
+            'drawing':state['drawing_summary']}
 
 
 def validate_draft_shape(document):
@@ -271,9 +291,9 @@ def propose_edit(state, document, explanation, *, expected_smiles=None):
              'connections_changed':baseline.get('connections')!=document.get('connections')}
     proposal={'document':deepcopy(document),'base_drawing_sha256':digest(working),'structure_sha256':draft['structure_sha256'],
               'actual_structure':facts,
-              'agent_explanation':explanation,'explanation':('局部结构已显示，续链连接尚待补齐。' if draft['pending'] else '结构草稿已显示在画布中，原结构保持保留。') if state.get('language','zh')=='zh' else ('The local draft is displayed; continuation connections remain incomplete.' if draft['pending'] else 'The structure draft is displayed on the canvas; the original structure is retained.'),'changes':changes,'pending':draft['pending']}
+              'agent_explanation':explanation,'explanation':('局部结构已显示，仍有待补的信息。' if draft['pending'] else '结构草稿已显示在画布中，原结构保持保留。') if state.get('language','zh')=='zh' else ('The local draft is displayed; some information is still pending.' if draft['pending'] else 'The structure draft is displayed on the canvas; the original structure is retained.'),'changes':changes,'pending':draft['pending']}
     proposal['proposal_sha256']=digest(proposal);state['drawing_proposal']=proposal
-    return {'status':'drawing_incomplete' if proposal.get('pending') else 'drawing_proposed','proposal':proposal,**facts,'completion_required':proposal.get('pending',[]),'next_action':(('Connections remain incomplete. For an explicitly requested two-port linear repeat use connections=null; ask only for genuinely missing scientific connectivity.') if proposal.get('pending') else instruction('drawing_proposed','en'))}
+    return {'status':'drawing_incomplete' if proposal.get('pending') else 'drawing_proposed','proposal':proposal,**facts,'completion_required':proposal.get('pending',[]),'next_action':(('Some information is still pending.') if proposal.get('pending') else instruction('drawing_proposed','en'))}
 
 
 def adopt_proposal(state, expected, current_document):
@@ -422,10 +442,10 @@ def inspect_structure(state, focus='summary', atom_ids=None):
         if zh:
             line='- 续连接口 `'+port['id']+'` 接在 '+anchor['element']+' 原子 `'+anchor['id']+'` 上（该原子连接 '+str(anchor['hydrogens'])+' 个氢）'
             if not include_partner:return line+'。'
-            return line+('，与接口 `'+partner+'` 配对。' if partner else '，尚未配对。')
+            return line+('，与接口 `'+partner+'` 配对。' if partner else '。')
         line='- Continuation port `'+port['id']+'` attaches to '+anchor['element']+' atom `'+anchor['id']+'` (attached H '+str(anchor['hydrogens'])+')'
         if not include_partner:return line+'.'
-        return line+(' and is paired with port `'+partner+'`.' if partner else ' and is unpaired.')
+        return line+(' and is paired with port `'+partner+'`.' if partner else '.')
     def bond_line(b):return '`'+b['a']+'`–`'+b['b']+'`（'+bond_name(b['order'])+'）' if zh else '`'+b['a']+'`–`'+b['b']+'` ('+bond_name(b['order'])+')'
     if focus=='atoms':
         selected=[a for a in graph['atoms'] if not atom_ids or a['id'] in atom_ids]
@@ -469,27 +489,22 @@ def inspect_structure(state, focus='summary', atom_ids=None):
                    '\n\n'+'\n'.join(lines)) if lines else ('建议与工作图的原子及键没有变化。' if zh else 'The proposal has no atom or bond changes relative to the working drawing.')
     elif focus=='continuation':
         lines=[]
-        if graph['mode']=='finite':lines.append('这是完整分子，没有无限续链连接。' if zh else 'This is a complete molecule with no infinite continuation.')
-        elif graph['mode']=='unspecified':lines.append('结构范围尚待确定。' if zh else 'The structure extent is not yet specified.')
-        if graph['ports']:
-            lines.append('图中的星号表示高分子在该处继续连接。' if zh else 'The stars mark where the polymer continues.')
+        if not graph['ports']:lines.append('图中没有星号，没有续链。' if zh else 'The drawing has no stars and no continuation.')
+        else:
+            lines.append('图中的星号表示高分子在该处继续连接，也是延长链段时接上新链段的位置。' if zh else 'The stars mark where the polymer continues and where a segment can be attached to extend it.')
             lines.extend(port_line(port,include_partner=False) for port in graph['ports'])
         for c in graph['connections']:
             lines.append(('续连接口 ' if zh else 'Continuation ports ')+'`'+c['a']+'` '+('与 ' if zh else 'and ')+
                          '`'+c['b']+'` '+('已配对，连接相邻重复单元。' if zh else 'are paired to adjacent repeat units.'))
-        used={c[k] for c in graph['connections'] for k in ('a','b')}
-        free=[p['id'] for p in graph['ports'] if p['id'] not in used]
-        if free:lines.append(('尚未配对的续连接口：' if zh else 'Unpaired continuation ports: ')+', '.join('`'+item+'`' for item in free)+('。' if zh else '.'))
-        if 'continuation_positions' in graph['pending']:lines.append('续链位置尚未指定。' if zh else 'Continuation positions have not been specified.')
-        reply='\n\n'.join(lines) if lines else ('当前没有可确认的续链配对。' if zh else 'There is no established continuation pair.')
+        reply='\n\n'.join(lines)
     else:
-        if graph['mode']=='finite':kind='完整分子' if zh else 'a complete molecule'
-        elif graph['mode']=='periodic':kind=('周期结构，续链已配对' if not graph['pending'] else '周期结构，部分续链信息待定') if zh else ('a periodic structure with paired continuation' if not graph['pending'] else 'a periodic structure with continuation details pending')
-        else:kind='范围尚待确定的结构' if zh else 'a structure whose extent is not yet specified'
+        if not graph['ports']:kind='完整分子' if zh else 'a complete molecule'
+        elif graph['connections']:kind='带星号续链的结构，部分星号按给定连接配对' if zh else 'a structure with * continuation, some * marks paired as given'
+        else:kind='带星号续链的结构' if zh else 'a structure with * continuation'
         bonds=', '.join(bond_line(b) for b in graph['bonds']) or ('没有画出的原子间键' if zh else 'no drawn inter-atom bonds')
         names={'C':'碳','H':'氢','O':'氧','N':'氮','S':'硫','F':'氟','Cl':'氯','Br':'溴','Si':'硅'}
         counts='、'.join((names.get(k,k)+' '+str(v)) if zh else (k+' '+str(v)) for k,v in graph['element_counts'].items())
-        composition=('分子式' if graph['mode']=='finite' else '所示单元的组成' if graph['mode']=='periodic' else '所示结构的组成') if zh else ('molecular formula' if graph['mode']=='finite' else 'shown unit composition' if graph['mode']=='periodic' else 'shown structure composition')
+        composition=('分子式' if not graph['ports'] else '所示链段的组成') if zh else ('molecular formula' if not graph['ports'] else 'shown segment composition')
         label=('当前可见的未采用建议是' if source=='proposal' else '当前可见的是') if zh else ('The visible unadopted proposal is ' if source=='proposal' else 'The visible drawing is ')
         reply=((label+kind+'；SMILES 为 `'+graph['canonical_smiles']+'`，'+composition+'为 `'+graph['formula']+'`。\n\n原子计数：'+counts+'；总电荷 '+str(graph['charge'])+'，未成对电子 '+str(graph['radical'])+'。\n\n画出的连接：'+bonds+'。') if zh else
                (label+kind+'; its SMILES is `'+graph['canonical_smiles']+'` and '+composition+' is `'+graph['formula']+'`.\n\nAtom counts: '+counts+'; total charge '+str(graph['charge'])+', unpaired electrons '+str(graph['radical'])+'.\n\nDrawn bonds: '+bonds+'.'))

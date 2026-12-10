@@ -9,13 +9,13 @@ sys.path.insert(0, str(ROOT / 'mechanism'))
 sys.path.insert(0, str(ROOT / 'mechanism_agent'))
 
 from jsonschema import ValidationError, validate
-from polymer_mechanism_agent.session import execute, prepare_tool_arguments, tool_definitions
+from polymer_mechanism_agent.session import execute, prepare_tool_arguments, internal_tool_definitions
 from polymer_mechanism_agent import step_check
 from polymer_mechanism_agent.step_check import _mol, check_step, describe_event, enumerate_legal_events, open_ledger
 
 
 def _tool(name):
-    return next(tool['function'] for tool in tool_definitions({'language': 'en'})
+    return next(tool['function'] for tool in internal_tool_definitions({'language': 'en'})
                 if tool['function']['name'] == name)
 
 

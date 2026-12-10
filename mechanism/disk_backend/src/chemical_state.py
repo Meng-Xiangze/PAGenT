@@ -7,8 +7,8 @@ the required context before using automatic hydrogen addition here.
 Charges and formal unpaired electrons are atom attributes. The electronic
 state (including O2 term and spin multiplicity) is a separate descriptor; a
 Lewis graph alone never determines it. Structural validation permits supplied
-ions under a restricted element/valence policy. It does not generate ionic
-reactions or license arbitrary charge separation.
+ions when valence-electron bookkeeping is consistent. It does not generate ionic
+reactions.
 """
 from collections import Counter, OrderedDict, deque
 import json
@@ -21,15 +21,33 @@ class ChemicalStateError(ValueError):
     """An unsupported or inconsistent chemical graph or atom mapping."""
 
 
-SUPPORTED_ELEMENTS = frozenset(('C', 'H', 'O', 'N', 'S', 'F', 'Cl', 'Br', 'Si'))
-VALENCE_ELECTRONS = {'H': 1, 'C': 4, 'N': 5, 'O': 6, 'F': 7,
-                     'Si': 4, 'S': 6, 'Cl': 7, 'Br': 7}
+# Valence-electron bookkeeping for main-group atoms. There is no entrance
+# element allowlist: an atom is refused only when this table has no model for
+# it, or when the charge/bond/radical arithmetic does not balance. Transition
+# metals and other atoms without a model fail for that reason, not membership.
+VALENCE_ELECTRONS = {
+    'H': 1,
+    'Li': 1, 'Na': 1, 'K': 1,
+    'Be': 2, 'Mg': 2, 'Ca': 2,
+    'B': 3, 'Al': 3, 'Ga': 3,
+    'C': 4, 'Si': 4, 'Ge': 4, 'Sn': 4,
+    'N': 5, 'P': 5, 'As': 5, 'Sb': 5,
+    'O': 6, 'S': 6, 'Se': 6, 'Te': 6,
+    'F': 7, 'Cl': 7, 'Br': 7, 'I': 7,
+}
 # These are admissible *formal atomic charges*, not a ban on multiply charged
 # macromolecular components with several separate ionizable sites.
-FORMAL_CHARGES = {'H': {-1, 0, 1}, 'C': {-1, 0, 1}, 'N': {-1, 0, 1},
-                  'O': {-1, 0, 1}, 'F': {-1, 0, 1}, 'Si': {-1, 0, 1},
-                  'S': {-2, -1, 0, 1, 2}, 'Cl': {-1, 0, 1},
-                  'Br': {-1, 0, 1}}
+FORMAL_CHARGES = {
+    'H': {-1, 0, 1},
+    'Li': {0, 1}, 'Na': {0, 1}, 'K': {0, 1},
+    'Be': {0, 1, 2}, 'Mg': {0, 1, 2}, 'Ca': {0, 1, 2},
+    'B': {-1, 0, 1}, 'Al': {-1, 0, 1}, 'Ga': {-1, 0, 1},
+    'C': {-1, 0, 1}, 'Si': {-1, 0, 1}, 'Ge': {-1, 0, 1}, 'Sn': {-1, 0, 1},
+    'N': {-1, 0, 1}, 'P': {-1, 0, 1}, 'As': {-1, 0, 1}, 'Sb': {-1, 0, 1},
+    'O': {-1, 0, 1}, 'S': {-2, -1, 0, 1, 2}, 'Se': {-2, -1, 0, 1, 2},
+    'Te': {-2, -1, 0, 1, 2},
+    'F': {-1, 0, 1}, 'Cl': {-1, 0, 1}, 'Br': {-1, 0, 1}, 'I': {-1, 0, 1},
+}
 POLICIES = frozenset(('neutral_only', 'restricted_ions'))
 
 
@@ -81,48 +99,10 @@ def _co_encoding(mol, indices):
                 carbon.GetNumRadicalElectrons() == oxygen.GetNumRadicalElectrons() == 0)
 
 
-def _cyclic_tetrahedral_ion_pair(mol, indices):
-    """Recognize two local polarized states of tethered ester addition."""
-    atoms = [mol.GetAtomWithIdx(i) for i in indices]
-    charged = [a for a in atoms if a.GetFormalCharge()]
-    if sorted(a.GetFormalCharge() for a in charged) != [-1, 1] or any(
-            a.GetNumRadicalElectrons() for a in atoms):
-        return None
-    negative, positive = sorted(charged, key=lambda a: a.GetFormalCharge())
-    if negative.GetSymbol() != 'O' or negative.GetDegree() != 1 or positive.GetSymbol() != 'O':
-        return None
-    center = negative.GetNeighbors()[0]
-    if center.GetSymbol() != 'C' or center.GetDegree() != 4 or any(
-            b.GetBondTypeAsDouble() != 1 for b in center.GetBonds()):
-        return None
-    sides = [a for a in center.GetNeighbors() if a.GetSymbol() == 'O' and a.GetIdx() != negative.GetIdx()]
-    if len(sides) != 2 or not any(a.GetSymbol() in ('C', 'H') for a in center.GetNeighbors()):
-        return None
-    if positive.GetIdx() not in {a.GetIdx() for a in sides}:
-        return None
-    for side in sides:
-        idx = side.GetIdx()
-        if len([a for a in side.GetNeighbors() if a.GetIdx() != center.GetIdx()
-                and a.GetSymbol() == 'C']) != 1:
-            return None
-        if side.GetTotalNumHs(includeNeighbors=True) != (1 if idx == positive.GetIdx() else 0):
-            return None
-    Chem.GetSymmSSSR(mol)
-    closure = []
-    for side in sides:
-        bond = mol.GetBondBetweenAtoms(center.GetIdx(), side.GetIdx())
-        if any(bond.IsInRingSize(size) for size in (5, 6, 7)):
-            closure.append(side)
-        elif bond.IsInRing():
-            return None
-    if len(closure) != 1:
-        return None
-    return ('cyclic_tetrahedral_addition_oxonium' if closure[0].GetIdx() == positive.GetIdx()
-            else 'cyclic_tetrahedral_protonated_leaving_group')
-
-
 def _pentacoordinate_silicon_sites(mol, indices):
     """Si(−1) with five single bonds and the O(+) ligands bound to it.
+
+    Chuit, Corriu, Reye, Young, Chem. Rev. 1993, 93, 1371. DOI 10.1021/cr00019a014.
 
     This Lewis form is the pentacoordinate silicon intermediate. It does not
     relax valence for any other element, and charges outside that silicon and
@@ -174,6 +154,8 @@ def perepoxide_centers(mol):
     The three ring bonds are single bonds. The exocyclic oxygen is a
     singly bonded O− and is not itself in that ring. Other charge patterns
     are not perepoxides.
+
+    Stephenson, Acc. Chem. Res. 1980, 13, 419. DOI 10.1021/ar50155a003.
     """
     try:
         Chem.GetSymmSSSR(mol)
@@ -220,7 +202,7 @@ def _perepoxide_sites(mol, indices):
     """Neutral perepoxide: one C–C–O+ ring and its single exocyclic O−.
 
     Every formal charge in the component has to be that O+/O− pair. A second
-    zwitterion, an extra substituent charge, or a net charge is rejected.
+    formal charge, or a net charge, is not this perepoxide pattern.
     A neutral sulfurane needs no entry here: sulfur's six valence electrons
     already allow charge 0 and four single bonds, and that count is not
     extended to carbon or silicon.
@@ -245,6 +227,8 @@ def _perepoxide_sites(mol, indices):
 
 def carbonyl_oxide_pairs(mol):
     """Neutral carbonyl oxide, drawn C=[O+]–[O−].
+
+    Criegee, Angew. Chem. Int. Ed. 1975, 14, 745. DOI 10.1002/anie.197507451.
 
     The carbon is uncharged, the inner oxygen carries the double bond and
     charge +1, and the terminal oxygen is a singly bonded O−. Other O+/O−
@@ -290,6 +274,8 @@ def _ozone_sites(mol, indices):
     Exactly three oxygen atoms: the central O+ is singly bonded to O− and
     doubly bonded to the remaining oxygen. A diradical or cyclic drawing is
     not this representation.
+
+    Criegee, Angew. Chem. Int. Ed. 1975, 14, 745. DOI 10.1002/anie.197507451.
     """
     atoms = [mol.GetAtomWithIdx(i) for i in indices]
     if (len(atoms) != 3 or any(atom.GetSymbol() != 'O' or atom.GetNumRadicalElectrons()
@@ -351,7 +337,10 @@ def _preserved_charge_sites(mol):
 
 
 def _nitro_atoms(mol, indices):
-    """Charged atoms of one N+(=O)[O−]. The negative charge may sit on either oxygen."""
+    """Charged atoms of one N+(=O)[O−]. The negative charge may sit on either oxygen.
+
+    Pauling, The Nature of the Chemical Bond, 3rd ed., 1960.
+    """
     atoms = [mol.GetAtomWithIdx(index) for index in indices]
     nitrogens = [atom for atom in atoms if atom.GetSymbol() == 'N' and atom.GetFormalCharge() == 1
                  and not atom.GetNumRadicalElectrons()]
@@ -376,7 +365,6 @@ def _nitro_atoms(mol, indices):
 def local_charge_separation_exception(mol, indices):
     from .ros_state import charge_separation_exception
     return (charge_separation_exception(mol, indices)
-            or _cyclic_tetrahedral_ion_pair(mol, indices)
             or _pentacoordinate_silicon_sites(mol, indices)
             or _perepoxide_sites(mol, indices)
             or _ozone_sites(mol, indices)
@@ -451,8 +439,8 @@ def _check_atomic_electrons(mol, *, omit_stubs=False):
         element = atom.GetSymbol()
         if omit_stubs and atom.GetAtomicNum() == 0:
             continue
-        if element not in SUPPORTED_ELEMENTS:
-            raise ChemicalStateError('Unsupported element: ' + element)
+        if element not in VALENCE_ELECTRONS:
+            raise ChemicalStateError('No valence-electron model for ' + element)
         charge = atom.GetFormalCharge()
         if charge not in FORMAL_CHARGES[element]:
             raise ChemicalStateError('Unsupported formal charge: %s %+d' % (element, charge))
@@ -474,10 +462,6 @@ def _check_component_policy(components, policy, *, state_scope='ordinary', mol=N
     if policy not in POLICIES:
         raise ChemicalStateError('Unknown state policy: ' + str(policy))
     for item in components:
-        if (state_scope != 'representation' and item['has_positive_charge'] and
-                item['has_negative_charge'] and not item['isolated_CO_encoding'] and
-                not item.get('documented_charge_separation')):
-            raise ChemicalStateError('Single-component charge separation is outside the state policy')
         if policy == 'neutral_only' and item['has_formal_charges'] and not item['isolated_CO_encoding']:
             raise ChemicalStateError('Formal charges are outside the legacy neutral-only policy')
 
@@ -554,9 +538,10 @@ def validate_molecule(value, *, policy='restricted_ions', state_scope='ordinary'
 
     ``neutral_only`` preserves the legacy no-formal-charge rule, with the
     isolated CO Lewis encoding exception. ``restricted_ions`` permits valid
-    supplied ions with no intramolecular charge separation (isolated CO excepted). It does not restrict the
-    *total* charge of the mixture; individual elementary steps must conserve
-    the initial total charge and electron inventory.
+    supplied ions, including a connected species that carries both a positive
+    and a negative formal charge. It does not restrict the *total* charge of
+    the mixture; individual elementary steps must conserve the initial total
+    charge and electron inventory.
 
     Charge bounds are intentionally limited to the current main-group model.
     RDKit sanitization checks its valence rules; the electron parity/lone-pair
@@ -569,10 +554,6 @@ def validate_molecule(value, *, policy='restricted_ions', state_scope='ordinary'
     _check_atomic_electrons(mol)
     components = _connected_metadata(mol)
     _check_component_policy(components, policy, state_scope=state_scope, mol=mol)
-    if state_scope == 'ordinary':
-        paired = normalize_ordinary_pairs(mol, check_remaining=False)
-        if paired['adjustments']:
-            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
     return {'policy': policy, 'state_scope':state_scope, 'atom_count': mol.GetNumAtoms(),
             'net_charge': sum(x['net_charge'] for x in components),
             'formal_unpaired_electrons': sum(x['formal_unpaired_electrons'] for x in components),
@@ -658,10 +639,6 @@ def validate_context_molecule(value, ports, *, policy='restricted_ions', state_s
     _check_atomic_electrons(mol, omit_stubs=True)
     components = _connected_metadata(mol, omit_stubs=True)
     _check_component_policy(components, policy, state_scope=state_scope, mol=mol)
-    if state_scope == 'ordinary':
-        paired = normalize_ordinary_pairs(mol, check_remaining=False)
-        if paired['adjustments']:
-            raise ChemicalStateError('Ordinary adjacent electronic pairs must be normalized before state admission')
     return {'policy': policy, 'state_scope':state_scope, 'atom_count': len(real), 'boundary_stub_count': len(stubs),
             'net_charge': sum(c['net_charge'] for c in components),
             'formal_unpaired_electrons': sum(c['formal_unpaired_electrons'] for c in components),

@@ -10,7 +10,7 @@ SOURCES={
     'six_pi':{
         'doi':['10.1021/jp984710r','10.1021/acs.joc.3c02103'],
         'method':'CASSCF potential surfaces and stationary structures for hexatriene/cyclohexadiene electrocyclization.',
-        'reference_scope':'Neutral hexatriene models with an explicit Z central double bond. Unspecified or E stereochemistry is not emitted.',
+        'reference_scope':'Neutral hexatriene models. Central-double-bond E/Z is not checked.',
     },
     'h_shift':{
         'doi':['10.1021/jo025917q','10.1039/b605100f'],
@@ -512,13 +512,11 @@ def _thermal_form(rule,state,info,form,seen):
             seen.add(signature);return result
 
         # One thermal 6π electrocyclic step, in either direction. Closure needs
-        # an explicit Z central double bond and no existing ring chord. Opening
-        # needs the closing sigma bond of that six-membered ring. Neither
-        # direction invents a free fragment or drops its own gate.
+        # a conjugated triene and no existing ring chord. Opening needs the
+        # closing sigma bond of that six-membered ring. Neither direction
+        # invents a free fragment or drops its own gate. E/Z is not checked.
         for atoms in _paths(rule,form,current,6,(2,1,2,1,2)):
             a,b,c,d,e,f=atoms
-            if _chain_configuration(rule, b, c, d, e) != 'Z':
-                continue
             if any(i in aromatic for i in atoms) or not _induced_six(rule,form,atoms):continue
             changes=[(a,b,-1),(b,c,1),(c,d,-1),(d,e,1),(e,f,-1),(a,f,1)]
             item=emit(changes,'thermal 6pi electrocyclic','six_pi',

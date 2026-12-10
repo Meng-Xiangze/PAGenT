@@ -125,8 +125,53 @@ def emphasize_formal_charges(svg):
     return ''.join(parts)
 
 
+def _segment_distance(px, py, ax, ay, bx, by):
+    dx, dy = bx-ax, by-ay
+    span = dx*dx+dy*dy
+    t = 0.0 if span < 1e-9 else max(0.0, min(1.0, ((px-ax)*dx+(py-ay)*dy)/span))
+    return hypot(px-(ax+t*dx), py-(ay+t*dy))
+
+
+def _radical_dot_positions(origin, count, radius, gap, segments, atoms, taken, own_bonds):
+    """Dots beside the atom, in the clearest direction away from every bond.
+
+    Candidate directions go round the atom. Each is scored by how far its dots
+    stay from every drawn bond, every other atom and dots already placed.
+    Among equally clear directions the middle of the widest gap between this
+    atom's own bonds wins. Depiction only.
+    """
+    from math import atan2, cos, pi, sin
+    angles = sorted(atan2(y-origin.y, x-origin.x) for x, y in own_bonds)
+    if angles:
+        widest, preferred = -1.0, -pi/2
+        for i, angle in enumerate(angles):
+            following = angles[(i+1) % len(angles)] + (2*pi if i+1 == len(angles) else 0)
+            if following-angle > widest+1e-6:
+                widest, preferred = following-angle, angle+(following-angle)/2
+    else:
+        preferred = -pi/2
+    shown = min(count, 3)
+    best = None
+    for step in range(72):
+        angle = preferred+(((step+1)//2)*(2*pi/72))*(1 if step % 2 else -1)
+        vx, vy = cos(angle), sin(angle)
+        dots = []
+        for index in range(shown):
+            shift = (index-(shown-1)/2)*(radius*2.4)
+            dots.append((origin.x+vx*gap-vy*shift, origin.y+vy*gap+vx*shift))
+        clear = min([_segment_distance(x, y, *seg) for x, y in dots for seg in segments] +
+                    [hypot(x-ax, y-ay) for x, y in dots for ax, ay in atoms] +
+                    [hypot(x-tx, y-ty)-radius for x, y in dots for tx, ty in taken] + [1e9])
+        # Clearance beyond about two dot radii is all the same to a reader.
+        score = min(clear, radius*2.2)
+        off = abs((angle-preferred+pi) % (2*pi)-pi)
+        if best is None or score > best[0]+1e-6 or (abs(score-best[0]) <= 1e-6 and off < best[1]):
+            best = (score, off, dots)
+    return best[2]
+
+
 def mark_unpaired_electrons(svg, mol, drawer):
-    """Draw one filled dot per unpaired electron."""
+    """Draw one filled dot per unpaired electron, beside its atom and off every bond."""
     coords = [drawer.GetDrawCoords(i) for i in range(mol.GetNumAtoms())]
     lengths = [hypot(coords[b.GetBeginAtomIdx()].x-coords[b.GetEndAtomIdx()].x,
                      coords[b.GetBeginAtomIdx()].y-coords[b.GetEndAtomIdx()].y)
@@ -134,24 +179,18 @@ def mark_unpaired_electrons(svg, mol, drawer):
     lengths = [value for value in lengths if value > 1]
     scale = sorted(lengths)[len(lengths)//2] if lengths else 28
     radius = max(4.6, min(6.2, scale * 0.18))
+    segments = [(coords[b.GetBeginAtomIdx()].x, coords[b.GetBeginAtomIdx()].y,
+                 coords[b.GetEndAtomIdx()].x, coords[b.GetEndAtomIdx()].y) for b in mol.GetBonds()]
     dots, points = [], []
     for atom in mol.GetAtoms():
         count = atom.GetNumRadicalElectrons()
         if count <= 0:
             continue
         origin = coords[atom.GetIdx()]
-        neighbors = [coords[other.GetIdx()] for other in atom.GetNeighbors()]
-        vx = sum(origin.x-point.x for point in neighbors)
-        vy = sum(origin.y-point.y for point in neighbors)
-        if hypot(vx, vy) < 1e-6:
-            vx, vy = 0.0, -1.0
-        length = hypot(vx, vy)
-        vx, vy = vx/length, vy/length
+        own = [(coords[other.GetIdx()].x, coords[other.GetIdx()].y) for other in atom.GetNeighbors()]
+        others = [(point.x, point.y) for i, point in enumerate(coords) if i != atom.GetIdx()]
         gap = max(radius+9, scale*0.48)
-        shown = min(count, 3)
-        for index in range(shown):
-            shift = (index-(shown-1)/2)*(radius*2.4)
-            cx, cy = origin.x+vx*gap-vy*shift, origin.y+vy*gap+vx*shift
+        for cx, cy in _radical_dot_positions(origin, count, radius, gap, segments, others, points, own):
             dots.append(f'<circle class="radical-dot" cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="#111111"><title>unpaired electron</title></circle>')
             points.append((cx, cy))
     if not dots:
@@ -382,12 +421,39 @@ def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
     return svg.replace('</svg>', ''.join(marks)+'</svg>'), endpoints
 
 
+O2_TERM_LABELS = {'X3Sigma_g-': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+
+
+def o2_term_svg(term):
+    """Draw only the O2 electronic-state name, in the species slot. No O=O structure."""
+    label = O2_TERM_LABELS.get(term)
+    if not label:
+        return None
+    text = label.encode('ascii', 'xmlcharrefreplace').decode('ascii')
+    w, h = 80, 56
+    return (
+        "<?xml version='1.0' encoding='iso-8859-1'?>\n"
+        f"<svg version='1.1' xmlns='http://www.w3.org/2000/svg' width='{w}px' height='{h}px' viewBox='0 0 {w} {h}'>\n"
+        f"<text class='o2-term' x='{w/2:.1f}' y='{h/2 + 10:.1f}' text-anchor='middle' "
+        f"style='font-family:sans-serif;font-size:28px;font-weight:600;fill:#000000'>{text}</text>\n"
+        "</svg>"
+    )
+
+
+def _smiles_is_neutral_o2(smiles):
+    stripped = re.sub(r':\d+', '', smiles or '')
+    return stripped in ('O=O', '[O][O]', '[O]=[O]')
+
+
 @lru_cache(maxsize=256)
-def species_svg(smiles, boundaries=()):
+def species_svg(smiles, boundaries=(), term=''):
     from rdkit import Chem, rdBase
 
     if not 0 < len(smiles) <= 4096:
         raise ValueError('Unsupported structure length')
+    drawn = o2_term_svg(term if term in O2_TERM_LABELS else ('X3Sigma_g-' if _smiles_is_neutral_o2(smiles) else ''))
+    if drawn:
+        return drawn
     with rdBase.BlockLogs():
         params = Chem.SmilesParserParams()
         params.removeHs = False
