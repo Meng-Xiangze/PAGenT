@@ -13,7 +13,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import uuid
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -24,6 +26,8 @@ from pathlib import Path
 from polymer_mechanism_agent import expert_notes as notes_store
 
 from . import common
+from .worker import stamp_activity
+from polymer_mechanism_agent.provider import emit, progress_sink
 
 HERE = Path(__file__).resolve().parent
 SYSTEM = (HERE / 'expert_notes_prompt.md').read_text(encoding='utf-8')
@@ -87,21 +91,107 @@ def _effort():
         return None
 
 
+class _TurnEvents:
+    """In-memory activity log of one notes turn, in the main conversation's model_events format.
+    The dialog polls it; nothing is written to disk."""
+    def __init__(self):
+        self.events = []
+        self.spans = {}
+        self.lock = threading.Lock()
+        self.done = False
+        self.result = None
+        self.error = None
+        self.touched = time.time()
+
+    def sink(self, event):
+        with self.lock:
+            now = time.time()
+            event = stamp_activity(event, now, self.spans)
+            self.events.append({'time': now, **event})
+            self.touched = now
+
+
+_turns = {}
+_turns_lock = threading.Lock()
+
+
+def _turn(tid):
+    with _turns_lock:
+        for k in [k for k, t in _turns.items() if t.done and time.time() - t.touched > 1800]:
+            _turns.pop(k, None)
+        return _turns.get(tid)
+
+
+def start_chat(p):
+    tid = uuid.uuid4().hex[:12]
+    turn = _TurnEvents()
+    with _turns_lock:
+        _turns[tid] = turn
+
+    def run():
+        token = progress_sink.set(turn.sink)
+        try:
+            turn.result = chat(p)
+        except Exception as exc:
+            turn.error = '%s: %s' % (type(exc).__name__, str(exc)[:200])
+        finally:
+            progress_sink.reset(token)
+            turn.done = True
+            turn.touched = time.time()
+    threading.Thread(target=run, daemon=True).start()
+    return {'id': tid}
+
+
+def poll_chat(tid, start=0):
+    turn = _turn(tid)
+    if turn is None:
+        return None
+    with turn.lock:
+        events = list(turn.events)
+    start = max(0, int(start or 0))
+    return {'events': events[start:], 'next': len(events), 'done': turn.done, 'result': turn.result if turn.done else None, 'error': turn.error}
+
+
+class _NoToolsClient:
+    """Wraps the client so a request that must not call tools is sent without a tools field."""
+    def __init__(self, client):
+        self._client = client
+        self.chat = _NoToolsChat(client.chat)
+
+    def close(self):
+        pass
+
+
+class _NoToolsChat:
+    def __init__(self, chat):
+        self.completions = _NoToolsCompletions(chat.completions)
+
+
+class _NoToolsCompletions:
+    def __init__(self, completions):
+        self._completions = completions
+
+    def create(self, **kwargs):
+        kwargs.pop('tools', None)
+        return self._completions.create(**kwargs)
+
+
 def model_call(messages, use_tools=True):
     # The workbench model settings, as typed: model, extra request parameters, reasoning_effort.
-    from polymer_mechanism_agent.connection import api_settings, extra_body, reasoning_effort
+    # Same streaming transport as the main conversation, so reasoning arrives as it is produced.
+    from openai import OpenAI
+    from polymer_mechanism_agent.connection import api_settings
+    from polymer_mechanism_agent.provider import invoke, model_client_kwargs
     c, key = api_settings()
     if c.get('api_format') != 'chat':
         raise RuntimeError('Expert Notes needs the chat API format')
-    body = {**extra_body(c), 'model': c['model'], 'messages': messages}
-    if reasoning_effort(c):
-        body['reasoning_effort'] = reasoning_effort(c)
-    if use_tools:
-        body['tools'] = TOOLS
-    req = urllib.request.Request(c['base_url'].rstrip('/') + '/chat/completions', json.dumps(body).encode(),
-                                 {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
-    with urllib.request.urlopen(req, timeout=240) as r:
-        return json.load(r)
+    client = OpenAI(api_key=key, base_url=c['base_url'], **model_client_kwargs())
+    try:
+        msg, receipt = invoke(_NoToolsClient(client) if not use_tools else client, c, messages, TOOLS)
+    finally:
+        client.close()
+    usage = receipt.get('usage') or {}
+    return {'choices': [{'message': msg}], 'usage': usage, 'model': receipt.get('model')}
 
 
 def crossref(doi):
@@ -175,6 +265,8 @@ def run_tools(msgs):
             except Exception:
                 args = {}
             calls += 1
+            cid = tc.get('id') or uuid.uuid4().hex[:12]
+            emit('tool_start', tool=fn, call_id=cid, arguments=args)
             if calls > MAX_TOOL_CALLS:
                 res = {'error': 'tool call limit reached for this turn (%d); answer with what you have' % MAX_TOOL_CALLS}
                 trace.append({'tool': fn, 'args': args, 'skipped': True})
@@ -199,7 +291,12 @@ def run_tools(msgs):
             else:
                 res = {'error': 'unknown tool'}
             msgs.append({'role': 'tool', 'tool_call_id': tc['id'], 'content': json.dumps(res, ensure_ascii=False)})
-            activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': _short_result(fn, res)})
+            short = _short_result(fn, res)
+            if isinstance(res, dict) and res.get('error'):
+                emit('tool_error', tool=fn, call_id=cid, result=short, error=str(res.get('error')))
+            else:
+                emit('tool_end', tool=fn, call_id=cid, result=short)
+            activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': short})
     return m, usage_total, trace, fetched, d, activity
 
 

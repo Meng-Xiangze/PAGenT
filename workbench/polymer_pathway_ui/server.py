@@ -415,6 +415,18 @@ def put_expert_notes(body:dict):
  try:return expert_notes.save(body)
  except ValueError as exc:raise HTTPException(422,str(exc))
 
+@app.post('/api/expert-notes/chat/start')
+def expert_notes_chat_start(body:dict):
+ from . import expert_notes
+ return expert_notes.start_chat(body)
+
+@app.get('/api/expert-notes/chat/{turn_id}')
+def expert_notes_chat_poll(turn_id:str,start:int=0):
+ from . import expert_notes
+ out=expert_notes.poll_chat(turn_id,start)
+ if out is None:raise HTTPException(404,'Unknown notes turn')
+ return out
+
 @app.post('/api/expert-notes/chat')
 def expert_notes_chat(body:dict):
  from . import expert_notes

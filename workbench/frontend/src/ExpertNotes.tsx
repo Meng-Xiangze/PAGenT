@@ -14,7 +14,7 @@ type Ev=Lit|Own;
 type Sentence={id:string,txt:B,ev:Ev[]};
 type Sec={id:string,h:B};
 type State=Record<string,string[]>;
-type Turn={role:'user'|'bot',text:string,activity?:any[]};
+type Turn={role:'user'|'bot',text:string,events?:any[],live?:boolean};
 type Dlg={turns:Turn[],scope:string|null};
 
 const CAPS={zh:1500,en:1000};
@@ -63,27 +63,12 @@ function mkEv(e:any):Ev|null{
  if(e.kind==='own'&&(e.body_zh||e.body_en))return {kind:'own',body:Bp(e.body_zh||e.body_en,e.body_en||e.body_zh)};
  return null}
 
+const idleTask={live:false},liveTask={live:true};
 async function api(path:string,method='GET',body?:any){
  const r=await fetch('/api'+path,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:String(r.status));
  return j}
-
-const idleTask={live:false};
-/** The notes turn's reasoning and tool calls, as the main conversation's activity records. */
-function activityRows(items:any[],key:string):ActivityRecord[]{
- const events:any[]=[];
- items.forEach((x,n)=>{
-  const time=n+1,turn=key+':m'+(n+1);
-  if(x.type==='reasoning'){
-   events.push({kind:'model_start',turn,time,thinking:true},{kind:'model_reasoning',turn,time,text:x.text},{kind:'model_end',turn,time});
-  }else if(x.type==='tool'){
-   const call_id=key+':t'+(n+1),error=x.result&&typeof x.result==='object'?x.result.error:undefined;
-   events.push({kind:'tool_start',call_id,tool:x.tool,time,arguments:x.args});
-   events.push({kind:error?'tool_error':'tool_end',call_id,tool:x.tool,time,result:x.result,...(error?{error:String(error)}:{})});
-  }
- });
- return activityRecords(events)}
 
 export default function ExpertNotes({language,setLanguage}:{language:Language,setLanguage:(l:Language)=>void}){
  const lang=language;const t=T[lang];const zh=lang==='zh';
@@ -189,13 +174,29 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  const [evOpen,setEvOpen]=useState(true);
  const [input,setInput]=useState(''),[ovInput,setOvInput]=useState('');
  const [busy,setBusy]=useState(false);
+ const [clock,setClock]=useState(()=>Date.now()/1000);
+ useEffect(()=>{if(!busy)return;setClock(Date.now()/1000);const timer=setInterval(()=>setClock(Date.now()/1000),1000);return()=>clearInterval(timer)},[busy]);
  const draft=useRef<Doc|null>(null);const dlg=useRef<Dlg|null>(null);const reqSeq=useRef(0);const just=useRef<Record<string,1>>({});
  const dockInput=useRef<HTMLTextAreaElement>(null),ovRef=useRef<HTMLTextAreaElement>(null),thread=useRef<HTMLDivElement>(null);
  useEffect(()=>{api('/expert-notes').then(n=>{M.load(n);setLoaded(true)}).catch(e=>setError(String(e.message||e)))},[]);
  useEffect(()=>{document.body.classList.toggle('mechanism-panel-open',evOpen);return()=>document.body.classList.remove('mechanism-panel-open')},[evOpen]);
  // Scroll to the end only when the dialog opens or a message is added, so manual scrolling stays put.
  const dialogOpen=!!dlg.current,turnCount=dlg.current?dlg.current.turns.length:0;
- useEffect(()=>{const th=thread.current;if(th)th.scrollTop=th.scrollHeight},[dialogOpen,turnCount]);
+ const eventCount=dlg.current?dlg.current.turns.reduce((n,m)=>n+(m.events?m.events.length:0),0):0;
+ const follow=useRef(true),expectedTop=useRef<number|null>(null);
+ useEffect(()=>{follow.current=true},[dialogOpen]);
+ useEffect(()=>{
+  const th=thread.current;if(!th)return;
+  const onScroll=()=>{
+   if(expectedTop.current!==null&&Math.abs(th.scrollTop-expectedTop.current)<2){expectedTop.current=null;return}
+   follow.current=th.scrollHeight-th.scrollTop-th.clientHeight<32;
+  };
+  th.addEventListener('scroll',onScroll,{passive:true});
+  return()=>th.removeEventListener('scroll',onScroll);
+ },[dialogOpen]);
+ // Scroll to the end only when the dialog opens or a message or streamed activity item is added,
+ // and only while the reader is at the end, so manual scrolling stays put.
+ useEffect(()=>{const th=thread.current;if(th&&follow.current){th.scrollTop=th.scrollHeight;expectedTop.current=th.scrollTop}},[dialogOpen,turnCount,eventCount]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){setPop(null);if(dlg.current)clearDlg()}};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
  useEffect(()=>{if(!pop)return;const c=(e:MouseEvent)=>{const el=e.target as HTMLElement;if(!el.closest('.notes-pop')&&!el.closest('.notes-sent'))setPop(null)};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c)},[pop]);
  useEffect(()=>{if(!selected)return;const c=(e:MouseEvent)=>{const el=e.target as HTMLElement;if(el.closest('.notes-pop')||el.closest('.notes-sent')||el.closest('.modal-backdrop'))return;setSelected(null)};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c)},[selected]);
@@ -206,15 +207,30 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  function applyResp(j:any){
   if(j.notes&&typeof j.notes==='object'&&Array.isArray(j.notes.sections)&&draft.current)draft.current=applyDoc(j.notes,draft.current,savedDoc());
   if(!dlg.current)dlg.current={turns:[],scope:null};
-  dlg.current.turns.push({role:'bot',text:j.reply||'',activity:j._activity||[]});
+  const last=dlg.current.turns[dlg.current.turns.length-1];
+  if(last&&last.role==='bot'&&last.live){last.live=false;last.text=j.reply||''}
+  else dlg.current.turns.push({role:'bot',text:j.reply||''});
   force()}
  function callModel(sent:string){
   const turns=dlg.current?dlg.current.turns:[];
-  const hist=turns.slice(0,-1).filter(m=>typeof m.text==='string').slice(-10).map(m=>({role:m.role,text:m.text}));
+  const hist=turns.slice(0,-1).filter(m=>typeof m.text==='string'&&!(m.role==='bot'&&m.live)).slice(-10).map(m=>({role:m.role,text:m.text}));
   const my=++reqSeq.current;setBusy(true);
-  api('/expert-notes/chat','POST',{text:sent,history:hist,notes:docPayload(savedDoc()),draft:docPayload(draft.current||savedDoc()),selected,lang})
-   .then(j=>{if(my!==reqSeq.current||!dlg.current)return;setBusy(false);applyResp(j)})
-   .catch(e=>{if(my!==reqSeq.current||!dlg.current)return;setBusy(false);dlg.current.turns.push({role:'bot',text:(zh?'调用失败：':'Request failed: ')+e.message});force()})}
+  // The turn's activity row is shown live while the backend works; the dialog polls it the way the main conversation polls a task.
+  const live:Turn={role:'bot',text:'',events:[],live:true};
+  if(dlg.current)dlg.current.turns.push(live);
+  const body={text:sent,history:hist,notes:docPayload(savedDoc()),draft:docPayload(draft.current||savedDoc()),selected,lang};
+  const fail=(msg:string)=>{if(my!==reqSeq.current||!dlg.current)return;setBusy(false);live.live=false;live.text=(zh?'调用失败：':'Request failed: ')+msg;force()};
+  const poll=(id:string,next:number)=>{
+   if(my!==reqSeq.current||!dlg.current)return;
+   api('/expert-notes/chat/'+id+'?start='+next).then(j=>{
+    if(my!==reqSeq.current||!dlg.current)return;
+    if(Array.isArray(j.events)&&j.events.length){live.events=(live.events||[]).concat(j.events);force()}
+    if(j.done){setBusy(false);if(j.error){live.live=false;live.text=(zh?'调用失败：':'Request failed: ')+j.error;force()}else applyResp(j.result||{});return}
+    setTimeout(()=>poll(id,j.next||next),1000);
+   }).catch(e=>fail(e.message));
+  };
+  api('/expert-notes/chat/start','POST',body).then(j=>poll(j.id,0)).catch(e=>fail(e.message));
+  force()}
  function send(){const v=input.trim();if(!v||busy||dlg.current)return;setInput('');openDlg(null);dlg.current!.turns.push({role:'user',text:v});callModel(v)}
  function ovSend(){const v=ovInput.trim();const d=dlg.current;if(!v||busy||!d)return;setOvInput('');d.turns.push({role:'user',text:v});
   if(d.scope){const s=d.scope;callModel('【本次对话只针对这一句（id '+s+'）：'+M.sentences[s].txt.zh+' / '+M.sentences[s].txt.en+'。其它句子不要改动。】\n'+v)}else callModel(v);force()}
@@ -244,12 +260,17 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  const p=draft.current&&!docSame(savedDoc(),draft.current)?draft.current:null,d=dlg.current;const ov=p?overDoc(p):{zh:false,en:false,any:false};
  const groups=p?docDiff(savedDoc(),p):[];
  function litDl(e:Lit){return <dl>{e.title&&e.title.zh&&<><dt>{t.f_title}</dt><dd>{e.title[lang]}</dd></>}<dt>{t.f_doi}</dt><dd>{e.doi[lang]}</dd><dt>{t.f_quote}</dt><dd>{e.quote[lang]}</dd>{e.qchk&&<><dt>{t.f_qchk}</dt><dd className={e.qok?'':'qbad'}>{e.qchk[lang]}</dd></>}{e.chk&&<><dt>Crossref</dt><dd>{e.chk[lang]}</dd></>}</dl>}
- function activityView(m:Turn,i:number){
-  const rows=activityRows(m.activity||[],'n'+i);
-  const nodes=rows.map(row=>row.type==='tool'
-   ?<ToolLine key={activityKey(row)} row={row} task={idleTask} clock={0} zh={zh} connectionLost={false}/>
-   :row.type==='model'?<Reasoning key={activityKey(row)} row={row} running={false} clock={0} zh={zh}/>:null);
-  return nodes.length?<div className="notes-activity">{nodes}</div>:null}
+ function activityView(m:Turn){
+  const rows=activityRecords(m.events||[]);
+  const task=m.live?liveTask:idleTask;
+  // Each thinking block and each tool call, in the order they happened, through the main conversation's own components.
+  const nodes=rows.map(row=>{
+   if(row.type==='tool')return <ToolLine key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={false}/>;
+   if(row.type!=='model')return null;
+   const running=row.state==='running'&&!!m.live&&row.thinkingEnd==null;
+   return <Reasoning key={activityKey(row)} row={row} running={running&&!row.pendingTool} clock={clock} zh={zh}/>;
+  });
+  return nodes.length?<>{nodes}</>:null}
  function line(r:{k:string,id:string,evs?:Ev[]}){const dd=draft.current;const s=(dd&&r.k!=='del'&&dd.sentences[r.id])||M.sentences[r.id];const txt=s.txt[lang];
   const evl=(evs:Ev[])=>litWins(evs).map((e,i)=><div className="notes-dl-ev" key={i}>{e.kind==='own'?t.k_own+'：'+e.body[lang]:t.k_lit+'：'+e.doi[lang]}</div>);
   if(r.k==='add'||r.k==='rewrite')return <div className="notes-dl add" key={r.k+r.id}><span className="tag">+ {r.k==='add'?t.d_add:t.d_rewrite}</span>{txt}{evl(s.ev)}</div>;
@@ -287,7 +308,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
    <header><h2>{t.d_title}</h2><button aria-label={t.ov_close} onClick={clearDlg}><X size={18}/></button></header>
    {d.scope&&M.sentences[d.scope]&&<div className="notes-scope">{M.sentences[d.scope].txt[lang]}</div>}
    <div className="notes-thread task-conversation" ref={thread}><div className="agent-timeline">
-    {d.turns.map((m,i)=>m.role==='user'?<article className="user-message" key={i}><div>{m.text}</div></article>:<React.Fragment key={i}>{activityView(m,i)}{m.text&&<article className="model-text legacy-reply"><Markdown text={m.text}/></article>}</React.Fragment>)}
+    {d.turns.map((m,i)=>m.role==='user'?<article className="user-message" key={i}><div>{m.text}</div></article>:<React.Fragment key={i}>{activityView(m)}{m.text&&<article className="model-text legacy-reply"><Markdown text={m.text}/></article>}</React.Fragment>)}
     {busy&&<div className="agent-live-status"><span className="status-orbit"><i/></span><div><strong className="status-shimmer">{t.thinking}</strong></div></div>}
    </div></div>
    {p&&<div className="notes-draft">

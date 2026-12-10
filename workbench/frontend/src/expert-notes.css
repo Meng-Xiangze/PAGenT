@@ -50,7 +50,6 @@
 .notes-dialog > header { margin-bottom: var(--space-3); }
 .notes-scope { padding: 10px 14px; margin-bottom: var(--space-3); border-left: 2px solid var(--user-bubble); font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--bubble); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .notes-thread { max-height: 42vh; overflow-y: auto; padding-right: 4px; }
-.notes-thread .agent-timeline { gap: var(--space-2); }
 .notes-trace { align-self: flex-start; margin: 0; font-size: 12px; color: var(--muted); border: 0; padding: 0; }
 .notes-trace > div { margin: 4px 0 0 2px; overflow-wrap: anywhere; }
 .notes-trace b { font-weight: 500; color: var(--ink); margin-right: 4px; }
@@ -72,4 +71,3 @@
 .notes-warn button { margin-left: auto; flex: none; background: var(--paper); border-radius: var(--radius-pill); font-size: 12px; }
 .notes-dialog .notes-reply { margin-top: var(--space-3); }
 .notes-dialog footer { margin-top: var(--space-3); }
-.notes-activity { align-self: stretch; display: flex; flex-direction: column; gap: 6px; }
