@@ -2317,8 +2317,10 @@ def provider_messages(s):
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
- notes='\n\n'+notes if notes else ''
- return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules+notes},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ notes_head={'zh':'【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。',
+            'en':'[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it.'}
+ notes='\n\n'+notes_head[language]+'\n'+notes if notes else ''
+ return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):

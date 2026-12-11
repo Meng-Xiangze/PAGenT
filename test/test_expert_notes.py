@@ -34,7 +34,6 @@ class ExpertNotes(unittest.TestCase):
             self.assertEqual(set(on), {'version', 'hash', 'text'})
             self.assertTrue(on['text']['en'].startswith('## '))
             self.assertNotIn('doi', on['text']['en'].lower())
-            self.assertEqual(provider_messages({**state, 'expert_notes': on})[0]['content'], bare + '\n\n' + on['text']['en'])
             notes = expert_notes.load(tmp)
             (Path(tmp) / 'expert_notes.json').write_text(json.dumps({**notes, 'enabled': False}), encoding='utf-8')
             self.assertIsNone(expert_notes.snapshot(tmp))
@@ -54,6 +53,22 @@ class ExpertNotes(unittest.TestCase):
             self.assertEqual([e['kind'] for e in events if e['kind'] in ('tool_end', 'tool_error')], [kind])
             if kind == 'tool_error':
                 self.assertIn('sections', events[-1]['error'])
+
+    def test_notes_are_a_labelled_block_right_after_the_base_prompt(self):
+        heads = {'zh': '【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。',
+                 'en': '[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it.'}
+        with tempfile.TemporaryDirectory() as tmp:
+            on = expert_notes.snapshot(tmp)
+        for language in ('zh', 'en'):
+            state = {'language': language, 'messages': [{'role': 'user', 'content': 'study'}]}
+            bare = provider_messages(state)[0]['content']
+            base = provider_messages.__globals__['system_prompt'](language)
+            self.assertTrue(bare.startswith(base))
+            content = provider_messages({**state, 'expert_notes': on})[0]['content']
+            block = '\n\n' + heads[language] + '\n' + on['text'][language]
+            self.assertEqual(content, base + block + bare[len(base):])
+            for empty in (None, {'text': {'zh': '', 'en': ''}}):
+                self.assertEqual(provider_messages({**state, 'expert_notes': empty})[0]['content'], bare)
 
 
 if __name__ == '__main__':
