@@ -103,7 +103,14 @@ def check_steps_schema():
         'atom_roles maps each role name of that rule to the current pool atom number of that role. '
         'The complete pool is in the latest tool receipt. Do not call a read tool for it. Do not restart the pool. '
         'Do not submit a bond-change table, the structures after, or an event id. Do not invent a hydrogen number. '
-        'Name the atom that carries the hydrogen. The rule executes its defined structural change, including hydrogen scheme B. '
+        'The rule library is a small set of topological primitives: 0 bonds (single_electron_transfer, energy_transfer), '
+        '1 bond (homolysis_recombination 1e, heterolysis_coordination 2e), 2 bonds (radical_3center_relay 1e, polar_3center_relay 2e), '
+        'an open 5-atom chain of 4 bonds (open_4bond_concerted), and rings of 4, 5 (dipolar) or 6 atoms. Every role is a different atom, and the atoms of one step are one connected path or ring. '
+        'Hydrogen is an ordinary vertex: a role that is a hydrogen is written "H@n" (one hydrogen on atom n, unwritten carbon H or a written [H]); a written [H] may also be named by its own number. '
+        'Reversible primitives are checked forward, then in reverse, with the same roles. '
+        'Triplet O2 is the diradical •O–O• for the rules (it can be captured by recombination, abstract H in a radical relay, take an electron); singlet O2 is O=O; only energy_transfer turns 3O2 into 1O2. '
+        'A delocalized excitation, disproportionation, Norrish II or a pi bond formed next to two radical ends is the rule plus decide_rearrangement, not a separate rule. '
+        'The rules do not judge energy: whether light of that wavelength is absorbed by that bond, whether a bond breaks in the dark, and whether a step should be split are your chemical judgment. '
         'Unwritten H on an atom is that atom hydrogen info. A written [H] is already a numbered atom. '
         'If a hydrogen must become a written [H], the tool assigns its number. '
         'The tool reads that one rule, looks only at the atoms you named, and executes it. '
@@ -116,8 +123,10 @@ def check_steps_schema():
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
-        'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {'type': 'integer', 'minimum': 1},
-                       'description': 'Each role name of that rule mapped to one current pool atom number. Do not name a hydrogen.'}},
+        'atom_roles': {'type': 'object', 'minProperties': 1,
+                       'additionalProperties': {'anyOf': [{'type': 'integer', 'minimum': 1},
+                                                          {'type': 'string', 'pattern': '^H@[0-9]+$'}]},
+                       'description': 'Each role name of that rule mapped to one current pool atom number, or "H@n" for one hydrogen on atom n.'}},
         required=('rule_id', 'atom_roles'))
 
 

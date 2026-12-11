@@ -658,6 +658,24 @@ def _structure_mismatches(trial, written):
     return problems
 
 
+def _o2_diradicals(mols):
+    """Neutral two-oxygen pieces drawn as •O–O• (how the rule engine sees triplet O2).
+    Returns the atom-map pairs, and rewrites each as O=O in place."""
+    found = []
+    for m in mols:
+        for bond in m.GetBonds():
+            x, y = bond.GetBeginAtom(), bond.GetEndAtom()
+            if (x.GetSymbol() == y.GetSymbol() == 'O' and x.GetDegree() == y.GetDegree() == 1
+                    and bond.GetBondTypeAsDouble() == 1
+                    and x.GetNumRadicalElectrons() == y.GetNumRadicalElectrons() == 1
+                    and not x.GetFormalCharge() and not y.GetFormalCharge()):
+                bond.SetBondType(Chem.BondType.DOUBLE)
+                x.SetNumRadicalElectrons(0)
+                y.SetNumRadicalElectrons(0)
+                found.append((x.GetAtomMapNum(), y.GetAtomMapNum()))
+    return found
+
+
 def _pool_mol_to_rdkit(mol):
     """Real atoms keep their pool numbers. Hydrogen info on an atom is unmapped H.
 
@@ -718,6 +736,7 @@ def _pool_mol_to_rdkit(mol):
     saved = {int(atom['number']): (int(atom.get('formal_charge') or 0),
                                    int(atom.get('unpaired_electrons') or 0))
              for atom in mol['atoms']}
+    triplet_o2 = _oxygen_term(mol) == 'X3Sigma_g-'
     try:
         Chem.SanitizeMol(out)
         Chem.Kekulize(out, clearAromaticFlags=True)
@@ -740,6 +759,13 @@ def _pool_mol_to_rdkit(mol):
             atom.SetNoImplicit(True)
             atom.SetNumExplicitHs(0)
             atom.SetNumRadicalElectrons(0)
+    if triplet_o2:
+        # Ground-state O2 is a triplet diradical; the rule engine sees its real valence picture •O–O•.
+        out = Chem.RWMol(out)
+        out.GetBondWithIdx(0).SetBondType(Chem.BondType.SINGLE)
+        for atom in out.GetAtoms():
+            atom.SetNumRadicalElectrons(1)
+        out = out.GetMol()
     return out, []
 
 
@@ -772,6 +798,12 @@ def _graph_of(mols, orig):
             if atom.GetAtomicNum() != 1 or atom.GetAtomMapNum():
                 continue
             neighbors = list(atom.GetNeighbors())
+            if not neighbors:
+                # A free H atom (H•) a homolysis released: it becomes a new pool atom.
+                new_h.append({'element': 'H', 'bonded_to': [], 'free': True,
+                              'formal_charge': int(atom.GetFormalCharge()),
+                              'unpaired_electrons': int(atom.GetNumRadicalElectrons())})
+                continue
             if len(neighbors) != 1:
                 continue
             owner = neighbors[0]
@@ -805,7 +837,10 @@ def _graph_of(mols, orig):
                     continue
                 bond = mol.GetBondBetweenAtoms(atom.GetIdx(), nb.GetIdx())
                 links.append({'atom': on, 'order': int(bond.GetBondTypeAsDouble())})
-            new_h.append({'element': atom.GetSymbol(), 'bonded_to': links})
+            new_h.append({'element': atom.GetSymbol(), 'bonded_to': links,
+                          'formal_charge': int(atom.GetFormalCharge()),
+                          'unpaired_electrons': int(atom.GetNumRadicalElectrons()),
+                          **({'free': True} if not links else {})})
     numbered = []
     pending = []
     for item in new_h:
@@ -892,7 +927,10 @@ def _unbalanced_atoms(pool, replaced):
             charge, unpaired = int(atom.get('formal_charge') or 0), int(atom.get('unpaired_electrons') or 0)
             bonds = bonded[atom['number']] + int(atom.get('hydrogen') or 0)
             lone = outer - charge - bonds - unpaired
-            if lone < 0 or lone % 2:
+            # First- and second-row atoms have no d shell: at most 2 (H) or 8 valence electrons.
+            atomic = Chem.GetPeriodicTable().GetAtomicNumber(atom['element'])
+            over = atomic <= 10 and 2 * bonds + lone + unpaired > (2 if atomic <= 2 else 8)
+            if lone < 0 or lone % 2 or over:
                 problems.append(_problem(
                     'valence_electrons_unbalanced', f"atom {atom['number']}",
                     {'element': atom['element'], 'formal_charge': charge, 'bond_orders_with_hydrogen': bonds,
@@ -971,6 +1009,17 @@ def check_written_step(session, proposal):
     roles = {}
     for name, number in roles_in.items():
         where = f'atom_roles.{name}'
+        if isinstance(number, str) and number.strip().startswith('H@'):
+            # One hydrogen on atom n: hydrogen is an ordinary vertex of the primitives.
+            owner = number.strip()[2:]
+            if owner.isdigit() and int(owner) in index:
+                roles[str(name)] = 'H@' + owner
+                continue
+            problems.append(_problem(
+                'atom_not_in_pool', where, number,
+                'H@n with n an atom number in the current complete pool',
+                f'{number} does not name an atom in the current complete pool.'))
+            continue
         if not isinstance(number, int) or isinstance(number, bool) or number < 1:
             problems.append(_problem(
                 'role_atom_not_a_pool_number', where, number,
@@ -1012,7 +1061,7 @@ def check_written_step(session, proposal):
 
     participating, seen = [], set()
     for number in roles.values():
-        mol = index[number][0]
+        mol = index[int(str(number).replace('H@', ''))][0]
         if mol['mol_id'] not in seen:
             seen.add(mol['mol_id'])
             participating.append(mol)
@@ -1039,7 +1088,15 @@ def check_written_step(session, proposal):
                                  f'{rule_id} did not execute on these atoms.'))
         return reject(rows)
 
-    edits, found = _edits_from_execution(pool, mols, result.get('mols') or [])
+    before_mols = [Chem.Mol(m) for m in mols]
+    _o2_diradicals(before_mols)
+    after_mols = [Chem.Mol(m) for m in result.get('mols') or []]
+    for pair in _o2_diradicals(after_mols):
+        # A free •O–O• after the rule is triplet O2, stored as O=O with the triplet term.
+        for n in pair:
+            result.setdefault('states', {})[n] = {'oxygen_term': 'X3Sigma_g-'}
+    result['mols'] = after_mols
+    edits, found = _edits_from_execution(pool, before_mols, after_mols)
     if found:
         return reject(found)
     edits['state_changes'] = _o2_state_changes(participating, result.get('states') or {},
