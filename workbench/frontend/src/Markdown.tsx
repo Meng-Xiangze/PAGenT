@@ -27,7 +27,8 @@ function prepareProse(text:string){
  const parts=text.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|(?<!\\)\\\[[\s\S]+?(?<!\\)\\\]|(?<!\\)\\\([^\n]*?(?<!\\)\\\))/g);
  const rewritten=parts.map((part,index)=>{
   if(index%2===0){
-   let plain=part.replace(/\b([A-Z][a-z]?)_\{?(\d+)\}?\b/g,(_,el,n)=>el+subDigits(n));
+   // A bare \ce{...} in prose is inline chemistry, rendered by the same path.
+   let plain=part.replace(/\\ce\{((?:[^{}]|\{[^{}]*\})*)\}/g,(_,body)=>'$'+'\\ce{'+body+'}$').replace(/\b([A-Z][a-z]?)_\{?(\d+)\}?\b/g,(_,el,n)=>el+subDigits(n));
    const orbital=(label:string)=>label==='π'?'\\pi':label==='σ'?'\\sigma':label;
    plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*(?:→|->)\s*([πσn])\s*\*/g,(_,lead,a,b)=>`${lead}$${orbital(a)} \\to ${orbital(b)}^{\\ast}$`);
    plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*\^\s*\*/g,(_,lead,a)=>`${lead}$${orbital(a)}^{\\ast}$`);
