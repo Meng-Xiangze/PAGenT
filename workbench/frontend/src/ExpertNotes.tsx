@@ -20,13 +20,13 @@ type Dlg={turns:Turn[],scope:string|null};
 const CAPS={zh:1500,en:1000};
 const T={zh:{
  title:'专家笔记',sw_on:'开启',sw_off:'关闭',upd:'更新于',ev:'依据',ev_n:'条',ev_empty:'这一句还没有挂依据。',
- k_own:'个人',k_lit:'文献',f_doi:'DOI',f_quote:'原句',f_title:'标题',f_qchk:'原句核对',tr_s:'搜索',tr_o:'打开',tr_l:'列出对话',tr_r:'读取对话',pend:'待确认',ok_btn:'确认',drop_btn:'丢弃',ev_add_own:'添加个人依据',ev_find:'帮我找文献',
+ k_own:'个人',k_lit:'文献',f_doi:'DOI',f_quote:'原句',f_title:'标题',f_qchk:'原句核对',tr_s:'搜索',tr_o:'打开',tr_l:'列出对话',tr_r:'读取对话',pend:'待确认',ok_btn:'确认',drop_btn:'丢弃',
  p_correct:'更正',p_delete:'删除',d_title:'对话',d_add:'新增',d_del:'删除',d_move:'移动',d_rewrite:'改写',d_ok:'确认写入',d_no:'放弃',
  d_over:'写入后{x}将超出上限（中文版 1,500 字 / 英文版 1,000 词），无法确认。',
  ov_close:'关闭',dock_ph:'提问或更新',send:'发送',thinking:'正在思考',open_panel:'展开依据面板',close_panel:'收起依据面板',resize:'拖动调整依据面板宽度，双击恢复默认'
 },en:{
  title:'Expert Notes',sw_on:'On',sw_off:'Off',upd:'Updated',ev:'Evidence',ev_n:'',ev_empty:'No evidence is attached to this sentence yet.',
- k_own:'Personal',k_lit:'Literature',f_doi:'DOI',f_quote:'Quote',f_title:'Title',f_qchk:'Quote check',tr_s:'Search',tr_o:'Open',tr_l:'List sessions',tr_r:'Read session',pend:'Pending',ok_btn:'Confirm',drop_btn:'Discard',ev_add_own:'Add personal evidence',ev_find:'Find literature',
+ k_own:'Personal',k_lit:'Literature',f_doi:'DOI',f_quote:'Quote',f_title:'Title',f_qchk:'Quote check',tr_s:'Search',tr_o:'Open',tr_l:'List sessions',tr_r:'Read session',pend:'Pending',ok_btn:'Confirm',drop_btn:'Discard',
  p_correct:'Correct',p_delete:'Delete',d_title:'Chat',d_add:'Added',d_del:'Removed',d_move:'Moved',d_rewrite:'Rewritten',d_ok:'Confirm and write',d_no:'Discard',
  d_over:'After writing, {x} would go over its cap (Chinese 1,500 characters / English 1,000 words), so it cannot be confirmed.',
  ov_close:'Close',dock_ph:'Ask or update',send:'Send',thinking:'Thinking',open_panel:'Open the evidence panel',close_panel:'Close the evidence panel',resize:'Drag to resize the evidence panel; double-click to reset'
@@ -234,7 +234,6 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  function send(){const v=input.trim();if(!v||busy||dlg.current)return;setInput('');openDlg(null);dlg.current!.turns.push({role:'user',text:v});callModel(v)}
  function ovSend(){const v=ovInput.trim();const d=dlg.current;if(!v||busy||!d)return;setOvInput('');d.turns.push({role:'user',text:v});
   if(d.scope){const s=d.scope;callModel('【本次对话只针对这一句（id '+s+'）：'+M.sentences[s].txt.zh+' / '+M.sentences[s].txt.en+'。其它句子不要改动。】\n'+v)}else callModel(v);force()}
- function askFind(){if(busy||!selected)return;const m=zh?'帮我找这一句的文献依据。':'Find literature evidence for this sentence.';openDlg(null);dlg.current!.turns.push({role:'user',text:m});callModel(m)}
  function confirmPending(){
   const p=draft.current;if(!p||overDoc(p).any||busy)return;
   const saved=savedDoc(),groups=docDiff(saved,p),ts=nowStr();
@@ -293,7 +292,6 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
     {!evs.length?<p className="mechanism-panel-empty">{t.ev_empty}</p>:<ol>{evs.map((e,i)=><li key={i} className={'mechanism-panel-step'+(e.kind==='lit'&&!e.ok?' pending':'')}><h3><span>{e.kind==='lit'?t.k_lit:t.k_own}</span>{e.kind==='lit'&&!e.ok&&<span className="notes-pend">{t.pend}</span>}</h3>
      {e.kind==='lit'?<>{litDl(e)}{!e.ok&&<div className="notes-ev-act"><button className="primary" onClick={()=>{e.ok=true;force();void persist()}}>{t.ok_btn}</button><button onClick={()=>{const all=M.sentences[selected].ev;all.splice(all.indexOf(e),1);force();void persist()}}>{t.drop_btn}</button></div>}</>:<p className="notes-own">{e.body[lang]}</p>}
     </li>)}</ol>}
-    <div className="notes-ev-btns"><button onClick={()=>{setInput(zh?'给这一句补充个人依据：':'Add personal evidence to this sentence: ');dockInput.current?.focus()}}>{t.ev_add_own}</button><button disabled={busy} onClick={askFind}>{t.ev_find}</button></div>
    </>}
   </aside>}
 
