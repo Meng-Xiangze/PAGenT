@@ -20,6 +20,11 @@
 .mechanism-panel-step h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .mechanism-panel-step h3 em { font-style: normal; font-weight: 400; color: #555; font-size: 12.5px; }
 .mechanism-panel-reaction { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; }
+/* Horizontal scrollbars of the reaction rows stay visible and draggable whenever the row overflows (overlay scrollbars would hide them). */
+.mechanism-panel-reaction::-webkit-scrollbar { height: 10px; }
+.mechanism-panel-reaction::-webkit-scrollbar-track { background: #eeeeee; border-radius: 5px; }
+.mechanism-panel-reaction::-webkit-scrollbar-thumb { background: #a8a8a8; border-radius: 5px; }
+.mechanism-panel-reaction::-webkit-scrollbar-thumb:hover { background: #888888; }
 .mechanism-panel-side { flex: 0 0 auto; }
 .mechanism-panel-side small { display: block; color: #777; font-size: 11px; margin-bottom: 2px; }
 .mechanism-panel-species { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
@@ -39,11 +44,10 @@ body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-widt
   body.mechanism-panel-open .conversation-dock { right: 0; }
 }
 
-/* A whole reactants -> [TS] -> products scheme is scaled to the panel width, so reactants, transition state and products are all visible; a scheme narrower than the panel keeps its natural size. */
-.mechanism-panel-scheme { width: 100%; }
-.mechanism-panel-scheme img { display: block; height: auto; width: auto; max-width: 100%; }
+/* A reactants -> [TS] -> products scheme keeps its own size, with its molecules at the same scale as the plain species drawings (height 76px), and the row scrolls horizontally. */
+.mechanism-panel-scheme img { display: block; height: auto; width: auto; max-width: none; zoom: 0.518; }
 .mechanism-panel-summary{margin:.45rem 0 0;font-size:.86rem;line-height:1.5;white-space:pre-wrap}
-.mechanism-panel-scheme-button { display: block; max-width: 100%; padding: 0; border: 0; background: transparent; line-height: 0; cursor: zoom-in; }
+.mechanism-panel-scheme-button { display: block; flex: 0 0 auto; padding: 0; border: 0; background: transparent; line-height: 0; cursor: zoom-in; }
 .mechanism-scheme-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
 .mechanism-scheme-viewer { position: relative; max-width: 96vw; max-height: 92vh; overflow: auto; padding: 28px 20px 20px; border-radius: 12px; background: #fff; }
 .mechanism-scheme-viewer img { display: block; width: auto; height: auto; max-width: none; }
