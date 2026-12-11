@@ -347,6 +347,7 @@ def internal_tool_definitions(s):
  step_parameters['properties']['electron_rearrangement']=_decide['electron_rearrangement']
  step_parameters['properties']['rearrangement_decision']=_decide['decision']
  step_parameters['properties']['reason']=_decide['reason']
+ step_parameters['properties']['justification']=_decide['justification']
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -1738,10 +1739,21 @@ def execute(root,s,name,a,call_id):
    # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
    # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
    # this step's final (post-rearrangement) values, the exploration log and the session pool are still
-   # those before the step, and the post-step outcome['pool'] is left out. Its advice goes into the receipt verbatim.
+   # those before the step, and the post-step outcome['pool'] is left out. An objection rejects the step:
+   # nothing is committed and no step is left waiting.
    from .notes_review import review
-   advice=review(s,{k:v for k,v in outcome.items() if k!='pool'})
-   if advice is not None:outcome['expert_notes_review']=advice
+   objection=review(s,{k:v for k,v in outcome.items() if k!='pool'},a.get('justification'))
+   if objection is not None:
+    s.pop('pending_step',None)
+    view=_pool_on(s).complete()
+    message=('The expert-notes review rejected this step; expert_notes_review says why. The pool and n are unchanged, '
+             'and no step is waiting. Follow the expert note, or, if this step is chemically warranted anyway, '
+             'submit it again with check_steps and give that chemical reason in justification of decide_rearrangement.')
+    return {**{k:v for k,v in outcome.items() if k not in ('pool','status','next_action')},
+            'status':'rejected','reason_code':'expert_notes_review','reason':message,'message':message,
+            'expert_notes_review':objection,
+            'problems':[{'code':'expert_notes_review','field':None,'actual':outcome.get('rule_id'),'expected':None,'message':objection}],
+            'pool':view,'n':s.get('n') or 1,'pool_established':view['established']}
    s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
@@ -2330,6 +2342,26 @@ def provider_messages(s):
  return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
+def close_interrupted_calls(s):
+ """Answer every call of the latest tool batch that has no receipt with an interrupted receipt.
+
+ A stopped call leaves its effect uncommitted. Without a receipt, the next user message would land between
+ the tool calls and their results (an invalid history), and the stopped call, for example an expert-notes
+ review, would be run again before the new message is read."""
+ from .provider import emit
+ batch=next((m for m in reversed(s['messages']) if m.get('tool_calls')),None)
+ for call in (batch or {}).get('tool_calls') or []:
+  cid=call['id']
+  if any(m.get('tool_call_id')==cid for m in s['messages']):continue
+  entry=s['journal'].get(cid,{})
+  result={'status':'interrupted','reason_code':'stopped_by_user',
+          'message':'The user stopped this call before it returned. It did not take effect; the pool and n are unchanged.'}
+  s['journal'][cid]={**entry,'status':'complete','tool':entry.get('tool') or call['function']['name'],
+                     'model_tool':entry.get('model_tool') or call['function']['name'],'result':result,'completed_at':time.time()}
+  s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False),'created_at':time.time()})
+  if entry.get('status')=='started':emit('tool_end',tool=s['journal'][cid]['tool'],call_id=cid,result={'status':'interrupted'},awaiting_user=False)
+
+
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
@@ -2428,6 +2460,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   write(state_path,s)
   token=stop_check.set(stop_requested)
   def paused():
+   close_interrupted_calls(s)
    s['status']='paused';write(state_path,s);return stopped_search_payload(s)
   def drain(calls,historical=False):
    # A concurrent read is fine; a task consumer cannot silently use a task being prepared in this batch.

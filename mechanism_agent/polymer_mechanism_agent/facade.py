@@ -150,12 +150,15 @@ def decide_rearrangement_schema():
         'If the rule itself is meant to produce that electronic state (for example an excited state), leave it. '
         'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: submit again, or declare none_needed. '
         'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
+        'With expert notes on, a reviewer then checks the step against them; an objection rejects the step, the pool and n stay unchanged, and no step is waiting. '
         'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
        ), {
         'decision': {'type': 'string', 'enum': ['rearrange', 'none_needed']},
         'electron_rearrangement': REARRANGEMENT,
         'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
-                   'description': 'Why no rearrangement is needed. Required for none_needed.'}},
+                   'description': 'Why no rearrangement is needed. Required for none_needed.'},
+        'justification': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
+                          'description': 'Optional. When the expert-notes review rejected this step before: the chemical reason this step is warranted anyway. The reviewer reads it.'}},
         required=('decision',))
 
 
@@ -402,6 +405,8 @@ def translate(s, name, args):
             internal['electron_rearrangement'] = args['electron_rearrangement']
         else:
             internal['reason'] = args['reason'].strip()
+        if isinstance(args.get('justification'), str) and args['justification'].strip():
+            internal['justification'] = args['justification'].strip()
         return 'verify_step', internal, {}
     if name == 'inspect':
         what = args.get('what')
