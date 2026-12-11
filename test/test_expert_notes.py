@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from polymer_mechanism_agent import expert_notes
+from polymer_mechanism_agent.provider import progress_sink
 from polymer_mechanism_agent.session import provider_messages
 from polymer_pathway_ui import common
 from polymer_pathway_ui import expert_notes as notes_ui
@@ -37,6 +38,22 @@ class ExpertNotes(unittest.TestCase):
             notes = expert_notes.load(tmp)
             (Path(tmp) / 'expert_notes.json').write_text(json.dumps({**notes, 'enabled': False}), encoding='utf-8')
             self.assertIsNone(expert_notes.snapshot(tmp))
+
+    def test_a_rejected_write_is_shown_as_a_failed_tool_call(self):
+        def call(arguments):
+            return {'choices': [{'message': {'content': '', 'tool_calls': [{'id': 'c', 'type': 'function', 'function': {'name': 'write_draft', 'arguments': json.dumps(arguments)}}]}}], 'usage': {}}
+        done = {'choices': [{'message': {'content': 'ok'}}], 'usage': {}}
+        for arguments, kind in (({'sections': []}, 'tool_end'), ({}, 'tool_error')):
+            events = []
+            token = progress_sink.set(events.append)
+            try:
+                with patch.object(notes_ui, 'model_call', side_effect=[call(arguments), done]):
+                    notes_ui.run_tools([{'role': 'user', 'content': 'x'}], [], [])
+            finally:
+                progress_sink.reset(token)
+            self.assertEqual([e['kind'] for e in events if e['kind'] in ('tool_end', 'tool_error')], [kind])
+            if kind == 'tool_error':
+                self.assertIn('sections', events[-1]['error'])
 
 
 if __name__ == '__main__':

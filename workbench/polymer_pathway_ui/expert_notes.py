@@ -305,8 +305,9 @@ def run_tools(msgs, saved, draft):
                 res = {'error': 'unknown tool'}
             msgs.append({'role': 'tool', 'tool_call_id': tc['id'], 'content': json.dumps(res, ensure_ascii=False)})
             short = _short_result(fn, res)
-            if isinstance(res, dict) and res.get('error'):
-                emit('tool_error', tool=fn, call_id=cid, result=short, error=str(res.get('error')))
+            failure = isinstance(res, dict) and (res.get('error') or '；'.join(res.get('reasons') or []))
+            if failure:
+                emit('tool_error', tool=fn, call_id=cid, result=short, error=str(failure))
             else:
                 emit('tool_end', tool=fn, call_id=cid, result=short)
             activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': short})
