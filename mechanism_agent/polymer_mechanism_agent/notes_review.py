@@ -6,6 +6,7 @@ the main conversation, and no earlier review, is passed. The reviewer has no too
 advice placed verbatim in the step's receipt; it is not parsed and it gates nothing. It is a raw API
 call: it creates no session, task or conversation entry.
 """
+import json
 
 SYSTEM = {
     'zh': '你是机理审阅员。你会收到一份专家笔记和一条由他人提出的基元反应路径，请只依据专家笔记审阅该路径中的每一步。',
@@ -74,6 +75,25 @@ def accepted_path(s, language):
     return rows
 
 
+def pool_section(s, outcome, language):
+    """Every molecule of the pool as it stands before this step (check_steps commits nothing yet), plus recorded conditions."""
+    pool = outcome.get('pool')
+    if not isinstance(pool, dict):
+        from disk_backend.src.material_pool import pool_on
+        pool = pool_on(s).complete()
+    rows = []
+    for mol in pool.get('molecules') or []:
+        row = '%s: %s' % (mol.get('mol_id'), molecule_smiles(mol))
+        if mol.get('electronic_state'):
+            row += ('（%s）' if language == 'zh' else ' (%s)') % mol['electronic_state']
+        rows.append(row)
+    text = '\n'.join(rows) or ('无' if language == 'zh' else 'None')
+    conditions = s.get('model_conditions') or {}
+    if conditions:
+        text += ('\n条件：' if language == 'zh' else '\nConditions: ') + json.dumps(conditions, ensure_ascii=False, separators=(',', ':'))
+    return text
+
+
 def review_messages(s, outcome):
     """A brand-new messages list: notes, task, accepted path and the new step only."""
     language = s.get('language', 'zh')
@@ -81,11 +101,13 @@ def review_messages(s, outcome):
     new = step_line(outcome.get('n') or len(path) + 1, outcome.get('rule_id'), outcome, language)
     if language == 'zh':
         user = ('【专家笔记】\n' + notes_text(s) + '\n\n【任务】\n' + task_text(s) +
+                '\n\n【当前物料池（本步前）】\n' + pool_section(s, outcome, language) +
                 '\n\n【已接受的路径】\n' + ('\n'.join(path) or '无') +
                 '\n\n【新提交的步骤】\n' + new +
                 '\n\n【请求】\n请只审阅新提交的步骤：它是否违反专家笔记中的某一句话？若违反，引用笔记中的那句原文，并说明违反在哪里；若不违反，说明不违反。')
     else:
         user = ('[Expert Notes]\n' + notes_text(s) + '\n\n[Task]\n' + task_text(s) +
+                '\n\n[Current material pool (before this step)]\n' + pool_section(s, outcome, language) +
                 '\n\n[Accepted path]\n' + ('\n'.join(path) or 'None') +
                 '\n\n[New step]\n' + new +
                 '\n\n[Request]\nReview only the new step: does it break any sentence of the expert notes? If it does, quote that sentence and say where it is broken; if it does not, say so.')

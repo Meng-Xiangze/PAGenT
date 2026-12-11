@@ -83,7 +83,7 @@ def _check(status='accepted'):
 class IsolatedReviewer(unittest.TestCase):
     """With notes on, a step whose rule passes gets advice from a fresh-context reviewer, in its receipt."""
 
-    def run_step(self, state, tmp, cid='c1', status='accepted', reply='没有违反。'):
+    def run_step(self, state, tmp, cid='c1', status='accepted', reply='没有违反。', pool_view=None):
         from unittest.mock import MagicMock
         from polymer_mechanism_agent import connection, provider, session
         calls, main_events = [], []
@@ -95,7 +95,7 @@ class IsolatedReviewer(unittest.TestCase):
                 raise reply
             return {'role': 'assistant', 'content': reply}, {}
         pool = MagicMock()
-        pool.complete.return_value = {'established': True}
+        pool.complete.return_value = pool_view or {'established': True}
         token = progress_sink.set(main_events.append)
         try:
             with patch('polymer_mechanism_agent.pool_step.check_written_step', side_effect=_check(status)), \
@@ -189,6 +189,24 @@ class IsolatedReviewer(unittest.TestCase):
         self.assertNotIn('main reasoning', text)
         self.assertIn('第1步 [规则 radical.x]', text)
         self.assertIn('第2步 [规则 radical.x]', text)
+
+    def test_reviewer_sees_the_whole_pool_before_the_step_and_the_conditions(self):
+        spectator = {'mol_id': 'mol_9', 'atoms': [{'number': 30, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 2, 'hydrogen': 0},
+                                                  {'number': 31, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 0}],
+                     'bonds': [{'atoms': [30, 31], 'order': 1}], 'open_sites': [], 'electronic_state': 'triplet'}
+        view = {'established': True, 'molecules': [{'mol_id': 'mol_1', **MOL}, spectator]}
+        for language, head, cond, state_tag in (('zh', '【当前物料池（本步前）】', '条件：', '（triplet）'), ('en', '[Current material pool (before this step)]', 'Conditions: ', ' (triplet)')):
+            with tempfile.TemporaryDirectory() as tmp:
+                s = {**self.state(language), 'model_conditions': {'light': 'dark', 'max_photons': 0}}
+                _, calls, _ = self.run_step(s, tmp, pool_view=view)
+            text = calls[0]['messages'][1]['content']
+            section = text.split(head + '\n', 1)[1].split('\n\n', 1)[0]
+            self.assertIn('mol_1: [CH3:1]', section)
+            self.assertIn('mol_9: ', section)  # spectator, not in the step's before/after
+            self.assertIn('[O:30]', section)
+            self.assertIn(state_tag, section)
+            self.assertIn(cond + '{"light":"dark","max_photons":0}', section)
+            self.assertLess(text.index(head), text.index('【已接受的路径】' if language == 'zh' else '[Accepted path]'))
 
 
 if __name__ == '__main__':
