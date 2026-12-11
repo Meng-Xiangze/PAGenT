@@ -108,7 +108,7 @@ function poolAtom(atom:any){
 function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boolean,duration:string,attempt?:number,status:string}){
  const r=row.result||{},a=row.arguments||{};
  const pool=r.pool||{};
- const problems=Array.isArray(r.problems)?r.problems:[];
+ const problems=(Array.isArray(r.problems)?r.problems:[]).filter((p:any)=>p?.code!=='expert_notes_review');
  const change=r.verified_change||{};
  const replaced=r.replaced||{};
  const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:status==='awaiting-rearrangement'?HelpCircle:Minus;
