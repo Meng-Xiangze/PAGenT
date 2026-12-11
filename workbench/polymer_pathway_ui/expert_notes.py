@@ -7,14 +7,12 @@ Crossref and its quote against the text of pages fetched in the same turn.
 """
 import difflib
 import html
+import io
 import json
 import os
 import re
-import shutil
 import ssl
-import subprocess
 import sys
-import tempfile
 import threading
 import time
 import uuid
@@ -726,21 +724,9 @@ def _http(url):
 
 
 def _pdf_text(data):
-    exe = shutil.which('pdftotext')
-    if not exe:
-        raise RuntimeError('pdftotext is not installed or not on PATH, so the PDF text cannot be extracted')
-    f = tempfile.NamedTemporaryFile(suffix='.pdf', delete=False)
-    try:
-        f.write(data); f.close()
-        r = subprocess.run([exe, '-layout', f.name, '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
-        if r.returncode != 0:
-            raise RuntimeError('pdftotext exited with code %d: %s' % (r.returncode, r.stderr.strip()[:200]))
-        return r.stdout
-    finally:
-        try:
-            os.unlink(f.name)
-        except OSError:
-            pass
+    from pypdf import PdfReader
+    reader = PdfReader(io.BytesIO(data))
+    return '\n'.join(page.extract_text() or '' for page in reader.pages)
 
 
 def fetch_http(url):
@@ -785,6 +771,7 @@ def fetch_full(target):
 
 def norm(s):
     s = unicodedata.normalize('NFKC', s or '')
+    s = re.sub(r'(\w)-\n\s*(\w)', r'\1\2', s)  # words split by a line-break hyphen in PDF text
     s = s.replace('\u00ad', '').replace('\u2010', '-').replace('\u2011', '-').replace('\u2012', '-').replace('\u2013', '-').replace('\u2014', '-')
     s = s.replace('\u2018', "'").replace('\u2019', "'").replace('\u201c', '"').replace('\u201d', '"')
     return re.sub(r'\s+', ' ', s).strip().lower()
