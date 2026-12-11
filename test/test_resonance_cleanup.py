@@ -112,7 +112,7 @@ def test_urethane_elimination_and_addition_use_the_xy_family():
                   if event["rule_id"] == "concerted.pi_xy_elimination"]
     assert any(set(_products(network, event)) == {"CN=C=O", "CO"} for event in eliminated)
     added = [event for event in network.candidates((network.initial("CN=C=O"), network.initial("CO")))
-             if event["rule_id"] == "concerted.pi_xy_addition"]
+             if event["rule_id"] == "concerted.pi_xy_addition_elimination"]
     assert any("CNC(=O)OC" in _products(network, event) or "COC(=O)NC" in _products(network, event)
                for event in added)
 

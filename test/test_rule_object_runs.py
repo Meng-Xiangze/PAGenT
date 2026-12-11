@@ -1007,7 +1007,7 @@ class RuleObjectRuns(unittest.TestCase):
         mols, states = load('C=C', 'O')
         a, b = heavy(mols, 'C')
         c = heavy(mols, 'O')[0]
-        r = run('concerted.pi_xy_addition', mols,
+        r = run('concerted.pi_xy_addition_elimination', mols,
                 {'a': amap(a), 'b': amap(b), 'c': amap(c)}, states)
         p = r['mols']
         self.assertEqual(order(p, amap(a), amap(b)), 1)
@@ -1059,7 +1059,7 @@ def covered_rule_ids():
         'primary_ozonide_cycloreversion', 'carbonyl_oxide_dioxirane_closure',
         'concerted.double_hydrogen_shift', 'concerted.alder_ene',
         'hydride_transfer', 'radical.photo_fries_recombination',
-        'concerted.pi_xy_addition',
+        'concerted.pi_xy_addition_elimination',
     }
 
 
@@ -1071,3 +1071,113 @@ class EveryLiveRuleIsCovered(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def mapped_with_explicit_h(smiles):
+    """A mapped molecule with explicit H atoms, as the pool hands it to execute_rule."""
+    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    next_map = max(a.GetAtomMapNum() for a in mol.GetAtoms()) + 1
+    for atom in mol.GetAtoms():
+        if not atom.GetAtomMapNum():
+            atom.SetAtomMapNum(next_map)
+            next_map += 1
+    return mol
+
+
+def plain_products(mols):
+    out = []
+    for mol in mols:
+        copy = Chem.RemoveHs(Chem.Mol(mol))
+        for atom in copy.GetAtoms():
+            atom.SetAtomMapNum(0)
+        out.append(Chem.MolToSmiles(copy))
+    return sorted(out)
+
+
+class PiXYAdditionRunsBothWays(unittest.TestCase):
+    """concerted.pi_xy_addition_elimination is one reversible X-Y / pi-bond family: addition and 1,2-elimination."""
+
+    def test_rule_is_reversible_and_library_has_no_new_rule(self):
+        library = load_library()
+        self.assertEqual(len(library['entries']), 70)
+        self.assertFalse(any(e['rule_id'] == 'concerted.pi_xy_elimination' for e in library['entries']))
+        self.assertTrue(find_rule('concerted.pi_xy_addition_elimination')['structural_edits'].get('reversible'))
+
+    def check(self, mols, roles, products):
+        result = run('concerted.pi_xy_addition_elimination', mols, roles)
+        self.assertEqual(plain_products(result['mols']), sorted(products))
+
+    def test_chloroethane_eliminates_hcl(self):
+        mols, _ = load('CCCl')
+        self.check(mols, {'a': 1, 'b': 2, 'c': 3}, ['C=C', 'Cl'])
+
+    def test_pvc_segment_eliminates_hcl(self):
+        mol = mapped_with_explicit_h('[*:1][CH2:2][CH:3]([Cl:5])[*:4]')
+        self.check([mol], {'a': 2, 'b': 3, 'c': 5}, ['*C=C*', 'Cl'])
+
+    def test_ethanol_eliminates_water(self):
+        mols, _ = load('CCO')
+        self.check(mols, {'a': 1, 'b': 2, 'c': 3}, ['C=C', 'O'])
+
+    def test_vinyl_chloride_eliminates_hcl(self):
+        mols, _ = load('C=CCl')
+        self.check(mols, {'a': 1, 'b': 2, 'c': 3}, ['C#C', 'Cl'])
+
+    def test_ethylene_plus_hcl_adds_to_chloroethane(self):
+        mols, _ = load('C=C', 'Cl')
+        a, b = heavy(mols, 'C')
+        c = heavy(mols, 'Cl')[0]
+        self.check(mols, {'a': amap(a), 'b': amap(b), 'c': amap(c)}, ['CCCl'])
+
+
+class PiXYAdditionBothWaysInThePool(unittest.TestCase):
+    """The same five steps through check_written_step and verify_step on a defined pool."""
+
+    CASES = {
+        'chloroethane': ('CCCl', {'a': 1, 'b': 2, 'c': 3}, {('C', 'C'): 2}, ['Cl', 'H']),
+        'pvc': ('*CC(Cl)*', {'a': 1, 'b': 2, 'c': 3}, {('C', 'C'): 2}, ['Cl', 'H']),
+        'ethanol': ('CCO', {'a': 1, 'b': 2, 'c': 3}, {('C', 'C'): 2}, ['H', 'H', 'O']),
+        'vinyl_chloride': ('C=CCl', {'a': 1, 'b': 2, 'c': 3}, {('C', 'C'): 3}, ['Cl', 'H']),
+        'ethylene_hcl': ('C=C.Cl', {'a': 1, 'b': 2, 'c': 3}, {('C', 'C'): 1, ('C', 'Cl'): 1}, None),
+    }
+
+    def pool_shape(self, molecules):
+        orders, elements = [], []
+        for mol in molecules:
+            symbol = {a['number']: a['element'] for a in mol['atoms']}
+            for bond in mol['bonds']:
+                orders.append((tuple(sorted(symbol[n] for n in bond['atoms'])), bond['order']))
+            elements.append(sorted(symbol.values()))
+        return orders, elements
+
+    def test_check_written_step_and_verify_step(self):
+        import tempfile
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        for extra in (root, root / 'workbench'):
+            if str(extra) not in sys.path:
+                sys.path.insert(0, str(extra))
+        from polymer_mechanism_agent.pool_step import check_written_step
+        from polymer_mechanism_agent.session import execute
+
+        for name, (smiles, roles, bonds, leaving) in self.CASES.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                state = {'language': 'en', 'journal': {}, 'messages': []}
+                defined = execute(Path(tmp), state, 'define_structure', {
+                    'name': name, 'mapped_smiles': smiles, 'assumptions': ['dark'], 'photons': 0}, 'define')
+                self.assertEqual(defined['status'], 'accepted', defined)
+                proposal = {'rule_id': 'concerted.pi_xy_addition_elimination', 'atom_roles': roles}
+                checked = check_written_step(state, proposal)
+                self.assertEqual(checked['status'], 'accepted', checked.get('reason'))
+                waiting = execute(Path(tmp), state, 'verify_step', dict(proposal), 'check')
+                self.assertEqual(waiting['status'], 'waiting_for_rearrangement_decision', waiting.get('reason'))
+                done = execute(Path(tmp), state, 'verify_step', dict(
+                    proposal, rearrangement_decision='none_needed', reason='closed-shell concerted step'), 'decide')
+                self.assertEqual(done['status'], 'accepted', done.get('reason'))
+                orders, elements = self.pool_shape(done['pool']['molecules'])
+                for pair, order_ in bonds.items():
+                    self.assertIn((pair, order_), orders, (name, orders))
+                if leaving is not None:
+                    self.assertIn(leaving, elements, (name, elements))
+                else:
+                    self.assertEqual(len(done['pool']['molecules']), 1)

@@ -30,6 +30,6 @@ class RuleDocumentationTests(unittest.TestCase):
  def test_e2_and_pi_xy_are_distinct_rules(self):
   rows=catalog()
   e2=next(r for r in rows if r.get('rule_id')=='beta_elimination_e2')
-  pi_xy=next(r for r in rows if r.get('rule_id')=='concerted.pi_xy_addition')
+  pi_xy=next(r for r in rows if r.get('rule_id')=='concerted.pi_xy_addition_elimination')
   self.assertEqual(e2['documentation_id'],'beta_elimination_e2')
-  self.assertEqual(pi_xy['documentation_id'],'concerted.pi_xy_addition')
+  self.assertEqual(pi_xy['documentation_id'],'concerted.pi_xy_addition_elimination')

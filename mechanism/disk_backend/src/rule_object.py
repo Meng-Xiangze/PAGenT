@@ -383,8 +383,10 @@ def _reversed(rule):
     rule = json.loads(json.dumps(rule))
     edits = rule['structural_edits']
     flip = {}
+    delta_shift = {}
     for item in edits.get('bonds') or []:
         if 'delta' in item:
+            delta_shift[frozenset(item['roles'])] = item['delta']
             item['delta'] = -item['delta']
             continue
         flip[frozenset(item['roles'])] = (item['before'], item['after'])
@@ -404,6 +406,15 @@ def _reversed(rule):
             pair = flip.get(frozenset((name, link['to'])))
             if pair and link.get('order') == pair[0]:
                 link['order'] = pair[1]
+            shift = delta_shift.get(frozenset((name, link['to'])))
+            if shift is None:
+                continue
+            # A bond that changed by delta now starts from the other side of that change.
+            for key in ('order', 'order_at_least', 'order_at_most'):
+                if key in link:
+                    link[key] += shift
+            if link.get('order_at_least', 1) <= 0:
+                link.pop('order_at_least')
     return rule
 
 
@@ -841,16 +852,17 @@ _RULE_ID_SYNONYMS = {
     "concerted.alder_ene": "concerted.alder_ene",
     "concerted.double_hydrogen_shift": "concerted.double_hydrogen_shift",
     "double hydrogen shift": "concerted.double_hydrogen_shift",
-    "X-Y pi addition": "concerted.pi_xy_addition",
-    "X-Y pi addition/elimination": "concerted.pi_xy_addition",
-    "concerted.pi_xy_addition": "concerted.pi_xy_addition",
-    "concerted.pi_xy_cyclization": "concerted.pi_xy_addition",
-    "concerted.pi_xy_elimination": "concerted.pi_xy_addition",
-    "ionic.pi_xy_capture": "concerted.pi_xy_addition",
-    "ionic.pi_xy_departure": "concerted.pi_xy_addition",
-    "ionic.pi_xy_deprotonation": "concerted.pi_xy_addition",
-    "ionic.pi_xy_nitrile_protonation": "concerted.pi_xy_addition",
-    "ionic.pi_xy_protonation": "concerted.pi_xy_addition",
+    "X-Y pi addition": "concerted.pi_xy_addition_elimination",
+    "X-Y pi addition/elimination": "concerted.pi_xy_addition_elimination",
+    "concerted.pi_xy_addition_elimination": "concerted.pi_xy_addition_elimination",
+    "concerted.pi_xy_addition": "concerted.pi_xy_addition_elimination",
+    "concerted.pi_xy_cyclization": "concerted.pi_xy_addition_elimination",
+    "concerted.pi_xy_elimination": "concerted.pi_xy_addition_elimination",
+    "ionic.pi_xy_capture": "concerted.pi_xy_addition_elimination",
+    "ionic.pi_xy_departure": "concerted.pi_xy_addition_elimination",
+    "ionic.pi_xy_deprotonation": "concerted.pi_xy_addition_elimination",
+    "ionic.pi_xy_nitrile_protonation": "concerted.pi_xy_addition_elimination",
+    "ionic.pi_xy_protonation": "concerted.pi_xy_addition_elimination",
     "concerted.thermal_1,4_molecular_H2_elimination": "concerted.thermal_1,4_molecular_H2_elimination",
     "legacy.thermal_1,4_molecular_H2_elimination": "concerted.thermal_1,4_molecular_H2_elimination",
     "thermal 1,4 molecular H2 elimination": "concerted.thermal_1,4_molecular_H2_elimination",

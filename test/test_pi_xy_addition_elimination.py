@@ -12,7 +12,7 @@ from disk_backend.src.reaction_engine import UnifiedReactionNetwork
 
 FAMILY = "X-Y pi addition/elimination"
 ELIMINATION = "concerted.pi_xy_elimination"
-ADDITION = "concerted.pi_xy_addition"
+ADDITION = "concerted.pi_xy_addition_elimination"
 
 
 def _plain(network, token):

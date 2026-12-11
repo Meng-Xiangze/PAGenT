@@ -2041,7 +2041,7 @@
       "10.1016/0144-2880(83)90102-1",
       "10.1016/0141-3910(80)90029-4"
     ],
-    "concerted.pi_xy_addition": [
+    "concerted.pi_xy_addition_elimination": [
       "10.1021/cr60257a002",
       "10.1016/j.molstruc.2009.03.026",
       "10.1021/jp046020v",
@@ -8120,7 +8120,7 @@
       }
     },
     {
-      "rule_id": "concerted.pi_xy_addition",
+      "rule_id": "concerted.pi_xy_addition_elimination",
       "atom_roles": {
         "a": {
           "radicals": 0,
@@ -8154,6 +8154,7 @@
         }
       },
       "structural_edits": {
+        "reversible": true,
         "bonds": [
           {
             "roles": [
@@ -8182,8 +8183,8 @@
         }
       },
       "model_description": {
-        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举。离子型质子化、捕获、离去和去质子化只在所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
-        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps."
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举。离子型质子化、捕获、离去和去质子化只在所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。\n正向加成：a=b 为 π 键，H 从 c 迁到 a，c 与 b 成键；逆向 1,2-消除用同一规则：a 为失 H 原子，b 为与 a 相邻且连着离去原子 c 的原子（a–b 键级加 1，b–c 断开，H 从 a 迁到 c）。",
+        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps.\nForward addition: a=b is the pi bond, H moves from c to a, and c bonds to b. Reverse 1,2-elimination uses the same rule: a loses H, b is adjacent to a and bonded to leaving atom c (a-b bond order +1, b-c breaks, H moves from a to c)."
       },
       "display": {
         "zh": {
