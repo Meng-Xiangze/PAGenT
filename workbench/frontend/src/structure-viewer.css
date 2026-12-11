@@ -1,0 +1,27 @@
+.structure-viewer-backdrop { z-index: 80; align-items: center; }
+.structure-viewer {
+  width: min(1180px, 96vw);
+  height: min(860px, 92vh);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #243831;
+  border: 1px solid #e4e4e2;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(22, 22, 22, 0.14);
+  padding: 16px 16px 12px;
+  min-width: 0;
+}
+.structure-viewer header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.structure-viewer h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.structure-viewer header > button { padding: 4px 10px; min-height: 32px; }
+.structure-viewer .viewer-canvas { position: relative; flex: 1; min-height: 420px; display: flex; }
+.structure-viewer .viewer-canvas > .viewer-pending { position: absolute; margin: 28px 8px; }
+.structure-viewer .native-sketch { flex: 1; height: auto; min-height: 420px; }
+.structure-viewer .native-sketch > div { height: 100%; }
+.structure-viewer .native-sketch.is-loading { visibility: hidden; }
+.structure-viewer .native-sketch button { padding: 0; border: 0; background: transparent; border-radius: 0; }
+.structure-viewer .native-sketch button:hover { background: #edf2ed; border-color: transparent; }
+.structure-viewer .viewer-error,
+.structure-viewer .viewer-pending { margin: 28px 8px; color: #5c564c; line-height: 1.6; font-size: 14px; }
+.structure-viewer .viewer-error code { display: block; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: #243831; }

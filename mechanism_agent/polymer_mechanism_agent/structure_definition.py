@@ -738,7 +738,7 @@ def define_structure(s, a):
         if probe['model_conditions'] != apply_task_conditions({'model_conditions': dict(s.get('model_conditions') or {})}, {}):
             problems.append(_problem('conditions_unchanged', 'conditions', patch,
                                      'the conditions already recorded in this exploration',
-                                     'Re-establishing the pool keeps the question and conditions of this exploration. '
+                                     'Re-establishing the pool in place keeps the conditions already recorded. '
                                      'Omit photons and oxygen_term, or give the values already recorded.'))
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,

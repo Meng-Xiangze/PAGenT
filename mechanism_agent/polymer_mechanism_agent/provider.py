@@ -78,11 +78,13 @@ def interruptible_stream(factory):
 def invoke(client,c,messages,tools):
  if c['api_format']=='chat':
   payload=[{k:v for k,v in m.items() if k not in ('provider_output','internal','ui_action','public_format','public_content','created_at')} for m in messages]
-  kwargs={'model':c['model'],'messages':payload,'tools':tools,'extra_body':{'thinking':{'type':'enabled' if c['thinking'] else 'disabled'}}}
-  if c['thinking']:kwargs['reasoning_effort']=c['reasoning_effort']
+  from .connection import extra_body,reasoning_effort,thinking
+  effort=reasoning_effort(c);kwargs={'model':c['model'],'messages':payload,'tools':tools}
+  if extra_body(c):kwargs['extra_body']=extra_body(c)
+  if effort:kwargs['reasoning_effort']=effort
   if True:  # always stream: reasoning arrives continuously, so the idle read timeout only fires on a dead connection
    import uuid
-   turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=bool(c['thinking']))
+   turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=thinking(c))
    stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
    content='';reasoning='';reasoning_buffer='';calls={};response_id=None;response_model=None;usage=None;finished=False;connected=False
    import time
@@ -93,7 +95,7 @@ def invoke(client,c,messages,tools):
      emit('model_reasoning',turn=turn,text=reasoning_buffer);reasoning_buffer='';reasoning_flushed=time.monotonic()
    try:
     for chunk in stream:
-     if not connected:emit('model_connected',turn=turn,thinking=bool(c['thinking']));connected=True
+     if not connected:emit('model_connected',turn=turn,thinking=thinking(c));connected=True
      response_id=chunk.id
      if getattr(chunk,'model',None):response_model=chunk.model
      if chunk.usage:usage=chunk.usage
@@ -121,7 +123,7 @@ def invoke(client,c,messages,tools):
     if calls:msg['tool_calls']=[calls[k] for k in sorted(calls)]
     elif content and not c.get('_defer_public_reply'):emit('model_text',turn=turn,text=content)
     emit('model_end',turn=turn,tools=[v['function']['name'] for v in calls.values()])
-    receipt={'turn':turn,'response_id':response_id,'model':c['model'],'api_format':'chat','reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':usage.model_dump() if usage else None}
+    receipt={'turn':turn,'response_id':response_id,'model':c['model'],'api_format':'chat','reasoning_effort':effort or 'none','usage':usage.model_dump() if usage else None}
     if response_model:receipt['response_model']=response_model
     return msg,receipt
    except ModelStopped:
@@ -134,7 +136,7 @@ def invoke(client,c,messages,tools):
   response=interruptible_call(lambda:client.chat.completions.create(**kwargs),getattr(client,'close',None));msg=response.choices[0].message.model_dump(exclude_none=True)
  else:
   import uuid
-  response_turn=uuid.uuid4().hex;emit('model_start',turn=response_turn,thinking=bool(c['thinking']))
+  response_turn=uuid.uuid4().hex;from .connection import extra_body,reasoning_effort,thinking;effort=reasoning_effort(c);emit('model_start',turn=response_turn,thinking=thinking(c))
   items=[]
   for message in messages:
    if message.get('provider_output') is not None:items.extend(message['provider_output']);continue
@@ -143,14 +145,14 @@ def invoke(client,c,messages,tools):
    if message.get('tool_calls'):raise ValueError('Cannot convert old chat tool history to Responses; use a separate context')
    items.append({'role':message['role'],'content':message.get('content','')})
   definitions=[{'type':'function',**x['function']} for x in tools]
-  try:response=interruptible_call(lambda:client.responses.create(model=c['model'],input=items,tools=definitions,reasoning={'effort':c['reasoning_effort'] if c['thinking'] else 'none'}),getattr(client,'close',None))
+  try:response=interruptible_call(lambda:client.responses.create(model=c['model'],input=items,tools=definitions,**({'reasoning':{'effort':effort}} if effort else {}),**({'extra_body':extra_body(c)} if extra_body(c) else {})),getattr(client,'close',None))
   except ModelStopped:emit('model_interrupted',turn=response_turn);raise
   if response.status!='completed':raise RuntimeError('DeepSeek response did not complete: '+str(response.status))
   output=[x.model_dump(exclude_none=True) for x in response.output];calls=[{'id':x['call_id'],'type':'function','function':{'name':x['name'],'arguments':x['arguments']}} for x in output if x['type']=='function_call']
   msg={'role':'assistant','content':response.output_text,'provider_output':output}
   if calls:msg['tool_calls']=calls
  emit('model_complete',**({'turn':response_turn} if c['api_format']!='chat' else {}),text='' if msg.get('tool_calls') or c.get('_defer_public_reply') else msg.get('content',''),summaries=[part.get('text','') for item in msg.get('provider_output',[]) if item.get('type')=='reasoning' for part in item.get('summary',[]) if part.get('text')],tools=[v['function']['name'] for v in msg.get('tool_calls',[])])
- receipt={'response_id':response.id,'model':c['model'],'api_format':c['api_format'],'reasoning_effort':c['reasoning_effort'] if c['thinking'] else 'none','usage':response.usage.model_dump() if response.usage else None}
+ receipt={'response_id':response.id,'model':c['model'],'api_format':c['api_format'],'reasoning_effort':effort or 'none','usage':response.usage.model_dump() if response.usage else None}
  if c['api_format']!='chat':receipt['turn']=response_turn
  if getattr(response,'model',None):receipt['response_model']=response.model
  return msg,receipt

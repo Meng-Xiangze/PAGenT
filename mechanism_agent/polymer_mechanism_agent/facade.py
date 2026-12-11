@@ -75,7 +75,7 @@ def define_structure_schema():
         'Unspecified oxygen, or a drawn O=O, is triplet 3O2. Write it as its own dot-separated molecule O=O. '
         '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
-        'Conditions and supply cannot be changed later during this exploration. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
+        'withdraw_steps with k = 0 withdraws from the root and undoes the conditions recorded here. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
         'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
         'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
@@ -143,19 +143,22 @@ def decide_rearrangement_schema():
         'so that their electronic state is lower in energy and ready for the next step? '
         'decision="rearrange": give electron_rearrangement. It acts on this step\'s product molecules, including atoms that were already on those molecules before the reaction, on the rule\'s original product: '
         'new orders of bonds that already exist, and new unpaired electrons and formal charges on atoms. '
-        'For example, pairing adjacent unpaired electrons into a π bond: this raises the order of an existing bond; it does not form a new σ bond. '
+        'For example, pairing adjacent unpaired electrons into a π bond, or moving an oxygen or nitrogen lone pair into a π bond onto an adjacent cation (R–C+(OH)2 written as R–C(=OH+)–OH, or a carbocation and a carbanion on one molecule closing a C=C): this raises the order of an existing bond; it does not form a new σ bond. '
         'The tool only checks the rearrangement you wrote: no σ bond formed or broken, no hydrogen change, existing bonds only, '
         'charge and unpaired electrons conserved, and every atom conserved. It does not choose for you. '
         'decision="none_needed": say why in reason. '
         'If the rule itself is meant to produce that electronic state (for example an excited state), leave it. '
         'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: submit again, or declare none_needed. '
         'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
+        'With expert notes on, a reviewer then checks the step against them; an objection rejects the step, the pool and n stay unchanged, and no step is waiting. '
         'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
        ), {
         'decision': {'type': 'string', 'enum': ['rearrange', 'none_needed']},
         'electron_rearrangement': REARRANGEMENT,
         'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
-                   'description': 'Why no rearrangement is needed. Required for none_needed.'}},
+                   'description': 'Why no rearrangement is needed. Required for none_needed.'},
+        'justification': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
+                          'description': 'Optional. When the expert-notes review rejected this step before: why this step genuinely matches what the user asked for, or the chemical reason it is warranted anyway. The reviewer reads it.'}},
         required=('decision',))
 
 
@@ -272,7 +275,7 @@ def supplement_pool_schema():
         'This does not lengthen a chain that is already in the pool. An unmarked * is an open site numbered s1, s2, ... on the new chain. '
         'kind=another_allowed_molecule: add another molecule, one connected structure, for example another O2 or a molecule of water. '
         'Unspecified or drawn O=O is triplet 3O2. 1O2 and O3 only if the user wrote them. '
-        'The call fails only when the written structure is not one connected species, or the pool has not been established. It does not judge whether that species was an allowed supply. Conditions cannot be changed now. '
+        'The call fails only when the written structure is not one connected species, or the pool has not been established. It does not judge whether that species was an allowed supply. '
         'On success the result is the updated complete pool and the added molecule, with n unchanged. '
         'On failure the pool stays as it was before this call, n is unchanged, and problems lists every reason. '
         'Once the pool is established, each of those errors states that it is under the current expansion of the chain. If the pool is not established, the error does not say that. '
@@ -286,20 +289,20 @@ def supplement_pool_schema():
 
 def withdraw_steps_schema():
     return _schema('withdraw_steps', (
-        'Withdraw accepted step k and every accepted step after it, in this same exploration. '
-        'You decide whether to withdraw and which k. This tool does not judge whether a withdrawal is warranted, does not rank, and does not judge whether the question is answered. '
-        'k is the step number of an accepted step, from 1 to n - 1. The accepted_step field of each accepted check_steps receipt gives that number. '
-        'On success the complete pool is restored to the pool exactly as it was just before step k was accepted: '
+        'Withdraw in this same exploration. You decide whether to withdraw and which k. This tool does not judge whether a withdrawal is warranted, does not rank, and does not judge whether the question is answered. '
+        'k = 0 withdraws from the root. The initial material-pool establishment and the conditions recorded there, including light, photons and the oxygen term, are undone, and every accepted step is withdrawn with them. The pool is not established. n is 1. A later define_structure records the pool and the conditions again. '
+        'k from 1 to n - 1 withdraws accepted step k and every accepted step after it. The accepted_step field of each accepted check_steps receipt gives that number. '
+        'On that success the complete pool is restored to the pool exactly as it was just before step k was accepted: '
         'every structure change of step k and of every later accepted step is undone, and every expand_chain and supplement_pool made after that point is undone too. '
-        'An expand_chain or supplement_pool made before step k stays. n becomes k. '
-        'This is the same exploration. It is not define_structure: the pool is not established again, the conditions do not change, and n is not reset to 1 unless k is 1. '
-        'Atom numbers and open-site numbers are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
-        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool), and the complete restored pool. '
+        'An expand_chain or supplement_pool made before step k stays. n becomes k. The conditions stay as recorded. '
+        'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. k = 0 leaves the pool not established, so the next define_structure records it. '
+        'Atom numbers and open-site numbers after k from 1 to n - 1 are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
+        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool), and the pool. For k = 0 the pool is not established and the recorded conditions are cleared. '
         'A withdrawn step is no longer an accepted step of this exploration. Do not draw it and do not explain it as part of the pathway. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
         'After success or failure, return to judging whether the goal is reasonable. '), {
-        'k': {'type': 'integer', 'minimum': 1,
-              'description': 'The step number of the earliest accepted step to withdraw. That step and every later accepted step are withdrawn.'}},
+        'k': {'type': 'integer', 'minimum': 0,
+              'description': '0 withdraws from the root: the initial pool and the recorded conditions are undone. An integer from 1 to n - 1 withdraws that accepted step and every later accepted step.'}},
         required=('k',))
 
 
@@ -402,6 +405,8 @@ def translate(s, name, args):
             internal['electron_rearrangement'] = args['electron_rearrangement']
         else:
             internal['reason'] = args['reason'].strip()
+        if isinstance(args.get('justification'), str) and args['justification'].strip():
+            internal['justification'] = args['justification'].strip()
         return 'verify_step', internal, {}
     if name == 'inspect':
         what = args.get('what')

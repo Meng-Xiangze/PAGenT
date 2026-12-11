@@ -20,7 +20,7 @@ function eventDuration(start:number|undefined,end:number|undefined,running:boole
  return formatEventDuration(Math.max(0,stop-start));
 }
 
-function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,clock:number,zh:boolean}){
+export function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,clock:number,zh:boolean}){
  const body=useRef<HTMLDivElement>(null),[track,setTrack]=useState(true);
  const [choice,setChoice]=useState<boolean|null>(null),hasText=!!row.reasoning||!!row.summaries?.length,open=choice??false;
  useEffect(()=>{if(running&&track&&body.current)body.current.scrollTop=body.current.scrollHeight},[row.reasoning,track,running]);
@@ -36,7 +36,7 @@ function plainTool(row:ActivityRecord){
  if(row.type!=='tool'||row.tool==='verify_step'||row.tool==='draw_chemistry')return false;
  return true;
 }
-function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
+export function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
  const [open,setOpen]=useState(false);
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const took=eventDuration(row.time,row.end,active,clock);
@@ -71,7 +71,7 @@ function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRe
  }
  return <ToolLine row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>
 }
-function ToolGroup({rows,task,clock,zh,connectionLost}:{rows:ActivityRecord[],task:any,clock:number,zh:boolean,connectionLost:boolean}){
+export function ToolGroup({rows,task,clock,zh,connectionLost}:{rows:ActivityRecord[],task:any,clock:number,zh:boolean,connectionLost:boolean}){
  const n=rows.length;
  return <details className="tool-group">
   <summary><Wrench size={13}/><span>{zh?`已调用 ${n} 个工具`:`Used ${n} tools`}</span><ChevronDown size={12}/></summary>

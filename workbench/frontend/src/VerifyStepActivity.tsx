@@ -108,7 +108,7 @@ function poolAtom(atom:any){
 function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boolean,duration:string,attempt?:number,status:string}){
  const r=row.result||{},a=row.arguments||{};
  const pool=r.pool||{};
- const problems=Array.isArray(r.problems)?r.problems:[];
+ const problems=(Array.isArray(r.problems)?r.problems:[]).filter((p:any)=>p?.code!=='expert_notes_review');
  const change=r.verified_change||{};
  const replaced=r.replaced||{};
  const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:status==='awaiting-rearrangement'?HelpCircle:Minus;
@@ -132,6 +132,7 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
   </div>}
   <p className="verify-outcome-note">{outcomeNote(r,status,zh)}</p>
   {rearr?<p className="verify-outcome-note">{rearr}</p>:null}
+  {typeof r.expert_notes_review==='string'&&<p className="verify-outcome-note" style={{whiteSpace:'pre-wrap'}}>{r.expert_notes_review}</p>}
   {status==='accepted'&&change.bond_changes&&<p className="verify-edits"><strong>{zh?'已验证的键变化：':'Verified bond changes: '}</strong>
    {(change.bond_changes||[]).map((e:any)=>`#${(e.atoms||e.atom_maps||[]).join('–#')}  ${e.order??`${e.before}→${e.after}`}`).join(zh?'；':'; ')}</p>}
   {status==='accepted'&&Array.isArray(change.atom_changes)&&change.atom_changes.length>0&&<p className="verify-edits"><strong>{zh?'原子：':'Atoms: '}</strong>

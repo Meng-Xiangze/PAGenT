@@ -10,8 +10,10 @@ only checks the one the model wrote:
   (no sigma bond formed or broken), no hydrogen, no atom added or removed;
 * only atoms of the molecules the rule changed;
 * per changed molecule: total charge unchanged; unpaired electrons unchanged
-  or fewer by an even number, with the bond-order sum rising by half of that
-  (two radical centres pairing into one more bond order);
+  or fewer by an even number. Where an electron pair ends up (a bond, a lone
+  pair, a radical pair) is settled atom by atom below, so a lone pair may
+  become a pi bond (C+-OH to C=OH+) or a carbocation and a carbanion of one
+  molecule may close a C=C;
 * per atom with unchanged charge: bond-order sum + unpaired electrons unchanged;
 * per atom whose charge changes (by at most 1): its non-bonding electrons,
   outer electrons - charge - bond-order sum - unpaired, stay a non-negative
@@ -265,22 +267,19 @@ def check(raw_pool, raw_replaced, value):
         u0 = sum(int(a.get('unpaired_electrons') or 0) for a in mol['atoms'])
         q1 = sum(atoms_req.get(a['number'], {}).get('formal_charge', int(a.get('formal_charge') or 0)) for a in mol['atoms'])
         u1 = sum(atoms_req.get(a['number'], {}).get('unpaired_electrons', int(a.get('unpaired_electrons') or 0)) for a in mol['atoms'])
-        b0 = sum(v for pair, v in order.items() if pair[0] in members)
-        b1 = sum(v for pair, v in new_order.items() if pair[0] in members)
         if q0 != q1:
             problems.append(_problem(
                 'rearrangement_charge_not_conserved', mol_id, {'before': q0, 'after': q1},
                 'the same total charge on this molecule',
                 f'The total charge of {mol_id} goes {q0} -> {q1}. A rearrangement moves charge; it does not create it.'))
-        du, db = u1 - u0, b1 - b0
-        if du > 0 or du % 2 or 2 * db != -du:
+        du = u1 - u0
+        if du > 0 or du % 2:
             problems.append(_problem(
                 'rearrangement_radical_count', mol_id,
-                {'unpaired_electrons': [u0, u1], 'bond_order_total': [b0, b1]},
-                'unpaired electrons unchanged with the bond-order total unchanged, '
-                'or 2 fewer unpaired electrons for each added bond order',
-                f'On {mol_id} unpaired electrons go {u0} -> {u1} and the bond-order total goes {b0} -> {b1}. '
-                'Either the unpaired electrons move with the bond-order total unchanged, or two of them pair into one more bond order.'))
+                {'unpaired_electrons': [u0, u1]},
+                'unpaired electrons unchanged, or fewer by an even number (they pair up)',
+                f'On {mol_id} unpaired electrons go {u0} -> {u1}. '
+                'Unpaired electrons can move or pair up two at a time; they cannot appear.'))
     if problems:
         return problems, {}, {}, None
     changes = {

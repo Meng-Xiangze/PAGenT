@@ -3,7 +3,7 @@ from copy import deepcopy
 import html,json,re,hashlib,math
 from pathlib import Path
 from .notation import condensed,equation
-from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,emphasize_formal_charges,mark_unpaired_electrons,mol_svg_drawer,prepare_draw_options,skeletal_mol
+from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,emphasize_formal_charges,enlarge_dummy_asterisks,mark_unpaired_electrons,mol_svg_drawer,prepare_draw_options,skeletal_mol
 from statistics import median
 RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()+Path(__file__).with_name('species_svg.py').read_bytes()).hexdigest()
 from collections import Counter
@@ -207,7 +207,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  drawer.FinishDrawing();svg=emphasize_formal_charges(drawer.GetDrawingText())
  svg,marker_points=decorate_boundaries(svg,mol,drawer,port_markers)
  svg,radical_points=mark_unpaired_electrons(svg,mol,drawer)
- marker_points=list(marker_points)+radical_points
+ svg,star_points=enlarge_dummy_asterisks(svg,mol,drawer)
+ marker_points=list(marker_points)+radical_points+star_points
  circles=[]
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()

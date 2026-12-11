@@ -2041,7 +2041,7 @@
       "10.1016/0144-2880(83)90102-1",
       "10.1016/0141-3910(80)90029-4"
     ],
-    "concerted.pi_xy_addition": [
+    "concerted.pi_xy_addition_elimination": [
       "10.1021/cr60257a002",
       "10.1016/j.molstruc.2009.03.026",
       "10.1021/jp046020v",
@@ -2092,6 +2092,11 @@
     ],
     "hydroxyphosphonium_alkoxide_proton_transfer": [
       "10.1021/ja01491a027"
+    ],
+    "concerted.h_transfer_bond_cleavage": [
+      "10.1002/anie.198603441",
+      "10.1021/cr60291a004",
+      "10.1002/9780470084960.ch17"
     ]
   },
   "entries": [
@@ -2439,8 +2444,8 @@
         ]
       },
       "model_description": {
-        "zh": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。\n需自由基中心和仅以单键连接供体的末端原子，例如有机卤化物中的Cl或Br。分子内转移按当前近似要求自由基中心与供体之间至少相隔三根骨架键。",
-        "en": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor.\nRequires a radical centre and a terminal atom attached to its donor by one single bond, such as Cl or Br in an organic halide. For intramolecular transfer, the current approximation requires at least three existing bonds between the radical centre and donor."
+        "zh": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。\n需自由基中心和仅以单键连接供体的末端原子，例如有机卤化物中的Cl或Br。分子内转移按当前近似要求自由基中心与供体之间至少相隔三根骨架键。被夺取的原子连同其原有取代基一起整体转移（例如从 ROOH 夺取末端氧即转移 –OH，从 ROOR 夺取氧即转移 –OR）。",
+        "en": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor.\nRequires a radical centre and a terminal atom attached to its donor by one single bond, such as Cl or Br in an organic halide. For intramolecular transfer, the current approximation requires at least three existing bonds between the radical centre and donor. The abstracted atom carries its attached substituents as a unit (for example, abstracting O from ROOH transfers –OH, or from ROOR transfers –OR)."
       },
       "display": {
         "zh": {
@@ -2666,9 +2671,6 @@
       "rule_id": "radical.beta_scission",
       "atom_roles": {
         "a": {
-          "elements": [
-            "C"
-          ],
           "radicals": 1,
           "charge": 0,
           "bonds": [
@@ -2730,8 +2732,8 @@
         ]
       },
       "model_description": {
-        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基碳—中间碳—离去原子的连续连接，如C·—C—C或C·—C—O。中间碳与离去原子之间为单键，自由基中心与中间碳之间的键提高一个键级；断裂后离去原子成为自由基。",
-        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms; the radical moves to the leaving atom.\nA radical carbon–middle carbon–leaving atom sequence, such as C·–C–C or C·–C–O. The cleaved bond is single. The radical-centre–middle bond goes up one order, and the leaving atom becomes the radical."
+        "zh": "自由基中心的β位单键断裂，同时形成双键，自由基转移到离去片段。\n需自由基中心—中间碳—离去原子的连续连接。中间碳与离去原子之间为单键，自由基中心与中间碳之间的键提高一个键级；断裂后离去原子成为自由基。",
+        "en": "A sigma bond beta to a radical centre breaks as a pi bond forms; the radical moves to the leaving atom.\nThe radical centre, the middle carbon and the leaving atom are bonded in that order. The cleaved bond is single. The radical-centre–middle bond goes up one order, and the leaving atom becomes the radical."
       },
       "display": {
         "zh": {
@@ -8123,7 +8125,7 @@
       }
     },
     {
-      "rule_id": "concerted.pi_xy_addition",
+      "rule_id": "concerted.pi_xy_addition_elimination",
       "atom_roles": {
         "a": {
           "radicals": 0,
@@ -8157,6 +8159,7 @@
         }
       },
       "structural_edits": {
+        "reversible": true,
         "bonds": [
           {
             "roles": [
@@ -8185,8 +8188,8 @@
         }
       },
       "model_description": {
-        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举。离子型质子化、捕获、离去和去质子化只在所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。",
-        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps."
+        "zh": "同一族：X–Y 对 π 键（C=C、C=O、C=N、C≡N、C≡C）加成，或 1,2-消除形成该 π 键。X–Y 由结构读出。中性四中心与其他基态步骤一同枚举，是否采用由模型判断。分子内 O–H 或 N–H 对 C≡N 或 C=N 的五元或六元环化不另加反应物。已有的酸可质子化 C≡N 或 C=N。不得凭空加入 X–Y。不生成 C–F 异裂。\nπ 键可以是 C=C、C=O、C=N、C≡N 或 C≡C。X–Y 覆盖氟化氢、氯化氢、溴化氢、碘化氢、水、醇、氨或胺、氰化氢，以及在羰基、亚胺或腈上加成或从四面体中心离去的羧酸。中性四中心与其他基态步骤一同枚举。离子型质子化、捕获、离去和去质子化只在所需的酸、碱或 X–Y 已经在混合物中时生成。加成只消耗混合物里已有的 X–Y。\n正向加成：a=b 为 π 键，H 从 c 迁到 a，c 与 b 成键；逆向 1,2-消除用同一规则：a 为失 H 原子，b 为与 a 相邻且连着离去原子 c 的原子（a–b 键级加 1，b–c 断开，H 从 a 迁到 c）。",
+        "en": "X–Y addition or 1,2-elimination. Always enumerated; the model judges feasibility.\nEnumerated with the other ground-state steps.\nForward addition: a=b is the pi bond, H moves from c to a, and c bonds to b. Reverse 1,2-elimination uses the same rule: a loses H, b is adjacent to a and bonded to leaving atom c (a-b bond order +1, b-c breaks, H moves from a to c)."
       },
       "display": {
         "zh": {
@@ -8207,6 +8210,98 @@
             "caption": "The reverse is 1,2-elimination, which reforms the pi bond"
           },
           "notes": "The model judges whether a four-centre step is the path. An O–H or N–H already in the molecule may add across C≡N or C=N and close a five- or six-membered ring. That cyclization adds no reactant. Polyacrylonitrile and an itaconic-acid copolymer use it for the carboxyl closure and the following imine closure. An acid that is already a separate molecule may protonate C≡N or C=N. C–F heterolysis is not emitted. Loss of a carboxylic acid from an alkoxy beta hydrogen remains six-centre ester pyrolysis. Base-promoted elimination remains E2."
+        }
+      }
+    },
+    {
+      "rule_id": "concerted.h_transfer_bond_cleavage",
+      "atom_roles": {
+        "d": {
+          "not_hydrogen": true,
+          "radicals": 0,
+          "has_hydrogen": true
+        },
+        "a": {
+          "not_hydrogen": true,
+          "radicals": 0
+        },
+        "b": {
+          "not_hydrogen": true,
+          "radicals": 0,
+          "bonds": [
+            {
+              "to": "c",
+              "order": 1
+            }
+          ]
+        },
+        "c": {
+          "not_hydrogen": true,
+          "radicals": 0
+        }
+      },
+      "structural_edits": {
+        "reversible": true,
+        "hydrogen": {
+          "scheme": "B",
+          "moves": [
+            {
+              "from": "d",
+              "to": "a"
+            }
+          ]
+        },
+        "bonds": [
+          {
+            "roles": [
+              "b",
+              "c"
+            ],
+            "before": 1,
+            "after": 0
+          }
+        ],
+        "charges": [
+          {
+            "role": "d",
+            "shift": -1
+          },
+          {
+            "role": "a",
+            "shift": 1
+          },
+          {
+            "role": "b",
+            "shift": 1
+          },
+          {
+            "role": "c",
+            "shift": -1
+          }
+        ]
+      },
+      "model_description": {
+        "zh": "一个H+从供体d迁到受体a，同时一根已有的单键b–c异裂：成键电子对归离去原子c，b成为缺电子的正中心。这是统一氢迁移框架中的单次H+迁移加一次σ键异裂，不按官能团挑选；只受原子、电荷、价电子守恒和各原子基本价壳层限制。分子内和分子间都可以。凡是一次H+转移加一根单键断裂，都用这一条，不必另找专用规则。\n角色可以重合：a与c可以是同一个原子（质子直接转到离去原子上，其+1与−1相抵），d也可以与b相同或与b相邻。例：质子化酰胺四面体中间体 R–C(OH)(OH2+)–NHR′ 里，d=−OH2+的O，a=c=酰胺N，b=中心碳，得到 R–C+(OH)2 与 R′NH2。碳是否再把氧孤对推成C=O（R–C(=OH+)–OH），由同一步的electron_rearrangement决定，不写也可以。其他例：酸催化酯、酰胺、醚的协同质子化断键，碱促β消除（a=碱，d=β碳，b=α碳，c=离去基，C=C由electron_rearrangement写出），中性四面体中间体塌缩。",
+        "en": "One H+ moves from donor d to acceptor a while one existing single bond b–c breaks heterolytically: the bonding pair goes to the leaving atom c and b becomes the electron-poor positive centre. This is a single H+ shift plus one sigma-bond heterolysis in the unified hydrogen-shift framework. It is not tied to a functional group; only conservation of atoms, charge and valence electrons and the basic valence shell of each atom limit it. Intramolecular and intermolecular both work. Any single H+ transfer with one single bond cleaving uses this rule; no special-purpose rule is needed.\nRoles may coincide: a and c may be the same atom (the proton goes straight onto the leaving atom, so its +1 and −1 cancel), and d may be b or a neighbour of b. Example: in the protonated amide tetrahedral intermediate R–C(OH)(OH2+)–NHR′, d is the O of –OH2+, a = c is the amide N, b is the central carbon, giving R–C+(OH)2 and R′NH2. Whether the carbon then takes an oxygen lone pair to C=O (R–C(=OH+)–OH) is decided by the electron_rearrangement of the same step, and may be omitted. Other examples: acid-catalysed concerted protonation and cleavage of esters, amides and ethers; base-promoted beta elimination (a = base, d = beta carbon, b = alpha carbon, c = leaving group, the C=C written by electron_rearrangement); collapse of a neutral tetrahedral intermediate."
+      },
+      "display": {
+        "zh": {
+          "name": "氢迁移伴随单键断裂",
+          "scheme": {
+            "reactants": "d–H + a + b–c",
+            "products": "d⁻ + a–H⁺ + b⁺ + c⁻",
+            "caption": "a 可以与 c 相同；净电荷守恒"
+          },
+          "notes": "单次H+迁移加一根单键异裂，不按官能团挑选。a与c重合时，c上的+1与−1相抵（如 −OH2⁺ 把质子给酰胺N并断开C–N，留下 R–C⁺(OH)2 和胺）。是否形成π键或C=O由同一步的electron_rearrangement决定。正逆两方向通用。"
+        },
+        "en": {
+          "name": "Hydrogen transfer with single-bond cleavage",
+          "scheme": {
+            "reactants": "d–H + a + b–c",
+            "products": "d⁻ + a–H⁺ + b⁺ + c⁻",
+            "caption": "a may be the same atom as c; net charge is conserved"
+          },
+          "notes": "A single H+ shift plus heterolysis of one single bond, not tied to a functional group. When a and c are the same atom the +1 and −1 on c cancel (for example –OH2⁺ gives its proton to the amide N while C–N breaks, leaving R–C⁺(OH)2 and the amine). Whether a pi bond or C=O forms is decided by the electron_rearrangement of the same step. It runs in both directions."
         }
       }
     },

@@ -347,6 +347,7 @@ def internal_tool_definitions(s):
  step_parameters['properties']['electron_rearrangement']=_decide['electron_rearrangement']
  step_parameters['properties']['rearrangement_decision']=_decide['decision']
  step_parameters['properties']['reason']=_decide['reason']
+ step_parameters['properties']['justification']=_decide['justification']
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -976,12 +977,54 @@ def _site_label(at):
  return None
 
 
+def _withdraw_root(s,call_id,log):
+ """Undo the initial pool and the conditions recorded with it. Same exploration."""
+ from disk_backend.src.material_pool import MaterialPool, pool_to_store
+ from .structure_definition import task_condition_receipt
+ journal=s.get('journal') or {}
+ for row in log:
+  entry=journal.get(row.get('call_id'))
+  if isinstance(entry,dict):
+   entry['withdrawn']={'by_call_id':call_id,'k':0}
+ pending=s.pop('pending_step',None)
+ if isinstance(pending,dict):
+  entry=journal.get(pending.get('call_id'))
+  if isinstance(entry,dict):
+   entry['withdrawn']={'by_call_id':call_id,'k':0}
+ s['material_pool']=pool_to_store(MaterialPool())
+ s['model_conditions']={}
+ s['n']=1
+ s['exploration_log']=[]
+ s.pop('exploration_handed_back',None)
+ view=MaterialPool().complete()
+ withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
+            for row in log if row.get('kind')=='step']
+ changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in log if row.get('kind')!='step']
+ receipt={'status':'accepted','k':0,'n':1,'root_withdrawn':True,'withdrawn_steps':withdrawn,
+          'undone_pool_changes':changes,
+          'restored':'before the initial material pool was established',
+          'pool':view,'pool_established':False,'not_a_chemical_step':True,'same_exploration':True,
+          'reason':('The initial pool establishment and the conditions recorded there were withdrawn, '
+                    'together with every accepted step. The pool is not established. n is 1. '
+                    'This is the same exploration.'),
+          'next_action':('The initial setup is withdrawn. The pool is not established. '
+                         'Return to judging whether the goal is reasonable.')}
+ receipt.update(task_condition_receipt(s))
+ return receipt
+
+
 def _withdraw_steps(s,a,call_id):
- """Withdraw accepted step k and every later accepted step. Restore the pool recorded just before step k. n = k.
+ """Withdraw from accepted step k, or from the root when k is 0.
+
+ k from 1 to n - 1 restores the pool recorded just before step k. n = k.
+ The conditions stay as recorded.
+
+ k = 0 undoes the initial pool establishment and the conditions recorded there,
+ and every accepted step. The pool is not established. n = 1. The same exploration
+ continues, and a later define_structure records the conditions again.
 
  The model names k. This only executes the restore and reports what it restored.
- It does not judge whether the withdrawal is warranted. Same exploration: the pool
- is not established again and the conditions are unchanged.
+ It does not judge whether the withdrawal is warranted.
  """
  from .structure_definition import _problem
  from disk_backend.src.material_pool import pool_on, pool_from_store, pool_to_store
@@ -992,14 +1035,16 @@ def _withdraw_steps(s,a,call_id):
  problems=[]
  if not pool.established:
   problems.append(_problem('pool_not_established','k',k,'an established material pool',
-                           'The material pool has not been established in this exploration. There is no accepted step to withdraw.'))
+                           'The material pool has not been established in this exploration. There is no initial setup and no accepted step to withdraw.'))
  if type(k) is not int:
-  problems.append(_problem('k_not_integer','k',k,'an integer step number',
-                           'k must be the integer step number of an accepted step.'))
+  problems.append(_problem('k_not_integer','k',k,'0, or an integer step number',
+                           'k is 0 to withdraw from the root, or the integer step number of an accepted step.'))
+ elif k==0:
+  pass
  elif not 1<=k<n:
-  problems.append(_problem('k_out_of_range','k',k,f'an integer from 1 to {n-1}' if n>1 else 'no accepted step yet',
-                           f'k must be the step number of an accepted step, from 1 to n - 1. n is {n}.'
-                           if n>1 else 'No step has been accepted in this exploration. There is nothing to withdraw.'))
+  problems.append(_problem('k_out_of_range','k',k,f'0, or an integer from 1 to {n-1}' if n>1 else '0',
+                           f'k is 0 to withdraw from the root, or the step number of an accepted step, from 1 to n - 1. n is {n}.'
+                           if n>1 else 'No reaction step has been accepted. k = 0 withdraws from the root and undoes the initial pool and the recorded conditions.'))
  index=None
  if type(k) is int and 1<=k<n:
   index=next((i for i,row in enumerate(log) if row.get('kind')=='step' and row.get('step')==k),None)
@@ -1015,6 +1060,8 @@ def _withdraw_steps(s,a,call_id):
           'pool_established':view['established'],'not_a_chemical_step':True,
           'next_action':('Nothing was withdrawn. The pool is unchanged. n is unchanged. problems lists every reason. '
                          'Return to judging whether the goal is reasonable.')}
+ if k==0:
+  return _withdraw_root(s,call_id,log)
  undone=log[index:]
  restored=pool_from_store(undone[0]['pool_before'])
  s['material_pool']=pool_to_store(restored)
@@ -1679,7 +1726,7 @@ def execute(root,s,name,a,call_id):
     outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
    return outcome
-  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')}
+  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles'),'committed':True}
   if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
@@ -1689,6 +1736,24 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')!='accepted':
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
+   # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
+   # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
+   # this step's final (post-rearrangement) values, the exploration log and the session pool are still
+   # those before the step, and the post-step outcome['pool'] is left out. An objection rejects the step:
+   # nothing is committed and no step is left waiting.
+   from .notes_review import review
+   objection=review(s,{k:v for k,v in outcome.items() if k!='pool'},a.get('justification'))
+   if objection is not None:
+    s.pop('pending_step',None)
+    view=_pool_on(s).complete()
+    message=('The expert-notes review rejected this step; expert_notes_review says why. The pool and n are unchanged, '
+             'and no step is waiting. Follow the expert note, or, if this step genuinely matches what the user asked for or is chemically warranted anyway, '
+             'submit it again with check_steps and give that reason in justification of decide_rearrangement. Do not avoid the step only for fear of violating the expert notes: the reviewer puts the user\'s intent above the notes\' default tendencies.')
+    return {**{k:v for k,v in outcome.items() if k not in ('pool','status','next_action')},
+            'status':'rejected','reason_code':'expert_notes_review','reason':message,'message':message,
+            'expert_notes_review':objection,
+            'problems':[{'code':'expert_notes_review','field':None,'actual':outcome.get('rule_id'),'expected':None,'message':objection}],
+            'pool':view,'n':s.get('n') or 1,'pool_established':view['established']}
    s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
@@ -2270,7 +2335,31 @@ def provider_messages(s):
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
- return [{'role':'system','content':system_prompt(language)+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
+ notes_head={'zh':'【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。用户指令的意图优先于专家笔记的默认倾向。审查员也按这一优先顺序审查：在不曲解用户意图的情况下，真正符合用户要求的步骤（或有站得住的化学理由的步骤）即使与专家笔记的默认倾向不同也会放行；不要因担心违背专家笔记而不敢做。',
+            'en':'[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it. The user\'s stated intent takes precedence over the expert notes\' default tendencies. The reviewer applies the same priority: without distorting the user\'s intent, a step that genuinely matches what the user asked for (or has a sound chemical reason) is allowed even if it goes against a note\'s default preference; do not refuse to act out of fear of violating the expert notes.'}
+ notes='\n\n'+notes_head[language]+'\n'+notes if notes else ''
+ return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+
+
+def close_interrupted_calls(s):
+ """Answer every call of the latest tool batch that has no receipt with an interrupted receipt.
+
+ A stopped call leaves its effect uncommitted. Without a receipt, the next user message would land between
+ the tool calls and their results (an invalid history), and the stopped call, for example an expert-notes
+ review, would be run again before the new message is read."""
+ from .provider import emit
+ batch=next((m for m in reversed(s['messages']) if m.get('tool_calls')),None)
+ for call in (batch or {}).get('tool_calls') or []:
+  cid=call['id']
+  if any(m.get('tool_call_id')==cid for m in s['messages']):continue
+  entry=s['journal'].get(cid,{})
+  result={'status':'interrupted','reason_code':'stopped_by_user',
+          'message':'The user stopped this call before it returned. It did not take effect; the pool and n are unchanged.'}
+  s['journal'][cid]={**entry,'status':'complete','tool':entry.get('tool') or call['function']['name'],
+                     'model_tool':entry.get('model_tool') or call['function']['name'],'result':result,'completed_at':time.time()}
+  s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False),'created_at':time.time()})
+  if entry.get('status')=='started':emit('tool_end',tool=s['journal'][cid]['tool'],call_id=cid,result={'status':'interrupted'},awaiting_user=False)
 
 
 def ask(text,session_directory,*,language=None,require_task_review=False,stop_requested=None,custom_rules=None,search_strategy=None,origin=None,title_context=None):
@@ -2291,6 +2380,13 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     current=read(state_path);current['enabled_added_rule_ids']=s['enabled_added_rule_ids'];write(state_path,current)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
+  if 'expert_notes' not in s:
+   from .expert_notes import snapshot as expert_notes_snapshot
+   notes=expert_notes_snapshot()
+   if notes:
+    s['expert_notes']=notes
+    if state_path.exists():
+     current=read(state_path);current['expert_notes']=notes;write(state_path,current)
   if search_strategy is not None:
    if search_strategy not in ('adaptive','goal_directed'):raise ValueError('search_strategy must be adaptive or goal_directed')
    s['preferred_search_strategy']=search_strategy
@@ -2364,6 +2460,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
   write(state_path,s)
   token=stop_check.set(stop_requested)
   def paused():
+   close_interrupted_calls(s)
    s['status']='paused';write(state_path,s);return stopped_search_payload(s)
   def drain(calls,historical=False):
    # A concurrent read is fine; a task consumer cannot silently use a task being prepared in this batch.

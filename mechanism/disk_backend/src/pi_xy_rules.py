@@ -27,7 +27,7 @@ from rdkit import Chem
 
 FAMILY = 'X-Y pi addition/elimination'
 CONCERTED_ELIMINATION = 'concerted.pi_xy_elimination'
-CONCERTED_ADDITION = 'concerted.pi_xy_addition'
+CONCERTED_ADDITION = 'concerted.pi_xy_addition_elimination'
 CONCERTED_CYCLIZATION = 'concerted.pi_xy_cyclization'
 IONIC_NITRILE_PROTONATION = 'ionic.pi_xy_nitrile_protonation'
 IONIC_PROTONATION = 'ionic.pi_xy_protonation'

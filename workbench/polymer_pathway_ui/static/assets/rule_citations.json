@@ -247,7 +247,7 @@
    "10.1016/0144-2880(83)90102-1",
    "10.1016/0141-3910(80)90029-4"
   ],
-  "concerted.pi_xy_addition": [
+  "concerted.pi_xy_addition_elimination": [
    "10.1021/cr60257a002",
    "10.1016/j.molstruc.2009.03.026",
    "10.1021/jp046020v",
@@ -298,6 +298,11 @@
   ],
   "hydroxyphosphonium_alkoxide_proton_transfer": [
    "10.1021/ja01491a027"
+  ],
+  "concerted.h_transfer_bond_cleavage": [
+   "10.1002/anie.198603441",
+   "10.1021/cr60291a004",
+   "10.1002/9780470084960.ch17"
   ]
  },
  "references": {

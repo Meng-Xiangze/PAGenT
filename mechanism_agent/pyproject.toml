@@ -11,3 +11,5 @@ dependencies = ["openai>=1.0", "jsonschema>=4"]
 polymer-mechanism-agent = "polymer_mechanism_agent.__main__:main"
 [tool.setuptools.packages.find]
 include = ["polymer_mechanism_agent*"]
+[tool.setuptools.package-data]
+polymer_mechanism_agent = ["expert_notes_default.json"]

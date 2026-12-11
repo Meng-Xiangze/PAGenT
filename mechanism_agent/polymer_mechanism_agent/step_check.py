@@ -1233,7 +1233,7 @@ def apply_recorded_oxygen_supply(ledger):
         return _emphasize_problems([_problem('oxygen_supply_not_recorded', 'oxygen_supply', True,
                          'an open oxygen supply recorded when the pool was established',
                          'No open oxygen supply was recorded when the pool was established. '
-                         'Another oxygen molecule cannot be added. Conditions cannot be changed now.')]), None
+                         'Another oxygen molecule cannot be added.')]), None
     edge = supply_edge(job, ledger['network'], node['tokens'], only_if_none_free=False)
     if edge is None:
         return _emphasize_problems([_problem('oxygen_supply_unavailable', 'oxygen_supply', True,
@@ -1417,7 +1417,7 @@ def apply_supplement(ledger, *, kind, mapped_smiles=None, species=None):
         'a molecule of a supply recorded as allowed when the pool was established',
         'This species was not recorded as an allowed supply when the pool was established. '
         'Only another polymer chain, or another molecule of a supply that was already recorded as allowed, can be added. '
-        'Conditions cannot be changed now. The pool is unchanged.'))
+        'The pool is unchanged.'))
     return fail(reasons)
 
 

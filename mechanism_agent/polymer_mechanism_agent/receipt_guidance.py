@@ -204,6 +204,11 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
         if status == 'accepted':
             return give('use_accepted_state', ACCEPTED_ZH, ACCEPTED_EN,
                         'verify_step', ('pool', 'n', 'replaced'))
+        if result.get('reason_code') == 'expert_notes_review':
+            return give('answer_expert_notes_review',
+                        '专家笔记审查打回了这一步，原因见 expert_notes_review。物料池不变，n 不变，没有等待中的步骤。照专家笔记改走别的步骤；若这一步确实符合用户要求或确有化学依据，用 check_steps 重新提交，并在 decide_rearrangement 的 justification 里写出理由。不要只因担心违背专家笔记就不做：审查员把用户意图放在专家笔记的默认倾向之上。',
+                        'The expert-notes review rejected this step; expert_notes_review says why. The pool and n are unchanged and no step is waiting. Follow the expert note; or, if this step genuinely matches what the user asked for or is chemically warranted, submit it again with check_steps and give that reason in justification of decide_rearrangement. Do not avoid the step only for fear of violating the expert notes: the reviewer puts the user\'s intent above the notes\' default tendencies.',
+                        'check_steps', ('expert_notes_review', 'pool', 'n'))
         if result.get('rearrangement_decision'):
             return give('revise_rearrangement', REARRANGEMENT_REJECTED_ZH, REARRANGEMENT_REJECTED_EN,
                         'decide_rearrangement', ('problems', 'pool', 'n'))

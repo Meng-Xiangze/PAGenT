@@ -404,6 +404,35 @@ def activate_rule(rule_id:str,body:dict):
  else:rule['status']='draft'
  write(path,rule);return rule
 
+@app.get('/api/expert-notes')
+def get_expert_notes():
+ from . import expert_notes
+ return expert_notes.load()
+
+@app.put('/api/expert-notes')
+def put_expert_notes(body:dict):
+ from . import expert_notes
+ try:return expert_notes.save(body)
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/expert-notes/chat/start')
+def expert_notes_chat_start(body:dict):
+ from . import expert_notes
+ return expert_notes.start_chat(body)
+
+@app.get('/api/expert-notes/chat/{turn_id}')
+def expert_notes_chat_poll(turn_id:str,start:int=0):
+ from . import expert_notes
+ out=expert_notes.poll_chat(turn_id,start)
+ if out is None:raise HTTPException(404,'Unknown notes turn')
+ return out
+
+@app.post('/api/expert-notes/chat')
+def expert_notes_chat(body:dict):
+ from . import expert_notes
+ try:return expert_notes.chat(body)
+ except Exception as exc:raise HTTPException(502,'%s: %s'%(type(exc).__name__,str(exc)[:200]))
+
 @app.post('/api/structures/assist')
 @serialized
 def assist_structure(body:dict):
@@ -469,6 +498,14 @@ def draw_species(smiles:str,boundaries:str='',term:str=''):
   svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '')
  except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
+
+
+@app.get('/api/structures/species.ket')
+def species_viewer(smiles:str):
+ from .species_svg import species_ket
+ try:ket=species_ket(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'This structure cannot be opened in the viewer') from exc
+ return Response(ket,media_type='application/json',headers={'Cache-Control':'private, max-age=3600'})
 
 
 @app.post('/api/structures/preview')
