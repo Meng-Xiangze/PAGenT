@@ -17,12 +17,12 @@ REQUEST = {
            '1. 新步骤满足某句笔记开头的全部触发条件。须完整引用这句笔记，包括它开头的条件，不得只引后半句。\n'
            '2. 你能在当前物料池中指出一个具体的、按这句笔记优先级更高的替代做法，写明所用的分子和原子编号。\n'
            '两条都须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
-           '任一条不成立，只回复“无异议”。'),
+           '若【任务】中用户已明确指定走该路径，或上述任一条不成立，只回复“无异议”。'),
     'en': ('Review only the new step. Object only when both of these hold:\n'
            '1. The new step meets the full opening trigger condition of a note sentence. Quote that whole sentence, including its opening condition, never only its second half.\n'
            '2. You can name a concrete alternative in the current material pool that this sentence ranks higher, giving the molecule and atom numbers it uses.\n'
            'Both must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
-           'If either does not hold, reply only "No objection".'),
+           'If [Task] explicitly asks to follow this pathway, or if either condition does not hold, reply only "No objection".'),
 }
 NOTATION = {
     'zh': '记号：* 是链在所示片段之外的延续处，不是未配对电子；未配对电子只以括注和总数行为准。',
@@ -39,12 +39,14 @@ def notes_text(s):
 
 
 def task_text(s):
-    """The user message that started the session."""
+    """Every user message of the session so far, in order, separated by blank lines."""
+    texts = []
     for m in s.get('messages') or []:
         if m.get('role') == 'user' and not m.get('internal') and not m.get('ui_action'):
             text = m.get('public_content') if m.get('public_content') is not None else m.get('content')
-            return text if isinstance(text, str) else ''
-    return ''
+            if isinstance(text, str) and text:
+                texts.append(text)
+    return '\n\n'.join(texts)
 
 
 def molecule_smiles(mol):

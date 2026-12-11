@@ -245,5 +245,25 @@ class IsolatedReviewer(unittest.TestCase):
                 self.assertNotIn(word, prompt)
 
 
+    def test_task_carries_every_user_message_and_the_request_defers_to_a_user_specified_pathway(self):
+        from polymer_mechanism_agent import notes_review
+        outcome = {'n': 1, 'rule_id': 'r.x', 'before': {'molecules': [MOL]}, 'after': {'molecules': [MOL]}}
+        messages = [{'role': 'user', 'content': 'first ask', 'public_content': 'first ask shown'},
+                    {'role': 'assistant', 'content': 'assistant reply'},
+                    {'role': 'tool', 'content': 'tool receipt'},
+                    {'role': 'user', 'content': 'internal nudge', 'internal': True},
+                    {'role': 'user', 'content': 'ui click', 'ui_action': True},
+                    {'role': 'user', 'content': [{'type': 'text', 'text': 'not a string'}]},
+                    {'role': 'user', 'content': ''},
+                    {'role': 'user', 'content': 'follow-up ask'}]
+        s = {**self.state(), 'messages': messages}
+        self.assertEqual(notes_review.task_text(s), 'first ask shown\n\nfollow-up ask')
+        self.assertEqual(notes_review.task_text(self.state()), 'PDMS 热氧化释放甲醛')
+        for language, start, end in (('zh', '【任务】\n', '\n\n【当前物料池'), ('en', '[Task]\n', '\n\n[Current material pool')):
+            text = notes_review.review_messages({**s, 'language': language}, outcome)[1]['content']
+            self.assertEqual(text.split(start, 1)[1].split(end, 1)[0], 'first ask shown\n\nfollow-up ask')
+        self.assertIn('若【任务】中用户已明确指定走该路径', notes_review.REQUEST['zh'])
+        self.assertIn('If [Task] explicitly asks to follow this pathway', notes_review.REQUEST['en'])
+
 if __name__ == '__main__':
     unittest.main()
