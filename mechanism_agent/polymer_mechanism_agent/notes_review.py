@@ -1,6 +1,7 @@
 """Isolated expert-notes reviewer for submitted reaction steps.
 
-When the session has expert notes, a step that passes the rule check is shown to a reviewer in a
+When the session has expert notes, a step whose rearrangement decision is accepted is shown, with its
+final structure after that decision, to a reviewer in a
 brand-new messages list: the notes, the task, the accepted path and the new step. Nothing else from
 the main conversation, and no earlier review, is passed. The reviewer has no tools. Its text is
 advice placed verbatim in the step's receipt; it is not parsed and it gates nothing. It is a raw API
@@ -134,11 +135,12 @@ def accepted_path(s, language):
 
 
 def pool_section(s, outcome, language):
-    """Every molecule of the pool as it stands before this step (check_steps commits nothing yet), plus recorded conditions."""
-    pool = outcome.get('pool')
-    if not isinstance(pool, dict):
-        from disk_backend.src.material_pool import pool_on
-        pool = pool_on(s).complete()
+    """Every molecule of the pool as it stands before this step, plus recorded conditions.
+
+    The review runs after the accepted rearrangement decision, before the step is committed, so the
+    session's own pool is still the pre-step pool."""
+    from disk_backend.src.material_pool import pool_on
+    pool = pool_on(s).complete()
     rows = []
     for mol in pool.get('molecules') or []:
         rows.append('%s: %s' % (mol.get('mol_id'), molecule_text(mol, language)))
@@ -187,7 +189,7 @@ def call_reviewer(messages):
 
 
 def review(s, outcome):
-    """The reviewer's advice for a step that passed its rule, or None when the session has no notes."""
+    """The reviewer's advice for a step whose rearrangement decision was accepted, or None when the session has no notes."""
     if not notes_text(s):
         return None
     from .provider import ModelStopped

@@ -1724,10 +1724,6 @@ def execute(root,s,name,a,call_id):
     outcome['status']='waiting_for_rearrangement_decision'
     outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
-    # With expert notes on, an isolated reviewer reads this step; its advice goes into the receipt verbatim.
-    from .notes_review import review
-    advice=review(s,outcome)
-    if advice is not None:outcome['expert_notes_review']=advice
    return outcome
   proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')}
   if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
@@ -1739,6 +1735,13 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')!='accepted':
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
+   # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
+   # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
+   # this step's final (post-rearrangement) values, the exploration log and the session pool are still
+   # those before the step, and the post-step outcome['pool'] is left out. Its advice goes into the receipt verbatim.
+   from .notes_review import review
+   advice=review(s,{k:v for k,v in outcome.items() if k!='pool'})
+   if advice is not None:outcome['expert_notes_review']=advice
    s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,

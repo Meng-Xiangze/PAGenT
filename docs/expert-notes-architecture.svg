@@ -188,7 +188,7 @@
     <g font-size="13.5" fill="#666666">
       <text x="1010" y="740">笔记快照</text>
       <text x="310" y="797" text-anchor="middle">提交步骤</text>
-      <text x="630" y="797" text-anchor="middle">规则通过</text>
+      <text x="630" y="797" text-anchor="middle">重排决定被接受</text>
     </g>
     <g fill="#92633f" font-size="14">
       <text x="310" y="872" text-anchor="middle">拒绝回执</text>
@@ -203,7 +203,7 @@
 
     <g font-size="18" font-weight="600" text-anchor="middle">
       <text x="150" y="797">主模型</text>
-      <text x="470" y="797" font-size="17">步骤核对（check_steps）</text>
+      <text x="470" y="797" font-size="17">步骤核对与重排决定</text>
       <text x="920" y="797">隔离审查员（子代理）</text>
     </g>
     <g stroke="#dedede" stroke-width="1">
@@ -216,9 +216,9 @@
       <text x="39" y="860">· 自行决定是否采纳</text>
       <text x="51" y="882">审查建议</text>
 
-      <text x="470" y="840" text-anchor="middle">只按规则核对</text>
-      <text x="470" y="864" text-anchor="middle">被拒绝的步骤直接回执，</text>
-      <text x="470" y="886" text-anchor="middle">不送审</text>
+      <text x="470" y="840" text-anchor="middle">check_steps 核对规则，</text>
+      <text x="470" y="864" text-anchor="middle">decide_rearrangement 决定重排；</text>
+      <text x="470" y="886" text-anchor="middle">被拒绝的直接回执，不送审</text>
 
       <text x="679" y="834">· 全新上下文：每次新建消息列表，看不到主对话、</text>
       <text x="691" y="854">推理过程和以往的审查</text>

@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from polymer_mechanism_agent import expert_notes
@@ -75,15 +76,25 @@ MOL = {'atoms': [{'number': 1, 'element': 'C', 'formal_charge': 0, 'unpaired_ele
 NOTES = {'version': 1, 'hash': 'h', 'text': {'zh': '## 总则\n一句笔记。', 'en': '## General\nOne note sentence.'}}
 
 
+REARRANGED = {'mol_id': 'mol_r', 'atoms': [{'number': 1, 'element': 'C', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 3}], 'bonds': [], 'open_sites': []}
+# What check_written_step returns as outcome['pool'] once a step is accepted: the pool after the step.
+POOL_AFTER = {'established': True, 'molecules': [{'mol_id': 'POST-STEP-POOL'}]}
+
+
 def _check(status='accepted'):
-    return lambda s, proposal: {'status': status, 'n': len([r for r in s.get('exploration_log') or [] if r.get('kind') == 'step']) + 1,
-                                'rule_id': proposal['rule_id'], 'before': {'molecules': [MOL]}, 'after': {'molecules': [MOL]}}
+    def check(s, proposal):
+        rearranged = bool(proposal.get('electron_rearrangement'))
+        return {'status': status, 'n': len([r for r in s.get('exploration_log') or [] if r.get('kind') == 'step']) + 1,
+                'rule_id': proposal['rule_id'], 'before': {'molecules': [MOL]},
+                'after': {'molecules': [REARRANGED if rearranged else MOL]}, 'pool': POOL_AFTER, 'pool_store': {'stored': True}}
+    return check
 
 
 class IsolatedReviewer(unittest.TestCase):
-    """With notes on, a step whose rule passes gets advice from a fresh-context reviewer, in its receipt."""
+    """With notes on, a step whose rearrangement decision is accepted gets advice from a fresh-context reviewer, in its receipt."""
 
-    def run_step(self, state, tmp, cid='c1', status='accepted', reply='没有违反。', pool_view=None):
+    def run_step(self, state, tmp, cid='c1', status='accepted', reply='没有违反。', pool_view=None, decision='none_needed', args=None):
+        """decision=None is the check_steps call; 'none_needed' / 'rearrange' is the decide_rearrangement call."""
         from unittest.mock import MagicMock
         from polymer_mechanism_agent import connection, provider, session
         calls, main_events = [], []
@@ -103,7 +114,15 @@ class IsolatedReviewer(unittest.TestCase):
                     patch('disk_backend.src.material_pool.pool_to_store', return_value={}), \
                     patch.object(connection, 'api_settings', return_value=({'base_url': 'https://example.test', 'api_format': 'chat', 'model': 'm'}, 'test-key')), \
                     patch('openai.OpenAI'), patch.object(provider, 'invoke', side_effect=invoke):
-                result = session.execute(tmp, state, 'verify_step', {'rule_id': 'radical.x', 'atom_roles': {}}, cid)
+                arguments = {'rule_id': 'radical.x', 'atom_roles': {}}
+                if decision is not None:
+                    arguments['rearrangement_decision'] = decision
+                    if decision == 'none_needed':
+                        arguments['reason'] = 'no rearrangement needed'
+                    else:
+                        arguments['electron_rearrangement'] = {'atoms': [{'atom': 1, 'unpaired_electrons': 0}]}
+                arguments.update(args or {})
+                result = session.execute(tmp, state, 'verify_step', arguments, cid)
         finally:
             progress_sink.reset(token)
         return result, calls, main_events
@@ -121,8 +140,13 @@ class IsolatedReviewer(unittest.TestCase):
         for language, label in (('zh', '【审查建议】'), ('en', '[Reviewer advice]')):
             with tempfile.TemporaryDirectory() as tmp:
                 s = self.state(language)
+                waiting, calls, _ = self.run_step(s, tmp, cid='c0', decision=None)
+                self.assertEqual(waiting['status'], 'waiting_for_rearrangement_decision')
+                self.assertEqual(calls, [])  # check_steps alone is not reviewed
+                self.assertNotIn('expert_notes_review', waiting)
+                s['pending_step'] = {'n': 1, 'call_id': 'c0', 'rule_id': 'radical.x', 'atom_roles': {}}
                 result, calls, events = self.run_step(s, tmp, reply='VERDICT')
-                self.assertEqual(result['status'], 'waiting_for_rearrangement_decision')
+                self.assertEqual(result['status'], 'accepted')
                 self.assertEqual(result['expert_notes_review'], label + '\nVERDICT')
                 self.assertEqual(len(calls), 1)
                 self.assertEqual(calls[0]['tools'], [])
@@ -141,10 +165,12 @@ class IsolatedReviewer(unittest.TestCase):
 
     def test_notes_off_makes_no_call(self):
         for notes in (None, {'text': {'zh': '', 'en': ''}}):
-            with tempfile.TemporaryDirectory() as tmp:
-                result, calls, _ = self.run_step(self.state(notes=notes), tmp)
-            self.assertEqual(calls, [])
-            self.assertNotIn('expert_notes_review', result)
+            for decision in ('none_needed', 'rearrange'):
+                with tempfile.TemporaryDirectory() as tmp:
+                    result, calls, _ = self.run_step(self.state(notes=notes), tmp, decision=decision)
+                self.assertEqual(result['status'], 'accepted')
+                self.assertEqual(calls, [])
+                self.assertNotIn('expert_notes_review', result)
 
     def test_rejected_step_makes_no_call(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,7 +182,7 @@ class IsolatedReviewer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result, calls, _ = self.run_step(self.state(), tmp, reply=RuntimeError('upstream 503 test-key'))
         self.assertEqual(len(calls), 1)
-        self.assertEqual(result['status'], 'waiting_for_rearrangement_decision')
+        self.assertEqual(result['status'], 'accepted')
         self.assertIn('upstream 503', result['expert_notes_review'])
         self.assertNotIn('test-key', result['expert_notes_review'])
 
@@ -178,8 +204,7 @@ class IsolatedReviewer(unittest.TestCase):
             s = self.state()
             first, _, _ = self.run_step(s, tmp, cid='c1', reply='FIRST-REVIEW-7Q')
             self.commit(s, 'c1', first)
-            s['journal']['c2'] = {'status': 'complete', 'tool': 'verify_step', 'model_tool': 'check_steps', 'result': {**first, 'status': 'accepted'}}
-            s['exploration_log'] = [{'kind': 'step', 'step': 1, 'call_id': 'c2', 'rule_id': 'radical.x'}]
+            self.assertEqual([r['step'] for r in s['exploration_log']], [1])
             s['messages'].append({'role': 'assistant', 'content': 'main model text', 'reasoning_content': 'main reasoning'})
             _, calls, _ = self.run_step(s, tmp, cid='c3', reply='SECOND')
         text = json.dumps(calls[0]['messages'], ensure_ascii=False)
@@ -221,7 +246,7 @@ class IsolatedReviewer(unittest.TestCase):
                                             {'number': 9, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 1, 'hydrogen': 0}],
                'bonds': [{'atoms': [8, 9], 'order': 1}], 'open_sites': []}
         outcome = {'n': 1, 'rule_id': 'r.x', 'before': {'molecules': [chain, dict(o2, electronic_state='triplet')]},
-                   'after': {'molecules': [radical, hoo]}, 'pool': {'molecules': [chain, o2]}}
+                   'after': {'molecules': [radical, hoo]}, 'pool': POOL_AFTER}
         # An O=O written without a state is the engine's triplet default, and counts 2 unpaired electrons.
         self.assertEqual(notes_review.unpaired_electrons(o2), 2)
         self.assertEqual(notes_review.unpaired_electrons(dict(o2, electronic_state='a1Delta_g')), 0)
@@ -229,7 +254,8 @@ class IsolatedReviewer(unittest.TestCase):
                 ('zh', '[O:8]=[O:9]（triplet）', '（未配对：C1）', '未配对电子总数：2 → 2', '【请求】', '只回复“无异议”'),
                 ('en', '[O:8]=[O:9] (triplet)', ' (unpaired: C1)', 'Total unpaired electrons: 2 -> 2', '[Request]', 'reply only "No objection"')):
             s = {**self.state(language)}
-            text = notes_review.review_messages(s, outcome)[1]['content']
+            with patch('disk_backend.src.material_pool.pool_on', return_value=SimpleNamespace(complete=lambda: {'molecules': [chain, o2]})):
+                text = notes_review.review_messages(s, outcome)[1]['content']
             new = text.split(request)[0].rsplit('\n\n', 2)[-2]
             self.assertIn(state + ' >> ', new)
             self.assertIn(sites, new)
@@ -264,6 +290,52 @@ class IsolatedReviewer(unittest.TestCase):
             self.assertEqual(text.split(start, 1)[1].split(end, 1)[0], 'first ask shown\n\nfollow-up ask')
         self.assertIn('若【任务】中用户已明确指定走该路径', notes_review.REQUEST['zh'])
         self.assertIn('If [Task] explicitly asks to follow this pathway', notes_review.REQUEST['en'])
+
+    def test_check_steps_waiting_for_the_rearrangement_decision_is_not_reviewed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result, calls, _ = self.run_step(self.state(), tmp, decision=None)
+        self.assertEqual(result['status'], 'waiting_for_rearrangement_decision')
+        self.assertEqual(calls, [])
+        self.assertNotIn('expert_notes_review', result)
+
+    def test_rejected_rearrangement_decision_is_not_reviewed(self):
+        for decision in ('none_needed', 'rearrange'):
+            with tempfile.TemporaryDirectory() as tmp:
+                result, calls, _ = self.run_step(self.state(), tmp, status='rejected', decision=decision)
+            self.assertEqual(result['status'], 'rejected')
+            self.assertEqual(calls, [])
+            self.assertNotIn('expert_notes_review', result)
+
+    def test_accepted_decision_reviews_the_final_step_with_the_pre_step_pool_path_and_number(self):
+        pre = {'established': True, 'molecules': [{'mol_id': 'PRE-STEP-POOL', **MOL}]}
+        earlier = {'mol_id': 'mol_e', 'atoms': [{'number': 5, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 2}], 'bonds': [], 'open_sites': []}
+        for decision, final in (('none_needed', '[CH3:1]'), ('rearrange', 'C')):
+            with tempfile.TemporaryDirectory() as tmp:
+                s = {**self.state(), 'n': 2,
+                     'journal': {'e1': {'status': 'complete', 'tool': 'verify_step', 'result': {
+                         'status': 'accepted', 'rule_id': 'radical.earlier', 'before': {'molecules': [earlier]}, 'after': {'molecules': [earlier]}}}},
+                     'exploration_log': [{'kind': 'step', 'step': 1, 'call_id': 'e1', 'rule_id': 'radical.earlier'}]}
+                result, calls, _ = self.run_step(s, tmp, cid='d2', reply='VERDICT', pool_view=pre, decision=decision)
+                self.assertEqual(result['status'], 'accepted')
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(result['expert_notes_review'], '【审查建议】\nVERDICT')
+                text = calls[0]['messages'][1]['content']
+                pool = text.split('【当前物料池（本步前）】\n', 1)[1].split('\n\n', 1)[0]
+                self.assertIn('PRE-STEP-POOL: ', pool)
+                self.assertNotIn('POST-STEP-POOL', text)
+                path = text.split('【已接受的路径】\n', 1)[1].split('\n\n', 1)[0]
+                self.assertIn('第1步 [规则 radical.earlier]', path)
+                self.assertNotIn('第2步', path)  # the current step is not yet in the accepted path
+                new = text.split('【新提交的步骤】\n', 1)[1].split('\n', 1)[0]
+                self.assertTrue(new.startswith('第2步 [规则 radical.x]'), new)  # this step's number, not n + 1
+                after = new.split(' >> ', 1)[1]
+                # MOL carries one unpaired electron; the rearranged product REARRANGED carries none.
+                self.assertEqual('未配对：C1' in after, decision == 'none_needed', after)
+                self.assertEqual(result['n'], 3)
+                self.assertEqual([r['step'] for r in s['exploration_log']], [1, 2])
+                self.commit(s, 'd2', result)
+                self.assertEqual(s['journal']['d2']['result']['expert_notes_review'], '【审查建议】\nVERDICT')
+
 
 if __name__ == '__main__':
     unittest.main()
