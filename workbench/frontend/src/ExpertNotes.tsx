@@ -22,13 +22,13 @@ const T={zh:{
  title:'专家笔记',sw_on:'开启',sw_off:'关闭',upd:'更新于',ev:'依据',ev_n:'条',ev_empty:'这一句还没有挂依据。',
  k_own:'个人',k_lit:'文献',f_doi:'DOI',f_quote:'原句',f_title:'标题',f_qchk:'原句核对',tr_s:'搜索',tr_o:'打开',tr_l:'列出对话',tr_r:'读取对话',pend:'待确认',ok_btn:'确认',drop_btn:'丢弃',ev_add_own:'添加个人依据',ev_find:'帮我找文献',
  p_correct:'更正',p_delete:'删除',d_title:'对话',d_add:'新增',d_del:'删除',d_move:'移动',d_rewrite:'改写',d_ok:'确认写入',d_no:'放弃',
- d_over:'写入后{x}将超出上限（中文版 1,500 字 / 英文版 1,000 词），无法确认。请先合并或压缩现有条目。',d_merge:'提出合并方案',
+ d_over:'写入后{x}将超出上限（中文版 1,500 字 / 英文版 1,000 词），无法确认。',
  ov_close:'关闭',dock_ph:'提问或更新',send:'发送',thinking:'正在思考',open_panel:'展开依据面板',close_panel:'收起依据面板',resize:'拖动调整依据面板宽度，双击恢复默认'
 },en:{
  title:'Expert Notes',sw_on:'On',sw_off:'Off',upd:'Updated',ev:'Evidence',ev_n:'',ev_empty:'No evidence is attached to this sentence yet.',
  k_own:'Personal',k_lit:'Literature',f_doi:'DOI',f_quote:'Quote',f_title:'Title',f_qchk:'Quote check',tr_s:'Search',tr_o:'Open',tr_l:'List sessions',tr_r:'Read session',pend:'Pending',ok_btn:'Confirm',drop_btn:'Discard',ev_add_own:'Add personal evidence',ev_find:'Find literature',
  p_correct:'Correct',p_delete:'Delete',d_title:'Chat',d_add:'Added',d_del:'Removed',d_move:'Moved',d_rewrite:'Rewritten',d_ok:'Confirm and write',d_no:'Discard',
- d_over:'After writing, {x} would go over its cap (Chinese 1,500 characters / English 1,000 words), so it cannot be confirmed. Merge or compress existing notes first.',d_merge:'Propose a merge',
+ d_over:'After writing, {x} would go over its cap (Chinese 1,500 characters / English 1,000 words), so it cannot be confirmed.',
  ov_close:'Close',dock_ph:'Ask or update',send:'Send',thinking:'Thinking',open_panel:'Open the evidence panel',close_panel:'Close the evidence panel',resize:'Drag to resize the evidence panel; double-click to reset'
 }};
 
@@ -205,7 +205,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  function openDlg(scope:string|null){if(!dlg.current){dlg.current={turns:[],scope:scope||null};draft.current=savedDoc()}else if(scope)dlg.current.scope=scope;force();setTimeout(()=>ovRef.current?.focus(),30)}
  function clearDlg(){reqSeq.current++;dlg.current=null;draft.current=null;setBusy(false);setOvInput('');force()}
  function applyResp(j:any){
-  if(j.notes&&typeof j.notes==='object'&&Array.isArray(j.notes.sections)&&draft.current)draft.current=applyDoc(j.notes,draft.current,savedDoc());
+  if(j.draft&&typeof j.draft==='object'&&Array.isArray(j.draft.sections)&&draft.current)draft.current=applyDoc(j.draft,draft.current,savedDoc());
   if(!dlg.current)dlg.current={turns:[],scope:null};
   const last=dlg.current.turns[dlg.current.turns.length-1];
   if(last&&last.role==='bot'&&last.live){last.live=false;last.text=j.reply||''}
@@ -235,11 +235,6 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  function ovSend(){const v=ovInput.trim();const d=dlg.current;if(!v||busy||!d)return;setOvInput('');d.turns.push({role:'user',text:v});
   if(d.scope){const s=d.scope;callModel('【本次对话只针对这一句（id '+s+'）：'+M.sentences[s].txt.zh+' / '+M.sentences[s].txt.en+'。其它句子不要改动。】\n'+v)}else callModel(v);force()}
  function askFind(){if(busy||!selected)return;const m=zh?'帮我找这一句的文献依据。':'Find literature evidence for this sentence.';openDlg(null);dlg.current!.turns.push({role:'user',text:m});callModel(m)}
- function askMerge(){
-  const p=draft.current;if(busy||!p||!dlg.current)return;
-  const m=zh?'请提出合并方案，让总字数回到上限以内。':'Propose a merge so the total fits under the cap.';
-  dlg.current.turns.push({role:'user',text:m});force();
-  callModel(m)}
  function confirmPending(){
   const p=draft.current;if(!p||overDoc(p).any||busy)return;
   const saved=savedDoc(),groups=docDiff(saved,p),ts=nowStr();
@@ -314,7 +309,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
    {p&&<div className="notes-draft">
     {groups.map(g=><div className="notes-diff-sec" key={g.sec.id}><h4>{g.sec.h[lang]}</h4>{g.rows.map(line)}</div>)}
     <div className="notes-diff-meta">{(['zh','en'] as Language[]).map(lg=><span key={lg} className={ov[lg]?'over':''}>{langName(lg)+' '+fmt(M.count(M.state,lg))+' → '+fmt(countDoc(p,lg))+' / '+fmt(CAPS[lg])+' '+unitOf(lg)}</span>)}</div>
-    {ov.any&&<div className="notes-warn"><span>{t.d_over.replace('{x}',overWho)}</span><button disabled={busy} onClick={askMerge}>{t.d_merge}</button></div>}
+    {ov.any&&<div className="notes-warn"><span>{t.d_over.replace('{x}',overWho)}</span></div>}
    </div>}
    <div className="reply-row notes-reply"><textarea ref={ovRef} rows={1} aria-label={t.dock_ph} placeholder={t.dock_ph} value={ovInput} onChange={e=>setOvInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ovSend()}}}/><button className="primary" aria-label={t.send} disabled={busy||!ovInput.trim()} onClick={ovSend}><ArrowUpRight size={17}/><span className="composer-send-label">{t.send}</span></button></div>
    <footer><button onClick={clearDlg}>{t.d_no}</button><button className="primary" disabled={!p||ov.any||busy} onClick={confirmPending}>{t.d_ok}</button></footer>

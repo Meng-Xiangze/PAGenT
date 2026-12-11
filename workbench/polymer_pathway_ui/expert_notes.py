@@ -2,7 +2,7 @@
 
 The notes model only proposes changes; the page shows a draft and writes it
 after the user confirms. Tools: web_search, web_fetch, list_sessions,
-read_session, at most 8 calls per turn. A literature item is checked against
+read_session, write_draft. A literature item is checked against
 Crossref and its quote against the text of pages fetched in the same turn.
 """
 import difflib
@@ -31,19 +31,40 @@ from polymer_mechanism_agent.provider import emit, progress_sink
 
 HERE = Path(__file__).resolve().parent
 SYSTEM = (HERE / 'expert_notes_prompt.md').read_text(encoding='utf-8')
-MAX_TOOL_CALLS = 8
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 RETURN_CHARS = 12000      # what the model sees per call
 KEEP_CHARS = 600000       # what the server keeps for quote verification
 SESSION_CHARS = 24000
 
 TOOLS = [
-    {'type': 'function', 'function': {'name': 'web_search', 'description': 'Search the web. Returns a list of results with title, url and snippet.',
+    {'type': 'function', 'function': {'name': 'web_search', 'description': 'Search scholarly works in the OpenAlex works API. Returns hits with title, authors, year, venue, DOI, abstract when available, and the open-access URL when OpenAlex names one. On failure the receipt states the error, with the HTTP status and Retry-After.',
         'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}, 'required': ['query']}}},
-    {'type': 'function', 'function': {'name': 'web_fetch', 'description': 'Download a web page or PDF and return its readable text (truncated; use start to read further).',
-        'parameters': {'type': 'object', 'properties': {'url': {'type': 'string'}, 'start': {'type': 'integer', 'description': 'character offset to start from, default 0'}}, 'required': ['url']}}},
+    {'type': 'function', 'function': {'name': 'web_fetch', 'description': 'Read the open-access full text that OpenAlex names for a DOI (pass the DOI or its doi.org URL), for verbatim quotes (truncated; use start to read further). If OpenAlex names no open-access full text, or it cannot be read, the receipt states that and no text is returned.',
+        'parameters': {'type': 'object', 'properties': {'url': {'type': 'string', 'description': 'DOI of the work, or its doi.org URL'}, 'start': {'type': 'integer', 'description': 'character offset to start from, default 0'}}, 'required': ['url']}}},
     {'type': 'function', 'function': {'name': 'list_sessions', 'description': 'List past research conversations in the conversation store. Optional query filters by words in the id, title or user prompt.',
         'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}}}},
+    {'type': 'function', 'function': {'name': 'write_draft', 'description': (
+        'Replace the working draft of this dialog wholesale with a complete notes document. '
+        'sections are in order; each section lists its sentences in order. '
+        'A sentence given only by id keeps its current text and evidence. '
+        'A sentence given by id with zh/en is rewritten; if its text is unchanged it keeps its evidence and any evidence given is added. '
+        'A sentence left out of the document is removed from the draft. A sentence without id is new. '
+        'Evidence of a rewritten or new sentence is exactly the evidence given. '
+        'Evidence already attached to a sentence is kept as it is and is not checked again; only evidence not already attached to that sentence is checked. '
+        'Literature evidence needs kind "lit", a DOI, a title, and a quote copied verbatim from a page opened with web_fetch in this turn. '
+        'Personal evidence is kind "own" with body_zh and body_en. '
+        'The tool layer checks the document shape, the evidence rules, DOI existence in Crossref, and verbatim quotes. '
+        'A draft over the length limits (Chinese 1500 characters, English 1000 words, counted separately) is still written, '
+        'and its receipt gives the counts against the limits. '
+        'The receipt states accepted or rejected; a rejection lists every reason and leaves the draft unchanged. '
+        'Every receipt carries the current draft with its counts against the limits, and the saved notes counts.'),
+        'parameters': {'type': 'object', 'required': ['sections'], 'properties': {'sections': {'type': 'array', 'items': {'type': 'object', 'properties': {
+            'id': {'type': 'string', 'description': 'existing section id; omit for a new section'},
+            'zh': {'type': 'string'}, 'en': {'type': 'string'},
+            'sentences': {'type': 'array', 'items': {'type': 'object', 'properties': {
+                'id': {'type': 'string', 'description': 'existing sentence id; omit for a new sentence'},
+                'zh': {'type': 'string'}, 'en': {'type': 'string'},
+                'evidence': {'type': 'array', 'items': {'type': 'object'}}}}}}}}}}}},
     {'type': 'function', 'function': {'name': 'read_session', 'description': 'Read one past research conversation: user prompt, ordered tool calls (rule_id, species, pass/reject and reason), final report. Use start to read further.',
         'parameters': {'type': 'object', 'properties': {'id': {'type': 'string'}, 'start': {'type': 'integer'}}, 'required': ['id']}}},
 ]
@@ -152,31 +173,7 @@ def poll_chat(tid, start=0):
     return {'events': events[start:], 'next': len(events), 'done': turn.done, 'result': turn.result if turn.done else None, 'error': turn.error}
 
 
-class _NoToolsClient:
-    """Wraps the client so a request that must not call tools is sent without a tools field."""
-    def __init__(self, client):
-        self._client = client
-        self.chat = _NoToolsChat(client.chat)
-
-    def close(self):
-        pass
-
-
-class _NoToolsChat:
-    def __init__(self, chat):
-        self.completions = _NoToolsCompletions(chat.completions)
-
-
-class _NoToolsCompletions:
-    def __init__(self, completions):
-        self._completions = completions
-
-    def create(self, **kwargs):
-        kwargs.pop('tools', None)
-        return self._completions.create(**kwargs)
-
-
-def model_call(messages, use_tools=True):
+def model_call(messages):
     # The workbench model settings, as typed: model, extra request parameters, reasoning_effort.
     # Same streaming transport as the main conversation, so reasoning arrives as it is produced.
     from openai import OpenAI
@@ -187,7 +184,12 @@ def model_call(messages, use_tools=True):
         raise RuntimeError('Expert Notes needs the chat API format')
     client = OpenAI(api_key=key, base_url=c['base_url'], **model_client_kwargs())
     try:
-        msg, receipt = invoke(_NoToolsClient(client) if not use_tools else client, c, messages, TOOLS)
+        msg, receipt = invoke(client, c, messages, TOOLS)
+    except Exception as exc:
+        text = str(exc).lower()
+        if any(k in text for k in ('context length', 'context_length', 'maximum context', 'context window', 'too many tokens', 'prompt is too long')):
+            raise RuntimeError('上下文已满：' + str(exc)[:300]) from None
+        raise
     finally:
         client.close()
     usage = receipt.get('usage') or {}
@@ -219,27 +221,25 @@ def build_messages(p):
     msgs = [{'role': 'system', 'content': SYSTEM}]
     for h in hist[-10:]:
         msgs.append({'role': 'user' if h.get('role') == 'user' else 'assistant', 'content': str(h.get('text', ''))[:3000]})
-    draft = p.get('draft') if isinstance(p.get('draft'), dict) else notes
-    ctx = ('【已写入的笔记 JSON】\n' + json.dumps(notes.get('sections', []), ensure_ascii=False) +
-           '\n【当前草稿 JSON】\n' + json.dumps(draft.get('sections', []), ensure_ascii=False) +
-           '\n【当前字数】中文版 %s / 1500 字；英文版 %s / 1000 词' % (notes.get('count_zh', 0), notes.get('count_en', 0)) +
+    saved = notes.get('sections', [])
+    draft = p['draft'].get('sections', []) if isinstance(p.get('draft'), dict) else saved
+    ctx = ('【已写入的笔记】中文版 %d / %d 字；英文版 %d / %d 词\n' % (draft_count(saved, 'zh'), CAPS['zh'], draft_count(saved, 'en'), CAPS['en']) +
+           json.dumps(saved, ensure_ascii=False) +
+           '\n【当前草稿】中文版 %d / %d 字；英文版 %d / %d 词\n' % (draft_count(draft, 'zh'), CAPS['zh'], draft_count(draft, 'en'), CAPS['en']) +
+           json.dumps(draft, ensure_ascii=False) +
            '\n【当前选中的句子 id】' + str(p.get('selected') or '无') +
            '\n【界面语言】' + str(p.get('lang', 'zh')) +
            '\n【用户消息】\n' + str(p.get('text', '')))
     msgs.append({'role': 'user', 'content': ctx})
-    return msgs
+    return msgs, saved, draft
 
 
-def run_tools(msgs):
-    trace, fetched, calls = [], [], 0
+def run_tools(msgs, saved, draft):
+    trace, fetched = [], []
     activity = []  # what the model produced, in order: reasoning, its text, and each tool call with its result
     usage_total = {'reasoning_tokens': 0, 'completion_tokens': 0}
-    nudged = False
-    nudge = {'role': 'user', 'content': '（本轮工具调用次数已用完，不能再调用工具。请只根据已有内容，按规定的 JSON 格式给出最终回答。）'}
-    for _ in range(MAX_TOOL_CALLS + 4):
-        if calls >= MAX_TOOL_CALLS and not nudged:
-            msgs.append(nudge); nudged = True
-        d = model_call(msgs, use_tools=calls < MAX_TOOL_CALLS)
+    while True:
+        d = model_call(msgs)
         u = d.get('usage', {}) or {}
         usage_total['completion_tokens'] += u.get('completion_tokens') or 0
         usage_total['reasoning_tokens'] += (u.get('completion_tokens_details') or {}).get('reasoning_tokens') or 0
@@ -248,10 +248,7 @@ def run_tools(msgs):
         if m.get('reasoning_content'):
             activity.append({'type': 'reasoning', 'text': m['reasoning_content']})
         if not tcs:
-            if 'DSML' in (m.get('content') or '') and not nudged:
-                msgs.append(nudge); nudged = True; calls = MAX_TOOL_CALLS
-                continue
-            return m, usage_total, trace, fetched, d, activity
+            return m, usage_total, trace, fetched, d, activity, draft
         am = {'role': 'assistant', 'content': m.get('content') or '', 'tool_calls': tcs}
         if m.get('reasoning_content') is not None:
             am['reasoning_content'] = m['reasoning_content']
@@ -264,23 +261,39 @@ def run_tools(msgs):
                 args = json.loads(tc['function'].get('arguments') or '{}')
             except Exception:
                 args = {}
-            calls += 1
             cid = tc.get('id') or uuid.uuid4().hex[:12]
             emit('tool_start', tool=fn, call_id=cid, arguments=args)
-            if calls > MAX_TOOL_CALLS:
-                res = {'error': 'tool call limit reached for this turn (%d); answer with what you have' % MAX_TOOL_CALLS}
-                trace.append({'tool': fn, 'args': args, 'skipped': True})
+            if fn == 'write_draft':
+                if not isinstance(args.get('sections'), list):
+                    reasons, checks, written = ['参数 sections 缺失或不是数组。'], [], draft
+                else:
+                    written = apply_draft(args, draft, saved)
+                    reasons, checks = check_draft(written, fetched)
+                if not reasons:
+                    draft = written
+                res = {'status': 'rejected' if reasons else 'accepted'}
+                if reasons:
+                    res['reasons'] = reasons
+                if checks:
+                    res['evidence_checks'] = checks
+                res['draft'] = draft_state(strip_marks(draft))
+                res['saved'] = {'count_zh': draft_count(saved, 'zh'), 'limit_zh': CAPS['zh'], 'count_en': draft_count(saved, 'en'), 'limit_en': CAPS['en']}
+                draft = strip_marks(draft)
+                trace.append({'tool': 'write_draft', 'status': res['status'], 'reasons': reasons})
             elif fn == 'web_search':
                 r = web_search(str(args.get('query', '')))
                 res = r
                 trace.append({'tool': 'web_search', 'args': {'query': args.get('query')}, 'backend': r.get('backend'), 'n': len(r.get('results', [])),
-                              'urls': [x['url'] for x in r.get('results', [])], 'error': r.get('error')})
+                              'dois': [x['doi'] for x in r.get('results', [])], 'error': r.get('error')})
             elif fn == 'web_fetch':
                 url = str(args.get('url', '')); start = int(args.get('start') or 0)
                 f = fetch_full(url)
-                fetched.append({'url': f['url'], 'req_url': url, 'text': f['text']})
+                if f['oa_text']:
+                    fetched.append({'url': f['url'], 'req_url': url, 'text': f['text']})
                 chunk = f['text'][start:start + RETURN_CHARS]
-                res = {'url': f['url'], 'status': f['status'], 'title': f['title'], 'chars_total': len(f['text']), 'start': start, 'text': chunk}
+                res = {'doi': f.get('doi'), 'url': f['url'], 'status': f['status'], 'title': f['title'], 'via': f['via'], 'chars_total': len(f['text']), 'start': start, 'text': chunk}
+                if f.get('error'):
+                    res['error'] = f['error']
                 trace.append({'tool': 'web_fetch', 'args': {'url': url}, 'final_url': f['url'], 'status': f['status'], 'chars': len(f['text']), 'via': f['via']})
             elif fn == 'list_sessions':
                 res = list_sessions(args.get('query'))
@@ -297,7 +310,7 @@ def run_tools(msgs):
             else:
                 emit('tool_end', tool=fn, call_id=cid, result=short)
             activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': short})
-    return m, usage_total, trace, fetched, d, activity
+    return m, usage_total, trace, fetched, d, activity, draft
 
 
 def _short_result(fn, res):
@@ -308,14 +321,18 @@ def _short_result(fn, res):
         return {'error': res['error']}
     if fn == 'web_search':
         return {'count': len(res.get('results', [])),
-                'results': [{'title': x.get('title', ''), 'url': x.get('url', '')} for x in res.get('results', [])[:5]]}
+                'results': [{'title': x.get('title', ''), 'doi': x.get('doi', '')} for x in res.get('results', [])[:5]]}
     if fn == 'web_fetch':
-        return {k: res.get(k) for k in ('url', 'status', 'title', 'chars_total') if k in res} | {'excerpt': (res.get('text') or '')[:300]}
+        return {k: res.get(k) for k in ('doi', 'url', 'status', 'title', 'via', 'chars_total', 'error') if k in res} | {'excerpt': (res.get('text') or '')[:300]}
     if fn == 'list_sessions':
         return {'count': res.get('count'),
                 'sessions': [{'id': x.get('id'), 'title': x.get('title'), 'status': x.get('status')} for x in res.get('sessions', [])[:10]]}
     if fn == 'read_session':
         return {k: res.get(k) for k in ('id', 'chars_total') if k in res} | {'excerpt': (res.get('text') or '')[:300]}
+    if fn == 'write_draft':
+        d = res.get('draft') or {}
+        return {k: res[k] for k in ('status', 'reasons', 'evidence_checks') if k in res} | {
+            'draft': {k: d.get(k) for k in ('count_zh', 'limit_zh', 'count_en', 'limit_en')}, 'saved': res.get('saved')}
     return res
 
 
@@ -329,104 +346,168 @@ def verify_quote(quote, fetched):
     return {'status': 'unverified', 'reason': 'not_found'}
 
 
-def extract_json(raw):
-    rs = (raw or '').strip()
-    rs = re.sub(r'^```(?:json)?\s*|\s*```$', '', rs)
-    objs, dec, i = [], json.JSONDecoder(), 0
-    while i < len(rs):
-        j = rs.find('{', i)
-        if j < 0:
-            break
-        try:
-            o, k = dec.raw_decode(rs, j); objs.append(o); i = k
-        except ValueError:
-            i = j + 1
-    return [o for o in objs if isinstance(o, dict)]
+# ---- working draft
+# The dialog owns one working draft, sent with each turn. write_draft replaces it wholesale.
+# The tool layer checks facts only: document shape, evidence rules, Crossref DOI existence,
+# verbatim quotes. Length is reported, not rejected: every write_draft receipt
+# carries the draft as it stands after the call, with its counts against the limits.
+
+CAPS = {'zh': 1500, 'en': 1000}
 
 
-
-def _doc_index(doc):
-    """id -> (zh, en) and id -> section id for a notes document in the client payload shape."""
-    txt, where = {}, {}
-    for sec in (doc or {}).get('sections') or []:
-        if not isinstance(sec, dict):
-            continue
-        for x in sec.get('sentences') or []:
-            if isinstance(x, dict) and x.get('id'):
-                txt[x['id']] = (str(x.get('zh') or '').strip(), str(x.get('en') or '').strip())
-                where[x['id']] = sec.get('id')
-    return txt, where
-
-
-def _doc_evidence(notes, p):
-    """Evidence of new or textually changed sentences in the model's full-document output.
-    A sentence that only reuses an id, or keeps its text, keeps its evidence and is not re-checked."""
-    if not isinstance(notes, dict):
-        return []
-    base = p.get('draft') if isinstance(p.get('draft'), dict) else (p.get('notes') or {})
-    known, _ = _doc_index(base)
-    saved, _ = _doc_index(p.get('notes') or {})
-    known = dict(saved, **known)
+def draft_count(sections, lg):
     out = []
-    for sec in notes.get('sections') or []:
-        if not isinstance(sec, dict):
+    for sec in sections:
+        if not sec['sentences']:
             continue
-        for x in sec.get('sentences') or []:
+        out.append('## ' + sec[lg])
+        out.append(('' if lg == 'zh' else ' ').join(x[lg] for x in sec['sentences']))
+    txt = '\n'.join(out).replace('\n', '')
+    if lg == 'en':
+        return len([w for w in txt.strip().split() if w and w not in ('#', '##')])
+    return len(txt)
+
+
+def draft_state(sections):
+    return {'sections': sections,
+            'count_zh': draft_count(sections, 'zh'), 'limit_zh': CAPS['zh'],
+            'count_en': draft_count(sections, 'en'), 'limit_en': CAPS['en']}
+
+
+def _sentences(sections):
+    return {x['id']: x for sec in sections for x in sec['sentences'] if x.get('id')}
+
+
+def _ev_key(e):
+    if e.get('kind') == 'lit':
+        return 'lit|%s|%s' % (e.get('doi', ''), e.get('quote', ''))
+    return 'own|%s' % (e.get('body', e.get('body_zh', '')),)
+
+
+def _norm_evidence(e):
+    """Evidence as the page stores it in the payload: lit doi/title/quote, own body."""
+    if not isinstance(e, dict):
+        return None
+    if e.get('kind') == 'lit' and (e.get('doi') or e.get('title')):
+        out = {'kind': 'lit', 'doi': str(e.get('doi') or ''), 'title': str(e.get('title') or ''), 'quote': str(e.get('quote') or '')}
+        for k in ('check', 'quote_check', 'confirmed'):
+            if k in e:
+                out[k] = e[k]
+        return out
+    if e.get('kind') == 'own' and (e.get('body') or e.get('body_zh') or e.get('body_en')):
+        return {'kind': 'own', 'body': str(e.get('body') or e.get('body_zh') or e.get('body_en')),
+                'body_en': str(e.get('body_en') or e.get('body') or e.get('body_zh'))}
+    return None
+
+
+def apply_draft(out, base, saved):
+    """The draft after the model's full-document write_draft, with the page's own rules:
+    an id-only sentence keeps its text and evidence; an unchanged sentence keeps its evidence
+    and adds any new evidence given; a changed or new sentence takes the evidence given."""
+    known_secs = {s['id']: s for s in list(base) + list(saved)}
+    known = dict(_sentences(saved), **_sentences(base))
+    used_s, used_x, sections = set(), set(), []
+    for os_ in out.get('sections') or []:
+        if not isinstance(os_, dict):
+            continue
+        sid = os_.get('id') if isinstance(os_.get('id'), str) and os_['id'] not in used_s and os_['id'] in known_secs else None
+        old = known_secs.get(sid) if sid else None
+        zh = str(os_['zh']) if os_.get('zh') not in (None, '') else (old['zh'] if old else '')
+        en = str(os_['en']) if os_.get('en') not in (None, '') else (old['en'] if old else '')
+        if not sid:
+            m = next((s for s in list(base) + list(saved) if s['id'] not in used_s and ((zh and s['zh'] == zh) or (en and s['en'] == en))), None)
+            sid = m['id'] if m else 'x' + uuid.uuid4().hex[:8]
+        used_s.add(sid)
+        sents = []
+        for x in os_.get('sentences') or []:
             if not isinstance(x, dict):
                 continue
-            old = known.get(x.get('id')) if x.get('id') else None
-            if old is not None:
-                zh = str(x['zh']).strip() if x.get('zh') is not None else old[0]
-                en = str(x['en']).strip() if x.get('en') is not None else old[1]
-                if (zh, en) == old:
+            k = known.get(x.get('id')) if isinstance(x.get('id'), str) and x.get('id') not in used_x else None
+            evs = [e for e in (_norm_evidence(e) for e in (x.get('evidence') or []) if isinstance(x.get('evidence'), list)) if e]
+            if k:
+                zh_x = str(x['zh']) if x.get('zh') is not None else k['zh']
+                en_x = str(x['en']) if x.get('en') is not None else k['en']
+                if zh_x.strip() != (k['zh'] or '').strip() or en_x.strip() != (k['en'] or '').strip():
+                    s = {'id': k['id'], 'zh': zh_x, 'en': en_x, 'evidence': evs, '_new_evidence': [e for e in evs if _ev_key(e) not in {_ev_key(o) for o in k.get('evidence') or []}]}
+                else:
+                    ev = list(k.get('evidence') or [])
+                    keys = {_ev_key(e) for e in ev}
+                    added = [e for e in evs if _ev_key(e) not in keys]
+                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': ev + added, '_new_evidence': added}
+                used_x.add(k['id'])
+            elif x.get('zh') or x.get('en'):
+                s = {'id': 'n' + uuid.uuid4().hex[:8], 'zh': str(x.get('zh') or x.get('en')), 'en': str(x.get('en') or x.get('zh')),
+                     'evidence': evs, '_new_evidence': evs}
+            else:
+                continue
+            sents.append(s)
+        if sents:
+            sections.append({'id': sid, 'zh': zh, 'en': en, 'sentences': sents})
+    return sections
+
+
+def check_draft(sections, fetched):
+    """Every factual problem in the new evidence of a written draft, and the checks made."""
+    reasons, checks = [], []
+    for sec in sections:
+        for x in sec['sentences']:
+            new = x.get('_new_evidence', [])
+            kinds = {e.get('kind') for e in x.get('evidence') or []}
+            if 'lit' in kinds and 'own' in kinds and new:
+                reasons.append('句子 %s：同一句同时挂了文献依据和个人依据；有文献依据时不挂个人依据。' % x['id'])
+            for e in new:
+                if e.get('kind') != 'lit':
                     continue
-            for e in x.get('evidence') or []:
-                out.append(e)
+                e['doi'] = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:)', '', e['doi'].strip(), flags=re.I)
+                c = crossref(e['doi'])
+                q = verify_quote(e['quote'], fetched)
+                e['check'], e['quote_check'] = c, q
+                checks.append({'sentence': x['id'], 'doi': e['doi'], 'crossref': c, 'quote_check': q})
+                if c.get('status') == 'no_doi':
+                    reasons.append('句子 %s：文献依据没有给出 DOI。' % x['id'])
+                elif c.get('status') == 'bad_format':
+                    reasons.append('句子 %s：DOI %s 格式不对。' % (x['id'], e['doi']))
+                elif c.get('status') == 'not_found':
+                    reasons.append('句子 %s：Crossref 未查到 DOI %s。' % (x['id'], e['doi']))
+                if q.get('status') != 'verified':
+                    reasons.append('句子 %s：文献依据的原句%s。' % (x['id'], '为空或太短' if q.get('reason') == 'no_quote' else '未在本轮读取的开放获取全文中找到'))
+    return reasons, checks
+
+
+def _page_evidence(e):
+    if e.get('kind') == 'own':
+        return {'kind': 'own', 'body_zh': e.get('body_zh') or e.get('body') or '', 'body_en': e.get('body_en') or e.get('body') or ''}
+    return e
+
+
+def strip_marks(sections):
+    out = []
+    for sec in sections:
+        sents = []
+        for x in sec['sentences']:
+            y = {k: v for k, v in x.items() if k != '_new_evidence'}
+            y['evidence'] = [_page_evidence(e) for e in x.get('evidence') or []]
+            sents.append(y)
+        out.append({**sec, 'sentences': sents})
     return out
+
 
 def chat(p):
     t0 = time.time()
-    msgs = build_messages(p)
-    m, usage, trace, fetched, d, activity = run_tools(msgs)
-    raw = m.get('content') or ''
-    multi = False
-    try:
-        objs = extract_json(raw)
-        if not objs:
-            raise ValueError
-        # Plain prose may contain braces; only an object in the output format is a proposal.
-        objs = [o for o in objs if 'reply' in o or isinstance(o.get('notes'), dict)]
-        if not objs:
-            raise ValueError
-        multi = len(objs) > 1
-        out = next((o for o in reversed(objs) if isinstance(o.get('notes'), dict)), objs[-1])
-        out.setdefault('reply', '')
-        if not isinstance(out.get('notes'), dict) or not isinstance(out['notes'].get('sections'), list):
-            out.pop('notes', None)
-    except Exception:
-        out = {'reply': raw.strip()[:1500]}
-    for e in _doc_evidence(out.get('notes'), p):
-        if isinstance(e, dict):
-            for k in ('file', 'path', 'attachment', 'file_path'):
-                e.pop(k, None)
-        if isinstance(e, dict) and e.get('kind') == 'lit':
-            e['doi'] = str(e.get('doi') or '')
-            e['quote'] = str(e.get('quote') or '')
-            e['quote_check'] = verify_quote(e['quote'], fetched)
-            e['check'] = crossref(e.get('doi'))
-            if e['check'].get('status') == 'found' and e.get('title'):
-                a = re.sub(r'\W+', ' ', str(e['title']).lower()).strip()
-                b2 = re.sub(r'\W+', ' ', (e['check'].get('title') or '').lower()).strip()
-                e['check']['match'] = difflib.SequenceMatcher(None, a, b2).ratio() >= 0.6
+    msgs, saved, draft = build_messages(p)
+    before = json.dumps(draft, ensure_ascii=False, sort_keys=True)
+    m, usage, trace, fetched, d, activity, draft = run_tools(msgs, saved, draft)
+    out = {'reply': (m.get('content') or '').strip()}
+    if json.dumps(draft, ensure_ascii=False, sort_keys=True) != before:
+        out['draft'] = {'sections': draft}
+    writes = [x for x in trace if x.get('tool') == 'write_draft']
     out['_meta'] = {'model': d.get('model'), 'effort': _effort(), 'seconds': round(time.time() - t0, 2),
-                    'reasoning_tokens': usage['reasoning_tokens'], 'completion_tokens': usage['completion_tokens'], 'multi_json': multi,
-                    'tool_calls': len([x for x in trace if not x.get('skipped')])}
+                    'reasoning_tokens': usage['reasoning_tokens'], 'completion_tokens': usage['completion_tokens'],
+                    'tool_calls': len(trace), 'draft_writes': len(writes)}
     out['_trace'] = trace
     out['_activity'] = activity
     return out
 
-
-# ---- conversation store: the workbench's own research conversations
 
 def _tasks():
     root = common.DATA / 'tasks'
@@ -615,19 +696,6 @@ def html_to_text(raw):
     return p.title.strip(), txt.strip()
 
 
-def _browser(*args):
-    r = subprocess.run([sys.executable, str(HERE / 'expert_notes_browser.py'), *args], capture_output=True, text=True, encoding='utf-8', timeout=90)
-    return json.loads(r.stdout.strip().splitlines()[-1])
-
-
-def web_search(query):
-    try:
-        d = _browser('search', query)
-    except Exception as e:
-        return {'error': 'search failed: %s' % type(e).__name__, 'results': []}
-    return {'backend': d.get('backend'), 'results': d.get('results', []), **({'error': d['error']} if d.get('error') else {})}
-
-
 def _http(url):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/pdf,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9'})
     with urllib.request.urlopen(req, timeout=25) as r:
@@ -648,10 +716,9 @@ def _pdf_text(data):
             pass
 
 
-BLOCKED = re.compile(r'just a moment|verify(ing)? you are (a )?human|security verification|access denied|are you a robot|captcha', re.I)
 
 
-def fetch_full(url):
+def fetch_http(url):
     status, final, title, text, via = 0, url, '', '', 'http'
     try:
         status, final, ctype, data = _http(url)
@@ -663,16 +730,24 @@ def fetch_full(url):
         status = e.code
     except Exception:
         status = 0
-    if status >= 400 or status == 0 or len(text) < 300 or BLOCKED.search(title + ' ' + text[:400]):
-        try:
-            d = _browser('fetch', url)
-            if not d.get('error') and not BLOCKED.search((d.get('title') or '') + ' ' + (d.get('text') or '')[:400]):
-                status, final, title, text, via = d.get('status', 0), d.get('url', url), d.get('title', ''), d.get('text', ''), 'chromium'
-            elif d.get('text'):
-                status, final, title, text, via = d.get('status', status), d.get('url', url), d.get('title', ''), d.get('text', ''), 'chromium(blocked)'
-        except Exception:
-            pass
     return {'status': status, 'url': final, 'title': title, 'text': re.sub(r'[ \t]+', ' ', text)[:KEEP_CHARS], 'via': via}
+
+
+def fetch_full(target):
+    """Read the open-access full text that OpenAlex names for a DOI (best_oa_location, else oa_url)."""
+    doi = _doi_clean(target)
+    w, err = api_json('https://api.openalex.org/works/doi:%s?mailto=%s' % (urllib.parse.quote(doi, safe='/'), MAILTO))
+    if err:
+        return {'doi': doi, 'status': 0, 'url': '', 'title': '', 'text': '', 'via': 'openalex', 'oa_text': False, 'error': 'OpenAlex: ' + err}
+    best = w.get('best_oa_location') or {}
+    url = best.get('pdf_url') or best.get('landing_page_url') or (w.get('open_access') or {}).get('oa_url') or ''
+    if not url:
+        return {'doi': doi, 'status': 0, 'url': '', 'title': w.get('title') or '', 'text': '', 'via': 'openalex', 'oa_text': False,
+                'error': 'OpenAlex names no open-access full text for DOI %s' % doi}
+    f = fetch_http(url)
+    ok = bool(f['status']) and f['status'] < 400 and len(f['text']) >= 300
+    return {**f, 'doi': doi, 'via': 'openalex-oa', 'oa_text': ok,
+            **({} if ok else {'error': 'The OpenAlex open-access URL %s returned status %s with %d characters of text' % (url, f['status'], len(f['text']))})}
 
 
 def norm(s):
@@ -680,3 +755,58 @@ def norm(s):
     s = s.replace('\u00ad', '').replace('\u2010', '-').replace('\u2011', '-').replace('\u2012', '-').replace('\u2013', '-').replace('\u2014', '-')
     s = s.replace('\u2018', "'").replace('\u2019', "'").replace('\u201c', '"').replace('\u201d', '"')
     return re.sub(r'\s+', ' ', s).strip().lower()
+
+
+# ---- scholarly sources
+# Search uses the OpenAlex works API. The verbatim-quote text is the open-access full text OpenAlex names.
+
+MAILTO = 'mengxiangze@scienco.cn'
+API_UA = 'PAGenT-expert-notes/0.1 (mailto:%s)' % MAILTO
+
+
+def api_json(url):
+    """GET a JSON API. HTTP 429 is retried once after the Retry-After it names (at most 10 s)."""
+    for attempt in (0, 1):
+        req = urllib.request.Request(url, headers={'User-Agent': API_UA, 'Accept': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return json.load(r), None
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt == 0:
+                try:
+                    wait = float(e.headers.get('Retry-After') or 2)
+                except ValueError:
+                    wait = 2
+                time.sleep(min(max(wait, 0), 10))
+                continue
+            retry = e.headers.get('Retry-After') if e.code == 429 else None
+            return None, 'HTTP %d%s' % (e.code, ' Retry-After: %s' % retry if retry else '')
+        except Exception as e:
+            return None, '%s: %s' % (type(e).__name__, str(e)[:160])
+    return None, 'HTTP 429'
+
+
+def _openalex_abstract(inv):
+    if not isinstance(inv, dict):
+        return ''
+    pos = sorted((i, w) for w, ii in inv.items() for i in ii)
+    return ' '.join(w for _, w in pos)
+
+
+def _doi_clean(doi):
+    return re.sub(r'^(https?://(dx\.)?doi\.org/|doi:)', '', (doi or '').strip(), flags=re.I)
+
+
+def web_search(query):
+    d, err = api_json('https://api.openalex.org/works?search=%s&per-page=8&mailto=%s' % (urllib.parse.quote(query), MAILTO))
+    if err:
+        return {'results': [], 'error': 'OpenAlex: ' + err}
+    out = []
+    for w in d.get('results', []):
+        src = ((w.get('primary_location') or {}).get('source') or {})
+        out.append({'title': w.get('title') or w.get('display_name') or '',
+                    'authors': [(a.get('author') or {}).get('display_name', '') for a in w.get('authorships') or []],
+                    'year': w.get('publication_year'), 'venue': src.get('display_name') or '',
+                    'doi': _doi_clean(w.get('doi')), 'abstract': _openalex_abstract(w.get('abstract_inverted_index'))[:1500],
+                    'oa_url': (w.get('best_oa_location') or {}).get('pdf_url') or (w.get('open_access') or {}).get('oa_url') or ''})
+    return {'results': out}

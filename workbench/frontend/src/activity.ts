@@ -50,7 +50,7 @@ const toolLabels:Record<string,[string,string]>={
  report_infeasible:['报告无法完成','Report not achievable'],
  select_intermediate:['选择中间体','Select an intermediate'],
  propose_added_rule:['提议规则','Propose a rule'],
- web_search:['检索资料','Search sources'],
+ web_search:['检索资料','Search sources'],write_draft:['写入草稿','Write draft'],
  web_fetch:['打开网页','Open a page'],
  list_sessions:['列出历史对话','List conversations'],
  read_session:['读取历史对话','Read a conversation'],

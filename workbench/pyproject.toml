@@ -6,7 +6,7 @@ name = "polymer-pathway-ui"
 version = "0.1.0"
 description = "PAGenT: Bilingual local workbench for polymer mechanism candidate generation"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "psutil>=7", "pillow>=11", "playwright>=1.40"]
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "psutil>=7", "pillow>=11"]
 [project.scripts]
 polymer-pathway-ui = "polymer_pathway_ui.server:main"
 [tool.setuptools.packages.find]
