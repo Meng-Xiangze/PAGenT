@@ -1,7 +1,14 @@
 {
   "enabled": true,
-  "version": 5,
+  "version": 12,
   "secs": [
+    {
+      "id": "x327",
+      "h": {
+        "zh": "总则",
+        "en": "General principle"
+      }
+    },
     {
       "id": "x203",
       "h": {
@@ -22,13 +29,22 @@
         "zh": "中间体表示形式",
         "en": "Intermediate representations"
       }
+    },
+    {
+      "id": "x325",
+      "h": {
+        "zh": "小自由基的稳定化",
+        "en": "Stabilization of small radicals"
+      }
     }
   ],
   "state": {
+    "x327": [
+      "n328"
+    ],
     "x203": [
       "n201",
       "n318",
-      "n319",
       "n320",
       "n324"
     ],
@@ -38,17 +54,12 @@
     "x101": [
       "n101",
       "n321"
+    ],
+    "x325": [
+      "n326"
     ]
   },
   "sentences": {
-    "n318": {
-      "id": "n318",
-      "txt": {
-        "zh": "描述六元环式过渡态走向生成物的过程时，环上相邻原子之间的成键状态优选按交替来读：沿环依次是正在生成的新键、正在断裂的旧键、正在生成、正在断裂、正在生成、正在断裂，粗略记作“有、无、有、无、有、无”（三处成键与三处断键交替），而不是把整环当作同时、均等地成键或断键。",
-        "en": "In describing a six-membered cyclic transition state on its way to products, the bonding around the ring is preferably read as alternating: going round the ring the successive pairs are forming, breaking, forming, breaking, forming, breaking — roughly recorded as present, absent, present, absent, present, absent (three bonds forming and three breaking, in alternation) — rather than the whole ring bonding or breaking simultaneously and equally."
-      },
-      "ev": []
-    },
     "n324": {
       "id": "n324",
       "txt": {
@@ -107,6 +118,216 @@
             "en": "Quote found in a fetched page"
           },
           "qurl": "https://link.springer.com/chapter/10.1007/978-1-4899-0112-5_50?error=cookies_not_supported&code=43c53708-9288-4c8e-b67e-fdeb32cc587d"
+        }
+      ]
+    },
+    "n323": {
+      "id": "n323",
+      "txt": {
+        "zh": "当一步夺氢（例如过氧自由基末端 O• 摘 H 生成 C–OOH）有多个供氢 C–H 可选时，优选顺序：先比各 C–H 的键能，越低（生成的自由基越易稳定）越靠前 → 再比邻近环境里各供氢位点的可利用浓度：同链折叠过来的远端单元、近旁另一条链上的单元、溶剂或介质本身的位点，都在这一层一起估；量跨距时把转移的氢一并展开，按展开后实际构成的环数环大小与张力，跨距近六元环、张力较小者排在需要更大构象变动才凑近的之前 → 最后才是跨距更长、环张力更大或明显占不到浓度的位点。",
+        "en": "When a single H-abstraction — for instance the terminal O• of a peroxyl taking an H to finish a C–OOH — has several C–H donors to choose from, the preferred order is: first compare the C–H bond strengths, the weaker bond (the better-stabilized radical formed) coming first → then compare how much of each donor is available in the neighbourhood: a remote unit folded back along the same chain, a nearby unit of another chain, and sites offered by the solvent or medium itself are all weighed at this stage; when gauging the span, expand the migrating hydrogens too and count ring size and strain on the ring actually formed, with a span near a six-membered ring and low strain ahead of donors needing a larger conformational change → only then sites over a longer span, through a more strained ring, or clearly scarce in the neighbourhood."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "H migration in peroxy radicals under atmospheric conditions",
+            "en": "H migration in peroxy radicals under atmospheric conditions"
+          },
+          "doi": {
+            "zh": "10.5194/acp-20-7429-2020",
+            "en": "10.5194/acp-20-7429-2020"
+          },
+          "quote": {
+            "zh": "The rate coefﬁcient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety",
+            "en": "The rate coefﬁcient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：H migration in peroxy radicals under atmospheric conditions (2020)",
+            "en": "DOI found in Crossref: H migration in peroxy radicals under atmospheric conditions (2020)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://acp.copernicus.org/articles/20/7429/2020/acp-20-7429-2020.pdf"
+        }
+      ]
+    },
+    "n321": {
+      "id": "n321",
+      "txt": {
+        "zh": "当一步断键新空出的未配对电子恰好与相邻原子上的未配对电子相邻（后者或为原有，或为同一步中产生）时，优选顺序：在该步的电子重排里直接把这两个电子配对——成键或提高该相邻键的键级，使能量在这一步内降下来 → 把它们各自留成稳定自由基、另立一步再配对或分别参与后续反应。",
+        "en": "When the unpaired electron newly freed by a bond cleavage happens to sit adjacent to an unpaired electron on a neighbouring atom — the latter either pre-existing or produced in the same step — the preferred order is: pair the two electrons directly in the electron rearrangement of that step (form the bond, or raise the order of that adjacent bond, so the energy drops within the same step) → leave them as separate stable radicals, to be paired in a further step or to react independently afterwards."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis",
+            "en": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-026-74293-5",
+            "en": "10.1038/s41467-026-74293-5"
+          },
+          "quote": {
+            "zh": "Subsequently, A• and D•+ may couple to generate a radical addition intermediate.",
+            "en": "Subsequently, A• and D•+ may couple to generate a radical addition intermediate."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)",
+            "en": "DOI found in Crossref: Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.nature.com/articles/s41467-026-74293-5_reference.pdf?error=cookies_not_supported&code=822dafe1-5175-48eb-b1ba-9e7cb0637a7c"
+        }
+      ]
+    },
+    "n328": {
+      "id": "n328",
+      "txt": {
+        "zh": "当一步断键会让自由基数增多时，优选顺序：先看能否与自由基数减少或不变的过程并成一步基元反应（断一处、同时成一处）→ 再把净增自由基的断键单列一步；自由基的增与减同在一步，整体能量上一般更有利。",
+        "en": "General principle: when a step breaks a bond and would raise the radical count, the preferred order is: first check whether it merges into one elementary step with a process that lowers or keeps the radical count unchanged (one bond breaking while another forms) → then the net radical-raising cleavage as a step of its own; gaining and losing radicals within one step is generally the more favourable course."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
+            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-024-49265-2",
+            "en": "10.1038/s41467-024-49265-2"
+          },
+          "quote": {
+            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
+            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)",
+            "en": "DOI found in Crossref: Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=f77af357-bc5c-4cc2-a1fa-3ed9a4721818"
+        }
+      ]
+    },
+    "n318": {
+      "id": "n318",
+      "txt": {
+        "zh": "同一次原子转移既可用“先异裂成离子、再分步进行”描述，也可用“近邻位置一步协同”描述，且两者等效时，优选顺序：近邻位置的一步协同（不必先把 H 或离子移到远处）→ 先异裂再结合；把电荷或原子先分离到远处能量代价更高，排在后面。读这类六元环式过渡态时，环上相邻原子间按成键、断键交替来读（三处成键、三处断键），不把整环当作同时、均等地成键或断键。",
+        "en": "When the same atom transfer can be described either as first ionizing into ions and then proceeding in separate steps, or as one concerted transfer at neighbouring positions, and the two descriptions are equivalent, the preferred order is: the one concerted transfer at neighbouring positions (without first moving an H or an ion far away) → ionizing first and recombining afterwards; separating charge or atoms to a distance first is the costlier description and comes after. Such a six-membered cyclic transition state is preferably read round the ring as alternating forming and breaking (three bonds forming, three breaking) rather than the whole ring bonding or breaking simultaneously and equally."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
+            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-024-49265-2",
+            "en": "10.1038/s41467-024-49265-2"
+          },
+          "quote": {
+            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
+            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 暂时无法访问，未核对",
+            "en": "Crossref unreachable; not checked"
+          },
+          "qok": false,
+          "qchk": {
+            "zh": "原句未能核对",
+            "en": "Quote could not be verified"
+          },
+          "qurl": ""
+        }
+      ]
+    },
+    "n326": {
+      "id": "n326",
+      "txt": {
+        "zh": "当一步 σ 键断裂拟按均裂处理、会多出两处未配对电子时，优选顺序：先看同一连通结构内能否在该步的电子重排里把多出的电子配对——由近旁自由基中心、不饱和键或孤对连同转移的氢一并取走小片段（H、OH、OOH、OR、氨基、小烷基）整体转移，展开后跨距近五或六元环、张力不大者靠前 → 无合适位点时，才把同生两处未配对电子在笼内就近配对（计入环大小与张力）→ 最后才留作自由扩散；均裂路线本身成立，常规经验并不使它排在能当步配对掉多余电子的路线之前。",
+        "en": "When a step's σ-bond cleavage, treated as homolysis, would leave two extra unpaired electrons, the preferred order is: first check whether that step's electron rearrangement can pair the surplus electrons within the same connected structure — a nearby radical centre, an unsaturated bond or a lone pair taking a small fragment over whole (H, OH, OOH, OR, an amino group or a small alkyl), with the migrating hydrogens expanded and a span near a five- or six-membered ring of little strain coming first → where no suitable site is at hand, let the two unpaired electrons formed together pair close by within the cage (ring size and strain counted) → only then leave it for free diffusion; a homolysis route being available does not, as routine experience, put it ahead of a route that pairs the surplus electrons in that same step."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins",
+            "en": "Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins"
+          },
+          "doi": {
+            "zh": "10.1021/ja00154a020",
+            "en": "10.1021/ja00154a020"
+          },
+          "quote": {
+            "zh": "Recombination in the geminate singlet radical pair is in competition with diffusive escape",
+            "en": "Recombination in the geminate singlet radical pair is in competition with diffusive escape"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins (1995)",
+            "en": "DOI found in Crossref: Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins (1995)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://eprints.qut.edu.au/52745/1/Lott_JACS_1995.pdf"
+        }
+      ]
+    },
+    "n320": {
+      "id": "n320",
+      "txt": {
+        "zh": "当水或卤化氢这类助剂只写作“存在”、未说明以离子形式存在、也未提到溶剂时，优选顺序：取其中一个分子本体，既交出 H 给离去基团、又由自身位点接受 β-H，经六元环式过渡态协同双氢转移，一步完成消除且该分子原样返回（可继续作为催化剂）→ 先异裂成离子、分步进行排在后面。",
+        "en": "When an assistant such as water or a hydrogen halide is stated only to be present — no indication that it is ionic and no solvent mentioned — the preferred order is: take one molecule of it as such: the same molecule supplies the H given to the leaving group and offers its own site to accept the beta-H, a concerted double hydrogen transfer through a six-membered cyclic transition state that completes the elimination in one step and returns the molecule unchanged (able to serve again as catalyst) → then ionizing it first and proceeding in separate steps."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
+            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
+          },
+          "doi": {
+            "zh": "10.1007/s00894-024-05992-3",
+            "en": "10.1007/s00894-024-05992-3"
+          },
+          "quote": {
+            "zh": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress.",
+            "en": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
+            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=b9f89afd-a95e-4136-a461-f5faa31841a3"
         }
       ]
     },
@@ -171,65 +392,6 @@
         }
       ]
     },
-    "n319": {
-      "id": "n319",
-      "txt": {
-        "zh": "当同一次原子转移既可用“先异裂成离子、分步进行”描述，也可用“近邻位置一步协同”描述、且两种写法等效时，优选顺序：一步协同、在近邻位置完成转移（不必先把 H 或离子移到远处）→ 分步进行、先异裂再结合。把电荷或原子先分离到远处的写法，能量代价更高，排在后面。",
-        "en": "When the same atom transfer can be described either as first ionizing into ions and then proceeding in separate steps, or as one concerted transfer at neighbouring positions, and the two descriptions are equivalent, the preferred order is: the one concerted transfer at neighbouring positions (without first moving an H or an ion far away) → ionizing first and recombining afterwards; separating charge or atoms to a distance first is the costlier description and comes after."
-      },
-      "ev": []
-    },
-    "n323": {
-      "id": "n323",
-      "txt": {
-        "zh": "当一步夺氢（例如过氧自由基末端 O• 要摘取一个 H 以生成 C–OOH）可选的供氢 C–H 有多个时，优选顺序：先比各 C–H 的键能，键能越低（生成的自由基越易稳定）越靠前，粗略估算即可 → 再比邻近环境中各供氢位点的可利用浓度，即空间上凑到自由基中心附近有多容易：同一条链上折叠过来的远端重复单元、恰好落在近旁的另一条链上的单元，以及溶剂或介质本身提供的位点，都在这一层一起估，跨距大致相当于六元环、环张力较小的排在需要更大构象变动才凑近的之前 → 最后才轮到要靠更长跨距或更大环张力、或在邻近环境中明显占不到浓度的位点。凑近越费力、位点越稀，与其它双分子去向竞争时越不利。",
-        "en": "When a single H-abstraction — for instance the terminal O• of a peroxyl taking an H to finish a C–OOH — has several C–H donors to choose from, the preferred order is: first compare the C–H bond strengths, the weaker bond (the better-stabilized radical formed) coming first, a rough estimate being enough → then compare how much of each donor is available in the neighbourhood, i.e. how easily a donor site comes close to the radical centre: a remote repeat unit folded back on the same chain, a unit of another chain that happens to lie nearby, and sites offered by the solvent or medium itself are all weighed at this stage, with a span roughly that of a six-membered ring and low ring strain ahead of donors that need a larger conformational change to come close → only then sites reached over a longer span, through a more strained ring, or clearly scarce in the neighbourhood; the more effort it takes to bring the donor close and the sparser it is, the less well it competes with other bimolecular fates."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "H migration in peroxy radicals under atmospheric conditions",
-            "en": "H migration in peroxy radicals under atmospheric conditions"
-          },
-          "doi": {
-            "zh": "10.5194/acp-20-7429-2020",
-            "en": "10.5194/acp-20-7429-2020"
-          },
-          "quote": {
-            "zh": "The rate coefficient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety, and the nature of the substitution.",
-            "en": "The rate coefficient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety, and the nature of the substitution."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：H migration in peroxy radicals under atmospheric conditions (2020)",
-            "en": "DOI found in Crossref: H migration in peroxy radicals under atmospheric conditions (2020)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://acp.copernicus.org/articles/20/7429/2020/"
-        }
-      ]
-    },
-    "n320": {
-      "id": "n320",
-      "txt": {
-        "zh": "当水或卤化氢这类助剂只写作“存在”、未说明以离子形式存在、也未提到溶剂时，断键与消除方式的优选顺序：先按其中一个分子本体考虑——同一分子既拿出一个 H 交给离去基团，又用其上的位点接受 β-H，经六元环式过渡态协同双氢转移，一步完成消除且该分子原样返回（可继续作为催化剂）→ 再把先异裂成离子、分步进行的写法排在后面。",
-        "en": "When an assistant such as water or a hydrogen halide is stated only to be present — no indication that it is ionic and no solvent mentioned — the preferred order for how the bond breaks and the elimination proceeds is: first take one molecule of it as such, where the same molecule both supplies the H given to the leaving group and offers its own site to accept the beta-H, a concerted double hydrogen transfer through a six-membered cyclic transition state that completes the elimination in one step and returns the molecule unchanged (able to serve again as catalyst) → then place ionizing it first and proceeding in separate steps after that."
-      },
-      "ev": [
-        {
-          "kind": "own",
-          "body": {
-            "zh": "在讨论 PVC 含共轭二烯段、外加 HCl、避光无氧条件下的路径时，检查器把“一分子 HCl 助催化的六元环协同双氢转移消除”作为一步基本步骤验证通过（作为加入规则待确认，未保存）；同一环上 HCl 交出质子给离去氯、其氯接受 β-H，HCl 原样返回并可继续催化下一轮。同一对话里，先烯丙位 C–Cl 异裂、再氯离子夺取 β-H 的两步离子路径也用内置规则走通，两步产物相同。对话存于会话记录 deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains。",
-            "en": "In a discussion of a PVC segment containing a conjugated diene with added HCl, dark and oxygen-free, the checker validated an HCl-assisted six-membered concerted double hydrogen transfer elimination as a single elementary step (as an added rule awaiting confirmation, not saved): on the same ring the HCl hands its proton to the leaving chlorine while its chlorine accepts the beta-H, and the HCl returns unchanged and can catalyse the next round. In the same conversation the two-step ionic route — allylic C–Cl heterolysis then chloride abstraction of the beta-H — was also carried through with the built-in rules, giving the same products. Stored in the conversation record deepseek-v4-pro_max/04-pvc-chain-whose-backbone-contains."
-          }
-        }
-      ]
-    },
     "n101": {
       "id": "n101",
       "txt": {
@@ -262,22 +424,6 @@
             "en": "Quote found in a fetched page"
           },
           "qurl": "https://link.springer.com/chapter/10.1007/978-3-319-45934-9_7?error=cookies_not_supported&code=111126b0-1266-4a3b-abec-56ed5ca682b1"
-        }
-      ]
-    },
-    "n321": {
-      "id": "n321",
-      "txt": {
-        "zh": "当一步断键新空出的未配对电子恰好与相邻原子上的未配对电子相邻（后者可能是原有的，也可能是同一步里产生的）时，优选顺序：在该步的电子重排里直接把这两个电子配对——成键或提高该相邻键的键级，使能量在这一步内降下来 → 把它们各自留成稳定自由基，另立一步再配对，或分别去参与后续反应。",
-        "en": "When the unpaired electron newly freed by a bond cleavage happens to sit adjacent to an unpaired electron on a neighbouring atom — whether that one was already there or was produced in the same step — the preferred order is: pair the two electrons directly in the electron rearrangement of that step (form the bond, or raise the order of that adjacent bond, so the energy drops within the same step) → leave them as separate stable radicals, to be paired in a further step or to react independently afterwards."
-      },
-      "ev": [
-        {
-          "kind": "own",
-          "body": {
-            "zh": "在 HO• 引发 PET 氧化断链的讨论中，HO• 加成到酯羰基得到四面体烷氧自由基后，用 σ 键均裂断开该碳与酯氧之间的 C–O 键，产物是相邻的碳自由基与氧自由基；随后在电子重排中把这两个相邻的未配对电子配对（C–O 键级提到 2），重排检查通过，一步得到羧酸端，最终片段为羧酸端与带烷氧自由基的乙二醇链端。同一对话的报告也注明，四面体烷氧自由基直接均裂 C–O 是较强的简化。对话存于会话记录 ebcf4a0734eb（HO•-Initiated PET Oxidative Chain Scission）。",
-            "en": "In a discussion of HO•-initiated oxidative chain scission of PET, HO• was added to the ester carbonyl to give a tetrahedral alkoxy radical; sigma homolysis of the C–O bond between that carbon and the ester oxygen then gave adjacent carbon- and oxygen-centred radicals, and the subsequent electron rearrangement paired those two adjacent unpaired electrons (raising the C–O bond order to 2). The rearrangement check passed and the carboxylic acid end was obtained in one step, the fragments being the acid end and an ethylene glycol chain end bearing an alkoxy radical. The report of that same conversation also notes that direct homolysis of C–O in a tetrahedral alkoxy radical is a fairly strong simplification. The conversation is stored as session ebcf4a0734eb (HO•-Initiated PET Oxidative Chain Scission)."
-          }
         }
       ]
     }
