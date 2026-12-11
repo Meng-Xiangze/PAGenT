@@ -91,12 +91,32 @@ export async function exportConversationHTML(title:string){
  const panel=document.getElementById('mechanism-panel');
  if(panel){
   const copy=panel.cloneNode(true) as HTMLElement;copyLiveState(panel,copy);
-  copy.removeAttribute('hidden');copy.querySelector('.pane-resize-handle')?.remove();
+  copy.removeAttribute('hidden');
   app.append(copy);
  }
  app.querySelectorAll('script').forEach(node=>node.remove());
  await inlineImages(app,cache);
 
+// Drag the mechanism panel's left edge to resize it, as in the workbench; double-click restores the default width.
+ const resizeScript=`(function(){
+  var panel=document.getElementById('mechanism-panel'),handle=panel&&panel.querySelector('.pane-resize-handle');
+  if(!handle)return;
+  var root=document.documentElement,DEFAULT=440,MIN=260,RATIO=0.6,CENTER_MIN=360,OVERLAY_MAX=900;
+  function clamp(n,min,max){if(!isFinite(n))return Math.round(min);if(max<min)return Math.round(Math.max(0,max));return Math.round(Math.min(max,Math.max(min,n)))}
+  function range(){var w=window.innerWidth,overlay=w<=OVERLAY_MAX,max=Math.min(Math.round(w*RATIO),Math.max(0,overlay?w:w-CENTER_MIN));return {min:Math.min(MIN,max),max:max}}
+  function current(){var v=parseFloat(getComputedStyle(root).getPropertyValue('--mechanism-panel-width'));return isFinite(v)&&v>0?v:DEFAULT}
+  var preferred=current();
+  function set(value,keep){var r=range();if(keep)preferred=value;var v=clamp(value,r.min,r.max);root.style.setProperty('--mechanism-panel-width',v+'px');handle.setAttribute('aria-valuemin',r.min);handle.setAttribute('aria-valuemax',r.max);handle.setAttribute('aria-valuenow',v)}
+  var dragging=false,grab=0;
+  handle.addEventListener('pointerdown',function(e){if(e.button!==0)return;dragging=true;grab=e.clientX-(window.innerWidth-panel.getBoundingClientRect().width);try{handle.setPointerCapture(e.pointerId)}catch(x){}document.body.classList.add('is-resizing-panes');e.preventDefault()});
+  handle.addEventListener('pointermove',function(e){if(dragging)set(window.innerWidth-(e.clientX-grab),true)});
+  function stop(e){if(!dragging)return;dragging=false;document.body.classList.remove('is-resizing-panes');try{if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId)}catch(x){}}
+  handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);
+  handle.addEventListener('dblclick',function(){set(DEFAULT,true)});
+  handle.addEventListener('keydown',function(e){var step=e.shiftKey?40:16,r=range(),w=current();if(e.key==='ArrowLeft'){e.preventDefault();set(w+step,true)}else if(e.key==='ArrowRight'){e.preventDefault();set(w-step,true)}else if(e.key==='Home'){e.preventDefault();set(r.max,true)}else if(e.key==='End'){e.preventDefault();set(r.min,true)}});
+  window.addEventListener('resize',function(){set(preferred,false)});
+  set(preferred,false);
+ })();`;
  const lang=document.documentElement.lang||'zh';
  const rootStyle=document.documentElement.getAttribute('style');
  // Same columns as the workbench with the mechanism panel open, without the chat list on the left.
@@ -109,7 +129,7 @@ export async function exportConversationHTML(title:string){
  ].join('\n');
  const html='<!doctype html>\n<html lang="'+lang+'"'+(rootStyle?' style="'+rootStyle.replace(/"/g,'&quot;')+'"':'')+'><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>'+
   cleanName(title).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</title>\n<style>\n'+css.replace(/<\/style/gi,'<\\/style')+'\n'+layout+'\n</style></head><body class="export-body mechanism-panel-open">'+
-  app.outerHTML+'</body></html>\n';
+  app.outerHTML+'<script>'+resizeScript+'</script></body></html>\n';
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
  const a=document.createElement('a');
  a.download='PAGenT-'+cleanName(title)+'.html';
