@@ -1050,9 +1050,6 @@ def check_written_step(session, proposal):
         state_changes=edits['state_changes'] or None)
     if applied:
         return reject(applied)
-    unbalanced = _unbalanced_atoms(trial, replaced)
-    if unbalanced:
-        return reject(unbalanced)
     rearranged = None
     if rearrange is not None:
         # The rule product is checked first; the rearrangement is checked on it,
@@ -1076,6 +1073,11 @@ def check_written_step(session, proposal):
             'rearranged_product': [row for row in after['molecules'] if row['mol_id'] in new_ids],
             'changes': changes,
         }
+    # The rule product alone may still wait for its rearrangement (a proton on an alkene carbon,
+    # then the pi bond moves); the state that is committed has to balance its valence electrons.
+    unbalanced = _unbalanced_atoms(trial, replaced) if proposal.get('committed') else []
+    if unbalanced:
+        return reject(unbalanced)
     before_el, before_charge, before_h = _inventory(pool)
     after_el, after_charge, after_h = _inventory(trial)
     conservation = []

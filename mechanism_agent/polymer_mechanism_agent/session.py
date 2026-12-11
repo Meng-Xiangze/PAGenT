@@ -1726,7 +1726,7 @@ def execute(root,s,name,a,call_id):
     outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
    return outcome
-  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles')}
+  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles'),'committed':True}
   if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
