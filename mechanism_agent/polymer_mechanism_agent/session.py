@@ -1747,8 +1747,8 @@ def execute(root,s,name,a,call_id):
     s.pop('pending_step',None)
     view=_pool_on(s).complete()
     message=('The expert-notes review rejected this step; expert_notes_review says why. The pool and n are unchanged, '
-             'and no step is waiting. Follow the expert note, or, if this step is chemically warranted anyway, '
-             'submit it again with check_steps and give that chemical reason in justification of decide_rearrangement.')
+             'and no step is waiting. Follow the expert note, or, if this step genuinely matches what the user asked for or is chemically warranted anyway, '
+             'submit it again with check_steps and give that reason in justification of decide_rearrangement. Do not avoid the step only for fear of violating the expert notes: the reviewer puts the user\'s intent above the notes\' default tendencies.')
     return {**{k:v for k,v in outcome.items() if k not in ('pool','status','next_action')},
             'status':'rejected','reason_code':'expert_notes_review','reason':message,'message':message,
             'expert_notes_review':objection,
@@ -2336,8 +2336,8 @@ def provider_messages(s):
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
- notes_head={'zh':'【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。',
-            'en':'[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it.'}
+ notes_head={'zh':'【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。用户指令的意图优先于专家笔记的默认倾向。审查员也按这一优先顺序审查：在不曲解用户意图的情况下，真正符合用户要求的步骤（或有站得住的化学理由的步骤）即使与专家笔记的默认倾向不同也会放行；不要因担心违背专家笔记而不敢做。',
+            'en':'[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it. The user\'s stated intent takes precedence over the expert notes\' default tendencies. The reviewer applies the same priority: without distorting the user\'s intent, a step that genuinely matches what the user asked for (or has a sound chemical reason) is allowed even if it goes against a note\'s default preference; do not refuse to act out of fear of violating the expert notes.'}
  notes='\n\n'+notes_head[language]+'\n'+notes if notes else ''
  return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 

@@ -158,7 +158,7 @@ def decide_rearrangement_schema():
         'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
                    'description': 'Why no rearrangement is needed. Required for none_needed.'},
         'justification': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
-                          'description': 'Optional. When the expert-notes review rejected this step before: the chemical reason this step is warranted anyway. The reviewer reads it.'}},
+                          'description': 'Optional. When the expert-notes review rejected this step before: why this step genuinely matches what the user asked for, or the chemical reason it is warranted anyway. The reviewer reads it.'}},
         required=('decision',))
 
 

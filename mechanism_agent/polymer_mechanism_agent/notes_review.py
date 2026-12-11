@@ -11,17 +11,17 @@ conversation entry.
 import json
 
 SYSTEM = {
-    'zh': '你是机理审阅员。你会收到一份专家笔记和他人新提交的一步基元反应，请只依据专家笔记审阅这一步。',
-    'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes only.',
+    'zh': '你是机理审阅员。你会收到一份专家笔记和他人新提交的一步基元反应，请依据专家笔记和【任务】审阅这一步。',
+    'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Task].',
 }
 REQUEST = {
-    'zh': ('只审阅新提交的步骤。只有以下两条同时成立时才提出异议：\n'
+    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有以下两条同时成立时才提出异议：\n'
            '1. 新步骤满足某句笔记开头的全部触发条件。须完整引用这句笔记，包括它开头的条件，不得只引后半句。\n'
            '2. 你能在当前物料池中指出一个具体的、按这句笔记优先级更高的替代做法，写明所用的分子和原子编号。\n'
            '两条都须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
            '若【任务】中用户已明确指定走该路径，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述任一条不成立，只回复“无异议”。\n'
            '只接受真正站得住的化学理由；模型对用户要求的说法与【任务】原文不符时（曲解、改写或引申用户原话），一律以【任务】原文为准，继续提出异议。'),
-    'en': ('Review only the new step. Object only when both of these hold:\n'
+    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only when both of these hold:\n'
            '1. The new step meets the full opening trigger condition of a note sentence. Quote that whole sentence, including its opening condition, never only its second half.\n'
            '2. You can name a concrete alternative in the current material pool that this sentence ranks higher, giving the molecule and atom numbers it uses.\n'
            'Both must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
