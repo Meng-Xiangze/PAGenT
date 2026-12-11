@@ -546,19 +546,24 @@ def _execute(rule, mols, roles, states=None):
         spec['radical_edits'].append({
             'atom': role_idx[item['role']],
             'before': item['before'], 'after': item['after']})
+    shifted = {}
     for item in edits.get('charges') or []:
         atom = combined.GetAtomWithIdx(role_idx[item['role']])
         before = atom.GetFormalCharge()
         if 'shift' in item:
-            after = before + item['shift']
-        else:
-            if before != item['before']:
-                errors.append('role %s charge %s, not %s' % (
-                    item['role'], before, item['before']))
-                continue
-            after = item['after']
+            # Two roles may be one atom (a proton lands on the leaving atom): their shifts add.
+            shifted[atom.GetIdx()] = shifted.get(atom.GetIdx(), 0) + item['shift']
+            continue
+        if before != item['before']:
+            errors.append('role %s charge %s, not %s' % (
+                item['role'], before, item['before']))
+            continue
         spec['charge_edits'].append({
-            'atom': role_idx[item['role']], 'before': before, 'after': after})
+            'atom': atom.GetIdx(), 'before': before, 'after': item['after']})
+    for idx, shift in shifted.items():
+        if shift:
+            before = combined.GetAtomWithIdx(idx).GetFormalCharge()
+            spec['charge_edits'].append({'atom': idx, 'before': before, 'after': before + shift})
     if errors:
         return {'ok': False, 'errors': errors, 'mols': originals,
                 'rule_id': rule['rule_id']}

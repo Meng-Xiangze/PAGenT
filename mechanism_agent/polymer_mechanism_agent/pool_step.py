@@ -866,6 +866,43 @@ def _edits_from_execution(pool, before_mols, after_mols):
     return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': after_new}, []
 
 
+def _unbalanced_atoms(pool, replaced):
+    """Valence-electron bookkeeping of every atom in the molecules a step made.
+
+    outer electrons - charge - (bond orders + hydrogen + open sites) - unpaired
+    must be a non-negative even number: it is the atom's lone-pair electrons.
+    This is the only valence limit; there is no element or functional-group list.
+    """
+    from disk_backend.src.chemical_state import VALENCE_ELECTRONS
+    new_ids = {row['mol_id'] for row in (replaced or {}).get('new_molecules') or []}
+    problems = []
+    for mol in pool.molecules:
+        if mol['mol_id'] not in new_ids:
+            continue
+        bonded = Counter()
+        for bond in mol['bonds']:
+            for n in bond['atoms']:
+                bonded[n] += int(bond['order'])
+        for site in mol.get('open_sites') or []:
+            bonded[site['atom']] += 1
+        for atom in mol['atoms']:
+            outer = VALENCE_ELECTRONS.get(atom['element'])
+            if outer is None:
+                continue
+            charge, unpaired = int(atom.get('formal_charge') or 0), int(atom.get('unpaired_electrons') or 0)
+            bonds = bonded[atom['number']] + int(atom.get('hydrogen') or 0)
+            lone = outer - charge - bonds - unpaired
+            if lone < 0 or lone % 2:
+                problems.append(_problem(
+                    'valence_electrons_unbalanced', f"atom {atom['number']}",
+                    {'element': atom['element'], 'formal_charge': charge, 'bond_orders_with_hydrogen': bonds,
+                     'unpaired_electrons': unpaired, 'non_bonding_electrons': lone},
+                    'outer electrons - charge - bond orders - unpaired = a non-negative even number',
+                    f"After this step atom {atom['number']} ({atom['element']}, charge {charge:+d}) would have {bonds} bonds "
+                    f'and {unpaired} unpaired electrons, leaving {lone} non-bonding electrons. The valence electrons do not balance.'))
+    return problems
+
+
 def check_written_step(session, proposal):
     """Execute the named rule on the named role atoms. Does not write the session."""
     from disk_backend.src.rule_object import execute_rule, find_rule
@@ -1013,6 +1050,9 @@ def check_written_step(session, proposal):
         state_changes=edits['state_changes'] or None)
     if applied:
         return reject(applied)
+    unbalanced = _unbalanced_atoms(trial, replaced)
+    if unbalanced:
+        return reject(unbalanced)
     rearranged = None
     if rearrange is not None:
         # The rule product is checked first; the rearrangement is checked on it,

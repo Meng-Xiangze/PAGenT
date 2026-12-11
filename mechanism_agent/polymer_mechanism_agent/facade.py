@@ -143,7 +143,7 @@ def decide_rearrangement_schema():
         'so that their electronic state is lower in energy and ready for the next step? '
         'decision="rearrange": give electron_rearrangement. It acts on this step\'s product molecules, including atoms that were already on those molecules before the reaction, on the rule\'s original product: '
         'new orders of bonds that already exist, and new unpaired electrons and formal charges on atoms. '
-        'For example, pairing adjacent unpaired electrons into a π bond: this raises the order of an existing bond; it does not form a new σ bond. '
+        'For example, pairing adjacent unpaired electrons into a π bond, or moving an oxygen or nitrogen lone pair into a π bond onto an adjacent cation (R–C+(OH)2 written as R–C(=OH+)–OH, or a carbocation and a carbanion on one molecule closing a C=C): this raises the order of an existing bond; it does not form a new σ bond. '
         'The tool only checks the rearrangement you wrote: no σ bond formed or broken, no hydrogen change, existing bonds only, '
         'charge and unpaired electrons conserved, and every atom conserved. It does not choose for you. '
         'decision="none_needed": say why in reason. '
