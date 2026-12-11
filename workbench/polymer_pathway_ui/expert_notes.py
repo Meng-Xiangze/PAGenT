@@ -10,6 +10,8 @@ import html
 import json
 import os
 import re
+import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -696,18 +698,43 @@ def html_to_text(raw):
     return p.title.strip(), txt.strip()
 
 
+def _ssl_context():
+    """Default verification plus the Windows certificate stores, which this Python does not load by itself."""
+    ctx = ssl.create_default_context()
+    if sys.platform == 'win32':
+        for store in ('ROOT', 'CA'):
+            for cert, enc, _trust in ssl.enum_certificates(store):
+                if enc == 'x509_asn':
+                    try:
+                        ctx.load_verify_locations(cadata=ssl.DER_cert_to_PEM_cert(cert))
+                    except ssl.SSLError:
+                        pass
+    return ctx
+
+
+_SSL = None
+
+
 def _http(url):
+    global _SSL
+    if _SSL is None:
+        _SSL = _ssl_context()
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/pdf,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9'})
-    with urllib.request.urlopen(req, timeout=25) as r:
+    with urllib.request.urlopen(req, timeout=25, context=_SSL) as r:
         data = r.read(6_000_000)
         return r.status, r.geturl(), (r.headers.get('Content-Type') or '').lower(), data
 
 
 def _pdf_text(data):
+    exe = shutil.which('pdftotext')
+    if not exe:
+        raise RuntimeError('pdftotext is not installed or not on PATH, so the PDF text cannot be extracted')
     f = tempfile.NamedTemporaryFile(suffix='.pdf', delete=False)
     try:
         f.write(data); f.close()
-        r = subprocess.run(['pdftotext', '-layout', f.name, '-'], capture_output=True, text=True, encoding='utf-8', timeout=60)
+        r = subprocess.run([exe, '-layout', f.name, '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError('pdftotext exited with code %d: %s' % (r.returncode, r.stderr.strip()[:200]))
         return r.stdout
     finally:
         try:
@@ -716,21 +743,26 @@ def _pdf_text(data):
             pass
 
 
-
-
 def fetch_http(url):
-    status, final, title, text, via = 0, url, '', '', 'http'
+    """Plain HTTP read of url. Any failure is recorded in 'failure' with the URL tried."""
+    status, final, title, text, via, failure = 0, url, '', '', 'http', ''
     try:
         status, final, ctype, data = _http(url)
         if 'pdf' in ctype or data[:4] == b'%PDF':
-            text = _pdf_text(data); via = 'http+pdf'
+            via = 'http+pdf'
+            text = _pdf_text(data)
         else:
             title, text = html_to_text(data.decode('utf-8', 'replace'))
     except urllib.error.HTTPError as e:
         status = e.code
-    except Exception:
-        status = 0
-    return {'status': status, 'url': final, 'title': title, 'text': re.sub(r'[ \t]+', ' ', text)[:KEEP_CHARS], 'via': via}
+        failure = 'HTTP %d %s from %s' % (e.code, e.reason, url)
+    except Exception as e:
+        reason = getattr(e, 'reason', None)
+        failure = '%s: %s' % (type(e).__name__, reason if reason is not None else e)
+        if status:
+            failure = 'HTTP %d from %s, then %s' % (status, final, failure)
+    return {'status': status, 'url': final, 'requested_url': url, 'title': title, 'text': re.sub(r'[ \t]+', ' ', text)[:KEEP_CHARS], 'via': via,
+            **({'failure': failure} if failure else {})}
 
 
 def fetch_full(target):
@@ -747,7 +779,8 @@ def fetch_full(target):
     f = fetch_http(url)
     ok = bool(f['status']) and f['status'] < 400 and len(f['text']) >= 300
     return {**f, 'doi': doi, 'via': 'openalex-oa', 'oa_text': ok,
-            **({} if ok else {'error': 'The OpenAlex open-access URL %s returned status %s with %d characters of text' % (url, f['status'], len(f['text']))})}
+            **({} if ok else {'error': 'The OpenAlex open-access URL %s returned status %s with %d characters of text%s' % (
+                url, f['status'], len(f['text']), '; ' + f['failure'] if f.get('failure') else '')})}
 
 
 def norm(s):
