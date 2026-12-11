@@ -117,7 +117,7 @@ def check_steps_schema():
         'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
-        'When you have judged the original question answered, call summarize_step for each accepted step, then write the text explanation. There is no tool for drawing reactions: the engine shows the verified structures of every accepted step itself. '
+        'When you have judged the original question answered, call summarize_step for each accepted step, check the list and confirm it, then write the text explanation. There is no tool for drawing reactions: the engine shows the verified structures of every accepted step itself. '
         'Accepting a step is not the task being complete. '
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
@@ -217,24 +217,31 @@ def draw_schema():
         + STAR), props, required=('kind', 'explanation'))
 
 
+SUMMARY_FIELDS = {'set': ('step', 'title', 'summary'), 'withdraw': ('step',), 'confirm': ()}
+
+
 def summarize_step_schema():
     return _schema('summarize_step', (
-        'Write the final title and mechanism summary of one accepted step. Use it only after you have judged the original question answered '
+        'The final title and mechanism summary of each accepted step, written in three actions. Use it only after you have judged the original question answered '
         'and no step is waiting for decide_rearrangement: the exploration is finished and every step is accepted. N is n - 1, the number of accepted steps. '
-        'Call it once for each step i from 1 to N; several calls may go in one batch. Text only: name the sites and what happens in words, for example '
-        '"Homolysis of the tertiary C-H bond" with a summary of one to three sentences. Do not write SMILES and do not try to draw: '
-        'the engine already shows the verified before and after structures of that step, exactly as checked, in the mechanism panel; your title and summary are shown with them. '
-        'Calling it again for the same step replaces the text of that step. It does not check chemistry, does not change the pool, and n does not change. '
-        'A step withdrawn later loses its summary with it. '
-        'The receipt returns step, title, summary, summarized_steps and missing_steps (accepted steps that still have no summary). '
-        'On failure nothing is recorded and problems lists every reason. '
-        'When missing_steps is empty, write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is. Then the task is complete. '), {
-        'step': {'type': 'integer', 'minimum': 1, 'description': 'The accepted_step number of that step, from 1 to N.'},
+        'action="set" (the default) writes step, title and summary of one accepted step; call it once for each step 1 to N, several calls may go in one batch. '
+        'Calling set again for a step that already has a summary revises it: the new text replaces the old, whenever you want to. '
+        'action="withdraw" takes the summary of one step back; that step is then in missing_steps again. '
+        'action="confirm" confirms the whole set when it is right; it fails while any accepted step has no summary. '
+        'Text only: name the sites and what happens in words, for example "Homolysis of the tertiary C-H bond" with a summary of one to three sentences. '
+        'Do not write SMILES and do not try to draw: the engine already shows the verified before and after structures of every step in the mechanism panel; your title and summary are shown with them. '
+        'It does not check chemistry, does not change the pool, and n does not change. '
+        'Every receipt returns summarized_steps, missing_steps and confirmed. Once missing_steps is empty it also returns summaries, the complete ordered list of every step, title and summary. '
+        'Read that list as a whole. If something is wrong, revise it with set, take it back with withdraw, or go back with withdraw_steps and explore again; a withdrawn step loses its summary with it. '
+        'Any change to a summary or to the accepted steps makes confirmed false again, so confirm last. '
+        'If all is right, call action="confirm". When confirmed is true, write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is. Then the task is complete. '
+        'On failure nothing is changed and problems lists every reason. '), {
+        'action': {'type': 'string', 'enum': ['set', 'withdraw', 'confirm'], 'description': 'set (default) writes or revises one step; withdraw takes one step summary back; confirm confirms the complete list.'},
+        'step': {'type': 'integer', 'minimum': 1, 'description': 'set and withdraw: the accepted_step number of that step, from 1 to N.'},
         'title': {'type': 'string', 'minLength': 1, 'maxLength': 80,
-                  'description': 'Short final title of that step, in the reply language, for example the reaction type and site. No step number, no SMILES.'},
+                  'description': 'set only: short final title of that step, in the reply language, for example the reaction type and site. No step number, no SMILES.'},
         'summary': {'type': 'string', 'minLength': 1, 'maxLength': 600,
-                    'description': 'One to three plain sentences: what breaks and forms, what is produced, and why under the stated conditions. No SMILES, no atom numbers.'}},
-        required=('step', 'title', 'summary'))
+                    'description': 'set only: one to three plain sentences: what breaks and forms, what is produced, and why under the stated conditions. No SMILES, no atom numbers.'}})
 
 
 def expand_chain_schema():
@@ -424,6 +431,18 @@ def translate(s, name, args):
             return 'inspect_structure', {'focus': rest.get('view', 'summary'), 'atom_ids': rest.get('atom_ids', []),
                                          'source': rest.get('source', 'drawing')}, {}
         return 'inspect_tool_receipt', {'call_id': rest.get('call_id'), 'tool': rest.get('tool')}, {}
+    if name == 'summarize_step':
+        action = args.get('action') or 'set'
+        problems = _unused(args, SUMMARY_FIELDS.get(action, ()) + ('action',), 'action', action)
+        if action == 'set':
+            problems += [{'code': key + '_missing', 'field': key, 'actual': None, 'expected': 'a value',
+                          'message': f'action=set needs {key}.'} for key in ('step', 'title', 'summary') if args.get(key) in (None, '')]
+        if action == 'withdraw' and args.get('step') is None:
+            problems.append({'code': 'step_missing', 'field': 'step', 'actual': None, 'expected': 'an accepted step number',
+                             'message': 'action=withdraw needs step.'})
+        if problems:
+            raise ToolProblems(problems)
+        return name, {**args, 'action': action}, {}
     if name == 'draw':
         return 'propose_drawing_edit', args, {}
     return name, args, {}

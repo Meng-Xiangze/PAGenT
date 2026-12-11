@@ -1078,45 +1078,79 @@ def _withdraw_steps(s,a,call_id):
 
 
 def _summarize_step(s,a,call_id):
- """Final title and mechanism summary of one accepted step. Text only; the engine shows the step's structures.
+ """Titles and summaries of the accepted steps: set (also revises), withdraw, confirm. Text only.
 
- A summary belongs to the accepted step it was written for (its call_id). A step that was
- withdrawn or replaced no longer counts as summarized.
+ A summary belongs to the accepted step it was written for (its call_id), so a step that was
+ withdrawn or replaced no longer counts as summarized. The confirmation is the digest of the
+ complete ordered list at the moment of confirming: any later change to a summary or to the
+ accepted steps makes it not confirmed again, with nothing to reset by hand.
  """
  from .structure_definition import _problem
  from disk_backend.src.material_pool import pool_on
  n=_current_n(s)
  steps={row.get('step'):row for row in (s.get('exploration_log') or []) if row.get('kind')=='step'}
+ action=a.get('action') or 'set'
  k=a.get('step')
  title=a.get('title').strip() if isinstance(a.get('title'),str) else ''
  summary=a.get('summary').strip() if isinstance(a.get('summary'),str) else ''
+ recorded=s.setdefault('step_summaries',{})
+ def current():
+  rows=[]
+  for i in sorted(steps):
+   r=recorded.get(str(i)) or {}
+   if r.get('step_call_id')==steps[i].get('call_id'):rows.append({'step':i,'title':r.get('title'),'summary':r.get('summary')})
+  return rows
+ def coverage():
+  rows=current();done=[r['step'] for r in rows]
+  return rows,done,[i for i in sorted(steps) if i not in done]
+ def stamp(rows):return digest({'steps':[[i,steps[i].get('call_id')] for i in sorted(steps)],'rows':rows})
+ def state():
+  rows,done,missing=coverage()
+  confirmed=bool(steps) and not missing and s.get('summaries_confirmed')==stamp(rows)
+  out={'summarized_steps':done,'missing_steps':missing,'confirmed':confirmed,'n':n,'not_a_chemical_step':True}
+  if steps and not missing:out['summaries']=rows
+  return out
  problems=[]
  if not pool_on(s).established:
   problems.append(_problem('pool_not_established','step',k,'an established material pool',
                            'The material pool has not been established in this exploration. There is no accepted step to summarize.'))
- elif type(k) is not int or k not in steps:
-  problems.append(_problem('step_not_accepted','step',k,f'an accepted step number from 1 to {n-1}' if n>1 else 'an accepted step',
-                           f'step must be the number of an accepted step of this exploration, from 1 to {n-1}.' if n>1 else
-                           'No reaction step has been accepted in this exploration. There is nothing to summarize.'))
- if not title:
-  problems.append(_problem('title_missing','title',a.get('title'),'a short title','title must not be empty.'))
- if not summary:
-  problems.append(_problem('summary_missing','summary',a.get('summary'),'one to three sentences','summary must not be empty.'))
- recorded=s.setdefault('step_summaries',{})
- def coverage():
-  done=sorted(i for i in steps if (recorded.get(str(i)) or {}).get('step_call_id')==steps[i].get('call_id'))
-  return done,[i for i in sorted(steps) if i not in done]
+ elif not steps:
+  problems.append(_problem('no_accepted_step','step',k,'an accepted step','No reaction step has been accepted in this exploration. There is nothing to summarize.'))
+ elif action in ('set','withdraw') and (type(k) is not int or k not in steps):
+  problems.append(_problem('step_not_accepted','step',k,f'an accepted step number from 1 to {n-1}',
+                           f'step must be the number of an accepted step of this exploration, from 1 to {n-1}.'))
+ if action=='set':
+  if not title:problems.append(_problem('title_missing','title',a.get('title'),'a short title','action=set needs a title.'))
+  if not summary:problems.append(_problem('summary_missing','summary',a.get('summary'),'one to three sentences','action=set needs a summary.'))
+ elif action=='confirm':
+  missing=coverage()[2]
+  if missing and steps:problems.append(_problem('summaries_missing','step',missing,'a summary for every accepted step',
+                                       f'Steps {missing} have no summary. Write them with summarize_step, then confirm.'))
+ if action=='withdraw' and not problems and str(k) not in recorded:
+  problems.append(_problem('no_summary_to_withdraw','step',k,'a step that has a summary',f'Step {k} has no summary to withdraw.'))
  if problems:
-  done,missing=coverage()
   return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],'message':problems[0]['message'],
-          'problems':problems,'n':n,'summarized_steps':done,'missing_steps':missing,'not_a_chemical_step':True,
-          'next_action':'Nothing was recorded. The pool is unchanged. n is unchanged. problems lists every reason.'}
- recorded[str(k)]={'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),'call_id':call_id}
- done,missing=coverage()
- return {'status':'recorded','step':k,'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),
-         'summarized_steps':done,'missing_steps':missing,'n':n,'not_a_chemical_step':True,
-         'next_action':('Summarize the steps in missing_steps.' if missing else
-                        'Every accepted step has its title and summary. Now write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is.')}
+          'problems':problems,**state(),
+          'next_action':'Nothing was changed. The pool is unchanged. n is unchanged. problems lists every reason.'}
+ if action=='set':
+  recorded[str(k)]={'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),'call_id':call_id}
+  head={'status':'recorded','step':k,'title':title,'summary':summary,'step_call_id':steps[k].get('call_id')}
+ elif action=='withdraw':
+  recorded.pop(str(k),None)
+  head={'status':'withdrawn','step':k}
+ else:
+  rows=coverage()[0]
+  s['summaries_confirmed']=stamp(rows)
+  head={'status':'confirmed'}
+ st=state()
+ if action=='confirm':
+  nxt='The titles and summaries are confirmed. Now write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is.'
+ elif st['missing_steps']:
+  nxt='Summarize the steps in missing_steps.'
+ else:
+  nxt=('Every accepted step has its title and summary. Read summaries as a whole. If something is wrong, revise a step with action=set, take a summary back with action=withdraw, '
+       'or withdraw_steps and explore again. If all is right, call summarize_step with action=confirm.')
+ return {**head,**st,'next_action':nxt}
 
 def _apply_expand_or_supplement(root,s,name,a,call_id):
  """Chain expansion or pool supplement on the current material pool. Not a chemical step. n does not change."""

@@ -96,7 +96,11 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   }
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
- if(tool==='summarize_step')return clip((zh?'第 '+a.step+' 步：':'Step '+a.step+': ')+(a.title||''),64);
+ if(tool==='summarize_step'){
+  if(a.action==='confirm')return zh?'确认全部说明':'Confirm all summaries';
+  if(a.action==='withdraw')return zh?'收回第 '+a.step+' 步说明':'Withdraw step '+a.step+' summary';
+  return clip((zh?'第 '+a.step+' 步：':'Step '+a.step+': ')+(a.title||''),64);
+ }
  if(tool==='submit_mechanism')return clip(a.title||a.summary);
  if(tool==='web_search'||tool==='list_sessions')return clip(a.query,64);
  if(tool==='web_fetch')return clip(a.url,64);

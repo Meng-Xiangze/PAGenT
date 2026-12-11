@@ -658,7 +658,7 @@ def read_session(sid, start=0):
             elif name == 'define_structure':
                 line += '  name=%s  smiles=%s' % (args.get('name'), args.get('mapped_smiles') or args.get('smiles'))
             elif name == 'summarize_step':
-                line += '  step=%s  title=%s  summary=%s' % (args.get('step'), args.get('title'), str(args.get('summary'))[:400])
+                line += '  action=%s  step=%s  title=%s  summary=%s' % (args.get('action') or 'set', args.get('step'), args.get('title'), str(args.get('summary'))[:400])
             elif name == 'withdraw_steps':
                 line += '  k=%s' % args.get('k')
             else:

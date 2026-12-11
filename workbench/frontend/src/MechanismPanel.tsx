@@ -59,13 +59,26 @@ export function mechanismSteps(events:any[]):PanelStep[]{
    for(const n of [...current.keys()])if(n>=r.k)current.delete(n);
    continue;
   }
-  if(row.tool==='summarize_step'&&r.status==='recorded'&&Number.isInteger(r.step)){
+  if(row.tool==='summarize_step'&&Number.isInteger(r.step)){
    const step=current.get(r.step);
-   if(step&&step.callId===r.step_call_id){step.title=text(r.title);step.summary=text(r.summary)}
+   if(r.status==='withdrawn'&&step){step.title='';step.summary=''}
+   if(r.status==='recorded'&&step&&step.callId===r.step_call_id){step.title=text(r.title);step.summary=text(r.summary)}
   }
  }
  const latest=current.size?current:segments[segments.length-1]||current;
  return [...latest.values()].sort((a,b)=>a.n-b.n);
+}
+
+/** True when the last summarize_step receipt confirmed the list and nothing changed after it. */
+export function summariesConfirmed(events:any[]):boolean{
+ let confirmed=false;
+ for(const row of activityRecords(events||[])){
+  if(row.type!=='tool'||row.state==='error')continue;
+  const r:any=row.result||{};
+  if(row.tool==='summarize_step'&&typeof r.confirmed==='boolean')confirmed=r.confirmed;
+  else if(['define_structure','withdraw_steps','verify_step'].includes(row.tool||'')&&r.status==='accepted')confirmed=false;
+ }
+ return confirmed;
 }
 
 const unfinished=new Set(['paused','interrupted','error','needs_attention','api_limit_reached','running']);
@@ -89,6 +102,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps=useMemo(()=>mechanismSteps(task?.model_events||[]),[task?.model_events]);
  const ready=mechanismReady(task,steps);
+ const confirmed=useMemo(()=>summariesConfirmed(task?.model_events||[]),[task?.model_events]);
  const events=task?.model_events||[];
  const completion=id+':'+(task?.finished??events[events.length-1]?.time??'');
  const [open,setOpen]=useState(()=>{try{return localStorage.getItem('pagent-mechanism-panel-'+id)==='open'}catch{return false}});
@@ -116,7 +130,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   {/* Kept mounted while closed so the HTML export can include the mechanism as the panel shows it. */}
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
-   <header><h2>{title}</h2><span>{ready?(zh?'已完成':'Finished'):task?.live?(zh?'进行中':'In progress'):(zh?'未完成':'Not finished')}</span></header>
+   <header><h2>{title}</h2><span>{ready?(zh?'已完成':'Finished'):task?.live?(zh?'进行中':'In progress'):(zh?'未完成':'Not finished')}{confirmed&&(zh?'，说明已确认':', summaries confirmed')}</span></header>
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}
    <ol>{steps.map(step=>{
     const shown=step.verified;
