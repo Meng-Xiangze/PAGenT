@@ -70,36 +70,125 @@ class ExpertNotes(unittest.TestCase):
             for empty in (None, {'text': {'zh': '', 'en': ''}}):
                 self.assertEqual(provider_messages({**state, 'expert_notes': empty})[0]['content'], bare)
 
-    def test_accepted_step_receipts_remind_about_the_notes_only_when_notes_exist(self):
-        source = json.loads((Path(__file__).resolve().parents[1] / 'mechanism_agent/polymer_mechanism_agent/expert_notes_default.json').read_text(encoding='utf-8-sig'))
-        on = {'version': source.get('version', 0), 'text': {'zh': '## 笔记', 'en': '## Notes'}}
-        sentences = {'zh': '请确认这一步优先遵循了专家笔记；若没有，撤回这一步重做。',
-                     'en': 'Confirm this step gave priority to the expert notes; if it did not, withdraw this step and redo it.'}
-        pool = {'established': True, 'molecules': []}
-        calls = [('c1', 'check_steps', 'waiting_for_rearrangement_decision'), ('c2', 'decide_rearrangement', 'accepted'),
-                 ('c3', 'check_steps', 'rejected'), ('c4', 'decide_rearrangement', 'rejected'), ('c5', 'check_steps', 'accepted')]
-        def state(language, notes):
-            journal, messages = {}, [{'role': 'user', 'content': 'study', 'created_at': 1}]
-            for cid, tool, status in calls:
-                journal[cid] = {'tool': 'verify_step', 'model_tool': tool, 'result': {'status': status, 'pool': pool, 'n': 1}}
-                messages += [{'role': 'assistant', 'content': '', 'tool_calls': [{'id': cid, 'type': 'function', 'function': {'name': tool, 'arguments': '{}'}}]},
-                             {'role': 'tool', 'tool_call_id': cid, 'content': '', 'created_at': 2}]
-            s = {'language': language, 'messages': messages, 'journal': journal, 'turn_started': 0}
-            if notes is not None:
-                s['expert_notes'] = notes
-            return s
-        def receipts(s):
-            return {json.loads(m['content'])['call_id']: json.loads(m['content'])['result'] for m in provider_messages(s) if m.get('role') == 'tool'}
-        for language in ('zh', 'en'):
-            base = receipts(state(language, None))
-            for notes in (None, {'text': {'zh': '', 'en': ''}}):
-                self.assertEqual(receipts(state(language, notes)), base)
-            got = receipts(state(language, on))
-            for cid, tool, status in calls:
-                if status == 'accepted':
-                    self.assertEqual(got[cid], {**base[cid], 'expert_notes': sentences[language]}, (cid, language))
-                else:
-                    self.assertEqual(got[cid], base[cid], (cid, language))
+
+MOL = {'atoms': [{'number': 1, 'element': 'C', 'formal_charge': 0, 'unpaired_electrons': 1, 'hydrogen': 3}], 'bonds': [], 'open_sites': []}
+NOTES = {'version': 1, 'hash': 'h', 'text': {'zh': '## 总则\n一句笔记。', 'en': '## General\nOne note sentence.'}}
+
+
+def _check(status='accepted'):
+    return lambda s, proposal: {'status': status, 'n': len([r for r in s.get('exploration_log') or [] if r.get('kind') == 'step']) + 1,
+                                'rule_id': proposal['rule_id'], 'before': {'molecules': [MOL]}, 'after': {'molecules': [MOL]}}
+
+
+class IsolatedReviewer(unittest.TestCase):
+    """With notes on, a step whose rule passes gets advice from a fresh-context reviewer, in its receipt."""
+
+    def run_step(self, state, tmp, cid='c1', status='accepted', reply='没有违反。'):
+        from unittest.mock import MagicMock
+        from polymer_mechanism_agent import connection, provider, session
+        calls, main_events = [], []
+
+        def invoke(client, cfg, messages, tools):
+            calls.append({'messages': json.loads(json.dumps(messages)), 'tools': tools})
+            provider.emit('model_start', turn='reviewer')
+            if isinstance(reply, Exception):
+                raise reply
+            return {'role': 'assistant', 'content': reply}, {}
+        pool = MagicMock()
+        pool.complete.return_value = {'established': True}
+        token = progress_sink.set(main_events.append)
+        try:
+            with patch('polymer_mechanism_agent.pool_step.check_written_step', side_effect=_check(status)), \
+                    patch('disk_backend.src.material_pool.pool_on', return_value=pool), \
+                    patch('disk_backend.src.material_pool.pool_to_store', return_value={}), \
+                    patch.object(connection, 'api_settings', return_value=({'base_url': 'https://example.test', 'api_format': 'chat', 'model': 'm'}, 'test-key')), \
+                    patch('openai.OpenAI'), patch.object(provider, 'invoke', side_effect=invoke):
+                result = session.execute(tmp, state, 'verify_step', {'rule_id': 'radical.x', 'atom_roles': {}}, cid)
+        finally:
+            progress_sink.reset(token)
+        return result, calls, main_events
+
+    def commit(self, state, cid, result):
+        # As the session loop does: the receipt goes into the journal and the tool message of session.json.
+        state.setdefault('journal', {})[cid] = {'status': 'complete', 'tool': 'verify_step', 'model_tool': 'check_steps', 'result': result}
+        state['messages'].append({'role': 'tool', 'tool_call_id': cid, 'content': json.dumps(result, ensure_ascii=False)})
+
+    def state(self, language='zh', notes=NOTES):
+        return {'language': language, 'expert_notes': notes, 'messages': [{'role': 'user', 'content': 'PDMS 热氧化释放甲醛'}]}
+
+    def test_notes_on_review_is_advice_in_the_receipt_and_persisted(self):
+        from polymer_mechanism_agent import notes_review
+        for language, label in (('zh', '【审查建议】'), ('en', '[Reviewer advice]')):
+            with tempfile.TemporaryDirectory() as tmp:
+                s = self.state(language)
+                result, calls, events = self.run_step(s, tmp, reply='VERDICT')
+                self.assertEqual(result['status'], 'waiting_for_rearrangement_decision')
+                self.assertEqual(result['expert_notes_review'], label + '\nVERDICT')
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(calls[0]['tools'], [])
+                sent = calls[0]['messages']
+                self.assertEqual([m['role'] for m in sent], ['system', 'user'])
+                self.assertEqual(sent[0]['content'], notes_review.SYSTEM[language])
+                self.assertIn(NOTES['text'][language], sent[1]['content'])
+                self.assertIn('PDMS 热氧化释放甲醛', sent[1]['content'])
+                self.assertIn('[CH3:1] >> [CH3:1]', sent[1]['content'])
+                self.assertEqual(events, [])  # reviewer streaming stays out of the main conversation
+                self.commit(s, 'c1', result)
+                saved = json.loads(json.dumps(s, ensure_ascii=False))
+                self.assertIn('VERDICT', saved['journal']['c1']['result']['expert_notes_review'])
+                tool = [m for m in provider_messages(s) if m.get('role') == 'tool'][-1]
+                self.assertIn('VERDICT', tool['content'])
+
+    def test_notes_off_makes_no_call(self):
+        for notes in (None, {'text': {'zh': '', 'en': ''}}):
+            with tempfile.TemporaryDirectory() as tmp:
+                result, calls, _ = self.run_step(self.state(notes=notes), tmp)
+            self.assertEqual(calls, [])
+            self.assertNotIn('expert_notes_review', result)
+
+    def test_rejected_step_makes_no_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result, calls, _ = self.run_step(self.state(), tmp, status='rejected')
+        self.assertEqual(calls, [])
+        self.assertNotIn('expert_notes_review', result)
+
+    def test_reviewer_error_text_goes_into_the_field(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result, calls, _ = self.run_step(self.state(), tmp, reply=RuntimeError('upstream 503 test-key'))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result['status'], 'waiting_for_rearrangement_decision')
+        self.assertIn('upstream 503', result['expert_notes_review'])
+        self.assertNotIn('test-key', result['expert_notes_review'])
+
+    def test_a_review_adds_no_session_or_task(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(common, 'DATA', Path(tmp)):
+            task = Path(tmp) / 'tasks' / '0123456789ab'
+            task.mkdir(parents=True)
+            (task / 'task.json').write_text(json.dumps({'id': task.name, 'title': 'PDMS'}), encoding='utf-8')
+            (task / 'session.json').write_text(json.dumps({'messages': [{'role': 'user', 'content': 'PDMS'}]}), encoding='utf-8')
+            before = (len(notes_ui.list_sessions()['sessions']), sorted(p.name for p in Path(tmp).rglob('*')))
+            result, calls, _ = self.run_step(self.state(), str(task))
+            after = (len(notes_ui.list_sessions()['sessions']), sorted(p.name for p in Path(tmp).rglob('*')))
+        self.assertEqual(len(calls), 1)
+        self.assertIn('expert_notes_review', result)
+        self.assertEqual(before, after)
+
+    def test_second_review_sees_no_trace_of_the_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s = self.state()
+            first, _, _ = self.run_step(s, tmp, cid='c1', reply='FIRST-REVIEW-7Q')
+            self.commit(s, 'c1', first)
+            s['journal']['c2'] = {'status': 'complete', 'tool': 'verify_step', 'model_tool': 'check_steps', 'result': {**first, 'status': 'accepted'}}
+            s['exploration_log'] = [{'kind': 'step', 'step': 1, 'call_id': 'c2', 'rule_id': 'radical.x'}]
+            s['messages'].append({'role': 'assistant', 'content': 'main model text', 'reasoning_content': 'main reasoning'})
+            _, calls, _ = self.run_step(s, tmp, cid='c3', reply='SECOND')
+        text = json.dumps(calls[0]['messages'], ensure_ascii=False)
+        self.assertNotIn('FIRST-REVIEW-7Q', text)
+        self.assertNotIn('审查建议', text)
+        self.assertNotIn('main model text', text)
+        self.assertNotIn('main reasoning', text)
+        self.assertIn('第1步 [规则 radical.x]', text)
+        self.assertIn('第2步 [规则 radical.x]', text)
 
 
 if __name__ == '__main__':

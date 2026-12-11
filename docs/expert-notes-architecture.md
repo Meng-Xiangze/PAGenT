@@ -52,3 +52,14 @@ The page is the commit check: 确认写入 is enabled only when the current draf
 ## Evidence rules
 
 Literature first. Personal evidence only when no literature exists, never stacked with it, and never added automatically.
+
+## Main session: isolated reviewer
+
+When the saved notes are on, a PAGenT session takes a snapshot of them. The snapshot is injected into the main model's system prompt, and it is given to an isolated reviewer:
+
+- Every step the main model submits with `check_steps` is first checked against the rules. A rejected step gets its receipt at once and is not reviewed.
+- A step that passes its rule goes to the reviewer before the receipt goes back. The reviewer is one raw API call with the same connection, model, reasoning effort and extra body as the main model, and no tools.
+- Each review starts from a brand-new messages list: a system line, then the notes in the session language, the task, the accepted path, and the new step as mapped reactant >> product SMILES with its rule id. It never sees the main model's messages or reasoning, or any earlier review.
+- The review creates no session, task or sidebar entry, and its streaming is not shown in the main conversation.
+- The reviewer's text goes verbatim into the step receipt as `expert_notes_review`, headed 【审查建议】 / [Reviewer advice]. It is not parsed and gates nothing; the main model decides what to do with it. If the call fails, the field holds the error text and the step goes on.
+- With the notes off or empty, no review call is made and the receipt is unchanged.

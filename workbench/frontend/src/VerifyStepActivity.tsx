@@ -132,6 +132,7 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
   </div>}
   <p className="verify-outcome-note">{outcomeNote(r,status,zh)}</p>
   {rearr?<p className="verify-outcome-note">{rearr}</p>:null}
+  {typeof r.expert_notes_review==='string'&&<p className="verify-outcome-note" style={{whiteSpace:'pre-wrap'}}>{r.expert_notes_review}</p>}
   {status==='accepted'&&change.bond_changes&&<p className="verify-edits"><strong>{zh?'已验证的键变化：':'Verified bond changes: '}</strong>
    {(change.bond_changes||[]).map((e:any)=>`#${(e.atoms||e.atom_maps||[]).join('–#')}  ${e.order??`${e.before}→${e.after}`}`).join(zh?'；':'; ')}</p>}
   {status==='accepted'&&Array.isArray(change.atom_changes)&&change.atom_changes.length>0&&<p className="verify-edits"><strong>{zh?'原子：':'Atoms: '}</strong>

@@ -1,5 +1,5 @@
-<svg viewBox="0 0 1200 790" width="100%" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="790" fill="#ffffff"></rect>
+<svg viewBox="0 0 1200 1050" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="1050" fill="#ffffff"></rect>
 
   <g font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif" fill="#333333">
     <text x="600" y="38" font-size="26" font-weight="600" text-anchor="middle">专家笔记（Expert Notes）架构</text>
@@ -171,11 +171,67 @@
       <text x="1000" y="679" text-anchor="middle">只有“确认写入”能替换它</text>
     </g>
 
+    <!-- 主对话中：隔离审查员 -->
+    <path d="M25 712 H1175" stroke="#dedede" stroke-width="1" stroke-dasharray="6 5"></path>
+    <text x="25" y="738" font-size="16" font-weight="600">PAGenT 主对话（笔记开启时）</text>
+
+    <g fill="none" stroke="#858585" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1000 696 V770 M995 762 L1000 770 L1005 762"></path>
+      <path d="M1000 750 H150 V770 M145 762 L150 770 L155 762"></path>
+      <path d="M275 805 H345 M337 800 L345 805 L337 810"></path>
+      <path d="M595 805 H665 M657 800 L665 805 L657 810"></path>
+    </g>
+    <g fill="none" stroke="#92633f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M345 880 H275 M283 875 L275 880 L283 885"></path>
+      <path d="M920 930 V950 H150 V930 M145 938 L150 930 L155 938"></path>
+    </g>
+    <g font-size="13.5" fill="#666666">
+      <text x="1010" y="740">笔记快照</text>
+      <text x="310" y="797" text-anchor="middle">提交步骤</text>
+      <text x="630" y="797" text-anchor="middle">规则通过</text>
+    </g>
+    <g fill="#92633f" font-size="14">
+      <text x="310" y="872" text-anchor="middle">拒绝回执</text>
+      <text x="535" y="970" text-anchor="middle">回执：附【审查建议】原文，只是建议，由主模型自行决定</text>
+    </g>
+
+    <g fill="#fafafa" stroke="#c7c7c7" stroke-width="1.25">
+      <rect x="25" y="770" width="250" height="160" rx="8"></rect>
+      <rect x="345" y="770" width="250" height="160" rx="8"></rect>
+    </g>
+    <rect x="665" y="770" width="510" height="160" rx="8" fill="#fff8df" stroke="#d3cbb0" stroke-width="1.3"></rect>
+
+    <g font-size="18" font-weight="600" text-anchor="middle">
+      <text x="150" y="797">主模型</text>
+      <text x="470" y="797" font-size="17">步骤核对（check_steps）</text>
+      <text x="920" y="797">隔离审查员（子代理）</text>
+    </g>
+    <g stroke="#dedede" stroke-width="1">
+      <path d="M40 810 H260"></path>
+      <path d="M360 810 H580"></path>
+      <path d="M680 810 H1160"></path>
+    </g>
+    <g font-size="15">
+      <text x="39" y="836">· 笔记注入系统提示</text>
+      <text x="39" y="860">· 自行决定是否采纳</text>
+      <text x="51" y="882">审查建议</text>
+
+      <text x="470" y="840" text-anchor="middle">只按规则核对</text>
+      <text x="470" y="864" text-anchor="middle">被拒绝的步骤直接回执，</text>
+      <text x="470" y="886" text-anchor="middle">不送审</text>
+
+      <text x="679" y="834">· 全新上下文：每次新建消息列表，看不到主对话、</text>
+      <text x="691" y="854">推理过程和以往的审查</text>
+      <text x="679" y="876">· 只给：笔记、任务、已接受路径、新步骤（SMILES）</text>
+      <text x="679" y="898">· 与主模型同一 API 配置（模型、推理强度），无工具</text>
+      <text x="679" y="920">· 只给建议，不拦截；不建会话、不进侧栏</text>
+    </g>
+
     <!-- 底部注释 -->
-    <path d="M25 724 H1175" stroke="#d4d4d4" stroke-width="1"></path>
+    <path d="M25 984 H1175" stroke="#d4d4d4" stroke-width="1"></path>
     <g font-size="15" fill="#555555">
-      <text x="25" y="748">注 1：超限的草稿照样收下，回执只如实写出字数；是否压缩、怎么压缩由模型自己决定；超限时“确认写入”不可点。</text>
-      <text x="25" y="771">注 2：每轮不设工具调用次数上限：模型自己结束，或上下文满了才停（此时显示“上下文已满”）。</text>
+      <text x="25" y="1008">注 1：超限的草稿照样收下，回执只如实写出字数；是否压缩、怎么压缩由模型自己决定；超限时“确认写入”不可点。</text>
+      <text x="25" y="1031">注 2：每轮不设工具调用次数上限：模型自己结束，或上下文满了才停（此时显示“上下文已满”）。</text>
     </g>
   </g>
 </svg>
