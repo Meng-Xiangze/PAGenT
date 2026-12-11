@@ -131,7 +131,7 @@ class IsolatedReviewer(unittest.TestCase):
                 self.assertEqual(sent[0]['content'], notes_review.SYSTEM[language])
                 self.assertIn(NOTES['text'][language], sent[1]['content'])
                 self.assertIn('PDMS 热氧化释放甲醛', sent[1]['content'])
-                self.assertIn('[CH3:1] >> [CH3:1]', sent[1]['content'])
+                self.assertIn('[CH3:1]', sent[1]['content'].split(' >> ')[1])
                 self.assertEqual(events, [])  # reviewer streaming stays out of the main conversation
                 self.commit(s, 'c1', result)
                 saved = json.loads(json.dumps(s, ensure_ascii=False))
@@ -207,6 +207,42 @@ class IsolatedReviewer(unittest.TestCase):
             self.assertIn(state_tag, section)
             self.assertIn(cond + '{"light":"dark","max_photons":0}', section)
             self.assertLess(text.index(head), text.index('【已接受的路径】' if language == 'zh' else '[Accepted path]'))
+
+    def test_step_shows_states_unpaired_sites_and_totals_and_the_rubric_is_general(self):
+        from polymer_mechanism_agent import notes_review
+        chain = {'mol_id': 'mol_1', 'atoms': [{'number': 1, 'element': 'C', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 3}],
+                 'bonds': [], 'open_sites': [{'site': 1, 'atom': 1}]}
+        o2 = {'mol_id': 'mol_2', 'atoms': [{'number': 8, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 0},
+                                           {'number': 9, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 0}],
+              'bonds': [{'atoms': [8, 9], 'order': 2}], 'open_sites': []}
+        radical = {'mol_id': 'mol_3', 'atoms': [{'number': 1, 'element': 'C', 'formal_charge': 0, 'unpaired_electrons': 1, 'hydrogen': 2}],
+                   'bonds': [], 'open_sites': [{'site': 1, 'atom': 1}]}
+        hoo = {'mol_id': 'mol_4', 'atoms': [{'number': 8, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 0, 'hydrogen': 1},
+                                            {'number': 9, 'element': 'O', 'formal_charge': 0, 'unpaired_electrons': 1, 'hydrogen': 0}],
+               'bonds': [{'atoms': [8, 9], 'order': 1}], 'open_sites': []}
+        outcome = {'n': 1, 'rule_id': 'r.x', 'before': {'molecules': [chain, dict(o2, electronic_state='triplet')]},
+                   'after': {'molecules': [radical, hoo]}, 'pool': {'molecules': [chain, o2]}}
+        # An O=O written without a state is the engine's triplet default, and counts 2 unpaired electrons.
+        self.assertEqual(notes_review.unpaired_electrons(o2), 2)
+        self.assertEqual(notes_review.unpaired_electrons(dict(o2, electronic_state='a1Delta_g')), 0)
+        for language, state, sites, total, request, done in (
+                ('zh', '[O:8]=[O:9]（triplet）', '（未配对：C1）', '未配对电子总数：2 → 2', '【请求】', '只回复“无异议”'),
+                ('en', '[O:8]=[O:9] (triplet)', ' (unpaired: C1)', 'Total unpaired electrons: 2 -> 2', '[Request]', 'reply only "No objection"')):
+            s = {**self.state(language)}
+            text = notes_review.review_messages(s, outcome)[1]['content']
+            new = text.split(request)[0].rsplit('\n\n', 2)[-2]
+            self.assertIn(state + ' >> ', new)
+            self.assertIn(sites, new)
+            self.assertTrue(new.endswith(total), new)
+            self.assertIn('mol_2: ' + state, text)  # the pool line uses the same state
+            self.assertIn(notes_review.NOTATION[language], text)
+            rubric = text.split(request + '\n', 1)[1]
+            self.assertEqual(rubric, notes_review.REQUEST[language])
+            self.assertIn(done, rubric)
+        for language in ('zh', 'en'):
+            prompt = notes_review.SYSTEM[language] + notes_review.REQUEST[language] + notes_review.NOTATION[language]
+            for word in ('O2', 'O₂', 'triplet', 'homolysis', '均裂', '夺氢', 'abstraction', 'ROOH', 'PDMS', 'Si'):
+                self.assertNotIn(word, prompt)
 
 
 if __name__ == '__main__':
