@@ -47,6 +47,8 @@ class Model{
 }
 function litWins(evs:Ev[]){evs=evs||[];return evs.some(e=>e.kind==='lit')?evs.filter(e=>e.kind!=='own'):evs}
 function evKey(e:Ev){return e.kind+'|'+(e.kind==='lit'?e.doi.zh+'|'+e.quote.zh:e.body.zh)}
+// What the page shows of an item: which citation it is, and whether its quote is verified.
+function evState(e:Ev){return evKey(e)+(e.kind==='lit'?'|'+(e.qok?1:0):'')}
 function dedupe(a:Ev[]){const seen:Record<string,1>={};return a.filter(e=>{const k=evKey(e);if(seen[k])return false;seen[k]=1;return true})}
 function mkEv(e:any):Ev|null{
  if(!e||typeof e!=='object')return null;
@@ -57,11 +59,19 @@ function mkEv(e:any):Ev|null{
   else if(c.status==='not_found')ck=Bp('Crossref 未查到该 DOI','DOI not found in Crossref');
   else if(c.status==='bad_format')ck=Bp('DOI 格式不对','Malformed DOI');
   else ck=Bp('Crossref 暂时无法访问，未核对','Crossref unreachable; not checked');
-  const q=e.quote_check||{};const qok=q.status==='verified';
+  const q=e.quote_check||{};const qok=q.status?q.status==='verified':e.qok===true;
   const qc=qok?Bp('原句已在网页中核对','Quote found in a fetched page'):Bp('原句未能核对','Quote could not be verified');
   return {kind:'lit',title:Bp(e.title||'',e.title||''),doi:Bp(e.doi||'—',e.doi||'—'),quote:Bp(e.quote||'',e.quote||''),ok:false,chk:ck,qok,qchk:qc,qurl:q.url||''}}
  if(e.kind==='own'&&(e.body_zh||e.body_en))return {kind:'own',body:Bp(e.body_zh||e.body_en,e.body_en||e.body_zh)};
  return null}
+
+// The evidence list the backend gives for a sentence. An item the backend just checked is shown as checked;
+// an item it only carried over keeps what the page already knows of it.
+function evList(raw:any,old:Ev[]):Ev[]{
+ return dedupe((Array.isArray(raw)?raw:[]).map(r=>{
+  const e=mkEv(r);if(!e)return null;
+  const was=old.find(o=>evKey(o)===evKey(e));
+  return r.check||r.quote_check?e:was||e}).filter(Boolean) as Ev[])}
 
 const idleTask={live:false},liveTask={live:true};
 async function api(path:string,method='GET',body?:any){
@@ -78,7 +88,7 @@ type RowK='add'|'del'|'ctx'|'move'|'rewrite';
 type DiffGroup={sec:Sec,rows:{k:RowK,id:string,evs?:Ev[]}[]};
 
 function savedDoc():Doc{return clone({secs:M.secs,state:M.state,sentences:M.sentences})}
-function evOut(e:Ev){return e.kind==='lit'?{kind:'lit',confirmed:!!e.ok,doi:e.doi.zh,title:e.title.zh,quote:e.quote.zh}:{kind:'own',body:e.body.zh}}
+function evOut(e:Ev){return e.kind==='lit'?{kind:'lit',confirmed:!!e.ok,qok:!!e.qok,doi:e.doi.zh,title:e.title.zh,quote:e.quote.zh}:{kind:'own',body:e.body.zh}}
 function docPayload(d:Doc){
  const sections:any[]=[];
  d.secs.forEach(sec=>{const ids=d.state[sec.id]||[];if(!ids.length)return;
@@ -87,7 +97,7 @@ function docPayload(d:Doc){
 function overDoc(d:Doc){const r={zh:countDoc(d,'zh')>CAPS.zh,en:countDoc(d,'en')>CAPS.en,any:false};r.any=r.zh||r.en;return r}
 function countDoc(d:{secs:Sec[],state:State,sentences:Record<string,Sentence>},lg:Language){const out:string[]=[];d.secs.forEach(sec=>{const ids=d.state[sec.id]||[];if(!ids.length)return;out.push('## '+sec.h[lg]);out.push(ids.map(i=>d.sentences[i].txt[lg]).join(lg==='zh'?'':' '))});const txt=out.join('\n').replace(/\n/g,'');if(lg==='en')return txt.trim().split(/\s+/).filter(x=>x&&x!=='#'&&x!=='##').length;return Array.from(txt).length}
 function docSame(a:Doc,b:Doc){return JSON.stringify(docNorm(a))===JSON.stringify(docNorm(b))}
-function docNorm(d:Doc){return d.secs.filter(s=>(d.state[s.id]||[]).length>0).map(s=>[s.id,s.h.zh,s.h.en,(d.state[s.id]||[]).map(i=>{const x=d.sentences[i];return [i,x.txt.zh,x.txt.en,(x.ev||[]).map(evKey)]})])}
+function docNorm(d:Doc){return d.secs.filter(s=>(d.state[s.id]||[]).length>0).map(s=>[s.id,s.h.zh,s.h.en,(d.state[s.id]||[]).map(i=>{const x=d.sentences[i];return [i,x.txt.zh,x.txt.en,(x.ev||[]).map(evState)]})])}
 function docWhere(d:Doc){const w:Record<string,{sec:string,pos:number}>={};d.secs.forEach(s=>(d.state[s.id]||[]).forEach((i,k)=>{w[i]={sec:s.id,pos:k}}));return w}
 const txtOf=(x:Sentence)=>(x.txt.zh||'').trim()+'\u0000'+(x.txt.en||'').trim();
 
@@ -112,17 +122,13 @@ function applyDoc(out:any,base:Doc,saved:Doc):Doc{
    if(known&&!usedX[known.id]){
     const zh=x.zh!=null?String(x.zh):known.txt.zh,en=x.en!=null?String(x.en):known.txt.en;
     const changed=zh.trim()!==(known.txt.zh||'').trim()||en.trim()!==(known.txt.en||'').trim();
-    const evs=(Array.isArray(x.evidence)?x.evidence:[]).map(mkEv).filter(Boolean) as Ev[];
-    if(changed)nd.sentences[known.id]={id:known.id,txt:Bp(zh,en),ev:evs};
-    else {
-     // The backend draft gives the sentence's complete evidence list, so it replaces the old list (a citation can be swapped).
-     const c=clone(known);
-     if(evs.length)c.ev=dedupe(evs.map(e=>(known.ev||[]).find(o=>evKey(o)===evKey(e))||e));
-     nd.sentences[known.id]=c}
+    // A changed sentence takes the evidence given; an unchanged one keeps its own when none is given.
+    const evs=evList(x.evidence,known.ev||[]);
+    nd.sentences[known.id]={id:known.id,txt:changed?Bp(zh,en):known.txt,ev:changed||evs.length?evs:clone(known.ev||[])};
     usedX[known.id]=1;ids.push(known.id)}
    else if(x.zh||x.en){
     const id='n'+(++M.uid);
-    const evs=(Array.isArray(x.evidence)?x.evidence:[]).map(mkEv).filter(Boolean) as Ev[];
+    const evs=evList(x.evidence,[]);
     nd.sentences[id]={id,txt:Bp(String(x.zh||x.en||''),String(x.en||x.zh||'')),ev:evs};
     usedX[id]=1;ids.push(id)}
   });
@@ -155,9 +161,9 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
    if(!ws[id]||!s){rows.push({k:'add',id});changed=true;return}
    if(txtOf(s)!==txtOf(x)){rows.push({k:'rewrite',id});changed=true;return}
    if(moved[id]){rows.push({k:'move',id});changed=true;return}
-   const extra=(x.ev||[]).filter(e=>!(s.ev||[]).some(o=>evKey(o)===evKey(e)));
+   const extra=(x.ev||[]).filter(e=>!(s.ev||[]).some(o=>evState(o)===evState(e)));
    if(extra.length){rows.push({k:'ctx',id,evs:extra});changed=true;return}
-   if(JSON.stringify(s.ev.map(evKey))!==JSON.stringify(x.ev.map(evKey))){rows.push({k:'ctx',id,evs:[]});changed=true;return}
+   if(JSON.stringify(s.ev.map(evState))!==JSON.stringify(x.ev.map(evState))){rows.push({k:'ctx',id,evs:[]});changed=true;return}
    rows.push({k:'ctx',id})});
   // sentences deleted from this saved section
   (saved.state[sec.id]||[]).forEach(id=>{if(!wd[id]){rows.push({k:'del',id});changed=true}});

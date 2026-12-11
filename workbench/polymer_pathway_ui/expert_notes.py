@@ -49,8 +49,8 @@ TOOLS = [
         'A sentence given only by id keeps its current text and evidence. '
         'A sentence given by id with zh/en and unchanged text takes the evidence list given as its complete evidence (repeat the items to keep, leave out items to remove, list none to keep the current evidence); without an evidence field it keeps its evidence. '
         'A sentence left out of the document is removed from the draft. A sentence without id is new. '
-        'Evidence of a rewritten or new sentence is exactly the evidence given. '
-        'Evidence already attached to a sentence is kept as it is and is not checked again; only evidence not already attached to that sentence is checked. '
+        'Evidence of a rewritten or new sentence is exactly the evidence given, so list again the items you keep. '
+        'Evidence already attached to a sentence is kept as it is and is not checked again; only evidence not already attached to that sentence is checked, and an attached item with "qok": false (quote not verified) is checked again when you list it, so web_fetch the DOI first and list the item with a quote copied verbatim from that text (the same quote, or a corrected one) to clear it. '
         'Literature evidence needs kind "lit", a DOI, a title, and a quote copied verbatim from a page opened with web_fetch in this turn. '
         'Personal evidence is kind "own" with body_zh and body_en. '
         'The tool layer checks the document shape, the evidence rules, DOI existence in Crossref, and verbatim quotes. '
@@ -401,6 +401,29 @@ def _norm_evidence(e):
     return None
 
 
+def _merge_evidence(given, old):
+    """The evidence list a sentence ends with. An item already attached keeps its record, so it is not
+    checked again, unless that record says its quote was not verified: then the item given is checked
+    again, which is how a model clears an unverified quote. Any other item is new and is checked."""
+    attached = {_ev_key(e): e for e in old}
+    ev, new, recheck, seen = [], [], [], set()
+    for e in given:
+        key = _ev_key(e)
+        if key in seen:
+            continue
+        seen.add(key)
+        was = attached.get(key)
+        if was is None:
+            ev.append(e)
+            new.append(e)
+        elif was.get('kind') == 'lit' and was.get('qok') is False:
+            ev.append(e)
+            recheck.append(e)
+        else:
+            ev.append(was)
+    return ev, new, recheck
+
+
 def apply_draft(out, base, saved):
     """The draft after the model's full-document write_draft, with the page's own rules:
     an id-only sentence keeps its text and evidence; an unchanged sentence takes the evidence
@@ -429,26 +452,17 @@ def apply_draft(out, base, saved):
             if k:
                 zh_x = str(x['zh']) if x.get('zh') is not None else k['zh']
                 en_x = str(x['en']) if x.get('en') is not None else k['en']
-                if zh_x.strip() != (k['zh'] or '').strip() or en_x.strip() != (k['en'] or '').strip():
-                    s = {'id': k['id'], 'zh': zh_x, 'en': en_x, 'evidence': evs, '_new_evidence': [e for e in evs if _ev_key(e) not in {_ev_key(o) for o in k.get('evidence') or []}]}
-                elif evs:
-                    # Evidence given on an unchanged sentence is that sentence's complete evidence list.
-                    old_ev = {_ev_key(e): e for e in k.get('evidence') or []}
-                    ev, seen = [], set()
-                    for e in evs:
-                        key = _ev_key(e)
-                        if key in seen:
-                            continue
-                        seen.add(key)
-                        ev.append(old_ev.get(key, e))
-                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': ev,
-                         '_new_evidence': [e for e in ev if _ev_key(e) not in old_ev]}
-                else:
-                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': list(k.get('evidence') or []), '_new_evidence': []}
+                changed = zh_x.strip() != (k['zh'] or '').strip() or en_x.strip() != (k['en'] or '').strip()
+                # A changed sentence takes exactly the evidence given; an unchanged one keeps its own
+                # unless the model lists evidence for it, which is then its complete list.
+                ev, new, recheck = _merge_evidence(evs, k.get('evidence') or []) if (changed or evs) else (list(k.get('evidence') or []), [], [])
+                s = {'id': k['id'], 'zh': zh_x if changed else k['zh'], 'en': en_x if changed else k['en'],
+                     'evidence': ev, '_new_evidence': new, '_recheck': recheck}
                 used_x.add(k['id'])
             elif x.get('zh') or x.get('en'):
+                ev, new, recheck = _merge_evidence(evs, [])
                 s = {'id': 'n' + uuid.uuid4().hex[:8], 'zh': str(x.get('zh') or x.get('en')), 'en': str(x.get('en') or x.get('zh')),
-                     'evidence': evs, '_new_evidence': evs}
+                     'evidence': ev, '_new_evidence': new, '_recheck': recheck}
             else:
                 continue
             sents.append(s)
@@ -458,7 +472,9 @@ def apply_draft(out, base, saved):
 
 
 def check_draft(sections, fetched):
-    """Every factual problem in the new evidence of a written draft, and the checks made."""
+    """Every factual problem in the new evidence of a written draft, and the checks made.
+    An attached item whose quote was unverified is checked again; it can end verified, but a
+    failed re-check is not a reason to reject the draft."""
     reasons, checks = [], []
     for sec in sections:
         for x in sec['sentences']:
@@ -466,14 +482,17 @@ def check_draft(sections, fetched):
             kinds = {e.get('kind') for e in x.get('evidence') or []}
             if 'lit' in kinds and 'own' in kinds and new:
                 reasons.append('句子 %s：同一句同时挂了文献依据和个人依据；有文献依据时不挂个人依据。' % x['id'])
-            for e in new:
+            for e in new + x.get('_recheck', []):
                 if e.get('kind') != 'lit':
                     continue
+                fresh = any(e is n for n in new)
                 e['doi'] = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:)', '', e['doi'].strip(), flags=re.I)
                 c = crossref(e['doi'])
                 q = verify_quote(e['quote'], fetched)
-                e['check'], e['quote_check'] = c, q
+                e['check'], e['quote_check'], e['qok'] = c, q, q.get('status') == 'verified'
                 checks.append({'sentence': x['id'], 'doi': e['doi'], 'crossref': c, 'quote_check': q})
+                if not fresh:
+                    continue
                 if c.get('status') == 'no_doi':
                     reasons.append('句子 %s：文献依据没有给出 DOI。' % x['id'])
                 elif c.get('status') == 'bad_format':
@@ -496,7 +515,7 @@ def strip_marks(sections):
     for sec in sections:
         sents = []
         for x in sec['sentences']:
-            y = {k: v for k, v in x.items() if k != '_new_evidence'}
+            y = {k: v for k, v in x.items() if not k.startswith('_')}
             y['evidence'] = [_page_evidence(e) for e in x.get('evidence') or []]
             sents.append(y)
         out.append({**sec, 'sentences': sents})
