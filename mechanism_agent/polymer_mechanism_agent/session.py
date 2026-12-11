@@ -1121,7 +1121,7 @@ def _summarize_step(s,a,call_id):
                            f'step must be the number of an accepted step of this exploration, from 1 to {n-1}.'))
  if action=='set':
   if not title:problems.append(_problem('title_missing','title',a.get('title'),'a short title','action=set needs a title.'))
-  if not summary:problems.append(_problem('summary_missing','summary',a.get('summary'),'a concise figure caption of one or two brief sentences, at most 250 characters','action=set needs a summary.'))
+  if not summary:problems.append(_problem('summary_missing','summary',a.get('summary'),'one very short figure-caption line, at most 100 characters','action=set needs a summary.'))
  elif action=='confirm':
   missing=coverage()[2]
   if missing and steps:problems.append(_problem('summaries_missing','step',missing,'a summary for every accepted step',

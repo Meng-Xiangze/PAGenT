@@ -228,7 +228,7 @@ def summarize_step_schema():
         'Calling set again for a step that already has a summary revises it: the new text replaces the old, whenever you want to. '
         'action="withdraw" takes the summary of one step back; that step is then in missing_steps again. '
         'action="confirm" confirms the whole set when it is right; it fails while any accepted step has no summary. '
-        'Text only: name the sites and what happens in words, for example "Homolysis of the tertiary C-H bond" with a summary written as a concise figure caption of an academic paper, one or two brief sentences, at most 250 characters. '
+        'Text only: name the sites and what happens in words, for example "Homolysis of the tertiary C-H bond" with a summary that is one very short figure-caption line, at most 100 characters, like a terse scheme caption on a paper figure. '
         'Do not write SMILES and do not try to draw: the engine already shows the verified before and after structures of every step in the mechanism panel; your title and summary are shown with them. '
         'It does not check chemistry, does not change the pool, and n does not change. '
         'Every receipt returns summarized_steps, missing_steps and confirmed. Once missing_steps is empty it also returns summaries, the complete ordered list of every step, title and summary. '
@@ -240,8 +240,8 @@ def summarize_step_schema():
         'step': {'type': 'integer', 'minimum': 1, 'description': 'set and withdraw: the accepted_step number of that step, from 1 to N.'},
         'title': {'type': 'string', 'minLength': 1, 'maxLength': 80,
                   'description': 'set only: short step heading, like a step label on a scheme or figure, in the reply language, at most 80 characters, for example the reaction type and site. No step number, no SMILES.'},
-        'summary': {'type': 'string', 'minLength': 1, 'maxLength': 250,
-                    'description': 'set only: a concise figure caption as in an academic paper, one or two brief sentences, at most 250 characters, stating only the key bond change, intermediate or product shown in this step. Not a detailed mechanistic essay, driving-force discussion or full prose explanation; that belongs in the final text reply. No SMILES, no atom numbers.'}})
+        'summary': {'type': 'string', 'minLength': 1, 'maxLength': 100,
+                    'description': 'set only: one very short figure-caption line, at most 100 characters, like a terse scheme caption on a paper figure, for example naming the bond change or the product. Never a paragraph or a mechanistic explanation; all explanation belongs in the final text reply. No SMILES, no atom numbers.'}})
 
 
 def expand_chain_schema():
