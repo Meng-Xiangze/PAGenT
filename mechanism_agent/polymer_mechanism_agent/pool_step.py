@@ -1003,7 +1003,7 @@ def check_written_step(session, proposal):
         problems.append(_problem(
             'atom_roles_missing', 'atom_roles', roles_in,
             'each role name of that rule mapped to one pool atom number',
-            'Submit the pool atom number of each role of that rule. Do not name a hydrogen.'))
+            'Submit the pool atom number of each role of that rule, or "H@n" for one hydrogen on atom n.'))
         roles_in = {}
     index = _atom_index(pool)
     roles = {}
@@ -1024,7 +1024,7 @@ def check_written_step(session, proposal):
             problems.append(_problem(
                 'role_atom_not_a_pool_number', where, number,
                 'a current pool atom number',
-                f'Role {name} must be a current pool atom number. Do not name a hydrogen number the model invented.'))
+                f'Role {name} must be a current pool atom number, or "H@n" for one hydrogen on atom n.'))
             continue
         if number not in index:
             problems.append(_problem(
