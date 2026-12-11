@@ -31,7 +31,6 @@
   background: transparent; border-color: transparent;
 }
 .mechanism-panel-arrow { flex: 0 0 auto; color: #444; }
-.mechanism-panel-note { display: block; margin-top: 4px; color: #888; font-size: 11px; }
 .mechanism-panel-empty { color: #777; font-size: 13px; }
 body.mechanism-panel-open .workspace { margin-right: var(--mechanism-panel-width); width: calc(100% - var(--sidebar-width) - var(--mechanism-panel-width)); }
 body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-width); }
@@ -39,3 +38,5 @@ body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-widt
   body.mechanism-panel-open .workspace { margin-right: 0; width: calc(100% - var(--sidebar-width)); }
   body.mechanism-panel-open .conversation-dock { right: 0; }
 }
+
+.mechanism-panel-summary{margin:.45rem 0 0;font-size:.86rem;line-height:1.5;white-space:pre-wrap}

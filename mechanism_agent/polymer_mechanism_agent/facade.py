@@ -11,8 +11,7 @@ from . import conversation_title
 S = {'type': 'string'}
 RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 
-STAR = ('About *: a * has exactly two uses. (1) When you organize the mechanism figure and call draw, you decide how a * '
-        'is shown. The tool does not produce the figure by itself. (2) To extend the written segment, use *. A * is the place where you '
+STAR = ('About *: to extend the written segment, use *. A * is the place where you '
         'call expand_chain and attach another segment of that same chain, at any time, when you decide the written segment '
         'is too short. You may write that * when you first record the structure, so the segment can be extended there. '
         'Whether to extend, and what to attach, is your decision. expand_chain is not a supplement and not a chemical step. '
@@ -118,7 +117,7 @@ def check_steps_schema():
         'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. The current complete pool is also returned; on an earlier receipt that pool field is only a pointer to the latest pool, and before and after of this step stay in this receipt. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
-        'When you have judged the original question answered, organize the verified mechanism yourself and call draw. The tool only draws what you specify. '
+        'When you have judged the original question answered, call summarize_step for each accepted step, then write the text explanation. There is no tool for drawing reactions: the engine shows the verified structures of every accepted step itself. '
         'Accepting a step is not the task being complete. '
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
@@ -194,51 +193,48 @@ def inspect_schema():
         required=('what',))
 
 
-DRAW_FIELDS = {
-    'show': ('reactants', 'products', 'caption', 'basis'),
-    'canvas': ('kind', 'explanation', 'units', 'mapped_smiles', 'expected_smiles', 'mode', 'connections', 'atom_edits', 'bond_edits', 'edit_requested'),
-}
-
-
 def draw_schema():
+    """The workbench canvas only. Reactions and mechanism steps are not drawn by the model."""
     from .drawing_tools import drawing_tool_schema
-    canvas = deepcopy(drawing_tool_schema()['function']['parameters']['properties'])
-    canvas['mode'] = {'type': 'string', 'enum': ['finite', 'periodic', 'unspecified'],
-                      'description': 'canvas only: optional. A * is a continuation mark and the place to extend the segment, in any mode. Do not omit a * because the mode is finite. periodic means copies of this drawn unit may be attached at its * marks as given by connections.'}
-    canvas['connections'] = {'type': 'array', 'items': canvas['connections']['items'],
-                             'description': 'canvas only: for mode=periodic, each item {a, b, offset} says the copy attached at * a joins at * b; offset [i,j,k] names which copy. Omit on kind=edit to keep the current connections.'}
-    canvas['units'] = {**canvas['units'], 'description': 'canvas kind=assemble only: units in chain order, each repeat_smiles with [*:1] on its left end and [*:2] on its right end; consecutive units are joined there.'}
-    canvas['mapped_smiles'] = {'type': 'string', 'description': 'canvas kind=replace only: the whole new structure. A SMILES map :N becomes canvas atom id aN.'}
-    canvas['expected_smiles'] = {'type': 'string', 'description': 'canvas only: when the user names a complete molecule, its full SMILES; the drawn graph must match it.'}
-    canvas['explanation'] = {'type': 'string', 'minLength': 1, 'description': 'canvas only: one sentence on what the edit does.'}
-    canvas['kind'] = {'type': 'string', 'enum': ['replace', 'edit', 'assemble'], 'description': 'canvas only: replace, edit (atom_edits/bond_edits) or assemble (units).'}
-    canvas['edit_requested'] = {'type': 'boolean', 'description': 'canvas only: true when the user asked in this turn to change a confirmed canvas.'}
-    props = {
-        'action': {'type': 'string', 'enum': ['show', 'canvas']},
-        'reactants': {'type': 'array', 'minItems': 1, 'maxItems': 8, 'items': {'type': 'string', 'minLength': 1, 'maxLength': 3500},
-                      'description': 'show only: SMILES of the structures to draw (left side of a reaction).'},
-        'products': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string', 'minLength': 1, 'maxLength': 3500},
-                     'description': 'show only: SMILES of products, to draw a reaction.'},
-        'caption': {'type': 'string', 'maxLength': 240, 'description': 'show only: caption, at most 240 characters.'},
-        'basis': {'type': 'string', 'enum': ['current', 'illustration'],
-                  'description': 'Do not use. The tool draws what you specify and does not check it against a mixture.'},
-        **canvas}
+    props = deepcopy(drawing_tool_schema()['function']['parameters']['properties'])
+    props['mode'] = {'type': 'string', 'enum': ['finite', 'periodic', 'unspecified'],
+                     'description': 'Optional. A * is a continuation mark and the place to extend the segment, in any mode. Do not omit a * because the mode is finite. periodic means copies of this drawn unit may be attached at its * marks as given by connections.'}
+    props['connections'] = {'type': 'array', 'items': props['connections']['items'],
+                            'description': 'For mode=periodic, each item {a, b, offset} says the copy attached at * a joins at * b; offset [i,j,k] names which copy. Omit on kind=edit to keep the current connections.'}
+    props['units'] = {**props['units'], 'description': 'kind=assemble only: units in chain order, each repeat_smiles with [*:1] on its left end and [*:2] on its right end; consecutive units are joined there.'}
+    props['mapped_smiles'] = {'type': 'string', 'description': 'kind=replace only: the whole new structure. A SMILES map :N becomes canvas atom id aN.'}
+    props['expected_smiles'] = {'type': 'string', 'description': 'When the user names a complete molecule, its full SMILES; the drawn graph must match it.'}
+    props['explanation'] = {'type': 'string', 'minLength': 1, 'description': 'One sentence on what the edit does.'}
+    props['kind'] = {'type': 'string', 'enum': ['replace', 'edit', 'assemble'], 'description': 'replace, edit (atom_edits/bond_edits) or assemble (units).'}
+    props['edit_requested'] = {'type': 'boolean', 'description': 'true when the user asked in this turn to change a confirmed canvas.'}
     return _schema('draw', (
-        'Draw exactly the chemistry you specify. action="show" draws the structures you pass in reactants, and if you also pass products, draws that as a reaction with those reactants and those products. '
-        'caption is drawn as you wrote it. The tool does not check the drawing against the pool, shows each O2 it draws as ¹O₂ or ³O₂ from the recorded electronic state, does not verify the chemistry, does not change the pool, and n does not change. '
-        'It only draws what you specified. It does not compare mixture strings and does not ask you to copy a string. '
-        'The receipt lists the atoms actually drawn (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom), the bonds actually drawn (the two atom numbers and the bond order), and the element counts of each side. '
-        'A written [H] keeps its existing atom number and counts in the element count. Unwritten hydrogen counts as the unwritten hydrogen on its atom. The two are not counted twice. The tool does not invent a hydrogen number. A * is a continuation mark, not an atom. '
-        'When you have judged the original question answered, for each verified step i rebuild the structures before and after from that step\'s verified receipt atom list and bond list. Do not reuse the previous figure\'s fragment string. You decide the structure and how it is shown, then call this and pass only that step. '
-        'Draw calls may run in parallel. Checking and locking stay strictly serial: explicitly check only the current step i, atoms, bonds and both sides\' element counts, against that step\'s verified receipt. Do not check a later drawing until the current step is locked. '
-        'This tool does not stitch a figure from history and does not generate a fixed figure. '
-        'A drawing is not itself the verification of a step. Verification is check_steps. '
+        'Edit the workbench canvas, the structure the human and you use to communicate a starting structure. '
+        'This is the only drawing tool, and it does not draw reactions, mechanism steps or figures. The engine shows the verified structures of every accepted step itself. '
+        'kind=replace with mapped_smiles, kind=edit with atom_edits and bond_edits (canvas atom ids aN), or kind=assemble with units. '
+        'Applied canvas edits can be undone and do not change the research structure or the pool, and n does not change. '
+        'To use the canvas as the research structure, the user must ask for that explicitly. '
         'A structure the user drew, or drew with the drawing assistant, is context of the question, not a call you must make before exploring. '
-        'action="canvas" edits the workbench canvas: kind=replace with mapped_smiles, kind=edit with '
-        'atom_edits and bond_edits (canvas atom ids aN), or kind=assemble with units. Applied canvas edits can be undone and '
-        'do not change the research structure. The canvas is only for communicating a structure. To use it as the research structure, the user must ask for that explicitly. '
-        + STAR + ' Fields of the other action are reported as problems. '),
-        props, required=('action',))
+        + STAR), props, required=('kind', 'explanation'))
+
+
+def summarize_step_schema():
+    return _schema('summarize_step', (
+        'Write the final title and mechanism summary of one accepted step. Use it only after you have judged the original question answered '
+        'and no step is waiting for decide_rearrangement: the exploration is finished and every step is accepted. N is n - 1, the number of accepted steps. '
+        'Call it once for each step i from 1 to N; several calls may go in one batch. Text only: name the sites and what happens in words, for example '
+        '"Homolysis of the tertiary C-H bond" with a summary of one to three sentences. Do not write SMILES and do not try to draw: '
+        'the engine already shows the verified before and after structures of that step, exactly as checked, in the mechanism panel; your title and summary are shown with them. '
+        'Calling it again for the same step replaces the text of that step. It does not check chemistry, does not change the pool, and n does not change. '
+        'A step withdrawn later loses its summary with it. '
+        'The receipt returns step, title, summary, summarized_steps and missing_steps (accepted steps that still have no summary). '
+        'On failure nothing is recorded and problems lists every reason. '
+        'When missing_steps is empty, write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is. Then the task is complete. '), {
+        'step': {'type': 'integer', 'minimum': 1, 'description': 'The accepted_step number of that step, from 1 to N.'},
+        'title': {'type': 'string', 'minLength': 1, 'maxLength': 80,
+                  'description': 'Short final title of that step, in the reply language, for example the reaction type and site. No step number, no SMILES.'},
+        'summary': {'type': 'string', 'minLength': 1, 'maxLength': 600,
+                    'description': 'One to three plain sentences: what breaks and forms, what is produced, and why under the stated conditions. No SMILES, no atom numbers.'}},
+        required=('step', 'title', 'summary'))
 
 
 def expand_chain_schema():
@@ -307,7 +303,7 @@ def withdraw_steps_schema():
         'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. k = 0 leaves the pool not established, so the next define_structure records it. '
         'Atom numbers and open-site numbers after k from 1 to n - 1 are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
         'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool), and the pool. For k = 0 the pool is not established and the recorded conditions are cleared. '
-        'A withdrawn step is no longer an accepted step of this exploration. Do not draw it and do not explain it as part of the pathway. '
+        'A withdrawn step is no longer an accepted step of this exploration. Do not summarize it and do not explain it as part of the pathway. Its summary, if any, is dropped with it. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
         'After success or failure, return to judging whether the goal is reasonable. '), {
         'k': {'type': 'integer', 'minimum': 0,
@@ -326,6 +322,7 @@ def model_tool_definitions(s, internal):
     tools.append(decide_rearrangement_schema())
     tools.append(withdraw_steps_schema())
     tools.append(inspect_schema())
+    tools.append(summarize_step_schema())
     tools.append(draw_schema())
     for name in ('request_user_decision', 'report_infeasible'):
         tools.append(deepcopy(by_name[name]))
@@ -339,7 +336,7 @@ def model_tool_definitions(s, internal):
     return tools
 
 
-PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'draw',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'summarize_step', 'draw',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', conversation_title.TOOL)
 
 
@@ -384,7 +381,7 @@ def translate(s, name, args):
     """Return (internal_name, internal_arguments, notes). Raises ToolProblems listing every problem."""
     args = dict(args or {})
     pending = s.get('pending_step') if isinstance(s, dict) else None
-    if pending and name in ('check_steps', 'expand_chain', 'supplement_pool', 'withdraw_steps'):
+    if pending and name in ('check_steps', 'expand_chain', 'supplement_pool', 'withdraw_steps', 'summarize_step'):
         raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
                              'expected': 'decide_rearrangement',
                              'message': f'Step {pending.get("n")} passed its rule and is waiting for decide_rearrangement. '
@@ -428,20 +425,7 @@ def translate(s, name, args):
                                          'source': rest.get('source', 'drawing')}, {}
         return 'inspect_tool_receipt', {'call_id': rest.get('call_id'), 'tool': rest.get('tool')}, {}
     if name == 'draw':
-        action = args.get('action')
-        problems = _unused(args, DRAW_FIELDS.get(action, ()), 'action', action)
-        if action == 'show' and not args.get('reactants'):
-            problems.append({'code': 'reactants_missing', 'field': 'reactants', 'actual': None, 'expected': 'at least one SMILES',
-                             'message': 'action=show needs reactants.'})
-        if action == 'canvas':
-            for key in ('kind', 'explanation'):
-                if not args.get(key):
-                    problems.append({'code': key + '_missing', 'field': key, 'actual': None, 'expected': 'a value',
-                                     'message': f'action=canvas needs {key}.'})
-        if problems:
-            raise ToolProblems(problems)
-        rest = {k: v for k, v in args.items() if k != 'action'}
-        return ('draw_chemistry' if action == 'show' else 'propose_drawing_edit'), rest, {}
+        return 'propose_drawing_edit', args, {}
     return name, args, {}
 
 
@@ -488,8 +472,7 @@ PUBLIC_NAMES = {
     'verify_step': 'check_steps',
     'inspect_current_mixture': 'inspect (what=mixture)', 'inspect_structure': 'inspect (what=structure)',
     'inspect_paths': 'inspect (what=paths)', 'inspect_tool_receipt': 'inspect (what=receipt)',
-    'draw_chemistry': 'draw (action=show)', 'propose_drawing_edit': 'draw (action=canvas)',
-    'resolve_drawn_structure': 'draw (action=canvas)', 'define_material': 'define_structure',
+    'propose_drawing_edit': 'draw', 'resolve_drawn_structure': 'draw', 'define_material': 'define_structure',
     'define_explicit_context': 'define_structure',
 }
 _NAME_PATTERN = None

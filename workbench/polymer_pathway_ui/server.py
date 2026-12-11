@@ -139,18 +139,7 @@ def public_tool_value(value):
  return value
 
 def attach_tool_io(events,journal):
- # Chemical diagrams are chat content. Recover a committed diagram if the worker
- # stopped after writing its journal receipt but before appending the live event.
  journal=journal or {}
- completed={event.get('call_id') for event in events if event.get('kind') in ('tool_end','tool_error')}
- recovered=[]
- for call_id,entry in journal.items():
-  time=entry.get('completed_at')
-  if (entry.get('tool')=='draw_chemistry' and entry.get('status')=='complete' and call_id not in completed
-      and (entry.get('result') or {}).get('chemical_drawing') and not (entry.get('result') or {}).get('withheld_answer')
-      and isinstance(time,(int,float)) and time>0):
-   recovered.append({'kind':'tool_end','tool':'draw_chemistry','call_id':call_id,'time':time})
- if recovered:events=sorted([*events,*recovered],key=lambda event:event.get('time') or 0)
  out=[];initial=[];mixture=[]
  for event in events:
   event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}
@@ -161,12 +150,8 @@ def attach_tool_io(events,journal):
    if not isinstance(event.get('started_at'),(int,float)) and isinstance(entry.get('started_at'),(int,float)):event['started_at']=entry['started_at']
    if not isinstance(event.get('ended_at'),(int,float)) and isinstance(entry.get('completed_at'),(int,float)):event['ended_at']=entry['completed_at']
   record=dict(entry.get('result') or {})
-  if record.get('withheld_answer'):record.pop('chemical_drawing',None)
   if event.get('kind') in ('tool_end','tool_error') and entry.get('result') is not None:
-   from polymer_mechanism_agent.chemistry_drawing import page_chemical_drawing,page_reaction_view
-   drawing=record.get('chemical_drawing')
-   if isinstance(drawing,dict):
-    record={**record,'chemical_drawing':page_chemical_drawing(drawing)}
+   from polymer_mechanism_agent.chemistry_drawing import page_reaction_view
    if name in ('verify_step','check_steps'):
     view=page_reaction_view(record)
     if view:record={**record,'reaction_view':view}
@@ -195,21 +180,10 @@ def attach_tool_io(events,journal):
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
- from polymer_mechanism_agent.chemistry_drawing import page_withdrawn_call_ids
- # A step withdrawn in the main loop is no longer an accepted step; drawings are matched only to accepted steps.
- withdrawn=page_withdrawn_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
- for event in out:
-  if event.get('kind')=='tool_end' and event.get('call_id') in withdrawn:
-   result=event.get('result')
-   if isinstance(result,dict):
-    event['result']={**result,'withdrawn':True}
- # The page's mechanism panel: which accepted step each drawing shows, and which accepted steps a later withdraw undid.
- from polymer_mechanism_agent.chemistry_drawing import page_drawing_step_call_ids
- step_of=page_drawing_step_call_ids({cid:entry for cid,entry in (journal or {}).items() if not (isinstance(entry,dict) and entry.get('withdrawn'))})
+ # A step that a later withdraw_steps undid is shown as withdrawn; the mechanism panel leaves it out.
  for event in out:
   if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
-  call_id=event.get('call_id');entry=(journal or {}).get(call_id) or {}
-  if call_id in step_of:event['result']={**event['result'],'page_step_call_id':step_of[call_id]}
+  entry=(journal or {}).get(event.get('call_id')) or {}
   if isinstance(entry,dict) and entry.get('withdrawn') and (entry.get('tool') or event.get('tool'))=='verify_step':
    event['result']={**event['result'],'step_withdrawn':True}
  return out

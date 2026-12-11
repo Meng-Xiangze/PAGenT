@@ -657,8 +657,8 @@ def read_session(sid, start=0):
                     line += '  reason=%s' % str(args['reason'])[:400]
             elif name == 'define_structure':
                 line += '  name=%s  smiles=%s' % (args.get('name'), args.get('mapped_smiles') or args.get('smiles'))
-            elif name == 'draw':
-                line += '  reactants=%s  products=%s  caption=%s' % (json.dumps(args.get('reactants'), ensure_ascii=False), json.dumps(args.get('products'), ensure_ascii=False), args.get('caption'))
+            elif name == 'summarize_step':
+                line += '  step=%s  title=%s  summary=%s' % (args.get('step'), args.get('title'), str(args.get('summary'))[:400])
             elif name == 'withdraw_steps':
                 line += '  k=%s' % args.get('k')
             else:

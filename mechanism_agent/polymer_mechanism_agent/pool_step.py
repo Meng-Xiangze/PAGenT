@@ -1180,5 +1180,5 @@ def check_written_step(session, proposal):
         **({'electron_rearrangement': rearranged} if rearranged else {}),
         'next_action': ('The step is accepted. n increases by 1. Read this complete pool. '
                         'Do not treat acceptance as the task being complete. '
-                        'Submit the next step as rule_id and atom_roles, or organize the figure and call draw.'),
+                        'Submit the next step as rule_id and atom_roles, or, when the question is answered, call summarize_step for each accepted step.'),
     }

@@ -12,7 +12,6 @@ FACTS = {
                           'structure_source', 'search', 'focus', 'reason', 'reason_code', 'message', 'detail'),
     'verify_step': ('pool', 'n', 'accepted_step', 'pool_established', 'before', 'after', 'replaced', 'electron_rearrangement', 'problems', 'reason',
                     'reason_code', 'message', 'under_current_expansion_of_the_chain'),
-    'draw_chemistry': ('reason_code', 'reference_prefix', 'reactant_mismatches', 'balance_delta', 'chemical_drawing'),
     'inspect_current_mixture': ('candidate_focus', 'candidate_status', 'legal_candidates', 'window_failures'),
     'submit_mechanism': ('recorded_path', 'verification', 'candidates', 'reason', 'explanation', 'step_number', 'step_receipt', 'final_state', 'reason_code', 'message', 'detail'),
     'report_infeasible': ('reason', 'explanation', 'report', 'reason_code', 'message', 'detail'),
@@ -110,18 +109,9 @@ def receipt_guidance(tool, result, language='zh', evidence=None):
                     required=('stop_reason',) if 'stop_reason' in visible else ())
 
     if tool == 'submit_mechanism' and status == 'accepted':
-        return give('write_text_after_figure',
-                    '逐步反应机理图已输出。现在按图的顺序写文字机理讲解，如实说明这条路径的可能性。写完即任务完成，把对话框交还给人类。不要再用工具判断任务是否完成。',
-                    'The stepwise mechanism figure has been output. Now write the text explanation in figure order, and state honestly how plausible the path is. After that the task is complete. Hand the dialog back to the human. Do not call another tool to judge whether the task is complete.')
-    if tool == 'draw_chemistry' and result.get('unverified_knowledge_answer'):
-        return give('state_unverified_answer',
-                    '用户明确要求不使用工具或引擎。可以作答，但必须明文写出此回答未经核验。',
-                    'The user explicitly asked not to use tools or the engine. You may answer, and the answer must plainly say it is unverified.')
-    if tool == 'draw_chemistry' and result.get('reason_code') == 'reactants_do_not_match_current_state':
-        return give('anchor_drawing_to_recorded_state',
-                    '按 reactant_mismatches 里 same_heavy_atom_inventory 的 recorded_smiles 重画反应物，或从当前已核验混合物复制 smiles。不要为了对上而增删原子、氢或自由基。若画的是不同前提下的独立示意，标明它不是当前路径的一步。',
-                    'Redraw each reactant by copying recorded_smiles from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the current verified mixture. Do not add or remove atoms, hydrogens, or radicals to force a match. Show a different starting assumption only as a separate illustration, not a step of this path.',
-                    'draw_chemistry', ('reference_prefix', 'reactant_mismatches'))
+        return give('write_text_after_steps',
+                    '这些步骤已全部接受。现在按步骤顺序写文字机理讲解，如实说明这条路径的可能性。写完即任务完成，把对话框交还给人类。不要再用工具判断任务是否完成。',
+                    'Every step is accepted. Now write the text explanation in step order, and state honestly how plausible the path is. After that the task is complete. Hand the dialog back to the human. Do not call another tool to judge whether the task is complete.')
     if tool == 'report_infeasible' and (result.get('reason_code') or reason) == 'attempt_required':
         return give('attempt_before_concluding',
                     '先做回执 detail 里列出的真实尝试，再判断无法完成，并写明挡住任务的约束。',

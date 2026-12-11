@@ -100,16 +100,3 @@ def mechanism_finish(session, text):
     Returns ('deliver', text), ('redirect', notice), or ('block', notice).
     """
     return 'deliver', text
-
-
-def withhold_unverified_drawings(session):
-    """A blocked mechanism answer must not keep an illustration as the result."""
-    since = session.get('turn_started') or 0
-    for entry in (session.get('journal') or {}).values():
-        if entry.get('tool') != 'draw_chemistry':
-            continue
-        if since and (entry.get('completed_at') or 0) < since:
-            continue
-        result = entry.get('result')
-        if isinstance(result, dict) and result.get('chemical_drawing'):
-            result['withheld_answer'] = True
