@@ -233,6 +233,8 @@ export async function exportConversationHTML(title:string){
   'body.export-body .workspace{margin-left:0;width:calc(100% - var(--mechanism-panel-width))}',
   'body.export-body .task-sticky-header{position:static}',
   'body.export-body .task-page{padding-bottom:40px}',
+  // A panel holding transition-state schemes gets up to half the page, so the schemes stay legible.
+  'body.export-body:has(.mechanism-panel-scheme){--mechanism-panel-width:max(min(440px, 92vw), min(50vw, 1100px))}',
   '@media (max-width:900px){body.export-body .workspace{width:100%}body.export-body .mechanism-panel{position:static;width:auto;border-left:0;border-top:1px solid #e6e6e6;box-shadow:none;overflow:visible;min-width:0}}',
  ].join('\n');
  const html='<!doctype html>\n<html lang="'+lang+'"'+(rootStyle?' style="'+rootStyle.replace(/"/g,'&quot;')+'"':'')+'><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>'+

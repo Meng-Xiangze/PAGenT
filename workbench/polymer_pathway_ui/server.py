@@ -180,6 +180,14 @@ def attach_tool_io(events,journal):
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
+ # An accepted multi-centre or relay step carries its deterministic reactants -> [TS] -> products scheme.
+ from .transition_state import accepted_step_scheme
+ for event in out:
+  if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
+  entry=(journal or {}).get(event.get('call_id')) or {}
+  if isinstance(entry,dict) and (entry.get('tool') or event.get('tool'))=='verify_step':
+   scheme=accepted_step_scheme(event['result'])
+   if scheme:event['result']={**event['result'],'transition_scheme_svg':scheme}
  # A step that a later withdraw_steps undid is shown as withdrawn; the mechanism panel leaves it out.
  for event in out:
   if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue

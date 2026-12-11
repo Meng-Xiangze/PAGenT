@@ -31,7 +31,7 @@ class ViewerBoundary extends React.Component<{smiles:string;zh:boolean;onClose:(
 }
 
 type Shown={reactants:string[];products:string[];reactantTerms?:Array<string|null>;productTerms?:Array<string|null>};
-export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string};
+export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string;scheme:string};
 
 function smilesList(value:unknown){return Array.isArray(value)?value.filter((s):s is string=>typeof s==='string'&&!!s.trim()):[]}
 function text(value:unknown){return typeof value==='string'?value.trim():''}
@@ -51,7 +51,8 @@ export function mechanismSteps(events:any[]):PanelStep[]{
    if(r.step_withdrawn)continue;
    const n=r.accepted_step;
    const before=smilesList(r.reaction_view?.before),after=smilesList(r.reaction_view?.after);
-   const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after,reactantTerms:r.reaction_view?.before_terms,productTerms:r.reaction_view?.after_terms}:null,title:'',summary:''};
+   const scheme=typeof r.transition_scheme_svg==='string'&&r.transition_scheme_svg.includes('<svg')?r.transition_scheme_svg:'';
+   const step:PanelStep={n,callId:row.id,time:row.time,verified:before.length||after.length?{reactants:before,products:after,reactantTerms:r.reaction_view?.before_terms,productTerms:r.reaction_view?.after_terms}:null,title:'',summary:'',scheme};
    for(const k of [...current.keys()])if(k>=n)current.delete(k);
    current.set(n,step);continue;
   }
@@ -121,6 +122,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const title=zh?'机理':'Mechanism';
  const viewId=useRef(0);
  const [viewer,setViewer]=useState<{id:number;smiles:string}|null>(null);
+ const [schemeView,setSchemeView]=useState<string|null>(null);
  function openStructure(smiles:string){viewId.current+=1;setViewer({id:viewId.current,smiles})}
  return <>
   <button type="button" className={'mechanism-panel-toggle'+(open?' is-open':'')} aria-expanded={open} aria-controls="mechanism-panel"
@@ -136,7 +138,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     const shown=step.verified;
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{titleText(step.title)&&<em dir="auto">{titleText(step.title)}</em>}</h3>
-     {shown?<div className="mechanism-panel-reaction">
+     {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 过渡态 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 过渡态 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
       <Side items={shown.reactants} terms={shown.reactantTerms} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
       <ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/>
       <Side items={shown.products} terms={shown.productTerms} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
@@ -149,5 +151,11 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     <StructureViewer smiles={viewer.smiles} lang={lang} onClose={()=>setViewer(null)}/>
    </React.Suspense>
   </ViewerBoundary>}
+  {schemeView&&<div className="modal-backdrop mechanism-scheme-backdrop" onClick={event=>{if(event.target===event.currentTarget)setSchemeView(null)}} onKeyDown={event=>{if(event.key==='Escape')setSchemeView(null)}}>
+   <section className="mechanism-scheme-viewer" role="dialog" aria-modal="true" aria-label={zh?'反应物 → 过渡态 → 产物':'Reactants → transition state → products'}>
+    <button type="button" className="mechanism-scheme-close" autoFocus onClick={()=>setSchemeView(null)} aria-label={zh?'关闭':'Close'}>×</button>
+    <img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(schemeView)} alt={zh?'反应物 → 过渡态 → 产物':'Reactants → transition state → products'}/>
+   </section>
+  </div>}
  </>;
 }

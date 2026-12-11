@@ -39,4 +39,12 @@ body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-widt
   body.mechanism-panel-open .conversation-dock { right: 0; }
 }
 
+/* A whole reactants -> [TS] -> products scheme is scaled to the panel width, so reactants, transition state and products are all visible; a scheme narrower than the panel keeps its natural size. */
+.mechanism-panel-scheme { width: 100%; }
+.mechanism-panel-scheme img { display: block; height: auto; width: auto; max-width: 100%; }
 .mechanism-panel-summary{margin:.45rem 0 0;font-size:.86rem;line-height:1.5;white-space:pre-wrap}
+.mechanism-panel-scheme-button { display: block; max-width: 100%; padding: 0; border: 0; background: transparent; line-height: 0; cursor: zoom-in; }
+.mechanism-scheme-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+.mechanism-scheme-viewer { position: relative; max-width: 96vw; max-height: 92vh; overflow: auto; padding: 28px 20px 20px; border-radius: 12px; background: #fff; }
+.mechanism-scheme-viewer img { display: block; width: auto; height: auto; max-width: none; }
+.mechanism-scheme-close { position: absolute; top: 4px; right: 8px; border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; }
