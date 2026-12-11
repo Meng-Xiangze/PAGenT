@@ -2164,6 +2164,15 @@ def _pool_receipt_glance(cid,entry):
  return glance
 
 
+def notes_step_reminder(s,tool,view):
+ """With expert notes, an accepted reaction step's receipt asks the model to confirm it followed them."""
+ notes=(s.get('expert_notes') or {}).get('text') if isinstance(s.get('expert_notes'),dict) else None
+ if not isinstance(view,dict) or not isinstance(notes,dict) or not (notes.get('zh') or notes.get('en')):return view
+ if tool not in ('check_steps','decide_rearrangement') or view.get('status')!='accepted':return view
+ language=s.get('language','zh')
+ return {**view,'expert_notes':'请确认这一步优先遵循了专家笔记；若没有，撤回这一步重做。' if language=='zh' else 'Confirm this step gave priority to the expert notes; if it did not, withdraw this step and redo it.'}
+
+
 def model_tool_result(name,result,language='zh'):
  if not isinstance(result,dict):return result
  if result.get('pool') is not None:
@@ -2257,6 +2266,7 @@ def provider_messages(s):
                               f'{view.get("n")}. Read the complete pool from the latest tool receipt.')}
     if isinstance(view,dict) and isinstance(view.get('pool'),dict) and view['pool'].get('established') and not older:
      latest_pool_cid=m.get('tool_call_id')
+    view=notes_step_reminder(s,tool,view)
     m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view),ensure_ascii=False,default=str)
   pending.append((m, m.get('role')=='tool' and m.get('created_at',0)<cutoff))
 
@@ -2285,6 +2295,7 @@ def provider_messages(s):
       for key, value in task_condition_receipt(s).items():
        view.setdefault(key, value)
      m=deepcopy(m)
+     view=notes_step_reminder(s,tool,view)
      m['content']=json.dumps(feedback(entry,last,view),ensure_ascii=False,default=str)
      pending[i]=(m,older)
  messages=[m for m,_ in pending]

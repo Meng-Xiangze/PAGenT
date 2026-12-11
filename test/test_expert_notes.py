@@ -70,6 +70,37 @@ class ExpertNotes(unittest.TestCase):
             for empty in (None, {'text': {'zh': '', 'en': ''}}):
                 self.assertEqual(provider_messages({**state, 'expert_notes': empty})[0]['content'], bare)
 
+    def test_accepted_step_receipts_remind_about_the_notes_only_when_notes_exist(self):
+        source = json.loads((Path(__file__).resolve().parents[1] / 'mechanism_agent/polymer_mechanism_agent/expert_notes_default.json').read_text(encoding='utf-8-sig'))
+        on = {'version': source.get('version', 0), 'text': {'zh': '## 笔记', 'en': '## Notes'}}
+        sentences = {'zh': '请确认这一步优先遵循了专家笔记；若没有，撤回这一步重做。',
+                     'en': 'Confirm this step gave priority to the expert notes; if it did not, withdraw this step and redo it.'}
+        pool = {'established': True, 'molecules': []}
+        calls = [('c1', 'check_steps', 'waiting_for_rearrangement_decision'), ('c2', 'decide_rearrangement', 'accepted'),
+                 ('c3', 'check_steps', 'rejected'), ('c4', 'decide_rearrangement', 'rejected'), ('c5', 'check_steps', 'accepted')]
+        def state(language, notes):
+            journal, messages = {}, [{'role': 'user', 'content': 'study', 'created_at': 1}]
+            for cid, tool, status in calls:
+                journal[cid] = {'tool': 'verify_step', 'model_tool': tool, 'result': {'status': status, 'pool': pool, 'n': 1}}
+                messages += [{'role': 'assistant', 'content': '', 'tool_calls': [{'id': cid, 'type': 'function', 'function': {'name': tool, 'arguments': '{}'}}]},
+                             {'role': 'tool', 'tool_call_id': cid, 'content': '', 'created_at': 2}]
+            s = {'language': language, 'messages': messages, 'journal': journal, 'turn_started': 0}
+            if notes is not None:
+                s['expert_notes'] = notes
+            return s
+        def receipts(s):
+            return {json.loads(m['content'])['call_id']: json.loads(m['content'])['result'] for m in provider_messages(s) if m.get('role') == 'tool'}
+        for language in ('zh', 'en'):
+            base = receipts(state(language, None))
+            for notes in (None, {'text': {'zh': '', 'en': ''}}):
+                self.assertEqual(receipts(state(language, notes)), base)
+            got = receipts(state(language, on))
+            for cid, tool, status in calls:
+                if status == 'accepted':
+                    self.assertEqual(got[cid], {**base[cid], 'expert_notes': sentences[language]}, (cid, language))
+                else:
+                    self.assertEqual(got[cid], base[cid], (cid, language))
+
 
 if __name__ == '__main__':
     unittest.main()
