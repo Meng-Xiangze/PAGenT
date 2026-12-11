@@ -2439,8 +2439,8 @@
         ]
       },
       "model_description": {
-        "zh": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。\n需自由基中心和仅以单键连接供体的末端原子，例如有机卤化物中的Cl或Br。分子内转移按当前近似要求自由基中心与供体之间至少相隔三根骨架键。",
-        "en": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor.\nRequires a radical centre and a terminal atom attached to its donor by one single bond, such as Cl or Br in an organic halide. For intramolecular transfer, the current approximation requires at least three existing bonds between the radical centre and donor."
+        "zh": "自由基夺取供体外围的单键原子，供体原来的键断裂并留下自由基。\n需自由基中心和仅以单键连接供体的末端原子，例如有机卤化物中的Cl或Br。分子内转移按当前近似要求自由基中心与供体之间至少相隔三根骨架键。被夺取的原子连同其原有取代基一起整体转移（例如从 ROOH 夺取末端氧即转移 –OH，从 ROOR 夺取氧即转移 –OR）。",
+        "en": "A radical takes a terminal atom from a donor single bond, leaving a radical on the donor.\nRequires a radical centre and a terminal atom attached to its donor by one single bond, such as Cl or Br in an organic halide. For intramolecular transfer, the current approximation requires at least three existing bonds between the radical centre and donor. The abstracted atom carries its attached substituents as a unit (for example, abstracting O from ROOH transfers –OH, or from ROOR transfers –OR)."
       },
       "display": {
         "zh": {
