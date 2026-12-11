@@ -1,24 +1,181 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 560" width="100%" font-family="-apple-system, system-ui, 'Segoe UI', Helvetica, Arial, 'Noto Sans CJK SC', 'Noto Sans CJK JP', sans-serif" font-size="13" fill="#0d0d0d">
-<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#83909c"/></marker><marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#b18a57"/></marker></defs>
-<g fill="#f6f7f8" stroke="#c9d0d6"><rect x="20" y="30" width="200" height="70" rx="6"/><rect x="300" y="30" width="220" height="70" rx="6"/><rect x="600" y="30" width="220" height="120" rx="6"/>
-<rect x="300" y="170" width="220" height="110" rx="6"/><rect x="600" y="200" width="220" height="110" rx="6"/>
-<rect x="20" y="360" width="240" height="80" rx="6"/><rect x="300" y="360" width="220" height="80" rx="6"/><rect x="600" y="360" width="220" height="80" rx="6"/></g>
-<rect x="20" y="170" width="240" height="140" rx="6" fill="#fff8ec" stroke="#d9c39a"/>
-<g font-weight="600"><text x="34" y="56">User message</text><text x="314" y="56">Notes model</text><text x="614" y="56">Literature tools</text>
-<text x="314" y="196">write_draft</text><text x="614" y="226">Hard checks (facts)</text>
-<text x="34" y="196">Dialog state</text><text x="34" y="386">确认写入</text><text x="314" y="386">放弃</text><text x="614" y="386">Saved notes</text></g>
-<g fill="#444"><text x="314" y="78">answers, calls tools, or</text><text x="314" y="96">writes the draft</text>
-<text x="614" y="78">web_search: OpenAlex works</text><text x="614" y="96">web_fetch: OpenAlex OA full</text><text x="614" y="114">text (best_oa_location / oa_url)</text><text x="614" y="134">no key, no browser</text>
-<text x="314" y="218">replaces the draft wholesale</text><text x="314" y="238">accepted or rejected</text>
-<text x="614" y="248">shape; lit + own not stacked</text><text x="614" y="266">DOI exists: Crossref</text><text x="614" y="284">quote verbatim in OA text</text><text x="614" y="302">no OA text: check fails</text>
-<text x="34" y="218">saved notes: on disk</text><text x="34" y="238">working draft: one per dialog,</text><text x="34" y="256">in memory</text><text x="34" y="280">latest receipt labels both,</text><text x="34" y="298">with counts vs limits</text>
-<text x="34" y="408">draft, if changed and</text><text x="34" y="426">within limits (zh/en)</text>
-<text x="314" y="408">draft dropped,</text><text x="314" y="426">nothing saved</text>
-<text x="614" y="408">replaced only by commit</text></g>
-<g fill="none" stroke="#83909c" stroke-width="1.5" marker-end="url(#a)"><path d="M220 65 H300"/><path d="M520 60 H600"/><path d="M410 100 V170"/><path d="M520 225 H600"/><path d="M300 240 H260"/><path d="M140 310 V360"/><path d="M140 440 V480 H710 V440"/></g>
-<path d="M690 310 V330 H410 V280" fill="none" stroke="#b18a57" stroke-width="1.7" marker-end="url(#b)"/>
-<path d="M410 170 V150 H560 V120 H520" fill="none" stroke="#b18a57" stroke-width="1.7" marker-end="url(#b)"/>
-<g fill="#6b5433" font-size="12"><text x="430" y="326">receipt: status, every reason, draft + saved counts</text><text x="418" y="146">receipt</text></g>
-<text x="20" y="520" fill="#555" font-size="12">Over-limit drafts are accepted; the receipt states the counts, and 确认写入 stays disabled while the current draft is over a limit.</text>
-<text x="20" y="540" fill="#555" font-size="12">No tool-call cap: a turn ends when the model finishes, or when the context is full.</text>
+<svg viewBox="0 0 1200 790" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="790" fill="#ffffff"></rect>
+
+  <g font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif" fill="#333333">
+    <text x="600" y="38" font-size="26" font-weight="600" text-anchor="middle">专家笔记（Expert Notes）架构</text>
+
+    <!-- 普通箭头 -->
+    <g fill="none" stroke="#858585" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 用户消息 / 回答 -->
+      <path d="M260 135 H370 M362 130 L370 135 L362 140"></path>
+      <path d="M370 190 H260 M268 185 L260 190 L268 195"></path>
+
+      <!-- 模型到工具 -->
+      <path d="M630 108 H800 M792 103 L800 108 L792 113"></path>
+      <path d="M630 218 H800 M792 213 L800 218 L792 223"></path>
+
+      <!-- 模型到写入草稿 -->
+      <path d="M570 262 V300 H650 V320 M645 312 L650 320 L655 312"></path>
+
+      <!-- 写入草稿到硬性核对 -->
+      <path d="M825 355 H875 M867 350 L875 355 L867 360"></path>
+
+      <!-- 写入草稿到对话状态 -->
+      <path d="M715 414 V465 M710 457 L715 465 L720 457"></path>
+
+      <!-- 对话状态到模型 -->
+      <path d="M425 465 V262 M420 270 L425 262 L430 270"></path>
+
+      <!-- 对话状态展示到用户界面 -->
+      <path d="M350 485 H310 V255 H260 M268 250 L260 255 L268 260"></path>
+
+      <!-- 用户点击放弃 -->
+      <path d="M180 301 V458 M175 450 L180 458 L185 450"></path>
+
+      <!-- 用户点击确认写入 -->
+      <path d="M55 301 V663 H350 M342 658 L350 663 L342 668"></path>
+
+      <!-- 确认写入到已写入的笔记 -->
+      <path d="M670 663 H825 M817 658 L825 663 L817 668"></path>
+
+      <!-- 已写入的笔记 回到 对话状态 -->
+      <path d="M1000 630 V610 H775 V599 M770 607 L775 599 L780 607"></path>
+    </g>
+
+    <!-- 回执箭头 -->
+    <g fill="none" stroke="#92633f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M800 145 H630 M638 140 L630 145 L638 150"></path>
+      <path d="M800 249 H630 M638 244 L630 249 L638 254"></path>
+      <path d="M875 407 H825 M833 402 L825 407 L833 412"></path>
+      <path d="M705 320 V281 H603 V262 M598 270 L603 262 L608 270"></path>
+    </g>
+
+    <!-- 箭头标注 -->
+    <g font-size="13.5" fill="#666666">
+      <text x="315" y="125" text-anchor="middle">用户消息</text>
+      <text x="315" y="180" text-anchor="middle">自然语言回答</text>
+
+      <text x="715" y="99" text-anchor="middle">调用</text>
+      <text x="715" y="209" text-anchor="middle">调用</text>
+      <text x="558" y="287" text-anchor="end">调用</text>
+
+      <text x="702" y="434" text-anchor="end">核对通过后</text>
+      <text x="702" y="452" text-anchor="end">更新当前草稿</text>
+
+      <text x="434" y="344">每轮注入：</text>
+      <text x="434" y="366">已写入的笔记</text>
+      <text x="434" y="388">＋ 当前草稿</text>
+      <text x="434" y="410">＋ 字数及上限</text>
+
+      <text x="300" y="357" text-anchor="end">状态展示</text>
+      <text x="300" y="378" text-anchor="end">实时更新</text>
+
+      <text x="190" y="403">用户点击</text>
+      <text x="65" y="600">用户点击</text>
+
+      <text x="747" y="653" text-anchor="middle">替换并保存</text>
+      <text x="852" y="607" text-anchor="middle">已写入笔记</text>
+      <text x="852" y="624" text-anchor="middle">进入状态</text>
+    </g>
+
+    <g fill="#92633f" font-size="14">
+      <text x="715" y="137" text-anchor="middle">回执</text>
+      <text x="715" y="241" text-anchor="middle">回执</text>
+      <text x="716" y="274">回执①</text>
+      <text x="850" y="399" text-anchor="middle" font-size="12">①</text>
+
+      <text x="808" y="492" font-weight="600">① 回执：通过／拒绝</text>
+      <text x="808" y="514">拒绝时列出全部原因</text>
+      <text x="808" y="536">草稿与已写入笔记的字数对照上限</text>
+    </g>
+
+    <!-- 盒子 -->
+    <g fill="#fafafa" stroke="#c7c7c7" stroke-width="1.25">
+      <rect x="25" y="88" width="235" height="213" rx="8"></rect>
+      <rect x="370" y="91" width="260" height="171" rx="8"></rect>
+      <rect x="800" y="62" width="375" height="121" rx="8"></rect>
+      <rect x="800" y="199" width="375" height="71" rx="8"></rect>
+      <rect x="590" y="320" width="235" height="94" rx="8"></rect>
+      <rect x="875" y="310" width="300" height="172" rx="8"></rect>
+      <rect x="100" y="458" width="175" height="75" rx="8"></rect>
+      <rect x="350" y="630" width="320" height="66" rx="8"></rect>
+      <rect x="825" y="630" width="350" height="66" rx="8"></rect>
+    </g>
+
+    <rect x="350" y="465" width="425" height="134" rx="8" fill="#fff8df" stroke="#d3cbb0" stroke-width="1.3"></rect>
+
+    <!-- 标题 -->
+    <g font-size="18" font-weight="600" text-anchor="middle">
+      <text x="142.5" y="115">用户交互界面</text>
+      <text x="500" y="128">笔记模型</text>
+      <text x="987.5" y="86">文献工具</text>
+      <text x="987.5" y="221">历史对话工具</text>
+      <text x="707.5" y="346" font-size="17">写入草稿（write_draft）</text>
+      <text x="1025" y="335">硬性核对（只核对事实）</text>
+      <text x="562.5" y="488">对话状态</text>
+      <text x="187.5" y="484">放弃</text>
+      <text x="510" y="650">确认写入</text>
+      <text x="1000" y="653">已写入的笔记</text>
+    </g>
+
+    <!-- 分隔线 -->
+    <g stroke="#dedede" stroke-width="1">
+      <path d="M40 126 H245"></path>
+      <path d="M385 140 H615"></path>
+    </g>
+
+    <!-- 内容 -->
+    <g font-size="15">
+      <text x="39" y="149">· 输入用户消息</text>
+      <text x="39" y="173">· 接收模型回答</text>
+      <text x="39" y="197">· 查看已写入的笔记／草稿</text>
+      <text x="39" y="221">· 查看中文字数、英文词数</text>
+      <text x="51" y="243">与上限，以及按钮状态</text>
+      <text x="39" y="267">· 点击“确认写入”或“放弃”</text>
+
+      <text x="500" y="174" text-anchor="middle" font-size="17">自由决定</text>
+      <text x="500" y="203" text-anchor="middle">直接回答、调用工具，</text>
+      <text x="500" y="228" text-anchor="middle">或写草稿</text>
+
+      <text x="814" y="109">· 检索资料：仅用 OpenAlex 学术数据库</text>
+      <text x="826" y="127">API（免登录、免 key）</text>
+      <text x="814" y="149">· 打开全文：仅读取其给出的开放获取全文</text>
+      <text x="814" y="171">· 不使用浏览器、不爬网页</text>
+
+      <text x="987.5" y="243" text-anchor="middle">列出历史对话／读取历史对话</text>
+      <text x="987.5" y="261" text-anchor="middle">只读用户自己的案例记录</text>
+
+      <text x="707.5" y="375" text-anchor="middle">整份覆写当前草稿</text>
+      <text x="707.5" y="399" text-anchor="middle">结果为“通过”或“拒绝”</text>
+
+      <text x="888" y="357" font-size="14">· 文档结构是否合法</text>
+      <text x="888" y="377" font-size="14">· 文献依据与个人依据不叠加</text>
+      <text x="888" y="397" font-size="14">· DOI 在 Crossref 中存在</text>
+      <text x="888" y="417" font-size="14">· 引文能在本轮读到的开放获取全文</text>
+      <text x="900" y="435" font-size="14">中原样找到；读不到则核对不通过</text>
+      <text x="888" y="457" font-size="14">· 只核对本次新增的依据，</text>
+      <text x="900" y="474" font-size="14">已有依据不重复核对</text>
+
+      <text x="366" y="513">· 已写入的笔记：保存在磁盘</text>
+      <text x="366" y="535">· 当前草稿：每个对话框一份，只在内存中</text>
+      <text x="366" y="557">· 每轮发给模型时两者都明确标注，并各自附</text>
+      <text x="378" y="578">中文字数／英文词数与上限</text>
+      <text x="756" y="591" text-anchor="end" font-weight="600" font-size="14">中文 1500 字、英文 1000 词（分开计）</text>
+
+      <text x="187.5" y="506" text-anchor="middle" font-size="14">草稿丢弃</text>
+      <text x="187.5" y="524" text-anchor="middle" font-size="14">什么都不保存</text>
+
+      <text x="510" y="672" text-anchor="middle" font-size="13.5">仅当草稿有改动且中英文都不超限时可点</text>
+      <text x="510" y="689" text-anchor="middle" font-size="13.5">每次都按当前草稿重新判断</text>
+
+      <text x="1000" y="679" text-anchor="middle">只有“确认写入”能替换它</text>
+    </g>
+
+    <!-- 底部注释 -->
+    <path d="M25 724 H1175" stroke="#d4d4d4" stroke-width="1"></path>
+    <g font-size="15" fill="#555555">
+      <text x="25" y="748">注 1：超限的草稿照样收下，回执只如实写出字数；是否压缩、怎么压缩由模型自己决定；超限时“确认写入”不可点。</text>
+      <text x="25" y="771">注 2：每轮不设工具调用次数上限：模型自己结束，或上下文满了才停（此时显示“上下文已满”）。</text>
+    </g>
+  </g>
 </svg>

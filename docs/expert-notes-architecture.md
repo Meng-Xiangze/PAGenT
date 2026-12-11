@@ -29,11 +29,13 @@ Every `write_draft` receipt carries:
 - `draft`: the draft as it stands after the call, with Chinese and English counts against the limits.
 - `saved`: the saved notes counts against the limits.
 
+The dialog shows a rejected write as a failed tool call with its reasons, so a draft that did not change is never shown as a write that worked.
+
 An over-limit draft is accepted. Its receipt states the counts, and the model decides whether and how to revise.
 
 ## Hard checks
 
-The tool layer checks facts only:
+The tool layer checks facts only, and only the evidence that is new in this write. Evidence already in the draft or the saved notes is not checked again:
 
 - document shape;
 - literature and personal evidence are not on the same sentence;
