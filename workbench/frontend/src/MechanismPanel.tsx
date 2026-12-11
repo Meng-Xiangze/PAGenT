@@ -156,7 +156,8 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    aria-label={open?(zh?'收起机理面板':'Close the mechanism panel'):(zh?'展开机理面板':'Open the mechanism panel')} onClick={()=>choose(!open)}>
    {open?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}<span>{title}</span>{steps.length>0&&<b>{steps.length}</b>}
   </button>
-  {open&&<aside id="mechanism-panel" className="mechanism-panel" aria-label={title}>
+  {/* Kept mounted while closed so the HTML export can include the mechanism as the panel shows it. */}
+  <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{ready?(zh?'已完成':'Finished'):task?.live?(zh?'进行中':'In progress'):(zh?'未完成':'Not finished')}</span></header>
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}
@@ -171,7 +172,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
      </div>:<p className="mechanism-panel-empty">{zh?'这一步的结构未记录。':'Structures for this step were not recorded.'}</p>}
      {!step.drawing&&shown&&<small className="mechanism-panel-note">{zh?'核验回执中的结构':'Structures from the check receipt'}</small>}
     </li>})}</ol>
-  </aside>}
+  </aside>
   {viewer&&<ViewerBoundary key={viewer.id} smiles={viewer.smiles} zh={zh} onClose={()=>setViewer(null)}>
    <React.Suspense fallback={<div className="modal-backdrop structure-viewer-backdrop" role="status"><section className="structure-viewer" aria-label={zh?'查看结构':'View structure'}><p className="viewer-pending">{zh?'正在打开查看器':'Opening the viewer'}</p></section></div>}>
     <StructureViewer smiles={viewer.smiles} lang={lang} onClose={()=>setViewer(null)}/>
