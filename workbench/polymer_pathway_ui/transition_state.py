@@ -117,10 +117,13 @@ def build_step(st):
                     if m.atoms[v]['element'] == 'H' and m.atoms[u]['element'] != 'H' and v not in drop_explicit:
                         c[u] += 1
         return c
-    cR = hcount(part_b, tok_explicit)          # role H removed from the reactant count
+    # An explicit H that was already in BEFORE and is not a role token stays its own atom node
+    # with its own bonds, so it is not an H of its neighbour in the counts on either side.
+    node_explicit = {n for m in before for n, a in m.atoms.items() if a['element'] == 'H'} - tok_explicit
+    cR = hcount(part_b, tok_explicit | node_explicit)   # role H removed from the reactant count
     for n, k in consumed.items():
         cR[n] -= k
-    cP = hcount(part_a, set())                  # every H on the product side
+    cP = hcount(part_a, node_explicit)          # product H except the explicit H drawn as nodes
     delta = {n: cP.get(n, 0) - cR.get(n, 0) for n in cR}
     targets = []
     for n, dv in delta.items():
