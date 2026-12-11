@@ -47,7 +47,7 @@ TOOLS = [
         'Replace the working draft of this dialog wholesale with a complete notes document. '
         'sections are in order; each section lists its sentences in order. '
         'A sentence given only by id keeps its current text and evidence. '
-        'A sentence given by id with zh/en is rewritten; if its text is unchanged it keeps its evidence and any evidence given is added. '
+        'A sentence given by id with zh/en and unchanged text takes the evidence list given as its complete evidence (repeat the items to keep, leave out items to remove, list none to keep the current evidence); without an evidence field it keeps its evidence. '
         'A sentence left out of the document is removed from the draft. A sentence without id is new. '
         'Evidence of a rewritten or new sentence is exactly the evidence given. '
         'Evidence already attached to a sentence is kept as it is and is not checked again; only evidence not already attached to that sentence is checked. '
@@ -403,8 +403,9 @@ def _norm_evidence(e):
 
 def apply_draft(out, base, saved):
     """The draft after the model's full-document write_draft, with the page's own rules:
-    an id-only sentence keeps its text and evidence; an unchanged sentence keeps its evidence
-    and adds any new evidence given; a changed or new sentence takes the evidence given."""
+    an id-only sentence keeps its text and evidence; an unchanged sentence takes the evidence
+    list given as its complete evidence, or keeps its evidence when none is given; a changed
+    or new sentence takes the evidence given."""
     known_secs = {s['id']: s for s in list(base) + list(saved)}
     known = dict(_sentences(saved), **_sentences(base))
     used_s, used_x, sections = set(), set(), []
@@ -430,11 +431,20 @@ def apply_draft(out, base, saved):
                 en_x = str(x['en']) if x.get('en') is not None else k['en']
                 if zh_x.strip() != (k['zh'] or '').strip() or en_x.strip() != (k['en'] or '').strip():
                     s = {'id': k['id'], 'zh': zh_x, 'en': en_x, 'evidence': evs, '_new_evidence': [e for e in evs if _ev_key(e) not in {_ev_key(o) for o in k.get('evidence') or []}]}
+                elif evs:
+                    # Evidence given on an unchanged sentence is that sentence's complete evidence list.
+                    old_ev = {_ev_key(e): e for e in k.get('evidence') or []}
+                    ev, seen = [], set()
+                    for e in evs:
+                        key = _ev_key(e)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        ev.append(old_ev.get(key, e))
+                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': ev,
+                         '_new_evidence': [e for e in ev if _ev_key(e) not in old_ev]}
                 else:
-                    ev = list(k.get('evidence') or [])
-                    keys = {_ev_key(e) for e in ev}
-                    added = [e for e in evs if _ev_key(e) not in keys]
-                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': ev + added, '_new_evidence': added}
+                    s = {'id': k['id'], 'zh': k['zh'], 'en': k['en'], 'evidence': list(k.get('evidence') or []), '_new_evidence': []}
                 used_x.add(k['id'])
             elif x.get('zh') or x.get('en'):
                 s = {'id': 'n' + uuid.uuid4().hex[:8], 'zh': str(x.get('zh') or x.get('en')), 'en': str(x.get('en') or x.get('zh')),
