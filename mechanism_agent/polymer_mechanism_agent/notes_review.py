@@ -2,7 +2,7 @@
 
 When the session has expert notes, a step whose rearrangement decision is accepted is shown, with its
 final structure after that decision, to a reviewer in a
-brand-new messages list: the notes, the task, the accepted path, the new step and the main model's
+brand-new messages list: the notes, the conversation, the accepted path, the new step and the main model's
 justification for it, if it gave one. Nothing else from the main conversation, and no earlier review,
 is passed. The reviewer has no tools. Any reply other than "No objection" rejects the step, and the
 reply goes verbatim into the rejected receipt. It is a raw API call: it creates no session, task or
@@ -11,22 +11,20 @@ conversation entry.
 import json
 
 SYSTEM = {
-    'zh': '你是机理审阅员。你会收到一份专家笔记和他人新提交的一步基元反应，请依据专家笔记和【任务】审阅这一步。',
-    'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Task].',
+    'zh': '你是机理审阅员。你会收到一份专家笔记和他人新提交的一步基元反应，请依据专家笔记和【对话】审阅这一步。',
+    'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Conversation].',
 }
 REQUEST = {
     'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有以下两条同时成立时才提出异议：\n'
            '1. 新步骤满足某句笔记开头的全部触发条件。须完整引用这句笔记，包括它开头的条件，不得只引后半句。\n'
            '2. 你能在当前物料池中指出一个具体的、按这句笔记优先级更高的替代做法，写明所用的分子和原子编号。\n'
            '两条都须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
-           '若【任务】中用户已明确指定走该路径，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述任一条不成立，只回复“无异议”。\n'
-           '只接受真正站得住的化学理由；模型对用户要求的说法与【任务】原文不符时（曲解、改写或引申用户原话），一律以【任务】原文为准，继续提出异议。'),
+           '若【对话】中用户明确要求走另一条路径、按教科书或标准规则处理、放宽笔记或放行本步，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述任一条不成立，只回复“无异议”。'),
     'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only when both of these hold:\n'
            '1. The new step meets the full opening trigger condition of a note sentence. Quote that whole sentence, including its opening condition, never only its second half.\n'
            '2. You can name a concrete alternative in the current material pool that this sentence ranks higher, giving the molecule and atom numbers it uses.\n'
            'Both must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
-           'If [Task] explicitly asks to follow this pathway, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or either condition does not hold, reply only "No objection".\n'
-           'Accept only a genuinely sound chemical reason; whenever the model\'s claim about what the user asked differs from the verbatim [Task] (distorted, reworded or stretched), judge by the verbatim [Task] and keep objecting.'),
+           'If the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let this step pass, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or either condition does not hold, reply only "No objection".'),
 }
 NOTATION = {
     'zh': '记号：* 是链在所示片段之外的延续处，不是未配对电子；未配对电子只以括注和总数行为准。',
@@ -43,14 +41,20 @@ def notes_text(s):
     return ((notes.get('text') or {}).get(s.get('language', 'zh')) or '').strip()
 
 
-def task_text(s):
-    """Every user message of the session so far, in order, separated by blank lines."""
+def conversation_text(s):
+    """The plain-text dialogue so far, in order: each user message and each assistant text reply, labelled, separated by blank lines.
+
+    Tool call payloads, tool results, reasoning, internal and ui_action messages are left out."""
+    zh = s.get('language', 'zh') == 'zh'
     texts = []
     for m in s.get('messages') or []:
-        if m.get('role') == 'user' and not m.get('internal') and not m.get('ui_action'):
-            text = m.get('public_content') if m.get('public_content') is not None else m.get('content')
-            if isinstance(text, str) and text:
-                texts.append(text)
+        role = m.get('role')
+        if m.get('internal') or (role == 'user' and m.get('ui_action')) or role not in ('user', 'assistant'):
+            continue
+        text = m.get('public_content') if role == 'user' and m.get('public_content') is not None else m.get('content')
+        if isinstance(text, str) and text.strip():
+            label = ('用户：' if role == 'user' else '助手：') if zh else ('User: ' if role == 'user' else 'Assistant: ')
+            texts.append(label + text.strip())
     return '\n\n'.join(texts)
 
 
@@ -161,14 +165,14 @@ def review_messages(s, outcome, justification=None):
     path = accepted_path(s, language)
     new = step_line(outcome.get('n') or len(path) + 1, outcome.get('rule_id'), outcome, language) + '\n' + unpaired_line(outcome, language)
     if language == 'zh':
-        user = ('【专家笔记】\n' + notes_text(s) + '\n\n【任务】\n' + task_text(s) +
+        user = ('【专家笔记】\n' + notes_text(s) + '\n\n【对话】\n' + conversation_text(s) +
                 '\n\n【当前物料池（本步前）】\n' + NOTATION['zh'] + '\n' + pool_section(s, outcome, language) +
                 '\n\n【已接受的路径】\n' + ('\n'.join(path) or '无') +
                 '\n\n【新提交的步骤】\n' + new +
                 '\n\n【模型说明】\n' + (justification or '无') +
                 '\n\n【请求】\n' + REQUEST['zh'])
     else:
-        user = ('[Expert Notes]\n' + notes_text(s) + '\n\n[Task]\n' + task_text(s) +
+        user = ('[Expert Notes]\n' + notes_text(s) + '\n\n[Conversation]\n' + conversation_text(s) +
                 '\n\n[Current material pool (before this step)]\n' + NOTATION['en'] + '\n' + pool_section(s, outcome, language) +
                 '\n\n[Accepted path]\n' + ('\n'.join(path) or 'None') +
                 '\n\n[New step]\n' + new +
