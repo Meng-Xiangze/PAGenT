@@ -281,7 +281,7 @@ def internal_tool_definitions(s):
  schema('confirm_material','Confirm a non-drawn repeat material draft after explicit user acceptance. Use use_drawn_structure for the currently visible drawing or proposal.',{'structure_sha256':S}),
  schema('confirm_task','Accept the prepared task after explicit user instruction to start it.',{'task_digest':S}),
  schema('build_search_task','Build a task from a defined repeat, the current drawing, or explicit molecular reactants. For a molecular mixture set material to null and put every starting species in reactants. A polymer material must already be defined with define_material or define_explicit_context. Use target_smiles for one complete molecule and target_smarts for one substructure. To ask for several products, pass targets and choose formed or final for each. A path counts only when every product is satisfied. Follow what the user stated. Record an unstated reading in assumptions and continue. Ordinary heat stays on. Set gas_phase_pyrolysis for thermal or thermo-oxidative aging, or when the requested product cannot otherwise be reached. Do not add an unstated energy source or reagent. Do not send a clarification field. To work on one spot instead of the whole mixture, pass focus with the atom-map numbers of that spot. List families only when that spot should try just those reaction types.',{'mode':{'type':'string','enum':['paths','network']},'material':{'type':['string','null']},'target_smiles':{'type':['string','null']},'target_smarts':{'type':['string','null']},'target_scope':{'type':'string','enum':['molecule','fragment','polymer_fragment']},'path_count':number,'thermal':{'type':'boolean'},'photons':{'type':['integer','null'],'minimum':0,'description':'null for open illumination (no wavelength means terrestrial sunlight), 0 for dark or thermo-oxidative conditions, or a stated finite cap. Do not add photons the user did not state.'},'depth':{'type':['integer','null']},'stop_mode':{'type':'string','enum':['fixed_depth','min_paths']},'timeout_enabled':{'type':'boolean'},'timeout_seconds':{'type':['integer','null']},'via':strings(),'ordered':strings(),'constraint_scope':{'type':'string','enum':['appearance','target_dependency']},'assumptions':strings()}),
- schema('verify_step','Check one proposed step against the engine rules for the current mixture. The receipt leads with state, then checked_atom_instances. Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. checked_atom_instances lists every map in the proposed bond_changes, or in the returned event when the proposal named no maps. Each entry is the instance that contained that map in the mixture the step was checked against. If the map is not in that mixture, not_in_current_state is true. If the map is on several instances, in_several_instances lists them. Every bond_changes list in the receipt (event, nearby_legal_events, matching_legal_events) carries the same atom_instances on each edit. On accepted, state is the mixture after the step. On rejected, ambiguous or deferred, state is the unchanged mixture the step was checked against. These labels do not change whether the step is accepted. On success, use that new state to propose the next step. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. continuation_options lists each event_id and the atom maps it materializes. The chemical edit is not verified until it is checked on that window. Only accepted steps can enter a reported path.',{'rule_id':{'type':'string','minLength':1,'maxLength':120,'description':'Exact rule_id of one rule in the rule library.'},'atom_roles':{'type':'object','minProperties':1,'additionalProperties':{'type':'integer','minimum':1},'description':'Each role name of that rule mapped to one current pool atom number. Do not name a hydrogen.'}}),
+ schema('verify_step','Check one proposed step against the engine rules for the current mixture. The receipt leads with state, then checked_atom_instances. Each state row is one connected instance, not an engine token and not a name or a formula. Identity is atom_maps: the real atoms of that component. Two instances with the same mapped graph are two rows when their atom_maps differ. mapped_smiles is that component only. A * drawn there is a continuation mark, not an atom, and it has no atom map. open_ports, when present, are those marks: written_star_map is the number written on that *, anchor_map is the real atom it is attached to, bond_order is the bond of that mark. kind is polymer_region when the instance has open continuation, oxygen for an O2 species (oxygen_term is its recorded term), otherwise complete_species. token_kind and unmapped smiles are kept only as extra fields; do not use them as identity. checked_atom_instances lists every map in the proposed bond_changes, or in the returned event when the proposal named no maps. Each entry is the instance that contained that map in the mixture the step was checked against. If the map is not in that mixture, not_in_current_state is true. If the map is on several instances, in_several_instances lists them. Every bond_changes list in the receipt (event, nearby_legal_events, matching_legal_events) carries the same atom_instances on each edit. On accepted, state is the mixture after the step. On rejected, ambiguous or deferred, state is the unchanged mixture the step was checked against. These labels do not change whether the step is accepted. On success, use that new state to propose the next step. On failure, say why and list nearby legal events. Pass atom_maps to enumerate only the events at those mapped atoms when the step is named by product or family without bond_changes. Bond edits already focus enumeration on the edited atoms. A mid-chain bond edit is rejected with continuation_required until the real continuation is materialized. continuation_options lists each event_id and the atom maps it materializes. The chemical edit is not verified until it is checked on that window. Only accepted steps can enter a reported path.',{'rule_id':{'type':'string','minLength':1,'maxLength':120,'description':'Exact rule_id of one rule in the rule library.'},'atom_roles':{'type':'object','minProperties':1,'additionalProperties':{'anyOf':[{'type':'integer','minimum':1},{'type':'string','pattern':'^H@[0-9]+$'}]},'description':'Each role name of that rule mapped to one current pool atom number, or "H@n" for one hydrogen on atom n.'}}),
  schema('search_gap','Resolve one unknown local gap from the full verified mixture, 1–2 steps to an explicit nearby intermediate; specify target_smiles. If you can specify the next bond changes, use verify_step instead. Do not aim at a distant final product.',{'target_smiles':{'type':['string','null']},'depth':{'type':['integer','null'],'minimum':1},'budget':{'type':['integer','null'],'minimum':1}}),
  schema('search_paths','Search from this conversation within the prepared depth and budgets. Verify a candidate first. An unset depth uses the default depth and does not change budgets. A local gap stays on search_gap. If enumeration reaches the shared time budget, the result is partial and includes truncation_note.',{'task_digest':{'type':['string','null']}}),
  schema('continue_search','When the user explicitly asks to continue or widen this search, resume its checkpoint or branch from the current verified steps. Do not rebuild the task just to change search breadth. Set resume_requested only for an actual request to resume or widen, never from a negation or quotation.',{'depth':{'type':['integer','null'],'minimum':1},'path_count':{'type':['integer','null'],'minimum':1,'maximum':100},'approval_quote':{'type':['string','null'],'description':'Optional provenance only.'},'resume_requested':{'type':'boolean'},'task_digest':{'type':['string','null'],'description':'For a requested continuation, use the current task digest from its receipt.'}}),
@@ -373,15 +373,6 @@ def internal_tool_definitions(s):
    f['parameters']['properties']['edit_request_quote']={'type':['string','null'],'description':'Optional provenance only.'}
  next(t['function'] for t in tools if t['function']['name']=='continue_search')['parameters']['required']=[]
  next(t['function'] for t in tools if t['function']['name']=='inspect_current_mixture')['parameters']['required']=[]
- drawing_side={'type':'array','maxItems':8,'items':{'type':'string','minLength':1,'maxLength':3500}}
- drawing_tool=schema('draw_chemistry',
-  ('在当前聊天中插入可见结构图：单独结构填 reactants，反应则同时给出 products。反应图默认核对反应物是否来自当前已核对混合物。只有另画独立示意时才用 basis=illustration；示意不会当作路径步骤。不改状态、不验证反应。机理、路径、基元步骤或产物如何生成或释放的问题，不能只用这张图（包括 basis=illustration）作答，除非用户明确说不用工具或不经过引擎。画一个结构来回答非机理问题可以。'
-   if s.get('language','zh')=='zh' else
-   'Show a structure in this chat. Use reactants for structures and add products for a reaction. A reaction drawing is checked against the current verified mixture. basis=illustration is a separate schematic, not a pathway step, and it does not validate the reaction. Do not answer a mechanism, pathway, elementary-step, or product-formation request with this drawing, including basis=illustration, unless the user explicitly said to skip tools or the engine. Drawing a structure for a non-mechanism question is fine.'),
-  {'reactants':{**drawing_side,'minItems':1},'products':drawing_side,'caption':{'type':'string','maxLength':240},
-   'basis':{'type':'string','enum':['current','illustration']}})
- drawing_tool['function']['parameters']['required']=['reactants']
- tools.append(drawing_tool)
  selector_digest={'type':'string','pattern':'^[a-f0-9]{64}$'}
  branch_tool=schema('select_intermediate',
   ('从已核验的完整中间状态接着做，不重新建任务，也不自动搜索。给回执中的 prefix_digest；也可给已保存路径的 path_digest 和 1 起算的化学 step_number，选择该步结束后的状态。随后对选中状态用 verify_step；不要传 start。'
@@ -1086,6 +1077,81 @@ def _withdraw_steps(s,a,call_id):
                         'Return to judging whether the goal is reasonable.')}
 
 
+def _summarize_step(s,a,call_id):
+ """Titles and summaries of the accepted steps: set (also revises), withdraw, confirm. Text only.
+
+ A summary belongs to the accepted step it was written for (its call_id), so a step that was
+ withdrawn or replaced no longer counts as summarized. The confirmation is the digest of the
+ complete ordered list at the moment of confirming: any later change to a summary or to the
+ accepted steps makes it not confirmed again, with nothing to reset by hand.
+ """
+ from .structure_definition import _problem
+ from disk_backend.src.material_pool import pool_on
+ n=_current_n(s)
+ steps={row.get('step'):row for row in (s.get('exploration_log') or []) if row.get('kind')=='step'}
+ action=a.get('action') or 'set'
+ k=a.get('step')
+ title=a.get('title').strip() if isinstance(a.get('title'),str) else ''
+ summary=a.get('summary').strip() if isinstance(a.get('summary'),str) else ''
+ recorded=s.setdefault('step_summaries',{})
+ def current():
+  rows=[]
+  for i in sorted(steps):
+   r=recorded.get(str(i)) or {}
+   if r.get('step_call_id')==steps[i].get('call_id'):rows.append({'step':i,'title':r.get('title'),'summary':r.get('summary')})
+  return rows
+ def coverage():
+  rows=current();done=[r['step'] for r in rows]
+  return rows,done,[i for i in sorted(steps) if i not in done]
+ def stamp(rows):return digest({'steps':[[i,steps[i].get('call_id')] for i in sorted(steps)],'rows':rows})
+ def state():
+  rows,done,missing=coverage()
+  confirmed=bool(steps) and not missing and s.get('summaries_confirmed')==stamp(rows)
+  out={'summarized_steps':done,'missing_steps':missing,'confirmed':confirmed,'n':n,'not_a_chemical_step':True}
+  if steps and not missing:out['summaries']=rows
+  return out
+ problems=[]
+ if not pool_on(s).established:
+  problems.append(_problem('pool_not_established','step',k,'an established material pool',
+                           'The material pool has not been established in this exploration. There is no accepted step to summarize.'))
+ elif not steps:
+  problems.append(_problem('no_accepted_step','step',k,'an accepted step','No reaction step has been accepted in this exploration. There is nothing to summarize.'))
+ elif action in ('set','withdraw') and (type(k) is not int or k not in steps):
+  problems.append(_problem('step_not_accepted','step',k,f'an accepted step number from 1 to {n-1}',
+                           f'step must be the number of an accepted step of this exploration, from 1 to {n-1}.'))
+ if action=='set':
+  if not title:problems.append(_problem('title_missing','title',a.get('title'),'a short title','action=set needs a title.'))
+  if not summary:problems.append(_problem('summary_missing','summary',a.get('summary'),'one very short figure-caption line, at most 100 characters','action=set needs a summary.'))
+ elif action=='confirm':
+  missing=coverage()[2]
+  if missing and steps:problems.append(_problem('summaries_missing','step',missing,'a summary for every accepted step',
+                                       f'Steps {missing} have no summary. Write them with summarize_step, then confirm.'))
+ if action=='withdraw' and not problems and str(k) not in recorded:
+  problems.append(_problem('no_summary_to_withdraw','step',k,'a step that has a summary',f'Step {k} has no summary to withdraw.'))
+ if problems:
+  return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],'message':problems[0]['message'],
+          'problems':problems,**state(),
+          'next_action':'Nothing was changed. The pool is unchanged. n is unchanged. problems lists every reason.'}
+ if action=='set':
+  recorded[str(k)]={'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),'call_id':call_id}
+  head={'status':'recorded','step':k,'title':title,'summary':summary,'step_call_id':steps[k].get('call_id')}
+ elif action=='withdraw':
+  recorded.pop(str(k),None)
+  head={'status':'withdrawn','step':k}
+ else:
+  rows=coverage()[0]
+  s['summaries_confirmed']=stamp(rows)
+  head={'status':'confirmed'}
+ st=state()
+ if action=='confirm':
+  nxt='The titles and summaries are confirmed. Now write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is.'
+ elif st['missing_steps']:
+  nxt='Summarize the steps in missing_steps.'
+ else:
+  nxt=('Every accepted step has its title and summary. Read summaries as a whole. If something is wrong, revise a step with action=set, take a summary back with action=withdraw, '
+       'or withdraw_steps and explore again. If all is right, call summarize_step with action=confirm.')
+ return {**head,**st,'next_action':nxt}
+
 def _apply_expand_or_supplement(root,s,name,a,call_id):
  """Chain expansion or pool supplement on the current material pool. Not a chemical step. n does not change."""
  from .structure_definition import _problem, smiles_to_one_species
@@ -1215,31 +1281,18 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
                         'or write step n yourself and submit it for verification.')}
 
 
+def _attach_step_facts(s,outcome):
+ # Engine-computed facts of the step (TS ring topology, coordination, charge/radical/molecularity,
+ # bond changes): the main model and the expert-notes reviewer read the same lines.
+ from .step_facts import receipt_facts
+ lines=receipt_facts(s,outcome)
+ if lines:outcome['step_facts']=lines
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
- if name=='draw_chemistry':
-  from .chemistry_drawing import draw_chemistry
-  from disk_backend.src.material_pool import pool_on as _pool_on
-  from .engine_policy import asks_for_mechanism,explicit_engine_opt_out
-  pool=_pool_on(s)
-  if pool.established:
-   result=draw_chemistry(a,s.get('language','zh'),mixture=None)
-   if result.get('status')=='drawn':
-    from .chemistry_drawing import attach_o2_terms
-    from disk_backend.src.material_pool import pool_to_store as _pool_store
-    attach_o2_terms(result,_pool_store(pool),s.get('exploration_log'))
-   if result.get('status')!='drawn':
-    result.setdefault('problems',[{'code':result.get('reason_code') or 'not_drawn','field':'reactants',
-      'actual':a.get('reactants'),'expected':'drawable structures you specify','message':result.get('reason') or 'The tool only draws what you specify.'}])
-    result['next_action']=('The tool did not draw this. n is unchanged. The pool is unchanged. problems lists every reason. '
-                           'Specify the structures you want drawn. The tool only draws what you specify.')
-   return result
-  result=draw_chemistry(a,s.get('language','zh'),mixture=_current_mixture(s) if a.get('products') else None)
-  user=s.get('last_user_text') or ''
-  if asks_for_mechanism(user) and explicit_engine_opt_out(user):
-   result['unverified_knowledge_answer']=True
-  return result
+ if name=='summarize_step':return _summarize_step(s,a,call_id)
  if name=='select_intermediate':
   from .intermediate_selection import select_intermediate
   return select_intermediate(s,a,call_id)
@@ -1701,11 +1754,11 @@ def execute(root,s,name,a,call_id):
   return execute(root,s,'search_paths',{},call_id+'_search')
  if name=='submit_mechanism':
   from disk_backend.src.material_pool import pool_on as _pool_on
-  reason=('This tool does not output a figure. Organize the verified mechanism yourself and call draw. '
-          'The tool only draws what you specify. n is unchanged.')
+  reason=('This tool does not output a figure. The engine shows the verified structures of every accepted step itself. '
+          'When the question is answered, call summarize_step for each accepted step, then write the text explanation. n is unchanged.')
   view=_pool_on(s).complete()
-  return {'status':'rejected','reason_code':'figure_is_drawn_by_draw','reason':reason,'message':reason,
-          'problems':[{'code':'figure_is_drawn_by_draw','field':'submit','actual':True,'expected':False,'message':reason}],
+  return {'status':'rejected','reason_code':'figure_is_shown_by_engine','reason':reason,'message':reason,
+          'problems':[{'code':'figure_is_shown_by_engine','field':'submit','actual':True,'expected':False,'message':reason}],
           'pool':view,'n':s.get('n') or 1,'pool_established':view['established'],
           'next_action':reason}
  if name=='withdraw_steps':
@@ -1723,6 +1776,7 @@ def execute(root,s,name,a,call_id):
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles')}
     outcome['status']='waiting_for_rearrangement_decision'
+    _attach_step_facts(s,outcome)
     outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
    return outcome
@@ -1736,6 +1790,7 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')!='accepted':
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
+   _attach_step_facts(s,outcome)
    # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
    # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
    # this step's final (post-rearrangement) values, the exploration log and the session pool are still
@@ -1936,10 +1991,10 @@ def execute(root,s,name,a,call_id):
   from disk_backend.src.material_pool import pool_on as _pool_on
   view=_pool_on(s).complete()
   if view['established']:
-   reason=('This tool does not output a figure and does not record a pathway. Organize the verified mechanism yourself and call draw. '
-           'The tool only draws what you specify. n is unchanged.')
-   return {'status':'rejected','reason_code':'figure_is_drawn_by_draw','reason':reason,'message':reason,
-           'problems':[{'code':'figure_is_drawn_by_draw','field':'review_paths','actual':True,'expected':'draw',
+   reason=('This tool does not output a figure and does not record a pathway. The engine shows the verified structures of every accepted step itself. '
+           'When the question is answered, call summarize_step for each accepted step, then write the text explanation. n is unchanged.')
+   return {'status':'rejected','reason_code':'figure_is_shown_by_engine','reason':reason,'message':reason,
+           'problems':[{'code':'figure_is_shown_by_engine','field':'review_paths','actual':True,'expected':'summarize_step',
                         'message':reason}],
            'pool':view,'n':s.get('n') or 1,'pool_established':True,'next_action':reason}
   if not s.get('result_path'):raise ValueError('Run search first')
@@ -2323,9 +2378,9 @@ def provider_messages(s):
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(
-   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 draw 且 action=canvas 产出可见结构，不要只给文字解释。延长写出的链段也可以用星号：星号是链在此处继续的标记，也是之后再接一段的位置。不要因为结构模式是完整分子就去掉星号，也不要求把星号两两配对。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
+   '本轮来自绘图助手。用户只写结构名称、片段或改动描述时，按当前画布上的绘制或编辑请求处理，用 draw 产出可见结构，不要只给文字解释。延长写出的链段也可以用星号：星号是链在此处继续的标记，也是之后再接一段的位置。不要因为结构模式是完整分子就去掉星号，也不要求把星号两两配对。若确实缺少会改变结构连接的信息，用 request_user_decision 问一个具体问题；不要把网络片段擅自换成未反应的单体或计划外结构。明确的核对、解释或保存请求照常处理。'
    if language=='zh' else
-   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call draw with action=canvas and produce the structure. To extend the written segment, use *. A * marks where the chain continues, and it is the place where another segment can be attached. Do not drop a * because the structure mode is finite, and do not require * marks to be paired. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
+   'This turn came from the Drawing Assistant. A structure name, a fragment, or an edit is a request to change the canvas: call draw and produce the structure. To extend the written segment, use *. A * marks where the chain continues, and it is the place where another segment can be attached. Do not drop a * because the structure mode is finite, and do not require * marks to be paired. If the missing fact would change the connectivity, ask one question with request_user_decision. Do not replace a requested network fragment with an unreacted monomer or a different structure. Inspection, explanation and save requests are handled as usual.')
  elif confirmed_research_canvas(s) is not None:
   drawing_turn=(
    '本轮在主对话。画布只用于人和你交流结构，不是后面研究的持久状态。要研究反应时，用 define_structure 记录研究结构，再用 check_steps 核验步骤。只有用户明确要求把当前画布当作研究结构时，才用 define_structure 按画布上的结构记录研究结构。不要另建任务。旧绘图描述不是本轮编辑指令。只有用户本轮明确要求修改结构或续链时才调用绘图编辑工具，并设置 edit_requested=true。'
@@ -2534,7 +2589,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
         if isinstance(result,dict):
          from disk_backend.src.material_pool import pool_on as _pool_after
          view=_pool_after(working).complete()
-         if view['established'] and name not in ('draw', 'draw_chemistry'):
+         if view['established'] and name!='draw':
           result.setdefault('pool',view)
           result.setdefault('n',working.get('n') or 1)
           result.setdefault('pool_established',True)
@@ -2553,7 +2608,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
        result.update(error_code='invalid_arguments',error_detail={'field':'/'.join(str(x) for x in exc.absolute_path) or 'arguments','constraint':exc.validator})
       from disk_backend.src.material_pool import pool_on as _pool_on_err
       view=_pool_on_err(s).complete()
-      if view['established'] and name not in ('draw', 'draw_chemistry'):
+      if view['established'] and name!='draw':
        result.setdefault('pool',view)
        result.setdefault('n',s.get('n') or 1)
        result.setdefault('pool_established',True)
@@ -2592,7 +2647,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     if not calls:
      if not message.get('content','').strip():
       s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
-     from .engine_policy import mechanism_finish,withhold_unverified_drawings
+     from .engine_policy import mechanism_finish
      action,text=mechanism_finish(s,message.get('content',''))
      if action=='redirect':
       message['public_content']=''
@@ -2600,7 +2655,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
       s['messages'].append({'role':'user','content':text,'engine_redirect':True,'created_at':time.time()})
       write(state_path,s)
       continue
-     if action=='block':withhold_unverified_drawings(s)
      if text!=message.get('content'):message['content']=text
      s.update(report=message['content'],status='reported',exploration_handed_back=True)
      current_receipts=[e for e in s['journal'].values() if e.get('completed_at',0)>=s.get('turn_started',0)]
@@ -2654,6 +2708,6 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     if any((s['journal'][x['id']]['result']).get('stop_reason')=='user_stopped'
            for x in calls if _journal_tool(s,x) in ('search_paths','continue_search','search_gap')):return paused()
     # review_paths does not judge the task complete and does not end the turn.
-    # After the figure of verified steps is output, the model writes the explanation.
+    # After summarize_step has titled every accepted step, the model writes the explanation.
   except ModelStopped:return paused()
   finally:stop_check.reset(token)

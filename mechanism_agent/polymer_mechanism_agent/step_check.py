@@ -2365,8 +2365,8 @@ def check_step(ledger, proposal):
     chemical = not (representation or ambient) and (bool(edge.get('physical_edits'))
                                         or edge.get('event_kind') == 'chemical_reaction')
     # Accepting a step never records a pathway and never judges the task complete.
-    # The model decides whether the original question is answered, then calls the
-    # tool that outputs the verified stepwise figure.
+    # The model decides whether the original question is answered, then writes
+    # each accepted step's title and summary with summarize_step.
     reaction_view = verified_reaction_view(network, edge, job=ledger['job'], prior_edges=ledger['edges'][:-1])
     record=describe_event(network, edge, identity)
     if ambient:

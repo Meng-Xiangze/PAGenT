@@ -192,6 +192,7 @@ export async function exportConversationHTML(title:string){
   '.export-lightbox .structure-viewer{height:auto;max-height:92vh}',
   '.export-lightbox-body{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;background:#fff}',
   '.export-lightbox-body img{display:block;max-width:100%;max-height:85vh;width:auto;height:auto;object-fit:contain}',
+  '.mechanism-panel-scheme-button,.mechanism-panel-scheme-button img{cursor:zoom-in}',
   '.export-lightbox-smiles{margin:8px 4px 0;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#5c564c;white-space:pre-wrap;overflow-wrap:anywhere}'
  ].join('\n');
  const lightboxScript=`(function(){
@@ -224,6 +225,30 @@ export async function exportConversationHTML(title:string){
    show(el.getAttribute('data-export-smiles')||'');
   },true);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+  // Clicking a transition-state scheme opens it at natural size, as in the workbench.
+  var schemeOpen=null;
+  function closeScheme(){if(schemeOpen){schemeOpen.remove();schemeOpen=null}}
+  function showScheme(src){
+   closeScheme();
+   var box=document.createElement('div');box.className='modal-backdrop mechanism-scheme-backdrop';
+   var card=document.createElement('section');card.className='mechanism-scheme-viewer';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
+   var title=zh?'\u53cd\u5e94\u7269 \u2192 \u8fc7\u6e21\u6001 \u2192 \u4ea7\u7269':'Reactants \u2192 transition state \u2192 products';card.setAttribute('aria-label',title);
+   var x=document.createElement('button');x.type='button';x.className='mechanism-scheme-close';x.textContent='\u00d7';x.setAttribute('aria-label',zh?'\u5173\u95ed':'Close');x.onclick=closeScheme;
+   var img=document.createElement('img');img.src=src;img.alt=title;
+   card.appendChild(x);card.appendChild(img);box.appendChild(card);
+   box.addEventListener('click',function(e){if(e.target===box)closeScheme()});
+   document.body.appendChild(box);schemeOpen=box;x.focus();
+  }
+  document.addEventListener('click',function(e){
+   var t=e.target;if(!t||!t.closest)return;
+   var button=t.closest('.mechanism-panel-scheme-button');
+   if(!button||button.closest('.mechanism-scheme-backdrop'))return;
+   var img=button.querySelector('img');
+   if(!img||!img.getAttribute('src'))return;
+   e.preventDefault();e.stopPropagation();
+   showScheme(img.getAttribute('src'));
+  },true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeScheme()});
  })();`;
  const lang=document.documentElement.lang||'zh';
  const rootStyle=document.documentElement.getAttribute('style');

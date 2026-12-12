@@ -2,8 +2,11 @@
 
 The notes model only proposes changes; the page shows a draft and writes it
 after the user confirms. Tools: web_search, web_fetch, list_sessions,
-read_session, write_draft. A literature item is checked against
-Crossref and its quote against the text of pages fetched in the same turn.
+read_session, write_draft, and the main-dialogue define_structure,
+check_steps and decide_rearrangement (trial only: in-memory pool, never
+written to a saved case, the saved notes, or the working draft). A
+literature item is checked against Crossref and its quote against the text
+of pages fetched in the same turn.
 """
 import difflib
 import html
@@ -36,7 +39,86 @@ RETURN_CHARS = 12000      # what the model sees per call
 KEEP_CHARS = 600000       # what the server keeps for quote verification
 SESSION_CHARS = 24000
 
-TOOLS = [
+MECH_TOOL_NAMES = frozenset({'define_structure', 'check_steps', 'decide_rearrangement'})
+
+
+def _mech_schemas():
+    from polymer_mechanism_agent.facade import (
+        check_steps_schema, decide_rearrangement_schema, define_structure_schema,
+    )
+    return [
+        define_structure_schema(),
+        check_steps_schema(),
+        decide_rearrangement_schema(),
+    ]
+
+
+def _notes_tools(language='zh'):
+    from polymer_mechanism_agent.prompts import localized_tools
+    return list(NOTES_TOOLS) + localized_tools(_mech_schemas(), language)
+
+
+def _empty_trial(language='zh'):
+    """In-memory exploration state for notes-module trials. Never written to disk."""
+    return {
+        'schema': 'mechanism-generation-session-v1',
+        'n': 1,
+        'journal': {},
+        'messages': [],
+        'exploration_log': [],
+        'model_conditions': {},
+        'language': 'zh' if language != 'en' else 'en',
+    }
+
+
+def run_mech_tool(trial, name, args, call_id):
+    """Same define_structure / check_steps / decide_rearrangement path as the main dialogue.
+
+    Mutates only the in-memory trial session. Does not touch saved case sessions,
+    saved notes, or the working draft.
+    """
+    from pathlib import Path as _Path
+    from polymer_mechanism_agent.facade import ToolProblems, schema_problems, translate
+    from polymer_mechanism_agent.session import execute, model_tool_result, prepare_tool_arguments
+    from polymer_mechanism_agent.tool_feedback import feedback
+    from disk_backend.src.material_pool import pool_on
+
+    schema = next(t['function']['parameters'] for t in _mech_schemas() if t['function']['name'] == name)
+    try:
+        arguments = prepare_tool_arguments(name, args if isinstance(args, dict) else {}, schema)
+        problems = schema_problems(arguments, schema)
+        if problems:
+            raise ToolProblems(problems)
+        internal, internal_args, notes = translate(trial, name, arguments)
+        result = execute(_Path('.'), trial, internal, internal_args, call_id)
+        if not isinstance(result, dict):
+            result = {'status': 'rejected', 'message': str(result)}
+        view = pool_on(trial).complete()
+        if view.get('established'):
+            result.setdefault('pool', view)
+            result.setdefault('n', trial.get('n') or 1)
+            result.setdefault('pool_established', True)
+        result.pop('pool_store', None)
+        entry = {'tool': internal, 'model_tool': name, 'result': result, 'model_notes': notes}
+        model_view = model_tool_result(internal, result, 'en')
+        if isinstance(model_view, dict):
+            model_view.pop('pool_store', None)
+        return feedback(entry, call_id, model_view)
+    except ToolProblems as exc:
+        view = pool_on(trial).complete()
+        result = {
+            'status': 'rejected',
+            'problems': list(exc.problems),
+            'message': '; '.join(p.get('message') or '' for p in exc.problems),
+            'pool': view,
+            'n': trial.get('n') or 1,
+            'pool_established': view.get('established'),
+        }
+        entry = {'tool': name, 'model_tool': name, 'result': result, 'model_notes': {}}
+        return feedback(entry, call_id, model_tool_result(name, result, 'en'))
+
+
+NOTES_TOOLS = [
     {'type': 'function', 'function': {'name': 'web_search', 'description': 'Search scholarly works in the OpenAlex works API. Returns hits with title, authors, year, venue, DOI, abstract when available, and the open-access URL when OpenAlex names one. On failure the receipt states the error, with the HTTP status and Retry-After.',
         'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}, 'required': ['query']}}},
     {'type': 'function', 'function': {'name': 'web_fetch', 'description': 'Read the open-access full text that OpenAlex names for a DOI (pass the DOI or its doi.org URL), for verbatim quotes (truncated; use start to read further). If OpenAlex names no open-access full text, or it cannot be read, the receipt states that and no text is returned.',
@@ -173,7 +255,7 @@ def poll_chat(tid, start=0):
     return {'events': events[start:], 'next': len(events), 'done': turn.done, 'result': turn.result if turn.done else None, 'error': turn.error}
 
 
-def model_call(messages):
+def model_call(messages, tools=None):
     # The workbench model settings, as typed: model, extra request parameters, reasoning_effort.
     # Same streaming transport as the main conversation, so reasoning arrives as it is produced.
     from openai import OpenAI
@@ -184,7 +266,7 @@ def model_call(messages):
         raise RuntimeError('Expert Notes needs the chat API format')
     client = OpenAI(api_key=key, base_url=c['base_url'], **model_client_kwargs())
     try:
-        msg, receipt = invoke(client, c, messages, TOOLS)
+        msg, receipt = invoke(client, c, messages, tools if tools is not None else _notes_tools())
     except Exception as exc:
         text = str(exc).lower()
         if any(k in text for k in ('context length', 'context_length', 'maximum context', 'context window', 'too many tokens', 'prompt is too long')):
@@ -234,12 +316,14 @@ def build_messages(p):
     return msgs, saved, draft
 
 
-def run_tools(msgs, saved, draft):
+def run_tools(msgs, saved, draft, language='zh'):
     trace, fetched = [], []
     activity = []  # what the model produced, in order: reasoning, its text, and each tool call with its result
     usage_total = {'reasoning_tokens': 0, 'completion_tokens': 0}
+    tools = _notes_tools(language)
+    trial = _empty_trial(language)
     while True:
-        d = model_call(msgs)
+        d = model_call(msgs, tools)
         u = d.get('usage', {}) or {}
         usage_total['completion_tokens'] += u.get('completion_tokens') or 0
         usage_total['reasoning_tokens'] += (u.get('completion_tokens_details') or {}).get('reasoning_tokens') or 0
@@ -301,6 +385,16 @@ def run_tools(msgs, saved, draft):
             elif fn == 'read_session':
                 res = read_session(str(args.get('id', '')), args.get('start') or 0)
                 trace.append({'tool': 'read_session', 'args': {'id': args.get('id'), 'start': args.get('start') or 0}, 'id': res.get('id'), 'chars': res.get('chars_total'), 'error': res.get('error')})
+            elif fn in MECH_TOOL_NAMES:
+                res = run_mech_tool(trial, fn, args, cid)
+                status = None
+                if isinstance(res, dict):
+                    body = res.get('result') if isinstance(res.get('result'), dict) else res
+                    status = body.get('status') if isinstance(body, dict) else None
+                    if status is None and 'ok' in res:
+                        status = 'ok' if res.get('ok') else 'rejected'
+                trace.append({'tool': fn, 'args': {k: args.get(k) for k in ('rule_id', 'atom_roles', 'decision', 'name', 'mapped_smiles') if k in args},
+                              'status': status, 'ok': res.get('ok') if isinstance(res, dict) else None})
             else:
                 res = {'error': 'unknown tool'}
             msgs.append({'role': 'tool', 'tool_call_id': tc['id'], 'content': json.dumps(res, ensure_ascii=False)})
@@ -334,6 +428,19 @@ def _short_result(fn, res):
         d = res.get('draft') or {}
         return {k: res[k] for k in ('status', 'reasons', 'evidence_checks') if k in res} | {
             'draft': {k: d.get(k) for k in ('count_zh', 'limit_zh', 'count_en', 'limit_en')}, 'saved': res.get('saved')}
+    if fn in MECH_TOOL_NAMES:
+        body = res.get('result') if isinstance(res.get('result'), dict) else res
+        if not isinstance(body, dict):
+            return res
+        out = {k: body[k] for k in ('status', 'rule_id', 'n', 'pool_established') if k in body}
+        if 'ok' in res:
+            out['ok'] = res['ok']
+        if 'outcome' in res:
+            out['outcome'] = res['outcome']
+        probs = res.get('problems') or body.get('problems') or []
+        if probs:
+            out['problems'] = probs[:3]
+        return out
     return res
 
 
@@ -526,7 +633,7 @@ def chat(p):
     t0 = time.time()
     msgs, saved, draft = build_messages(p)
     before = json.dumps(draft, ensure_ascii=False, sort_keys=True)
-    m, usage, trace, fetched, d, activity, draft = run_tools(msgs, saved, draft)
+    m, usage, trace, fetched, d, activity, draft = run_tools(msgs, saved, draft, language=str(p.get('lang') or 'zh'))
     out = {'reply': (m.get('content') or '').strip()}
     if json.dumps(draft, ensure_ascii=False, sort_keys=True) != before:
         out['draft'] = {'sections': draft}
@@ -657,8 +764,8 @@ def read_session(sid, start=0):
                     line += '  reason=%s' % str(args['reason'])[:400]
             elif name == 'define_structure':
                 line += '  name=%s  smiles=%s' % (args.get('name'), args.get('mapped_smiles') or args.get('smiles'))
-            elif name == 'draw':
-                line += '  reactants=%s  products=%s  caption=%s' % (json.dumps(args.get('reactants'), ensure_ascii=False), json.dumps(args.get('products'), ensure_ascii=False), args.get('caption'))
+            elif name == 'summarize_step':
+                line += '  action=%s  step=%s  title=%s  summary=%s' % (args.get('action') or 'set', args.get('step'), args.get('title'), str(args.get('summary'))[:400])
             elif name == 'withdraw_steps':
                 line += '  k=%s' % args.get('k')
             else:
