@@ -32,6 +32,10 @@ NOTATION = {
     'zh': '记号：* 是链在所示片段之外的延续处，不是未配对电子；未配对电子只以括注和总数行为准。',
     'en': 'Notation: * marks where the chain continues beyond the shown segment; it is not an unpaired electron. Unpaired electrons are only those given in parentheses and in the total line.',
 }
+FACTS_HEAD = {
+    'zh': '引擎计算的本步客观事实（过渡态环拓扑、配位数、电荷/自由基/分子数、键变化；可直接采信，不必再从 SMILES 推算）：',
+    'en': 'Engine-computed facts of this step (TS ring topology, coordination numbers, charge/radical/molecularity, bond changes; trust them directly instead of re-deriving them from the SMILES):',
+}
 LABEL = {'zh': '【专家笔记审查：打回】', 'en': '[Expert-notes review: rejected]'}
 PASS = {'zh': '无异议', 'en': 'no objection'}
 FAILED = {'zh': '审查调用失败：', 'en': 'Reviewer call failed: '}
@@ -166,6 +170,9 @@ def review_messages(s, outcome, justification=None):
     language = s.get('language', 'zh')
     path = accepted_path(s, language)
     new = step_line(outcome.get('n') or len(path) + 1, outcome.get('rule_id'), outcome, language) + '\n' + unpaired_line(outcome, language)
+    facts = outcome.get('step_facts')
+    if facts:
+        new += '\n' + FACTS_HEAD[language] + '\n' + '\n'.join('- ' + line for line in facts)
     if language == 'zh':
         user = ('【专家笔记】\n' + notes_text(s) + '\n\n【对话】\n' + conversation_text(s) +
                 '\n\n【当前物料池（本步前）】\n' + NOTATION['zh'] + '\n' + pool_section(s, outcome, language) +

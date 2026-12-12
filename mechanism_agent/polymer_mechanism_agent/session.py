@@ -1281,6 +1281,14 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
                         'or write step n yourself and submit it for verification.')}
 
 
+def _attach_step_facts(s,outcome):
+ # Engine-computed facts of the step (TS ring topology, coordination, charge/radical/molecularity,
+ # bond changes): the main model and the expert-notes reviewer read the same lines.
+ from .step_facts import receipt_facts
+ lines=receipt_facts(s,outcome)
+ if lines:outcome['step_facts']=lines
+
+
 def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
@@ -1768,6 +1776,7 @@ def execute(root,s,name,a,call_id):
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles')}
     outcome['status']='waiting_for_rearrangement_decision'
+    _attach_step_facts(s,outcome)
     outcome['pool']=_pool_on(s).complete()
     outcome.pop('next_action',None)
    return outcome
@@ -1781,6 +1790,7 @@ def execute(root,s,name,a,call_id):
   if outcome.get('status')!='accepted':
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
+   _attach_step_facts(s,outcome)
    # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
    # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
    # this step's final (post-rearrangement) values, the exploration log and the session pool are still

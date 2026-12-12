@@ -200,59 +200,83 @@ def build_step(st):
 
 
 # ------------------------------------------------------------------ layout
-RING_SCALE = 1.3     # reacting ring drawn with sides 1.3x the normal bond length (room for dashes beside labels)
+def _bond_type(r, p):
+    """Real bond order for geometry. A bond that forms or breaks is drawn as a single sigma bond; a bond
+    whose order changes takes its lower order."""
+    return {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}[min(max(min(r, p), 1), 3)]
 
 
-def coordgen(g, keys, template_ring=False):
-    """2-D coordinates from the unified graph (every bond with b_R>0 or b_P>0 is a single bond).
-    template_ring: the smallest rings that contain a forming/breaking bond are pinned as regular polygons
-    (RDKit coordMap), CoordGen is used for everything else."""
-    mol = Chem.RWMol()
-    idx = {}
-    for k in keys:
-        n = g.nodes[k]
-        el = n['el']
-        z = 0 if el == '*' else Chem.GetPeriodicTable().GetAtomicNumber(el)
-        a = Chem.Atom(z); a.SetNoImplicit(True)
-        idx[k] = mol.AddAtom(a)
-    inv = {i: k for k, i in idx.items()}
-    for b, (r, p) in g.bonds.items():
-        x, y = tuple(sorted(b))
-        if x in idx and y in idx and (r > 0 or p > 0):
-            mol.AddBond(idx[x], idx[y], Chem.BondType.SINGLE)
-    mol.UpdatePropertyCache(strict=False)
-    Chem.GetSymmSSSR(mol)
+def _quality(mol, pts):
+    """Geometry penalty of a 2-D drawing (lower is better): overlapping atoms, uneven bond lengths,
+    ring angles and sides off the regular polygon, bent triple bonds, bonds running through other atoms."""
+    def ang(a, b, c):
+        v1 = (a[0] - b[0], a[1] - b[1]); v2 = (c[0] - b[0], c[1] - b[1])
+        d = (math.hypot(*v1) * math.hypot(*v2)) or 1.0
+        return math.degrees(math.acos(max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / d))))
+    bonds = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx(), b.GetBondTypeAsDouble()) for b in mol.GetBonds()]
+    lens = sorted(math.dist(pts[i], pts[j]) for i, j, _ in bonds)
+    pen = 0.0
+    if lens:
+        pen += 10 * (lens[-1] - lens[0]) / lens[len(lens) // 2]
+    ends = {i: [] for i in range(len(pts))}
+    for i, j, o in bonds:
+        ends[i].append((j, o)); ends[j].append((i, o))
+    for i in range(len(pts)):
+        for j in range(i + 1, len(pts)):
+            pen += 20 * max(0.0, 0.7 - math.dist(pts[i], pts[j]) / L)
+        for u, o in ends[i]:
+            if o == 3:
+                pen += sum(max(0.0, 180 - ang(pts[u], pts[i], pts[w])) / 10 for w, _ in ends[i] if w != u)
+        for a, b, _ in bonds:
+            if i not in (a, b):
+                pen += 20 * max(0.0, 0.4 - seg_dist(pts[i], pts[a], pts[b]) / L)
+    for ring in mol.GetRingInfo().AtomRings():
+        n = len(ring)
+        angs = [ang(pts[ring[k - 1]], pts[ring[k]], pts[ring[(k + 1) % n]]) for k in range(n)]
+        sides = [math.dist(pts[ring[k]], pts[ring[(k + 1) % n]]) for k in range(n)]
+        pen += max(abs(x - (180 - 360 / n)) for x in angs) / 6 + 10 * (max(sides) / min(sides) - 1)
+    return pen
+
+
+def coordgen(g, keys):
+    """2-D coordinates of the unified graph, as for any ordinary molecule: real bond orders (a forming or
+    breaking bond is a single sigma bond), valence checks skipped, no hand-pinned geometry. Candidates are two
+    standard engines (CoordGen, RDKit native with ring templates), each laying out the whole graph, the
+    reactant skeleton or the product skeleton (the forming / breaking bonds are then simply drawn between
+    the placed atoms). The drawing with the best _quality is kept. Scaled so the median bond is L px."""
     if len(keys) == 1:
         return {keys[0]: (0.0, 0.0)}
-    coord_map = {}
-    if template_ring:
-        from rdkit.Geometry import Point2D
-        changing = {frozenset((idx[tuple(sorted(b))[0]], idx[tuple(sorted(b))[1]])) for b, (r, p) in g.bonds.items()
-                    if tuple(sorted(b))[0] in idx and tuple(sorted(b))[1] in idx and min(r, p) == 0 and max(r, p) > 0}
-        placed = set()
-        for ring in sorted(mol.GetRingInfo().AtomRings(), key=len):
-            ring = list(ring)
-            rb = {frozenset((ring[i], ring[(i + 1) % len(ring)])) for i in range(len(ring))}
-            if rb & changing and not (set(ring) & placed):
-                n = len(ring); side = 1.5 * RING_SCALE
-                R = side / (2 * math.sin(math.pi / n))
-                for i, a in enumerate(ring):
-                    ang = 2 * math.pi * i / n
-                    coord_map[a] = Point2D(R * math.cos(ang), R * math.sin(ang))
-                placed |= set(ring)
-    if coord_map:
-        rdDepictor.Compute2DCoords(mol, coordMap=coord_map, canonOrient=False, forceRDKit=True)
-        unit = 1.5
-    else:
-        rdDepictor.Compute2DCoords(mol)
-        unit = None
-    c = mol.GetConformer()
-    pts = {k: (c.GetAtomPosition(i).x, c.GetAtomPosition(i).y) for k, i in idx.items()}
-    if unit is None:
-        bl = [math.dist(pts[x], pts[y]) for b in g.bonds for x, y in [tuple(sorted(b))] if x in pts and y in pts and (g.bonds[b][0] or g.bonds[b][1])]
-        unit = sum(bl) / len(bl) if bl else 1.0
-    s = L / unit
-    return {k: (x * s, -y * s) for k, (x, y) in pts.items()}
+    def build(side):
+        mol = Chem.RWMol()
+        idx = {}
+        for k in keys:
+            el = g.nodes[k]['el']
+            a = Chem.Atom(0 if el == '*' else Chem.GetPeriodicTable().GetAtomicNumber(el)); a.SetNoImplicit(True)
+            idx[k] = mol.AddAtom(a)
+        for b, (r, p) in g.bonds.items():
+            x, y = tuple(sorted(b))
+            if x in idx and y in idx and (r > 0 or p > 0) and (side is None or (r, p)[side] > 0):
+                mol.AddBond(idx[x], idx[y], _bond_type(r, p) if side is None else _bond_type(*(g.bonds[b][side],) * 2))
+        mol.UpdatePropertyCache(strict=False)
+        Chem.GetSymmSSSR(mol)
+        return mol, idx
+    full, idx = build(None)
+    changing = any(min(rp) == 0 for rp in g.bonds.values() if max(rp) > 0)
+    best = None
+    for side in ((None, 0, 1) if changing else (None,)):
+        skel = full if side is None else build(side)[0]
+        for kw in (dict(), dict(forceRDKit=True, useRingTemplates=True)):
+            m = Chem.Mol(skel)
+            rdDepictor.Compute2DCoords(m, canonOrient=False, **kw)
+            c = m.GetConformer()
+            pts = [(c.GetAtomPosition(i).x, c.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
+            bl = sorted(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in full.GetBonds())
+            s = L / (bl[len(bl) // 2] if bl else 1.0)
+            pts = [(x * s, -y * s) for x, y in pts]
+            score = _quality(full, pts)
+            if best is None or score < best[0] - 1e-9:
+                best = (score, pts)
+    return {k: best[1][i] for k, i in idx.items()}
 
 
 def components(g, keys, minbond=0):
@@ -377,7 +401,7 @@ def layout_ts(g):
         mode = 'coordgen'
         pos = {}
         for comp in components(g, keys, 0):
-            sub = pca_horizontal(coordgen(g, comp, template_ring=True))
+            sub = pca_horizontal(coordgen(g, comp))
             pos.update(offset_row(sub, pos))
     return pos, mode
 
@@ -410,6 +434,57 @@ def label_of(g, k, short_c):
     return el
 
 
+CAP = 5.0            # px of free space around a charge sign / radical dot that counts as "enough room"
+RDOT = 4.0           # radical dot radius
+
+
+def label_half_box(lb):
+    """half width / half height of an atom label's box (None = chain-end asterisk, '' = bare carbon vertex)."""
+    if lb is None: return 0.16 * L, 0.16 * L
+    if lb == '': return 5.0, 5.0
+    return 0.42 * FS * len(lb), 0.4 * FS
+
+
+class Obstacles:
+    """What a mark (charge sign, radical dot) must stay clear of: label boxes, drawn bond segments, other marks."""
+    def __init__(self):
+        self.rects = {}      # atom key -> (x0, y0, x1, y1)
+        self.segs = []       # ((x1, y1), (x2, y2)) every drawn bond line, solid or dashed
+        self.discs = []      # (x, y, r) marks already placed
+
+    def room(self, discs, skip=None):
+        """smallest free distance between the discs and everything else (negative = overlap)."""
+        free = 1e9
+        for x, y, r in discs:
+            for k, (x0, y0, x1, y1) in self.rects.items():
+                if k != skip:
+                    free = min(free, math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - r)
+            for a, b in self.segs:
+                free = min(free, seg_dist((x, y), a, b) - r - BOND_W / 2)
+            for ox, oy, orad in self.discs:
+                free = min(free, math.dist((x, y), (ox, oy)) - r - orad)
+        return free
+
+
+def place_mark(obst, key, c, box, shape, pref):
+    """Put a small mark beside atom 'key' at c, whose label box has half sizes 'box'.
+    shape(angle) -> [(dx, dy, r)] discs of the mark around its centre. Directions are tried outward from
+    pref; the first with CAP px of free room wins, otherwise the roomiest one. Returns (centre, discs)."""
+    best = None
+    for i in range(72):
+        ang = pref + ((i + 1) // 2) * (math.pi / 36) * (1 if i % 2 else -1)
+        vx, vy = math.cos(ang), math.sin(ang)
+        rel = shape(ang)
+        hw = box[0] + max(abs(dx) + r for dx, dy, r in rel) + 1.5
+        hh = box[1] + max(abs(dy) + r for dx, dy, r in rel) + 1.5
+        d = min(hw / abs(vx) if vx else 1e9, hh / abs(vy) if vy else 1e9)
+        cx, cy = c[0] + vx * d, c[1] + vy * d
+        discs = [(cx + dx, cy + dy, r) for dx, dy, r in rel]
+        score = min(obst.room(discs, skip=key), CAP)
+        if best is None or score > best[0] + 1e-6: best = (score, (cx, cy), discs)
+    return best[1], best[2]
+
+
 def draw_graph(g, pos, show_ts=False, ts_style=False):
     """returns (svg_fragment, bbox)"""
     short_c = set()
@@ -428,6 +503,7 @@ def draw_graph(g, pos, show_ts=False, ts_style=False):
         elif lb == '': radius_clip[k] = 0
         else: radius_clip[k] = FS * 0.52 + FS * 0.30 * (len(lb) - 1) + 3
     parts = []; pts = []
+    obst = Obstacles()
     def P(k): return pos[k]
     # bonds
     for b, (r, p) in g.bonds.items():
@@ -464,11 +540,14 @@ def draw_graph(g, pos, show_ts=False, ts_style=False):
             else:
                 parts.append(f'<line x1="{f(sx)}" y1="{f(sy)}" x2="{f(ex)}" y2="{f(ey)}" stroke="{DASH_COL}" stroke-width="{BOND_W}" stroke-dasharray="{DASH}" stroke-linecap="butt"/>')
             pts += [(sx, sy), (ex, ey)]
+            obst.segs.append(((sx, sy), (ex, ey)))
     # atoms
     for k, n in g.nodes.items():
         if k not in pos: continue
         x, y = P(k)
         lb = labels[k]
+        hw, hh = label_half_box(lb)
+        if lb is not None: obst.rects[k] = (x - hw, y - hh, x + hw, y + hh)
         if lb is None:
             h = 0.15 * L
             for a in (0, 60, 120):
@@ -476,49 +555,37 @@ def draw_graph(g, pos, show_ts=False, ts_style=False):
                 parts.append(f'<line x1="{f(x - h * ca)}" y1="{f(y - h * sa)}" x2="{f(x + h * ca)}" y2="{f(y + h * sa)}" stroke="{INK}" stroke-width="2.2" stroke-linecap="round"/>')
             pts += [(x - h, y - h), (x + h, y + h)]
         elif lb:
-            chg = n['chg']
-            txt = html.escape(lb)
-            parts.append(f'<text x="{f(x)}" y="{f(y + FS * 0.36)}" text-anchor="middle" font-size="{FS}" font-family="{FONT}" fill="{INK}">{txt}</text>')
+            parts.append(f'<text x="{f(x)}" y="{f(y + FS * 0.36)}" text-anchor="middle" font-size="{FS}" font-family="{FONT}" fill="{INK}">{html.escape(lb)}</text>')
             w = FS * 0.62 * len(lb)
             pts += [(x - w / 2, y - FS * 0.6), (x + w / 2, y + FS * 0.6)]
-            if chg:
-                s = ('+' if chg > 0 else '\u2212') if abs(chg) == 1 else f'{abs(chg)}' + ('+' if chg > 0 else '\u2212')
-                parts.append(f'<text x="{f(x + w / 2 + 1)}" y="{f(y - FS * 0.25)}" font-size="{FS * 0.7:.1f}" font-family="{FONT}" fill="{INK}">{s}</text>')
-                pts.append((x + w / 2 + FS * 0.9, y - FS * 0.9))
-    # radical dots
-    rdot = 4.0
+    # charge signs: upper right when there is room (usual drawing), else the roomiest side
+    cfs = FS * 0.82
+    for k, n in g.nodes.items():
+        if k not in pos or not n['chg'] or labels[k] is None: continue
+        chg = n['chg']
+        s_ = ('+' if chg > 0 else '\u2212') if abs(chg) == 1 else f'{abs(chg)}' + ('+' if chg > 0 else '\u2212')
+        shape = lambda ang, m=len(s_): [((i - (m - 1) / 2) * 0.55 * cfs, 0, 0.3 * cfs) for i in range(m)]
+        (cx, cy), discs = place_mark(obst, k, P(k), label_half_box(labels[k]), shape, -math.pi / 4)
+        parts.append(f'<text x="{f(cx)}" y="{f(cy + cfs * 0.33)}" text-anchor="middle" font-size="{cfs:.1f}" font-family="{FONT}" fill="{INK}">{s_}</text>')
+        obst.discs += discs
+        pts += [(x - r, y - r) for x, y, r in discs] + [(x + r, y + r) for x, y, r in discs]
+    # radical dots: into the widest gap between bonds, clear of labels, bonds and charge signs
     for k, n in g.nodes.items():
         if k not in pos or n['rad'] <= 0: continue
-        x, y = pos[k]
-        angs = sorted(math.atan2(pos[nb][1] - y, pos[nb][0] - x) for nb in g.nbrs(k) if nb in pos)
-        if angs:
-            widest, pref = -1, -math.pi / 2
-            for i, a in enumerate(angs):
-                nxt = angs[(i + 1) % len(angs)] + (2 * math.pi if i + 1 == len(angs) else 0)
-                if nxt - a > widest + 1e-6: widest, pref = nxt - a, a + (nxt - a) / 2
-        else: pref = -math.pi / 2
-        lb = labels[k]
-        gap = (radius_clip[k] + 7) if lb else 0.33 * L
+        x, y = P(k)
+        angs = sorted(math.atan2(P(nb)[1] - y, P(nb)[0] - x) for nb in g.nbrs(k) if nb in pos)
+        pref = -math.pi / 2
+        widest = -1
+        for i, a in enumerate(angs):
+            nxt = angs[(i + 1) % len(angs)] + (2 * math.pi if i + 1 == len(angs) else 0)
+            if nxt - a > widest + 1e-6: widest, pref = nxt - a, a + (nxt - a) / 2
         cnt = min(n['rad'], 3)
-        best = None
-        for stp in range(72):
-            ang = pref + (((stp + 1) // 2) * (2 * math.pi / 72)) * (1 if stp % 2 else -1)
-            vx, vy = math.cos(ang), math.sin(ang)
-            dots = [(x + vx * gap - vy * (i - (cnt - 1) / 2) * rdot * 2.5, y + vy * gap + vx * (i - (cnt - 1) / 2) * rdot * 2.5) for i in range(cnt)]
-            clear = 1e9
-            for (dx_, dy_) in dots:
-                for k2 in pos:
-                    if k2 != k: clear = min(clear, math.dist((dx_, dy_), pos[k2]) - (0.0 if labels[k2] == '' else 8))
-                for b in g.bonds:
-                    u, v = tuple(sorted(b))
-                    if u in pos and v in pos and sum(g.bonds[b]):
-                        clear = min(clear, seg_dist((dx_, dy_), pos[u], pos[v]))
-            sc = min(clear, rdot * 3)
-            off = abs((ang - pref + math.pi) % (2 * math.pi) - math.pi)
-            if best is None or sc > best[0] + 1e-6 or (abs(sc - best[0]) <= 1e-6 and off < best[1]): best = (sc, off, dots)
-        for (cx, cy) in best[2]:
-            parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{rdot}" fill="{INK}"/>')
-            pts += [(cx - rdot, cy - rdot), (cx + rdot, cy + rdot)]
+        shape = lambda ang: [(-math.sin(ang) * (i - (cnt - 1) / 2) * RDOT * 2.5, math.cos(ang) * (i - (cnt - 1) / 2) * RDOT * 2.5, RDOT) for i in range(cnt)]
+        _, discs = place_mark(obst, k, (x, y), label_half_box(labels[k]), shape, pref)
+        for cx, cy, r in discs:
+            parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{r}" fill="{INK}"/>')
+            pts += [(cx - r, cy - r), (cx + r, cy + r)]
+        obst.discs += discs
     for x, y in pos.values(): pts.append((x, y))
     xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
     return ''.join(parts), (min(xs), min(ys), max(xs), max(ys))
