@@ -75,6 +75,27 @@ def interruptible_stream(factory):
   if holder.get('stream'):threading.Thread(target=holder['stream'].close,daemon=True).start()
 
 
+def overloaded_wait(exc):
+ """Seconds the server asked us to wait (retry-after) when it reports overload, else None. Call-layer handling, not a session retry."""
+ body=getattr(exc,'body',None) or {}
+ headers=dict((body.get('headers') or {}) if isinstance(body,dict) else {})
+ response=getattr(exc,'response',None)
+ if response is not None:headers.update({k.lower():v for k,v in response.headers.items()})
+ code=(body.get('code') if isinstance(body,dict) else None) or ''
+ if code!='server_is_overloaded' and getattr(exc,'status_code',None)!=503:return None
+ try:return float(headers.get('retry-after') or 60)+2
+ except (TypeError,ValueError):return 62.0
+
+def log_chatgpt_call(c,items,attempt,outcome,wait,exc):
+ """One line per ChatGPT call: input size, retry index, outcome and the server's retry-after. No content, no tokens."""
+ import json,time
+ from .chatgpt_auth import folder
+ try:
+  with open(folder()/'chatgpt_calls.log','a',encoding='utf-8') as f:
+   f.write(json.dumps({'t':time.strftime('%H:%M:%S'),'model':c['model'],'items':len(items),'chars':len(json.dumps(items,ensure_ascii=False)),'attempt':attempt,'outcome':outcome,'retry_after':wait,'error':str(exc)[:80] if exc else None})+'\n')
+ except OSError:pass
+
+
 def invoke(client,c,messages,tools):
  if c['api_format']=='chat':
   payload=[{k:v for k,v in m.items() if k not in ('provider_output','internal','ui_action','public_format','public_content','created_at')} for m in messages]
@@ -151,16 +172,27 @@ def invoke(client,c,messages,tools):
   kwargs={'model':c['model'],'input':items,'tools':definitions,'store':False,'stream':True,'include':['reasoning.encrypted_content'],
           'extra_headers':{'Authorization':'Bearer '+access_token()}}
   if effort:kwargs['reasoning']={'effort':effort}
-  done={};response=None
-  try:
-   for event in interruptible_stream(lambda:client.responses.create(**kwargs)):
-    if event.type=='response.output_item.added' and event.item.type=='function_call':emit('model_tool_preparing',turn=response_turn,tool=event.item.name)
-    elif event.type=='response.output_item.done':done[event.output_index]=event.item.model_dump(exclude_none=True)
-    elif event.type=='response.completed':response=event.response
-    elif event.type in ('response.failed','response.incomplete','error'):
-     error=getattr(getattr(event,'response',None),'error',None) or event
-     raise RuntimeError('ChatGPT response '+event.type+': '+str(getattr(error,'code',None) or getattr(error,'message',None) or getattr(getattr(event,'response',None),'incomplete_details',None)))
-  except ModelStopped:emit('model_interrupted',turn=response_turn);raise
+  for attempt in range(8):
+   done={};response=None
+   try:
+    for event in interruptible_stream(lambda:client.responses.create(**kwargs)):
+     if event.type=='response.output_item.added' and event.item.type=='function_call':emit('model_tool_preparing',turn=response_turn,tool=event.item.name)
+     elif event.type=='response.output_item.done':done[event.output_index]=event.item.model_dump(exclude_none=True)
+     elif event.type=='response.completed':response=event.response
+     elif event.type in ('response.failed','response.incomplete','error'):
+      error=getattr(getattr(event,'response',None),'error',None) or event
+      raise RuntimeError('ChatGPT response '+event.type+': '+str(getattr(error,'code',None) or getattr(error,'message',None) or getattr(getattr(event,'response',None),'incomplete_details',None)))
+   except ModelStopped:emit('model_interrupted',turn=response_turn);raise
+   except Exception as exc:
+    wait=overloaded_wait(exc)
+    log_chatgpt_call(c,items,attempt,'overloaded' if wait else 'error',wait,exc)
+    if wait is None or done or attempt==7:raise
+    import time;stop=stop_check.get();until=time.monotonic()+wait
+    while time.monotonic()<until:
+     if stop and stop():emit('model_interrupted',turn=response_turn);raise ModelStopped('Stopped by user')
+     time.sleep(1)
+    continue
+   log_chatgpt_call(c,items,attempt,'ok',None,None);break
   if response is None:raise RuntimeError('Model stream ended before completion')
   output=[done[k] for k in sorted(done)]
   calls=[{'id':x['call_id'],'type':'function','function':{'name':x['name'],'arguments':x['arguments']}} for x in output if x['type']=='function_call']
