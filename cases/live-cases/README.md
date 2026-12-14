@@ -4,17 +4,10 @@ This catalog lists 89 cases, numbered `01` through `89`, grouped into eight mech
 
 Each archived case folder holds only `session.json` and `decisions.jsonl`.
 
-On 2026-12-07 a serial run used model DeepSeek-V4.1-Flash, with thinking enabled and reasoning effort Low. The archive is under `deepseek-v4.1-flash_low/`. That batch still used the pre-superoxide 86-case numbering, so its stabilizer cases (then `82`–`86`) are stored here as `85`–`89`. Status counts below use the batch's own numbers. `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+On 2026-12-14 a full run used model DeepSeek-V4.1-Flash (`deepseek-flash`), with thinking enabled and reasoning effort Low, expert notes v30, and the expert-notes reviewer on. The reviewer has one read-only dry-run tool, and a step identical to an alternative the reviewer cited and the engine passed is accepted without a new review. Code: branch `cursor/primitive-rule-library` at commit `7692c0e` (cases `01`–`40` ran on commit `139c327`, whose DeepSeek path is identical). Every case is one fresh session, at most 5 concurrent; no infrastructure failures occurred, so nothing was rerun. The archive is under `deepseek-v4.1-flash_low/`. All 89 cases are stored there, one run per case (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
 
-- reported: 72 from the serial batch, plus five replacement runs for `47`, `49`, `51`, `55`, `68` (see below), plus superoxide cases `82`–`84` (see below), plus the Denney two-step rerun of archive `87` (see below)
-- not_achievable: 7 — run `06`, `12`, `26`, `40`, `41`, `42`, `43`; stored as produced
-- waiting_user: 1 — run `10`; stored as produced
-
-Later on 2026-12-07 the five Connection-error cases from the serial batch (`47`, `49`, `51`, `55`, `68`) were fully rerun from new sessions under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. Their folders under `deepseek-v4.1-flash_low/` now hold those new runs (`session.json`, `decisions.jsonl` only). All five ended as reported.
-
-Later on 2026-12-07, after that 86-case serial batch finished, superoxide cases `82`–`84` were run from new sessions under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. Their folders under `deepseek-v4.1-flash_low/` hold those runs (`session.json`, `decisions.jsonl` only). All three ended as reported.
-
-Later on 2026-12-07, after the phosphite + ROOH card was split into the two Denney elementary steps (`phosphite_hydroperoxide_ion_pair` then `hydroxyphosphonium_alkoxide_proton_transfer`), archive case `87` was rerun from a new session under the same model DeepSeek-V4.1-Flash, thinking on, reasoning effort Low. That run ended as reported, using those two elementary steps. On 2026-12-08, archive `87` under `deepseek-v4.1-flash_low/` was replaced with that rerun (`session.json`, `decisions.jsonl` only); the original serial-batch not_achievable run was deleted.
+- reported: 84
+- not_achievable: 5 — `06`, `40`, `41`, `42`, `43`; stored as produced
 
 Later on 2026-12-07 a serial run used model DeepSeek-V4-Pro, with thinking enabled and reasoning effort Max. The archive is under `deepseek-v4-pro_max/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
 
