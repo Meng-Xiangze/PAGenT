@@ -207,11 +207,11 @@ def _topology(st):
         edges = [tuple(k) for k in st.changed if set(k) <= comp]
         nv, ne = len(comp), len(edges)
         if ne == nv - 1:
-            data.append({'kind': 'open-chain', 'centers': nv})
+            data.append({'kind': 'open-chain', 'centers': nv, 'atoms': [st.name(n) for n in comp]})
             lines.append('open-chain %d-center TS (%s)' % (nv, ', '.join(st.name(n) for n in sorted(comp, key=str))))
             continue
         if ne != nv or any(len(g[n]) != 2 for n in comp):
-            data.append({'kind': 'polycyclic changing-bond network', 'centers': nv, 'changed_bonds': ne})
+            data.append({'kind': 'polycyclic changing-bond network', 'centers': nv, 'changed_bonds': ne, 'atoms': [st.name(n) for n in comp]})
             lines.append('polycyclic changing-bond network: %d centers, %d changing bonds' % (nv, ne))
             continue
         ring = _order_cycle(comp, edges)
@@ -256,7 +256,7 @@ def _topology(st):
         if all(st.ab.get(_key(ring[i], ring[(i + 1) % N]), 0) > 0 for i in range(N)):
             text += '; the TS ring stays a %d-membered ring in the product' % N
         data.append({'kind': kind, 'centers': N, 'ring': [st.name(n) for n in ring], 'text': text,
-                     'atom_changes_partner': any(nb.get(n, set()) - na.get(n, set()) and na.get(n, set()) - nb.get(n, set()) for n in ring), 'bridges': bridges,
+                     'atoms': [st.name(n) for n in ring], 'atom_changes_partner': any(nb.get(n, set()) - na.get(n, set()) and na.get(n, set()) - nb.get(n, set()) for n in ring), 'bridges': bridges,
                      'fused': fused, 'spiro': sorted(set(spiro))})
         lines.append(text)
     return data, lines
@@ -395,15 +395,20 @@ def bridged_ts_problem(before, after, atom_roles, rule):
 
 
 def hypercoordinated_ts_problem(before, after, atom_roles, rule):
-    """The reason a step is not allowed when an atom is flagged as exceeding TS_MAX in the TS and the whole step
-    breaks and forms unequal numbers of sigma bonds, else None."""
+    """The reason a step is not allowed when an atom is flagged as exceeding TS_MAX in the TS and either the whole step
+    breaks and forms unequal numbers of sigma bonds or the flagged atom's changing-bond component is not open-chain, else None."""
     facts = step_facts(before, after, atom_roles, rule)
     over = [flag.split(' has ')[0] for flag in facts['coordination']['flags'] if ' neighbours in the TS ' in flag]
-    bonds = facts['bonds']
-    if not over or bonds['broken_sigma'] == bonds['formed_sigma']:
+    if not over:
         return None
-    return 'hypercoordinated %s in the TS while sigma bonds broken (%d) %s formed (%d)' % (
-        ', '.join(over), bonds['broken_sigma'], chr(0x2260), bonds['formed_sigma'])
+    bonds = facts['bonds']
+    if bonds['broken_sigma'] != bonds['formed_sigma']:
+        return 'hypercoordinated %s in the TS while sigma bonds broken (%d) %s formed (%d)' % (
+            ', '.join(over), bonds['broken_sigma'], chr(0x2260), bonds['formed_sigma'])
+    cyclic = [atom for atom in over if any(atom in ts['atoms'] and ts['kind'] != 'open-chain' for ts in facts['ts'])]
+    if cyclic:
+        return 'hypercoordinated %s in a cyclic TS' % ', '.join(cyclic)
+    return None
 
 
 def receipt_facts(session, outcome):
