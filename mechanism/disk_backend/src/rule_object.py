@@ -8,6 +8,7 @@ not enumerate candidates, rank them, or replace the written-step checker.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from rdkit import Chem
@@ -354,27 +355,184 @@ def execute_rule(rule_id, mols, roles, states=None, rule=None):
     """Apply the rule's defined change.
 
     mols: mapped RDKit molecules (explicit H from parse_molecule is fine).
-    roles: role name -> atom map number. The model does not name hydrogens.
+    roles: role name -> atom map number, or "H@n" for one hydrogen on atom n
+           (hydrogen is an ordinary vertex of every primitive).
     states: atom map -> {'oxygen_term': ..., 'excited_state': ...} for the
             component that contains that atom.
 
     On failure the input molecules are unchanged and every error is returned.
-    On success returns product fragment molecules, assigned hydrogen maps,
-    and any oxygen-term or excited-state change the rule defined.
+    On success returns product fragment molecules and any oxygen-term change
+    the rule defined.
     """
     rule = rule or find_rule(rule_id)
     if rule is None:
         return {'ok': False, 'errors': ['unknown rule_id %s' % rule_id],
                 'mols': [Chem.Mol(m) for m in mols]}
-    result = _execute(rule, mols, roles, states)
-    if result.get('ok') or not rule['structural_edits'].get('reversible'):
-        return result
-    back = _execute(_reversed(rule), mols, roles, states)
-    if back.get('ok'):
-        return back
-    result['errors'] = (['forward: %s' % e for e in result.get('errors') or []]
-                        + ['reverse: %s' % e for e in back.get('errors') or []])
+    mols, roles, temp, errors = _hydrogen_vertices(mols, roles)
+    if not errors:
+        errors = _distinct_roles(rule, roles)
+    if errors:
+        return {'ok': False, 'errors': errors, 'mols': _strip(mols, temp), 'rule_id': rule.get('rule_id')}
+    result = _execute_concrete(rule, mols, roles, states)
+    if not result.get('ok') and rule['structural_edits'].get('reversible'):
+        back = _execute_concrete(_reversed(rule), mols, roles, states)
+        if back.get('ok'):
+            result = back
+        else:
+            result['errors'] = (['forward: %s' % e for e in result.get('errors') or []]
+                                + ['reverse: %s' % e for e in back.get('errors') or []])
+    result['mols'] = _strip(result.get('mols') or [], temp)
     return result
+
+
+def _hydrogen_vertices(mols, roles):
+    """Resolve "H@n" roles to one hydrogen on atom n. An unnumbered H gets a
+    temporary map number only for this execution; _strip removes it again."""
+    if not any(isinstance(v, str) for v in roles.values()):
+        return mols, roles, set(), []
+    mols = [Chem.Mol(m) for m in mols]
+    top = max([a.GetAtomMapNum() for m in mols for a in m.GetAtoms()] + [0])
+    used, temp, out, errors = set(), set(), {}, []
+    for name, value in roles.items():
+        if not isinstance(value, str):
+            out[name] = value
+            continue
+        found = re.fullmatch(r'H@(\d+)', value.strip())
+        if not found:
+            errors.append('role %s value %r is not an atom number or H@n' % (name, value))
+            continue
+        owner = int(found.group(1))
+        pick = None
+        for k, mol in enumerate(mols):
+            for atom in mol.GetAtoms():
+                if atom.GetAtomMapNum() != owner:
+                    continue
+                for h in sorted((n for n in atom.GetNeighbors() if n.GetAtomicNum() == 1),
+                                key=lambda n: (n.GetAtomMapNum() == 0, n.GetIdx())):
+                    if (k, h.GetIdx()) not in used:
+                        pick = (k, h)
+                        break
+        if pick is None:
+            errors.append('role %s: atom %s has no hydrogen' % (name, owner))
+            continue
+        k, h = pick
+        used.add((k, h.GetIdx()))
+        if not h.GetAtomMapNum():
+            top += 1
+            h.SetAtomMapNum(top)
+            temp.add(top)
+        out[name] = h.GetAtomMapNum()
+    return mols, out, temp, errors
+
+
+def _strip(mols, temp):
+    if not temp:
+        return mols
+    out = []
+    for mol in mols:
+        mol = Chem.Mol(mol)
+        for atom in mol.GetAtoms():
+            if atom.GetAtomMapNum() in temp:
+                atom.SetAtomMapNum(0)
+        out.append(mol)
+    return out
+
+
+def _distinct_roles(rule, roles):
+    """Every role of a primitive is its own atom: one vertex of one connected path or ring."""
+    seen = {}
+    for name, value in roles.items():
+        if value in seen:
+            return ['roles %s and %s are the same atom %s; each role is a different atom' % (seen[value], name, value)]
+        seen[value] = name
+    return []
+
+
+def _atom_by_map(mols, mapped):
+    for mol in mols:
+        for atom in mol.GetAtoms():
+            if atom.GetAtomMapNum() == mapped:
+                return mol, atom
+    return None, None
+
+
+def _lone_electrons(mol, atom):
+    pt = Chem.GetPeriodicTable()
+    bonds = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds())
+    return pt.GetNOuterElecs(atom.GetAtomicNum()) - atom.GetFormalCharge() - bonds - atom.GetNumRadicalElectrons(), bonds
+
+
+def _same_molecule(mols, x, y):
+    for mol in mols:
+        maps = {a.GetAtomMapNum() for a in mol.GetAtoms()}
+        if x in maps:
+            if y not in maps:
+                return False
+            ax = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum() == x][0]
+            ay = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum() == y][0]
+            return ay in _component(mol, ax)
+    return False
+
+
+def _execute_concrete(rule, mols, roles, states):
+    """Primitives whose electron bookkeeping depends on the atoms named are made
+    concrete here (which side supplies the electron pair, which way a spin flips),
+    then run as an ordinary rule object."""
+    edits = rule['structural_edits']
+    kind = edits.get('primitive')
+    if kind is None:
+        return _execute(rule, mols, roles, states)
+    rule = json.loads(json.dumps(rule))
+    edits = rule['structural_edits']
+    missing = [n for n in rule['atom_roles'] if n not in roles]
+    if missing:
+        return {'ok': False, 'errors': ['missing role %s' % n for n in missing], 'mols': mols,
+                'rule_id': rule['rule_id']}
+    def fail(text):
+        return {'ok': False, 'errors': [text], 'mols': mols, 'rule_id': rule['rule_id']}
+    if kind == 'polar_relay':
+        att, lea = edits['attacker'], edits['leaver']
+        mol, atom = _atom_by_map(mols, roles[att])
+        if atom is None:
+            return _execute(rule, mols, roles, states)
+        lone, bonds = _lone_electrons(mol, atom)
+        has_pi = any(b.GetBondTypeAsDouble() >= 2 for b in atom.GetBonds())
+        full = 2 if atom.GetAtomicNum() <= 2 else 8
+        if atom.GetNumRadicalElectrons():
+            return fail('role %s is a radical; a radical end uses primitive.radical_3center_relay' % att)
+        if lone >= 2 or has_pi:
+            sign = 1   # the attacking atom supplies the new electron pair (lone pair or pi pair)
+        elif 2 * bonds + lone < full:
+            sign = -1  # the attacking atom has an empty valence orbital; the pair comes from the bond to the leaving atom
+        else:
+            return fail('role %s has neither an electron pair nor an empty valence orbital' % att)
+        edits['charges'] = [{'role': att, 'shift': sign}, {'role': lea, 'shift': -sign}]
+    elif kind == 'electron_transfer':
+        d, a = roles['donor'], roles['acceptor']
+        if _same_molecule(mols, d, a):
+            return fail('donor and acceptor are in one molecule; single_electron_transfer is between two molecules')
+        rad = []
+        for name in ('donor', 'acceptor'):
+            _, atom = _atom_by_map(mols, roles[name])
+            if atom is None:
+                return fail('missing atom for role %s' % name)
+            u = atom.GetNumRadicalElectrons()
+            rad.append({'role': name, 'shift': 1 if u == 0 else -1})
+        edits['radicals'] = rad
+    elif kind == 'energy_transfer':
+        if _same_molecule(mols, roles['d1'], roles['a1']):
+            return fail('donor and acceptor are in one molecule; energy_transfer is between two molecules')
+        _, x = _atom_by_map(mols, roles['a1'])
+        _, y = _atom_by_map(mols, roles['a2'])
+        if x is None or y is None:
+            return fail('missing acceptor atom')
+        paired = x.GetNumRadicalElectrons() >= 1 and y.GetNumRadicalElectrons() >= 1
+        step = 1 if paired else -1  # spin flips: a triplet acceptor pairs up, a singlet acceptor unpairs
+        edits['bonds'].append({'roles': ['a1', 'a2'], 'delta': step})
+        edits['radicals'] += [{'role': 'a1', 'shift': -step}, {'role': 'a2', 'shift': -step}]
+        if paired and x.GetSymbol() == 'O' and y.GetSymbol() == 'O':
+            edits['oxygen_terms'] = [{'role': 'a1', 'after': 'a1Delta_g'}]
+    return _execute(rule, mols, roles, states)
 
 
 def _reversed(rule):
@@ -394,9 +552,16 @@ def _reversed(rule):
     for key in ('radicals', 'charges'):
         for item in edits.get(key) or []:
             if 'shift' in item:
+                # A role that must carry a charge before the change carries the shifted charge before the reverse.
+                field = 'charge' if key == 'charges' else 'radicals'
+                spec = rule['atom_roles'].get(item['role']) or {}
+                if spec.get(field) is not None:
+                    spec[field] += item['shift']
                 item['shift'] = -item['shift']
             else:
                 item['before'], item['after'] = item['after'], item['before']
+    if edits.get('primitive') == 'polar_relay':
+        edits['attacker'], edits['leaver'] = edits['leaver'], edits['attacker']
     hydrogen = edits.get('hydrogen') or {}
     for move in hydrogen.get('moves') or []:
         rule['atom_roles'][move['from']].pop('has_hydrogen', None)
@@ -539,6 +704,14 @@ def _execute(rule, mols, roles, states=None):
             pair_edit(dst, h_idx, _order(combined, dst, h_idx), 1)
     for item in edits.get('radicals') or []:
         atom = combined.GetAtomWithIdx(role_idx[item['role']])
+        if 'shift' in item:
+            after = atom.GetNumRadicalElectrons() + item['shift']
+            if after < 0:
+                errors.append('role %s has no unpaired electron to pair' % item['role'])
+                continue
+            spec['radical_edits'].append({'atom': role_idx[item['role']],
+                                          'before': atom.GetNumRadicalElectrons(), 'after': after})
+            continue
         if atom.GetNumRadicalElectrons() != item['before']:
             errors.append('role %s radical count %s, not %s' % (
                 item['role'], atom.GetNumRadicalElectrons(), item['before']))
@@ -842,159 +1015,4 @@ def _idx_in(mol, mapped):
 
 # Known engine identifiers and old library names that resolve to a rule_id.
 # These are lookup keys, not fields of the rule object.
-_RULE_ID_SYNONYMS = {
-    "E2 elimination": "beta_elimination_e2",
-    "beta_elimination_e2": "beta_elimination_e2",
-    "C–halogen heterolysis": "c_halogen_heterolysis",
-    "c_halogen_heterolysis": "c_halogen_heterolysis",
-    "carbonyl-forming elimination": "carbonyl_forming_elimination",
-    "carbonyl_forming_elimination": "carbonyl_forming_elimination",
-    "protonated_acetal_heterolysis": "carbonyl_forming_elimination",
-    "tetrahedral_carbonyl_elimination": "carbonyl_forming_elimination",
-    "carbonyl oxide dioxirane closure": "carbonyl_oxide_dioxirane_closure",
-    "carbonyl_oxide_dioxirane_closure": "carbonyl_oxide_dioxirane_closure",
-    "Alder ene": "concerted.alder_ene",
-    "concerted.alder_ene": "concerted.alder_ene",
-    "concerted.double_hydrogen_shift": "concerted.double_hydrogen_shift",
-    "double hydrogen shift": "concerted.double_hydrogen_shift",
-    "X-Y pi addition": "concerted.pi_xy_addition_elimination",
-    "X-Y pi addition/elimination": "concerted.pi_xy_addition_elimination",
-    "concerted.pi_xy_addition_elimination": "concerted.pi_xy_addition_elimination",
-    "concerted.pi_xy_addition": "concerted.pi_xy_addition_elimination",
-    "concerted.pi_xy_cyclization": "concerted.pi_xy_addition_elimination",
-    "concerted.pi_xy_elimination": "concerted.pi_xy_addition_elimination",
-    "ionic.pi_xy_capture": "concerted.pi_xy_addition_elimination",
-    "ionic.pi_xy_departure": "concerted.pi_xy_addition_elimination",
-    "ionic.pi_xy_deprotonation": "concerted.pi_xy_addition_elimination",
-    "ionic.pi_xy_nitrile_protonation": "concerted.pi_xy_addition_elimination",
-    "ionic.pi_xy_protonation": "concerted.pi_xy_addition_elimination",
-    "concerted.thermal_1,4_molecular_H2_elimination": "concerted.thermal_1,4_molecular_H2_elimination",
-    "legacy.thermal_1,4_molecular_H2_elimination": "concerted.thermal_1,4_molecular_H2_elimination",
-    "thermal 1,4 molecular H2 elimination": "concerted.thermal_1,4_molecular_H2_elimination",
-    "concerted.thermal_6pi_electrocyclic": "concerted.thermal_6pi_electrocyclic",
-    "concerted.thermal_6pi_electrocyclic_closure": "concerted.thermal_6pi_electrocyclic",
-    "thermal 6pi electrocyclic": "concerted.thermal_6pi_electrocyclic",
-    "1,3-dipolar cycloaddition": "dipolar_3_2_cycloaddition",
-    "dipolar_3_2_cycloaddition": "dipolar_3_2_cycloaddition",
-    "ozone_alkene_cycloaddition": "dipolar_3_2_cycloaddition",
-    "halide beta-hydrogen abstraction": "halide_beta_h_abstraction",
-    "halide_beta_h_abstraction": "halide_beta_h_abstraction",
-    "hydride transfer": "hydride_transfer",
-    "hydride_transfer": "hydride_transfer",
-    "hydroperoxysulfonium alkoxide addition": "hydroperoxysulfonium_alkoxide_addition",
-    "hydroperoxysulfonium_alkoxide_addition": "hydroperoxysulfonium_alkoxide_addition",
-    "1,3-hydrogen tautomerization": "legacy.1,3-hydrogen_tautomerization",
-    "legacy.1,3-hydrogen_tautomerization": "legacy.1,3-hydrogen_tautomerization",
-    "Korcek cyclic peroxide concerted fragmentation": "legacy.Korcek_cyclic_peroxide_concerted_fragmentation",
-    "legacy.Korcek_cyclic_peroxide_concerted_fragmentation": "legacy.Korcek_cyclic_peroxide_concerted_fragmentation",
-    "Korcek gamma-ketohydroperoxide cyclization": "legacy.Korcek_gamma-ketohydroperoxide_cyclization",
-    "legacy.Korcek_gamma-ketohydroperoxide_cyclization": "legacy.Korcek_gamma-ketohydroperoxide_cyclization",
-    "QOOH cyclic ether / OH concerted": "legacy.QOOH_cyclic_ether_/_OH_concerted",
-    "legacy.QOOH_cyclic_ether_/_OH_concerted": "legacy.QOOH_cyclic_ether_/_OH_concerted",
-    "closed-shell six-center elimination": "legacy.closed-shell_six-center_elimination",
-    "legacy.closed-shell_six-center_elimination": "legacy.closed-shell_six-center_elimination",
-    "carbonyl_nucleophilic_addition": "nucleophilic_carbonyl_addition",
-    "nucleophilic carbonyl addition": "nucleophilic_carbonyl_addition",
-    "nucleophilic_carbonyl_addition": "nucleophilic_carbonyl_addition",
-    "anionic_pentacoordinate_silicon_collapse": "pentacoordinate_silicon_ligand_departure",
-    "pentacoordinate silicon ligand departure": "pentacoordinate_silicon_ligand_departure",
-    "pentacoordinate_silicon_collapse": "pentacoordinate_silicon_ligand_departure",
-    "pentacoordinate_silicon_ligand_departure": "pentacoordinate_silicon_ligand_departure",
-    "perepoxide allylic hydrogen abstraction": "perepoxide_allylic_hydrogen_abstraction",
-    "perepoxide_allylic_hydrogen_abstraction": "perepoxide_allylic_hydrogen_abstraction",
-    "alkene electronic excitation": "photo.absorption.alkene",
-    "photo.absorption.alkene": "photo.absorption.alkene",
-    "C–halogen photohomolysis": "photo.absorption.carbon_halogen",
-    "photo.absorption.carbon_halogen": "photo.absorption.carbon_halogen",
-    "carbonyl diradical excitation": "photo.absorption.carbonyl",
-    "carbonyl electronic excitation": "photo.absorption.carbonyl",
-    "photo.absorption.carbonyl": "photo.absorption.carbonyl",
-    "disulfide photohomolysis": "photo.absorption.disulfide",
-    "photo.absorption.disulfide": "photo.absorption.disulfide",
-    "halogen–halogen photohomolysis": "photo.absorption.halogen_halogen",
-    "photo.absorption.halogen_halogen": "photo.absorption.halogen_halogen",
-    "peroxide photodissociation": "photo.absorption.peroxide",
-    "photo.absorption.peroxide": "photo.absorption.peroxide",
-    "excited carbonyl alpha cleavage": "photo.excited_carbonyl_alpha_cleavage",
-    "photo.excited_carbonyl_alpha_cleavage": "photo.excited_carbonyl_alpha_cleavage",
-    "excited carbonyl beta cleavage": "photo.excited_carbonyl_beta_cleavage",
-    "photo.excited_carbonyl_beta_cleavage": "photo.excited_carbonyl_beta_cleavage",
-    "primary ozonide cycloreversion": "primary_ozonide_cycloreversion",
-    "primary_ozonide_cycloreversion": "primary_ozonide_cycloreversion",
-    "proton transfer": "proton_transfer_hetero",
-    "proton_transfer_dienone_ch": "proton_transfer_hetero",
-    "proton_transfer_hetero": "proton_transfer_hetero",
-    "peroxy radical addition to CO": "radical.CO_peroxy_addition",
-    "radical.CO_peroxy_addition": "radical.CO_peroxy_addition",
-    "H atom abstraction": "radical.H_atom_abstraction",
-    "legacy.H_atom_abstraction": "radical.H_atom_abstraction",
-    "legacy.intramolecular_H_migration": "radical.H_atom_abstraction",
-    "radical.H_atom_abstraction": "radical.H_atom_abstraction",
-    "acyl radical decarbonylation": "radical.acyl_radical_decarbonylation",
-    "legacy.lone-pair-assisted_alpha_fragment_elimination": "radical.acyl_radical_decarbonylation",
-    "radical.acyl_radical_decarbonylation": "radical.acyl_radical_decarbonylation",
-    "acyloxy radical decarboxylation": "radical.acyloxy_decarboxylation",
-    "radical.acyloxy_decarboxylation": "radical.acyloxy_decarboxylation",
-    "alkoxy radical beta-scission": "radical.alkoxy_beta_scission",
-    "radical.alkoxy_beta_scission": "radical.alkoxy_beta_scission",
-    "atom abstraction": "radical.atom_abstraction",
-    "radical.atom_abstraction": "radical.atom_abstraction",
-    "beta scission": "radical.beta_scission",
-    "legacy.beta_scission": "radical.beta_scission",
-    "photo.local_beta_scission": "radical.beta_scission",
-    "radical.beta_scission": "radical.beta_scission",
-    "photo-Fries recombination": "radical.photo_fries_recombination",
-    "radical.photo_fries_recombination": "radical.photo_fries_recombination",
-    "legacy.radical_addition_to_pi_bond": "radical.radical_addition_to_pi_bond",
-    "radical addition to pi bond": "radical.radical_addition_to_pi_bond",
-    "radical.radical_addition_to_pi_bond": "radical.radical_addition_to_pi_bond",
-    "legacy.disproportionation_/_H_loss": "radical.radical_disproportionation",
-    "legacy.disproportionation_/_radical_H_acceptor": "radical.radical_disproportionation",
-    "radical disproportionation": "radical.radical_disproportionation",
-    "radical.radical_disproportionation": "radical.radical_disproportionation",
-    "radical recombination": "radical.radical_recombination",
-    "radical.radical_recombination": "radical.radical_recombination",
-    "legacy.sigma_homolysis": "radical.sigma_homolysis",
-    "radical.sigma_homolysis": "radical.sigma_homolysis",
-    "sigma homolysis": "radical.sigma_homolysis",
-    "sigma_homolysis": "radical.sigma_homolysis",
-    "radical.triplet_O2_H_abstraction": "radical.triplet_O2_H_abstraction",
-    "triplet O2 H abstraction": "radical.triplet_O2_H_abstraction",
-    "radical.triplet_O2_radical_capture": "radical.triplet_O2_radical_capture",
-    "triplet O2 radical capture": "radical.triplet_O2_radical_capture",
-    "diene peroxide diradical ring closure": "ros.diene_peroxide_diradical_ring_closure",
-    "ros.diene_peroxide_diradical_ring_closure": "ros.diene_peroxide_diradical_ring_closure",
-    "hydroperoxyl H-atom disproportionation": "ros.hydroperoxyl_H-atom_disproportionation",
-    "ros.hydroperoxyl_H-atom_disproportionation": "ros.hydroperoxyl_H-atom_disproportionation",
-    "hydroperoxyl superoxide electron transfer": "ros.hydroperoxyl_superoxide_electron_transfer",
-    "ros.hydroperoxyl_superoxide_electron_transfer": "ros.hydroperoxyl_superoxide_electron_transfer",
-    "persulfoxide outer oxygen transfer": "ros.persulfoxide_outer_oxygen_transfer",
-    "ros.persulfoxide_outer_oxygen_transfer": "ros.persulfoxide_outer_oxygen_transfer",
-    "ros.singlet_O2_diene_diradical_addition": "ros.singlet_O2_diene_diradical_addition",
-    "singlet O2 diene diradical addition": "ros.singlet_O2_diene_diradical_addition",
-    "ros.singlet_O2_radical_capture": "ros.singlet_O2_radical_capture",
-    "singlet O2 radical capture": "ros.singlet_O2_radical_capture",
-    "ros.singlet_O2_sulfide_persulfoxide_addition": "ros.singlet_O2_sulfide_persulfoxide_addition",
-    "singlet O2 sulfide persulfoxide addition": "ros.singlet_O2_sulfide_persulfoxide_addition",
-    "singlet oxygen physical deactivation": "singlet_oxygen.physical_deactivation",
-    "singlet_oxygen.physical_deactivation": "singlet_oxygen.physical_deactivation",
-    "singlet oxygen diene 4+2 cycloaddition": "singlet_oxygen_diene_4_2_cycloaddition",
-    "singlet_oxygen_diene_4_2_cycloaddition": "singlet_oxygen_diene_4_2_cycloaddition",
-    "singlet O2 perepoxide addition": "singlet_oxygen_perepoxide_addition",
-    "singlet_oxygen_perepoxide_addition": "singlet_oxygen_perepoxide_addition",
-    "nucleophilic substitution": "sp3_nucleophilic_substitution",
-    "sp3_nucleophilic_substitution": "sp3_nucleophilic_substitution",
-    "sulfide peroxide oxygen transfer": "sulfide_peroxide_oxygen_transfer",
-    "sulfide_peroxide_oxygen_transfer": "sulfide_peroxide_oxygen_transfer",
-    "phosphite hydroperoxide ion pair": "phosphite_hydroperoxide_ion_pair",
-    "phosphite_hydroperoxide_ion_pair": "phosphite_hydroperoxide_ion_pair",
-    "hydroxyphosphonium alkoxide proton transfer": "hydroxyphosphonium_alkoxide_proton_transfer",
-    "hydroxyphosphonium_alkoxide_proton_transfer": "hydroxyphosphonium_alkoxide_proton_transfer",
-    "superoxide O-alkyl substitution": "superoxide O-alkyl substitution",
-    "superoxide protonation": "superoxide protonation",
-    "anionic_silicon_addition": "tetracoordinate_silicon_addition",
-    "protonated_siloxane_addition": "tetracoordinate_silicon_addition",
-    "tetracoordinate silicon addition": "tetracoordinate_silicon_addition",
-    "tetracoordinate_silicon_addition": "tetracoordinate_silicon_addition",
-    "thermal 1,5 hydrogen sigmatropic shift": "thermal 1,5 hydrogen sigmatropic shift",
-}
+_RULE_ID_SYNONYMS = {}

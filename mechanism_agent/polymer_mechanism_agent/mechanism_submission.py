@@ -328,4 +328,4 @@ def submit_mechanism(root, state, args):
     _save_current_mixture(state, outcome.get('state', []))
     return {'status': 'accepted', 'recorded_path': True,
             'verification': verification, 'step_count': len(args['steps']),
-            'message': 'Every submitted step was accepted. This is the stepwise mechanism figure of those verified steps. It is not a judgment that the original question is answered, and it is not a path matched to a named product.'}
+            'message': 'Every submitted step was accepted. It is not a judgment that the original question is answered, and it is not a path matched to a named product.'}

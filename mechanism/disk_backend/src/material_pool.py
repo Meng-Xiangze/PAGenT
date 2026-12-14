@@ -671,7 +671,7 @@ class MaterialPool:
                                              'A new atom is added with a bond order of at least 1.'))
                     continue
                 links.append((n, order))
-            if not links and not any((later or {}).get('new_atom') == i
+            if not links and not (spec or {}).get('free') and not any((later or {}).get('new_atom') == i
                                      for other in (new_atoms or [])[i + 1:]
                                      for later in ((other or {}).get('bonded_to') or [])):
                 problems.append(_problem('new_atom_not_bonded', where, spec,

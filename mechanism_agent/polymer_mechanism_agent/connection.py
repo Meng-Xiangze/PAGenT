@@ -51,7 +51,7 @@ def validate(c):
  u=urlparse(c['base_url'])
  if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.query or u.fragment:raise ValueError('Base URL must be an http or https URL without credentials, query or fragment')
  if u.path.rstrip('/').endswith(('/chat/completions','/responses')):raise ValueError('Base URL must stop before /chat/completions or /responses')
- if c['api_format'] not in ('chat','responses'):raise ValueError('Choose chat or responses')
+ if c['api_format'] not in ('chat','responses','chatgpt'):raise ValueError('Choose chat, responses or chatgpt')
  if not isinstance(c.get('reasoning_effort',''),str):raise ValueError('Reasoning effort must be text')
  try:body=extra_body(c)
  except json.JSONDecodeError:raise ValueError('Extra request parameters must be valid JSON') from None
@@ -61,7 +61,7 @@ def validate(c):
 def save(c,key):
  validate(c);p=settings_path();p.parent.mkdir(parents=True,exist_ok=True)
  if key:p.with_name('api_key.dpapi').write_bytes(protect(key.encode('utf-8')))
- elif not p.with_name('api_key.dpapi').exists() and not os.environ.get('DEEPSEEK_API_KEY'):raise ValueError('Please enter API key')
+ elif c['api_format']!='chatgpt' and not p.with_name('api_key.dpapi').exists() and not os.environ.get('DEEPSEEK_API_KEY'):raise ValueError('Please enter API key')
  c={**c,'base_url':c['base_url'].strip(),'model':c['model'].strip(),'reasoning_effort':(c.get('reasoning_effort') or '').strip()}
  p.write_text(json.dumps({k:c.get(k,DEFAULTS[k]) for k in DEFAULTS},indent=2),encoding='utf-8');return p
 
@@ -69,7 +69,12 @@ def api_settings(project=None):
  c=public_settings()
  # A saved connection is the explicit UI choice, overriding older project model defaults.
  if not settings_path().exists() and project and project.get('model'):c['model']=project['model']
- validate(c);key=os.environ.get('DEEPSEEK_API_KEY')
+ validate(c)
+ if c['api_format']=='chatgpt':
+  # Sign in with ChatGPT: the user's plan, through the public Responses endpoint only.
+  from .chatgpt_auth import RESOURCE,access_token
+  return {**c,'base_url':RESOURCE},access_token()
+ key=os.environ.get('DEEPSEEK_API_KEY')
  if not key:
   secret=settings_path().with_name('api_key.dpapi')
   if secret.exists():key=protect(secret.read_bytes(),decrypt=True).decode('utf-8')
