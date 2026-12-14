@@ -10,6 +10,7 @@ check on a copy of the pre-step session, capped at MAX_DRY_RUNS calls. Any reply
 calls: they create no session, task or conversation entry.
 """
 import json
+import re
 from copy import deepcopy
 
 MAX_DRY_RUNS = 6
@@ -275,6 +276,31 @@ def verdict(text):
     return (lines[-1] if lines else '').strip(' \t“”"\'*_`。.!！').lower()
 
 
+def _plain(text):
+    return re.sub(r'[\s"' + "'" + chr(96) + ']', '', text or '')
+
+
+def cited_alternative(s, outcome):
+    """The call_id of an earlier objection in this session whose cited, engine-passed alternative is this step, else None.
+
+    A dry run counts as cited when the objection's reply names its rule_id and every role of its atom_roles."""
+    rule, roles = str(outcome.get('rule_id') or ''), outcome.get('atom_roles')
+    for call_id, entry in (s.get('journal') or {}).items():
+        rec = entry.get('expert_notes_review_record') or {}
+        reply = rec.get('reply') or ''
+        if not reply or rec.get('skipped') or rec.get('error') or rec.get('cap_reached') or rec.get('objection_without_passed_dry_run') or verdict(reply) in PASS.values():
+            continue
+        text = _plain(reply)
+        for run in rec.get('dry_runs') or []:
+            args, result = run.get('arguments'), run.get('result') or {}
+            if not isinstance(args, dict) or result.get('status') != 'passed' or args.get('atom_roles') != roles:
+                continue
+            short = str(args.get('rule_id') or '').split('.')[-1]
+            if short and rule.split('.')[-1] == short and short in text and all(_plain('%s:%s' % (k, json.dumps(v))) in text for k, v in (roles or {}).items()):
+                return call_id
+    return None
+
+
 def review(s, outcome, justification=None):
     """(objection, record) for a step whose rearrangement decision was accepted.
 
@@ -285,6 +311,9 @@ def review(s, outcome, justification=None):
         return None, None
     from .provider import ModelStopped
     language = s.get('language', 'zh')
+    source = cited_alternative(s, outcome)
+    if source:
+        return None, {'dry_runs': [], 'reasoning': [], 'skipped': "accepted as the reviewer's own passed alternative", 'alternative_of_call_id': source}
     record = {'dry_runs': [], 'reasoning': []}
     try:
         text = call_reviewer(review_messages(s, outcome, justification), s, record)
