@@ -1797,7 +1797,11 @@ def execute(root,s,name,a,call_id):
    # those before the step, and the post-step outcome['pool'] is left out. An objection rejects the step:
    # nothing is committed and no step is left waiting.
    from .notes_review import review
-   objection=review(s,{k:v for k,v in outcome.items() if k!='pool'},a.get('justification'))
+   objection,review_record=review(s,{k:v for k,v in outcome.items() if k!='pool'},a.get('justification'))
+   if review_record is not None:
+    # The reviewer's dry runs, reasoning and reply are kept for audit; the main model's receipt does not carry them.
+    s.setdefault('journal',{}).setdefault(call_id,{})['expert_notes_review_record']=review_record
+    record(root,'expert_notes_review',{'call_id':call_id,**review_record})
    if objection is not None:
     s.pop('pending_step',None)
     view=_pool_on(s).complete()

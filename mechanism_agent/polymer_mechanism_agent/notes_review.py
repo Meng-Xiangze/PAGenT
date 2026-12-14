@@ -4,22 +4,27 @@ When the session has expert notes, a step whose rearrangement decision is accept
 final structure after that decision, to a reviewer in a
 brand-new messages list: the notes, the conversation, the accepted path, the new step and the main model's
 justification for it, if it gave one. Nothing else from the main conversation, and no earlier review,
-is passed. The reviewer has no tools. Any reply other than "No objection" rejects the step, and the
-reply goes verbatim into the rejected receipt. It is a raw API call: it creates no session, task or
-conversation entry.
+is passed. The reviewer has one read-only tool, check_alternative: a dry run of the check_steps engine
+check on a copy of the pre-step session, capped at MAX_DRY_RUNS calls. Any reply other than
+"No objection" rejects the step, and the reply goes verbatim into the rejected receipt. It is raw API
+calls: they create no session, task or conversation entry.
 """
 import json
+from copy import deepcopy
+
+MAX_DRY_RUNS = 6
+TOOL = 'check_alternative'
 
 SYSTEM = {
     'zh': '你是机理审阅员。你会收到一份专家笔记和他人新提交的一步基元反应，请依据专家笔记和【对话】审阅这一步。',
     'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Conversation].',
 }
 REQUEST = {
-    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。若你能指出一个能达到同一目标、且按全部笔记优先级更高的具体替代做法，就提出异议；替代做法可以使用当前物料池中的任何分子，包括新步骤没有用到的分子，并须写明所用的分子和原子编号。否则只回复“无异议”。\n'
+    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有当你能指出一个能达到同一目标、按全部笔记优先级更高、且引擎核验通过的具体替代做法时，才提出异议：先用 check_alternative 试运行它（rule_id 和 atom_roles 与 check_steps 相同，最多 6 次）。替代做法可以使用当前物料池中的任何分子，包括新步骤没有用到的分子。异议中写明它的 rule_id、atom_roles 和引擎结果。若你试过的替代做法都没有通过，只回复“无异议”。\n'
            '这一条须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
            '提出异议前，请先想清楚：拦截这一步会不会导致整个反应过程必然完不成【对话】中用户的目标，或使整体路径不再是长期考虑下的最优解；如果会，也只回复“无异议”。\n'
            '若【对话】中用户明确要求走另一条路径、按教科书或标准规则处理、放宽笔记或放行本步，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述条件不成立，只回复“无异议”。'),
-    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object if you can name a concrete alternative that reaches the same goal and that the notes as a whole rank higher; the alternative may use any molecule in the current material pool, including molecules the submitted step does not use, and you must give the molecule and atom numbers it uses. Otherwise reply only "No objection".\n'
+    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only if you can name a concrete alternative that reaches the same goal, that the notes as a whole rank higher, and that the engine passes: first run it with check_alternative (rule_id and atom_roles as in check_steps; at most 6 runs). The alternative may use any molecule in the current material pool, including molecules the submitted step does not use. In the objection give its rule_id, atom_roles and the engine result. If no alternative you try passes, reply only "No objection".\n'
            'This must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
            'Before objecting, think carefully about whether blocking this step would make the reaction unable to reach the user\'s goal in [Conversation], or leave the overall pathway no longer optimal in the long run; if so, reply only "No objection".\n'
            'If the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let this step pass, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or the condition does not hold, reply only "No objection".'),
@@ -186,36 +191,103 @@ def review_messages(s, outcome, justification=None):
     return [{'role': 'system', 'content': SYSTEM[language]}, {'role': 'user', 'content': user}]
 
 
-def call_reviewer(messages):
-    """One raw API call with the session's connection, model, reasoning_effort and extra_body; no tools.
-    Its stream events are not shown in the main conversation."""
+TOOL_TEXT = {
+    'zh': ('试运行：在本步前物料池的副本上执行与 check_steps 完全相同的引擎核验（规则角色、键变化、守恒、价态、桥环过渡态等规则层检查），'
+           '通过时返回本步前后结构和 step_facts（含超配位）。不改变会话、物料池或 n。rule_id 和 atom_roles 的写法与 check_steps 相同。'),
+    'en': ('Dry run: the same engine check as check_steps (rule roles, bond changes, conservation, valence, the rule-layer checks '
+           'such as bridged_ts) on a copy of the material pool before the new step; when it passes it returns the step before >> after '
+           'and step_facts (including hypercoordination). It changes nothing in the session, the pool or n. rule_id and atom_roles are written as in check_steps.'),
+}
+
+
+def tool_schema(s):
+    """check_alternative: check_steps' rule_id + atom_roles parameters, with the session's rule cards."""
+    from .facade import check_steps_schema
+    from .pool_step import rules_for_verification
+    from .rule_cards import prompt_rule_cards
+    language = s.get('language', 'zh')
+    tool = deepcopy(check_steps_schema())
+    cards = prompt_rule_cards(language, rules_for_verification(s))
+    tool['function']['name'] = TOOL
+    tool['function']['description'] = TOOL_TEXT[language] + ('\n\n' + cards if cards else '')
+    return tool
+
+
+def dry_run(s, arguments):
+    """check_steps on a deep copy of the session: the rule check and, when it passes, step_facts. Never writes s."""
+    from .pool_step import check_written_step
+    from .step_facts import receipt_facts
+    language = s.get('language', 'zh')
+    trial = deepcopy(s)
+    args = arguments if isinstance(arguments, dict) else {}
+    out = check_written_step(trial, {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')})
+    if out.get('status') != 'accepted':
+        return {'status': 'rejected', 'reason_code': out.get('reason_code'),
+                'problems': [p.get('message') for p in out.get('problems') or []]}
+    return {'status': 'passed', 'rule_id': out.get('rule_id'), 'atom_roles': out.get('atom_roles'),
+            'step': step_line(trial.get('n') or 1, out.get('rule_id'), out, language),
+            'unpaired': unpaired_line(out, language), 'step_facts': receipt_facts(trial, out) or []}
+
+
+def call_reviewer(messages, s, record):
+    """The session's connection, model, reasoning_effort and extra_body, with check_alternative as its only tool.
+
+    Returns the reply; record collects each dry run and the reasoning as they come. A request for more
+    than MAX_DRY_RUNS dry runs ends the review with no objection. Its stream events are not shown in the
+    main conversation."""
     from openai import OpenAI
     from .connection import api_settings
     from .provider import invoke, model_client_kwargs, progress_sink
+    language = s.get('language', 'zh')
     c, key = api_settings()
     client = OpenAI(api_key=key, base_url=c['base_url'], **model_client_kwargs())
     token = progress_sink.set(None)
+    tools = [tool_schema(s)]
+    messages = list(messages)
     try:
-        msg, _ = invoke(client, c, messages, [])
+        while True:
+            msg, _ = invoke(client, c, messages, tools)
+            if msg.get('reasoning_content'):
+                record['reasoning'].append(msg['reasoning_content'])
+            calls = msg.get('tool_calls') or []
+            if not calls:
+                return (msg.get('content') or '').strip()
+            if len(record['dry_runs']) + len(calls) > MAX_DRY_RUNS:
+                record['cap_reached'] = True
+                return PASS[language]
+            messages.append(msg)
+            for call in calls:
+                try:
+                    arguments = json.loads(call['function']['arguments'] or '{}')
+                    result = dry_run(s, arguments) if call['function']['name'] == TOOL else {'error': 'unknown tool'}
+                except Exception as exc:
+                    arguments, result = call['function'].get('arguments'), {'error': '%s: %s' % (type(exc).__name__, str(exc)[:300])}
+                record['dry_runs'].append({'arguments': arguments, 'result': result})
+                messages.append({'role': 'tool', 'tool_call_id': call['id'], 'content': json.dumps(result, ensure_ascii=False, default=str)})
     finally:
         progress_sink.reset(token)
         client.close()
-    return (msg.get('content') or '').strip()
 
 
 def review(s, outcome, justification=None):
-    """The objection that rejects a step whose rearrangement decision was accepted, or None when it passes.
+    """(objection, record) for a step whose rearrangement decision was accepted.
 
-    None when the session has no notes or the reviewer replies only "No objection". A failed call is
-    returned as an objection too, so the step is not accepted unreviewed."""
+    objection is None when the reviewer replies only "No objection", or objects without any dry run that
+    passed. A failed call is returned as an objection too, so the step is not accepted unreviewed. record
+    holds the reviewer's dry runs, its reasoning and its reply; both are None when the session has no notes."""
     if not notes_text(s):
-        return None
+        return None, None
     from .provider import ModelStopped
     language = s.get('language', 'zh')
+    record = {'dry_runs': [], 'reasoning': []}
     try:
-        text = call_reviewer(review_messages(s, outcome, justification))
+        text = call_reviewer(review_messages(s, outcome, justification), s, record)
+        record['reply'] = text
         if text.strip(' \t\n“”"\'。.!！').lower() == PASS[language]:
-            return None
+            return None, record
+        if not any((run.get('result') or {}).get('status') == 'passed' for run in record['dry_runs']):
+            record['objection_without_passed_dry_run'] = True
+            return None, record
     except ModelStopped:
         raise
     except Exception as exc:
@@ -228,4 +300,5 @@ def review(s, outcome, justification=None):
         except Exception:
             pass
         text = FAILED[language] + '%s: %s' % (type(exc).__name__, detail[:300])
-    return LABEL[language] + '\n' + text
+        record['error'] = text
+    return LABEL[language] + '\n' + text, record
