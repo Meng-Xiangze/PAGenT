@@ -1166,6 +1166,11 @@ def check_written_step(session, proposal):
                 if isinstance(row, dict) and row.get('mol_id')]
     before_view = _touched_side(view, consumed)
     after_view = _touched_side(after, produced)
+    from .step_facts import bridged_ts_problem
+    bridged = bridged_ts_problem(before_view, after_view, roles, rule)
+    if bridged:
+        return reject([_problem('bridged_ts', 'atom_roles', roles,
+                                'a TS ring without a short bridge', bridged)])
     return {
         'status': 'accepted', 'before': before_view, 'after': after_view, 'pool': after, 'n': step_n,
         'element_counts': {

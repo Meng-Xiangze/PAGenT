@@ -14,6 +14,11 @@ from collections import deque
 TS_MAX = {'H': 2, 'F': 2, 'Cl': 2, 'Br': 2, 'I': 2, 'C': 4, 'N': 4, 'O': 3, 'B': 4, 'Si': 5, 'P': 5, 'S': 6}
 MOL_MAX = {'H': 1, 'F': 1, 'Cl': 1, 'Br': 1, 'I': 1, 'C': 4, 'N': 4, 'O': 3, 'B': 4, 'Si': 5, 'P': 5, 'S': 6}
 HETERO = {'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'Si', 'B'}
+# A bridge between two non-adjacent TS-ring atoms counts only when the smallest ring it closes through
+# the TS ring (bridge bonds + ring separation atoms) is smaller than this; larger rings are strain-free.
+BRIDGE_RING_MAX = 12
+BRIDGE_DEFINITION = ('bridged when two non-adjacent TS-ring atoms are also linked outside the ring and the smallest ring '
+                     'through that link has fewer than %d atoms' % BRIDGE_RING_MAX)
 
 
 def _key(x, y):
@@ -222,9 +227,9 @@ def _topology(st):
                 k = len(p) - 1
                 if d == 1:
                     fused.append('%s–%s share a %d-membered ring' % (st.name(a), st.name(b), k + 1))
-                else:
+                elif k + d < BRIDGE_RING_MAX:
                     desc = sorted([d - 1, N - d - 1, k - 1], reverse=True)
-                    bridges.append({'atoms': [st.name(a), st.name(b)], 'bridge_bonds': k,
+                    bridges.append({'atoms': [st.name(a), st.name(b)], 'bridge_bonds': k, 'ring_size': k + d,
                                     'via': [st.name(x) for x in p[1:-1]], 'bicyclo': '[%d.%d.%d]' % tuple(desc)})
         for r in ring:
             outs = [y for y in exo.get(r, ()) if y not in comp]
@@ -238,9 +243,9 @@ def _topology(st):
         if bridges:
             kind = 'bridged bicyclic' if len(bridges) == 1 else 'bridged polycyclic'
             text = '%s %d-center TS [%s]: %s' % (kind, N, '-'.join(st.name(n) for n in ring), '; '.join(
-                'non-adjacent ring atoms %s–%s linked by %d exocyclic bond%s%s (bicyclo%s-like)' % (
+                'non-adjacent ring atoms %s–%s linked by %d exocyclic bond%s%s, closing a ring of %d atoms (bicyclo%s-like)' % (
                     b['atoms'][0], b['atoms'][1], b['bridge_bonds'], 's' if b['bridge_bonds'] > 1 else '',
-                    ' via ' + ','.join(b['via']) if b['via'] else '', b['bicyclo']) for b in bridges))
+                    ' via ' + ','.join(b['via']) if b['via'] else '', b['ring_size'], b['bicyclo']) for b in bridges))
         elif fused or spiro:
             kind = 'fused' if fused else 'spiro'
         if fused:
@@ -249,7 +254,8 @@ def _topology(st):
             text += '; spiro: ' + '; '.join(sorted(set(spiro)))
         if all(st.ab.get(_key(ring[i], ring[(i + 1) % N]), 0) > 0 for i in range(N)):
             text += '; the TS ring stays a %d-membered ring in the product' % N
-        data.append({'kind': kind, 'centers': N, 'ring': [st.name(n) for n in ring], 'bridges': bridges,
+        data.append({'kind': kind, 'centers': N, 'ring': [st.name(n) for n in ring], 'text': text,
+                     'moves_hydrogen': any(st.el[n] == 'H' for n in ring), 'bridges': bridges,
                      'fused': fused, 'spiro': sorted(set(spiro))})
         lines.append(text)
     return data, lines
@@ -376,6 +382,16 @@ def step_facts(before, after, atom_roles, rule=None):
         lines.append(dist_line)
     lines += [coord_line, charge_line, _context(st, part)]
     return {'lines': lines, 'ts': topo, 'rings': rings, 'bonds': bonds, 'coordination': coord, 'charges': charge}
+
+
+def bridged_ts_problem(before, after, atom_roles, rule):
+    """The rule-layer reason a step is not allowed when a hydrogen moves on a bridged TS ring
+    (proton relay, H-transfer, elimination), else None."""
+    for ts in step_facts(before, after, atom_roles, rule)['ts']:
+        if ts['kind'].startswith('bridged') and ts['moves_hydrogen']:
+            return ('The transition state is a %s. A TS ring is %s. A hydrogen moves on this bridged ring '
+                    '(proton relay, H-transfer or elimination), which the rules do not allow.' % (ts['text'], BRIDGE_DEFINITION))
+    return None
 
 
 def receipt_facts(session, outcome):
