@@ -134,6 +134,39 @@ def invoke(client,c,messages,tools):
     raise
    finally:stream.close()
   response=interruptible_call(lambda:client.chat.completions.create(**kwargs),getattr(client,'close',None));msg=response.choices[0].message.model_dump(exclude_none=True)
+ elif c['api_format']=='chatgpt':
+  # Sign in with ChatGPT preview: store false, stream true, system text as developer messages,
+  # function tools grouped in a namespace, history replayed in full with encrypted reasoning.
+  import uuid
+  from .chatgpt_auth import access_token
+  from .connection import reasoning_effort,thinking
+  response_turn=uuid.uuid4().hex;effort=reasoning_effort(c);emit('model_start',turn=response_turn,thinking=thinking(c))
+  items=[]
+  for message in messages:
+   if message.get('provider_output') is not None:items.extend({k:v for k,v in x.items() if k!='id'} for x in message['provider_output']);continue
+   if message['role']=='tool':items.append({'type':'function_call_output','call_id':message['tool_call_id'],'output':message['content']});continue
+   if message.get('tool_calls'):raise ValueError('Cannot convert old chat tool history to Responses; use a separate context')
+   items.append({'role':'developer' if message['role']=='system' else message['role'],'content':message.get('content','')})
+  definitions=[{'type':'namespace','name':'pagent','description':'PAGenT tools.','tools':[{'type':'function',**x['function']} for x in tools]}] if tools else []
+  kwargs={'model':c['model'],'input':items,'tools':definitions,'store':False,'stream':True,'include':['reasoning.encrypted_content'],
+          'extra_headers':{'Authorization':'Bearer '+access_token()}}
+  if effort:kwargs['reasoning']={'effort':effort}
+  done={};response=None
+  try:
+   for event in interruptible_stream(lambda:client.responses.create(**kwargs)):
+    if event.type=='response.output_item.added' and event.item.type=='function_call':emit('model_tool_preparing',turn=response_turn,tool=event.item.name)
+    elif event.type=='response.output_item.done':done[event.output_index]=event.item.model_dump(exclude_none=True)
+    elif event.type=='response.completed':response=event.response
+    elif event.type in ('response.failed','response.incomplete','error'):
+     error=getattr(getattr(event,'response',None),'error',None) or event
+     raise RuntimeError('ChatGPT response '+event.type+': '+str(getattr(error,'code',None) or getattr(error,'message',None) or getattr(getattr(event,'response',None),'incomplete_details',None)))
+  except ModelStopped:emit('model_interrupted',turn=response_turn);raise
+  if response is None:raise RuntimeError('Model stream ended before completion')
+  output=[done[k] for k in sorted(done)]
+  calls=[{'id':x['call_id'],'type':'function','function':{'name':x['name'],'arguments':x['arguments']}} for x in output if x['type']=='function_call']
+  text=''.join(part.get('text','') for x in output if x['type']=='message' for part in x.get('content',[]) if part.get('type')=='output_text')
+  msg={'role':'assistant','content':text,'provider_output':output}
+  if calls:msg['tool_calls']=calls
  else:
   import uuid
   response_turn=uuid.uuid4().hex;from .connection import extra_body,reasoning_effort,thinking;effort=reasoning_effort(c);emit('model_start',turn=response_turn,thinking=thinking(c))
