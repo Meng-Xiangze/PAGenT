@@ -9,6 +9,11 @@ On 2026-12-14 a full run used model DeepSeek-V4.1-Flash (`deepseek-flash`), with
 - reported: 84
 - not_achievable: 5 — `06`, `40`, `41`, `42`, `43`; stored as produced
 
+On 2026-12-14 a full run of all 89 cases used model DeepSeek-V4.1-Flash (`deepseek-flash`), with thinking enabled and reasoning effort Low, the same settings as the first entry above, but with the expert-notes system off: no expert notes were added to the system prompt and the notes reviewer made no calls. The archive is under `deepseek-v4.1-flash_low_no-notes/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). Code: branch `cursor/primitive-rule-library` at commit `fc953f7`, including the rule-layer check on hypercoordinated transition states. Every case is one fresh session with the prompt of its catalog entry, at most 5 concurrent; no infrastructure failures occurred, so nothing was rerun. `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
+
+- reported: 84
+- not_achievable: 5 — `06`, `40`, `41`, `42`, `70`; stored as produced
+
 Later on 2026-12-07 a serial run used model DeepSeek-V4-Pro, with thinking enabled and reasoning effort Max. The archive is under `deepseek-v4-pro_max/`. All 89 cases are stored there (`session.json`, `decisions.jsonl` only). `reported` means only that the model submitted a pathway, not that the chemistry was judged correct.
 
 - reported: 84
