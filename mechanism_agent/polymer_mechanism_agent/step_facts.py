@@ -193,6 +193,7 @@ def _topology(st):
     g = st.adj({k: 1 for k in st.changed})
     seen = set()
     exo = st.adj({k: o for k, o in st.bb.items() if o > 0 and st.ab.get(k, 0) > 0 and k not in st.changed})
+    nb, na = {n: set(v) for n, v in st.adj(st.bb).items()}, {n: set(v) for n, v in st.adj(st.ab).items()}
     for start in sorted(g, key=str):
         if start in seen:
             continue
@@ -255,7 +256,7 @@ def _topology(st):
         if all(st.ab.get(_key(ring[i], ring[(i + 1) % N]), 0) > 0 for i in range(N)):
             text += '; the TS ring stays a %d-membered ring in the product' % N
         data.append({'kind': kind, 'centers': N, 'ring': [st.name(n) for n in ring], 'text': text,
-                     'moves_hydrogen': any(st.el[n] == 'H' for n in ring), 'bridges': bridges,
+                     'atom_changes_partner': any(nb.get(n, set()) - na.get(n, set()) and na.get(n, set()) - nb.get(n, set()) for n in ring), 'bridges': bridges,
                      'fused': fused, 'spiro': sorted(set(spiro))})
         lines.append(text)
     return data, lines
@@ -385,12 +386,11 @@ def step_facts(before, after, atom_roles, rule=None):
 
 
 def bridged_ts_problem(before, after, atom_roles, rule):
-    """The rule-layer reason a step is not allowed when a hydrogen moves on a bridged TS ring
-    (proton relay, H-transfer, elimination), else None."""
+    """The rule-layer reason a step is not allowed when an atom on a bridged TS ring changes neighbours, else None."""
     for ts in step_facts(before, after, atom_roles, rule)['ts']:
-        if ts['kind'].startswith('bridged') and ts['moves_hydrogen']:
-            return ('The transition state is a %s. A TS ring is %s. A hydrogen moves on this bridged ring '
-                    '(proton relay, H-transfer or elimination), which the rules do not allow.' % (ts['text'], BRIDGE_DEFINITION))
+        if ts['kind'].startswith('bridged') and ts['atom_changes_partner']:
+            return ('The transition state is a %s. A TS ring is %s. An atom on this bridged ring changes neighbours '
+                    '(breaks a bond to one atom and forms a bond to another), which the rules do not allow.' % (ts['text'], BRIDGE_DEFINITION))
     return None
 
 
