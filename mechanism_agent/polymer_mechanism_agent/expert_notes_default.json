@@ -1,80 +1,56 @@
 {
   "enabled": true,
-  "version": 20,
+  "version": 27,
   "secs": [
     {
-      "id": "x327",
+      "id": "x82c05649",
       "h": {
-        "zh": "总则",
-        "en": "General principle"
+        "zh": "能量最低化",
+        "en": "Energy minimization"
       }
     },
     {
-      "id": "x203",
+      "id": "x86df116c",
       "h": {
-        "zh": "键断裂与离子化",
-        "en": "Bond cleavage & ionization"
+        "zh": "断键时的承接",
+        "en": "Acceptance during bond breaking"
       }
     },
     {
-      "id": "x322",
+      "id": "x6a7bc47b",
       "h": {
-        "zh": "夺氢位点的远近",
-        "en": "Distance of the hydrogen-donor site"
+        "zh": "超配位",
+        "en": "Hypercoordination"
       }
     },
     {
-      "id": "x329",
+      "id": "x160e4871",
       "h": {
-        "zh": "夺氢的引发来源",
-        "en": "Source of the abstracting species"
-      }
-    },
-    {
-      "id": "x101",
-      "h": {
-        "zh": "中间体表示形式",
-        "en": "Intermediate representations"
-      }
-    },
-    {
-      "id": "x325",
-      "h": {
-        "zh": "小自由基的稳定化",
-        "en": "Stabilization of small radicals"
+        "zh": "环张力",
+        "en": "Ring strain"
       }
     }
   ],
   "state": {
-    "x327": [
-      "n328"
+    "x82c05649": [
+      "n5e61e69e"
     ],
-    "x203": [
-      "n201",
-      "n318",
-      "n320",
-      "n324"
+    "x86df116c": [
+      "n72dfc274"
     ],
-    "x322": [
-      "n323"
+    "x6a7bc47b": [
+      "n8aae65d5"
     ],
-    "x329": [
-      "n330"
-    ],
-    "x101": [
-      "n101",
-      "n321"
-    ],
-    "x325": [
-      "n326"
+    "x160e4871": [
+      "n96a6d48a"
     ]
   },
   "sentences": {
-    "n328": {
-      "id": "n328",
+    "n5e61e69e": {
+      "id": "n5e61e69e",
       "txt": {
-        "zh": "当一步断键会让自由基数增多时，优选顺序：先看能否与自由基数减少或不变的过程并成一步（断一处、同时成一处）→ 再把净增自由基的断键单列一步；增减同在一步一般更有利。",
-        "en": "General principle: when a step breaks a bond and would raise the radical count, the preferred order is: first check whether it merges into one elementary step with a process that lowers or keeps the radical count unchanged (one bond breaking while another forms) → then the net radical-raising cleavage as a step of its own; gaining and losing within one step is generally more favourable."
+        "zh": "能量最低化：机理步骤的优选以能量最低化为取向。断键产生的未配对电子或电荷，能在同一步内被接收、配对或成键的，优先在该步内完成，使能量在这一步内降下来；留成自由的自由基或离子、另立步骤再处理的写法排在后面。",
+        "en": "Energy minimization: preferred steps are oriented toward lowering the energy. Unpaired electrons or charges produced by bond cleavage that can be received, paired or bonded within the same step are preferably settled in that step, so that the energy drops within it; leaving them as free radicals or ions to be handled in a separate step comes later."
       },
       "ev": [
         {
@@ -101,269 +77,34 @@
             "zh": "原句已在网页中核对",
             "en": "Quote found in a fetched page"
           },
-          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=f77af357-bc5c-4cc2-a1fa-3ed9a4721818"
-        }
-      ]
-    },
-    "n323": {
-      "id": "n323",
-      "txt": {
-        "zh": "当一步夺氢（如过氧自由基末端 O• 摘 H）有多个供氢 C–H 可选时，优选顺序：先比 C–H 键能与各位点可利用浓度，同链跨链同一判据、不按归属另置一档，折叠回来的远端单元、另一链单元、溶剂或介质位点一并估，键能更弱、浓度更有利者靠前 → 成环大小与张力只作同一档内的次级权衡，跨链所成环较大或张力稍高不因此排在同链六元环之后，一条环上更顺、另一条碳级别更高（六元环对四元环）者并列保留 → 最后才是键能偏强、张力过大或浓度明显不足的位点。",
-        "en": "When a single H-abstraction — for instance the terminal O• of a peroxyl taking an H — has several C–H donors, the preferred order is: first compare the C–H bond strengths and how much of each donor site is available — one and the same criterion for same-chain and cross-chain alike, no separate tier by chain, with a remote unit folded back along the same chain, a unit of another chain and sites offered by the solvent or medium weighed together; the weaker C–H and the better-placed site comes first → then ring size and strain, only as a secondary tie-break inside that same tier, a cross-chain abstraction through a larger or more strained ring not thereby placed after a same-chain six-membered one, and where one route is easier on the ring and another higher in carbon substitution (a six-membered ring against a four-membered one) both stay open → only then sites whose C–H is stronger, whose ring strain is clearly too high, or which are clearly scarce in the neighbourhood."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "H migration in peroxy radicals under atmospheric conditions",
-            "en": "H migration in peroxy radicals under atmospheric conditions"
-          },
-          "doi": {
-            "zh": "10.5194/acp-20-7429-2020",
-            "en": "10.5194/acp-20-7429-2020"
-          },
-          "quote": {
-            "zh": "The rate coefﬁcient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety",
-            "en": "The rate coefﬁcient of the unimolecular reactions, however, depends strongly on the span of the H migration, the substitution pattern around the migrating H atom and peroxy radical moiety"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：H migration in peroxy radicals under atmospheric conditions (2020)",
-            "en": "DOI found in Crossref: H migration in peroxy radicals under atmospheric conditions (2020)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://acp.copernicus.org/articles/20/7429/2020/acp-20-7429-2020.pdf"
-        }
-      ]
-    },
-    "n201": {
-      "id": "n201",
-      "txt": {
-        "zh": "在酸、碱或无机盐溶液等看似“含离子”的环境中，断键方式的优选顺序：先看环境中有无合适的受体（能溶剂化或稳定所生成离子的介质、亲核/亲电协助物种、可承接电荷的基团）——有则异裂可优先。",
-        "en": "In media that merely look ionic — aqueous acid, base or inorganic salt solutions — the preferred order for how a bond breaks is: first check whether the medium offers a suitable acceptor (a medium that solvates or stabilizes the ions formed, a nucleophilic/electrophilic assisting species, a group able to take up the charge) — if so, heterolysis may be preferred."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores",
-            "en": "Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores"
-          },
-          "doi": {
-            "zh": "10.1021/jacsau.6c00989",
-            "en": "10.1021/jacsau.6c00989"
-          },
-          "quote": {
-            "zh": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present.",
-            "en": "Mechanophores containing C–O bonds display environment-dependent behavior, with homolytic cleavage dominating in non-hydrogen-bonding matrices and heterolytic scission accessible only when both strongly donating substituents and hydrogen-bond donors are present."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)",
-            "en": "DOI found in Crossref: Designing Heterolytic and Homolytic Bond Scission in Diarylmethane Mechanophores (2026)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": ""
+          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=5f9c8afe-fdd7-4218-a8a1-6e7a5302cdd4"
         },
         {
           "kind": "lit",
           "title": {
-            "zh": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization",
-            "en": "Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization"
+            "zh": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis",
+            "en": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis"
           },
           "doi": {
-            "zh": "10.1021/jacs.2c04262",
-            "en": "10.1021/jacs.2c04262"
+            "zh": "10.1038/s41467-026-74293-5",
+            "en": "10.1038/s41467-026-74293-5"
           },
           "quote": {
-            "zh": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY.",
-            "en": "Lowering the energy of the CIP through the use of payloads that effectively stabilize the generated negative charge (i.e., payloads with a low pKa of their conjugate acid) has been shown to improve photochemical QY."
+            "zh": "may couple to generate a radical addition intermediate",
+            "en": "may couple to generate a radical addition intermediate"
           },
           "ok": true,
           "chk": {
-            "zh": "Crossref 查到该 DOI：Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)",
-            "en": "DOI found in Crossref: Strategy for Engineering High Photolysis Efficiency of Photocleavable Protecting Groups through Cation Stabilization (2022)"
+            "zh": "Crossref 查到该 DOI：Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)",
+            "en": "DOI found in Crossref: Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)"
           },
           "qok": true,
           "qchk": {
             "zh": "原句已在网页中核对",
             "en": "Quote found in a fetched page"
           },
-          "qurl": ""
-        }
-      ]
-    },
-    "n318": {
-      "id": "n318",
-      "txt": {
-        "zh": "同一次原子转移既可用“先异裂成离子、再分步”描述，也可用“近邻一步协同”描述，两者等效时，优选顺序：近邻的一步协同（不必先把 H 或离子移到远处）→ 先异裂再结合；加成（四面体）中间体崩解时同理：把质子交给离去的原子、断该键、升双键并作一步，直接得中性产物，排在先异裂成离子、再补质子之前。读这类环式过渡态时，环上相邻原子按成键、断键交替来读（三成三断），不把整环当作同时均等地成键或断键。",
-        "en": "When the same atom transfer can be described either as first ionizing into ions and then proceeding in separate steps, or as one concerted transfer at neighbouring positions, the two descriptions being equivalent, the preferred order is: the one concerted transfer at neighbouring positions (without first moving an H or an ion far away) → ionizing first and recombining afterwards; and likewise when an adduct (tetrahedral) intermediate collapses: handing the proton to the departing atom, breaking that bond and raising the other bond to a double bond in one step, straight to neutral products, comes before ionizing first and supplying the proton back later. Such a cyclic transition state is read round the ring as alternating forming and breaking (three bonds forming, three breaking) rather than the whole ring bonding or breaking at once and equally."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
-            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-024-49265-2",
-            "en": "10.1038/s41467-024-49265-2"
-          },
-          "quote": {
-            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
-            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)",
-            "en": "DOI found in Crossref: Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=f77af357-bc5c-4cc2-a1fa-3ed9a4721818"
+          "qurl": "https://www.nature.com/articles/s41467-026-74293-5.pdf?error=cookies_not_supported&code=ade80ea4-d7e4-4326-a985-a53d997f30a5"
         },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress.",
-            "en": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=b9f89afd-a95e-4136-a461-f5faa31841a3"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions.",
-            "en": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=c72b0c2b-6318-47ca-a270-2b460a7e1812"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "during the decreasing to increasing trend around the minimum at ξ1 one N–H bond is breaking while other is forming",
-            "en": "during the decreasing to increasing trend around the minimum at ξ1 one N–H bond is breaking while other is forming"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=c72b0c2b-6318-47ca-a270-2b460a7e1812"
-        }
-      ]
-    },
-    "n330": {
-      "id": "n330",
-      "txt": {
-        "zh": "当一步夺氢需先定由谁摘 H 时，优选顺序：体系内已有的自由基（含光激发的羰基）→ 氧气（引发路径较不确定）→ 热引发（能垒较高）。",
-        "en": "When a step's H abstraction first needs an abstractor chosen, the preferred order is: radicals already present in the system, including photoexcited carbonyls → oxygen (its initiation path being less settled in general) → thermal initiation (higher barrier)."
-      },
-      "ev": []
-    },
-    "n101": {
-      "id": "n101",
-      "txt": {
-        "zh": "在邻位双自由基、邻位电荷分离这类中间表示形式之间取舍时，优选顺序：先看该物种的电子结构是否本身只能这样写（即以未配对电子或分离电荷为基础，如氧气、Criegee 中间体）→ 否则，在满足反应规则原意的前提下，把邻位双自由基当作同一步电子重排中的瞬时描述、其电子配对在该步内即已完成并使能量降到最低，排在把它留成需另立步骤才配对、或可沿多轮链传递反复沿用的稳定中间体之前。一个光子生成的激发态一般只用于下一轮反应，故这类形式优先作为单次过程的瞬时表示。",
-        "en": "In choosing between vicinal diradical and vicinal charge-separated representations of an intermediate, the preferred order is: first check whether the electronic structure of the species can itself only be written that way (with unpaired electrons or separated charges as the basis, as with oxygen or a Criegee intermediate) → otherwise, while respecting the intent of the reaction rules, place treating the vicinal diradical as a transient description within the electron rearrangement of one step, its electron pairing completed in that same step and the energy thereby lowered, ahead of leaving it as a stable intermediate that needs a separate step to pair or that is carried through multi-round chain propagation. One photon generates one excited state that generally serves only the next round, so such a form goes first as a single-event transient description."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Photochemistry of Alkenes, Dienes, and Polyenes",
-            "en": "Photochemistry of Alkenes, Dienes, and Polyenes"
-          },
-          "doi": {
-            "zh": "10.1007/978-3-319-45934-9_7",
-            "en": "10.1007/978-3-319-45934-9_7"
-          },
-          "quote": {
-            "zh": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states.",
-            "en": "Alkenes, dienes and polyenes on absorption of light are activated to their high energy singlet and triplet excited states."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Photochemistry of Alkenes, Dienes, and Polyenes (2016)",
-            "en": "DOI found in Crossref: Photochemistry of Alkenes, Dienes, and Polyenes (2016)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/chapter/10.1007/978-3-319-45934-9_7?error=cookies_not_supported&code=111126b0-1266-4a3b-abec-56ed5ca682b1"
-        }
-      ]
-    },
-    "n326": {
-      "id": "n326",
-      "txt": {
-        "zh": "当一步 σ 键断裂拟按均裂处理、会多出两处未配对电子时，优选顺序：先看同一连通结构内能否在该步的电子重排里把多出的电子配对——由近旁自由基中心、不饱和键或孤对把小片段（H、OH、OOH、OR、氨基、小烷基）整体取走，展开后跨距近五或六元环、张力不大者靠前 → 无合适位点时，才把同生两处未配对电子在笼内就近配对（计入环大小与张力）→ 最后才留作自由扩散；均裂路线可行本身并不使它靠前。",
-        "en": "When a step's σ-bond cleavage, treated as homolysis, would leave two extra unpaired electrons, the preferred order is: first check whether that step's electron rearrangement can pair the surplus electrons within the same connected structure — a nearby radical centre, an unsaturated bond or a lone pair taking a small fragment (H, OH, OOH, OR, an amino group or a small alkyl), a span near a five- or six-membered ring of little strain coming first → where no suitable site is at hand, let the two unpaired electrons formed together pair close by within the cage (ring size and strain counted) → only then leave it for free diffusion; a homolysis route being available does not by itself put it first."
-      },
-      "ev": [
         {
           "kind": "lit",
           "title": {
@@ -392,109 +133,39 @@
         }
       ]
     },
-    "n321": {
-      "id": "n321",
+    "n96a6d48a": {
+      "id": "n96a6d48a",
       "txt": {
-        "zh": "当一步断键新空出的未配对电子与相邻原子上的未配对电子相邻（原有或同步产生）时，优选顺序：在该步的电子重排里直接把这两个电子配对——成键或提高该相邻键的键级，使能量在这一步内降下来 → 把它们各自留成稳定自由基、另立一步再配对或分别参与后续反应。",
-        "en": "When the unpaired electron newly freed by a bond cleavage sits adjacent to an unpaired electron on a neighbouring atom — pre-existing or produced in the same step — the preferred order is: pair the two electrons directly in the electron rearrangement of that step (form the bond, or raise the order of that adjacent bond, so the energy drops within the same step) → leave them as separate stable radicals, to be paired in a further step or to react independently afterwards."
+        "zh": "环张力：几条路径都需要成环（单环过渡态或成环步骤）时，按环张力排序：六元单环与跨链（两个分子之间或两条链之间）同为最优，其次五元、七元单环，再次八元单环，三元、四元单环最差；但环张力取决于三维几何而非仅靠数环原子数。只要过渡态环上不相邻的原子被 1–2 条环外共价键拉成短桥双环（如 bicyclo[3.1.1] 或 [2.1.1] 类过渡态），三维几何张力就客观存在——除非该步本身是靠成键驱动生成桥环产物的环加成（如环状二烯的 Diels–Alder），否则不得采用短桥双环过渡态做质子接力、氢迁移或消除，应改用单环过渡态，或仅在反应体系本来就存在第二分子时采用分子间单环过渡态，不要为了凑单环而凭空添加体系外分子。",
+        "en": "Ring strain: when the competing paths all form a ring (monocyclic transition states or ring-forming steps), rank them by ring strain: a six-membered monocyclic ring and a cross-chain path (between two molecules or between two chains) are equally best, followed by five- and seven-membered monocyclic rings, then eight-membered monocyclic rings, with three- and four-membered monocyclic rings worst. However, ring strain depends on 3D geometry rather than ring atom count alone: whenever non-adjacent atoms on a cyclic transition state are tethered by 1–2 exocyclic covalent bonds into a small bridged bicyclic cage (such as a bicyclo[3.1.1]- or [2.1.1]-like TS), severe 3D strain is intrinsically present regardless of whether the tether belongs to the polymer backbone. Except for cycloadditions that genuinely form a bridged bicyclic product (such as Diels–Alder of a cyclic diene), reject such bridged bicyclic transition states for proton relay, H-transfer, or elimination; use a monocyclic transition state instead, or an intermolecular monocyclic TS only when a second molecule is already present in the system—do not invent an external molecule just to avoid a bridged ring."
       },
       "ev": [
         {
           "kind": "lit",
           "title": {
-            "zh": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis",
-            "en": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis"
+            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
+            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
           },
           "doi": {
-            "zh": "10.1038/s41467-026-74293-5",
-            "en": "10.1038/s41467-026-74293-5"
+            "zh": "10.1007/s00894-024-05992-3",
+            "en": "10.1007/s00894-024-05992-3"
           },
           "quote": {
-            "zh": "Subsequently, A• and D•+ may couple to generate a radical addition intermediate.",
-            "en": "Subsequently, A• and D•+ may couple to generate a radical addition intermediate."
+            "zh": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions.",
+            "en": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions."
           },
           "ok": true,
           "chk": {
-            "zh": "Crossref 查到该 DOI：Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)",
-            "en": "DOI found in Crossref: Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)"
+            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
+            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
           },
           "qok": true,
           "qchk": {
             "zh": "原句已在网页中核对",
             "en": "Quote found in a fetched page"
           },
-          "qurl": "https://www.nature.com/articles/s41467-026-74293-5_reference.pdf?error=cookies_not_supported&code=822dafe1-5175-48eb-b1ba-9e7cb0637a7c"
-        }
-      ]
-    },
-    "n324": {
-      "id": "n324",
-      "txt": {
-        "zh": "当把一步断键的原因归于“受光照”而没指明吸光物种时，优选顺序：先看体系里谁在吸这段波长（主链上自身可吸收的基团、侧基羰基一类发色团、外加或残留的发色团与杂质），及能量如何传到要断的键上 → 再把光直接打断主链上那根键当作说明性简化排在后面。",
-        "en": "When a bond cleavage is attributed to irradiation without naming what absorbs the light, the preferred order is: first identify what absorbs at that wavelength (groups on the backbone absorbing by themselves, chromophores such as side-group carbonyls, added or residual chromophores and impurities) and how the energy reaches the bond that breaks → then place direct cleavage of that backbone bond by the photon after it, as a descriptive simplification."
-      },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation",
-            "en": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation"
-          },
-          "doi": {
-            "zh": "10.1007/978-1-4899-0112-5_50",
-            "en": "10.1007/978-1-4899-0112-5_50"
-          },
-          "quote": {
-            "zh": "If we introduce some chromophore having the absorption at longer wavelength than 320 nm, the threshold wavelength of main-chain scission of PMMA would shift to the longer wavelength.",
-            "en": "If we introduce some chromophore having the absorption at longer wavelength than 320 nm, the threshold wavelength of main-chain scission of PMMA would shift to the longer wavelength."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)",
-            "en": "DOI found in Crossref: Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/chapter/10.1007/978-1-4899-0112-5_50?error=cookies_not_supported&code=43c53708-9288-4c8e-b67e-fdeb32cc587d"
+          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
         },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation",
-            "en": "Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate: Accelerated Degradation and Gel Formation"
-          },
-          "doi": {
-            "zh": "10.1007/978-1-4899-0112-5_50",
-            "en": "10.1007/978-1-4899-0112-5_50"
-          },
-          "quote": {
-            "zh": "On irradiating PMMA at ambient temperature in the presence of oxygen, the threshold wavelength of main-chain scission in PMMA was found to be below 320 nm in our previous study1.",
-            "en": "On irradiating PMMA at ambient temperature in the presence of oxygen, the threshold wavelength of main-chain scission in PMMA was found to be below 320 nm in our previous study1."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)",
-            "en": "DOI found in Crossref: Wavelength Sensitivity in the Photo-Degradation of Polymethyl Methacrylate:Accelerated Degradation and Gel Formation (1998)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/chapter/10.1007/978-1-4899-0112-5_50?error=cookies_not_supported&code=43c53708-9288-4c8e-b67e-fdeb32cc587d"
-        }
-      ]
-    },
-    "n320": {
-      "id": "n320",
-      "txt": {
-        "zh": "当水或卤化氢这类助剂只写作“存在”、未说明以离子形式存在、也未提溶剂时，优选顺序：取其中一个分子本体，既交出 H 给离去基团、又由自身位点接受 β-H，经六元环过渡态协同双氢转移，一步完成消除且该分子原样返回（可再作催化剂）→ 先异裂成离子、分步进行排在后面。",
-        "en": "When an assistant such as water or a hydrogen halide is stated only to be present — no indication that it is ionic and no solvent mentioned — the preferred order is: take one molecule of it as such: the same molecule supplies the H given to the leaving group and offers its own site to accept the beta-H, a concerted double hydrogen transfer through a six-membered cyclic transition state that completes the elimination in one step and returns the molecule unchanged (able to serve as catalyst again) → then ionizing it first and proceeding in separate steps."
-      },
-      "ev": [
         {
           "kind": "lit",
           "title": {
@@ -519,7 +190,233 @@
             "zh": "原句已在网页中核对",
             "en": "Quote found in a fetched page"
           },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=b9f89afd-a95e-4136-a461-f5faa31841a3"
+          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Dehydration and Dehydrogenation Kinetics of OH Groups in Biomass Pyrolysis",
+            "en": "Dehydration and Dehydrogenation Kinetics of OH Groups in Biomass Pyrolysis"
+          },
+          "doi": {
+            "zh": "10.3303/CET1650013",
+            "en": "10.3303/CET1650013"
+          },
+          "quote": {
+            "zh": "the energetically favored transition states for dehydrogenation were six-centered pericyclic reactions with a hydrogen-bonded ROH molecule. These transition-state enthalpies were about 55 kcal/mol, compared to about 85 kcal/mol for four-centered H2 elimination. Non-hydrogen-bonded six-centered transition states can occur, but their enthalpies were 109 kcal/mol and higher.",
+            "en": "the energetically favored transition states for dehydrogenation were six-centered pericyclic reactions with a hydrogen-bonded ROH molecule. These transition-state enthalpies were about 55 kcal/mol, compared to about 85 kcal/mol for four-centered H2 elimination. Non-hydrogen-bonded six-centered transition states can occur, but their enthalpies were 109 kcal/mol and higher."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "DOI 经 doi.org 解析，并取得开放获取全文（Chemical Engineering Transactions 的 DOI 由 mEDRA 而非 Crossref 注册）",
+            "en": "DOI resolves at doi.org and the open-access full text was fetched (Chemical Engineering Transactions DOIs are registered with mEDRA, not Crossref)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://doi.org/10.3303/CET1650013"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals",
+            "en": "Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals"
+          },
+          "doi": {
+            "zh": "10.3390/en16062881",
+            "en": "10.3390/en16062881"
+          },
+          "quote": {
+            "zh": "It can be suggested that the inner strain energy of the bicyclic ring in the TS structure elevates the energy barrier of the 1,4-H transfer reactions in the carbon cycle.",
+            "en": "It can be suggested that the inner strain energy of the bicyclic ring in the TS structure elevates the energy barrier of the 1,4-H transfer reactions in the carbon cycle."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals (2023)",
+            "en": "DOI found in Crossref: Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals (2023)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.mdpi.com/1996-1073/16/6/2881/pdf"
+        }
+      ]
+    },
+    "n8aae65d5": {
+      "id": "n8aae65d5",
+      "txt": {
+        "zh": "超配位：在成键形成过渡态的过程中，考虑是否超配位。碳最多四配位，氧最多三配位，氮最多四配位，硅在特殊情况下可以到五配位。",
+        "en": "Hypercoordination: in the process of bond formation that gives the transition state, consider whether an atom is hypercoordinated. Carbon is at most four-coordinate, oxygen at most three-coordinate, nitrogen at most four-coordinate; silicon can reach five-coordinate in special cases."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes",
+            "en": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-023-40558-6",
+            "en": "10.1038/s41467-023-40558-6"
+          },
+          "quote": {
+            "zh": "Like carbon, silicon can also bond with other groups tetravalently, and it exhibits chirality when the four substituents are different.",
+            "en": "Like carbon, silicon can also bond with other groups tetravalently, and it exhibits chirality when the four substituents are different."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)",
+            "en": "DOI found in Crossref: Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.nature.com/articles/s41467-023-40558-6.pdf?error=cookies_not_supported&code=a263eb80-ab63-483b-825d-f956c151731a"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes",
+            "en": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-023-40558-6",
+            "en": "10.1038/s41467-023-40558-6"
+          },
+          "quote": {
+            "zh": "a common symmetrical pentacoordinate silicate intermediate Si-IM2 (3.8 kcal/mol), leading to racemization of their silicon centers",
+            "en": "a common symmetrical pentacoordinate silicate intermediate Si-IM2 (3.8 kcal/mol), leading to racemization of their silicon centers"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)",
+            "en": "DOI found in Crossref: Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.nature.com/articles/s41467-023-40558-6.pdf?error=cookies_not_supported&code=a263eb80-ab63-483b-825d-f956c151731a"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride”",
+            "en": "Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride”"
+          },
+          "doi": {
+            "zh": "10.1021/acs.orglett.2c03622",
+            "en": "10.1021/acs.orglett.2c03622"
+          },
+          "quote": {
+            "zh": "dialkyl ethers dissolved in liquid HCl are known to form isolable trivalent oxonium salts",
+            "en": "dialkyl ethers dissolved in liquid HCl are known to form isolable trivalent oxonium salts"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride” (2022)",
+            "en": "DOI found in Crossref: Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride” (2022)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9879297/"
+        }
+      ]
+    },
+    "n72dfc274": {
+      "id": "n72dfc274",
+      "txt": {
+        "zh": "断键时的承接：断键过程中，若有别的东西（邻近位点、受体、能承接电荷的基团、能溶剂化或稳定离子的介质、助剂分子）可以承接着完成一次成键，优先断键与成键在同一步完成，经近邻协同或环式过渡态进行；先异裂成自由离子或先均裂成自由基、再分步结合的写法排在后面。",
+        "en": "Acceptance during bond breaking: when something else (a neighbouring site, an acceptor, a group able to take up charge, a medium that solvates or stabilizes ions, an assisting molecule) can take part and complete a bond formation while a bond breaks, bond breaking and bond formation preferably finish in one step, through a concerted transfer at neighbouring positions or a cyclic transition state; ionizing first into free ions, or cleaving first into radicals, and recombining in separate steps comes later."
+      },
+      "ev": [
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
+            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
+          },
+          "doi": {
+            "zh": "10.1038/s41467-024-49265-2",
+            "en": "10.1038/s41467-024-49265-2"
+          },
+          "quote": {
+            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
+            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)",
+            "en": "DOI found in Crossref: Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=5f9c8afe-fdd7-4218-a8a1-6e7a5302cdd4"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
+            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
+          },
+          "doi": {
+            "zh": "10.1007/s00894-024-05992-3",
+            "en": "10.1007/s00894-024-05992-3"
+          },
+          "quote": {
+            "zh": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress.",
+            "en": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress."
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
+            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
+        },
+        {
+          "kind": "lit",
+          "title": {
+            "zh": "Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate",
+            "en": "Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate"
+          },
+          "doi": {
+            "zh": "10.3390/ijms11052253",
+            "en": "10.3390/ijms11052253"
+          },
+          "quote": {
+            "zh": "indicative of profound rearside nucleophilic solvation of the developing carbocation",
+            "en": "indicative of profound rearside nucleophilic solvation of the developing carbocation"
+          },
+          "ok": true,
+          "chk": {
+            "zh": "Crossref 查到该 DOI：Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate (2010)",
+            "en": "DOI found in Crossref: Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate (2010)"
+          },
+          "qok": true,
+          "qchk": {
+            "zh": "原句已在网页中核对",
+            "en": "Quote found in a fetched page"
+          },
+          "qurl": "https://mdpi-res.com/d_attachment/ijms/ijms-11-02253/article_deploy/ijms-11-02253.pdf?version=1403139946"
         }
       ]
     }

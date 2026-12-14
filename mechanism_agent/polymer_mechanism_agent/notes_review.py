@@ -15,18 +15,14 @@ SYSTEM = {
     'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Conversation].',
 }
 REQUEST = {
-    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有以下两条同时成立时才提出异议：\n'
-           '1. 新步骤满足某句笔记开头的全部触发条件。须完整引用这句笔记，包括它开头的条件，不得只引后半句。\n'
-           '2. 你能在当前物料池中指出一个具体的、按全部笔记优先级更高的替代做法，写明所用的分子和原子编号。\n'
-           '两条都须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
+    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。若你能指出一个能达到同一目标、且按全部笔记优先级更高的具体替代做法，就提出异议；替代做法可以使用当前物料池中的任何分子，包括新步骤没有用到的分子，并须写明所用的分子和原子编号。否则只回复“无异议”。\n'
+           '这一条须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
            '提出异议前，请先想清楚：拦截这一步会不会导致整个反应过程必然完不成【对话】中用户的目标，或使整体路径不再是长期考虑下的最优解；如果会，也只回复“无异议”。\n'
-           '若【对话】中用户明确要求走另一条路径、按教科书或标准规则处理、放宽笔记或放行本步，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述任一条不成立，只回复“无异议”。'),
-    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only when both of these hold:\n'
-           '1. The new step meets the full opening trigger condition of a note sentence. Quote that whole sentence, including its opening condition, never only its second half.\n'
-           '2. You can name a concrete alternative in the current material pool that the notes as a whole rank higher, giving the molecule and atom numbers it uses.\n'
-           'Both must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
+           '若【对话】中用户明确要求走另一条路径、按教科书或标准规则处理、放宽笔记或放行本步，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述条件不成立，只回复“无异议”。'),
+    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object if you can name a concrete alternative that reaches the same goal and that the notes as a whole rank higher; the alternative may use any molecule in the current material pool, including molecules the submitted step does not use, and you must give the molecule and atom numbers it uses. Otherwise reply only "No objection".\n'
+           'This must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
            'Before objecting, think carefully about whether blocking this step would make the reaction unable to reach the user\'s goal in [Conversation], or leave the overall pathway no longer optimal in the long run; if so, reply only "No objection".\n'
-           'If the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let this step pass, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or either condition does not hold, reply only "No objection".'),
+           'If the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let this step pass, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or the condition does not hold, reply only "No objection".'),
 }
 NOTATION = {
     'zh': '记号：* 是链在所示片段之外的延续处，不是未配对电子；未配对电子只以括注和总数行为准。',
