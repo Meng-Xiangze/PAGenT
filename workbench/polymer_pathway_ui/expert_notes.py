@@ -136,7 +136,7 @@ NOTES_TOOLS = [
         'Literature evidence needs kind "lit", a DOI, a title, and a quote copied verbatim from a page opened with web_fetch in this turn. '
         'Personal evidence is kind "own" with body_zh and body_en. '
         'The tool layer checks the document shape, the evidence rules, DOI existence in Crossref, and verbatim quotes. '
-        'A draft over the length limits (Chinese 1500 characters, English 1000 words, counted separately) is still written, '
+        'A draft over the length limits (Chinese 10000 characters, English 10000 words, counted separately) is still written, '
         'and its receipt gives the counts against the limits. '
         'The receipt states accepted or rejected; a rejection lists every reason and leaves the draft unchanged. '
         'Every receipt carries the current draft with its counts against the limits, and the saved notes counts.'),
@@ -460,7 +460,7 @@ def verify_quote(quote, fetched):
 # verbatim quotes. Length is reported, not rejected: every write_draft receipt
 # carries the draft as it stands after the call, with its counts against the limits.
 
-CAPS = {'zh': 1500, 'en': 1000}
+CAPS = {'zh': 10000, 'en': 10000}
 
 
 def draft_count(sections, lg):

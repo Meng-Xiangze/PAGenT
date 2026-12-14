@@ -8,7 +8,7 @@ Expert Notes follows the PAGenT main loop: the model is trusted to answer, call 
 
 - **Saved notes** live on disk (`expert_notes.json`). They change only when the user clicks 确认写入.
 - **Working draft**: one per dialog, held in memory by the page and sent with each turn. It starts as a copy of the saved notes. 放弃 drops it and saves nothing.
-- Every model input labels both explicitly: `【已写入的笔记】` and `【当前草稿】`, each with its Chinese and English counts against the limits (1500 characters, 1000 words, counted separately).
+- Every model input labels both explicitly: `【已写入的笔记】` and `【当前草稿】`, each with its Chinese and English counts against the limits (10000 characters, 10000 words, counted separately).
 
 ## Tools
 

@@ -17,18 +17,18 @@ type State=Record<string,string[]>;
 type Turn={role:'user'|'bot',text:string,events?:any[],live?:boolean};
 type Dlg={turns:Turn[],scope:string|null};
 
-const CAPS={zh:1500,en:1000};
+const CAPS={zh:10000,en:10000};
 const T={zh:{
  title:'专家笔记',sw_on:'开启',sw_off:'关闭',upd:'更新于',ev:'依据',ev_n:'条',ev_empty:'这一句还没有挂依据。',
  k_own:'个人',k_lit:'文献',f_doi:'DOI',f_quote:'原句',f_title:'标题',f_qchk:'原句核对',tr_s:'搜索',tr_o:'打开',tr_l:'列出对话',tr_r:'读取对话',
  p_correct:'更正',p_delete:'删除',d_title:'对话',d_add:'新增',d_del:'删除',d_move:'移动',d_rewrite:'改写',d_ok:'确认写入',d_no:'放弃',
- d_over:'写入后{x}将超出上限（中文版 1,500 字 / 英文版 1,000 词），无法确认。',
+ d_over:'写入后{x}将超出上限（中文版 10,000 字 / 英文版 10,000 词），无法确认。',
  ov_close:'关闭',dock_ph:'提问或更新',send:'发送',thinking:'正在思考',open_panel:'展开依据面板',close_panel:'收起依据面板',resize:'拖动调整依据面板宽度，双击恢复默认'
 },en:{
  title:'Expert Notes',sw_on:'On',sw_off:'Off',upd:'Updated',ev:'Evidence',ev_n:'',ev_empty:'No evidence is attached to this sentence yet.',
  k_own:'Personal',k_lit:'Literature',f_doi:'DOI',f_quote:'Quote',f_title:'Title',f_qchk:'Quote check',tr_s:'Search',tr_o:'Open',tr_l:'List sessions',tr_r:'Read session',
  p_correct:'Correct',p_delete:'Delete',d_title:'Chat',d_add:'Added',d_del:'Removed',d_move:'Moved',d_rewrite:'Rewritten',d_ok:'Confirm and write',d_no:'Discard',
- d_over:'After writing, {x} would go over its cap (Chinese 1,500 characters / English 1,000 words), so it cannot be confirmed.',
+ d_over:'After writing, {x} would go over its cap (Chinese 10,000 characters / English 10,000 words), so it cannot be confirmed.',
  ov_close:'Close',dock_ph:'Ask or update',send:'Send',thinking:'Thinking',open_panel:'Open the evidence panel',close_panel:'Close the evidence panel',resize:'Drag to resize the evidence panel; double-click to reset'
 }};
 
