@@ -1171,6 +1171,11 @@ def check_written_step(session, proposal):
     if bridged:
         return reject([_problem('bridged_ts', 'atom_roles', roles,
                                 'a TS ring without a short bridge', bridged)])
+    from .step_facts import hypercoordinated_ts_problem
+    hyper = hypercoordinated_ts_problem(before_view, after_view, roles, rule)
+    if hyper:
+        return reject([_problem('hypercoordinated_ts', 'atom_roles', roles,
+                                'no atom above its usual TS coordination, or equal numbers of sigma bonds broken and formed', hyper)])
     return {
         'status': 'accepted', 'before': before_view, 'after': after_view, 'pool': after, 'n': step_n,
         'element_counts': {

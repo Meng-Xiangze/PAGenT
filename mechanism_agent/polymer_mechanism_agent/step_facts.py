@@ -394,6 +394,18 @@ def bridged_ts_problem(before, after, atom_roles, rule):
     return None
 
 
+def hypercoordinated_ts_problem(before, after, atom_roles, rule):
+    """The reason a step is not allowed when an atom is flagged as exceeding TS_MAX in the TS and the whole step
+    breaks and forms unequal numbers of sigma bonds, else None."""
+    facts = step_facts(before, after, atom_roles, rule)
+    over = [flag.split(' has ')[0] for flag in facts['coordination']['flags'] if ' neighbours in the TS ' in flag]
+    bonds = facts['bonds']
+    if not over or bonds['broken_sigma'] == bonds['formed_sigma']:
+        return None
+    return 'hypercoordinated %s in the TS while sigma bonds broken (%d) %s formed (%d)' % (
+        ', '.join(over), bonds['broken_sigma'], chr(0x2260), bonds['formed_sigma'])
+
+
 def receipt_facts(session, outcome):
     """The lines for an accepted or waiting check_steps outcome, or None when they cannot be read."""
     try:
