@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "version": 29,
+  "version": 30,
   "secs": [
     {
       "id": "x82c05649",
@@ -136,8 +136,8 @@
     "n72dfc274": {
       "id": "n72dfc274",
       "txt": {
-        "zh": "断键时的承接：断键过程中，若有别的东西（邻近位点、受体、能承接电荷的基团、能溶剂化或稳定离子的介质、助剂分子）可以承接着完成一次成键，优先断键与成键在同一步完成，经近邻协同或环式过渡态进行；先异裂成自由离子或先均裂成自由基、再分步结合的写法排在后面。但若并成一步会使过渡态中有原子超配位或被迫形成有张力的小环，经稳定中间体分步进行的路径排在前面。",
-        "en": "Acceptance during bond breaking: when something else (a neighbouring site, an acceptor, a group able to take up charge, a medium that solvates or stabilizes ions, an assisting molecule) can take part and complete a bond formation while a bond breaks, bond breaking and bond formation preferably finish in one step, through a concerted transfer at neighbouring positions or a cyclic transition state; ionizing first into free ions, or cleaving first into radicals, and recombining in separate steps comes later. But if merging into one step would make an atom hypercoordinated in the TS or force a strained small ring, the stepwise path through a stable intermediate ranks higher."
+        "zh": "断键时的承接：断键过程中，若有别的东西（邻近位点、受体、能承接电荷的基团、能溶剂化或稳定离子的介质、助剂分子）可以承接着完成一次成键，优先断键与成键在同一步完成，经近邻协同或环式过渡态进行；先异裂成自由离子或先均裂成自由基、再分步结合的写法排在后面。但若并成一步会使过渡态中有原子超配位或使过渡态成为有张力的小环，经稳定中间体分步进行的路径排在前面。",
+        "en": "Acceptance during bond breaking: when something else (a neighbouring site, an acceptor, a group able to take up charge, a medium that solvates or stabilizes ions, an assisting molecule) can take part and complete a bond formation while a bond breaks, bond breaking and bond formation preferably finish in one step, through a concerted transfer at neighbouring positions or a cyclic transition state; ionizing first into free ions, or cleaving first into radicals, and recombining in separate steps comes later. But if merging into one step would make an atom hypercoordinated in the TS or make the TS a strained small ring, the stepwise path through a stable intermediate ranks higher."
       },
       "ev": [
         {
@@ -336,8 +336,8 @@
     "n5e61e69e": {
       "id": "n5e61e69e",
       "txt": {
-        "zh": "能量最低化：机理步骤的优选以能量最低化为取向。断键产生的未配对电子或电荷，能在同一步内被接收、配对或成键的，优先在该步内完成，使能量在这一步内降下来；留成自由的自由基或离子、另立步骤再处理的写法排在后面。但若并成一步会使过渡态中有原子超配位或被迫形成有张力的小环，经稳定中间体分步进行的路径排在前面。",
-        "en": "Energy minimization: preferred steps are oriented toward lowering the energy. Unpaired electrons or charges produced by bond cleavage that can be received, paired or bonded within the same step are preferably settled in that step, so that the energy drops within it; leaving them as free radicals or ions to be handled in a separate step comes later. But if merging into one step would make an atom hypercoordinated in the TS or force a strained small ring, the stepwise path through a stable intermediate ranks higher."
+        "zh": "能量最低化：机理步骤的优选以能量最低化为取向。断键产生的未配对电子或电荷，能在同一步内被接收、配对或成键的，优先在该步内完成，使能量在这一步内降下来；留成自由的自由基或离子、另立步骤再处理的写法排在后面。但若并成一步会使过渡态中有原子超配位或使过渡态成为有张力的小环，经稳定中间体分步进行的路径排在前面。",
+        "en": "Energy minimization: preferred steps are oriented toward lowering the energy. Unpaired electrons or charges produced by bond cleavage that can be received, paired or bonded within the same step are preferably settled in that step, so that the energy drops within it; leaving them as free radicals or ions to be handled in a separate step comes later. But if merging into one step would make an atom hypercoordinated in the TS or make the TS a strained small ring, the stepwise path through a stable intermediate ranks higher."
       },
       "ev": [
         {

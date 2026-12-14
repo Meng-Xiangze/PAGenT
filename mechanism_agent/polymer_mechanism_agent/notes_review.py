@@ -20,11 +20,11 @@ SYSTEM = {
     'en': 'You are a mechanism reviewer. You will receive a set of expert notes and one elementary step newly submitted by someone else. Review that step against the expert notes and [Conversation].',
 }
 REQUEST = {
-    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有当你能指出一个能达到同一目标、按全部笔记优先级更高、且引擎核验通过的具体替代做法时，才提出异议：先用 check_alternative 试运行它（rule_id 和 atom_roles 与 check_steps 相同，最多 6 次）。替代做法可以使用当前物料池中的任何分子，包括新步骤没有用到的分子。异议中写明它的 rule_id、atom_roles 和引擎结果。若你试过的替代做法都没有通过，只回复“无异议”。\n'
+    'zh': ('用户指令的意图优先于专家笔记的默认倾向。只审阅新提交的步骤。只有当你能指出一个能达到同一目标、按全部笔记优先级更高、且引擎核验通过的具体替代做法时，才提出异议：先用 check_alternative 试运行它（rule_id 和 atom_roles 与 check_steps 相同，最多 6 次）。试运行未通过时会返回引擎给出的原因：据此改正角色或换一个替代做法再试，次数在上限之内；不要不经试运行就断定写不出更优的替代做法。替代做法可以使用当前物料池中的任何分子，包括新步骤没有用到的分子。异议中写明它的 rule_id、atom_roles 和引擎结果。若你试运行过的替代做法都没有通过，只回复“无异议”。\n'
            '这一条须能直接从上面给出的结构和笔记原文读出，不能依赖你自己对键能、能垒等数值的估计。\n'
            '提出异议前，请先想清楚：拦截这一步会不会导致整个反应过程必然完不成【对话】中用户的目标，或使整体路径不再是长期考虑下的最优解；如果会，也只回复“无异议”。\n'
            '若【对话】中用户明确要求走另一条路径、按教科书或标准规则处理、放宽笔记或放行本步，或【模型说明】给出了站得住的化学理由说明本步为何仍然成立，或上述条件不成立，只回复“无异议”。'),
-    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only if you can name a concrete alternative that reaches the same goal, that the notes as a whole rank higher, and that the engine passes: first run it with check_alternative (rule_id and atom_roles as in check_steps; at most 6 runs). The alternative may use any molecule in the current material pool, including molecules the submitted step does not use. In the objection give its rule_id, atom_roles and the engine result. If no alternative you try passes, reply only "No objection".\n'
+    'en': ('The user\'s stated intent takes precedence over the expert notes\' default tendencies. Review only the new step. Object only if you can name a concrete alternative that reaches the same goal, that the notes as a whole rank higher, and that the engine passes: first run it with check_alternative (rule_id and atom_roles as in check_steps; at most 6 runs). A run that fails returns the engine\'s reasons: correct the roles or try another alternative and run again, within those runs; do not conclude without a run that a higher-ranked alternative cannot be written. The alternative may use any molecule in the current material pool, including molecules the submitted step does not use. In the objection give its rule_id, atom_roles and the engine result. If no alternative you have run passes, reply only "No objection".\n'
            'This must be read directly from the structures given above and the note text, not from your own estimates of bond energies, barriers or other values.\n'
            'Before objecting, think carefully about whether blocking this step would make the reaction unable to reach the user\'s goal in [Conversation], or leave the overall pathway no longer optimal in the long run; if so, reply only "No objection".\n'
            'If the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let this step pass, or [Model justification] gives a sound chemical reason why this step is warranted anyway, or the condition does not hold, reply only "No objection".'),
@@ -269,10 +269,16 @@ def call_reviewer(messages, s, record):
         client.close()
 
 
+def verdict(text):
+    """The reply's final non-empty line, without quotes, emphasis or end punctuation, lower-cased."""
+    lines = [line for line in (text or '').splitlines() if line.strip()]
+    return (lines[-1] if lines else '').strip(' \t“”"\'*_`。.!！').lower()
+
+
 def review(s, outcome, justification=None):
     """(objection, record) for a step whose rearrangement decision was accepted.
 
-    objection is None when the reviewer replies only "No objection", or objects without any dry run that
+    objection is None when the reply's final line is "No objection", or the reviewer objects without any dry run that
     passed. A failed call is returned as an objection too, so the step is not accepted unreviewed. record
     holds the reviewer's dry runs, its reasoning and its reply; both are None when the session has no notes."""
     if not notes_text(s):
@@ -283,7 +289,7 @@ def review(s, outcome, justification=None):
     try:
         text = call_reviewer(review_messages(s, outcome, justification), s, record)
         record['reply'] = text
-        if text.strip(' \t\n“”"\'。.!！').lower() == PASS[language]:
+        if verdict(text) == PASS[language]:
             return None, record
         if not any((run.get('result') or {}).get('status') == 'passed' for run in record['dry_runs']):
             record['objection_without_passed_dry_run'] = True
