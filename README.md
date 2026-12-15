@@ -21,7 +21,7 @@ python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench
 python PAGenT.py
 ```
 
-Keep the server running. Use **Settings** for the model connection and language. On Windows you can save an encrypted API key. On Linux and macOS set the `DEEPSEEK_API_KEY` environment variable. Sending a research request or using a model-assisted editor can incur provider charges. Browsing saved calculations and running PySCF locally do not require a model call.
+A fresh configuration selects `deepseek-flash` with low reasoning effort. Existing settings are preserved. Keep the server running. Use **Settings** for the model connection and language. On Windows you can save an encrypted API key. On Linux and macOS set the `DEEPSEEK_API_KEY` environment variable. Sending a research request or using a model-assisted editor can incur provider charges. Browsing saved calculations and running PySCF locally do not require a model call.
 
 ### Writing a task prompt
 

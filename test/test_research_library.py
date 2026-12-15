@@ -25,6 +25,12 @@ class LibraryTests(unittest.TestCase):
         data.start()
         self.addCleanup(data.stop)
 
+    def test_fresh_settings_use_flash_low_and_keep_explicit_choices(self):
+        fresh = lib.library()
+        self.assertEqual((fresh['model'], fresh['effort']), ('deepseek-flash', 'low'))
+        Path(os.environ['POLYMER_MECHANISM_CONNECTION']).write_text('{"reasoning_effort":"high"}', encoding='utf8')
+        self.assertEqual(lib.library()['effort'], 'high')
+
     def test_catalog_and_study_snapshot_are_separate(self):
         info = lib.library()
         self.assertTrue(info['enabled'])

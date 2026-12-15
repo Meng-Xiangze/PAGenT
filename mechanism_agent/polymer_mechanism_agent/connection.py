@@ -2,7 +2,7 @@
 import ctypes,json,os
 from pathlib import Path
 from urllib.parse import urlparse
-DEFAULTS={'base_url':'https://api.deepseek.com','api_format':'chat','model':'deepseek-flash','reasoning_effort':'high','extra_body':'{"thinking": {"type": "enabled"}}'}
+DEFAULTS={'base_url':'https://api.deepseek.com','api_format':'chat','model':'deepseek-flash','reasoning_effort':'low','extra_body':'{"thinking": {"type": "enabled"}}'}
 # Fields the request itself owns; extra_body may not replace them.
 RESERVED=('model','messages','input','tools','stream','stream_options')
 def settings_path():
