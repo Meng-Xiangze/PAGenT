@@ -2,6 +2,8 @@
 
 **Polymer Ageing Genome / Generation Toolkits**
 
+On this research branch, a single Flash model proposes a route. The engine checks each step and an optional local worker investigates evidence gaps. [单模型分支、89 例离线验证和 PySCF 补算指南](docs/barrier-db-notes/flash-evidence.md)
+
 Describe or draw a polymer, set the reaction conditions and the target product, and search candidate mechanisms. Inspect each bond change and where a product comes from, then export figures and research data. PAGenT’s purpose is to give at least one plausible, comparable reference pathway under the supplies you state, for example why material A releases CO₂ and material B does not, so the pathway does not have to be guessed. That pathway is explicit and may be non-definitive; you check it afterwards by quantum chemistry or characterization, such as EPR of intermediates. A lab that measures CO₂ from aging but cannot explain its origin can use the proposed pathway’s intermediates, such as alkoxyl radicals and carbonyl products, as concrete targets for EPR or pyrolysis-GC/MS. Detecting them fills in the CO₂ pathway, and calculation and experiment cross-validate each other. The workbench is in Chinese or English. The language control in the top bar changes the interface and is remembered in the browser. The written answer follows the language of the question.
 
 ## Research vision: extensible chemical knowledge
