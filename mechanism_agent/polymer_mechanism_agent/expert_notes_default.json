@@ -1,424 +1,55 @@
 {
   "enabled": true,
-  "version": 30,
+  "version": 32,
   "secs": [
     {
-      "id": "x82c05649",
+      "id": "x00000001",
       "h": {
-        "zh": "能量最低化",
-        "en": "Energy minimization"
-      }
-    },
-    {
-      "id": "x86df116c",
-      "h": {
-        "zh": "断键时的承接",
-        "en": "Acceptance during bond breaking"
-      }
-    },
-    {
-      "id": "x6a7bc47b",
-      "h": {
-        "zh": "超配位",
-        "en": "Hypercoordination"
-      }
-    },
-    {
-      "id": "x160e4871",
-      "h": {
-        "zh": "环张力",
-        "en": "Ring strain"
+        "zh": "反应思路",
+        "en": "Mechanistic cues"
       }
     }
   ],
   "state": {
-    "x82c05649": [
-      "n5e61e69e"
-    ],
-    "x86df116c": [
-      "n72dfc274"
-    ],
-    "x6a7bc47b": [
-      "n8aae65d5"
-    ],
-    "x160e4871": [
-      "n96a6d48a"
+    "x00000001": [
+      "n00010001",
+      "n00010002",
+      "n00010003",
+      "n00010004"
     ]
   },
   "sentences": {
-    "n8aae65d5": {
-      "id": "n8aae65d5",
+    "n00010001": {
+      "id": "n00010001",
       "txt": {
-        "zh": "超配位：过渡态中碳最多四配位，氧最多三配位，氮最多四配位，硅在特殊情况下可以到五配位。SN2 型取代过渡态中碳一边成键一边断键的五配位属正常；除此之外，step_facts 标出超配位就说明路径错了，不应提交，例如质子接力中心的 H3O⁺ 氧同时连 4 个 H，接力中心应选水等中性分子。",
-        "en": "Hypercoordination: in the transition state carbon is at most four-coordinate, oxygen at most three-coordinate, nitrogen at most four-coordinate; silicon can reach five-coordinate in special cases. A five-coordinate carbon in an SN2-type substitution TS, forming one bond while breaking one, is normal; apart from that, a hypercoordination flag in step_facts means the path is wrong and it should not be submitted, for example an H3O+ oxygen holding four H in the middle of a proton relay; use a neutral molecule such as water as the relay hub."
+        "zh": "先看当前物种、电子态和实际要变的键。光反应要分清吸光物种和断裂后的片段。自由基可以留到下一步，后续捕获有利不足以把两步合并。\n",
+        "en": "Start from the current species, electronic state and bonds that change. Distinguish the light absorber from the fragments after cleavage. Radicals can persist. Favorable trapping alone cannot justify merging it with cleavage.\n"
       },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes",
-            "en": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-023-40558-6",
-            "en": "10.1038/s41467-023-40558-6"
-          },
-          "quote": {
-            "zh": "Like carbon, silicon can also bond with other groups tetravalently, and it exhibits chirality when the four substituents are different.",
-            "en": "Like carbon, silicon can also bond with other groups tetravalently, and it exhibits chirality when the four substituents are different."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)",
-            "en": "DOI found in Crossref: Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-023-40558-6.pdf?error=cookies_not_supported&code=a263eb80-ab63-483b-825d-f956c151731a"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes",
-            "en": "Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-023-40558-6",
-            "en": "10.1038/s41467-023-40558-6"
-          },
-          "quote": {
-            "zh": "a common symmetrical pentacoordinate silicate intermediate Si-IM2 (3.8 kcal/mol), leading to racemization of their silicon centers",
-            "en": "a common symmetrical pentacoordinate silicate intermediate Si-IM2 (3.8 kcal/mol), leading to racemization of their silicon centers"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)",
-            "en": "DOI found in Crossref: Enantioconvergent construction of stereogenic silicon via Lewis base-catalyzed dynamic kinetic silyletherification of racemic chlorosilanes (2023)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-023-40558-6.pdf?error=cookies_not_supported&code=a263eb80-ab63-483b-825d-f956c151731a"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride”",
-            "en": "Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride”"
-          },
-          "doi": {
-            "zh": "10.1021/acs.orglett.2c03622",
-            "en": "10.1021/acs.orglett.2c03622"
-          },
-          "quote": {
-            "zh": "dialkyl ethers dissolved in liquid HCl are known to form isolable trivalent oxonium salts",
-            "en": "dialkyl ethers dissolved in liquid HCl are known to form isolable trivalent oxonium salts"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride” (2022)",
-            "en": "DOI found in Crossref: Evidence for Oxonium Ions in Ethereal “Hydrogen Chloride” (2022)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9879297/"
-        }
-      ]
+      "ev": []
     },
-    "n72dfc274": {
-      "id": "n72dfc274",
+    "n00010002": {
+      "id": "n00010002",
       "txt": {
-        "zh": "断键时的承接：断键过程中，若有别的东西（邻近位点、受体、能承接电荷的基团、能溶剂化或稳定离子的介质、助剂分子）可以承接着完成一次成键，优先断键与成键在同一步完成，经近邻协同或环式过渡态进行；先异裂成自由离子或先均裂成自由基、再分步结合的写法排在后面。但若并成一步会使过渡态中有原子超配位或使过渡态成为有张力的小环，经稳定中间体分步进行的路径排在前面。",
-        "en": "Acceptance during bond breaking: when something else (a neighbouring site, an acceptor, a group able to take up charge, a medium that solvates or stabilizes ions, an assisting molecule) can take part and complete a bond formation while a bond breaks, bond breaking and bond formation preferably finish in one step, through a concerted transfer at neighbouring positions or a cyclic transition state; ionizing first into free ions, or cleaving first into radicals, and recombining in separate steps comes later. But if merging into one step would make an atom hypercoordinated in the TS or make the TS a strained small ring, the stepwise path through a stable intermediate ranks higher."
+        "zh": "质子转移时，池中的水、羧酸或其他供受体可能同时给出和接收质子而再生。看哪个原子接哪个氢、能否接近。局部接力可以发生在分步反应中。\n",
+        "en": "A water, carboxylic acid or other donor and acceptor already present can relay protons and be regenerated. Check which atom takes each H and whether those atoms can meet. Local relays can occur within a stepwise mechanism.\n"
       },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
-            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-024-49265-2",
-            "en": "10.1038/s41467-024-49265-2"
-          },
-          "quote": {
-            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
-            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)",
-            "en": "DOI found in Crossref: Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=5f9c8afe-fdd7-4218-a8a1-6e7a5302cdd4"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress.",
-            "en": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate",
-            "en": "Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate"
-          },
-          "doi": {
-            "zh": "10.3390/ijms11052253",
-            "en": "10.3390/ijms11052253"
-          },
-          "quote": {
-            "zh": "indicative of profound rearside nucleophilic solvation of the developing carbocation",
-            "en": "indicative of profound rearside nucleophilic solvation of the developing carbocation"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate (2010)",
-            "en": "DOI found in Crossref: Use of Empirical Correlations to Determine Solvent Effects in the Solvolysis of S-Methyl Chlorothioformate (2010)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://mdpi-res.com/d_attachment/ijms/ijms-11-02253/article_deploy/ijms-11-02253.pdf?version=1403139946"
-        }
-      ]
+      "ev": []
     },
-    "n96a6d48a": {
-      "id": "n96a6d48a",
+    "n00010003": {
+      "id": "n00010003",
       "txt": {
-        "zh": "环张力：几条路径都需要成环（单环过渡态或成环步骤）时，按环张力排序：六元单环与跨链（两个分子之间或两条链之间）同为最优，其次五元、七元单环，再次八元单环，三元、四元单环最差。",
-        "en": "Ring strain: when the competing paths all form a ring (monocyclic transition states or ring-forming steps), rank them by ring strain: a six-membered monocyclic ring and a cross-chain path (between two molecules or between two chains) are equally best, followed by five- and seven-membered monocyclic rings, then eight-membered monocyclic rings, with three- and four-membered monocyclic rings worst."
+        "zh": "电荷分离要说明共振、离子配对或介质如何稳定它。电子转移要对上给体、受体及其状态。环大小和链上距离只能提示几何关系。确认拓扑合法后，仍要说明异常配位能否维持。指定产物本身不能证明路线可信。\n",
+        "en": "Explain how resonance, ion pairing or the medium could stabilize separated charges. Match the actual donor and acceptor states for electron transfer. Ring size and distance along a chain give geometric clues only. Topology alone cannot establish unusual coordination as a stable intermediate. A target product is no evidence for its route.\n"
       },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions.",
-            "en": "The presence of a second nucleophilic molecule assisting in the reactions decreases the reaction barrier due to the six-membered ring formed in the transition state (TS) in contrast to the four-membered ring in the 1:1 reactions."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective",
-            "en": "Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective"
-          },
-          "doi": {
-            "zh": "10.1007/s00894-024-05992-3",
-            "en": "10.1007/s00894-024-05992-3"
-          },
-          "quote": {
-            "zh": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress.",
-            "en": "In the assisted TSs the additional nucleophilic molecule acts as a proton bridge: the assistant molecule donates its H atom to CO2 and receives a H atom from RXH, leading to the formation of a six-membered ring with lower angular stress."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)",
-            "en": "DOI found in Crossref: Understanding the coupling of non-metallic heteroatoms to CO2 from a Conceptual DFT perspective (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://link.springer.com/content/pdf/10.1007/s00894-024-05992-3.pdf?error=cookies_not_supported&code=393c94a6-bf6c-49fa-8bbf-ac36c6a25426"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Dehydration and Dehydrogenation Kinetics of OH Groups in Biomass Pyrolysis",
-            "en": "Dehydration and Dehydrogenation Kinetics of OH Groups in Biomass Pyrolysis"
-          },
-          "doi": {
-            "zh": "10.3303/CET1650013",
-            "en": "10.3303/CET1650013"
-          },
-          "quote": {
-            "zh": "the energetically favored transition states for dehydrogenation were six-centered pericyclic reactions with a hydrogen-bonded ROH molecule. These transition-state enthalpies were about 55 kcal/mol, compared to about 85 kcal/mol for four-centered H2 elimination. Non-hydrogen-bonded six-centered transition states can occur, but their enthalpies were 109 kcal/mol and higher.",
-            "en": "the energetically favored transition states for dehydrogenation were six-centered pericyclic reactions with a hydrogen-bonded ROH molecule. These transition-state enthalpies were about 55 kcal/mol, compared to about 85 kcal/mol for four-centered H2 elimination. Non-hydrogen-bonded six-centered transition states can occur, but their enthalpies were 109 kcal/mol and higher."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "DOI 经 doi.org 解析，并取得开放获取全文（Chemical Engineering Transactions 的 DOI 由 mEDRA 而非 Crossref 注册）",
-            "en": "DOI resolves at doi.org and the open-access full text was fetched (Chemical Engineering Transactions DOIs are registered with mEDRA, not Crossref)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://doi.org/10.3303/CET1650013"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals",
-            "en": "Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals"
-          },
-          "doi": {
-            "zh": "10.3390/en16062881",
-            "en": "10.3390/en16062881"
-          },
-          "quote": {
-            "zh": "It can be suggested that the inner strain energy of the bicyclic ring in the TS structure elevates the energy barrier of the 1,4-H transfer reactions in the carbon cycle.",
-            "en": "It can be suggested that the inner strain energy of the bicyclic ring in the TS structure elevates the energy barrier of the 1,4-H transfer reactions in the carbon cycle."
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals (2023)",
-            "en": "DOI found in Crossref: Theoretical Investigation of Rate Rules for H-Intermigration Reactions for Cyclic Alkylperoxy Radicals (2023)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.mdpi.com/1996-1073/16/6/2881/pdf"
-        }
-      ]
+      "ev": []
     },
-    "n5e61e69e": {
-      "id": "n5e61e69e",
+    "n00010004": {
+      "id": "n00010004",
       "txt": {
-        "zh": "能量最低化：机理步骤的优选以能量最低化为取向。断键产生的未配对电子或电荷，能在同一步内被接收、配对或成键的，优先在该步内完成，使能量在这一步内降下来；留成自由的自由基或离子、另立步骤再处理的写法排在后面。但若并成一步会使过渡态中有原子超配位或使过渡态成为有张力的小环，经稳定中间体分步进行的路径排在前面。",
-        "en": "Energy minimization: preferred steps are oriented toward lowering the energy. Unpaired electrons or charges produced by bond cleavage that can be received, paired or bonded within the same step are preferably settled in that step, so that the energy drops within it; leaving them as free radicals or ions to be handled in a separate step comes later. But if merging into one step would make an atom hypercoordinated in the TS or make the TS a strained small ring, the stepwise path through a stable intermediate ranks higher."
+        "zh": "最终按核验的原子变化叙述。只在关键分叉交代依据，引用计算时给出来源标识，类比时说明差异，缺依据时说明未定。",
+        "en": "Describe the verified atom changes in the final explanation. At consequential forks only, identify the source of a calculation, state what differs in an analogy, or say what remains uncertain."
       },
-      "ev": [
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer",
-            "en": "Zinc-indium-sulfide favors efficient C-H bond activation by concerted proton-coupled electron transfer"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-024-49265-2",
-            "en": "10.1038/s41467-024-49265-2"
-          },
-          "quote": {
-            "zh": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption",
-            "en": "circumventing formation of a charged radical, as it happens in PE-ET where it retards the catalysis due to strong site adsorption"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)",
-            "en": "DOI found in Crossref: Zinc-indium-sulfide favors efficient C − H bond activation by concerted proton-coupled electron transfer (2024)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-024-49265-2.pdf?error=cookies_not_supported&code=5f9c8afe-fdd7-4218-a8a1-6e7a5302cdd4"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis",
-            "en": "Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis"
-          },
-          "doi": {
-            "zh": "10.1038/s41467-026-74293-5",
-            "en": "10.1038/s41467-026-74293-5"
-          },
-          "quote": {
-            "zh": "may couple to generate a radical addition intermediate",
-            "en": "may couple to generate a radical addition intermediate"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)",
-            "en": "DOI found in Crossref: Unraveling the mechanistic origins of efficiency and stereoselectivity in EDA-mediated photocatalysis (2026)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://www.nature.com/articles/s41467-026-74293-5.pdf?error=cookies_not_supported&code=ade80ea4-d7e4-4326-a985-a53d997f30a5"
-        },
-        {
-          "kind": "lit",
-          "title": {
-            "zh": "Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins",
-            "en": "Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins"
-          },
-          "doi": {
-            "zh": "10.1021/ja00154a020",
-            "en": "10.1021/ja00154a020"
-          },
-          "quote": {
-            "zh": "Recombination in the geminate singlet radical pair is in competition with diffusive escape",
-            "en": "Recombination in the geminate singlet radical pair is in competition with diffusive escape"
-          },
-          "ok": true,
-          "chk": {
-            "zh": "Crossref 查到该 DOI：Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins (1995)",
-            "en": "DOI found in Crossref: Alkyl Radical Geometry Controls Geminate Cage Recombination in Alkylcobalamins (1995)"
-          },
-          "qok": true,
-          "qchk": {
-            "zh": "原句已在网页中核对",
-            "en": "Quote found in a fetched page"
-          },
-          "qurl": "https://eprints.qut.edu.au/52745/1/Lott_JACS_1995.pdf"
-        }
-      ]
+      "ev": []
     }
   }
 }

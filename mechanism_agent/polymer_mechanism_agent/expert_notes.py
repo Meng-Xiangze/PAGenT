@@ -1,4 +1,4 @@
-"""Expert Notes: general mechanistic experience written as soft preferred orders.
+"""Optional mechanistic cues, kept separate from the curated calculations.
 
 The notes live in <data>/expert_notes.json. Until the user writes them, the
 default shipped next to this module is used. When the notes are switched on,

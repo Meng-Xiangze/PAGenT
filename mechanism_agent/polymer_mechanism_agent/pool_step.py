@@ -738,8 +738,10 @@ def _pool_mol_to_rdkit(mol):
              for atom in mol['atoms']}
     triplet_o2 = _oxygen_term(mol) == 'X3Sigma_g-'
     try:
-        Chem.SanitizeMol(out)
-        Chem.Kekulize(out, clearAromaticFlags=True)
+        # The pool already supplies explicit integer bond orders. Reperceiving
+        # aromaticity can shift the double bonds before a rule applies its delta.
+        flags = Chem.SanitizeFlags
+        Chem.SanitizeMol(out, sanitizeOps=flags.SANITIZE_ALL ^ flags.SANITIZE_SETAROMATICITY)
     except Exception as exc:
         return None, [_problem(
             'molecule_not_executable', 'atom_roles', mol.get('mol_id'),

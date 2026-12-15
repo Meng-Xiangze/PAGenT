@@ -347,7 +347,6 @@ def internal_tool_definitions(s):
  step_parameters['properties']['electron_rearrangement']=_decide['electron_rearrangement']
  step_parameters['properties']['rearrangement_decision']=_decide['decision']
  step_parameters['properties']['reason']=_decide['reason']
- step_parameters['properties']['justification']=_decide['justification']
  next(t['function'] for t in tools if t['function']['name']=='search_gap')['parameters']['required']=[]
  search_parameters=next(t['function'] for t in tools if t['function']['name']=='search_paths')['parameters']
  search_parameters['required']=[]
@@ -1283,7 +1282,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
 
 def _attach_step_facts(s,outcome):
  # Engine-computed facts of the step (TS ring topology, coordination, charge/radical/molecularity,
- # bond changes): the main model and the expert-notes reviewer read the same lines.
+ # bond changes): retain the checked facts in the existing receipt.
  from .step_facts import receipt_facts
  lines=receipt_facts(s,outcome)
  if lines:outcome['step_facts']=lines
@@ -1293,6 +1292,9 @@ def execute(root,s,name,a,call_id):
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name=='summarize_step':return _summarize_step(s,a,call_id)
+ if name=='evidence':
+  from .evidence import handle
+  return handle(a,s.get('evidence'))
  if name=='select_intermediate':
   from .intermediate_selection import select_intermediate
   return select_intermediate(s,a,call_id)
@@ -1304,7 +1306,7 @@ def execute(root,s,name,a,call_id):
  if name=='inspect_current_mixture':
   from disk_backend.src.material_pool import pool_on as _pool_on
   listed=bool(a.get('atom_maps') or a.get('family'))
-  reason=('Read the complete pool from the latest tool receipt. Do not call this tool to read the pool. '
+  reason=('Read the complete pool in the current state. Do not call this tool to read the pool. '
           'This tool does not list legal events. n is unchanged.')
   view=_pool_on(s).complete()
   out={'status':'rejected' if listed else 'returned','reason':reason,'message':reason,
@@ -1791,28 +1793,6 @@ def execute(root,s,name,a,call_id):
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
    _attach_step_facts(s,outcome)
-   # With expert notes on, an isolated reviewer reads this step once the rearrangement decision is
-   # accepted, before the step is committed: outcome['n'], outcome['before'] and outcome['after'] are
-   # this step's final (post-rearrangement) values, the exploration log and the session pool are still
-   # those before the step, and the post-step outcome['pool'] is left out. An objection rejects the step:
-   # nothing is committed and no step is left waiting.
-   from .notes_review import review
-   objection,review_record=review(s,{k:v for k,v in outcome.items() if k!='pool'},a.get('justification'))
-   if review_record is not None:
-    # The reviewer's dry runs, reasoning and reply are kept for audit; the main model's receipt does not carry them.
-    s.setdefault('journal',{}).setdefault(call_id,{})['expert_notes_review_record']=review_record
-    record(root,'expert_notes_review',{'call_id':call_id,**review_record})
-   if objection is not None:
-    s.pop('pending_step',None)
-    view=_pool_on(s).complete()
-    message=('The expert-notes review rejected this step; expert_notes_review says why. The pool and n are unchanged, '
-             'and no step is waiting. Follow the expert note, or, if this step genuinely matches what the user asked for or is chemically warranted anyway, '
-             'submit it again with check_steps and give that reason in justification of decide_rearrangement.')
-    return {**{k:v for k,v in outcome.items() if k not in ('pool','status','next_action')},
-            'status':'rejected','reason_code':'expert_notes_review','reason':message,'message':message,
-            'expert_notes_review':objection,
-            'problems':[{'code':'expert_notes_review','field':None,'actual':outcome.get('rule_id'),'expected':None,'message':objection}],
-            'pool':view,'n':s.get('n') or 1,'pool_established':view['established']}
    s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
@@ -1952,7 +1932,7 @@ def execute(root,s,name,a,call_id):
  if name=='inspect_paths':
   from disk_backend.src.material_pool import pool_on as _pool_on
   view=_pool_on(s).complete()
-  reason=('This tool does not list pathways or legal events. Read the complete pool from the latest tool receipt. Write step n and hand it to check_steps. n is unchanged.')
+  reason=('This tool does not list pathways or legal events. Read the complete pool in the current state. Write step n and hand it to check_steps. n is unchanged.')
   return {'status':'rejected','reason_code':'pathways_are_not_listed','reason':reason,'message':reason,
           'problems':[{'code':'pathways_are_not_listed','field':'what','actual':'paths','expected':'do not call',
                        'message':reason}],
@@ -2289,17 +2269,8 @@ def model_tool_result(name,result,language='zh'):
 
 
 def provider_messages(s):
- """Earlier tool calls stay in what the model sees. Only interpret_request is dropped.
-
- A new user message used to remove every earlier tool call, so the model could not
- see why a step was rejected. The complete pool is only the current one: receipts
- from before this user message keep their status, n, problems and verified change,
- and their pool is replaced by a pointer to the latest receipt. Receipts from this
- user message keep the complete pool, as before.
- """
- messages=[];retired=set();cutoff=s.get('turn_started',0)
- pending=[]
- latest_pool_cid=None
+ """Show the current pool once in the final snapshot. Keep the full journal for inspect."""
+ messages=[];retired=set()
  for original in s['messages']:
   if original.get('internal') or original.get('ui_action'):continue
   m=deepcopy(original)
@@ -2319,53 +2290,16 @@ def provider_messages(s):
    entry=s.get('journal',{}).get(m.get('tool_call_id'),{})
    if entry.get('result') is not None:
     result=entry['result'];view=model_tool_result(entry.get('tool'),result,'en')
-    tool=entry.get('model_tool') or entry.get('tool')
-    if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
-                'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
-                'search_paths','search_gap','continue_search'):
-     from .structure_definition import task_condition_receipt
-     for key, value in task_condition_receipt(s).items():
-      view.setdefault(key, value)
-    older=m.get('created_at',0)<cutoff
-    if older and isinstance(view,dict) and isinstance(view.get('pool'),dict) and view['pool'].get('established'):
-     view=dict(view)
-     view['pool']={'current_pool_is_in_the_latest_receipt':True,
-                   'n_when_this_call_returned':view.get('n'),
-                   'message':('This is not the current material pool. This call returned when n was '
-                              f'{view.get("n")}. Read the complete pool from the latest tool receipt.')}
-    if isinstance(view,dict) and isinstance(view.get('pool'),dict) and view['pool'].get('established') and not older:
-     latest_pool_cid=m.get('tool_call_id')
+    # Historical receipts keep the checked edits, facts and all errors. Only the
+    # not-yet-committed product must be shown alongside the actual current graph.
+    view=dict(view)
+    view.pop('pool',None)
+    if entry.get('tool')=='verify_step' and view.get('step_facts'):
+     view.pop('before',None)
+     if m.get('tool_call_id')!=(s.get('pending_step') or {}).get('call_id'):
+      view.pop('after',None)
     m['content']=json.dumps(feedback(entry,m.get('tool_call_id'),view),ensure_ascii=False,default=str)
-  pending.append((m, m.get('role')=='tool' and m.get('created_at',0)<cutoff))
-
- # If this user message has not yet returned a complete pool, keep the complete pool
- # of the most recent earlier receipt that has one, so the current pool is still here.
- if latest_pool_cid is None:
-  last=None
-  for original in s['messages']:
-   if original.get('role')!='tool' or original.get('tool_call_id') in retired:continue
-   entry=s.get('journal',{}).get(original.get('tool_call_id'),{})
-   result=entry.get('result') or {}
-   pool=result.get('pool') if isinstance(result,dict) else None
-   if isinstance(pool,dict) and pool.get('established'):
-    last=original.get('tool_call_id')
-  latest_pool_cid=last
-  if last:
-   for i,(m,older) in enumerate(pending):
-    if m.get('role')=='tool' and m.get('tool_call_id')==last:
-     entry=s.get('journal',{}).get(last,{})
-     result=entry.get('result');view=model_tool_result(entry.get('tool'),result,'en')
-     tool=entry.get('model_tool') or entry.get('tool')
-     if tool in ('define_structure','expand_chain','supplement_pool','withdraw_steps','verify_step','check_steps',
-                 'submit_mechanism','inspect','inspect_current_mixture','inspect_paths','inspect_structure',
-                 'search_paths','search_gap','continue_search'):
-      from .structure_definition import task_condition_receipt
-      for key, value in task_condition_receipt(s).items():
-       view.setdefault(key, value)
-     m=deepcopy(m)
-     m['content']=json.dumps(feedback(entry,last,view),ensure_ascii=False,default=str)
-     pending[i]=(m,older)
- messages=[m for m,_ in pending]
+  messages.append(m)
  language=s.get('language','zh')
  from .rule_cards import prompt_rule_cards
  from .pool_step import rules_for_verification
@@ -2375,10 +2309,6 @@ def provider_messages(s):
   rules+='\n\n'+('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户在界面确认或放弃之前，不要说规则已经保存。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
                  if language=='zh' else
                  'This conversation is only for writing one reaction rule. Call propose_added_rule and follow the rule standard in that tool. Do not build a search. Explain the check in everyday language. Do not say the rule is saved before the user confirms or discards it. If the tool says the user turned that rule off, do not submit the same reaction under another id.')
- else:
-  rules+='\n\n'+('如果内置步骤里没有用户需要的那一步，调用 propose_added_rule。工具只准备规则，不会保存。通过检查的文献规则会显示在对话里，由用户确认或放弃。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
-                 if language=='zh' else
-                 'If the built-in steps have no step the user needs, call propose_added_rule. The tool only prepares the rule and does not save it. A literature rule that passes is shown in the chat for the user to confirm or discard. If the tool says the user turned that rule off, do not submit the same reaction under another id.')
  drawing_turn=''
  if s.get('turn_origin')=='drawing':
   drawing_turn=(
@@ -2395,9 +2325,10 @@ def provider_messages(s):
  view=model_state(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
- notes_head={'zh':'【专家笔记】以下是专家笔记，优先级高于本提示中的其他内容；不得以规则库做不到为由不照做。用户指令的意图优先于专家笔记的默认倾向。审查员也按这一优先顺序审查：在不曲解用户意图的情况下，真正符合用户要求的步骤（或有站得住的化学理由的步骤）即使与专家笔记的默认倾向不同也会放行。',
-            'en':'[Expert Notes] The following are the expert notes. They take priority over all other content in this prompt; do not decline to follow them on the grounds that the rule library cannot do it. The user\'s stated intent takes precedence over the expert notes\' default tendencies. The reviewer applies the same priority: without distorting the user\'s intent, a step that genuinely matches what the user asked for (or has a sound chemical reason) is allowed even if it goes against a note\'s default preference.'}
- notes='\n\n'+notes_head[language]+'\n'+notes if notes else ''
+ notes='\n\n'+notes if notes else ''
+ if s.get('evidence') and not s.get('rule_intake') and s.get('turn_origin')!='drawing':
+  from .evidence import render
+  notes+=render(s['evidence'],language)
  return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
@@ -2405,8 +2336,7 @@ def close_interrupted_calls(s):
  """Answer every call of the latest tool batch that has no receipt with an interrupted receipt.
 
  A stopped call leaves its effect uncommitted. Without a receipt, the next user message would land between
- the tool calls and their results (an invalid history), and the stopped call, for example an expert-notes
- review, would be run again before the new message is read."""
+ the tool calls and their results (an invalid history), and the stopped call would be run again before the new message is read."""
  from .provider import emit
  batch=next((m for m in reversed(s['messages']) if m.get('tool_calls')),None)
  for call in (batch or {}).get('tool_calls') or []:
@@ -2439,6 +2369,9 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
     current=read(state_path);current['enabled_added_rule_ids']=s['enabled_added_rule_ids'];write(state_path,current)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
+  if 'evidence' not in s and not s.get('messages'):
+   from .evidence import snapshot as evidence_snapshot
+   s['evidence']=evidence_snapshot()
   if 'expert_notes' not in s:
    from .expert_notes import snapshot as expert_notes_snapshot
    notes=expert_notes_snapshot()
@@ -2593,7 +2526,7 @@ def ask(text,session_directory,*,language=None,require_task_review=False,stop_re
         if isinstance(result,dict):
          from disk_backend.src.material_pool import pool_on as _pool_after
          view=_pool_after(working).complete()
-         if view['established'] and name!='draw':
+         if view['established'] and name not in ('draw','evidence'):
           result.setdefault('pool',view)
           result.setdefault('n',working.get('n') or 1)
           result.setdefault('pool_established',True)

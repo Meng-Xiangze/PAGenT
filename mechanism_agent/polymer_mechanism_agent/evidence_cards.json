@@ -1,0 +1,81 @@
+{
+  "A1": {
+    "template": "ROO_intra_Hshift",
+    "doi": "10.3390/polym13132143",
+    "location": "Table 1, 3a–c, crystal",
+    "zh": "对照｜晶态直链仲烷基过氧自由基内夺氢。DFT 电子能垒相对各自初态，γ 0.82、β 1.41、α 1.54 eV。",
+    "en": "Comparison | Intrachain H shift in a crystalline linear secondary alkylperoxyl. DFT electronic barriers from respective minima, γ 0.82, β 1.41, α 1.54 eV."
+  },
+  "A2": {
+    "template": "ROO_RH_Habs",
+    "doi": "10.1021/acs.jpca.2c08100",
+    "location": "Table 1",
+    "zh": "趋势｜气相 CH₃OO• 夺普通烷烃 C–H。计算系列平均势垒从低到高为叔、仲、伯。",
+    "en": "Trend | Gas-phase CH₃OO• abstraction from alkanes. Series mean computed barriers rise from tertiary to secondary to primary C–H."
+  },
+  "A3": {
+    "template": "acid_hydrolysis_ester",
+    "doi": "10.3390/molecules26123519",
+    "location": "§3.2.1, Figs. 5–6",
+    "zh": "对照｜环丁烷并五元内酯，H₃O⁺ 加五个水。水加成并向邻水移质子，经四面体中间体再消除。加成与酰氧断裂合并时计算自由能垒高约 7 kcal/mol。",
+    "en": "Comparison | Cyclobutane-fused five-membered lactone, H₃O⁺ and five waters. Water addition with proton transfer to a neighbor then elimination through a tetrahedral intermediate. Combining addition and acyl–O cleavage raised ΔG‡ by ~7 kcal/mol."
+  },
+  "A4": {
+    "template": "R_O2_addition",
+    "doi": "10.3390/polym13132143",
+    "location": "Fig. 3, Table 1, reaction 2",
+    "zh": "先例｜直链烷基碳自由基加 O₂ 形成 ROO•，分子与晶体模型均未见入口势垒。",
+    "en": "Precedent | Linear alkyl radical capture of O₂ to give ROO•. No entrance barrier on molecular or crystalline profiles."
+  },
+  "A5": {
+    "template": "cage_R_HOO_recomb",
+    "doi": "10.3390/molecules23081919",
+    "location": "§2, singlet surface, IM1",
+    "zh": "先例｜仅从已有 C₂H₅• 和 HOO• 自由基对出发，单重态面复合未见入口势垒。未覆盖上游夺氢。",
+    "en": "Precedent | From an existing C₂H₅• and HOO• pair, association has no entrance barrier on the singlet surface. Upstream H abstraction is outside this profile."
+  },
+  "A6": {
+    "template": "acyl_O2",
+    "doi": "10.1021/jp014443g",
+    "location": "Abstract, addition",
+    "zh": "先例｜乙酰自由基加 O₂ 生成 CH₃C(O)OO•，形成 C–O 键。该加成不能佐证游离超氧阴离子的生成。",
+    "en": "Precedent | Acetyl radical adds O₂ to form CH₃C(O)OO• via a C–O bond. This addition does not establish free superoxide formation."
+  },
+  "A7": {
+    "template": "SET_O2",
+    "doi": "10.7717/peerj.2805",
+    "location": "Table 3",
+    "zh": "先例｜去质子化的 3-羟基-4-氧代喹啉氧负离子可向 O₂ 转移电子。Marcus 结果依赖质子化态和取代基。",
+    "en": "Precedent | A deprotonated 3-hydroxy-4-oxoquinoline O-anion can transfer an electron to O₂. Marcus results depend on protonation and substitution."
+  },
+  "H1": {
+    "template": "base_hydrolysis_ester",
+    "doi": "10.1021/ja9937932",
+    "location": "Table 2, note e, step 2",
+    "zh": "对照｜乙酸甲酯碱水解，显式水加连续介质。四面体中间体分解时一个水接力传质子的计算能垒低于直接转移。",
+    "en": "Comparison | Alkaline methyl acetate hydrolysis with explicit waters and aqueous continuum. A water relay had a lower calculated barrier than direct proton transfer during tetrahedral intermediate breakdown."
+  },
+  "H2": {
+    "template": "acid_hydrolysis_amide",
+    "doi": "10.1021/jp034175h",
+    "location": "Abstract",
+    "zh": "先例｜N-甲基乙酰胺酸水解，水进攻并向溶剂移质子。氮质子化后断 C–N。",
+    "en": "Precedent | Aqueous acid hydrolysis of N-methylacetamide. Water attacks and transfers a proton to solvent. Nitrogen protonation precedes C–N cleavage."
+  },
+  "L1": {
+    "template": "intramolecular proton transfer from carboxylic acid to nitrile",
+    "source": "自算",
+    "id": "8f0e8b7716b5bc391211",
+    "location": "docs/barrier-db-notes/self-computed/8f0e8b7716b5bc391211.json",
+    "method": "RKS B3LYP/def2-SVP, gas, singlet, grid 3",
+    "zh": "自算｜⁻OOC–(CH₂)₃–C≡NH⁺ 一个气相构象优化至含氧六元环，C=N 在环外。该起点未保留开链离子对。未算能垒。",
+    "en": "Local DFT | One gas-phase ⁻OOC–(CH₂)₃–C≡NH⁺ conformer relaxed to a six-membered O-ring with exocyclic C=N. The open ion pair did not persist from this start. No barrier calculated."
+  },
+  "R1": {
+    "template": "ROOH_OO_homolysis",
+    "doi": "10.3390/polym13132143",
+    "location": "Fig. 8, Table 1, molecular reaction 5",
+    "zh": "先例｜孤立直链仲烷基 ROOH 热均裂 O–O 生成 RO• 和 HO•。晶态邻链参与的分解起点不同。",
+    "en": "Precedent | Isolated linear secondary alkyl ROOH undergoes thermal O–O homolysis to RO• and HO•. Decomposition involving a neighboring chain in a crystal has a different starting system."
+  }
+}

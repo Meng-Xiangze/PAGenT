@@ -24,22 +24,11 @@ def outcome(result):
 
 def feedback(entry, call_id, evidence=None, *, language='en'):
     """Build one English receipt; do not translate user-supplied evidence."""
-    from .receipt_guidance import receipt_guidance
     result = entry['result']
     visible = dict(result if evidence is None else evidence)
-    producer_action = visible.pop('next_action', None)
-    guide = receipt_guidance(entry.get('tool'), result, 'en', evidence=visible)
-    pool_receipt = 'pool' in result and entry.get('tool') != 'verify_step'
-    if producer_action and (
-            pool_receipt or
-            guide['next_action']['code'] in
-            ('use_returned_evidence', 'resolve_prerequisite')):
-        guide['next_action'] = dict(guide['next_action'], text=producer_action)
-    elif pool_receipt and guide['next_action']['code'] == 'report_rejected_input':
-        guide['next_action'] = dict(guide['next_action'], text=(
-            'The pool is unchanged. n is unchanged. problems lists every reason. Read this complete pool.'))
+    visible.pop('next_action', None)
     from .facade import envelope
-    return envelope(entry, call_id, visible, guide, outcome(result))
+    return envelope(entry, call_id, visible, {}, outcome(result))
 
 
 def molecule_facts(mol, *, scope='molecule'):

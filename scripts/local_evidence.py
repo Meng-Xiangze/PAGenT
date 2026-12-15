@@ -1,0 +1,151 @@
+"""Local evidence inbox and CPU worker. No model credentials or network required."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / sub) for sub in ('mechanism_agent', 'mechanism')]
+from polymer_mechanism_agent import evidence, facade, local_dft
+
+
+def capacity(psutil, threads, memory):
+    """Leave headroom for the desktop. One child at a time with multithreaded integrals."""
+    logical = psutil.cpu_count() or 1
+    physical = psutil.cpu_count(logical=False) or logical
+    idle = 1 - psutil.cpu_percent(interval=0.3) / 100
+    free = psutil.virtual_memory().available // 2**20
+    slots = max(1, int(min(physical, logical * idle)) - 2)
+    return min(threads or slots, slots), min(memory, int(free * 0.65), free - 2048)
+
+
+def run_child(spec, threads, memory, seconds):
+    import psutil
+    with tempfile.TemporaryDirectory(prefix='pagent-dft-') as tmp:
+        folder = Path(tmp)
+        (folder / 'job.json').write_text(json.dumps(spec), encoding='utf-8')
+        env = dict(os.environ, OMP_NUM_THREADS=str(threads), MKL_NUM_THREADS='1',
+                   OPENBLAS_NUM_THREADS='1', BLIS_NUM_THREADS='1', PYSCF_TMPDIR=tmp,
+                   TMP=tmp, TEMP=tmp, TMPDIR=tmp, PYTHONUTF8='1')
+        cmd = [sys.executable, str(Path(local_dft.__file__).resolve()), str(threads), str(int(memory * 0.7))]
+        children = []
+        with (folder / 'run.log').open('wb') as log, subprocess.Popen(
+                cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log) as child:
+            try:
+                process = psutil.Process(child.pid)
+                start = time.monotonic()
+                while child.poll() is None:
+                    if time.monotonic() - start >= seconds:
+                        raise TimeoutError('Wall time limit reached')
+                    try:
+                        # On Windows a venv may launch through a small redirector.
+                        children = process.children(recursive=True)
+                        rss = sum(p.memory_info().rss for p in [process, *children] if p.is_running())
+                        if rss > memory * 2**20:
+                            raise MemoryError('Child RSS limit reached')
+                    except psutil.NoSuchProcess:
+                        if child.poll() is not None:
+                            break
+                    time.sleep(0.25)
+            finally:
+                if child.poll() is None:
+                    for process in reversed(children):
+                        try:
+                            process.kill()
+                        except psutil.NoSuchProcess:
+                            pass
+                    child.kill()
+                child.wait()
+        if child.returncode:
+            lines = (folder / 'run.log').read_text(encoding='utf-8', errors='replace').strip().splitlines()
+            raise RuntimeError(lines[-1][:240] if lines else f'Child exit {child.returncode}')
+        return json.loads((folder / 'result.json').read_text(encoding='utf-8'))
+
+
+def claim(now):
+    with evidence.inbox() as db:
+        db.execute('BEGIN IMMEDIATE')
+        if db.execute("SELECT 1 FROM evidence WHERE state='running'").fetchone():
+            return None
+        row = db.execute("SELECT * FROM evidence WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
+        if row:
+            db.execute("UPDATE evidence SET state='running', updated=? WHERE id=?", (now, row['id']))
+            return evidence.describe(row)
+
+
+def work(args):
+    import psutil
+    from importlib.util import find_spec
+    if not all(find_spec(pkg) for pkg in ('pyscf', 'geometric', 'rdkit')):
+        raise SystemExit('Install the local-dft dependencies in this interpreter first')
+    while True:
+        threads, memory = capacity(psutil, args.threads, args.memory)
+        job = claim(int(time.time())) if memory >= 1024 else None
+        if not job:
+            if args.watch:
+                time.sleep(5)
+                continue
+            print('No available job' if memory >= 1024 else 'Insufficient RAM, jobs remain queued')
+            return
+        print(job['id'], 'running', threads, 'threads', memory, 'MiB', flush=True)
+        state, result = 'failed', {'error': 'interrupted'}
+        try:
+            request = job['request']
+            if request['protocol'] != local_dft.PROTOCOL or request['method'] != local_dft.METHOD:
+                raise ValueError('Calculation protocol changed')
+            result = run_child(request['calculation'], threads, memory, args.seconds)
+            state = 'computed'
+        except Exception as exc:
+            result = {'error': str(exc)}
+        finally:
+            with evidence.inbox() as db:
+                db.execute('UPDATE evidence SET state=?, result=?, updated=? WHERE id=?',
+                           (state, json.dumps(result), int(time.time()), job['id']))
+        print(job['id'], state, result.get('error', ''), flush=True)
+        if not args.watch:
+            return 0 if state == 'computed' else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('submit').add_argument('file', type=Path, help='One JSON evidence tool call')
+    sub.add_parser('list')
+    sub.add_parser('show').add_argument('id')
+    sub.add_parser('retry', help='Only after confirming the old worker has stopped').add_argument('id')
+    run = sub.add_parser('work', help='Run one job, or monitor the queue with --watch')
+    run.add_argument('--watch', action='store_true')
+    run.add_argument('--seconds', type=int, default=1800)
+    run.add_argument('--threads', type=int, default=0, help='Additional cap, 0 for auto')
+    run.add_argument('--memory', type=int, default=4096, help='RSS limit in MiB')
+    args = parser.parse_args()
+    if args.cmd == 'work':
+        if args.seconds <= 0 or args.threads < 0 or args.memory < 1024:
+            parser.error('Invalid resource limits')
+        return work(args)
+    if args.cmd == 'submit':
+        request = json.loads(args.file.read_text(encoding='utf-8-sig'))
+        errors = facade.schema_problems(request, evidence.tool(facade._schema)['function']['parameters'])
+        if errors:
+            parser.error(errors[0]['message'])
+        data = evidence.handle(request, evidence.snapshot())
+    elif args.cmd == 'show':
+        data = evidence.handle({'action': 'read', 'id': args.id}, evidence.snapshot())
+    else:
+        with evidence.inbox() as db:
+            if args.cmd == 'retry':
+                cur = db.execute("UPDATE evidence SET state='queued',result=NULL WHERE id=? "
+                                 "AND state IN ('failed','running')", (args.id,))
+                if not cur.rowcount:
+                    parser.error('Only failed or interrupted jobs can be retried')
+            data = [dict(row) for row in db.execute('SELECT id, template, state FROM evidence ORDER BY rowid')]
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+    return int(isinstance(data, dict) and data.get('status') == 'rejected')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

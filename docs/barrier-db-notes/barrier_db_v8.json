@@ -654,10 +654,10 @@
     },
     {
      "template_scope": {
-      "scope": "仲烷基 RO–OH 单分子均裂（晶态介质条件）；按官能团类比到仲烷基 ROOH；不含叔烷基 ROOH、含杂原子链上的 ROOH",
+      "scope": "仲烷基 RO–OH 单分子均裂（孤立分子），限仲烷基位点。叔烷基和含杂原子链另需证据",
       "basis": "按官能团类比"
      },
-     "system": "晶态介质中 RO–OH 单分子均裂（反应 5）",
+     "system": "孤立分子模型中的 RO–OH 单分子均裂（表 1 反应 5，图 8）",
      "barrier": {
       "qty": "ΔE‡（DFT 总能差；原文称 activation energy，未提 ZPE）",
       "reference_point": "反应物",
@@ -669,7 +669,7 @@
       "reference_type": "单参考"
      },
      "temperature": "不适用（非 ΔH/ΔG）",
-     "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
+     "phase_solvent": "孤立分子，真空",
      "spin": {
       "required": true,
       "value": "未注明"
@@ -692,7 +692,7 @@
      "note": ""
     }
    ],
-   "v3_note": "t-BuOOH 实验 ΔH‡ 41 已删；双分子路径 1.02 eV 更低"
+   "v3_note": "已去除实验反推值。晶态反应 6 的反应物与环境不同，不能据此直接排序"
   },
   {
    "id": "base_hydrolysis_ester",
@@ -3729,7 +3729,7 @@
       "reference_type": "单参考"
      },
      "temperature": "不适用（非 ΔH/ΔG）",
-     "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
+     "phase_solvent": "晶态，邻链参与",
      "spin": {
       "required": false,
       "value": "未注明"
@@ -3752,7 +3752,7 @@
      "note": ""
     }
    ],
-   "v3_note": "比单分子 O–O 均裂（2.09 eV）低一半以上"
+   "v3_note": "表 1 中反应 6 只列晶态结果。反应 5 只有孤立分子结果，缺少同条件对照"
   },
   {
    "id": "R_ROOH_OH_Habs",
