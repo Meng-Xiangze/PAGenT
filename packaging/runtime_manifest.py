@@ -113,6 +113,15 @@ def iter_runtime_files(source):
         raise ValueError("workbench package is missing")
     add_tree("workbench/polymer_pathway_ui")
     add_tree("workbench/examples")
+    # The workbench reads these same records from source and the portable app.
+    # Only curated files are shipped. The local inbox belongs to the user.
+    for rel in ("scripts/local_evidence.py", "docs/barrier-db-notes/barrier_db_v8.json"):
+        path = source / rel
+        _reject_link(path)
+        if not path.is_file():
+            raise ValueError(f"Missing evidence resource: {rel}")
+        selected.append((rel, path))
+    add_tree("docs/barrier-db-notes/self-computed")
 
     entry = source / "PAGenT.py"
     if not entry.is_file():

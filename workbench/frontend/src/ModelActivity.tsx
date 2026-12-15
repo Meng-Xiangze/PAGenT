@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Wrench} from 'lucide-react';
 import Markdown from './Markdown';
+import ChatChemistry,{chatDrawing} from './ChatChemistry';
 import VerifyStepActivity from './VerifyStepActivity';
 import {activityRecords,activityTimeline,activityKey,formatEventDuration,liveRecordState,toolName,toolSummary,ActivityRecord} from './activity';
 import {friendlyError} from './errors';
@@ -32,7 +33,7 @@ export function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boo
 }
 
 function plainTool(row:ActivityRecord){
- if(row.type!=='tool'||row.tool==='verify_step')return false;
+ if(row.type!=='tool'||row.tool==='verify_step'||row.tool==='draw_chemistry')return false;
  return true;
 }
 export function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
@@ -62,6 +63,14 @@ export function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,
 function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean,attempt?:number}){
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const took=eventDuration(row.time,row.end,active,clock);
+ // Older sessions stored drawings as tool calls, outside the verified path.
+ if(row.tool==='draw_chemistry'&&state!=='running'){
+  const drawing=state==='error'?null:chatDrawing(r.chemical_drawing);
+  if(!drawing)return <p className="rd-caption">{zh?'无法显示此化学结构。':'Could not draw this chemical structure.'}</p>;
+  return <div className={r.step_withdrawn?'rd-withdrawn':undefined}>
+   {r.step_withdrawn&&<small>{zh?'已撤回':'Withdrawn'}</small>}<ChatChemistry drawing={drawing} zh={zh}/>
+  </div>;
+ }
  if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={took} attempt={attempt}/>;
  return <ToolLine row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>
 }

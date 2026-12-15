@@ -196,8 +196,9 @@ export default function Rules({language}:{language:'zh'|'en'}){
   </section>}
   {filter!=='added'&&<section>
    <h2>{text.builtin}</h2>
-   <div className="rule-list">{shownBuiltin.map(rule=>{const copy=localizedRule(rule, language);return (<article key={rule.rule_id||rule.id}>
+   <div className="rule-list">{shownBuiltin.map(rule=>{const copy=localizedRule(rule, language),scheme=rule.scheme_display?.[language]||rule.scheme;return (<article key={rule.rule_id||rule.id}>
     <div className="rule-title"><BookOpen size={16}/><div><h3>{copy.name}</h3></div><span className="status">{text.builtin}</span></div>
+    {scheme?.reactants&&scheme?.products&&<div className="rd-rule">{scheme.reactants}　→　{scheme.products}{scheme.caption&&<small>{scheme.caption}</small>}</div>}
     <p className="rule-description">{copy.description}</p>
     <div className="rule-references"><h4>{text.citations}</h4>{(()=>{const own=recordedReferences(rule,recorded),refs=own.length?own:(rule.references||[]);return refs.length?refs.map((item:Any,index:number)=><p key={index}>{citationText(item)}</p>):<span className="muted">—</span>})()}</div>
    </article>)})}</div>

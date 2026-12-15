@@ -11,6 +11,7 @@ from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
+from . import research_library
 
 @asynccontextmanager
 async def lifespan(app):
@@ -21,6 +22,7 @@ async def lifespan(app):
 
 
 app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None,lifespan=lifespan)
+app.include_router(research_library.router)
 STATIC=Path(__file__).parent/'static'
 _operation_lock=threading.RLock()
 
@@ -28,6 +30,7 @@ _operation_lock=threading.RLock()
 async def stop_workers_on_shutdown():
  """A normal server exit asks active tasks to save before returning."""
  app.state.stopping=True
+ research_library.stop()
  with _operation_lock:
   pending=[p.parent for p in (DATA/'tasks').glob('*/task.json') if alive(p.parent)]
   if pending:print('正在保存运行中的任务，请稍候… / Saving running tasks…',flush=True)
@@ -219,6 +222,7 @@ def state(p):
  meta['recovery_action']='search' if retry and meta.get('stage')=='search' and (meta['checkpoint_exists'] or saved_job) else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
  meta['recovery_source']='checkpoint' if meta['checkpoint_exists'] else 'saved_job' if meta.get('stage')=='search' and saved_job else 'result' if meta['has_result'] else 'conversation'
  meta['messages']=public_messages(s)
+ meta['research_sources']=research_library.session_info(s)
  meta['phase']=phase_data.get('phase') if meta['live'] else meta['status']
  meta['phase_since']=phase_data.get('since',meta.get('started'));meta['active_tool']=phase_data.get('tool');meta['turn_started']=s.get('turn_started',meta.get('started'))
  meta['stop_requested']=meta['live'] and (p/'stop.request').exists()
@@ -230,6 +234,8 @@ def state(p):
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
  meta['reply_language']=s.get('language')
  meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
+ if not meta['model_events'] and meta['research_sources']['steps']:
+  meta['archived_steps']=research_library.archived_steps(s)
  if meta.get('job'):annotate_job(meta['job'])
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')

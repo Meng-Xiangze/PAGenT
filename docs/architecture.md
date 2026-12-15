@@ -1,0 +1,53 @@
+# PAGenT 单模型工作台
+
+[启动工作台](../README.md#quick-start) · [计算资料与本地运行指南](barrier-db-notes/flash-evidence.md) · [89 例离线复核](barrier-db-notes/flash-evidence.md#89-例离线验证)
+
+想先看研究结果怎样生成，可以直接读第 1、4、6 图。想了解何时补算，可以看第 5、7、8 图。
+
+## 01　从问题到结果
+
+工作台默认从一个问题开始。模型负责提议和解释，只有状态引擎能改变正式的反应记录。研究中随时可以留下待查问题。补算任务独立运行。
+
+![单模型工作台的主路径与可选计算](architecture.svg)
+
+## 02　探索与撤回
+
+[会话实现](../mechanism_agent/polymer_mechanism_agent/session.py)保存操作顺序、调用编号和可恢复的状态。撤回已接受的某一步时，后续依赖它的步骤也不再属于当前路径。
+
+![步骤编号和撤回](architecture-explore-step.svg)
+
+## 03　物料池
+
+物料池给出可以使用的具体原子。是否允许继续补充某种物料由题设决定，不能把所有常见试剂都当作随时可取。完整池随最新快照给模型一次，历史操作仍可离线回放。
+
+![物料池与快照](architecture-material-pool.svg)
+
+## 04　提议与提交
+
+[工具协议](../mechanism_agent/polymer_mechanism_agent/facade.py)将基元变换与电子重排分开。界面把待定步单列，右侧机理图只显示已接受且仍有效的步骤。
+
+![临时产物和正式提交](architecture-reaction-tool.svg)
+
+## 05　规则与化学判断
+
+[十条内置基元](../workbench/polymer_pathway_ui/rule_library.json)描述图变化。[机理参考](../mechanism_agent/polymer_mechanism_agent/evidence_cards.json)按官能团反应组织。规则编号不足以指认文献模板。匹配反应和判断能否类比始终由模型完成，可能误判。
+
+![拓扑基元和化学可比性](architecture-rule-format.svg)
+
+## 06　机理图与计算几何
+
+[图形生成](../workbench/polymer_pathway_ui/transition_state.py)读取原子角色和键级差。[机理面板](../workbench/frontend/src/MechanismPanel.tsx)关联反应和摘要。[三维查看器](../workbench/frontend/src/Molecule3D.tsx)读取计算保存的原子坐标。两种图的证据强度不同。
+
+![回执到机理图的流程](architecture-mechanism-figure-rebuild.svg)
+
+## 07　笔记与证据快照
+
+[笔记编辑](expert-notes-architecture.md)有独立的草稿和保存操作。普通研究没有额外的逐步审查调用。工作台的“本次依据”按原会话展示资料，标出最近一条回复提到的行号。提及行号不代表该文献已支持整条路线。
+
+![专家笔记和计算短表怎样进入新会话](expert-notes-architecture.svg)
+
+## 08　文献与本机队列
+
+[模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[计算进程](../scripts/local_evidence.py)与机理会话分开。完整文献库供人查阅，模型只自动获得启用的短表。文献线索和新算结果留在本机，人工核对后才适合整理进后续版本的短表。
+
+![文献缺口和本机计算](architecture-evidence.svg)

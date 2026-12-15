@@ -53,15 +53,10 @@ The page is the commit check: 确认写入 is enabled only when the current draf
 
 Literature first. Personal evidence only when no literature exists, never stacked with it, and never added automatically.
 
-## Main session: isolated reviewer
+## Main session on this branch
 
-When the saved notes are on, a PAGenT session takes a snapshot of them. The snapshot is injected into the main model's system prompt, and it is given to an isolated reviewer:
+New mechanism sessions take a bilingual snapshot of the enabled notes and, independently, the compact calculation table. Both go to the single proposing model. Local user notes take precedence over the bundled defaults. Changes made in the editor apply to future studies.
 
-- Every step the main model submits with `check_steps` is first checked against the rules. A rejected step gets its receipt at once and is not reviewed.
-- A step that passes its rule waits for `decide_rearrangement`. The review runs only when that decision is accepted, on the step's final structure after it, and before the step's receipt goes back. A rejected decision is not reviewed. The reviewer sees the material pool and the accepted path as they stood before the step. The reviewer is one raw API call with the same connection, model, reasoning effort and extra body as the main model, and no tools.
-- Each review starts from a brand-new messages list: a system line, then the notes in the session language, the conversation (the user's messages and the assistant's visible text replies, in order, labelled; no tool calls, tool results or reasoning), the accepted path, the new step as mapped reactant >> product SMILES with its rule id, and the main model's `justification` from `decide_rearrangement` (or none). It never sees the main model's other messages or reasoning, or any earlier review.
-- The review creates no session, task or sidebar entry, and its streaming is not shown in the main conversation.
-- The review gates the step. A reply of only 无异议 / No objection accepts it. Any other reply rejects it: the receipt is `status: rejected`, `reason_code: expert_notes_review`, with the reply verbatim in `expert_notes_review`, headed 【专家笔记审查：打回】 / [Expert-notes review: rejected]. The pool, the exploration log and n are unchanged and no step is left waiting. A failed review call rejects the step the same way, with the error text.
-- After a rejection the main model either follows the note, or resubmits the step with `check_steps` and gives its chemical reason in `justification` on `decide_rearrangement`. The reviewer passes the step when the user in [Conversation] explicitly asks to follow another pathway, to use textbook or standard rules, to relax the notes or to let the step pass, or when the justification is chemically sound.
-- Stopping the turn during a review stops the review call too; the stopped call gets an `interrupted` receipt, so the next message neither reruns the review nor leaves a tool call without its result.
-- With the notes off or empty, no review call is made and the receipt is unchanged.
+The engine checks the proposed transformation and the decision on its electronic state. There is no reviewer request or natural-language veto in that process. A saved historical receipt can still display its original reviewer text. The **Study sources** dialog reads the archived snapshot and marks reference IDs found in the latest assistant reply. It cannot infer why the model selected a mechanism.
+
+[All diagrams](architecture.md) · [Evidence and local calculation guide](barrier-db-notes/flash-evidence.md)

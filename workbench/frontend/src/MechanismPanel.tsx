@@ -101,7 +101,7 @@ function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;
 
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
- const steps=useMemo(()=>mechanismSteps(task?.model_events||[]),[task?.model_events]);
+ const steps=useMemo<PanelStep[]>(()=>task?.archived_steps??mechanismSteps(task?.model_events||[]),[task?.archived_steps,task?.model_events]);
  const ready=mechanismReady(task,steps);
  const confirmed=useMemo(()=>summariesConfirmed(task?.model_events||[]),[task?.model_events]);
  const events=task?.model_events||[];
@@ -133,6 +133,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{ready?(zh?'已完成':'Finished'):task?.live?(zh?'进行中':'In progress'):(zh?'未完成':'Not finished')}{confirmed&&(zh?'，说明已确认':', summaries confirmed')}</span></header>
+   {!!steps.length&&<p className="rd-caption">{zh?'引擎核对结构变化，模型撰写步骤摘要。':'The engine checks structural changes. The model writes the summaries.'}</p>}
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}
    <ol>{steps.map(step=>{
     const shown=step.verified;

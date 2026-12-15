@@ -181,7 +181,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  const [loaded,setLoaded]=useState(false),[error,setError]=useState('');
  const [selected,setSelected]=useState<string|null>(null);
  const [pop,setPop]=useState<{id:string,x:number,y:number}|null>(null);
- const [evOpen,setEvOpen]=useState(true);
+ const [evOpen,setEvOpen]=useState(false);
  const [input,setInput]=useState(''),[ovInput,setOvInput]=useState('');
  const [busy,setBusy]=useState(false);
  const [clock,setClock]=useState(()=>Date.now()/1000);
@@ -209,7 +209,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  useEffect(()=>{const th=thread.current;if(th&&follow.current){th.scrollTop=th.scrollHeight;expectedTop.current=th.scrollTop}},[dialogOpen,turnCount,eventCount]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){setPop(null);if(dlg.current)clearDlg()}};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
  useEffect(()=>{if(!pop)return;const c=(e:MouseEvent)=>{const el=e.target as HTMLElement;if(!el.closest('.notes-pop')&&!el.closest('.notes-sent'))setPop(null)};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c)},[pop]);
- useEffect(()=>{if(!selected)return;const c=(e:MouseEvent)=>{const el=e.target as HTMLElement;if(el.closest('.notes-pop')||el.closest('.notes-sent')||el.closest('.modal-backdrop'))return;setSelected(null)};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c)},[selected]);
+ useEffect(()=>{if(!selected)return;const c=(e:MouseEvent)=>{const el=e.target as HTMLElement;if(el.closest('.notes-pop')||el.closest('.notes-sent')||el.closest('.notes-evidence')||el.closest('.modal-backdrop'))return;setSelected(null)};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c)},[selected]);
 
  async function persist(){try{const n=await api('/expert-notes','PUT',M.payload());M.enabled=n.enabled!==false;setError('')}catch(e:any){setError(String(e.message||e))}}
  function openDlg(scope:string|null){if(!dlg.current){dlg.current={turns:[],scope:scope||null};draft.current=savedDoc()}else if(scope)dlg.current.scope=scope;force();setTimeout(()=>ovRef.current?.focus(),30)}
@@ -288,17 +288,19 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  return <main className="rules-page expert-notes-page">
   <div className="page-heading"><h1>{t.title}</h1><div className="segmented notes-lang" role="group"><button className={lang==='zh'?'active':''} aria-pressed={lang==='zh'} onClick={()=>{setPop(null);setLanguage('zh')}}>中文</button><button className={lang==='en'?'active':''} aria-pressed={lang==='en'} onClick={()=>{setPop(null);setLanguage('en')}}>English</button></div></div>
   {error&&<div className="error-banner"><span>{error}</span><button onClick={()=>setError('')}><X size={14}/></button></div>}
+  <p className="rd-caption">{zh?'新研究会读取启用的笔记。点选句子可查依据或修改，已开始的研究保留原版。':'New studies use the enabled notes. Select a sentence for sources or edits. Earlier studies keep their original copy.'}</p>
   <div className="notes-meta">
    <div className="notes-switch-row"><button className="notes-switch" role="switch" aria-checked={M.enabled} aria-label={M.enabled?t.sw_on:t.sw_off} onClick={()=>{M.enabled=!M.enabled;force();void persist()}}/><span>{M.enabled?t.sw_on:t.sw_off}</span></div>
    <div className="notes-count"><b>{fmt(cnt)} / {fmt(cap)} {unitOf(lang)}</b><div className={'notes-capbar'+(over?' warn':'')}><i style={{width:Math.min(100,cnt/cap*100)+'%'}}/></div></div>
   </div>
   <div className={'notes-card'+(M.enabled?'':' off')}>{M.secs.map(sec=><section className="notes-sec" key={sec.id}><div className="notes-sec-h"><h2>{sec.h[lang]}</h2>{M.secUpd[sec.id]&&<small>{t.upd} {M.secUpd[sec.id]}</small>}</div><p className="notes-prose">{(M.state[sec.id]||[]).map((id,k)=><React.Fragment key={id}>{k>0&&!zh?' ':''}<span className={'notes-sent'+(selected===id?' sel':'')+(shownJust[id]?' just':'')} data-id={id} onClick={e=>{const r=(e.currentTarget as HTMLElement).getBoundingClientRect();setSelected(id);setPop({id,x:Math.min(e.clientX,r.right),y:r.bottom})}}>{M.sentences[id].txt[lang]}</span></React.Fragment>)}</p></section>)}</div>
-  {pop&&<div className="notes-pop" style={{left:Math.max(8,Math.min(pop.x,innerWidth-200)),top:pop.y+8}}><button onClick={()=>{const id=pop.id;setPop(null);setSelected(id);openDlg(id)}}>{t.p_correct}</button><button className="danger" onClick={()=>deleteSentence(pop.id)}>{t.p_delete}</button></div>}
+  {pop&&<div className="notes-pop" style={{left:Math.max(8,Math.min(pop.x,innerWidth-200)),top:pop.y+8}}><button onClick={()=>{setSelected(pop.id);setEvOpen(true);setPop(null)}}>{zh?'查依据':'Sources'}</button><button onClick={()=>{const id=pop.id;setPop(null);setSelected(id);openDlg(id)}}>{t.p_correct}</button><button className="danger" onClick={()=>deleteSentence(pop.id)}>{t.p_delete}</button></div>}
 
   <button type="button" className={'mechanism-panel-toggle'+(evOpen?' is-open':'')} aria-expanded={evOpen} aria-controls="mechanism-panel" aria-label={evOpen?t.close_panel:t.open_panel} onClick={()=>setEvOpen(!evOpen)}>{evOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}<span>{t.ev}</span>{selected&&<b>{evs.length}</b>}</button>
   {evOpen&&<aside id="mechanism-panel" className="mechanism-panel notes-evidence" aria-label={t.ev}>
    <PaneResizeHandle edge="mechanism" label={t.resize}/>
    <header><h2>{t.ev}</h2><span>{selected?evs.length+' '+t.ev_n:''}</span></header>
+   {!selected&&<p className="mechanism-panel-empty">{zh?'点选笔记中的一句话，查看它的依据。':'Select a sentence to see its sources.'}</p>}
    {selected&&M.sentences[selected]&&<>
     <div className="notes-ev-quote">{M.sentences[selected].txt[lang]}</div>
     {!evs.length?<p className="mechanism-panel-empty">{t.ev_empty}</p>:<ol>{evs.map((e,i)=><li key={i} className="mechanism-panel-step"><h3><span>{e.kind==='lit'?t.k_lit:t.k_own}</span></h3>

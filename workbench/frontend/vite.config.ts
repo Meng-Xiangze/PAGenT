@@ -5,9 +5,14 @@ const PART_BYTES = 2_000_000;
 /** Keep committed frontend files small enough for a deploy that fetches GitHub blobs.
  *  Split after Vite writes the chunks so import-preload markers are already replaced. */
 function splitLargeAssets(): Plugin {
+  const written = new Set<string>();
   return {
     name: 'split-large-assets',
     apply: 'build',
+    generateBundle(_, bundle) {
+      written.clear();
+      for (const file of Object.keys(bundle)) written.add(file);
+    },
     async closeBundle() {
       // The frontend tsconfig has no Node types; this plugin runs only in Vite.
       // @ts-ignore
@@ -22,7 +27,7 @@ function splitLargeAssets(): Plugin {
       const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8');
       const keep = new Set([...html.matchAll(/(?:src|href)="\/assets\/([^"]+)"/g)].map((match) => match[1]));
       for (const name of fs.readdirSync(assets)) {
-        if (/\.part\d+$/.test(name) || keep.has(name)) continue;
+        if (!written.has('assets/' + name) || /\.part\d+$/.test(name) || keep.has(name)) continue;
         const file = path.join(assets, name);
         const stat = fs.statSync(file);
         if (!stat.isFile() || stat.size <= PART_BYTES) continue;

@@ -15,18 +15,25 @@ python PAGenT.py
 
 Leave the terminal open while you work. Closing the browser keeps your search running. Ctrl+C saves search progress and shuts down the workbench. If the service stops, run `python PAGenT.py` again and return to the original tab or task history. Keep the same `--data` directory and `--port` for a custom instance. The installed `polymer-pathway-ui` command also remains available.
 
+## 单模型工作台
+
+**开始研究**　填写问题或选择“绘制结构”，可以粘贴 SMILES。输入区显示已配置的模型与推理强度。Enter 提交，Shift+Enter 换行。提交研究和调用绘图、笔记等模型助手可能产生服务商费用。
+
+**看机理**　右侧按已接受步展示反应，点反应图放大。“本次依据”显示当时启用的笔记和计算短表，只标记最后一次模型回复中出现的资料行号。找不到旧会话的快照时会明确提示。拓扑示意图里的过渡态没有计算坐标。
+
+**查计算资料**　“机理参考”是新研究使用的短表。“完整文献库”可以按官能团、反应或 DOI 检索，完整值附有模型、介质和方法等原文信息。“待查线索”单独保存缺口和待核实的理论文献，绝不自动加入提示。搜索和打开本地记录无需模型服务。
+
+**做一次本地计算**　进入“本地计算”，添加小模型后选择“运行下一项”。默认关闭自动计算，开启后仅在本次工作台服务运行期间生效。关闭自动计算允许当前任务结束。模型排队和手工排队使用相同的本地数据库。若计算环境独立，启动前将 `PAGENT_DFT_PYTHON` 设为该 Python 解释器的完整路径。见[计算限制及安装](../docs/barrier-db-notes/flash-evidence.md#本地入口)。
+
+**比较结构**　在“计算资料”里打开自算记录 L1，或打开一项已完成的真实计算。拖动旋转，滚轮或双指缩放。点击原子或通过下拉框选择两个编号，切换初始结构、优化结构或鞍点两端，比较同一对原子的距离。球棍连线只表示近邻。无 WebGL 时使用可转动的投影。可下载包含原始坐标和计算结果的 JSON。
+
+[八张架构图](../docs/architecture.md) · [工作台前端](frontend/src/) · [本地接口](polymer_pathway_ui/research_library.py)
+
 ## Research workflow
 
-1. Choose Chinese or English with the language button. The button shows the language you would switch to, and the choice is stored in the browser for the interface only. The agent's written answer follows the language of the question. Open model settings and configure the existing DeepSeek API. Saved-key encryption (DPAPI) is Windows-only and the key is never returned by the API. On Linux and macOS the key must come from `DEEPSEEK_API_KEY`; save the public settings without entering a key in the form.
-2. Ask in English or Chinese. For example, **find one thermal pathway from repeat [*:1]CC[*:2] to C=C without light or oxygen.**
-3. The agent chooses tools to inspect available structures and build a task. A condition you state is followed. An unstated condition is a declared assumption, not a question, including a high-temperature channel used only because the product you asked for cannot be reached otherwise. An unlikely path is still returned. Wavelength, temperature, reaction time and absolute kinetics are out of scope. Conventional unlimited supplies are the polymer chain, O₂ under thermo-oxidation or photo-oxidation, photons under photolysis or photo-oxidation, H₃O⁺/water or OH⁻/water under acid or base catalysis, and any species you call abundant. Thermo-oxidative requests do not gain light, and reactive oxygen species are not added as external reactants. An explicit search request runs after the task is constructed; a prepare-only request leaves the settings available for review. Targets, materials, reagent counts, conditions, intermediates and stopping limits remain editable. Structure conditions retain their exact SMILES/SMARTS expression and separate-molecule, polymer-fragment or unrestricted local-match scope. A task can name several products. Each either only has to appear along the path or must still be in the mixture at the end, and a path counts only when all of them are. Intermediate requirements distinguish system-wide appearance from membership in the target dependency chain.
-4. Stop and save at candidate boundaries. Continue from the actual checkpoint; increased limits require explicit confirmation. A single expensive enumeration or in-flight model response must return before a cooperative stop can take effect.
-5. Inspect mapped structures, actual edits, evidence, complete inventory and replay verification. Mechanism drawings show only chemical steps. Chain continuation, materialization, activation, reservoir or species supply, and any other event without a chemical step index stay in the inventory and are not drawn. Molecules with open continuation remain attached polymer objects.
-6. Export SVG, 300/600 dpi PNG, a printable vector report, or a research ZIP. Switch report language independently, including both language versions in a ZIP.
+Write a question or draw a structure. Set the model connection in Settings. Inspect the retained steps in the mechanism panel and open **Study sources** for the original notes and evidence snapshot. The evidence library distinguishes references available to the model, the full catalog and unverified leads. The local calculation queue supports one-off or automatic processing while the server runs. Compare real calculated geometries by selecting two atoms and switching between structures. No paid model request is needed to inspect stored records.
 
-New conversations can get a short model-generated title in the interface language. Use Rename or ask in chat, for example, “Rename this conversation to Polymer notes.” A later automatic title does not replace a manual name.
-
-Define each material with a repeat SMILES of one or two * continuation ports, or with an explicit finite structure. Atoms without * are real atoms. Describe backbone connectivity, side groups and attachment positions, repeat connections, protonation and topology. Requested drawing edits update the working canvas directly and can be undone. Closing the editor saves the sketch and returns to the chat, including when its connectivity or chemistry still needs clarification. A valid current canvas is snapshotted when the user requests search; existing results keep their earlier structures. Ambiguous branch/crosslink connectivity triggers a question. Valid arbitrary kernel task/context JSON can also be imported. Structure-only requests do not require a reaction target yet. Existing PMMA, PBAT AA/AT/TT and shared-exterior-network results are bundled for display testing; their historical source versions are retained. Historical tasks that differ from current normalization are labelled **Historical · not verified on current source**, not silently rewritten or certified. Imported results do not fabricate checkpoints or time samples.
+The export and additional-rule features below include tools for older saved search results. A single-model conversation can always be exported as HTML. Available actions depend on the type of record.
 
 ## Publication and handoff exports
 

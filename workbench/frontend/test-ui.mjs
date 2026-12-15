@@ -118,7 +118,7 @@ try{
   await page.locator('.drawing-answer-options').getByRole('button',{name:'A',exact:true}).waitFor();
   assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Draw the suggested unit').count(),1);assert.equal(await page.getByRole('dialog',{name:'绘制分子结构'}).getByText('Why this unit?').count(),1);
   const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
-  await page.getByRole('button',{name:'采用结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
+  await page.getByRole('button',{name:'保存画布'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.drawing_document.atoms.length,1);assert.equal(requests.filter(r=>r.path==='/api/structures/assist').length,2);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing/adopt')||r.path.endsWith('/drawing/reject')||r.path==='/api/structures/preview'||r.path.endsWith('/search')||r.path.endsWith('/message')).length,0);
@@ -128,13 +128,13 @@ try{
  {
   reset();state={...state,drawing_working_document:incomplete,can_undo_drawing:true};
   const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
-  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.conversation-dock').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   await page.getByRole('button',{name:'取消绘图'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});
   await page.waitForTimeout(300);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,0);
-  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.conversation-dock').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   const saveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/tasks/${id}/drawing`)&&r.request().method()==='PUT');
-  await page.getByRole('button',{name:'采用结构'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
+  await page.getByRole('button',{name:'保存画布'}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor({state:'hidden'});await saveResponse;
   assert.equal(state.status,'drawing_saved');assert.equal(state.drawing_working_document.atoms[0].hydrogens,8);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing')&&r.method==='PUT').length,1);
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path==='/api/structures/preview'||r.path.endsWith('/drawing/adopt')).length,0);
@@ -143,7 +143,7 @@ try{
  {
   reset();state={...state,drawing_working_document:drawn,can_undo_drawing:true};
   const {context,page}=await newPage();await page.goto(`${origin}?task=${id}`);
-  await page.locator('.drawing-entry').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
+  await page.locator('.conversation-dock').getByRole('button',{name:'查看结构',exact:true}).click();await page.getByRole('dialog',{name:'绘制分子结构'}).waitFor();await waitAtoms(page,1);
   await page.getByRole('button',{name:'撤销AI修改'}).click();await waitAtoms(page,0);
   assert.equal(requests.filter(r=>r.path.endsWith('/drawing/undo')).length,1);
   assert.equal(requests.filter(r=>r.path==='/api/structures/assist'||r.path.endsWith('/drawing/adopt')).length,0);
@@ -182,5 +182,35 @@ try{
   await page.getByLabel('Drawing assistance request').fill('Draw a unit');await page.getByRole('button',{name:'Ask PAGenT'}).click();
   await page.getByText('The operation did not finish. Check your input and connection, then retry.').first().waitFor();assert.equal(await page.getByText('internal secret path').count(),0);
   await context.close();console.log('PASS language persistence and ordinary error messages');
+ }
+ // New studies keep their draft when checking model settings. Old studies keep their sources.
+ {
+  reset()
+  const {context,page}=await newPage()
+  const card={template:'R_O2_addition',zh:'先例｜新会话资料',en:'Precedent | New reference'}
+  const respond=(route,body)=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)})
+  await page.route('**/api/research-library',r=>respond(r,{model:'deepseek-flash',effort:'low',enabled:true,catalog:true,cards:{A4:card}}))
+  await page.route('**/api/research-library/catalog',r=>respond(r,[{id:card.template,template:'同类反应',findings:[]}]))
+  await page.route('**/api/calculations',r=>respond(r,{records:[],available:false,auto:false,cores:2,memory_mb:4096}))
+  await page.goto(origin)
+  await page.getByLabel('研究需求').fill('保留我的输入')
+  await page.locator('.rd-model').click()
+  await page.getByRole('button',{name:'研究任务',exact:true}).click()
+  assert.equal(await page.getByLabel('研究需求').inputValue(),'保留我的输入')
+  await page.getByRole('button',{name:'计算资料',exact:true}).click()
+  await page.getByText('新会话资料',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'查看同类反应的计算资料'}).click()
+  await page.locator('.rd-detail h2').getByText('同类反应').waitFor()
+  await page.getByRole('button',{name:'本地计算',exact:true}).click()
+  assert.equal(await page.getByRole('switch').getAttribute('aria-checked'),'false')
+  assert.equal(await page.getByRole('switch').isDisabled(),true)
+  state={...state,status:'reported',research_sources:{steps:1,cards:{A4:{...card,zh:'先例｜会话原版'}}},messages:[{role:'assistant',content:'A4',created_at:state.started+1}]}
+  await page.goto(origin+'/?task='+id)
+  await page.getByRole('button',{name:'本次依据'}).click()
+  await page.getByText('先例｜会话原版',{exact:true}).waitFor()
+  assert.equal(await page.locator('.rd-guide').getByText('新会话资料').count(),0)
+  assert.equal(requests.length,0)
+  await context.close()
+  console.log('PASS research draft, library navigation, explicit local execution and archived sources')
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}

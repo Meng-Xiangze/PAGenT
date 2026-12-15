@@ -169,13 +169,13 @@ try{
   assert.match(markup,/<p class="verify-step-summary" dir="auto">本步按原文显示。<\/p>.*species\.svg\?smiles=CC"/s);
   assert.match(markup,/data-verify-outcome="unmatched"[^>]*>.*This wording says accepted; the receipt still rejects it\./s);
   assert.match(markup,/<details class="verify-step-details"><summary>.*<p class="verify-edits"><strong>.*#1–#3/s);
-  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*species\.svg\?smiles=O%3DO"/s);
+  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*<span class="o2-species">³O₂<\/span>/s);
   assert.doesNotMatch(markup,/<details class="verify-step-details" open/);
   assert.equal((markup.match(/class="verify-equation"/g)||[]).length,6);
   assert.equal((markup.match(/class="tool-io"/g)||[]).length,6);
   assert.equal((markup.match(/data-verify-outcome="unmatched"/g)||[]).length,1);
   assert.match(markup,/species\.svg\?smiles=CC".*species\.svg\?smiles=CCO"/s);
-  assert.match(markup,/species\.svg\?smiles=O%3DO"[^>]*><span class="verify-species-count"> × 2<\/span>/);
+  assert.match(markup,/<span class="o2-species">³O₂<\/span><span class="verify-species-count"> × 2<\/span>/);
   assert.match(markup,/species\.svg\?smiles=C%3DC"/);
   assert.match(markup,/species\.svg\?smiles=%5BOH%5D"/);
   assert.match(markup,/species\.svg\?smiles=legacy%20accepted%20product"/);
