@@ -58,25 +58,9 @@ The first custom-rule adapter supports ordinary-state thermal/ionic local change
 
 ## Development and verification
 
-Prebuilt frontend assets are committed, so Node is unnecessary for ordinary installation.
+The prebuilt workbench runs without Node. When editing the frontend, use `npm ci` and `npm run build` in `workbench/frontend`. The application serves these files directly, including split assets. Run `npm test` against the new build with Chromium installed.
 
-```sh
-cd workbench/frontend
-npm ci
-npm run build
-```
-
-```sh
-# Repository root
-python -m pytest test/
-python test/check_kernel.py
-```
-
-The backend extends `mechanism_api.run_task` and `resume_task` with optional `progress_callback` and `stop_requested` arguments. Without hooks, their existing chemistry and stopping policy are unchanged. UI-specific `ask` options add language, task review and cooperative stop; existing CLI use remains valid.
-
-The repository's chemistry, agent and workbench tests are in `test/`. See [test/README.md](../test/README.md). The archived live cases are in [cases/](../cases/README.md).
-
-Live model sessions are not part of the automated suite. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on. The Windows x64 portable package is described in [packaging/windows/README.md](../packaging/windows/README.md).
+The [offline test guide](../test/README.md) covers the Python services, browser checks, archived decisions and local 3D viewer. The [historical cases](../cases/live-cases/) are separate from new model runs. See the [portable build docs](../packaging/windows/README.md) for Windows.
 
 ## Fonts
 
