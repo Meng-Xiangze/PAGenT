@@ -6,6 +6,10 @@ import {createServer} from 'vite';
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'error',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
  const {default:Panel}=await vite.ssrLoadModule('/src/MechanismPanel.tsx');
+ const {toolSummary}=await vite.ssrLoadModule('/src/activity.ts');
+ const expanded={added:{cell:[1,1,0],atoms:[4],joins:[{},{}]}};
+ assert.match(toolSummary('expand_chain',{},expanded,true),/新增 1 个原子，接通 2 个已有端口/);
+ assert.match(toolSummary('expand_chain',{},expanded,false),/Added 1 atom, joined 2 existing ports/);
  const events=[{kind:'tool_end',tool:'summarize_step',call_id:'legacy',
   result:{status:'recorded',step:1,step_call_id:'current',title:'Old annotation'}}];
  const step={n:1,callId:'current',time:1,verified:null,title:'Relay',summary:'Break O2–H5',scheme:''};
@@ -25,6 +29,8 @@ try{
     across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*'}]};
   assert.match(panel(),/Linear repeat/);
   assert.match(panel(),/Checked across declared repeat boundaries/);
+  task.research_sources.repeat_units=[{id:'1',smiles:'*CC*',connections:[{a:'s1',b:'s2',offset:[1,0,0]}],cells:[[0,0,0],[1,0,0]]}];
+  assert.match(panel(),/2 cells in pool/);
   task.research_sources={confirmed:true,endpoint_verified:null};
   assert.match(panel(),/No structural target/);
   task.mechanism_steps=[];

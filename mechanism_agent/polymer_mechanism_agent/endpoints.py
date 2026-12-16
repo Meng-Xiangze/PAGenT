@@ -1,5 +1,6 @@
 """Check structural endpoints against persistent pool atom numbers. No case catalog here."""
 from collections import Counter
+import json
 from copy import deepcopy
 from rdkit import Chem
 
@@ -33,7 +34,7 @@ def validate(target):
             raise ValueError(f'Expected one complete molecule in free, got {text}')
 
 
-def graph(molecule, *, labelled=False):
+def graph(molecule, *, labelled=False, keep_hs=False):
     """Restore H counts and chain continuation markers before reading functional groups."""
     m = Chem.RWMol()
     ids = {}
@@ -54,9 +55,11 @@ def graph(molecule, *, labelled=False):
             stub.SetAtomMapNum(int(site['site'][1:]))
         if 'boundary' in site:
             stub.SetProp('boundary', site['boundary'])
+        if 'cell' in site:
+            stub.SetProp('cell', json.dumps(site['cell']))
         m.AddBond(ids[site['atom']], m.AddAtom(stub), Chem.BondType.SINGLE)
     Chem.SanitizeMol(m)
-    return Chem.RemoveHs(m)
+    return m.GetMol() if keep_hs else Chem.RemoveHs(m)
 
 
 def _matches(mol, query, *, unique=True):
@@ -115,13 +118,20 @@ def _inputs(state):
         if op['kind'] == 'supplement_pool':
             original.append(deepcopy(source))
             continue
-        # expand_chain replaces one open site. Transfer only the newly revealed subgraph.
+        # Copy only revealed atoms and their edges into the pre-reaction graph.
+        # All joined ports of a network belong to one original input even when
+        # the current reaction has split them across several fragments.
         ids = set(added['atoms'])
         edges = [b for b in source['bonds'] if ids.intersection(b['atoms'])]
-        anchor, = {n for b in edges for n in b['atoms'] if n not in ids}
-        parent, site = next((m, site) for m in original for site in m.get('open_sites', [])
-                            if site['atom'] == anchor and site.get('boundary') == added.get('boundary'))
-        parent['open_sites'].remove(site)
+        joins = added.get('joins')
+        if not joins:
+            anchor, = {n for b in edges for n in b['atoms'] if n not in ids}
+            joins = [dict(atom=anchor, boundary=added.get('boundary'))]
+        parent = next(m for m in original if any(s['atom'] == joins[0]['atom'] for s in m.get('open_sites', [])))
+        for join in joins:
+            site = next(s for s in parent['open_sites'] if s['atom'] == join['atom']
+                        and s.get('boundary') == join.get('boundary'))
+            parent['open_sites'].remove(site)
         parent['open_sites'].extend(s for s in source['open_sites'] if s['atom'] in ids)
         parent['atoms'].extend(a for a in source['atoms'] if a['number'] in ids)
         parent['bonds'].extend(edges)

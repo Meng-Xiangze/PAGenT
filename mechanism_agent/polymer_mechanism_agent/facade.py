@@ -15,7 +15,7 @@ RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 STAR = ('About *: to extend the written segment, use *. A * is the place where you '
         'call expand_chain and attach another segment of that same chain, at any time, when you decide the written segment '
         'is too short. You may write that * when you first record the structure, so the segment can be extended there. '
-        'Whether to extend, and what to attach, is your decision. expand_chain is not a supplement and not a chemical step. '
+        'Choose when to extend. A declared periodic network supplies the neighbouring cell itself. expand_chain is not a supplement and not a chemical step. '
         'A * has no other chemical meaning: it is not an atom, an end group, a radical, '
         'an R group or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure '
         'because it contains *, never guesses what lies beyond a *, and never expands the chain by itself.')
@@ -259,27 +259,16 @@ def confirm_path_schema():
 
 def expand_chain_schema():
     return _schema('expand_chain', (
-        'Chain expansion. Attach more of the current chain at one open site that is still open in the complete pool. '
-        'Do this at any time once the pool exists, whenever the written chain is too short for the chemistry you want to write. '
-        'This is not a supplement of material, and it is not a chemical step. n does not change. '
-        'For a declared linear repeat, the piece must match the next segment and keep one outward port. '
-        'An explicit network cell cannot be extended one port at a time. '
-        'at: the open site, as sN from the complete pool (s1, s2, ...). An integer N is read as sN. '
-        'mol_id: the molecule that has that open site. Required if more than one molecule in the complete pool has that site. '
-        'If omitted and exactly one molecule has it, that molecule is used. The mol_id does not change. '
-        'at is the open site being joined. segment_smiles is the piece being inserted, written as that piece itself. '
-        'A * on the piece is a connection. The insertion * joins at, and both close. The new bond is a single bond between those two real atoms. '
-        'If the piece has exactly one *, that * is the insertion point. If it has more than one *, mark the insertion * as [*:N] and pass insert as that sN. '
-        'Every other * on the piece stays as a new open site on this same molecule. '
-        'A piece with no further * is a finite end. A piece with a further * keeps an open tail. '
-        'Write the piece with its own atoms, hydrogen and radicals as they are on the piece. This tool does not change them. '
-        'The named open site closes. Do not write atom numbers. The pool assigns the new atoms M+1, M+2, ... '
-        'in the order the added atoms are written. Existing atom numbers never change. '
-        'An unmarked remaining * is numbered from the next free sN on this molecule. '
-        'A closed site number is never reused on this molecule. A written [*:N] on a remaining * is kept only if sN was never used on this molecule; otherwise the call fails. '
-        'On success the result is the updated complete pool and what was added, with n unchanged. '
-        'On failure the pool is unchanged, n is unchanged, and problems lists every reason. '
-        'Each error states that it is under the current expansion of the chain. '), {
+        'Reveal more of the same material at one current open site. The step number does not change. '
+        'Pass at=sN and mol_id if the site name is ambiguous. '
+        'For a declared periodic network, omit segment_smiles and insert. The pool reveals the whole neighbouring '
+        'cell once and connects all its ports facing existing cells. Any joined fragments share the selected mol_id. '
+        'For other sites, supply segment_smiles. Mark the insertion site as [*:N] and pass insert=sN if there are '
+        'multiple marks. A single * on the piece is automatically the insertion site. The joining bond is single. '
+        'Other marks become open sites. A declared linear repeat must match the extension and keep one outward port. '
+        'The pool assigns new atom numbers after the current maximum. Existing atom numbers stay unchanged. '
+        'Unmarked sites take fresh numbers. A written site must be unused on this molecule, including closed sites. '
+        'On failure the pool is unchanged.'), {
         'at': {'type': ['integer', 'string'],
                'description': 'The open site to expand, as sN from the complete pool. An integer N is read as sN.'},
         'mol_id': {'type': 'string',
@@ -287,8 +276,8 @@ def expand_chain_schema():
         'insert': {'type': ['integer', 'string'],
                    'description': 'The insertion * on the piece, as sN of a written [*:N]. Required when the piece has more than one *. An integer N is read as sN. Omit when the piece has exactly one *.'},
         'segment_smiles': {'type': 'string', 'minLength': 1,
-                           'description': 'The piece to insert, written as itself. A * is a connection. The insertion * joins at. Any other * stays as a new open site. No other * is a finite end. Do not write new atom numbers.'}},
-        required=('at', 'segment_smiles'))
+                           'description': 'Required outside declared periodic networks. Write the piece with * at the insertion point and no atom numbers.'}},
+        required=('at',))
 
 
 def supplement_pool_schema():

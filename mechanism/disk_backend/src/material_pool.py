@@ -425,10 +425,10 @@ class MaterialPool:
                electronic_state=None, structure_attributes=None, atom_origin=None):
         """Expand one molecule at one or more of its open sites. Keep that mol_id.
 
-        attachments: [{site, atom, order?}] where atom is an index into the added
-        atoms. Named sites close. Topology is not restricted. Added atoms need not
-        be one connected piece among themselves; after the expansion every added
-        atom must belong to this molecule. New atoms receive M+1 in list order.
+        attachments: [{site, atom, order?, mol_id?}] where atom indexes the added
+        atoms. A connected addition may close sites on several fragments of the
+        same material. They join the selected molecule, with its existing site
+        numbers preserved. New atoms receive M+1 in list order.
         New open sites continue from this molecule's existing site numbers.
         Written sN is kept only when that number was never used on this molecule.
         Existing atom numbers are unchanged. Not a chemical reaction.
@@ -446,14 +446,19 @@ class MaterialPool:
                                      'Expansion adds at least one atom.'))
         for i, atom in enumerate(atoms):
             problems.extend(self._atom_problems(atom, f'atoms[{i}]'))
+        owners = {(a or {}).get('mol_id', mol_id) for a in attachments or []}
         extra, built_bonds, built_sites = self._bond_and_site_problems(
-            len(atoms), bonds, new_open_sites, 'added', require_connected=False)
+            len(atoms), bonds, new_open_sites, 'added', require_connected=len(owners) > 1)
         problems.extend(extra)
         if not attachments:
             problems.append(_problem('expansion_has_no_sites', 'attachments', attachments,
                                      'at least one open site of that molecule',
                                      'Expansion names at least one open site of the molecule and the added atom each site connects to.'))
-        open_by_site = {site['site']: site for site in (mol['open_sites'] if mol else [])}
+        if owners and mol_id not in owners:
+            problems.append(_problem('expansion_has_no_sites', 'attachments', mol_id,
+                                     'a site on the selected molecule', 'The selected molecule must participate.'))
+        fragments = [m for m in self.molecules if m['mol_id'] in owners]
+        open_by_site = {(m['mol_id'], s['site']): s for m in fragments for s in m['open_sites']}
         attach_ok = []
         seen = set()
         n_added = len(atoms)
@@ -463,17 +468,20 @@ class MaterialPool:
             atom = (item or {}).get('atom')
             order = (item or {}).get('order', 1)
             ok = True
-            if site not in open_by_site:
-                problems.append(_problem('open_site_not_open', where, site, sorted(open_by_site),
-                                         f'{site} is not an open site of {mol_id} in the current pool.'))
+            owner = (item or {}).get('mol_id', mol_id)
+            address = owner, site
+            if address not in open_by_site:
+                available = sorted(s for mid, s in open_by_site if mid == owner)
+                problems.append(_problem('open_site_not_open', where, site, available,
+                                         f'{site} is not an open site of {owner} in the current pool.'))
                 ok = False
-            elif site in seen:
+            elif address in seen:
                 problems.append(_problem('open_site_expanded_twice', where, site,
                                          'each open site at most once in this expansion',
                                          f'{site} is named twice in this expansion.'))
                 ok = False
             else:
-                seen.add(site)
+                seen.add(address)
             if type(atom) is not int or not (0 <= atom < n_added):
                 problems.append(_problem('attachment_atom_invalid', where, atom,
                                          f'an index from 0 to {max(n_added - 1, 0)} of an added atom',
@@ -485,7 +493,7 @@ class MaterialPool:
                                          'The bond from the open site\'s real atom to the added atom needs a bond order of at least 1.'))
                 ok = False
             if ok:
-                attach_ok.append({'site': site, 'atom': atom, 'order': order})
+                attach_ok.append({'address': address, 'atom': atom, 'order': order})
         if not problems:
             attached = set()
             pairs = [tuple(b['atoms']) for b in built_bonds]
@@ -518,10 +526,29 @@ class MaterialPool:
             mol['bonds'].append({'atoms': [index_to_number[a], index_to_number[b]], 'order': bond['order']})
         closed = []
         for item in attach_ok:
-            site = open_by_site[item['site']]
+            site = open_by_site[item['address']]
             mol['bonds'].append({'atoms': [site['atom'], index_to_number[item['atom']]], 'order': item['order']})
-            closed.append(item['site'])
-        mol['open_sites'] = [site for site in mol['open_sites'] if site['site'] not in closed]
+            if item['address'][0] == mol_id:
+                closed.append(site['site'])
+        mol['open_sites'] = [s for s in mol['open_sites'] if s['site'] not in closed]
+        # The new piece can reconnect fragments split by an earlier chemical edit.
+        # Keep the old atom numbers and the stable boundary on every surviving site.
+        merged = []
+        for other in fragments:
+            if other is mol:
+                continue
+            mid = other['mol_id']
+            merged.append(mid)
+            mol['atoms'].extend(other['atoms'])
+            mol['bonds'].extend(other['bonds'])
+            mol['atom_origin'].update(other['atom_origin'])
+            for site in other['open_sites']:
+                if (mid, site['site']) not in seen:
+                    sn = max(mol['used_site_numbers'], default=0) + 1
+                    mol['used_site_numbers'].add(sn)
+                    mol['open_sites'].append({**site, 'site': f's{sn}'})
+        if merged:
+            self.molecules = [m for m in self.molecules if m['mol_id'] not in merged]
         site_problems, added_sites = self._assign_sites(mol, built_sites, index_to_number)
         if site_problems:
             self._restore(previous)
@@ -538,6 +565,8 @@ class MaterialPool:
         added = {'mol_id': mol_id, 'closed_sites': closed,
                  'atoms': [atom['number'] for atom in numbered],
                  'open_sites': [site['site'] for site in added_sites]}
+        if merged:
+            added['merged_mol_ids'] = merged
         return [], self.complete(), added
 
     def apply_reaction(self, bond_changes=None, atom_changes=None, new_atoms=None, state_changes=None):

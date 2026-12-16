@@ -13,6 +13,7 @@ python packaging/check_payload.py
 - [会话回归](test_session.py)检查待定步、打断与撤回、路径确认失效、工具权限、物料记录、调用上限和计算恢复。15、63、89 号的旧提议用于检查桥环信息是否仍被记录。
 - [终点和图注](test_pathway.py)检查断键原子身份、补料和扩链、未达标报告、过期决定、产物配位及新旧会话的图注来源。
 - [重复单元和续链](test_continuations.py)检查切口对齐、无规链已知和未知邻居、网络共用单元、补料、展开、撤回及错误连接。回放选项 `--with-repeats` 只用[测试材料表](flash_repeats.smi)匹配起始结构。
+- [多端周期网络扩链](test_network_expansion.py)逐次核对单元、键及开放端口，覆盖多方向汇合、真实断键、跨片段重连、独立网络、旧存档、撤回及新原子参与反应。
 - [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，用模拟模型调用实际工作台，验证首轮研究与规则编辑。
 - [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。
 - [环内显式键级](test_pool_ring_orders.py)检查输入结构、重排及后续反应的原子和键级。

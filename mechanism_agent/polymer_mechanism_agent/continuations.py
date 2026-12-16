@@ -1,4 +1,6 @@
 """Declared repeats. Only real atoms in the working pool can be used in a reaction."""
+import json
+
 from rdkit import Chem
 from disk_backend.src.polymer_context import periodic_links
 
@@ -8,6 +10,7 @@ class ContextLimit(ValueError):
 
 
 MAX_CONTEXT_ATOMS = 4096
+ORIGIN = (0, 0, 0)
 
 
 def _ports(mol):
@@ -147,15 +150,18 @@ def register(pool, declarations):
         sites = mol['open_sites']
         if not sites or any('boundary' in p for p in sites):
             raise ValueError('A repeat declaration needs a component with unassigned ports')
-        cell = graph(mol, labelled=True)
+        cell = graph(mol, labelled=True, keep_hs='connections' in spec)
         ports = _ports(cell)
         key = str(len(pool.repeat_units) + 1)
-        unit = dict(id=key, smiles=spec.get('smiles') or Chem.MolToSmiles(cell))
+        unit = dict(id=key, smiles=spec.get('smiles') or Chem.MolToSmiles(cell, canonical='connections' not in spec))
         if 'connections' in spec:
             if 'smiles' in spec:
                 raise ValueError('A periodic network uses the written cell and its own port labels')
             _links(cell, spec['connections'])
             unit['connections'] = spec['connections']
+            unit['cells'] = [list(ORIGIN)]
+            for p in sites:
+                p['cell'] = list(ORIGIN)
         else:
             if len(ports) != 2:
                 raise ValueError('A network cell needs explicit reciprocal port connections')
@@ -167,13 +173,76 @@ def register(pool, declarations):
         pool.repeat_units.append(unit)
 
 
-def advance(pool, source, segment, insert, added):
-    """Move a known boundary when the user explicitly reveals more of the chain."""
-    from .endpoints import graph
-    key, label = source['boundary'].split(':')
-    unit = next(u for u in pool.repeat_units if u['id'] == key)
-    if 'connections' in unit:
-        raise ValueError('Expanding one port cannot preserve all links of a periodic network cell')
+def _shift(position, delta):
+    return tuple(a + b for a, b in zip(position, delta))
+
+
+def _occupied(unit):
+    # Stored networks from before explicit expansion only contain their seed cell.
+    return {tuple(pos) for pos in unit.get('cells', [ORIGIN])}
+
+
+def expand_network(pool, mol_id, source, unit, segment=None, insert=None):
+    """Reveal exactly one cell, including every edge back to the current real pool."""
+    from .structure_definition import smiles_to_one_species
+    key = unit['id']
+    cell = Chem.MolFromSmiles(unit['smiles'])
+    links = _links(cell, unit['connections'])
+    entry, delta = links[source['boundary'].split(':')[1]]
+    dest = _shift(source.get('cell', ORIGIN), delta)
+    occupied = _occupied(unit)
+    if dest in occupied:
+        raise ValueError('This network cell has already been revealed')
+    if segment is not None:
+        supplied = Chem.MolFromSmiles(segment)
+        if not supplied or Chem.MolToSmiles(supplied) != Chem.MolToSmiles(cell):
+            raise ValueError('The segment differs from the declared network cell and its labelled ports')
+    if insert is not None and insert != entry:
+        raise ValueError('The insertion port conflicts with the declared reciprocal port')
+
+    # Read the pristine cell, even if the original atoms have reacted or separated.
+    piece, problems = smiles_to_one_species(unit['smiles'])
+    if problems:
+        raise ValueError(problems[0]['message'])
+    opened = {(tuple(s.get('cell', ORIGIN)), s['boundary']): (m['mol_id'], s)
+              for m in pool.molecules for s in m['open_sites'] if 'boundary' in s}
+    attachments, joins, outward = [], [], []
+    for port in piece['open_sites']:
+        label = port['site']
+        other, shift = links[label]
+        neighbour = _shift(dest, shift)
+        if neighbour not in occupied:
+            outward.append(port)
+            continue
+        mate = opened.get((neighbour, key + ':' + other))
+        if not mate:
+            raise ValueError('Missing reciprocal site on an existing network cell')
+        owner, site = mate
+        attachments.append(dict(mol_id=owner, site=site['site'], atom=port['atom']))
+        joins.append(dict(site, mol_id=owner, port=label))
+
+    problems, _, added = pool.expand(mol_id, attachments, piece['atoms'], bonds=piece['bonds'],
+                                    new_open_sites=[dict(atom=p['atom']) for p in outward])
+    if problems:
+        raise ValueError(problems[0]['message'])
+    if 'cells' not in unit:
+        # Bring a pre-expansion archive forward only on a successful edit.
+        unit['cells'] = [list(ORIGIN)]
+        for mol in pool.molecules:
+            for site in mol['open_sites']:
+                if site.get('boundary', '').startswith(key + ':'):
+                    site['cell'] = list(ORIGIN)
+    sites = {s['site']: s for s in pool._molecule(mol_id)['open_sites']}
+    for local, port in zip(added['open_sites'], outward):
+        sites[local].update(boundary=key + ':' + port['site'], cell=list(dest))
+    unit['cells'].append(list(dest))
+    added.update(unit_id=key, cell=list(dest), joins=joins)
+    return added
+
+
+def advance(pool, source, unit, segment, insert, added):
+    """Move the boundary of a declared linear chain."""
+    label = source['boundary'].split(':')[1]
     window = Chem.MolFromSmiles(segment)
     if len(_ports(window)) != 2:
         raise ValueError('A declared linear chain must keep its outward continuation')
@@ -190,34 +259,34 @@ def _network(unit, size):
     """Visit each reachable cell once, up to the bond radius of a local query."""
     cell = Chem.MolFromSmiles(unit['smiles'])
     links = _links(cell, unit['connections'])
-    zero = (0, 0, 0)
+    real = _occupied(unit)
     # Walk by bonds, not whole cells. A large cell may put its opposite port far
     # beyond the requested group. An atom is identified by its cell and local index.
     owners = {_site(p): _anchor(p) for p in _ports(cell)}
-    edges = {a.GetIdx(): [(zero, b.GetIdx()) for b in a.GetNeighbors() if b.GetAtomicNum()]
+    edges = {a.GetIdx(): [(ORIGIN, b.GetIdx()) for b in a.GetNeighbors() if b.GetAtomicNum()]
              for a in cell.GetAtoms() if a.GetAtomicNum()}
     for p, (q, delta) in links.items():
         edges[owners[p]].append((delta, owners[q]))
-    frontier = {(zero, i) for i in owners.values()}
+    frontier = {(pos, i) for pos in real for i in owners.values()}
     visited = set(frontier)
-    cells = {zero}
+    cells = set(real)
     for _ in range(max(1, size - 1)):
         following = set()
         for offset, i in frontier:
             for delta, j in edges[i]:
-                dest = tuple(x + y for x, y in zip(offset, delta))
-                if dest == zero or (dest, j) in visited:
+                dest = _shift(offset, delta)
+                if dest in real or (dest, j) in visited:
                     continue
                 cells.add(dest)
-                if (len(cells) - 1) * cell.GetNumAtoms() > MAX_CONTEXT_ATOMS:
+                if (len(cells) - len(real)) * cell.GetNumAtoms() > MAX_CONTEXT_ATOMS:
                     raise ContextLimit
                 visited.add((dest, j))
                 following.add((dest, j))
         frontier = following
-    for offset in sorted(cells - {zero}):
+    for offset in sorted(cells - real):
         mates = {}
         for p, (q, delta) in links.items():
-            dest = tuple(a + b for a, b in zip(offset, delta))
+            dest = _shift(offset, delta)
             if dest in cells:
                 mates[p] = (dest, q)
         yield offset, cell, mates
@@ -228,7 +297,6 @@ def contextual(pool, units, size):
     if not units:
         return pool
     combined = Chem.RWMol()
-    origin = (0, 0, 0)
     ports = {}
     for mol, chain in pool:
         if chain:
@@ -237,7 +305,8 @@ def contextual(pool, units, size):
             for p in _ports(mol):
                 if p.HasProp('boundary'):
                     key, label = p.GetProp('boundary').split(':')
-                    ports[key, origin, label] = base + p.GetIdx()
+                    pos = tuple(json.loads(p.GetProp('cell'))) if p.HasProp('cell') else ORIGIN
+                    ports[key, pos, label] = base + p.GetIdx()
     joins = set()
     serial = 0
     for unit in units:
@@ -285,4 +354,4 @@ def _linear(unit, size):
         chain = _tile(tail, count)
         for n, p in enumerate(_ports(chain), 1):
             p.SetAtomMapNum(n)
-        yield (i, 0, 0), chain, {'s1': ((0, 0, 0), label)}
+        yield (i, 0, 0), chain, {'s1': (ORIGIN, label)}

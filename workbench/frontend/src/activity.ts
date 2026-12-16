@@ -86,6 +86,11 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
  }
+ if(tool==='expand_chain'&&r.added?.cell&&!r.step_withdrawn){
+  const position=r.added.cell.join(', '),atoms=r.added.atoms.length,ports=r.added.joins.length;
+  return zh?`单元 [${position}] · 新增 ${atoms} 个原子，接通 ${ports} 个已有端口`
+    :`Cell [${position}] · Added ${atoms} ${atoms===1?'atom':'atoms'}, joined ${ports} existing ${ports===1?'port':'ports'}`;
+ }
  if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'||tool==='decide_rearrangement'){
   if(r.pool){
    const n=r.n, st=r.status;

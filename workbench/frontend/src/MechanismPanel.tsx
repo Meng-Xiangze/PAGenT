@@ -93,6 +93,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     </div>)}
     {repeat_units.map((u:any)=><div key={u.id}>
      {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
+     {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}
      <code>{u.smiles}</code>
      {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
     </div>)}

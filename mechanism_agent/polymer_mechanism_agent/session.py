@@ -383,9 +383,6 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
    problems.append(_problem('open_site_missing','at',a.get('at') if a.get('site') is None else a.get('site'),
                             'an open site of a molecule in the current pool, written sN',
                             'Name the open site to expand, as sN, from the complete pool.'))
-  if not isinstance(segment,str) or not segment.strip():
-   problems.append(_problem('segment_smiles_missing','segment_smiles',segment,'the piece to insert, with a * at the insertion point',
-                            'Write the piece to insert. A * on that piece is the insertion point that joins the open site.'))
   given=a.get('mol_id')
   if given not in (None,''):
    if not isinstance(given,str) or not given.strip():
@@ -407,12 +404,33 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
     problems.append(_problem('open_site_molecule_ambiguous','mol_id',given,owners,
                              f'{site} is an open site on more than one molecule. Name the mol_id from the complete pool.'))
     mol_id=None
+  source=next((p for m in pool.molecules if m['mol_id']==mol_id for p in m['open_sites'] if p['site']==site),None)
+  if not problems and not source:
+   problems.append(_problem('open_site_not_open','at',site,'a current site on the selected molecule',
+                            f'{site} is not an open site of {mol_id} in the current pool.'))
+  unit=None
+  if source and source.get('boundary'):
+   key=source['boundary'].split(':')[0]
+   unit=next(u for u in pool.repeat_units if u['id']==key)
+  network=unit is not None and 'connections' in unit
   item=None
   snap=None
   piece_sites=[]
-  if not problems:
-   item,found=smiles_to_one_species(segment, field='segment_smiles', assign_unlabeled_sites=False)
-   problems+=found
+  if not problems and network:
+   from .continuations import expand_network
+   try:
+    insert=_site_label(a.get('insert'))
+    if 'insert' in a and not insert:raise ValueError('Invalid insertion site')
+    added=expand_network(pool,mol_id,source,unit,segment,insert)
+   except ValueError as exc:
+    problems.append(_problem('repeat_invalid','at',site,'the declared network cell',str(exc)))
+  elif not problems:
+   if not isinstance(segment,str) or not segment.strip():
+    problems.append(_problem('segment_smiles_missing','segment_smiles',segment,'a segment with an insertion site',
+                             'An explicit chain segment is required outside a declared periodic network.'))
+   else:
+    item,found=smiles_to_one_species(segment, field='segment_smiles', assign_unlabeled_sites=False)
+    problems+=found
   if item is not None and not problems:
    piece_sites=list(item.get('open_sites') or [])
    insert=_site_label(a.get('insert'))
@@ -438,14 +456,13 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
                              'This piece has more than one *. Mark the insertion * as [*:N] and pass that sN as insert. The other * stay as new open sites on this molecule.'))
   if item is not None and not problems and snap is not None:
    remaining=[row for row in piece_sites if row is not snap]
-   source=next((p for m in pool.molecules if m['mol_id']==mol_id for p in m['open_sites'] if p['site']==site),{})
    found,view,added=pool.expand(
        mol_id, [{'site':site,'atom':snap['atom'],'order':1}],
        item['atoms'], bonds=item.get('bonds'), new_open_sites=remaining)
    problems+=found
    if not problems and source.get('boundary'):
     from .continuations import advance
-    try:advance(pool,source,segment,snap.get('site'),added)
+    try:advance(pool,source,unit,segment,snap.get('site'),added)
     except ValueError as exc:
      problems.append(_problem('repeat_invalid','segment_smiles',segment,'the declared continuation',str(exc)))
  else:
