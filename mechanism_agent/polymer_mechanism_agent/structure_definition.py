@@ -705,21 +705,22 @@ def define_structure(s, a):
     smiles = a.get('mapped_smiles')
     sample = s.get('material_sample')
     recipe = a.get('statistical')
-    same_sample = sample and recipe and dict(recipe, seed=recipe.get('seed', sample['seed'])) == sample['spec']
-    if sample and not same_sample and not s.get('exploration_handed_back'):
-        return {}, [_problem('sample_locked', 'statistical', None, 'the original sample',
-                             'Withdrawing or redefining a path cannot replace its statistical material.')]
-    if recipe:
-        from . import sampling
+    if recipe or sample:
+        from . import sample_graph, sampling
         try:
-            if a.get('repeat_units') or (smiles and '*' in smiles):
-                raise ValueError('Use statistical residues for the sampled chain and only separate supplies in mapped_smiles')
-            if not same_sample:
-                sample = sampling.create(recipe)
-            first = sampling.reveal(sample, 0)
-            smiles = first['smiles'] + ('.' + smiles if smiles else '')
+            same = sample and recipe and sample_graph.matches(sample, recipe)
+            if sample and not same and not s.get('exploration_handed_back'):
+                return {}, [_problem('sample_locked', 'statistical', None, 'the original sample',
+                                     'Withdrawing or redefining a path cannot replace its statistical material.')]
+            if recipe:
+                if a.get('repeat_units') or (smiles and '*' in smiles):
+                    raise ValueError('Only separate supplies belong in mapped_smiles with a statistical sample')
+                if not same:
+                    sample = sample_graph.create(recipe)
+                first = sampling.residue(sample, sample.get('root', 0))
+                smiles = first['smiles'] + ('.' + smiles if smiles else '')
         except ValueError as exc:
-            return {}, [_problem('sample_invalid', 'statistical', None, 'a consistent population and port pairs', str(exc))]
+            return {}, [_problem('sample_invalid', 'statistical', None, 'a consistent sample and port pairs', str(exc))]
     attach = a.get('attach')
     if attach:
         problems.append(_problem('attach_is_not_establish', 'attach', attach,

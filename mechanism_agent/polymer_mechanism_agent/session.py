@@ -421,9 +421,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
    try:
     if segment is not None or 'insert' in a:
      raise ValueError('A sampled neighbour cannot be replaced with a written segment')
-    sample=deepcopy(s['material_sample'])
-    added=sampling.expand(pool,sample,mol_id,source)
-    s['material_sample']=sample
+    added=sampling.expand(pool,s['material_sample'],mol_id,source)
    except sampling.UnknownNeighbour as exc:
     problems.append(_problem('sample_context_unknown','at',site,'a compatible neighbour',str(exc)))
    except ValueError as exc:

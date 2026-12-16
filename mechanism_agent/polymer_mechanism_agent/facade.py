@@ -20,35 +20,6 @@ STAR = ('About *: to extend the written segment, use *. A * is the place where y
         'an R group or a cap, and it is never part of a reactant, product or target. The engine never rejects a structure '
         'because it contains *, never guesses what lies beyond a *, and never expands the chain by itself.')
 
-BOND_CHANGE = {'type': 'object', 'properties': {
-    'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 2, 'maxItems': 2,
-                  'description': 'The two atom-map numbers of the bond.'},
-    'before': {'type': 'integer', 'enum': [0, 1, 2, 3], 'description': 'Bond order before the step, as it is now in the complete pool; 0 means no bond.'},
-    'after': {'type': 'integer', 'enum': [0, 1, 2, 3], 'description': 'Bond order after the step; 0 means the bond is gone.'}},
-    'required': ['atom_maps', 'before', 'after'], 'additionalProperties': False}
-
-STEP = {'type': 'object', 'additionalProperties': False, 'properties': {
-    'bond_changes': {'type': 'array', 'items': BOND_CHANGE, 'minItems': 1,
-                     'description': 'Required. Every bond whose order changes in this elementary step. Use the atom numbers in the current state. before must be the current order in that pool.'},
-    'products': {'type': 'array', 'items': S, 'minItems': 1,
-                 'description': 'The structures after this step, as SMILES, using the current atom numbers. Write the pieces this step forms. Keep every * that is still an open site. A hydrogen that left a carbon is an H atom on the atom it moved to; write that H as [H] with no number. Do not invent a number for it. If the bond changes match more than one verified change, these structures must identify one of them.'},
-    'family': {'type': 'string', 'minLength': 1, 'maxLength': 120,
-               'description': 'Exact engine reaction family name or rule id, when you know it. Narrows matching; omit when unsure.'},
-    'atom_maps': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 1, 'maxItems': 8, 'uniqueItems': True,
-                  'description': 'Do not use. This tool does not list legal events. Write bond_changes.'},
-    'photons': {'type': 'integer', 'minimum': 0,
-                'description': '1 if this step absorbs a photon, 0 if it does not. Omit if it is not a photon step. A recorded dark condition forbids a photon step.'},
-    'consumes_oxygen': {'type': 'boolean', 'description': 'Do not use. Written O2 is a molecule in the pool. Name its atoms in bond_changes. This does not add O2.'},
-    'resonance_form': {'type': ['integer', 'string'],
-                       'description': 'Do not use. See the complete pool in the current state.'},
-    'step_summary': {'type': 'string', 'minLength': 1,
-                     'description': 'Optional. One plain sentence of what changes. Not used to accept or reject the step. A longer text does not stop the step from being checked.'}},
-    'required': ['bond_changes']}
-
-SUBMIT_FIELDS = ('bond_changes', 'products', 'family', 'photons', 'consumes_oxygen')
-VERIFY_ONLY_FIELDS = ('atom_maps', 'resonance_form', 'step_summary')
-
-
 def _schema(name, description, properties, required=(), extra=None):
     params = {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
     if extra:
@@ -64,7 +35,7 @@ def endpoint_schema():
             'description': 'Record the requested structural endpoint before exploration. All listed requirements must hold at the end. Set to null for open questions without a structural endpoint.',
             'properties': {
                 'cleaved': patterns('Input SMARTS. Mark adjacent atoms with maps. At least one bond between marked atoms in each pattern must disappear, e.g. [C:1](=O)[N:2].'),
-                'chain': patterns('New SMARTS motifs on fragments with chain continuation sites.'),
+                'chain': patterns('New SMARTS motifs on fragments with chain continuation sites or retained sample links.'),
                 'formed': patterns('New SMARTS motifs anywhere in the pool.'),
                 'free': patterns('Complete SMILES of free species required in net excess over inputs.'),
                 'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
@@ -88,26 +59,35 @@ def repeat_schema():
 
 
 def statistical_schema():
+    from .sample_graph import DEFAULT_SIZE, MAX_SIZE
     text = {'type': 'string', 'minLength': 1}
+    pair = {'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': text}
     form = {'smiles': text, 'ports': {'type': 'array', 'minItems': 1, 'items': text}}
-    unit = {'type': 'object', 'additionalProperties': False, 'required': ['name', 'count', *form],
-            'properties': {'name': text, 'count': {'type': 'integer', 'minimum': 1}, **form,
-                           'junction': {'type': 'object', 'additionalProperties': False,
-                                        'required': list(form), 'properties': form}}}
+    unit = {'type': 'object', 'additionalProperties': False, 'required': ['name', *form],
+            'oneOf': [{'required': ['ratio']}, {'required': ['count']}],
+            'properties': {'name': text, 'ratio': {'type': 'number', 'exclusiveMinimum': 0},
+                           'count': {'type': 'integer', 'minimum': 1, 'description': 'Old spelling of ratio.'},
+                           **form, 'junction': {'type': 'object', 'additionalProperties': False,
+                                               'required': list(form), 'properties': form}}}
     return {'type': 'object', 'additionalProperties': False, 'required': ['units', 'pairs'],
             'description': (
-                'Optional local sample for a random copolymer or network. Supply incorporated residue SMILES, '
-                'not free monomers. Count is a finite sampling inventory scaled to the incorporated mole ratio. '
-                'Each ports list assigns classes to s1, s2, ... in that order. Pair each class once with its '
-                'complement or itself. All compatible free ports are equally likely. Describe these assumptions. '
-                'Optional junction is an alternative structure with at least three ports for the same residue. '
-                'With alternatives specify junction_fraction, the fraction of all residues having at least three '
-                'links. Do not equate measured crosslink density or conversion with this fraction. '
-                'Focus selects the starting local environment. Omit seed unless reproducing a specified sample.'),
+                'One hypothetical material. Give incorporated mole ratios, residue SMILES and port classes '
+                'in s1, s2, ... order. Pair each class once. One pair defaults to an open chain. For multiple '
+                'pairs declare backbone explicitly. Its ports define left/right, other pairs crosslink. Use '
+                'backbone=null for no preformed chains. State the assumptions. Choose sample_size so all '
+                'counts are integral and paired classes balance. Optional junction supplies a 3+ port form '
+                'of the same residue. Then give junction_fraction among ALL residues, not macroscopic '
+                'crosslink density. Focus selects a starting residue without changing the graph. '
+                'Omit seed unless reproducing a sample.'),
             'properties': {
                 'units': {'type': 'array', 'minItems': 1, 'items': unit},
-                'pairs': {'type': 'array', 'minItems': 1, 'items': {
-                    'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': text}},
+                'sample_size': {'type': 'integer', 'minimum': 1, 'maximum': MAX_SIZE, 'default': DEFAULT_SIZE},
+                'pairs': {'type': 'array', 'minItems': 1, 'items': pair},
+                'backbone': {'type': ['object', 'null'], 'additionalProperties': False,
+                             'description': 'Defaults to the first pair, one chain spanning sample_size and open ends. Lengths must sum to sample_size.',
+                             'properties': {'ports': pair, 'cyclic': {'type': 'boolean'},
+                                            'lengths': {'type': 'array', 'minItems': 1,
+                                                        'items': {'type': 'integer', 'minimum': 1}}}},
                 'junction_fraction': {'type': 'number', 'minimum': 0, 'maximum': 1},
                 'focus': {'type': 'object', 'additionalProperties': False,
                           'properties': {'name': text, 'junction': {'type': 'boolean'}}},

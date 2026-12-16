@@ -53,6 +53,9 @@ def graph(molecule, *, labelled=False, keep_hs=False):
         stub = Chem.Atom(0)
         if labelled:
             stub.SetAtomMapNum(int(site['site'][1:]))
+        if 'sample_port' in site:
+            stub.SetProp('boundary', 'sample:' + site['sample_port'])
+            stub.SetProp('cell', json.dumps([site['node']]))
         if 'boundary' in site:
             stub.SetProp('boundary', site['boundary'])
         if 'cell' in site:
@@ -172,15 +175,28 @@ def _partial_hits(pool, query):
     return found
 
 
+def _views(original, products, displayed):
+    """A fully revealed ring has no stubs. Track its actual inter-residue bonds."""
+    owner = {n: unit['id'] for unit in displayed for n in unit['atoms']}
+    links = {frozenset((a, b)) for mol in original for bond in mol['bonds']
+             for a, b in [bond['atoms']] if a in owner and b in owner and owner[a] != owner[b]}
+
+    def on_chain(mol):
+        return bool(mol.get('open_sites')) or any(frozenset(b['atoms']) in links for b in mol['bonds'])
+
+    return [[(graph(m), on_chain(m)) for m in group] for group in (original, products)]
+
+
 def assess(state, target):
     """Keep material balance and bond identity in the real pool. Extend only the local view."""
     from .continuations import ContextLimit, contextual
     validate(target)
     original = _inputs(state)
     products = state['material_pool']['molecules']
-    before, after = [[(graph(m), bool(m.get('open_sites'))) for m in group]
-                     for group in (original, products)]
     units = state['material_pool'].get('repeat_units', [])
+    sample = state.get('material_sample')
+    displayed = state['material_pool'].get('sample', {}).get('nodes', [])
+    before, after = _views(original, products, displayed)
     views = {}
     failures, unknown, across = [], [], []
     for key in ('cleaved', 'formed', 'chain'):
@@ -190,7 +206,7 @@ def assess(state, target):
             size = query.GetNumAtoms()
             if size not in views:
                 try:
-                    views[size] = tuple(contextual(side, units, size) for side in (before, after))
+                    views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
                 except ContextLimit:
                     unknown.append(label)
                     continue

@@ -44,6 +44,47 @@ function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;
  </div></div>;
 }
 
+type Sample={
+ id:string; seed:number; sample_size?:number; component_size?:number; junction_fraction:number;
+ backbone?:{ports:string[]; lengths:number[]; cyclic:boolean}|null;
+ composition:{name:string;degree:number;count:number}[];
+ nodes:{id:number;name:string}[];
+};
+
+function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
+ const {nodes,composition,backbone,sample_size:size,component_size:component}=sample;
+ const totals=new Map<string,number>();
+ let ports=0;
+ for(const {name,degree,count} of composition){
+  totals.set(name,(totals.get(name)??0)+count);
+  ports+=degree*count;
+ }
+ const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
+ const scale=[...totals.values()].reduce(gcd,0);
+ const ratio=[...totals].map(([name,n])=>name+' '+(n/scale)).join(' ∶ ');
+ const crosslinks=ports/2-(size||0);
+ const junctions=Number((sample.junction_fraction*100).toFixed(3))+'%';
+ return <details className="mechanism-endpoint sample-facts">
+  <summary>{zh?'统计样本':'Statistical sample'} · {nodes.length}{component?' / '+component:''} {zh?'个单元已展开':'residues in view'}</summary>
+  <p className="rd-caption">{size
+   ? (zh?'连接图在建样时确定，结论仅适用于这一局部样本。':'Connectivity is fixed at setup. Findings apply to this sample only.')
+   : (zh?'旧样本保留已登记的邻居，未登记的连接仍未知。':'Archived sample. Only saved neighbours are known.')}</p>
+  <dl>
+   <dt>{zh?'并入摩尔比':'Mole ratio'}</dt><dd>{ratio}</dd>
+   {size&&<><dt>{zh?'抽样规模':'Sample size'}</dt><dd>{size} {zh?'个单元':'residues'}</dd>
+    {component&&<><dt>{zh?'起点所在团簇':'Starting component'}</dt><dd>{component} {zh?'个单元':'residues'}</dd></>}
+    <dt>{zh?'主链':'Backbone'}</dt><dd>{backbone
+      ? (backbone.cyclic?(zh?'环形':'Cyclic'):(zh?'开放片段':'Open segments'))+' · '+backbone.lengths.join(' + ')
+      : (zh?'未预设主链':'No preformed chain')}</dd>
+    <dt>{backbone?(zh?'交联边':'Crosslinks'):(zh?'配对边':'Paired edges')}</dt><dd>{backbone?crosslinks:ports/2}</dd></>}
+   <dt>{zh?'三端及以上':'3+ ports'}</dt><dd>{junctions}</dd>
+   <dt>{zh?'随机种子':'Seed'}</dt><dd><code>{sample.seed}</code></dd>
+   <dt>{zh?'样本编号':'Sample ID'}</dt><dd><code>{sample.id}</code></dd>
+  </dl>
+  <div>{zh?'展开顺序':'Reveal order'}<code>{nodes.map(n=>n.name+' #'+n.id).join(' · ')}</code></div>
+ </details>;
+}
+
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
@@ -85,17 +126,10 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{status}</span></header>
-   {sample&&<details className="mechanism-endpoint">
-    <summary>{zh?'统计样本':'Statistical sample'} · {sample.nodes.length} {zh?'个已展开单元':'residues in view'}</summary>
-    <p className="rd-caption">{zh?'假设可配对端口等活性。结果仅适用于这一局部样本。':'This local sample assumes equal reactivity of compatible ports.'}</p>
-    <div>{zh?'样本编号':'Sample ID'} <code>{sample.id}</code></div>
-    <div>{zh?'随机种子':'Seed'} <code>{sample.seed}</code></div>
-    <div>{zh?'抽样池中三端及以上单元占比':'Fraction with 3+ ports'} {Number((sample.junction_fraction*100).toFixed(3))}%</div>
-    {sample.composition.map((u:any,i:number)=><div key={i}>{u.name} · {u.degree} {zh?'端口':'ports'} × {u.count}</div>)}
-    <div>{zh?'展开顺序':'Reveal order'} <code>{sample.nodes.map((n:any)=>n.name+' #'+n.id).join(' · ')}</code></div>
-   </details>}
-   {!!across_units.length&&<p className="rd-caption">{zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.'}</p>}
-   {!!unresolved.length&&<p className="rd-caption">{zh?'部分目标延伸到未知链段，暂时无法核实。':'Part of the target extends beyond the known chain.'}</p>}
+   {sample&&<MaterialSample sample={sample} zh={zh}/>}
+   {!!across_units.length&&<p className="rd-caption">{sample
+    ?(zh?'已沿已知连接核对跨单元结构。':'Checked across known material connections.')
+    :(zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.')}</p>}
    {endpoint&&<details className="mechanism-endpoint">
     <summary>{zh?'模型登记的结构终点':'Structural target declared by the model'}</summary>
     {Object.entries(endpoint).map(([key,value])=><div key={key}>

@@ -41,8 +41,8 @@
 </g>
 <g class="node">
 <rect x="585" y="464" width="410" height="94" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
-<text x="608" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">本机 PySCF</text>
-<text x="608" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">单独排队，完成后可按编号读取</text>
+<text x="608" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">独立 DFT 模块</text>
+<text x="608" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按需排队，机理搜索可独立运行</text>
 </g>
 <path d="M250 558v30" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <g class="node">

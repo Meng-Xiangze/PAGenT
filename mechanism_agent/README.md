@@ -26,22 +26,26 @@ For a known repeat, pass `repeat_units` at pool setup or when adding another cha
 
 For a declared network, call `expand_chain` with `at` and, when needed, `mol_id`. The stored template supplies the neighbouring cell. The pool allocates its atoms once per network and coordinate, joins all ports facing existing neighbours, and preserves the other open ports. This can reconnect fragments through a new path while leaving chemically cleaved bonds broken. The receipt lists `added.cell`, `added.atoms`, and `added.joins`. Other kinds of chain expansion still require `segment_smiles`.
 
-For random copolymers or crosslinked materials with unknown neighbours, `define_structure.statistical` accepts a finite inventory of incorporated residues and compatible port classes. In this mode `mapped_smiles` holds only separate supplies. For example, a local material declaration can use the following fields.
+For unknown local connections in random copolymers or networks, `define_structure.statistical` describes one hypothetical material. Give incorporated mole ratios separately from the number of residues to sample. Record the physical assumptions. Use `mapped_smiles` only for separate supplies.
 
 ```json
 {
   "units": [
-    {"name":"A","count":60,"smiles":"*OCC*","ports":["L","R"]},
-    {"name":"B","count":40,"smiles":"*CC*","ports":["L","R"],
+    {"name":"A","ratio":3,"smiles":"*OCC*","ports":["L","R"]},
+    {"name":"B","ratio":2,"smiles":"*CC*","ports":["L","R"],
      "junction":{"smiles":"[*:1]C([*:3])C[*:2]","ports":["L","R","X"]}}
   ],
+  "sample_size":100,
   "pairs":[["L","R"],["X","X"]],
+  "backbone":{"ports":["L","R"],"lengths":[40,60]},
   "junction_fraction":0.1,
   "focus":{"junction":true}
 }
 ```
 
-This reserves 60 A, 30 ordinary B and 10 three-port B residues. The fraction counts residues with three or more ports. A measured crosslink density requires a separate physical interpretation. The sampler assumes equal reactivity among eligible ports. Both setup and `expand_chain` reserve one shell using the same draw. Supply only the open site and optional molecule ID to expand. The session keeps assigned neighbours across restart and rollback, including `withdraw_steps(k=0)`. New, unassigned regions depend on traversal order. A `sample_id` on a confirmation limits it to the sampled environment.
+This makes 60 A, 30 ordinary B and 10 three-port B residues on two open backbones. X ports form five contacts. The fraction refers to residues with at least three ports. A measured crosslink density needs a separate interpretation. A single pair defaults to one open chain. For multiple pairs declare the backbone explicitly. Use `cyclic:true` inside the backbone for rings or `backbone:null` when there are no preformed chains. The graph may contain disconnected components.
+
+A [fixed graph](polymer_mechanism_agent/sample_graph.py) holds every neighbour before the start site is selected. The same recipe and seed reproduce it. Supply only the open site and optional molecule ID to `expand_chain`. All links to visible residues close together. Restart and rollback, including `withdraw_steps(k=0)`, keep the graph. A `sample_id` on a confirmation limits it to the sampled environment. The [local DFT module](../dft/README.md) is optional for the entire exploration.
 
 Each `check_steps` proposal receives a provisional product. A separate `decide_rearrangement` call references that proposal by `check_id`. Only the accepted product advances the step number. Withdrawing a committed step also removes the steps that depended on it.
 

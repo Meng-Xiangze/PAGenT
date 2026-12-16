@@ -268,46 +268,78 @@ def advance(pool, source, unit, segment, insert, added):
     added['boundary'] = source['boundary']
 
 
-def _network(unit, size):
-    """Visit each reachable cell once, up to the bond radius of a local query."""
-    cell = Chem.MolFromSmiles(unit['smiles'])
-    links = _links(cell, unit['connections'])
-    real = _occupied(unit)
-    # Walk by bonds, not whole cells. A large cell may put its opposite port far
-    # beyond the requested group. An atom is identified by its cell and local index.
-    owners = {_site(p): _anchor(p) for p in _ports(cell)}
-    edges = {a.GetIdx(): [(ORIGIN, b.GetIdx()) for b in a.GetNeighbors() if b.GetAtomicNum()]
-             for a in cell.GetAtoms() if a.GetAtomicNum()}
-    for p, (q, delta) in links.items():
-        edges[owners[p]].append((delta, owners[q]))
-    frontier = {(pos, i) for pos in real for i in owners.values()}
-    visited = set(frontier)
+def _nearby(real, size, cell_at, links_at):
+    """Read by bond radius. Position is a lattice coordinate or a fixed sample node."""
+    from functools import lru_cache
+
+    @lru_cache(None)
+    def anchors(cell):
+        return {_site(p): _anchor(p) for p in _ports(cell)}
+
+    frontier = {(pos, i) for pos in real for i in anchors(cell_at(pos)).values()}
+    seen = set(frontier)
     cells = set(real)
+    count = 0
     for _ in range(max(1, size - 1)):
         following = set()
-        for offset, i in frontier:
-            for delta, j in edges[i]:
-                dest = _shift(offset, delta)
-                if dest in real or (dest, j) in visited:
+        for pos, i in frontier:
+            cell = cell_at(pos)
+            if pos not in real:
+                following.update((pos, a.GetIdx()) for a in cell.GetAtomWithIdx(i).GetNeighbors()
+                                 if a.GetAtomicNum())
+            for port, (dest, entry) in links_at(pos).items():
+                if dest in real or anchors(cell)[port] != i:
                     continue
-                cells.add(dest)
-                if (len(cells) - len(real)) * cell.GetNumAtoms() > MAX_CONTEXT_ATOMS:
-                    raise ContextLimit
-                visited.add((dest, j))
-                following.add((dest, j))
-        frontier = following
-    for offset in sorted(cells - real):
-        mates = {}
-        for p, (q, delta) in links.items():
-            dest = _shift(offset, delta)
-            if dest in cells:
-                mates[p] = (dest, q)
-        yield offset, cell, mates
+                other = cell_at(dest)
+                if dest not in cells:
+                    count += other.GetNumAtoms()
+                    if count > MAX_CONTEXT_ATOMS:
+                        raise ContextLimit
+                    cells.add(dest)
+                following.add((dest, anchors(other)[entry]))
+        frontier = following - seen
+        if not frontier:
+            break
+        seen.update(frontier)
+    for pos in sorted(cells - real):
+        mates = {p: link for p, link in links_at(pos).items() if link[0] in cells}
+        yield pos, cell_at(pos), mates
 
 
-def contextual(pool, units, size):
+def _network(unit, size):
+    cell = Chem.MolFromSmiles(unit['smiles'])
+    links = _links(cell, unit['connections'])
+
+    def at(pos):
+        return {p: (_shift(pos, delta), q) for p, (q, delta) in links.items()}
+
+    return _nearby(_occupied(unit), size, lambda pos: cell, at)
+
+
+def _sample(sample, displayed, size):
+    from .endpoints import graph
+    from .structure_definition import smiles_to_one_species
+    cells = []
+    for t in sample['types']:
+        piece, problems = smiles_to_one_species(t['smiles'])
+        if problems:
+            raise ValueError(problems[0]['message'])
+        for i, atom in enumerate(piece['atoms']):
+            atom['number'] = i
+        cells.append(graph(piece, labelled=True))
+
+    def cell_at(pos):
+        return cells[sample['nodes'][pos[0]]['kind']]
+
+    def links_at(pos):
+        return {p: ((link[0],), link[1]) for p, link in sample['nodes'][pos[0]]['links'].items() if link}
+
+    return _nearby({(n['id'],) for n in displayed}, size, cell_at, links_at)
+
+
+def contextual(pool, units, size, sample=None, displayed=()):
     """Read-only neighbours with stable negative IDs. No virtual atom enters the chemical pool."""
-    if not units:
+    if not units and not sample:
         return pool
     combined = Chem.RWMol()
     ports = {}
@@ -322,12 +354,10 @@ def contextual(pool, units, size):
                     ports[key, pos, label] = base + p.GetIdx()
     joins = set()
     serial = 0
-    for unit in units:
-        key = unit['id']
-        if 'connections' in unit:
-            copies = _network(unit, size)
-        else:
-            copies = _linear(unit, size)
+    groups = [(u['id'], _network(u, size) if 'connections' in u else _linear(u, size)) for u in units]
+    if sample:
+        groups.append(('sample', _sample(sample, displayed, size)))
+    for key, copies in groups:
         for offset, cell, mates in copies:
             base = combined.GetNumAtoms()
             combined.InsertMol(cell)

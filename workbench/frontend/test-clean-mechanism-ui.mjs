@@ -34,7 +34,21 @@ try{
   task.research_sources={confirmed:true,endpoint_verified:true,sample:{id:'example',seed:7,junction_fraction:0.1,
     composition:[{name:'A',degree:3,count:10}],nodes:[{name:'A',id:0}]}};
   assert.match(panel(),/Target verified in this sample/);
-  assert.match(panel(),/equal reactivity/);
+  assert.match(panel(),/Only saved neighbours are known/);
+  const sample={...task.research_sources.sample,sample_size:100,component_size:40,
+    backbone:{ports:['L','R'],lengths:[40,60],cyclic:false},
+    composition:[{name:'A',degree:2,count:60},{name:'B',degree:2,count:30},{name:'B',degree:3,count:10}]};
+  task.research_sources={...task.research_sources,sample,across_units:['chain C=O']};
+  assert.match(panel(),/A 3 ∶ B 2/);
+  assert.match(panel(),/1 \/ 40 residues in view/);
+  assert.match(panel(),/Sample size<\/dt><dd>100 residues/);
+  assert.match(panel(),/Starting component<\/dt><dd>40 residues/);
+  assert.match(panel(),/Open segments · 40 \+ 60/);
+  assert.match(panel(),/Crosslinks<\/dt><dd>5/);
+  assert.match(panel(),/Checked across known material connections/);
+  sample.backbone=null;
+  assert.match(panel(),/No preformed chain/);
+  assert.match(panel(),/Paired edges<\/dt><dd>105/);
   assert.match(panel(),/10%/);
   assert.match(toolSummary('expand_chain',{}, {added:{sample_id:'example',residue:'A',node:1}},true),/展开样本单元 A #1/);
   task.research_sources={confirmed:true,endpoint_verified:null};

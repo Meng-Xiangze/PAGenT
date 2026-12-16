@@ -35,6 +35,8 @@ Select the conversation in the sidebar or use task history. A saved conversation
 
 The model establishes a pool with `define_structure`, proposes one atom-mapped transformation with `check_steps`, then decides on the temporary product with `decide_rearrangement`. A successful decision advances the pool. An accepted step can be withdrawn. The engine derives captions from the committed steps. The model confirms the current path with `confirm_path`. The engine checks declared structural targets against the final pool and marks open questions as unverified. [Architecture and implementation links](docs/architecture.md)
 
+The [material pool](docs/architecture.md#03物料池) supports known repeat units and explicitly assumed statistical samples. A sample fixes the graph before any site is opened. Changing the order of expansion or withdrawing a step preserves its neighbours.
+
 The optional `evidence` tool shares a local queue with the GUI. Only a small curated selection from the full catalog is included in the prompt. Unverified leads, incomplete jobs and new calculations are never added automatically. The interface provides separate views of the full catalog and the material available in a specific session.
 
 ## Live cases
@@ -52,6 +54,7 @@ The [case archive](cases/live-cases/) includes 89 questions and two historical s
 - [Workbench guide](workbench/README.md)
 - [Mechanism kernel](mechanism/README.md)
 - [Mechanism agent](mechanism_agent/README.md)
+- [Optional DFT worker and installation](dft/README.md)
 - [Archived live cases](cases/live-cases/)
 - [Earlier DeepSeek catalog](cases/deepseek-cases.md)
 - [Chemistry tests](test/README.md)

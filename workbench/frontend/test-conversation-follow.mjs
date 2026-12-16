@@ -78,12 +78,14 @@ for(const width of [1440,390]){
  assert.ok(ordered.findIndex(s=>s.includes(type))<ordered.findIndex(s=>s.includes('回复继续显示')));
  assert.ok(ordered.findIndex(s=>s.includes('回复继续显示'))<ordered.findIndex(s=>s.includes('核对步骤')));
  assert.ok(ordered.findIndex(s=>s.includes('核对步骤'))<ordered.findIndex(s=>s.includes('继续说明核对结果')));
- // Return with the mouse, not a special mode toggle.
- await page.mouse.wheel(0,580);
+ // The tool card and streamed reply can grow while the reader is scrolled up.
+ const distance=await page.evaluate(()=>document.scrollingElement.scrollHeight-window.innerHeight-window.scrollY);
+ await page.mouse.wheel(0,distance);
  await page.waitForFunction(()=>document.querySelector('.conversation-end').getBoundingClientRect().bottom<=document.querySelector('.conversation-dock').getBoundingClientRect().top+20);
  state={...state,status:'reported',live:false,messages:[...state.messages,{role:'assistant',content:'最终答复',created_at:t+9,activity_turn:'b'}],
   model_events:[...state.model_events,{kind:'model_complete',turn:'b',time:t+8,text:'最终答复'}]};
  await convo.getByText('最终答复',{exact:true}).waitFor();
+ await endNear();
  assert.equal(await convo.getByText('最终答复',{exact:true}).count(),1);
  assert.equal(await page.locator('.task-conversation .model-activity').count(),1);
  assert.equal(await box.isEditable(),true);

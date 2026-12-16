@@ -11,8 +11,8 @@
 <g class="node">
 <rect x="45" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="68" y="230.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">起始结构</text>
-<text x="68" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">链段和已知重复单元</text>
-<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">登记端口与邻接关系</text>
+<text x="68" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">实图、周期或固定样本</text>
+<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">先定连接，再选起点</text>
 </g>
 <g class="node">
 <rect x="376" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
@@ -23,8 +23,8 @@
 <g class="node">
 <rect x="707" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="730" y="230.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">展开链段</text>
-<text x="730" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">明确给出相邻结构</text>
-<text x="730" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">保留已有原子身份</text>
+<text x="730" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">从端口找到相邻单元</text>
+<text x="730" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">一次接通可见邻居</text>
 </g>
 <path d="M189 316V350H851V316" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
 <path d="M520 316V384" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
@@ -52,8 +52,8 @@
 <rect x="707" y="526" width="288" height="119" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
 <text x="730" y="564.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">留给回放</text>
 <text x="730" y="597.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">记录原提议和前后图</text>
-<text x="730" y="624.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">撤回时恢复对应状态</text>
+<text x="730" y="624.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">撤回不换样本邻居</text>
 </g>
 <path d="M45 677H995" stroke="#ddd"/>
-<text x="45" y="717" font-size="17" font-weight="500" fill="#444" text-anchor="start">终点可跨已知单元核对。无规链或网络缺少邻接时保留疑问。只读邻居不参加反应。</text>
+<text x="45" y="717" font-size="17" font-weight="500" fill="#444" text-anchor="start">统计样本分开声明配比、规模和主链。闭环与孤立团簇保留。终点只读邻域，只有池内原子可反应。</text>
 </g></svg>

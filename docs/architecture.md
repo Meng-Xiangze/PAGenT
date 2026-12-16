@@ -23,12 +23,12 @@
 [重复单元与续链](../mechanism_agent/polymer_mechanism_agent/continuations.py)随物料池保存。链段断开或合并时，各片段会重新编号，端口仍记得自己接向哪里。终点检查只读相邻结构。若反应本身要用到相邻原子，需要先把它们明确写进物料池。
 
 - **线性周期链**按声明的重复单元对齐两个切口。片段可以跨越单元，也可以在单元中间截断。
-- **无规共聚物和无规交联网络**优先使用已知的局部图。需要研究一种可能的环境时，可显式声明统计样本。起始单元和后续单元都通过[同一个抽样器](../mechanism_agent/polymer_mechanism_agent/sampling.py)分配邻居。组成比例和交联度本身无法确定实际连接。
+- **无规共聚物和无规交联网络**优先使用已知的局部图。需要研究一种可能的环境时，可显式声明统计样本。[建图器](../mechanism_agent/polymer_mechanism_agent/sample_graph.py)把并入摩尔比、样本规模、主链布局和交联端口分开处理。允许闭环和多个独立团簇。给定配方、布局和种子后，先固定整张图，再选观察起点。
 - **周期网络**给出完整单元，每个端口配对一次，并注明相邻单元的三维整数偏移。沿不同方向到达同一位置时共用同一个单元。用 `expand_chain` 指定一个开口，物料池会展开相邻单元，并一次接通它与池中所有已知邻居之间的续链键。
 
 周期网络用网络编号和整数坐标区分单元。起始单元在原点，补入的独立网络另有编号。一次展开只分配一组新原子。涉及多个已断开的片段时，沿实际接通的边合并片段，保留原子编号和断键记录。未接通的端口继续指向各自的邻居。终点只为尚未展开的位置创建只读视图。
 
-**统计样本的寿命长于一条反应路径。** 会话保存抽样种子、残基的剩余数量和已确定的双向连接。物料池只保存已展开的单元及其真实原子。撤回反应可以收回已展开的原子，不能重新抽取邻居。已登记的相邻单元通过同一套接入逻辑连接所有可见片段。[输入和假设](barrier-db-notes/flash-evidence.md#无规材料的局部统计样本)
+**统计样本的寿命长于一条反应路径。** 会话保存种子和所有端口的连接。物料池只保存已展开的单元及其真实原子。[扩链](../mechanism_agent/polymer_mechanism_agent/sampling.py)每次读取一个相邻单元，同时接通所有可见邻居。先走哪个端口、撤回到哪一步都不改变样本。终点可沿这张图只读核对。[输入和假设](barrier-db-notes/flash-evidence.md#无规材料的局部统计样本)
 
 匹配依赖未给出的邻接时，面板显示“邻接信息不足”，保留路径供复核。已知连接与目标不符时显示“终点未满足”。两种情况都不确认路径。[测试与限制](barrier-db-notes/flash-evidence.md#终点检查的边界)
 
@@ -42,7 +42,7 @@
 
 ## 05　规则与化学判断
 
-[十条内置基元](../workbench/polymer_pathway_ui/rule_library.json)描述图变化。[机理参考](../mechanism_agent/polymer_mechanism_agent/evidence_cards.json)按官能团反应组织。规则编号不足以指认文献模板。匹配反应和判断能否类比始终由模型完成，可能误判。引擎检查基元适用性、原子、电荷、电子和连通性。[过渡态拓扑与配位](../mechanism_agent/polymer_mechanism_agent/step_facts.py)只作为观察写入回执。
+[十条内置基元](../workbench/polymer_pathway_ui/rule_library.json)描述图变化。[机理参考](../mechanism_agent/polymer_mechanism_agent/evidence_cards.json)按官能团反应组织。规则编号不足以指认文献模板。匹配反应和判断能否类比始终由模型完成，可能误判。[基元执行器](../mechanism/disk_backend/src/rule_object.py)核对给定角色和拓扑，调用[按原子编号改图](../mechanism/disk_backend/src/graph_edits.py)的操作，检查原子、电荷、电子和连通性。主流程不会调用旧路径枚举器。[过渡态拓扑与配位](../mechanism_agent/polymer_mechanism_agent/step_facts.py)只作为观察写入回执。
 
 ![拓扑基元和化学可比性](architecture-rule-format.svg)
 
@@ -60,6 +60,6 @@
 
 ## 08　文献与本机队列
 
-[模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[计算进程](../scripts/local_evidence.py)与机理会话分开。完整文献库供人查阅，模型只自动获得启用的短表。文献线索和新算结果留在本机，人工核对后才适合整理进后续版本的短表。
+[模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[本地队列](../scripts/local_evidence.py)负责去重、领取和资源限额。[独立 DFT 模块](../dft/README.md)通过文件收取计算输入并返回结果，使用自己的 Python 环境。移除求解器后仍可独立搜索机理、记录缺口、提交请求。完整文献库供人查阅，模型只自动获得启用的短表。文献线索和新算结果留在本机，人工核对后才适合整理进后续版本的短表。
 
 ![文献缺口和本机计算](architecture-evidence.svg)
