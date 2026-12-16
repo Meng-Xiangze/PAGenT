@@ -133,6 +133,10 @@ export function Sources({task,lang}:{task:any,lang:Language}){
   <div className="rd-guide">
    <div className="rd-kicker"><Check size={15}/>{zh?'已接受 '+src.steps+' 步':src.steps+' accepted steps'}{src.pending&&(zh?' · 另有一步等待确认':' · One provisional step')}</div>
    <p>{zh?'核验覆盖拓扑与电子变化。下面列出会话开始时的资料，标记表示最近一条回复中出现过该行号。':'Checks cover topology and electrons. These references were available at session start. Labels indicate IDs in the latest reply.'}</p>
+   {!!src.supplies?.length&&<details><summary>{zh?'本次补入的物料':'Materials added during this study'}</summary>
+    <p>{zh?'补料由模型按题设选择，供料条件需单独核对。':'The model chose these additions. Check their availability under the stated conditions.'}</p>
+    {src.supplies.map((x:{step:number,smiles:string},i:number)=><p key={i}>{zh?'第 '+x.step+' 步前':'Before step '+x.step}　<code>{x.smiles}</code></p>)}
+   </details>}
    {src.notes&&<details><summary>{zh?'当时的专家笔记':'Notes at session start'}</summary><p style={{whiteSpace:'pre-wrap'}}>{src.notes[lang]}</p></details>}
    {!rows.length&&<p>{zh?'本会话没有存档计算资料。':'No reference snapshot for this session.'}</p>}
    {rows.sort(([a],[b])=>Number(cited(b))-Number(cited(a))).map(([id,c])=><details key={id} open={cited(id)}><summary>{id}　{nameOf(c,lang)} {cited(id)&&<em>{zh?'回复提及':'Mentioned'}</em>}</summary><p>{c[lang]}</p><DOI value={c.doi}/></details>)}

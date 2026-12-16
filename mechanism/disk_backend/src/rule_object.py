@@ -499,7 +499,7 @@ def _execute_concrete(rule, mols, roles, states):
         has_pi = any(b.GetBondTypeAsDouble() >= 2 for b in atom.GetBonds())
         full = 2 if atom.GetAtomicNum() <= 2 else 8
         if atom.GetNumRadicalElectrons():
-            return fail('role %s is a radical; a radical end uses primitive.radical_3center_relay' % att)
+            return fail('role %s is a radical' % att)
         if lone >= 2 or has_pi:
             sign = 1   # the attacking atom supplies the new electron pair (lone pair or pi pair)
         elif 2 * bonds + lone < full:

@@ -1,22 +1,6 @@
 """Compact, localized model-facing cards for documented reaction candidates."""
-from importlib.util import find_spec
-from pathlib import Path
 import json
 import re
-
-
-def _library_path():
-    checkout = Path(__file__).resolve().parents[2] / 'workbench' / 'polymer_pathway_ui' / 'rule_library.json'
-    if checkout.is_file():
-        return checkout
-    # Noneditable agent and workbench wheels can share the installed catalog.
-    try:
-        workbench = find_spec('polymer_pathway_ui')
-    except (ImportError, ValueError):
-        workbench = None
-    if workbench and workbench.origin:
-        return Path(workbench.origin).with_name('rule_library.json')
-    return checkout
 
 
 def _one_line(value):
@@ -105,22 +89,20 @@ def rule_prompt_text(rule, language='zh', *, custom=False):
     return _card_text(rule_card(rule, language, custom=custom))
 
 
-def _builtin_rows(path, lang):
-    try:
-        library = json.loads(path.read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(library, dict) or not isinstance(library.get('entries'), list):
-        return []
+def _builtin_rows(lang):
+    from disk_backend.src.rule_object import load_library
+    library = load_library()
+    if not isinstance(library, dict) or not isinstance(library.get('entries'), list) or not library['entries']:
+        raise ValueError('Missing built-in reaction rules')
     retired = set(library.get('catalog_retired_rule_ids') or [])
     return [row for entry in library['entries']
             if entry.get('rule_id') not in retired and (row := rule_card(entry, lang))]
 
 
-def prompt_rule_cards(language='zh', custom_rules=None, *, library_path=None):
+def prompt_rule_cards(language='zh', custom_rules=None):
     """Render compact catalog data, never a substitute for tool verification."""
     lang = 'en' if language == 'en' else 'zh'
-    builtin = _builtin_rows(Path(library_path) if library_path is not None else _library_path(), lang)
+    builtin = _builtin_rows(lang)
     user = {}
     for entry in custom_rules or ():
         if isinstance(entry, dict) and entry.get('status') == 'enabled':

@@ -23,7 +23,7 @@ def capacity(psutil, threads, memory):
     return min(threads or slots, slots), min(memory, int(free * 0.65), free - 2048)
 
 
-def run_child(spec, threads, memory, seconds):
+def run_child(spec, threads, memory, seconds, job_id):
     import psutil
     with tempfile.TemporaryDirectory(prefix='pagent-dft-') as tmp:
         folder = Path(tmp)
@@ -37,6 +37,10 @@ def run_child(spec, threads, memory, seconds):
                 cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log) as child:
             try:
                 process = psutil.Process(child.pid)
+                owners = [(p.pid, p.create_time()) for p in (psutil.Process(), process)]
+                with evidence.inbox() as db:
+                    db.execute("UPDATE evidence SET result=? WHERE id=? AND state='running'",
+                               (json.dumps(dict(owners=owners)), job_id))
                 start = time.monotonic()
                 while child.poll() is None:
                     if time.monotonic() - start >= seconds:
@@ -69,11 +73,14 @@ def run_child(spec, threads, memory, seconds):
 def claim(now):
     with evidence.inbox() as db:
         db.execute('BEGIN IMMEDIATE')
+        evidence.recover_interrupted(db)
         if db.execute("SELECT 1 FROM evidence WHERE state='running'").fetchone():
             return None
         row = db.execute("SELECT * FROM evidence WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
         if row:
-            db.execute("UPDATE evidence SET state='running', updated=? WHERE id=?", (now, row['id']))
+            import psutil
+            owner = json.dumps({'owners': [(os.getpid(), psutil.Process().create_time())]})
+            db.execute("UPDATE evidence SET state='running', updated=?, result=? WHERE id=?", (now, owner, row['id']))
             return evidence.describe(row)
 
 
@@ -97,7 +104,7 @@ def work(args):
             request = job['request']
             if request['protocol'] != local_dft.PROTOCOL or request['method'] != local_dft.METHOD:
                 raise ValueError('Calculation protocol changed')
-            result = run_child(request['calculation'], threads, memory, args.seconds)
+            result = run_child(request['calculation'], threads, memory, args.seconds, job['id'])
             state = 'computed'
         except Exception as exc:
             result = {'error': str(exc)}
@@ -137,9 +144,10 @@ def main():
         data = evidence.handle({'action': 'read', 'id': args.id}, evidence.snapshot())
     else:
         with evidence.inbox() as db:
+            evidence.recover_interrupted(db)
             if args.cmd == 'retry':
                 cur = db.execute("UPDATE evidence SET state='queued',result=NULL WHERE id=? "
-                                 "AND state IN ('failed','running')", (args.id,))
+                                 "AND (state='failed' OR (state='running' AND result IS NULL))", (args.id,))
                 if not cur.rowcount:
                     parser.error('Only failed or interrupted jobs can be retried')
             data = [dict(row) for row in db.execute('SELECT id, template, state FROM evidence ORDER BY rowid')]

@@ -30,7 +30,7 @@ class EvidenceTests(unittest.TestCase):
         self.job = dict(action='compute', template='carbonyl hydration', question='Minimum?', smiles='C=O')
 
     def call(self, **args):
-        name, data, _ = session._resolve_call(self.s, 'evidence', args, False)
+        name, data, _ = session._resolve_call(self.s, 'evidence', args)
         return session.execute(self.root, self.s, name, data, 'test')
 
     def test_no_reviewer_or_suggestions(self):

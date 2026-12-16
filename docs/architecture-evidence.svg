@@ -32,7 +32,7 @@
 <g class="node">
 <rect x="45" y="357" width="950" height="96" rx="16" fill="#191919" stroke="#191919" stroke-width="1.4"/>
 <text x="68" y="398.0" font-size="22" font-weight="650" fill="white" text-anchor="start">本地记录    ·    evidence.sqlite3</text>
-<text x="68" y="431.0" font-size="18" font-weight="400" fill="#e1e1e1" text-anchor="start">线索与计算分开保存。计算按物理输入和协议去重。请求返回编号，主对话可以继续。</text>
+<text x="68" y="431.0" font-size="18" font-weight="400" fill="#e1e1e1" text-anchor="start">线索与计算分开保存。同一计算保留各模板的问题。主对话可以继续。</text>
 </g>
 <path d="M849 453V495" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <g class="node">

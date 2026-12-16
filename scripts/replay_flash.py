@@ -63,10 +63,11 @@ def protocol(archive, prompt, folder, operations):
     with patch('openai.OpenAI'), \
             patch('polymer_mechanism_agent.connection.api_settings', return_value=(settings, 'offline')), \
             patch('polymer_mechanism_agent.provider.invoke', side_effect=respond) as provider:
-        result = session.ask(prompt, folder, language='en', require_task_review=True, origin='research',
+        result = session.ask(prompt, folder, language='en', custom_rules=[], origin='research',
                              stop_requested=lambda: provider.call_count > len(operations) + 1)
     require(result['status'] == archive['status'], result.get('error', result['status']))
     state = json.loads((folder / 'session.json').read_text(encoding='utf-8'))
+    require(bool(result.get('mechanism_confirmed')) == (archive['status'] == 'reported'), 'path confirmation')
     require(state.get('material_pool') == archive.get('material_pool'), 'protocol final pool differs')
     require(bool(state.get('summaries_confirmed')) == bool(archive.get('summaries_confirmed')), 'summary state')
     require(provider.call_count == len(operations) + int(result['status'] == 'reported'), 'unexpected turns')

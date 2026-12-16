@@ -3,6 +3,7 @@
 This does not download CPython or wheels. The Windows job runs the same
 staging code before it builds the zip.
 """
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -22,6 +23,8 @@ def main():
         app = Path(tmp) / "app"
         copied = stage_runtime(ROOT, app)
         assert_imports_are_locked(app, LOCK)
+        subprocess.run([sys.executable, '-I', '-B', str(ROOT / 'packaging/check_workbench.py')],
+                       cwd=app, check=True, timeout=90)
     texts = {
         "README.md": (ROOT / "README.md").read_text(encoding="utf-8"),
         "packaging/windows/README.md": (ROOT / "packaging/windows/README.md").read_text(encoding="utf-8"),

@@ -6,12 +6,10 @@ from contextvars import ContextVar
 progress_sink=ContextVar('agent_progress_sink',default=None)
 stop_check=ContextVar('agent_stop_check',default=None)
 
-def model_client_kwargs():
- """No limit on total reply time, so a long reasoning reply is not cut off. Chat calls stream, and reasoning tokens
- arrive continuously, so a connection silent for 180 s is dead: it is closed and the request is retried, as is a
- dropped connection."""
+def model_client_kwargs(*, max_retries=2):
+ """Research counts each request. A silent stream still has an idle timeout."""
  from openai import Timeout
- return {'timeout':Timeout(None,connect=5.0,read=180.0),'max_retries':2}
+ return {'timeout':Timeout(None,connect=5.0,read=180.0),'max_retries':max_retries}
 
 def emit(kind,**data):
  sink=progress_sink.get()
@@ -103,58 +101,56 @@ def invoke(client,c,messages,tools):
   effort=reasoning_effort(c);kwargs={'model':c['model'],'messages':payload,'tools':tools}
   if extra_body(c):kwargs['extra_body']=extra_body(c)
   if effort:kwargs['reasoning_effort']=effort
-  if True:  # always stream: reasoning arrives continuously, so the idle read timeout only fires on a dead connection
-   import uuid
-   turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=thinking(c))
-   stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
-   content='';reasoning='';reasoning_buffer='';calls={};response_id=None;response_model=None;usage=None;finished=False;connected=False
-   import time
-   reasoning_flushed=time.monotonic()
-   def flush_reasoning(force=False):
-    nonlocal reasoning_buffer,reasoning_flushed
-    if reasoning_buffer and (force or len(reasoning_buffer)>=1000 or time.monotonic()-reasoning_flushed>=.2):
-     emit('model_reasoning',turn=turn,text=reasoning_buffer);reasoning_buffer='';reasoning_flushed=time.monotonic()
-   try:
-    for chunk in stream:
-     if not connected:emit('model_connected',turn=turn,thinking=thinking(c));connected=True
-     response_id=chunk.id
-     if getattr(chunk,'model',None):response_model=chunk.model
-     if chunk.usage:usage=chunk.usage
-     if not chunk.choices:continue
-     choice=chunk.choices[0];delta=choice.delta
-     if choice.finish_reason:finished=True
-     if delta.content:
-      flush_reasoning(True)
-      if not content:emit('model_reply_preparing',turn=turn)
-      content+=delta.content
-     thought=getattr(delta,'reasoning_content',None)
-     if thought:reasoning+=thought;reasoning_buffer+=thought;flush_reasoning()
-     for call in delta.tool_calls or []:
-      item=calls.setdefault(call.index,{'id':'','type':'function','function':{'name':'','arguments':''}})
-      if call.id:item['id']=call.id
-      if call.function:
-       if call.function.name:
-        item['function']['name']+=call.function.name;flush_reasoning(True)
-        emit('model_tool_preparing',turn=turn,tool=item['function']['name'])
-       if call.function.arguments:item['function']['arguments']+=call.function.arguments
-    flush_reasoning(True)
-    if not finished:raise RuntimeError('Model stream ended before completion')
-    msg={'role':'assistant','content':content}
-    if reasoning:msg['reasoning_content']=reasoning
-    if calls:msg['tool_calls']=[calls[k] for k in sorted(calls)]
-    elif content and not c.get('_defer_public_reply'):emit('model_text',turn=turn,text=content)
-    emit('model_end',turn=turn,tools=[v['function']['name'] for v in calls.values()])
-    receipt={'turn':turn,'response_id':response_id,'model':c['model'],'api_format':'chat','reasoning_effort':effort or 'none','usage':usage.model_dump() if usage else None}
-    if response_model:receipt['response_model']=response_model
-    return msg,receipt
-   except ModelStopped:
-    flush_reasoning(True);emit('model_interrupted',turn=turn);raise
-   except Exception:
-    flush_reasoning(True)
-    emit('model_error',turn=turn)
-    raise
-   finally:stream.close()
-  response=interruptible_call(lambda:client.chat.completions.create(**kwargs),getattr(client,'close',None));msg=response.choices[0].message.model_dump(exclude_none=True)
+  import uuid
+  turn=uuid.uuid4().hex;emit('model_start',turn=turn,thinking=thinking(c))
+  stream=interruptible_stream(lambda:client.chat.completions.create(**kwargs,stream=True,stream_options={'include_usage':True}))
+  content='';reasoning='';reasoning_buffer='';calls={};response_id=None;response_model=None;usage=None;finished=False;connected=False
+  import time
+  reasoning_flushed=time.monotonic()
+  def flush_reasoning(force=False):
+   nonlocal reasoning_buffer,reasoning_flushed
+   if reasoning_buffer and (force or len(reasoning_buffer)>=1000 or time.monotonic()-reasoning_flushed>=.2):
+    emit('model_reasoning',turn=turn,text=reasoning_buffer);reasoning_buffer='';reasoning_flushed=time.monotonic()
+  try:
+   for chunk in stream:
+    if not connected:emit('model_connected',turn=turn,thinking=thinking(c));connected=True
+    response_id=chunk.id
+    if getattr(chunk,'model',None):response_model=chunk.model
+    if chunk.usage:usage=chunk.usage
+    if not chunk.choices:continue
+    choice=chunk.choices[0];delta=choice.delta
+    if choice.finish_reason:finished=True
+    if delta.content:
+     flush_reasoning(True)
+     if not content:emit('model_reply_preparing',turn=turn)
+     content+=delta.content
+    thought=getattr(delta,'reasoning_content',None)
+    if thought:reasoning+=thought;reasoning_buffer+=thought;flush_reasoning()
+    for call in delta.tool_calls or []:
+     item=calls.setdefault(call.index,{'id':'','type':'function','function':{'name':'','arguments':''}})
+     if call.id:item['id']=call.id
+     if call.function:
+      if call.function.name:
+       item['function']['name']+=call.function.name;flush_reasoning(True)
+       emit('model_tool_preparing',turn=turn,tool=item['function']['name'])
+      if call.function.arguments:item['function']['arguments']+=call.function.arguments
+   flush_reasoning(True)
+   if not finished:raise RuntimeError('Model stream ended before completion')
+   msg={'role':'assistant','content':content}
+   if reasoning:msg['reasoning_content']=reasoning
+   if calls:msg['tool_calls']=[calls[k] for k in sorted(calls)]
+   elif content and not c.get('_defer_public_reply'):emit('model_text',turn=turn,text=content)
+   emit('model_end',turn=turn,tools=[v['function']['name'] for v in calls.values()])
+   receipt={'turn':turn,'response_id':response_id,'model':c['model'],'api_format':'chat','reasoning_effort':effort or 'none','usage':usage.model_dump() if usage else None}
+   if response_model:receipt['response_model']=response_model
+   return msg,receipt
+  except ModelStopped:
+   flush_reasoning(True);emit('model_interrupted',turn=turn);raise
+  except Exception:
+   flush_reasoning(True)
+   emit('model_error',turn=turn)
+   raise
+  finally:stream.close()
  elif c['api_format']=='chatgpt':
   # Sign in with ChatGPT preview: store false, stream true, system text as developer messages,
   # function tools grouped in a namespace, history replayed in full with encrypted reasoning.

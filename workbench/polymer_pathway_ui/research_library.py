@@ -18,6 +18,7 @@ _lock = threading.Lock()
 _automatic = threading.Event()
 _shutdown = threading.Event()
 _worker = None
+_worker_error = None
 
 
 def session_info(state):
@@ -29,7 +30,10 @@ def session_info(state):
             result = entry.get('result') or {}
             if result.get('id'):
                 actions.append(result['id'])
-    return dict(cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
+    supplies = [dict(step=op.get('n'), smiles=state.get('journal', {}).get(op['call_id'], {})
+                     .get('arguments', {}).get('mapped_smiles'))
+                for op in state.get('exploration_log', []) if op.get('kind') == 'supplement_pool']
+    return dict(supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
                 steps=sum(op.get('kind') == 'step' for op in state.get('exploration_log', [])),
                 pending=bool(state.get('pending_step')))
 
@@ -120,8 +124,11 @@ def available(executable):
 
 def records():
     with evidence.inbox() as db:
-        rows = db.execute('SELECT id, template, request, state, updated FROM evidence ORDER BY updated DESC, rowid DESC')
-        return [dict(id=r['id'], state=r['state'], updated=r['updated'], template=r['template'],
+        evidence.recover_interrupted(db)
+        rows = db.execute('''SELECT id, template, request, state, updated,
+                             (SELECT count(*) FROM related_requests r WHERE r.id=e.id) AS related
+                             FROM evidence e ORDER BY updated DESC, rowid DESC''')
+        return [dict(id=r['id'], state=r['state'], updated=r['updated'], template=r['template'], related=r['related'],
                      **{k: v for k, v in json.loads(r['request']).items() if k in ('question','action','calculation')})
                 for r in rows]
 
@@ -129,7 +136,7 @@ def records():
 @router.get('/calculations')
 def queue():
     import psutil
-    return dict(records=records(), available=available(python()), auto=_automatic.is_set(),
+    return dict(records=records(), worker_error=_worker_error, available=available(python()), auto=_automatic.is_set(),
                 working=bool(_worker and _worker.is_alive() and not _automatic.is_set()),
                 cores=psutil.cpu_count(logical=False) or psutil.cpu_count(),
                 memory_mb=psutil.virtual_memory().available // 2**20)
@@ -141,7 +148,7 @@ def record(key: str):
         row = db.execute('SELECT * FROM evidence WHERE id=?', (key,)).fetchone()
         if not row:
             raise HTTPException(404, 'Unknown record')
-        return evidence.describe(row)
+        return evidence.describe(row, db)
 
 
 @router.post('/evidence')
@@ -158,6 +165,7 @@ def submit(body: dict):
 @router.post('/calculations/{key}/retry')
 def retry(key: str):
     with evidence.inbox() as db:
+        evidence.recover_interrupted(db)
         updated = db.execute("UPDATE evidence SET state='queued', result=NULL WHERE id=? AND state='failed'", (key,))
         if not updated.rowcount:
             raise HTTPException(409, 'Only failed jobs can be retried')
@@ -165,19 +173,28 @@ def retry(key: str):
 
 
 def _consume(single):
+    global _worker_error
     # Same atomic claim as the CLI. Disabling automation lets the current job finish.
     while not _shutdown.is_set() and (single or _automatic.is_set()):
         jobs = records()
         if any(r['state'] == 'queued' for r in jobs) and not any(r['state'] == 'running' for r in jobs):
-            subprocess.run([python(), str(WORKER), 'work'], cwd=common.ROOT, env=environment(),
-                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            try:
+                proc = subprocess.run([python(), str(WORKER), 'work'], cwd=common.ROOT, env=environment(),
+                                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                # A failed calculation already has a diagnostic on its own record.
+                if proc.returncode and jobs == records():
+                    raise RuntimeError(f'Worker exit code {proc.returncode}')
+            except (OSError, RuntimeError) as exc:
+                _worker_error = str(exc)
+                _automatic.clear()
+                return
         if single or _shutdown.wait(4):
             break
 
 
 @router.post('/calculations/run')
 def configure(body: dict):
-    global _worker
+    global _worker, _worker_error
     mode = body.get('mode')
     if mode not in ('once', 'auto', 'off'):
         raise HTTPException(422, 'Expected once, auto or off')
@@ -194,6 +211,7 @@ def configure(body: dict):
         if mode == 'auto':
             _automatic.set()
         if not _worker or not _worker.is_alive():
+            _worker_error = None
             _shutdown.clear()
             _worker = threading.Thread(target=_consume, args=(mode == 'once',), daemon=True)
             _worker.start()

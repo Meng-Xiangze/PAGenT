@@ -108,7 +108,8 @@ def check_steps_schema():
         'an open 5-atom chain of 4 bonds (open_4bond_concerted), and rings of 4, 5 (dipolar) or 6 atoms. Every role is a different atom, and the atoms of one step are one connected path or ring. '
         'Hydrogen is an ordinary vertex: a role that is a hydrogen is written "H@n" (one hydrogen on atom n, unwritten carbon H or a written [H]); a written [H] may also be named by its own number. '
         'Reversible primitives are checked forward, then in reverse, with the same roles. '
-        'When the rule passes, step_facts in the receipt lists engine-computed facts of this step: the transition-state ring formed by the changing bonds (open-chain, monocyclic, fused or spiro, or ' + BRIDGE_DEFINITION + '; a step is rejected by the rule check when an atom on the bridged TS ring changes neighbours (breaks a bond to one atom and forms a bond to another)), rings formed or opened, each changing atom\'s coordination before/TS/after, radical, charge and molecule-count changes, and the bond changes with their pre-step distances. Read them before deciding the rearrangement. '
+        'step_facts describes transition-state topology (' + BRIDGE_DEFINITION + '), coordination, '
+        'ring, charge, radical and bond changes. These observations do not reject a step. '
         'Triplet O2 is the diradical •O–O• for the rules (it can be captured by recombination, abstract H in a radical relay, take an electron); singlet O2 is O=O; only energy_transfer turns 3O2 into 1O2. '
         'A delocalized excitation, disproportionation, Norrish II or a pi bond formed next to two radical ends is the rule plus decide_rearrangement, not a separate rule. '
         'The rules do not judge energy: whether light of that wavelength is absorbed by that bond, whether a bond breaks in the dark, and whether a step should be split are your chemical judgment. '
@@ -116,7 +117,7 @@ def check_steps_schema():
         'If a hydrogen must become a written [H], the tool assigns its number. '
         'The tool reads that one rule, looks only at the atoms you named, and executes it. '
         'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded light conditions. '
-        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, and you must next call decide_rearrangement for this step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. While a decision is pending, after shows the raw product. The current pool still shows the reactants. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
+        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, then use decide_rearrangement to commit or withdraw_steps(k=n) to discard the provisional step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. While a decision is pending, after shows the raw product. The current pool still shows the reactants. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
         'When you have judged the original question answered, call summarize_step for each accepted step, check the list and confirm it, then write the text explanation. There is no tool for drawing reactions: the engine shows the verified structures of every accepted step itself. '
@@ -148,7 +149,7 @@ REARRANGEMENT = {
 
 def decide_rearrangement_schema():
     return _schema('decide_rearrangement', (
-        'Call this once after every check_steps that passes, before any other step or pool tool. '
+        'Commit a pending step after check_steps passes. To discard that proposal use withdraw_steps(k=n). '
         'Does the raw product already represent the intended electronic state of this step? '
         'decision="rearrange": give electron_rearrangement. It acts on this step\'s product molecules, including atoms that were already on those molecules before the reaction, on the rule\'s original product: '
         'new orders of bonds that already exist, and new unpaired electrons and formal charges on atoms. '
@@ -157,7 +158,7 @@ def decide_rearrangement_schema():
         'charge and unpaired electrons conserved, and every atom conserved. It does not choose for you. '
         'decision="none_needed": say why in reason. '
         'If the rule itself is meant to produce that electronic state (for example an excited state), leave it. '
-        'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: submit again, or declare none_needed. '
+        'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: revise the decision or withdraw the pending step. '
         'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
         'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
        ), {
@@ -299,6 +300,7 @@ def supplement_pool_schema():
 
 def withdraw_steps_schema():
     return _schema('withdraw_steps', (
+        'When step n is pending, k=n discards just the uncommitted proposal without changing the pool. '
         'Withdraw in this same exploration. You decide whether to withdraw and which k. This tool does not judge whether a withdrawal is warranted, does not rank, and does not judge whether the question is answered. '
         'k = 0 withdraws from the root. The initial material-pool establishment and the conditions recorded there, including light, photons and the oxygen term, are undone, and every accepted step is withdrawn with them. The pool is not established. n is 1. A later define_structure records the pool and the conditions again. '
         'k from 1 to n - 1 withdraws accepted step k and every accepted step after it. The accepted_step field of each accepted check_steps receipt gives that number. '
@@ -312,37 +314,20 @@ def withdraw_steps_schema():
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
         'After success or failure, return to judging whether the goal is reasonable. '), {
         'k': {'type': 'integer', 'minimum': 0,
-              'description': '0 withdraws from the root: the initial pool and the recorded conditions are undone. An integer from 1 to n - 1 withdraws that accepted step and every later accepted step.'}},
+              'description': 'n discards a pending step. 0 withdraws from the root: the initial pool and the recorded conditions are undone. An integer from 1 to n - 1 withdraws that accepted step and every later accepted step.'}},
         required=('k',))
 
 
-def model_tool_definitions(s, internal):
-
-    """Model-facing tools. ``internal`` is the full internal list (used to copy shared schemas)."""
-    by_name = {t['function']['name']: t for t in internal}
-    tools = [define_structure_schema()]
-    tools.append(expand_chain_schema())
-    tools.append(supplement_pool_schema())
-    tools.append(check_steps_schema())
-    tools.append(decide_rearrangement_schema())
-    tools.append(withdraw_steps_schema())
-    tools.append(inspect_schema())
-    tools.append(summarize_step_schema())
-    tools.append(draw_schema())
-    for name in ('request_user_decision', 'report_infeasible'):
-        tools.append(deepcopy(by_name[name]))
-    tools[-1]['function']['description'] = (
-        'When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. '
-        'reason (1-4000 characters) is that explanation. Then hand the dialog back and wait. Do not start another round yourself. '
-        'A step that failed verification is not task complete. ')
+def model_tool_definitions(s, shared):
+    """Build only the tools available in this conversation."""
     if s.get('rule_intake'):
-        tools.append(deepcopy(by_name['propose_added_rule']))
-    elif s.get('evidence') and s.get('turn_origin') != 'drawing':
+        return shared
+    tools = [define_structure_schema(), expand_chain_schema(), supplement_pool_schema(),
+             check_steps_schema(), decide_rearrangement_schema(), withdraw_steps_schema(),
+             inspect_schema(), summarize_step_schema(), draw_schema(), *shared]
+    if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
         tools.append(tool(_schema))
-    for name in ('web_search', 'read_source', conversation_title.TOOL):
-        if name in by_name:
-            tools.append(deepcopy(by_name[name]))
     return tools
 
 
@@ -391,18 +376,19 @@ def translate(s, name, args):
     """Return (internal_name, internal_arguments, notes). Raises ToolProblems listing every problem."""
     args = dict(args or {})
     pending = s.get('pending_step') if isinstance(s, dict) else None
-    if pending and name in ('check_steps', 'expand_chain', 'supplement_pool', 'withdraw_steps', 'summarize_step'):
+    if pending and (name in ('define_structure', 'check_steps', 'expand_chain', 'supplement_pool',
+                             'summarize_step', 'report_infeasible') or
+                    (name == 'withdraw_steps' and args.get('k') != pending['n'])):
         raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
-                             'expected': 'decide_rearrangement',
-                             'message': f'Step {pending.get("n")} passed its rule and is waiting for decide_rearrangement. '
-                                        'Call decide_rearrangement for that step first. Nothing was changed.'}])
+                             'expected': 'no pending step',
+                             'message': f'Step {pending.get("n")} is still pending. Nothing was changed.'}])
     if name == 'check_steps':
         return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
     if name == 'decide_rearrangement':
         problems = []
         if not pending:
             problems.append({'code': 'no_step_waiting', 'field': None, 'actual': None, 'expected': 'a step that passed check_steps',
-                             'message': 'No step is waiting for a rearrangement decision. Submit a step with check_steps first.'})
+                             'message': 'No step is waiting for a rearrangement decision.'})
         decision = args.get('decision')
         if decision == 'rearrange' and not args.get('electron_rearrangement'):
             problems.append({'code': 'electron_rearrangement_missing', 'field': 'electron_rearrangement', 'actual': None,

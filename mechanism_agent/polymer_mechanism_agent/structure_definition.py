@@ -706,8 +706,7 @@ def define_structure(s, a):
     attach = a.get('attach')
     if attach:
         problems.append(_problem('attach_is_not_establish', 'attach', attach,
-                                 'omitted; use expand_chain to lengthen a chain at an open site',
-                                 'Establishing the pool is not expansion. To lengthen the current chain at an open site, call expand_chain. That is not a chemical step and does not change n.'))
+                                 'omitted', 'The initial structure cannot attach to another chain.'))
     if not isinstance(smiles, str) or not smiles.strip():
         problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
                                  'Write the whole starting structure in mapped_smiles, every separate species included. Dot-separated components are separate molecules.'))

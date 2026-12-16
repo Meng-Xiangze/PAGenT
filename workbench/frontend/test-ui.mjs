@@ -191,7 +191,9 @@ try{
   const respond=(route,body)=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)})
   await page.route('**/api/research-library',r=>respond(r,{model:'deepseek-flash',effort:'low',enabled:true,catalog:true,cards:{A4:card}}))
   await page.route('**/api/research-library/catalog',r=>respond(r,[{id:card.template,template:'同类反应',findings:[]}]))
-  await page.route('**/api/calculations',r=>respond(r,{records:[],available:false,auto:false,cores:2,memory_mb:4096}))
+  const job={id:'job',state:'queued',template:'A',question:'第一项',related:1,action:'compute',updated:1}
+  await page.route('**/api/calculations',r=>respond(r,{records:[job],available:false,auto:false,cores:2,memory_mb:4096}))
+  await page.route('**/api/calculations/job',r=>respond(r,{...job,requests:[job,{template:'B',question:'第二项'}]}))
   await page.goto(origin)
   await page.getByLabel('研究需求').fill('保留我的输入')
   await page.locator('.rd-model').click()
@@ -204,10 +206,13 @@ try{
   await page.getByRole('button',{name:'本地计算',exact:true}).click()
   assert.equal(await page.getByRole('switch').getAttribute('aria-checked'),'false')
   assert.equal(await page.getByRole('switch').isDisabled(),true)
-  state={...state,status:'reported',research_sources:{steps:1,cards:{A4:{...card,zh:'先例｜会话原版'}}},messages:[{role:'assistant',content:'A4',created_at:state.started+1}]}
+  await page.locator('.rd-detail').getByText(/第二项/).waitFor()
+  state={...state,status:'reported',research_sources:{steps:1,supplies:[{step:1,smiles:'O=O'}],cards:{A4:{...card,zh:'先例｜会话原版'}}},messages:[{role:'assistant',content:'A4',created_at:state.started+1}]}
   await page.goto(origin+'/?task='+id)
   await page.getByRole('button',{name:'本次依据'}).click()
   await page.getByText('先例｜会话原版',{exact:true}).waitFor()
+  await page.getByText('本次补入的物料').click()
+  await page.locator('.rd-guide code').filter({hasText:'O=O'}).waitFor()
   assert.equal(await page.locator('.rd-guide').getByText('新会话资料').count(),0)
   assert.equal(requests.length,0)
   await context.close()

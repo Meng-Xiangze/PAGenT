@@ -370,7 +370,7 @@ def _context(st, part):
 
 
 def step_facts(before, after, atom_roles, rule=None):
-    """dict(lines=[...], **structured facts). lines is what a model or reviewer reads."""
+    """dict(lines=[...], **structured facts). Only lines are sent to the model."""
     st = _Step(before, after, atom_roles, rule)
     part = {n for k in st.changed for n in k}
     topo, topo_lines = _topology(st)
@@ -383,43 +383,3 @@ def step_facts(before, after, atom_roles, rule=None):
         lines.append(dist_line)
     lines += [coord_line, charge_line, _context(st, part)]
     return {'lines': lines, 'ts': topo, 'rings': rings, 'bonds': bonds, 'coordination': coord, 'charges': charge}
-
-
-def bridged_ts_problem(before, after, atom_roles, rule):
-    """The rule-layer reason a step is not allowed when an atom on a bridged TS ring changes neighbours, else None."""
-    for ts in step_facts(before, after, atom_roles, rule)['ts']:
-        if ts['kind'].startswith('bridged') and ts['atom_changes_partner']:
-            return ('The transition state is a %s. A TS ring is %s. An atom on this bridged ring changes neighbours '
-                    '(breaks a bond to one atom and forms a bond to another), which the rules do not allow.' % (ts['text'], BRIDGE_DEFINITION))
-    return None
-
-
-def hypercoordinated_ts_problem(before, after, atom_roles, rule):
-    """The reason a step is not allowed when an atom is flagged as exceeding TS_MAX in the TS and either the whole step
-    breaks and forms unequal numbers of sigma bonds or the flagged atom's changing-bond component is not open-chain, else None."""
-    facts = step_facts(before, after, atom_roles, rule)
-    over = [flag.split(' has ')[0] for flag in facts['coordination']['flags'] if ' neighbours in the TS ' in flag]
-    if not over:
-        return None
-    bonds = facts['bonds']
-    if bonds['broken_sigma'] != bonds['formed_sigma']:
-        return 'hypercoordinated %s in the TS while sigma bonds broken (%d) %s formed (%d)' % (
-            ', '.join(over), bonds['broken_sigma'], chr(0x2260), bonds['formed_sigma'])
-    cyclic = [atom for atom in over if any(atom in ts['atoms'] and ts['kind'] != 'open-chain' for ts in facts['ts'])]
-    if cyclic:
-        return 'hypercoordinated %s in a cyclic TS' % ', '.join(cyclic)
-    return None
-
-
-def receipt_facts(session, outcome):
-    """The lines for an accepted or waiting check_steps outcome, or None when they cannot be read."""
-    try:
-        from disk_backend.src.rule_object import find_rule
-        rule_id = outcome.get('rule_id')
-        rule = find_rule(rule_id)
-        if rule is None:
-            from .pool_step import _added_rule
-            rule = _added_rule(session, rule_id)
-        return step_facts(outcome.get('before'), outcome.get('after'), outcome.get('atom_roles'), rule)['lines']
-    except Exception:
-        return None

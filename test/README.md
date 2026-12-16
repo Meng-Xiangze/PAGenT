@@ -8,6 +8,8 @@ python scripts/replay_flash.py --protocol --out replay.json
 python packaging/check_payload.py
 ```
 
+- [会话回归](test_session.py)检查待定步、打断与撤回、摘要失效、工具权限、物料记录、调用上限和计算恢复。15、63、89 号的旧提议用于检查桥环信息是否仍被记录。
+- [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，用模拟模型调用实际工作台，验证首轮研究与规则编辑。
 - [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。
 - [环内显式键级](test_pool_ring_orders.py)检查输入结构、重排及后续反应的原子和键级。
 - [工作台资料与队列](test_research_library.py)检查新配置和已保存配置、短表与完整库、手动执行、旧摘要与撤回。

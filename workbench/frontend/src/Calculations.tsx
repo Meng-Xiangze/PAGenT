@@ -3,8 +3,8 @@ import {Maximize,Minimize,Activity,ArrowLeft,ChevronRight,Clock,Cpu,Download,Fla
 import {Modal,type Service} from './ResearchDesk'
 import type {Language} from './i18n'
 
-export type RecordItem={id:string,template:string,question:string,action:string,state:string,updated:number,calculation?:any,request?:any,result?:any}
-type Queue={records:RecordItem[],available:boolean,working:boolean,auto:boolean,cores:number,memory_mb:number}
+export type RecordItem={id:string,template:string,question:string,action:string,state:string,updated:number,calculation?:any,related?:number,requests?:{template:string,question:string}[],request?:any,result?:any}
+type Queue={worker_error?:string,records:RecordItem[],available:boolean,working:boolean,auto:boolean,cores:number,memory_mb:number}
 type Props={lang:Language,api:Service}
 type Point={xyz_angstrom:number[][],frequencies_cm1:number[],energy_Eh:number}
 const labels:Record<string,string[]>={queued:['等待计算','Queued'],running:['计算中','Running'],computed:['已算完','Computed'],failed:['计算失败','Failed']}
@@ -172,7 +172,7 @@ export function Calculations({lang,api}:Props){
   let done=false;set(undefined)
   if(current)api<RecordItem>('/calculations/'+current.id).then(r=>{if(!done)set(r)}).catch(e=>{if(!done)error(e.message)})
   return()=>{done=true}
- },[current?.id,current?.state])
+ },[current?.id,current?.state,current?.related])
  async function run(mode:string){
   error('');wait(true)
   try{await api(mode==='retry'?'/calculations/'+current?.id+'/retry':'/calculations/run','POST',{mode});tick(t=>t+1)}catch(e:any){error(e.message)}finally{wait(false)}
@@ -185,6 +185,7 @@ export function Calculations({lang,api}:Props){
  <button className="rd-link" role="switch" aria-checked={q.auto} disabled={!q.available||busy||q.working} onClick={()=>run(q.auto?'off':'auto')}>{zh?'自动计算':'Auto-run'}<i/></button>
  <button className="rd-outline" disabled={busy||!q.available||running||q.auto||!jobs.some(j=>j.state==='queued')} onClick={()=>run('once')}><Play size={14}/>{zh?'运行下一项':'Run next'}</button></section>
  <p className="rd-caption">{!q.available?(zh?'请在工作台环境安装 PySCF 和 geomeTRIC，或用 PAGENT_DFT_PYTHON 指定解释器后重启。仍可排队和查看已有结果。':'Install PySCF and geomeTRIC or set PAGENT_DFT_PYTHON before restart. Queuing and past results remain available.'):q.auto?(zh?'工作台运行期间自动处理排队任务。关闭后，当前计算会继续至结束。':'Processes queued jobs while the server is running. Switching off lets the current job finish.'):(zh?'按需使用空闲核心，单任务内存上限 4 GiB，最长 30 分钟。':'Uses available CPU cores, up to 4 GiB and 30 minutes per job.')}</p></>}
+ {q?.worker_error&&<p className="rd-alert" role="alert">{zh?'本地计算进程异常，队列已暂停。':'Local worker stopped. Queue paused.'} {q.worker_error}</p>}
  {failure&&<p className="rd-alert" role="alert">{failure}</p>}
  {!current?<div className="rd-empty"><FlaskConical size={34}/><h3>{zh?'还没有计算任务':'No calculations yet'}</h3><p>{zh?'研究中提出的计算请求会出现在这里，也可以手动添加小模型。':'Calculation requests appear here. You can also add a small model yourself.'}</p></div>:
  <div className={'rd-split'+(show?' show-detail':'')}><section className="rd-left"><div className="rd-search"><Clock size={15}/>{zh?'全部计算':'All calculations'}<span>{jobs.length}</span></div>
@@ -192,6 +193,7 @@ export function Calculations({lang,api}:Props){
  <span><b>{item.template}</b><small className={'rd-state '+item.state}>{labels[item.state]?.[zh?0:1]} · {new Date(item.updated*1000).toLocaleDateString(zh?'zh-CN':'en')}</small></span><ChevronRight size={16}/></button>)}</div></section>
  <article className="rd-detail" key={current.id}><button className="rd-back" onClick={()=>expand(false)}><ArrowLeft size={15}/>{zh?'返回列表':'Back to list'}</button>
  <div className="rd-kicker"><Activity size={15}/>{labels[current.state]?.[zh?0:1]}</div><h2>{current.template}</h2><p>{current.question}</p>
+ {detail?.id===current.id&&detail.requests?.slice(1).map((r,i)=><p key={i}><b>{r.template}</b> · {r.question}</p>)}
  {current.calculation?.smiles&&<code>{current.calculation.smiles}</code>}
  {detail?.id===current.id&&detail.state==='computed'&&<LocalResult item={detail} lang={lang}/>}
  {current.state==='failed'&&<><p className="rd-alert">{detail?.result?.error}</p><button className="rd-link" disabled={busy} onClick={()=>run('retry')}><RotateCcw size={15}/>{zh?'重新排队':'Retry'}</button></>}

@@ -12,25 +12,25 @@
 
 ## 02　探索与撤回
 
-[会话实现](../mechanism_agent/polymer_mechanism_agent/session.py)保存操作顺序、调用编号和可恢复的状态。撤回已接受的某一步时，后续依赖它的步骤也不再属于当前路径。
+[会话实现](../mechanism_agent/polymer_mechanism_agent/session.py)保存操作顺序、调用编号和可恢复的状态。撤回已接受的某一步时，后续依赖它的步骤也不再属于当前路径。若第 n 步仍待定，`withdraw_steps(k=n)` 只丢弃该提议。
 
 ![步骤编号和撤回](architecture-explore-step.svg)
 
 ## 03　物料池
 
-物料池给出可以使用的具体原子。是否允许继续补充某种物料由题设决定，不能把所有常见试剂都当作随时可取。完整池随最新快照给模型一次，历史操作仍可离线回放。
+物料池给出可以使用的具体原子。是否允许继续补充某种物料由题设决定，不能把所有常见试剂都当作随时可取。完整池随最新快照给模型一次，历史操作仍可离线回放。“本次依据”列出当前路径补入的物料。供料是否符合题设由模型判断，需单独核对。
 
 ![物料池与快照](architecture-material-pool.svg)
 
 ## 04　提议与提交
 
-[工具协议](../mechanism_agent/polymer_mechanism_agent/facade.py)将基元变换与电子重排分开。界面把待定步单列，右侧机理图只显示已接受且仍有效的步骤。
+[工具协议](../mechanism_agent/polymer_mechanism_agent/facade.py)将基元变换与电子重排分开。界面把待定步单列，右侧机理图只显示已接受且仍有效的步骤。交付时单独检查是否存在正式步骤、待定步是否清空、摘要是否覆盖当前路径并已确认。核验流程与目标命中分别统计。
 
 ![临时产物和正式提交](architecture-reaction-tool.svg)
 
 ## 05　规则与化学判断
 
-[十条内置基元](../workbench/polymer_pathway_ui/rule_library.json)描述图变化。[机理参考](../mechanism_agent/polymer_mechanism_agent/evidence_cards.json)按官能团反应组织。规则编号不足以指认文献模板。匹配反应和判断能否类比始终由模型完成，可能误判。
+[十条内置基元](../workbench/polymer_pathway_ui/rule_library.json)描述图变化。[机理参考](../mechanism_agent/polymer_mechanism_agent/evidence_cards.json)按官能团反应组织。规则编号不足以指认文献模板。匹配反应和判断能否类比始终由模型完成，可能误判。引擎检查基元适用性、原子、电荷、电子和连通性。[过渡态拓扑与配位](../mechanism_agent/polymer_mechanism_agent/step_facts.py)只作为观察写入回执。
 
 ![拓扑基元和化学可比性](architecture-rule-format.svg)
 

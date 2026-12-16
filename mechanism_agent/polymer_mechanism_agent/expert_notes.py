@@ -4,7 +4,7 @@ The notes live in <data>/expert_notes.json. Until the user writes them, the
 default shipped next to this module is used. When the notes are switched on,
 one fixed block (the summary text, never the evidence) is appended to the
 exploration system prompt, and session.json records the version and hash used.
-When they are off, nothing is appended and nothing is recorded.
+When they are off, a null snapshot keeps that choice fixed for the session.
 """
 import hashlib
 import json
@@ -60,10 +60,7 @@ def digest(notes):
 
 def snapshot(data_dir=None):
     """What a session records when the notes are on; None when they are off or empty."""
-    try:
-        notes = load(data_dir)
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+    notes = load(data_dir)
     if not notes.get('enabled'):
         return None
     text = {'zh': injected_text(notes, 'zh'), 'en': injected_text(notes, 'en')}

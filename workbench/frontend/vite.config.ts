@@ -6,9 +6,11 @@ const PART_BYTES = 2_000_000;
  *  Split after Vite writes the chunks so import-preload markers are already replaced. */
 function splitLargeAssets(): Plugin {
   const written = new Set<string>();
+  let output: string;
   return {
     name: 'split-large-assets',
     apply: 'build',
+    configResolved(config) { output = config.build.outDir; },
     generateBundle(_, bundle) {
       written.clear();
       for (const file of Object.keys(bundle)) written.add(file);
@@ -22,7 +24,7 @@ function splitLargeAssets(): Plugin {
       // @ts-ignore
       const { fileURLToPath } = await import('node:url');
       const root = path.dirname(fileURLToPath(import.meta.url));
-      const staticDir = path.resolve(root, '../polymer_pathway_ui/static');
+      const staticDir = path.resolve(root, output);
       const assets = path.join(staticDir, 'assets');
       const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8');
       const keep = new Set([...html.matchAll(/(?:src|href)="\/assets\/([^"]+)"/g)].map((match) => match[1]));
@@ -52,7 +54,7 @@ export default defineConfig({
   build: {
     commonjsOptions: { transformMixedEsModules: true },
     outDir: '../polymer_pathway_ui/static',
-    emptyOutDir: false,
+    emptyOutDir: true,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 2500,
   },
