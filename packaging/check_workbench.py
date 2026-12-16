@@ -65,6 +65,12 @@ def check():
                                        not state['path_confirmation']['endpoint_verified']):
                 raise RuntimeError('Expected a confirmed path')
             print('Staged workbench OK', mode, model.call_count)
+        separate = {'pyscf', 'geometric', 'polymer_mechanism_agent.calculations',
+                    'disk_backend.src.mechanism_search', 'disk_backend.src.photochemical_event_rules',
+                    'disk_backend.src.concerted_event_rules', 'disk_backend.src.generic_radical_rules'}
+        loaded = separate.intersection(sys.modules)
+        if loaded:
+            raise RuntimeError(f'Unexpected dependencies of the agent loop: {sorted(loaded)}')
 
 
 if __name__ == '__main__':

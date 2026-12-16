@@ -7,7 +7,6 @@ from pathlib import Path
 import sqlite3
 
 from .expert_notes import notes_file
-from .local_dft import calculation, METHOD, PROTOCOL
 
 
 def digest(data):
@@ -141,6 +140,7 @@ def handle(args, cards=None):
         if action == 'paper':
             payload['theory'] = args['theory']
         if action == 'compute':
+            from .calculations import calculation, METHOD, PROTOCOL
             payload['calculation'] = calculation(args)
             payload.update(method=METHOD, protocol=PROTOCOL)
             key = digest([PROTOCOL, METHOD, payload['calculation']])

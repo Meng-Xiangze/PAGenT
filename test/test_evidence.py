@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -111,6 +112,31 @@ class EvidenceTests(unittest.TestCase):
             claims = list(pool.map(local_evidence.claim, (100, 100)))
         self.assertEqual(sum(x is not None for x in claims), 1)
         self.assertEqual(self.call(action='read', id=job['id'])['records'][0]['state'], 'running')
+
+    def test_optional_solver_does_not_block_submission_or_consume_the_job(self):
+        with patch.object(local_evidence.calculations, 'WORKER', self.root / 'absent.py'):
+            job = self.call(**self.job)
+            self.assertEqual(job['state'], 'queued')
+            with self.assertRaisesRegex(SystemExit, 'No compatible DFT worker'):
+                local_evidence.work(None)
+            self.assertEqual(self.call(action='read', id=job['id'])['records'][0]['state'], 'queued')
+
+    def test_isolated_dft_request_rejects_a_mismatched_reply(self):
+        calc = local_evidence.calculations
+        with patch.dict(os.environ, DEEPSEEK_API_KEY='unused', POLYMER_MECHANISM_CONNECTION='secret'):
+            self.assertFalse(set(calc.environment()) & {
+                'DEEPSEEK_API_KEY', 'POLYMER_UI_DATA', 'POLYMER_MECHANISM_CONNECTION'})
+        job = self.call(**self.job)
+        args = SimpleNamespace(threads=1, memory=1024, seconds=10, watch=False)
+        with patch.object(calc, 'available', return_value=True), \
+                patch.object(local_evidence, 'capacity', return_value=(1, 1024)), \
+                patch.object(local_evidence, 'run_child', return_value=dict(protocol='wrong', method=calc.METHOD)) as run:
+            self.assertEqual(local_evidence.work(args), 1)
+        run.assert_called_once_with(dict(protocol=calc.PROTOCOL, method=calc.METHOD,
+                                         calculation={'smiles': 'C=O'}), 1, 1024, 10, job['id'])
+        record, = self.call(action='read', id=job['id'])['records']
+        self.assertEqual(record['state'], 'failed')
+        self.assertIn('protocol', record['result']['error'])
 
     def test_compute_boundaries(self):
         with self.assertRaises(facade.ToolProblems):

@@ -115,7 +115,8 @@ def iter_runtime_files(source):
     add_tree("workbench/examples")
     # The workbench reads these same records from source and the portable app.
     # Only curated files are shipped. The local inbox belongs to the user.
-    for rel in ("scripts/local_evidence.py", "docs/rule-standard.md", "docs/barrier-db-notes/barrier_db_v8.json"):
+    for rel in ("scripts/local_evidence.py", "dft/stationary.py", "docs/rule-standard.md",
+                "docs/barrier-db-notes/barrier_db_v8.json"):
         path = source / rel
         _reject_link(path)
         if not path.is_file():

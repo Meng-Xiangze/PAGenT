@@ -9,8 +9,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / sub) for sub in ('mechanism_agent', 'mechanism')]
-from polymer_mechanism_agent import evidence, facade, local_dft
+sys.path.insert(0, str(ROOT / 'mechanism_agent'))
+from polymer_mechanism_agent import calculations, evidence
 
 
 def capacity(psutil, threads, memory):
@@ -23,18 +23,19 @@ def capacity(psutil, threads, memory):
     return min(threads or slots, slots), min(memory, int(free * 0.65), free - 2048)
 
 
-def run_child(spec, threads, memory, seconds, job_id):
+def run_child(job, threads, memory, seconds, job_id):
     import psutil
     with tempfile.TemporaryDirectory(prefix='pagent-dft-') as tmp:
         folder = Path(tmp)
-        (folder / 'job.json').write_text(json.dumps(spec), encoding='utf-8')
-        env = dict(os.environ, OMP_NUM_THREADS=str(threads), MKL_NUM_THREADS='1',
+        (folder / 'job.json').write_text(json.dumps(job, allow_nan=False), encoding='utf-8')
+        env = dict(calculations.environment(), OMP_NUM_THREADS=str(threads), MKL_NUM_THREADS='1',
                    OPENBLAS_NUM_THREADS='1', BLIS_NUM_THREADS='1', PYSCF_TMPDIR=tmp,
                    TMP=tmp, TEMP=tmp, TMPDIR=tmp, PYTHONUTF8='1')
-        cmd = [sys.executable, str(Path(local_dft.__file__).resolve()), str(threads), str(int(memory * 0.7))]
+        cmd = [*calculations.command(), str(threads), str(int(memory * 0.7))]
         children = []
         with (folder / 'run.log').open('wb') as log, subprocess.Popen(
-                cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log) as child:
+                cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
             try:
                 process = psutil.Process(child.pid)
                 owners = [(p.pid, p.create_time()) for p in (psutil.Process(), process)]
@@ -86,9 +87,8 @@ def claim(now):
 
 def work(args):
     import psutil
-    from importlib.util import find_spec
-    if not all(find_spec(pkg) for pkg in ('pyscf', 'geometric', 'rdkit')):
-        raise SystemExit('Install the local-dft dependencies in this interpreter first')
+    if not calculations.available():
+        raise SystemExit('No compatible DFT worker. Check PAGENT_DFT_PYTHON and dft/requirements.txt')
     while True:
         threads, memory = capacity(psutil, args.threads, args.memory)
         job = claim(int(time.time())) if memory >= 1024 else None
@@ -102,9 +102,10 @@ def work(args):
         state, result = 'failed', {'error': 'interrupted'}
         try:
             request = job['request']
-            if request['protocol'] != local_dft.PROTOCOL or request['method'] != local_dft.METHOD:
-                raise ValueError('Calculation protocol changed')
-            result = run_child(request['calculation'], threads, memory, args.seconds, job['id'])
+            inputs = {k: request[k] for k in ('protocol', 'method', 'calculation')}
+            result = run_child(inputs, threads, memory, args.seconds, job['id'])
+            if result.get('protocol') != inputs['protocol'] or result.get('method') != inputs['method']:
+                raise ValueError('Unexpected calculation protocol in result')
             state = 'computed'
         except Exception as exc:
             result = {'error': str(exc)}
@@ -135,6 +136,7 @@ def main():
             parser.error('Invalid resource limits')
         return work(args)
     if args.cmd == 'submit':
+        from polymer_mechanism_agent import facade
         request = json.loads(args.file.read_text(encoding='utf-8-sig'))
         errors = facade.schema_problems(request, evidence.tool(facade._schema)['function']['parameters'])
         if errors:

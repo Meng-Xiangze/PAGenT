@@ -1,5 +1,5 @@
 """Local-only research references and the same calculation inbox used by the agent."""
-from functools import lru_cache
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -106,26 +106,10 @@ def local_record(card: str):
     raise HTTPException(404, 'No bundled calculation')
 
 
-def python():
-    return os.environ.get('PAGENT_DFT_PYTHON') or sys.executable
-
-
-def environment():
-    return dict(os.environ, POLYMER_UI_DATA=str(common.DATA), PYTHONUTF8='1')
-
-
-@lru_cache(maxsize=2)
-def available(executable):
-    if not WORKER.is_file():
-        return False
-    try:
-        result = subprocess.run([executable, '-c',
-            'import importlib.util as i,sys; sys.exit(not all(i.find_spec(m) for m in ("pyscf","geometric","rdkit","psutil")))'],
-            cwd=common.ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
-            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        return result.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+@cache
+def available():
+    from polymer_mechanism_agent import calculations
+    return WORKER.is_file() and calculations.available()
 
 
 def records():
@@ -142,7 +126,7 @@ def records():
 @router.get('/calculations')
 def queue():
     import psutil
-    return dict(records=records(), worker_error=_worker_error, available=available(python()), auto=_automatic.is_set(),
+    return dict(records=records(), worker_error=_worker_error, available=available(), auto=_automatic.is_set(),
                 working=bool(_worker and _worker.is_alive() and not _automatic.is_set()),
                 cores=psutil.cpu_count(logical=False) or psutil.cpu_count(),
                 memory_mb=psutil.virtual_memory().available // 2**20)
@@ -179,13 +163,17 @@ def retry(key: str):
 
 
 def _consume(single):
+    from polymer_mechanism_agent import calculations
     global _worker_error
     # Same atomic claim as the CLI. Disabling automation lets the current job finish.
     while not _shutdown.is_set() and (single or _automatic.is_set()):
         jobs = records()
         if any(r['state'] == 'queued' for r in jobs) and not any(r['state'] == 'running' for r in jobs):
             try:
-                proc = subprocess.run([python(), str(WORKER), 'work'], cwd=common.ROOT, env=environment(),
+                env = dict(calculations.environment(), POLYMER_UI_DATA=str(common.DATA),
+                           PAGENT_DFT_PYTHON=os.getenv('PAGENT_DFT_PYTHON', sys.executable))
+                proc = subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', str(WORKER), 'work'],
+                                      cwd=common.ROOT, env=env,
                                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 # A failed calculation already has a diagnostic on its own record.
                 if proc.returncode and jobs == records():
@@ -208,7 +196,7 @@ def configure(body: dict):
         if mode == 'off':
             _automatic.clear()
             return {'auto': False}
-        if not available(python()):
+        if not available():
             raise HTTPException(409, 'Local PySCF environment unavailable')
         if mode == 'once' and (_automatic.is_set() or (_worker and _worker.is_alive())):
             raise HTTPException(409, 'Worker is already active')

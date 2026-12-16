@@ -37,9 +37,9 @@
 <path d="M849 453V495" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <g class="node">
 <rect x="548" y="499" width="447" height="117" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
-<text x="571" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">在本机运行 PySCF</text>
-<text x="571" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">手动运行一项，或主动开启自动计算</text>
-<text x="571" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按空闲核心和可用内存限额，一次一项</text>
+<text x="571" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">独立的 PySCF 求解器</text>
+<text x="571" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">单独环境，只传方法、协议与计算输入</text>
+<text x="571" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">队列按空闲核心与内存分配，每次一项</text>
 </g>
 <g class="node">
 <rect x="45" y="499" width="447" height="117" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>

@@ -5,51 +5,6 @@ import sys
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
 PROTOCOL = 'stationary-v1'
-ELEMENTS = {'H': 1, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Si': 14, 'P': 15, 'S': 16, 'Cl': 17}
-
-
-def model(smiles):
-    """An explicit, capped model of an intermediate, not an open polymer."""
-    from rdkit import Chem
-    params = Chem.SmilesParserParams()
-    params.allowCXSMILES = params.parseName = False
-    mol = Chem.MolFromSmiles(smiles, params)
-    if not mol or len(Chem.GetMolFrags(mol)) != 1:
-        raise ValueError('Expected one connected molecule')
-    mol = Chem.AddHs(mol)
-    if not 3 <= mol.GetNumAtoms() <= 18 or abs(Chem.GetFormalCharge(mol)) > 1:
-        raise ValueError('Model must contain 3–18 atoms including H, total charge -1, 0 or 1')
-    for atom in mol.GetAtoms():
-        if atom.GetSymbol() not in ELEMENTS or atom.GetNumRadicalElectrons() or atom.GetIsotope():
-            raise ValueError('Unsupported element, isotope or open shell')
-        atom.SetAtomMapNum(0)
-    return mol
-
-
-def calculation(args):
-    """Normalize the physical input for a stable cache key. No paths, options or code."""
-    if args.get('smiles'):
-        from rdkit import Chem
-        if 'geometry' in args or 'charge' in args:
-            raise ValueError('A minimum takes only smiles')
-        mol = model(args['smiles'])
-        return {'smiles': Chem.MolToSmiles(Chem.RemoveHs(mol))}
-    geom = args.get('geometry', [])
-    charge = args.get('charge')
-    if not 3 <= len(geom) <= 18 or type(charge) is not int or abs(charge) > 1:
-        raise ValueError('A saddle needs 3–18 explicit atoms and total charge -1, 0 or 1')
-    points = []
-    for atom in geom:
-        el, xyz = atom['element'], atom['xyz']
-        if (el not in ELEMENTS or len(xyz) != 3 or
-                not all(type(v) in (int, float) and -20 <= v <= 20 for v in xyz)):
-            raise ValueError('Unsupported element or coordinates in angstrom')
-        if any(math.dist(xyz, r) < 0.45 for _, r in points):
-            raise ValueError('Overlapping atoms')
-        points.append([el, list(map(float, xyz))])
-    if (sum(ELEMENTS[el] for el, _ in points) - charge) % 2:
-        raise ValueError('An even electron count is required')
-    return {'geometry': points, 'charge': charge}
 
 
 def initial(spec):
@@ -57,7 +12,7 @@ def initial(spec):
         return spec['geometry'], spec['charge']
     from rdkit import Chem
     from rdkit.Chem import AllChem
-    mol = model(spec['smiles'])
+    mol = Chem.AddHs(Chem.MolFromSmiles(spec['smiles']))
     if AllChem.EmbedMolecule(mol, randomSeed=1701) != 0:
         raise RuntimeError('3D embedding failed')
     xyz = mol.GetConformer().GetPositions().tolist()
@@ -131,8 +86,22 @@ def compute(spec, threads, memory_mb):
     return data
 
 
-if __name__ == '__main__':
+def main():
     from pathlib import Path
-    spec = json.loads(Path('job.json').read_text(encoding='utf-8'))
-    result = compute(spec, int(sys.argv[1]), int(sys.argv[2]))
+    if sys.argv[1:] == ['--probe']:
+        from importlib.util import find_spec
+        if all(find_spec(pkg) for pkg in ('pyscf', 'geometric', 'rdkit', 'numpy')):
+            print(PROTOCOL)
+            return 0
+        return 1
+
+    job = json.loads(Path('job.json').read_text(encoding='utf-8'))
+    if job['protocol'] != PROTOCOL or job['method'] != METHOD:
+        raise ValueError('Unexpected calculation protocol')
+    result = compute(job['calculation'], int(sys.argv[1]), int(sys.argv[2]))
     Path('result.json').write_text(json.dumps(result, allow_nan=False), encoding='utf-8')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
