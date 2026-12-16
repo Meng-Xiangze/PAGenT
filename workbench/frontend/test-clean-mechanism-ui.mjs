@@ -31,6 +31,12 @@ try{
   assert.match(panel(),/Checked across declared repeat boundaries/);
   task.research_sources.repeat_units=[{id:'1',smiles:'*CC*',connections:[{a:'s1',b:'s2',offset:[1,0,0]}],cells:[[0,0,0],[1,0,0]]}];
   assert.match(panel(),/2 cells in pool/);
+  task.research_sources={confirmed:true,endpoint_verified:true,sample:{id:'example',seed:7,junction_fraction:0.1,
+    composition:[{name:'A',degree:3,count:10}],nodes:[{name:'A',id:0}]}};
+  assert.match(panel(),/Target verified in this sample/);
+  assert.match(panel(),/equal reactivity/);
+  assert.match(panel(),/10%/);
+  assert.match(toolSummary('expand_chain',{}, {added:{sample_id:'example',residue:'A',node:1}},true),/展开样本单元 A #1/);
   task.research_sources={confirmed:true,endpoint_verified:null};
   assert.match(panel(),/No structural target/);
   task.mechanism_steps=[];

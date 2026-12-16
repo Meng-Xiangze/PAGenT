@@ -47,9 +47,11 @@ function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,unresolved=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,sample,unresolved=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
-  ? endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'路径已确认 · 未指定结构终点':'Path confirmed · No structural target')
+  ? endpoint_verified===true
+    ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
+    : (zh?'路径已确认 · 未指定结构终点':'Path confirmed · No structural target')
   : missing.length?(zh?'终点未满足':'Target not met')
   : unresolved.length?(zh?'邻接信息不足':'Unknown neighbours')
   : task?.live?(zh?'进行中':'In progress'):(zh?'路径未确认':'Path unconfirmed');
@@ -83,6 +85,15 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{status}</span></header>
+   {sample&&<details className="mechanism-endpoint">
+    <summary>{zh?'统计样本':'Statistical sample'} · {sample.nodes.length} {zh?'个已展开单元':'residues in view'}</summary>
+    <p className="rd-caption">{zh?'假设可配对端口等活性。结果仅适用于这一局部样本。':'This local sample assumes equal reactivity of compatible ports.'}</p>
+    <div>{zh?'样本编号':'Sample ID'} <code>{sample.id}</code></div>
+    <div>{zh?'随机种子':'Seed'} <code>{sample.seed}</code></div>
+    <div>{zh?'抽样池中三端及以上单元占比':'Fraction with 3+ ports'} {Number((sample.junction_fraction*100).toFixed(3))}%</div>
+    {sample.composition.map((u:any,i:number)=><div key={i}>{u.name} · {u.degree} {zh?'端口':'ports'} × {u.count}</div>)}
+    <div>{zh?'展开顺序':'Reveal order'} <code>{sample.nodes.map((n:any)=>n.name+' #'+n.id).join(' · ')}</code></div>
+   </details>}
    {!!across_units.length&&<p className="rd-caption">{zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.'}</p>}
    {!!unresolved.length&&<p className="rd-caption">{zh?'部分目标延伸到未知链段，暂时无法核实。':'Part of the target extends beyond the known chain.'}</p>}
    {endpoint&&<details className="mechanism-endpoint">

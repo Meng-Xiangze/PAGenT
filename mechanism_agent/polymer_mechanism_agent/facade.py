@@ -87,6 +87,33 @@ def repeat_schema():
                                      'connections': {'type': 'array', 'minItems': 1, 'items': link}}}}
 
 
+def statistical_schema():
+    text = {'type': 'string', 'minLength': 1}
+    form = {'smiles': text, 'ports': {'type': 'array', 'minItems': 1, 'items': text}}
+    unit = {'type': 'object', 'additionalProperties': False, 'required': ['name', 'count', *form],
+            'properties': {'name': text, 'count': {'type': 'integer', 'minimum': 1}, **form,
+                           'junction': {'type': 'object', 'additionalProperties': False,
+                                        'required': list(form), 'properties': form}}}
+    return {'type': 'object', 'additionalProperties': False, 'required': ['units', 'pairs'],
+            'description': (
+                'Optional local sample for a random copolymer or network. Supply incorporated residue SMILES, '
+                'not free monomers. Count is a finite sampling inventory scaled to the incorporated mole ratio. '
+                'Each ports list assigns classes to s1, s2, ... in that order. Pair each class once with its '
+                'complement or itself. All compatible free ports are equally likely. Describe these assumptions. '
+                'Optional junction is an alternative structure with at least three ports for the same residue. '
+                'With alternatives specify junction_fraction, the fraction of all residues having at least three '
+                'links. Do not equate measured crosslink density or conversion with this fraction. '
+                'Focus selects the starting local environment. Omit seed unless reproducing a specified sample.'),
+            'properties': {
+                'units': {'type': 'array', 'minItems': 1, 'items': unit},
+                'pairs': {'type': 'array', 'minItems': 1, 'items': {
+                    'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': text}},
+                'junction_fraction': {'type': 'number', 'minimum': 0, 'maximum': 1},
+                'focus': {'type': 'object', 'additionalProperties': False,
+                          'properties': {'name': text, 'junction': {'type': 'boolean'}}},
+                'seed': {'type': 'integer', 'minimum': 0, 'maximum': 9007199254740991}}}
+
+
 def define_structure_schema():
     return _schema('define_structure', (
         'Establish the material pool from the starting structure you write. This is not a chemical step. n is 1. '
@@ -94,7 +121,8 @@ def define_structure_schema():
         'After the task is complete, or after you stopped the exploration and handed the dialog back, if the human asks again, judge from that new question whether the material pool must be established again. If it must, call this tool. That replaces the pool. n is 1. The conditions are those of this call, not the previous exploration. If the new question still uses the current material, do not call this tool. Do not use supplement_pool to put a new starting material into the previous exploration. '
         'Do not pass attach. To lengthen the current chain at an open site, call expand_chain at any time. '
         'To add another polymer chain, or another molecule of an already-allowed supply, call supplement_pool. '
-        'mapped_smiles: the whole starting structure. Components separated by a dot are separate molecules. '
+        'Use mapped_smiles for the whole explicit input. With statistical the engine supplies the root residue. '
+        'Then mapped_smiles is optional and contains only separate supplies. Separate molecules with dots. '
         'Each connected structure is one molecule. The pool does not classify them as polymer, ordinary, oxygen or ozone. '
         'A * is not an atom. It is an open site on the one real atom it is bonded to. '
         'A written [*:N] is site sN of that molecule. An unmarked * is numbered s1, s2, ... on that molecule. '
@@ -112,9 +140,10 @@ def define_structure_schema():
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
         'endpoint': endpoint_schema(),
+        'statistical': statistical_schema(),
         'repeat_units': repeat_schema(),
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
-        'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'The whole starting structure. Dot-separated components are separate molecules. Do not number new atoms; if any real atom is unmapped, the pool assigns all of them from 1.'},
+        'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'Required for explicit input. With statistical, write only separate supplies here, or omit. Separate species with dots.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
@@ -125,7 +154,7 @@ def define_structure_schema():
                                        'Omit when the user did not state the term: written O=O is triplet 3O2. '
                                        'a1Delta_g or b1Sigma_g+ only when the user wrote that state. unknown only when the user said the term is not known. '
                                        'Do not set this when the structure contains no written O2. Ozone is not O2.'}},
-        required=('name', 'mapped_smiles', 'assumptions', 'endpoint'))
+        required=('name', 'assumptions', 'endpoint'))
 
 
 def check_steps_schema():
@@ -263,6 +292,7 @@ def expand_chain_schema():
         'Pass at=sN and mol_id if the site name is ambiguous. '
         'For a declared periodic network, omit segment_smiles and insert. The pool reveals the whole neighbouring '
         'cell once and connects all its ports facing existing cells. Any joined fragments share the selected mol_id. '
+        'For a statistical sample, pass only at and optional mol_id. The stored sample fixes the neighbour. '
         'For other sites, supply segment_smiles. Mark the insertion site as [*:N] and pass insert=sN if there are '
         'multiple marks. A single * on the piece is automatically the insertion site. The joining bond is single. '
         'Other marks become open sites. A declared linear repeat must match the extension and keep one outward port. '
@@ -276,7 +306,7 @@ def expand_chain_schema():
         'insert': {'type': ['integer', 'string'],
                    'description': 'The insertion * on the piece, as sN of a written [*:N]. Required when the piece has more than one *. An integer N is read as sN. Omit when the piece has exactly one *.'},
         'segment_smiles': {'type': 'string', 'minLength': 1,
-                           'description': 'Required outside declared periodic networks. Write the piece with * at the insertion point and no atom numbers.'}},
+                           'description': 'Required outside statistical samples and declared periodic networks. Write the piece with * at the insertion point and no atom numbers.'}},
         required=('at',))
 
 
@@ -315,6 +345,7 @@ def withdraw_steps_schema():
         'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. k = 0 leaves the pool not established, so the next define_structure records it. '
         'Atom numbers and open-site numbers after k from 1 to n - 1 are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
         'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool). For k = 0 the pool is not established and the recorded conditions are cleared. '
+        'A sampled material keeps its identity and assigned neighbours through withdrawal, including k=0. '
         'A withdrawn step is no longer an accepted step of this exploration. Do not summarize it and do not explain it as part of the pathway. Its summary, if any, is dropped with it. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
         'After success or failure, return to judging whether the goal is reasonable. '), {

@@ -81,6 +81,7 @@ class MaterialPool:
         self.next_mol_number = 1
         self.molecules = []
         self.repeat_units = []
+        self.sample = None
 
     def copy(self):
         return deepcopy(self)
@@ -91,6 +92,7 @@ class MaterialPool:
         self.next_mol_number = previous.next_mol_number
         self.molecules = previous.molecules
         self.repeat_units = previous.repeat_units
+        self.sample = previous.sample
 
     def complete(self):
         """The complete pool returned to the model. Not paged."""
@@ -117,6 +119,7 @@ class MaterialPool:
             'next_molecule_number': self.next_mol_number,
             'molecules': molecules,
             **({'repeat_units': deepcopy(self.repeat_units)} if self.repeat_units else {}),
+            **({'sample': deepcopy(self.sample)} if self.sample else {}),
         }
 
     def _molecule(self, mol_id):
@@ -871,6 +874,7 @@ def pool_from_store(view):
     pool.max_atom_number = int(view.get('max_assigned_atom_number') or 0)
     pool.next_mol_number = int(view.get('next_molecule_number') or 1)
     pool.repeat_units = deepcopy(view.get('repeat_units', []))
+    pool.sample = deepcopy(view.get('sample'))
     used_by_mol = view.get('used_site_numbers') or {}
     for row in view.get('molecules') or []:
         if row['mol_id'] in used_by_mol:

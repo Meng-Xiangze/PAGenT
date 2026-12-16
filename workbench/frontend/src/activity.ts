@@ -86,6 +86,10 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
  }
+ if(tool==='expand_chain'&&r.added?.sample_id&&!r.step_withdrawn){
+  const label=r.added.residue+' #'+r.added.node;
+  return (zh?'展开样本单元 ':'Revealed sample residue ')+label;
+ }
  if(tool==='expand_chain'&&r.added?.cell&&!r.step_withdrawn){
   const position=r.added.cell.join(', '),atoms=r.added.atoms.length,ports=r.added.joins.length;
   return zh?`单元 [${position}] · 新增 ${atoms} 个原子，接通 ${ports} 个已有端口`
@@ -106,6 +110,7 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.across_units?.length&&r.confirmed)return zh?'已跨重复单元核对终点':'Verified across repeat units';
   if(r.reason_code==='endpoint_not_met')return clip((zh?'未满足 ':'Unmet ')+(r.missing||[]).join(', '),90);
   if(!r.confirmed)return zh?'路径未确认':'Path unconfirmed';
+  if(r.sample_id&&r.endpoint_verified===true)return zh?'终点在该样本内成立':'Target verified in this sample';
   return r.endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'未指定结构终点':'No structural target');
  }
  if(tool==='submit_mechanism')return clip(a.title||a.summary);

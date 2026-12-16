@@ -99,4 +99,7 @@ def confirm(state, reference):
                     'endpoint_verified': False if failed else None}
     state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None,
                                   'across_units': check['across_units'] if target else []}
+    sample = state['material_pool'].get('sample')
+    if sample:
+        state['path_confirmation']['sample_id'] = sample['id']
     return {'status': 'confirmed', 'confirmed': True, **state['path_confirmation']}

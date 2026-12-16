@@ -416,7 +416,19 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   item=None
   snap=None
   piece_sites=[]
-  if not problems and network:
+  if not problems and 'node' in source:
+   from . import sampling
+   try:
+    if segment is not None or 'insert' in a:
+     raise ValueError('A sampled neighbour cannot be replaced with a written segment')
+    sample=deepcopy(s['material_sample'])
+    added=sampling.expand(pool,sample,mol_id,source)
+    s['material_sample']=sample
+   except sampling.UnknownNeighbour as exc:
+    problems.append(_problem('sample_context_unknown','at',site,'a compatible neighbour',str(exc)))
+   except ValueError as exc:
+    problems.append(_problem('sample_invalid','at',site,'the assigned neighbour',str(exc)))
+  elif not problems and network:
    from .continuations import expand_network
    try:
     insert=_site_label(a.get('insert'))
@@ -427,7 +439,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   elif not problems:
    if not isinstance(segment,str) or not segment.strip():
     problems.append(_problem('segment_smiles_missing','segment_smiles',segment,'a segment with an insertion site',
-                             'An explicit chain segment is required outside a declared periodic network.'))
+                             'This open site requires an explicit chain segment.'))
    else:
     item,found=smiles_to_one_species(segment, field='segment_smiles', assign_unlabeled_sites=False)
     problems+=found
@@ -859,6 +871,8 @@ def _turn_result(s):
   if s['status']=='reported':
    result['mechanism_confirmed']=mechanism_confirmed(s)
    result['endpoint_verified']=s['path_confirmation']['endpoint_verified'] if result['mechanism_confirmed'] else None
+   if result['mechanism_confirmed'] and 'sample_id' in s['path_confirmation']:
+    result['sample_id']=s['path_confirmation']['sample_id']
   return result
 
 

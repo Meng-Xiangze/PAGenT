@@ -182,6 +182,28 @@ def _occupied(unit):
     return {tuple(pos) for pos in unit.get('cells', [ORIGIN])}
 
 
+def attach_unit(pool, mol_id, piece, mates, outward):
+    """One real-pool transaction for either a periodic cell or a sampled residue."""
+    attachments, joins, pending = [], [], []
+    for port in piece['open_sites']:
+        label = port['site']
+        if label in outward:
+            pending.append(port)
+        else:
+            owner, site = mates[label]
+            attachments.append(dict(mol_id=owner, site=site['site'], atom=port['atom']))
+            joins.append(dict(site, mol_id=owner, port=label))
+    problems, _, added = pool.expand(mol_id, attachments, piece['atoms'], bonds=piece['bonds'],
+                                    new_open_sites=[dict(atom=p['atom']) for p in pending])
+    if problems:
+        raise ValueError(problems[0]['message'])
+    sites = {s['site']: s for s in pool._molecule(mol_id)['open_sites']}
+    for local, port in zip(added['open_sites'], pending):
+        sites[local].update(outward[port['site']])
+    added['joins'] = joins
+    return added
+
+
 def expand_network(pool, mol_id, source, unit, segment=None, insert=None):
     """Reveal exactly one cell, including every edge back to the current real pool."""
     from .structure_definition import smiles_to_one_species
@@ -206,25 +228,18 @@ def expand_network(pool, mol_id, source, unit, segment=None, insert=None):
         raise ValueError(problems[0]['message'])
     opened = {(tuple(s.get('cell', ORIGIN)), s['boundary']): (m['mol_id'], s)
               for m in pool.molecules for s in m['open_sites'] if 'boundary' in s}
-    attachments, joins, outward = [], [], []
+    mates, outward = {}, {}
     for port in piece['open_sites']:
         label = port['site']
         other, shift = links[label]
         neighbour = _shift(dest, shift)
         if neighbour not in occupied:
-            outward.append(port)
+            outward[label] = dict(boundary=key + ':' + label, cell=list(dest))
             continue
         mate = opened.get((neighbour, key + ':' + other))
         if not mate:
             raise ValueError('Missing reciprocal site on an existing network cell')
-        owner, site = mate
-        attachments.append(dict(mol_id=owner, site=site['site'], atom=port['atom']))
-        joins.append(dict(site, mol_id=owner, port=label))
-
-    problems, _, added = pool.expand(mol_id, attachments, piece['atoms'], bonds=piece['bonds'],
-                                    new_open_sites=[dict(atom=p['atom']) for p in outward])
-    if problems:
-        raise ValueError(problems[0]['message'])
+        mates[label] = mate
     if 'cells' not in unit:
         # Bring a pre-expansion archive forward only on a successful edit.
         unit['cells'] = [list(ORIGIN)]
@@ -232,11 +247,9 @@ def expand_network(pool, mol_id, source, unit, segment=None, insert=None):
             for site in mol['open_sites']:
                 if site.get('boundary', '').startswith(key + ':'):
                     site['cell'] = list(ORIGIN)
-    sites = {s['site']: s for s in pool._molecule(mol_id)['open_sites']}
-    for local, port in zip(added['open_sites'], outward):
-        sites[local].update(boundary=key + ':' + port['site'], cell=list(dest))
+    added = attach_unit(pool, mol_id, piece, mates, outward)
     unit['cells'].append(list(dest))
-    added.update(unit_id=key, cell=list(dest), joins=joins)
+    added.update(unit_id=key, cell=list(dest))
     return added
 
 

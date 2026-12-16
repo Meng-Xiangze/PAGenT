@@ -38,6 +38,7 @@ def session_info(state):
              for u in (state.get('material_pool') or {}).get('repeat_units', [])]
     return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
                 endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
+                sample=(state.get('material_pool') or {}).get('sample'),
                 across_units=check.get('across_units', []), unresolved=check.get('unresolved', []),
                 missing=check.get('missing', []),
                 supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),

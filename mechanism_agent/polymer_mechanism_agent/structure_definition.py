@@ -703,6 +703,23 @@ def define_structure(s, a):
     if not isinstance(name, str) or not name.strip():
         problems.append(_problem('name_missing', 'name', name, 'a nonempty string', 'Give the structure a name.'))
     smiles = a.get('mapped_smiles')
+    sample = s.get('material_sample')
+    recipe = a.get('statistical')
+    same_sample = sample and recipe and dict(recipe, seed=recipe.get('seed', sample['seed'])) == sample['spec']
+    if sample and not same_sample and not s.get('exploration_handed_back'):
+        return {}, [_problem('sample_locked', 'statistical', None, 'the original sample',
+                             'Withdrawing or redefining a path cannot replace its statistical material.')]
+    if recipe:
+        from . import sampling
+        try:
+            if a.get('repeat_units') or (smiles and '*' in smiles):
+                raise ValueError('Use statistical residues for the sampled chain and only separate supplies in mapped_smiles')
+            if not same_sample:
+                sample = sampling.create(recipe)
+            first = sampling.reveal(sample, 0)
+            smiles = first['smiles'] + ('.' + smiles if smiles else '')
+        except ValueError as exc:
+            return {}, [_problem('sample_invalid', 'statistical', None, 'a consistent population and port pairs', str(exc))]
     attach = a.get('attach')
     if attach:
         problems.append(_problem('attach_is_not_establish', 'attach', attach,
@@ -779,6 +796,12 @@ def define_structure(s, a):
             return {}, [_problem('repeat_invalid', 'repeat_units', a['repeat_units'],
                                  'consistent repeat and continuation ports', str(exc))]
         view = pool.complete()
+    if recipe:
+        sampling.register(pool, sample)
+        s['material_sample'] = sample
+        view = pool.complete()
+    elif replacing:
+        s.pop('material_sample', None)
     dropped_steps = sorted(row.get('step') for row in s.get('exploration_log') or [] if row.get('kind') == 'step')
     had_pending = bool(s.pop('pending_step', None))
     s['material_pool'] = pool_to_store(pool)

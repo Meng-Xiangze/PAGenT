@@ -130,7 +130,8 @@ def _inputs(state):
         parent = next(m for m in original if any(s['atom'] == joins[0]['atom'] for s in m.get('open_sites', [])))
         for join in joins:
             site = next(s for s in parent['open_sites'] if s['atom'] == join['atom']
-                        and s.get('boundary') == join.get('boundary'))
+                        and s.get('boundary') == join.get('boundary')
+                        and s.get('sample_port') == join.get('sample_port'))
             parent['open_sites'].remove(site)
         parent['open_sites'].extend(s for s in source['open_sites'] if s['atom'] in ids)
         parent['atoms'].extend(a for a in source['atoms'] if a['number'] in ids)
