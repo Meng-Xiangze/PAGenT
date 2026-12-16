@@ -1316,6 +1316,23 @@ def context_from_repeat_smiles(repeat_smiles_or_templates, sequence=None, *,
     return ctx
 
 
+def periodic_links(ports, connections):
+    """One reciprocal partner per port, shared by drawings and the material pool."""
+    links = {}
+    for c in connections:
+        a, b, offset = c['a'], c['b'], c['offset']
+        if (a == b or a not in ports or b not in ports or a in links or b in links
+                or len(offset) != 3 or any(type(x) is not int for x in offset) or not any(offset)):
+            raise PolymerContextError('Invalid periodic port connection')
+        if ports[a]['order'] != ports[b]['order']:
+            raise PolymerContextError('Paired bond orders differ')
+        links[a] = (b, tuple(offset))
+        links[b] = (a, tuple(-x for x in offset))
+    if set(links) != set(ports):
+        raise PolymerContextError('Every continuation needs an explicit reciprocal connection')
+    return links
+
+
 class PeriodicNetworkProvider:
     """Explicit multi-port unit cells; equal cell offsets share one instance.
 
@@ -1326,15 +1343,7 @@ class PeriodicNetworkProvider:
     def __init__(self, graph, ports, connections, identifier='drawn-periodic-network-v1'):
         self.graph=_copy_graph(graph);self.ports=deepcopy(ports)
         self.connections=deepcopy(connections);self.identifier=str(identifier)
-        self.links={}
-        for c in self.connections:
-            a,b=c['a'],c['b'];offset=c['offset']
-            if (a==b or a not in self.ports or b not in self.ports or a in self.links or b in self.links
-                or len(offset)!=3 or any(isinstance(x,bool) or not isinstance(x,int) for x in offset)
-                or not any(offset)):raise PolymerContextError('Invalid periodic port connection')
-            if self.ports[a]['order']!=self.ports[b]['order']:raise PolymerContextError('Paired bond orders differ')
-            self.links[a]=(b,tuple(offset));self.links[b]=(a,tuple(-x for x in offset))
-        if set(self.links)!=set(self.ports):raise PolymerContextError('Every continuation needs an explicit reciprocal connection')
+        self.links = periodic_links(ports, connections)
         if any(p['anchor'] not in self.graph for p in self.ports.values()):raise PolymerContextError('Missing continuation anchor')
 
     def to_provider_content(self):

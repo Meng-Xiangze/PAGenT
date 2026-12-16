@@ -33,9 +33,13 @@ def session_info(state):
     supplies = [dict(step=op.get('n'), smiles=state.get('journal', {}).get(op['call_id'], {})
                      .get('arguments', {}).get('mapped_smiles'))
                 for op in state.get('exploration_log', []) if op.get('kind') == 'supplement_pool']
-    confirmed = pathway.confirmed(state)
-    return dict(confirmed=confirmed, endpoint=state.get('endpoint'),
-                endpoint_verified=state['path_confirmation']['endpoint_verified'] if confirmed else None,
+    check = pathway.last_check(state)
+    units = [{k: v for k, v in u.items() if k != 'tails'}
+             for u in (state.get('material_pool') or {}).get('repeat_units', [])]
+    return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
+                endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
+                across_units=check.get('across_units', []), unresolved=check.get('unresolved', []),
+                missing=check.get('missing', []),
                 supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
                 steps=sum(op.get('kind') == 'step' for op in state.get('exploration_log', [])),
                 pending=bool(state.get('pending_step')))

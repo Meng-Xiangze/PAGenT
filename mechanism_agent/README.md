@@ -22,6 +22,8 @@ Configure the model API with `setup` or `ConfigureModel.pyw`. Saved-key encrypti
 
 The model calls `define_structure` with the initial molecules and a structural `endpoint`. An open question uses `null`. A continuation port marks unshown chain context. Use `expand_chain` to reveal it and `supplement_pool` for additional material allowed by the question.
 
+For a known repeat, pass `repeat_units` at pool setup or when adding another chain. Each entry identifies a one-based `component`. A full linear repeat needs only that field. For a different cut, supply its two-port `smiles`. A periodic network needs a full cell and explicit `connections` with port labels and cell offsets. For random sequences and irregular networks, supply the known local connectivity and leave unknown neighbours open. Endpoint checks can read declared neighbours without adding reactants. Unresolved boundaries block confirmation.
+
 Each `check_steps` proposal receives a provisional product. A separate `decide_rearrangement` call references that proposal by `check_id`. Only the accepted product advances the step number. Withdrawing a committed step also removes the steps that depended on it.
 
 The final snapshot contains the current `path_id` and graph-derived step captions. `confirm_path` checks the declared endpoint against that version of the path. An unmet target blocks the report. An open question can have a confirmed path with `endpoint_verified=null`. The model remains responsible for translating the question and explaining the chemistry. See the [architecture](../docs/architecture.md).

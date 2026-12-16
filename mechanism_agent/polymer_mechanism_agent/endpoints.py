@@ -33,7 +33,7 @@ def validate(target):
             raise ValueError(f'Expected one complete molecule in free, got {text}')
 
 
-def graph(molecule):
+def graph(molecule, *, labelled=False):
     """Restore H counts and chain continuation markers before reading functional groups."""
     m = Chem.RWMol()
     ids = {}
@@ -49,7 +49,12 @@ def graph(molecule):
         i, j = edge['atoms']
         m.AddBond(ids[i], ids[j], Chem.BondType.values[int(edge['order'])])
     for site in molecule.get('open_sites', []):
-        m.AddBond(ids[site['atom']], m.AddAtom(Chem.Atom(0)), Chem.BondType.SINGLE)
+        stub = Chem.Atom(0)
+        if labelled:
+            stub.SetAtomMapNum(int(site['site'][1:]))
+        if 'boundary' in site:
+            stub.SetProp('boundary', site['boundary'])
+        m.AddBond(ids[site['atom']], m.AddAtom(stub), Chem.BondType.SINGLE)
     Chem.SanitizeMol(m)
     return Chem.RemoveHs(m)
 
@@ -68,18 +73,30 @@ def hits(pool, pattern, chain):
             for match in _matches(mol, query)}
 
 
-def _cleaved(before, products, pattern):
-    query = _query(pattern)
+def _cleavage(before, products, query):
+    """The surrounding group may cross a boundary. Both ends of the lost bond must be real."""
     edges = _mapped_edges(query)
     atoms = {a['number'] for m in products for a in m['atoms']}
     bonds = {frozenset(b['atoms']) for m in products for b in m['bonds']}
-    for mol, _ in before:
-        for match in _matches(mol, query, unique=False):
-            for i, j in edges:
-                pair = frozenset((match[i], match[j]))
+
+    def broken(mapping):
+        for i, j in edges:
+            if i in mapping and j in mapping:
+                pair = frozenset((mapping[i], mapping[j]))
                 if pair <= atoms and pair not in bonds:
                     return True
-    return False
+        return False
+
+    result = 'missing'
+    for mol, _ in before:
+        for match in _matches(mol, query, unique=False):
+            if broken(dict(enumerate(match))):
+                if min(match) > 0:
+                    return 'local'
+                result = 'across_units'
+    if result == 'missing' and any(broken(dict(zip(ids, match))) for ids, match in _partial_hits(before, query)):
+        return 'unresolved'
+    return result
 
 
 def _inputs(state):
@@ -103,7 +120,7 @@ def _inputs(state):
         edges = [b for b in source['bonds'] if ids.intersection(b['atoms'])]
         anchor, = {n for b in edges for n in b['atoms'] if n not in ids}
         parent, site = next((m, site) for m in original for site in m.get('open_sites', [])
-                            if site['atom'] == anchor)
+                            if site['atom'] == anchor and site.get('boundary') == added.get('boundary'))
         parent['open_sites'].remove(site)
         parent['open_sites'].extend(s for s in source['open_sites'] if s['atom'] in ids)
         parent['atoms'].extend(a for a in source['atoms'] if a['number'] in ids)
@@ -111,21 +128,77 @@ def _inputs(state):
     return original
 
 
-def missing(state, target):
-    """A marked input bond must actually disappear. Changing order or charge is insufficient."""
+def _partial_hits(pool, query):
+    """A new visible part of a goal ends at an unresolved port. Never count this as a match."""
+    found = set()
+    if not any(sites and any(not a.GetAtomicNum() for a in mol.GetAtoms()) for mol, sites in pool):
+        return found
+    single = Chem.MolFromSmiles('CC').GetBondWithIdx(0)
+    for bond in query.GetBonds():
+        if bond.IsInRing() or not bond.Match(single):
+            continue
+        cut = Chem.RWMol(query)
+        i, j = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        cut.RemoveBond(i, j)
+        mapping = []
+        parts = Chem.GetMolFrags(cut, asMols=True, sanitizeFrags=False, fragsMolAtomMapping=mapping)
+        for part, ids in zip(parts, mapping):
+            end = i if i in ids else j
+            if end not in ids:
+                continue
+            # The visible end must actually be bonded to the open marker.
+            probe = Chem.RWMol(part)
+            probe.AddBond(ids.index(end), probe.AddAtom(Chem.AtomFromSmarts('[#0]')), Chem.BondType.SINGLE)
+            for mol, sites in pool:
+                if not sites:
+                    continue
+                for match in mol.GetSubstructMatches(probe):
+                    atoms = [mol.GetAtomWithIdx(k) for k in match[:-1]]
+                    if all(a.GetAtomicNum() for a in atoms):
+                        numbers = tuple(a.GetIntProp('number') for a in atoms)
+                        if any(n > 0 for n in numbers):
+                            found.add((tuple(ids), numbers))
+    return found
+
+
+def assess(state, target):
+    """Keep material balance and bond identity in the real pool. Extend only the local view."""
+    from .continuations import ContextLimit, contextual
     validate(target)
     original = _inputs(state)
     products = state['material_pool']['molecules']
     before, after = [[(graph(m), bool(m.get('open_sites'))) for m in group]
                      for group in (original, products)]
-    failures = []
-    for pattern in target.get('cleaved', []):
-        if not _cleaved(before, products, pattern):
-            failures.append(f'cleaved {pattern}')
-    for key in ('formed', 'chain'):
+    units = state['material_pool'].get('repeat_units', [])
+    views = {}
+    failures, unknown, across = [], [], []
+    for key in ('cleaved', 'formed', 'chain'):
         for pattern in target.get(key, []):
-            if not hits(after, pattern, key == 'chain') - hits(before, pattern, key == 'chain'):
-                failures.append(f'{key} {pattern}')
+            label = f'{key} {pattern}'
+            query = _query(pattern)
+            size = query.GetNumAtoms()
+            if size not in views:
+                try:
+                    views[size] = tuple(contextual(side, units, size) for side in (before, after))
+                except ContextLimit:
+                    unknown.append(label)
+                    continue
+            prior, final = views[size]
+            if key == 'cleaved':
+                result = _cleavage(prior, products, query)
+                if result != 'local':
+                    {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
+                continue
+            chain = key == 'chain'
+            delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
+            if any(min(row) > 0 for row in delta):
+                continue
+            if any(max(row) > 0 for row in delta):
+                across.append(label)
+            elif _partial_hits(final, query) - _partial_hits(prior, query):
+                unknown.append(label)
+            else:
+                failures.append(label)
     smiles = [Counter(Chem.MolToSmiles(m) for m, _ in pool) for pool in (before, after)]
     for expected in target.get('free', []):
         name = Chem.CanonSmiles(expected)
@@ -133,4 +206,9 @@ def missing(state, target):
             failures.append(f'net release {name}')
     if target.get('same') and smiles[1] != smiles[0]:
         failures.append('initial species restored')
-    return failures
+    return {'missing': failures, 'unresolved': unknown, 'across_units': across}
+
+
+def missing(state, target):
+    check = assess(state, target)
+    return check['missing'] + check['unresolved']

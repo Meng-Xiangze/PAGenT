@@ -97,6 +97,8 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
  if(tool==='confirm_path'){
+  if(r.reason_code==='endpoint_context_unknown')return clip((zh?'邻接信息不足 ':'Unknown neighbours ')+(r.unresolved||[]).join(', '),90);
+  if(r.across_units?.length&&r.confirmed)return zh?'已跨重复单元核对终点':'Verified across repeat units';
   if(r.reason_code==='endpoint_not_met')return clip((zh?'未满足 ':'Unmet ')+(r.missing||[]).join(', '),90);
   if(!r.confirmed)return zh?'路径未确认':'Path unconfirmed';
   return r.endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'未指定结构终点':'No structural target');

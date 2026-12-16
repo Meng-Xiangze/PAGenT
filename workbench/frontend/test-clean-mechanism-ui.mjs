@@ -17,6 +17,14 @@ try{
   assert.match(html,confirmed?/Declared endpoint verified/:/Path unconfirmed/);
   assert.match(html,/Break O2–H5/);
   assert.doesNotMatch(html,/Old annotation/);
+  task.research_sources={...task.research_sources,confirmed:false,unresolved:['chain X']};
+  assert.match(panel(),/Unknown neighbours/);
+  task.research_sources={...task.research_sources,confirmed:false,unresolved:[],missing:['chain X']};
+  assert.match(panel(),/Target not met/);
+  task.research_sources={confirmed:true,endpoint_verified:true,endpoint:{chain:['C=O']},
+    across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*'}]};
+  assert.match(panel(),/Linear repeat/);
+  assert.match(panel(),/Checked across declared repeat boundaries/);
   task.research_sources={confirmed:true,endpoint_verified:null};
   assert.match(panel(),/No structural target/);
   task.mechanism_steps=[];

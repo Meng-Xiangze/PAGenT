@@ -11,8 +11,8 @@
 <g class="node">
 <rect x="45" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="68" y="230.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">起始结构</text>
-<text x="68" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">分子和聚合物链段</text>
-<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按题设登记初始物料</text>
+<text x="68" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">链段和已知重复单元</text>
+<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">登记端口与邻接关系</text>
 </g>
 <g class="node">
 <rect x="376" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
@@ -31,7 +31,7 @@
 <g class="node">
 <rect x="45" y="388" width="950" height="103" rx="16" fill="#191919" stroke="#191919" stroke-width="1.4"/>
 <text x="68" y="432.5" font-size="22" font-weight="650" fill="white" text-anchor="start">正式物料池    ·    按当前结构解释原子角色</text>
-<text x="68" y="465.5" font-size="18" font-weight="400" fill="#e1e1e1" text-anchor="start">分子、键级、形式电荷、未配对电子、续链信息和物种编号随会话保存。</text>
+<text x="68" y="465.5" font-size="18" font-weight="400" fill="#e1e1e1" text-anchor="start">记录分子、键级、电荷、未配对电子和续链端口。断链或合并后保留端口身份。</text>
 </g>
 <path d="M189 491v31" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M520 491v31" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
@@ -55,5 +55,5 @@
 <text x="730" y="624.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">撤回时恢复对应状态</text>
 </g>
 <path d="M45 677H995" stroke="#ddd"/>
-<text x="45" y="717" font-size="17" font-weight="500" fill="#444" text-anchor="start">链端的星号表示还有延伸。目标依赖画面外原子时，要先展开到能确认局部结构的范围。</text>
+<text x="45" y="717" font-size="17" font-weight="500" fill="#444" text-anchor="start">终点可跨已知单元核对。无规链或网络缺少邻接时保留疑问。只读邻居不参加反应。</text>
 </g></svg>

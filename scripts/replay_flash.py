@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / part) for part in ('mechanism', 'mechanism_agent', 'workbench')]
 from polymer_mechanism_agent import facade, session
 from disk_backend.src.material_pool import pool_on
-from flash_targets import targets, missing
+from flash_targets import targets, repeat_inputs
+from polymer_mechanism_agent.endpoints import assess
 
 LIVE = ROOT / 'cases' / 'live-cases'
 BASE = 'deepseek-v4.1-flash_low'
@@ -34,8 +35,21 @@ def require(test, reason):
         raise ValueError(reason)
 
 
-def protocol(archive, prompt, folder, operations, unmet):
+def physical(view):
+    # Old archives predate repeat declarations. Compare all original fields.
+    if not view:
+        return view
+    bare = deepcopy(view)
+    bare.pop('repeat_units', None)
+    for m in bare['molecules']:
+        for site in m['open_sites']:
+            site.pop('boundary', None)
+    return bare
+
+
+def protocol(archive, prompt, folder, operations, verdict, expected_pool):
     """Drive the real session with a scripted provider. Never read credentials or contact a model."""
+    unmet = verdict['missing'] or verdict['unresolved']
     if archive['status'] == 'reported':
         operations.append(('confirm_path', {}))
     sequence = iter(enumerate(operations))
@@ -44,8 +58,8 @@ def protocol(archive, prompt, folder, operations, unmet):
         for m in messages:
             if m['role'] == 'tool':
                 receipt = json.loads(m['content'])
-                if unmet and receipt['result'].get('reason_code') == 'endpoint_not_met':
-                    require(not receipt['ok'] and receipt['result']['missing'] == unmet, 'endpoint rejection')
+                if unmet and receipt['result'].get('reason_code') in ('endpoint_not_met', 'endpoint_context_unknown'):
+                    require(not receipt['ok'], 'endpoint rejection')
                     continue
                 require(receipt['ok'] and 'next_action' not in receipt, 'unexpected tool feedback')
                 require('pool' not in receipt['result'], 'duplicate pool')
@@ -77,17 +91,19 @@ def protocol(archive, prompt, folder, operations, unmet):
     require(result['status'] == expected, result.get('error', result['status']))
     state = json.loads((folder / 'session.json').read_text(encoding='utf-8'))
     require(bool(result.get('mechanism_confirmed')) == (expected == 'reported'), 'path confirmation')
-    require(state.get('material_pool') == archive.get('material_pool'), 'protocol final pool differs')
+    require(state.get('material_pool') == expected_pool, 'protocol final pool differs')
     if unmet:
         last = list(state['journal'].values())[-1]['result']
-        require(last.get('missing') == unmet and 'report' not in state, 'unmet target released')
+        require(all(last.get(k) == v for k, v in verdict.items()) and 'report' not in state,
+                'unmet target released or wrong diagnosis')
     elif expected == 'reported':
         require(result['endpoint_verified'] is (True if state['endpoint'] else None), 'endpoint verdict')
+        require(state['path_confirmation']['across_units'] == verdict['across_units'], 'boundary matches')
     require(provider.call_count == len(operations) + int(archive['status'] == 'reported'), 'unexpected turns')
     return expected
 
 
-def replay(archive, folder, prompt=None, target=None):
+def replay(archive, folder, prompt=None, target=None, repeats=False):
     """Only the retained operations are inputs. Never reset to an archived intermediate."""
     journal = archive['journal']
     operations = []
@@ -109,8 +125,14 @@ def replay(archive, folder, prompt=None, target=None):
         args = entry['arguments']
         if name == 'define_structure':
             args = dict(args, endpoint=target)
+        if repeats and (name == 'define_structure' or args.get('kind') == 'another_chain'):
+            initial = entry['result']['pool']['molecules']
+            units = repeat_inputs(initial if name == 'define_structure' else initial[-1:])
+            if units:
+                args = dict(args, repeat_units=units)
         result = call(name, args, cid)
-        require(result['pool'] == entry['result']['pool'], f'{name} pool differs')
+        state['journal'][cid] = {'result': result}
+        require(physical(result['pool']) == entry['result']['pool'], f'{name} pool differs')
 
     definitions = [k for k, v in journal.items() if v.get('model_tool') == 'define_structure'
                    and v['result'].get('status') == 'accepted']
@@ -123,7 +145,7 @@ def replay(archive, folder, prompt=None, target=None):
             restore(cid)
             continue
         n = op['step']
-        require(state['n'] == n and state['material_pool'] == op['pool_before'], f'input at step {n}')
+        require(state['n'] == n and physical(state['material_pool']) == op['pool_before'], f'input at step {n}')
         before = pool_on(state).complete()
         call('check_steps', {k: op[k] for k in ('rule_id', 'atom_roles')}, cid + '-check',
              'waiting_for_rearrangement_decision')
@@ -133,7 +155,7 @@ def replay(archive, folder, prompt=None, target=None):
         args['check_id'] = cid + '-check'
         result = call('decide_rearrangement', args, cid)
         require('expert_notes_review' not in result and result.get('step_facts'), f'receipt at {n}')
-        require(result['after'] == journal[cid]['result']['after'], f'product at {n}')
+        require(physical(result['after']) == journal[cid]['result']['after'], f'product at {n}')
         require(state['n'] == n + 1 and not state.get('pending_step'), f'commit at {n}')
         committed = state
         state = deepcopy(state)
@@ -141,7 +163,7 @@ def replay(archive, folder, prompt=None, target=None):
         require(pool_on(state).complete() == before and state['n'] == n, f'withdraw at {n}')
         state = committed
         count += 1
-    require(state.get('material_pool') == archive.get('material_pool'), 'final pool differs')
+    require(physical(state.get('material_pool')) == archive.get('material_pool'), 'final pool differs')
     if archive['status'] == 'not_achievable':
         refusals = [v for v in journal.values() if v.get('model_tool') == 'report_infeasible'
                     and v['result'].get('status') == 'not_achievable']
@@ -150,14 +172,17 @@ def replay(archive, folder, prompt=None, target=None):
     else:
         require(archive['status'] == 'reported' and count and archive.get('summaries_confirmed')
                 and archive.get('report'), 'incomplete report')
-    unmet = missing(archive, target) if target and archive['status'] == 'reported' else []
-    row = {'steps': count, 'missing': unmet}
+    pool = state.get('material_pool')
+    verdict = {'missing': [], 'unresolved': [], 'across_units': []}
+    if target and archive['status'] == 'reported':
+        verdict = assess(state, target)
+    row = {'steps': count, 'units': len((pool or {}).get('repeat_units', [])), **verdict}
     if prompt:
-        row['session_status'] = protocol(archive, prompt, folder, operations, unmet)
+        row['session_status'] = protocol(archive, prompt, folder, operations, verdict, pool)
     return row
 
 
-def run(directory, scratch, full=False):
+def run(directory, scratch, full=False, repeats=False):
     rows = []
     checks = targets()
     for n, prompt in sorted(questions().items()):
@@ -169,7 +194,7 @@ def run(directory, scratch, full=False):
             row['status_matches'] = row['expected'] == row['status']
             row['same_question'] = prompt == archive['last_user_text'].strip()
             target = {key: value for key, value in checks[n].items() if key not in ('control', 'cases')}
-            row.update(replay(archive, scratch / str(n), prompt if full else None, target or None))
+            row.update(replay(archive, scratch / str(n), prompt if full else None, target or None, repeats))
             row['replay'] = 'scripted_session' if full else 'engine'
         except Exception as exc:
             row['error'] = f'{type(exc).__name__}: {exc}'
@@ -182,17 +207,19 @@ def main():
     parser.add_argument('directories', type=Path, nargs='*', default=[LIVE / BASE, LIVE / (BASE + '_no-notes')])
     parser.add_argument('--out', type=Path, help='Save per-case diagnostics, without messages or credentials')
     parser.add_argument('--protocol', action='store_true', help='Also exercise session.ask with scripted calls')
+    parser.add_argument('--with-repeats', action='store_true', help='Declare matching test repeat units at pool setup')
     parser.add_argument('--strict', action='store_true', help='Also fail on status or endpoint mismatches')
     args = parser.parse_args()
     data = {}
     with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'POLYMER_UI_DATA': tmp}), \
             patch('polymer_mechanism_agent.provider.invoke', side_effect=AssertionError('offline')):
         for index, directory in enumerate(args.directories):
-            rows = run(directory, Path(tmp) / str(index), args.protocol)
+            rows = run(directory, Path(tmp) / str(index), args.protocol, args.with_repeats)
             if directory.name in data:
                 parser.error('Use distinct archive directory names to keep reports separate')
             data[directory.name] = rows
-            print('Endpoint probes for inspection', {r['case']: r['missing'] for r in rows if r.get('missing')})
+            for label in ('missing', 'unresolved', 'across_units'):
+                print(label, {r['case']: r[label] for r in rows if r.get(label)})
             print(directory.name, 'offline', len(rows), 'steps', sum(r.get('steps', 0) for r in rows),
                   'statuses', dict(Counter(r.get('status') for r in rows)))
             for label in ('error', 'same_question', 'status_matches'):
@@ -204,7 +231,7 @@ def main():
     if args.out:
         args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return int(any('error' in r or not r.get('same_question') or
-                   (args.strict and (not r['status_matches'] or r.get('missing')))
+                   (args.strict and (not r['status_matches'] or r.get('missing') or r.get('unresolved')))
                    for rows in data.values() for r in rows))
 
 

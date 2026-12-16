@@ -1,8 +1,12 @@
 """Offline benchmark definitions. The runtime and benchmark use the same graph checks."""
+from functools import lru_cache
 import json
 from pathlib import Path
 
+from rdkit import Chem
+
 from polymer_mechanism_agent.endpoints import graph, hits, missing
+from polymer_mechanism_agent.continuations import _align
 
 
 def targets():
@@ -11,3 +15,34 @@ def targets():
     if len(by_case) != sum(len(r['cases']) for r in rows) or set(by_case) != set(range(1, 90)):
         raise ValueError('Missing or duplicated test case')
     return by_case
+
+
+@lru_cache(None)
+def _repeat_for(smiles):
+    """Optional benchmark material inputs, selected solely by the unreacted segment."""
+    fragment = Chem.MolFromSmiles(smiles)
+    elements = {a.GetAtomicNum() for a in fragment.GetAtoms()}
+    matches = []
+    path = Path(__file__).resolve().parents[1] / 'test' / 'flash_repeats.smi'
+    for line in path.read_text(encoding='utf-8').splitlines():
+        unit = Chem.MolFromSmiles(line)
+        if (unit.GetNumAtoms() > fragment.GetNumAtoms()
+                or {a.GetAtomicNum() for a in unit.GetAtoms()} != elements):
+            continue
+        try:
+            _align(fragment, line)
+        except ValueError:
+            continue
+        matches.append(line)
+    return matches[0] if len(matches) == 1 else None
+
+
+def repeat_inputs(molecules):
+    declarations = []
+    for i, mol in enumerate(molecules, 1):
+        if len(mol.get('open_sites', [])) != 2:
+            continue
+        repeat = _repeat_for(Chem.MolToSmiles(graph(mol, labelled=True)))
+        if repeat:
+            declarations.append({'component': i, 'smiles': repeat})
+    return declarations

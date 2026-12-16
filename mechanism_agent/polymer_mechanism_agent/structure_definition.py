@@ -530,10 +530,10 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
     for i in star_idx:
         atom = mol.GetAtomWithIdx(i)
         neigh = [a for a in atom.GetNeighbors() if a.GetAtomicNum() > 0]
-        if atom.GetDegree() != 1 or len(neigh) != 1:
+        if atom.GetDegree() != 1 or len(neigh) != 1 or atom.GetBonds()[0].GetBondTypeAsDouble() != 1:
             problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', atom.GetAtomMapNum() or None,
-                                     'each * bonded to exactly one real atom',
-                                     'A * marks one chain continuation on one atom, so it is bonded to exactly one real atom. It is not an atom.'))
+                                     'each * joined by one single bond to a real atom',
+                                     'A * marks one continuation attached to a real atom by a single bond.'))
     real_bonds = []
     for bond in mol.GetBonds():
         a, b = bond.GetBeginAtom(), bond.GetEndAtom()
@@ -727,7 +727,7 @@ def define_structure(s, a):
     marked_twice = [atom.GetAtomMapNum() for atom in marks if atom.GetDegree() != 1]
     if marked_twice:
         problems.append(_problem('mark_not_single_bonded', 'mapped_smiles', marked_twice,
-                                 'each * bonded to exactly one real atom',
+                                 'each * joined by one single bond to a real atom',
                                  'A * marks one chain continuation on one atom, so it is bonded to exactly one atom.'))
     patch, found = task_condition_problems(a)
     problems += found
@@ -770,6 +770,15 @@ def define_structure(s, a):
         translated = [_problem(item['code'], item['field'], item.get('value'), item.get('expected'), item['message'])
                       for item in found]
         return {'pool': view, 'n': 1, 'pool_established': False, 'not_a_chemical_step': True}, translated
+    if a.get('repeat_units'):
+        from .continuations import register
+        try:
+            register(pool, a['repeat_units'])
+        except ValueError as exc:
+            s['model_conditions'] = previous_conditions
+            return {}, [_problem('repeat_invalid', 'repeat_units', a['repeat_units'],
+                                 'consistent repeat and continuation ports', str(exc))]
+        view = pool.complete()
     dropped_steps = sorted(row.get('step') for row in s.get('exploration_log') or [] if row.get('kind') == 'step')
     had_pending = bool(s.pop('pending_step', None))
     s['material_pool'] = pool_to_store(pool)

@@ -5,12 +5,14 @@
 ```sh
 python -m unittest discover -s test -v
 python scripts/replay_flash.py --protocol --out replay.json
+python scripts/replay_flash.py --protocol --with-repeats --out repeat-replay.json
 python packaging/check_payload.py
 ```
 
 - [模型接口](test_protocol.py)用内存里的 HTTP 响应驱动实际 SDK，覆盖流式分片和截断、调用编号冲突、同批写入、停止、进程中断后继续和换题。也检查笔记试算、规则草稿和另外两种接口的调用次数。所有请求都由本地测试桩接收。
 - [会话回归](test_session.py)检查待定步、打断与撤回、路径确认失效、工具权限、物料记录、调用上限和计算恢复。15、63、89 号的旧提议用于检查桥环信息是否仍被记录。
 - [终点和图注](test_pathway.py)检查断键原子身份、补料和扩链、未达标报告、过期决定、产物配位及新旧会话的图注来源。
+- [重复单元和续链](test_continuations.py)检查切口对齐、无规链已知和未知邻居、网络共用单元、补料、展开、撤回及错误连接。回放选项 `--with-repeats` 只用[测试材料表](flash_repeats.smi)匹配起始结构。
 - [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，用模拟模型调用实际工作台，验证首轮研究与规则编辑。
 - [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。
 - [环内显式键级](test_pool_ring_orders.py)检查输入结构、重排及后续反应的原子和键级。

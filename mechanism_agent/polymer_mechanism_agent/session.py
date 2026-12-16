@@ -438,10 +438,16 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
                              'This piece has more than one *. Mark the insertion * as [*:N] and pass that sN as insert. The other * stay as new open sites on this molecule.'))
   if item is not None and not problems and snap is not None:
    remaining=[row for row in piece_sites if row is not snap]
+   source=next((p for m in pool.molecules if m['mol_id']==mol_id for p in m['open_sites'] if p['site']==site),{})
    found,view,added=pool.expand(
        mol_id, [{'site':site,'atom':snap['atom'],'order':1}],
        item['atoms'], bonds=item.get('bonds'), new_open_sites=remaining)
    problems+=found
+   if not problems and source.get('boundary'):
+    from .continuations import advance
+    try:advance(pool,source,segment,snap.get('site'),added)
+    except ValueError as exc:
+     problems.append(_problem('repeat_invalid','segment_smiles',segment,'the declared continuation',str(exc)))
  else:
   kind=a.get('kind')
   if kind not in ('another_chain','another_allowed_molecule'):
@@ -462,6 +468,14 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
        item['atoms'], bonds=item.get('bonds'), open_sites=item.get('open_sites'),
        electronic_state=item.get('electronic_state'))
    problems+=found
+   if not problems and a.get('repeat_units'):
+    from .continuations import register
+    try:
+     if len(a['repeat_units'])!=1 or a['repeat_units'][0]['component']!=1 or kind!='another_chain':
+      raise ValueError('Only one repeat declaration for the supplied chain is allowed')
+     register(pool,[dict(a['repeat_units'][0],component=len(pool.molecules))])
+    except ValueError as exc:
+     problems.append(_problem('repeat_invalid','repeat_units',a['repeat_units'],'the supplied chain',str(exc)))
  if problems:
   s['material_pool']=pool_to_store(previous)
   view=previous.complete()
@@ -657,6 +671,11 @@ def model_state(s):
    try:
     from .drawing import prepare_document
     facts=prepare_document(doc);view['mapped_smiles']=facts['mapped_smiles'];view['needs_connections']=facts['pending']
+    links=facts['drawing_document']['connections']
+    if links and len(links)*2==len(facts['ports']) and '.' not in facts['mapped_smiles']:
+     sites={a['id']:'s'+str(i) for i,a in enumerate(view['atoms'],1) if a['element']=='*'}
+     pairs=[dict(a=sites[c['a']],b=sites[c['b']],offset=c['offset']) for c in links]
+     view['repeat_units']=[dict(component=1,connections=pairs)]
     for a,actual in zip([a for a in view['atoms'] if a['element']!='*'],facts['atom_states']):a['attached_hydrogens']=actual['hydrogens']
    except (ValueError,TypeError,KeyError) as exc:view['drawing_issue']=str(exc)
   return view
@@ -671,6 +690,7 @@ def model_state(s):
   except ValueError:pass
  from disk_backend.src.material_pool import pool_on
  pool=pool_on(s).complete()
+ for unit in pool.get('repeat_units',[]):unit.pop('tails',None)
  recent=[]
  for cid,entry in sorted(((cid,e) for cid,e in (s.get('journal') or {}).items() if e.get('status')=='complete'),
                          key=lambda item:item[1].get('completed_at') or 0)[-4:]:
@@ -958,6 +978,9 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      if incomplete:
       message['internal']=True
       s.pop('exploration_handed_back',None)
+      verdict=pathway.last_check(s)
+      if verdict.get('reason_code')=='endpoint_context_unknown':
+       return needs_attention('缺少链边界的邻接信息，无法核实结构终点。','Unknown neighbours at a chain boundary prevent verification.')
       return needs_attention('当前路径尚未确认，或没有满足声明的终点。','The path is unconfirmed or the declared endpoint is unmet.')
      s['report']=message['content']
      message['public_content']=s['report']

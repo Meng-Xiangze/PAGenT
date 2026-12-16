@@ -80,6 +80,7 @@ class MaterialPool:
         self.max_atom_number = 0
         self.next_mol_number = 1
         self.molecules = []
+        self.repeat_units = []
 
     def copy(self):
         return deepcopy(self)
@@ -89,6 +90,7 @@ class MaterialPool:
         self.max_atom_number = previous.max_atom_number
         self.next_mol_number = previous.next_mol_number
         self.molecules = previous.molecules
+        self.repeat_units = previous.repeat_units
 
     def complete(self):
         """The complete pool returned to the model. Not paged."""
@@ -114,6 +116,7 @@ class MaterialPool:
             'max_assigned_atom_number': self.max_atom_number,
             'next_molecule_number': self.next_mol_number,
             'molecules': molecules,
+            **({'repeat_units': deepcopy(self.repeat_units)} if self.repeat_units else {}),
         }
 
     def _molecule(self, mol_id):
@@ -761,7 +764,7 @@ class MaterialPool:
             kept_sites = []
             for n in sorted(nums):
                 kept_sites.extend(sites_by_atom.get(n, []))
-            open_sites = [{'site': f's{i}', 'atom': site['atom']}
+            open_sites = [{**site, 'site': f's{i}'}
                           for i, site in enumerate(kept_sites, start=1)]
             mol_id = self._new_mol_id()
             kept_state = next((state_of_mol[m['mol_id']] for m in participating
@@ -838,6 +841,7 @@ def pool_from_store(view):
     pool.established = True
     pool.max_atom_number = int(view.get('max_assigned_atom_number') or 0)
     pool.next_mol_number = int(view.get('next_molecule_number') or 1)
+    pool.repeat_units = deepcopy(view.get('repeat_units', []))
     used_by_mol = view.get('used_site_numbers') or {}
     for row in view.get('molecules') or []:
         if row['mol_id'] in used_by_mol:

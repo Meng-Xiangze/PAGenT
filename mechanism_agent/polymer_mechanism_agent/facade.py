@@ -70,6 +70,23 @@ def endpoint_schema():
                 'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
 
 
+def repeat_schema():
+    link = {'type': 'object', 'additionalProperties': False, 'required': ['a', 'b', 'offset'],
+            'properties': {'a': {'type': 'string', 'pattern': '^s[1-9][0-9]*$'},
+                           'b': {'type': 'string', 'pattern': '^s[1-9][0-9]*$'},
+                           'offset': {'type': 'array', 'minItems': 3, 'maxItems': 3,
+                                      'items': {'type': 'integer'}}}}
+    return {'type': 'array', 'description': (
+            'Only for known periodic material. Component numbers start at 1 in the input. '
+            'For a full linear repeat use just component. For another cut specify its two-port repeat SMILES. '
+            'For a periodic network write the full cell and pair every site sN once with its partner '
+            'and nonzero integer cell offset [x,y,z]. No implied periodicity for random chains or unknown links.'),
+            'items': {'type': 'object', 'additionalProperties': False, 'required': ['component'],
+                      'properties': {'component': {'type': 'integer', 'minimum': 1},
+                                     'smiles': {'type': 'string', 'minLength': 1},
+                                     'connections': {'type': 'array', 'minItems': 1, 'items': link}}}}
+
+
 def define_structure_schema():
     return _schema('define_structure', (
         'Establish the material pool from the starting structure you write. This is not a chemical step. n is 1. '
@@ -95,6 +112,7 @@ def define_structure_schema():
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
         'endpoint': endpoint_schema(),
+        'repeat_units': repeat_schema(),
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'The whole starting structure. Dot-separated components are separate molecules. Do not number new atoms; if any real atom is unmapped, the pool assigns all of them from 1.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
@@ -244,7 +262,8 @@ def expand_chain_schema():
         'Chain expansion. Attach more of the current chain at one open site that is still open in the complete pool. '
         'Do this at any time once the pool exists, whenever the written chain is too short for the chemistry you want to write. '
         'This is not a supplement of material, and it is not a chemical step. n does not change. '
-        'The engine never expands the chain by itself. '
+        'For a declared linear repeat, the piece must match the next segment and keep one outward port. '
+        'An explicit network cell cannot be extended one port at a time. '
         'at: the open site, as sN from the complete pool (s1, s2, ...). An integer N is read as sN. '
         'mol_id: the molecule that has that open site. Required if more than one molecule in the complete pool has that site. '
         'If omitted and exactly one molecule has it, that molecule is used. The mol_id does not change. '
@@ -282,11 +301,12 @@ def supplement_pool_schema():
         'This does not lengthen a chain that is already in the pool. An unmarked * is an open site numbered s1, s2, ... on the new chain. '
         'kind=another_allowed_molecule: add another molecule, one connected structure, for example another O2 or a molecule of water. '
         'Unspecified or drawn O=O is triplet 3O2. 1O2 and O3 only if the user wrote them. '
-        'The call fails only when the written structure is not one connected species, or the pool has not been established. It does not judge whether that species was an allowed supply. '
+        'For another_chain, repeat_units refers to component 1 of the new input. A declared repeat must agree with the structure. '
         'On success the result is the updated complete pool and the added molecule, with n unchanged. '
         'On failure the pool stays as it was before this call, n is unchanged, and problems lists every reason. '
         'Once the pool is established, each of those errors states that it is under the current expansion of the chain. If the pool is not established, the error does not say that. '
         'After success or failure, read the returned complete pool. '), {
+        'repeat_units': repeat_schema(),
         'kind': {'type': 'string', 'enum': ['another_chain', 'another_allowed_molecule'],
                  'description': 'another_chain adds another polymer chain. another_allowed_molecule adds another molecule of an already-allowed supply.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1,

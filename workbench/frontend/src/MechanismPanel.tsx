@@ -47,9 +47,11 @@ function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,unresolved=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'路径已确认 · 未指定结构终点':'Path confirmed · No structural target')
+  : missing.length?(zh?'终点未满足':'Target not met')
+  : unresolved.length?(zh?'邻接信息不足':'Unknown neighbours')
   : task?.live?(zh?'进行中':'In progress'):(zh?'路径未确认':'Path unconfirmed');
  const ready=mechanismReady(task,steps);
  const events=task?.model_events||[];
@@ -81,12 +83,21 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{status}</span></header>
+   {!!across_units.length&&<p className="rd-caption">{zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.'}</p>}
+   {!!unresolved.length&&<p className="rd-caption">{zh?'部分目标延伸到未知链段，暂时无法核实。':'Part of the target extends beyond the known chain.'}</p>}
    {endpoint&&<details className="mechanism-endpoint">
     <summary>{zh?'模型登记的结构终点':'Structural target declared by the model'}</summary>
     {Object.entries(endpoint).map(([key,value])=><div key={key}>
      {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',same:'恢复原物种和数量'} as Record<string,string>)[key]:key}
      {Array.isArray(value)&&value.map((pattern,i)=><code key={i}>{pattern}</code>)}
     </div>)}
+    {repeat_units.map((u:any)=><div key={u.id}>
+     {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
+     <code>{u.smiles}</code>
+     {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
+    </div>)}
+    {[[zh?'跨单元核实':'Across units',across_units],[zh?'信息不足':'Unresolved',unresolved],[zh?'未满足':'Unmet',missing]].map(([label,items])=>
+     items.length>0&&<div key={label}>{label}{items.map((item:string)=><code key={item}>{item}</code>)}</div>)}
    </details>}
    {!!steps.length&&<p className="rd-caption">{zh?'图注来自引擎记录的实际结构变化。对话中的机理解释由模型撰写。':'Captions show recorded structural changes. The model explains the mechanism in chat.'}</p>}
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}

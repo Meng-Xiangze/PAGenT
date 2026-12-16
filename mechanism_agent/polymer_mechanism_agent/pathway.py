@@ -60,6 +60,19 @@ def confirmed(state):
                 state['path_confirmation']['path_id'] == path_id(state))
 
 
+def last_check(state):
+    if state.get('pending_step'):
+        return {}
+    if confirmed(state):
+        return state['path_confirmation']
+    if not state.get('endpoint'):
+        return {}
+    current = path_id(state)
+    return next((entry['result'] for entry in state.get('journal', {}).values()
+                 if entry.get('tool') == 'confirm_path' and
+                 (entry.get('result') or {}).get('path_id') == current), {})
+
+
 def snapshot(state):
     rows = []
     for op in state.get('exploration_log', []):
@@ -71,15 +84,19 @@ def snapshot(state):
 
 
 def confirm(state, reference):
-    from .endpoints import missing
+    from .endpoints import assess
     if state.get('pending_step') or not any(op['kind'] == 'step' for op in state.get('exploration_log', [])):
         return {'status': 'rejected', 'reason_code': 'incomplete_path', 'confirmed': False}
     if reference != path_id(state):
         return {'status': 'rejected', 'reason_code': 'stale_path', 'confirmed': False}
     target = state.get('endpoint')
-    failed = missing(state, target) if target else []
-    if failed:
-        return {'status': 'rejected', 'reason_code': 'endpoint_not_met', 'missing': failed,
-                'confirmed': False, 'endpoint_verified': False}
-    state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None}
+    if target:
+        check = assess(state, target)
+        if check['missing'] or check['unresolved']:
+            failed = bool(check['missing'])
+            return {'status': 'rejected', 'confirmed': False, 'path_id': reference, **check,
+                    'reason_code': 'endpoint_not_met' if failed else 'endpoint_context_unknown',
+                    'endpoint_verified': False if failed else None}
+    state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None,
+                                  'across_units': check['across_units'] if target else []}
     return {'status': 'confirmed', 'confirmed': True, **state['path_confirmation']}

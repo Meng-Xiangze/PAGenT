@@ -1,0 +1,160 @@
+"""Local structure tests, independent of the historical benchmark and model."""
+from copy import deepcopy
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from test_session import START, CHECK, DECIDE, CONFIRM, simulate, ui
+from polymer_mechanism_agent import endpoints, pathway, session
+from polymer_mechanism_agent import continuations as ct
+from disk_backend.src.material_pool import pool_from_store, pool_to_store
+from rdkit import Chem
+
+CUT = ('check_steps', dict(CHECK[1], atom_roles=dict(a=1, b=2)))
+GOAL = 'C[O;D1]'
+CELL = '[*:1]C([*:2])C([*:3])[*:4]'
+LINKS = [dict(a='s1', b='s2', offset=[1, 0, 0]), dict(a='s3', b='s4', offset=[1, 0, 0])]
+
+
+def start(smiles='*OCC*', goal=GOAL, repeat=True):
+    args = dict(START[1], name='Input', mapped_smiles=smiles, endpoint={'chain': [goal]})
+    if repeat:
+        args['repeat_units'] = [dict(component=1, **({} if repeat is True else repeat))]
+    return START[0], args
+
+
+def expand(piece):
+    return 'expand_chain', dict(at='s1', mol_id='mol_2', insert='s1', segment_smiles='[*:1]' + piece)
+
+
+class ContinuationTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        env = patch.dict(os.environ, dict(POLYMER_UI_DATA=tmp.name,
+                                          POLYMER_MECHANISM_CONNECTION=str(self.root / 'offline.json')))
+        env.start()
+        self.addCleanup(env.stop)
+
+    def run_path(self, name, initial, *extra, cut=CUT):
+        _, state, _ = simulate(self.root / name, [initial, cut, DECIDE, *extra, CONFIRM])
+        return state
+
+    def test_off_window_atoms_can_prove_a_motif_but_cannot_react_or_be_released(self):
+        state = self.run_path('declared', start())
+        pool = deepcopy(state['material_pool'])
+        self.assertEqual(pool_to_store(pool_from_store(pool)), pool)
+        self.assertEqual(pool['max_assigned_atom_number'], 3)
+        self.assertEqual(ui.session_info(state)['across_units'], ['chain ' + GOAL])
+        self.assertTrue(pathway.confirmed(state))
+        self.assertEqual([m['open_sites'][0]['boundary'] for m in pool['molecules']], ['1:s1', '1:s2'])
+        goals = dict(formed=[GOAL, 'CC'], free=['CCO'], same=True,
+                     cleaved=['C[O:1][C:2]C', '[O:1][C:2]CO'])
+        check = endpoints.assess(state, goals)
+        self.assertEqual(check['across_units'], ['cleaved C[O:1][C:2]C', 'cleaved [O:1][C:2]CO',
+                                                 'formed ' + GOAL])
+        self.assertEqual(check['missing'], ['formed CC', 'net release CCO', 'initial species restored'])
+        self.assertEqual(state['material_pool'], pool)
+        self.assertTrue(all(a['number'] > 0 for m in pool['molecules'] for a in m['atoms']))
+
+    def test_random_sequence_requires_evidence_of_the_local_neighbour(self):
+        unknown = self.run_path('unknown', start(repeat=False))
+        self.assertNotIn('report', unknown)
+        self.assertIsNone(pathway.last_check(unknown)['endpoint_verified'])
+        self.assertEqual(ui.session_info(unknown)['unresolved'], ['chain ' + GOAL])
+        self.assertEqual(endpoints.assess(unknown, dict(cleaved=['C[O:1][C:2]C']))['unresolved'],
+                         ['cleaved C[O:1][C:2]C'])
+        self.assertEqual(endpoints.assess(unknown, dict(chain=['C=[O;D1]']))['missing'], ['chain C=[O;D1]'])
+        wrong = self.run_path('wrong', start(repeat=False), expand('N*'))
+        self.assertEqual(pathway.last_check(wrong)['missing'], ['chain ' + GOAL])
+        self.assertFalse(pathway.last_check(wrong)['endpoint_verified'])
+        known = self.run_path('known', start('*COCC*', repeat=False),
+                              cut=(CHECK[0], dict(CHECK[1], atom_roles=dict(a=2, b=3))))
+        self.assertTrue(pathway.confirmed(known))
+        self.assertFalse(pathway.last_check(known)['across_units'])
+        self.assertNotIn('repeat_units', known['material_pool'])
+
+    def test_period_cut_at_a_different_phase_does_not_join_the_written_ends(self):
+        state = self.run_path('phase', start('*OCCO*', repeat=dict(smiles='*OCC*')))
+        self.assertEqual(pathway.last_check(state)['across_units'], ['chain ' + GOAL])
+        self.assertEqual(endpoints.assess(state, dict(chain=['O[O;D1]']))['missing'], ['chain O[O;D1]'])
+        self.assertEqual(endpoints.assess(state, dict(chain=['OCCOCC[O;D1]']))['across_units'],
+                         ['chain OCCOCC[O;D1]'])
+
+    def test_expand_moves_only_the_correct_boundary_and_withdraw_restores_it(self):
+        add = ('supplement_pool', dict(kind='another_chain', mapped_smiles='*CN*',
+                                        repeat_units=[dict(component=1)]))
+        state = self.run_path('expand', start(), expand('OCC*'), expand('C*'), add)
+        before = state['exploration_log'][0]['pool_before']
+        self.assertEqual(state['journal']['expand4']['result']['reason_code'], 'repeat_invalid')
+        self.assertEqual(state['journal']['expand5']['result']['status'], 'accepted')
+        self.assertTrue(pathway.confirmed(state))
+        self.assertFalse(pathway.last_check(state)['across_units'])
+        pool = state['material_pool']
+        self.assertEqual(pool['molecules'][0]['open_sites'][0]['boundary'], '1:s1')
+        self.assertEqual(pool['molecules'][-1]['open_sites'][0]['boundary'], '2:s1')
+        self.assertNotEqual(pool['repeat_units'][0]['tails']['s1'], before['repeat_units'][0]['tails']['s1'])
+        session.execute(self.root, state, 'withdraw_steps', {'k': 1}, 'undo')
+        self.assertFalse(pathway.confirmed(state))
+        self.assertEqual(state['material_pool'], before)
+
+    def test_network_keeps_shared_cell_and_stable_ports_through_scission(self):
+        state = self.run_path('ladder', start(CELL, '[CH;D2]~[CH;D3]', dict(connections=LINKS)), expand('C*'))
+        self.assertTrue(pathway.last_check(state)['across_units'])
+        self.assertEqual(state['journal']['ladder4']['result']['reason_code'], 'repeat_invalid')
+        pool = state['material_pool']
+        self.assertEqual([s['boundary'] for s in pool['molecules'][1]['open_sites']], ['1:s3', '1:s4'])
+        view = ct.contextual([(endpoints.graph(m), True) for m in pool['molecules']], pool['repeat_units'], 2)
+        self.assertEqual(len(view), 1)
+        self.assertEqual(sum(bool(a.GetAtomicNum()) for a in view[0][0].GetAtoms()), 6)
+        self.assertEqual(len(Chem.GetMolFrags(view[0][0])), 1)
+
+    def test_irregular_branch_uses_drawn_neighbours_only(self):
+        state = self.run_path('branched', start(CELL, '[CH;D2]~[CH;D3]', repeat=False))
+        self.assertEqual(pathway.last_check(state)['reason_code'], 'endpoint_context_unknown')
+        self.assertNotIn('repeat_units', state['material_pool'])
+        visible = self.run_path('explicit', start('*C(*)OCC*', GOAL, repeat=False),
+                                cut=(CHECK[0], dict(CHECK[1], atom_roles=dict(a=2, b=3))))
+        self.assertTrue(pathway.confirmed(visible))
+        self.assertNotIn('repeat_units', visible['material_pool'])
+
+    def test_drawing_port_labels_match_the_mapped_input(self):
+        atoms = [dict(id=str(n), element=x, x=n, y=0) for n, x in enumerate('*C*C**')]
+        bonds = [dict(a=str(a), b=str(b)) for a, b in [(0, 1), (1, 2), (1, 3), (3, 4), (3, 5)]]
+        pairs = [dict(a='0', b='2', offset=[1, 0, 0]), dict(a='4', b='5', offset=[0, 1, 0])]
+        drawing = dict(version='pagent-drawing-v1', mode='periodic', atoms=atoms, bonds=bonds, connections=pairs)
+        view = session.model_state(dict(language='en', drawing_document=drawing))['Visible canvas']
+        self.assertEqual(view['connections'], pairs)
+        mapped = view['repeat_units'][0]['connections']
+        self.assertEqual(mapped, [dict(a='s1', b='s3', offset=[1, 0, 0]),
+                                               dict(a='s5', b='s6', offset=[0, 1, 0])])
+        setup = start(view['mapped_smiles'], repeat=dict(connections=mapped))
+        _, state, _ = simulate(self.root / 'drawing', [setup])
+        self.assertEqual(state['material_pool']['repeat_units'][0]['connections'], mapped)
+
+    def test_network_two_routes_to_one_diagonal_cell(self):
+        links = [LINKS[0], dict(LINKS[1], offset=[0, 1, 0])]
+        unit = dict(smiles='[*:1]C([*:2])([*:3])[*:4]', connections=links)
+        cells = {offset: mates for offset, _, mates in ct._network(unit, 3)}
+        self.assertEqual(len(cells), 12)
+        self.assertEqual(cells[1, 0, 0]['s3'][0], cells[0, 1, 0]['s1'][0])
+        state = self.run_path('grid', start(CELL, '[CH;D2]~[CH;D3]~[CH;D3]', dict(connections=links)))
+        self.assertTrue(pathway.last_check(state)['across_units'])
+        with patch.object(ct, 'MAX_CONTEXT_ATOMS', 10):
+            self.assertEqual(endpoints.assess(state, state['endpoint'])['unresolved'],
+                             ['chain [CH;D2]~[CH;D3]~[CH;D3]'])
+
+    def test_invalid_declarations_never_change_the_original_pool(self):
+        bad = [start(repeat=dict(smiles='*NCC*')), start(CELL),
+               start(CELL, repeat=dict(connections=LINKS[:1])),
+               start(CELL, repeat=dict(connections=[LINKS[0], LINKS[0]])),
+               start(CELL, repeat=dict(connections=[LINKS[0], dict(LINKS[1], offset=[0, 0, 0])])),
+               start('[*:1]C([*:3])C([*:4])[*:2]', repeat=dict(connections=LINKS))]
+        _, state, _ = simulate(self.root / 'invalid', [start()] + bad)
+        for n in range(2, len(bad) + 2):
+            self.assertEqual(state['journal']['invalid' + str(n)]['result']['reason_code'], 'repeat_invalid')
+        self.assertEqual(state['material_pool']['max_assigned_atom_number'], 3)
+        self.assertEqual(len(state['material_pool']['repeat_units']), 1)
