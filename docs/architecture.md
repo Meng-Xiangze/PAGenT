@@ -24,7 +24,7 @@
 
 ## 04　提议与提交
 
-[工具协议](../mechanism_agent/polymer_mechanism_agent/facade.py)将基元变换与电子重排分开。界面把待定步单列，右侧机理图只显示已接受且仍有效的步骤。交付时单独检查是否存在正式步骤、待定步是否清空、摘要是否覆盖当前路径并已确认。核验流程与目标命中分别统计。
+[工具协议](../mechanism_agent/polymer_mechanism_agent/facade.py)将基元变换与电子重排分开。决定通过 `check_id` 绑定待定步。提交时核对电子账及产物配位。右侧机理图只显示保留步骤。交付时，`confirm_path` 按当前路径、终池和已登记目标检查版本，并调用[结构终点检查](../mechanism_agent/polymer_mechanism_agent/endpoints.py)。开放题单独标明未指定结构目标。
 
 ![临时产物和正式提交](architecture-reaction-tool.svg)
 
@@ -36,7 +36,7 @@
 
 ## 06　机理图与计算几何
 
-[图形生成](../workbench/polymer_pathway_ui/transition_state.py)读取原子角色和键级差。[机理面板](../workbench/frontend/src/MechanismPanel.tsx)关联反应和摘要。[三维查看器](../workbench/frontend/src/Molecule3D.tsx)读取计算保存的原子坐标。两种图的证据强度不同。
+[图形生成](../workbench/polymer_pathway_ui/transition_state.py)读取原子角色和键级差。[机理面板](../workbench/frontend/src/MechanismPanel.tsx)与模型读取同一组[引擎图注](../mechanism_agent/polymer_mechanism_agent/pathway.py)。图注对比反应前和重排后的原子与键，撤回后同步移除。[三维查看器](../workbench/frontend/src/Molecule3D.tsx)读取计算保存的原子坐标。两种图的证据强度不同。
 
 ![回执到机理图的流程](architecture-mechanism-figure-rebuild.svg)
 

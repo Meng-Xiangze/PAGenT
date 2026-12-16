@@ -9,7 +9,7 @@ import threading
 
 from fastapi import APIRouter, HTTPException
 from . import common
-from polymer_mechanism_agent import evidence, expert_notes, facade
+from polymer_mechanism_agent import evidence, expert_notes, facade, pathway
 
 router = APIRouter(prefix='/api')
 DB = common.ROOT / 'docs' / 'barrier-db-notes'
@@ -33,13 +33,16 @@ def session_info(state):
     supplies = [dict(step=op.get('n'), smiles=state.get('journal', {}).get(op['call_id'], {})
                      .get('arguments', {}).get('mapped_smiles'))
                 for op in state.get('exploration_log', []) if op.get('kind') == 'supplement_pool']
-    return dict(supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
+    confirmed = pathway.confirmed(state)
+    return dict(confirmed=confirmed, endpoint=state.get('endpoint'),
+                endpoint_verified=state['path_confirmation']['endpoint_verified'] if confirmed else None,
+                supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
                 steps=sum(op.get('kind') == 'step' for op in state.get('exploration_log', [])),
                 pending=bool(state.get('pending_step')))
 
 
 def archived_steps(state):
-    """Read retained receipts in a session saved without a UI event stream."""
+    """Build the panel from retained receipts, independent of the UI event stream."""
     from polymer_mechanism_agent.chemistry_drawing import page_reaction_view
     from .transition_state import accepted_step_scheme
     result = []
@@ -51,9 +54,7 @@ def archived_steps(state):
         receipt = entry.get('result') or {}
         if entry.get('withdrawn') or receipt.get('status') != 'accepted':
             continue
-        summary = state.get('step_summaries', {}).get(str(number)) or {}
-        if summary.get('step_call_id') != key:
-            summary = {}
+        summary = pathway.caption(receipt, state.get('language', 'zh'))
         view = page_reaction_view(receipt) or {}
         result.append(dict(n=number, callId=key, time=entry.get('completed_at', 0),
                            title=summary.get('title', ''), summary=summary.get('summary', ''),

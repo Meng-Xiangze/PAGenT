@@ -392,13 +392,24 @@ def _edits_from_execution(pool, before_mols, after_mols):
     return {'bond_changes': bond_changes, 'atom_changes': atom_changes, 'new_atoms': after_new}, []
 
 
-def _unbalanced_atoms(pool, replaced):
-    """Valence-electron bookkeeping of every atom in the molecules a step made.
+def _neighbours(molecules):
+    count = Counter()
+    for mol in molecules:
+        for b in mol['bonds']:
+            count.update(b['atoms'])
+        count.update(p['atom'] for p in mol.get('open_sites', ()))
+        for atom in mol['atoms']:
+            count[atom['number']] += atom.get('hydrogen', 0)
+    return count
 
-    outer electrons - charge - (bond orders + hydrogen + open sites) - unpaired
-    must be a non-negative even number: it is the atom's lone-pair electrons.
-    This is the only valence limit; there is no element or functional-group list.
+
+def _product_problems(before, pool, replaced):
+    """Check only committed molecules. A TS can have additional partners.
+
+    The supported product coordination range is independent of octet bookkeeping.
+    An existing centre above that range may still lose neighbours.
     """
+    prior, now = _neighbours(before.molecules), _neighbours(pool.molecules)
     from disk_backend.src.chemical_state import VALENCE_ELECTRONS
     new_ids = {row['mol_id'] for row in (replaced or {}).get('new_molecules') or []}
     problems = []
@@ -412,6 +423,14 @@ def _unbalanced_atoms(pool, replaced):
         for site in mol.get('open_sites') or []:
             bonded[site['atom']] += 1
         for atom in mol['atoms']:
+            n, element = atom['number'], atom['element']
+            limit = step_facts.MOL_MAX.get(element)
+            if limit is not None and now[n] > max(prior[n], limit):
+                problems.append(_problem(
+                    'product_coordination_out_of_range', f'atom {n}',
+                    {'element': element, 'before': prior[n], 'after': now[n],
+                     'formal_charge': atom.get('formal_charge', 0)}, limit,
+                    f'{element}{n} has {now[n]} neighbours in the product. Supported maximum is {limit}.'))
             outer = VALENCE_ELECTRONS.get(atom['element'])
             if outer is None:
                 continue
@@ -616,7 +635,7 @@ def check_written_step(session, proposal):
         }
     # The rule product alone may still wait for its rearrangement (a proton on an alkene carbon,
     # then the pi bond moves); the state that is committed has to balance its valence electrons.
-    unbalanced = _unbalanced_atoms(trial, replaced) if proposal.get('committed') else []
+    unbalanced = _product_problems(pool, trial, replaced) if proposal.get('committed') else []
     if unbalanced:
         return reject(unbalanced)
     before_el, before_charge, before_h = _inventory(pool)

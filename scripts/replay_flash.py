@@ -34,18 +34,19 @@ def require(test, reason):
         raise ValueError(reason)
 
 
-def protocol(archive, prompt, folder, operations):
+def protocol(archive, prompt, folder, operations, unmet):
     """Drive the real session with a scripted provider. Never read credentials or contact a model."""
     if archive['status'] == 'reported':
-        for key, item in archive['step_summaries'].items():
-            operations.append(('summarize_step', dict(step=int(key), title=item['title'], summary=item['summary'])))
-        operations.append(('summarize_step', {'action': 'confirm'}))
+        operations.append(('confirm_path', {}))
     sequence = iter(enumerate(operations))
 
     def respond(client, config, messages, tools):
         for m in messages:
             if m['role'] == 'tool':
                 receipt = json.loads(m['content'])
+                if unmet and receipt['result'].get('reason_code') == 'endpoint_not_met':
+                    require(not receipt['ok'] and receipt['result']['missing'] == unmet, 'endpoint rejection')
+                    continue
                 require(receipt['ok'] and 'next_action' not in receipt, 'unexpected tool feedback')
                 require('pool' not in receipt['result'], 'duplicate pool')
         i, op = next(sequence, (None, None))
@@ -53,8 +54,15 @@ def protocol(archive, prompt, folder, operations):
             return {'role': 'assistant', 'content': archive['report']}, {}
         name, args = op
         if name == 'decide_rearrangement':
+            args = dict(args, check_id=receipt['call_id'])
             require(receipt['result'].get('after'), 'missing provisional product')
             require('"Complete pool"' in messages[-1]['content'], 'missing pool in final snapshot')
+        if name == 'confirm_path':
+            snap = messages[-1]['content']
+            path = json.loads(snap[snap.index('{'):])['path']
+            require(len(path['steps']) == archive['n'] - 1, 'retained step count')
+            require(all(step['summary'] for step in path['steps']), 'missing engine caption')
+            args = dict(path_id=path['path_id'])
         call = {'id': f'offline_{i}', 'type': 'function',
                 'function': {'name': name, 'arguments': json.dumps(args)}}
         return {'role': 'assistant', 'content': '', 'tool_calls': [call]}, {}
@@ -65,15 +73,21 @@ def protocol(archive, prompt, folder, operations):
             patch('polymer_mechanism_agent.provider.invoke', side_effect=respond) as provider:
         result = session.ask(prompt, folder, language='en', custom_rules=[], origin='research',
                              stop_requested=lambda: provider.call_count > len(operations) + 1)
-    require(result['status'] == archive['status'], result.get('error', result['status']))
+    expected = 'needs_attention' if unmet else archive['status']
+    require(result['status'] == expected, result.get('error', result['status']))
     state = json.loads((folder / 'session.json').read_text(encoding='utf-8'))
-    require(bool(result.get('mechanism_confirmed')) == (archive['status'] == 'reported'), 'path confirmation')
+    require(bool(result.get('mechanism_confirmed')) == (expected == 'reported'), 'path confirmation')
     require(state.get('material_pool') == archive.get('material_pool'), 'protocol final pool differs')
-    require(bool(state.get('summaries_confirmed')) == bool(archive.get('summaries_confirmed')), 'summary state')
-    require(provider.call_count == len(operations) + int(result['status'] == 'reported'), 'unexpected turns')
+    if unmet:
+        last = list(state['journal'].values())[-1]['result']
+        require(last.get('missing') == unmet and 'report' not in state, 'unmet target released')
+    elif expected == 'reported':
+        require(result['endpoint_verified'] is (True if state['endpoint'] else None), 'endpoint verdict')
+    require(provider.call_count == len(operations) + int(archive['status'] == 'reported'), 'unexpected turns')
+    return expected
 
 
-def replay(archive, folder, prompt=None):
+def replay(archive, folder, prompt=None, target=None):
     """Only the retained operations are inputs. Never reset to an archived intermediate."""
     journal = archive['journal']
     operations = []
@@ -92,7 +106,10 @@ def replay(archive, folder, prompt=None):
         entry = journal[cid]
         name = entry['model_tool']
         require(name in ('define_structure', 'supplement_pool', 'expand_chain'), 'unexpected operation')
-        result = call(name, entry['arguments'], cid)
+        args = entry['arguments']
+        if name == 'define_structure':
+            args = dict(args, endpoint=target)
+        result = call(name, args, cid)
         require(result['pool'] == entry['result']['pool'], f'{name} pool differs')
 
     definitions = [k for k, v in journal.items() if v.get('model_tool') == 'define_structure'
@@ -113,6 +130,7 @@ def replay(archive, folder, prompt=None):
         require(pool_on(state).complete() == before and state['n'] == n, f'premature commit at {n}')
         args = {'decision': op['rearrangement_decision']}
         args.update({k: op[k] for k in ('reason', 'electron_rearrangement') if k in op})
+        args['check_id'] = cid + '-check'
         result = call('decide_rearrangement', args, cid)
         require('expert_notes_review' not in result and result.get('step_facts'), f'receipt at {n}')
         require(result['after'] == journal[cid]['result']['after'], f'product at {n}')
@@ -132,9 +150,11 @@ def replay(archive, folder, prompt=None):
     else:
         require(archive['status'] == 'reported' and count and archive.get('summaries_confirmed')
                 and archive.get('report'), 'incomplete report')
+    unmet = missing(archive, target) if target and archive['status'] == 'reported' else []
+    row = {'steps': count, 'missing': unmet}
     if prompt:
-        protocol(archive, prompt, folder, operations)
-    return count
+        row['session_status'] = protocol(archive, prompt, folder, operations, unmet)
+    return row
 
 
 def run(directory, scratch, full=False):
@@ -148,10 +168,9 @@ def run(directory, scratch, full=False):
             row['status'] = archive['status']
             row['status_matches'] = row['expected'] == row['status']
             row['same_question'] = prompt == archive['last_user_text'].strip()
-            row['steps'] = replay(archive, scratch / str(n), prompt if full else None)
+            target = {key: value for key, value in checks[n].items() if key not in ('control', 'cases')}
+            row.update(replay(archive, scratch / str(n), prompt if full else None, target or None))
             row['replay'] = 'scripted_session' if full else 'engine'
-            if row['status_matches'] and archive['status'] == 'reported':
-                row['missing'] = missing(archive, checks[n])
         except Exception as exc:
             row['error'] = f'{type(exc).__name__}: {exc}'
         rows.append(row)

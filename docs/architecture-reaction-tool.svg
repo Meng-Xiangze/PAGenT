@@ -29,19 +29,19 @@
 </g>
 <g class="node">
 <rect x="585" y="336" width="410" height="94" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
-<text x="608" y="376.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">等待模型决定</text>
+<text x="608" y="376.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">按 check_id 绑定待定步</text>
 <text x="608" y="409.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">可提交、重排或撤回临时产物</text>
 </g>
 <path d="M250 430v30" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M455 383H585" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
 <g class="node">
 <rect x="45" y="464" width="410" height="94" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
-<text x="68" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">核对电子态</text>
+<text x="68" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">核对电子态与产物配位</text>
 <text x="68" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">不新增或断开 σ 键，不转移氢</text>
 </g>
 <g class="node">
 <rect x="585" y="464" width="410" height="94" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
-<text x="608" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">重排失败</text>
+<text x="608" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">提交失败</text>
 <text x="608" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">保留临时产物，可重新决定或撤回</text>
 </g>
 <path d="M250 558v30" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>

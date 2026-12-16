@@ -234,7 +234,7 @@ def task_condition_problems(a):
     patch = {}
     if 'targets' in a:
         problems.append(_problem('unknown_field', 'targets', a.get('targets'), 'omitted',
-                                 'targets is not a field of define_structure. There is no tool that sets a target or builds a search task.'))
+                                 'targets is not a field of define_structure.'))
     if 'photons' in a:
         value = a.get('photons')
         if value is None:

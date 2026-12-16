@@ -4,6 +4,7 @@ from pathlib import Path
 from copy import deepcopy
 from .store import read,write,digest,record,lock
 from .tool_feedback import feedback,molecule_facts,outcome
+from . import pathway
 from . import conversation_title
 from .provider import DEFAULT_MAX_CALLS
 
@@ -262,6 +263,7 @@ def _withdraw_root(s,call_id,log):
  s['model_conditions']={}
  s['n']=1
  s['exploration_log']=[]
+ s.pop('path_confirmation',None)
  s.pop('exploration_handed_back',None)
  view=MaterialPool().complete()
  withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
@@ -337,6 +339,7 @@ def _withdraw_steps(s,a,call_id):
  s['material_pool']=pool_to_store(restored)
  s['n']=k
  s['exploration_log']=log[:index]
+ s.pop('path_confirmation',None)
  s.pop('exploration_handed_back',None)
  journal=s.get('journal') or {}
  for row in undone:
@@ -354,80 +357,9 @@ def _withdraw_steps(s,a,call_id):
                    f'n is {k}. This is the same exploration.')}
 
 
-def _summary_state(s):
- """Only retained steps and captions bound to their exact calls can be confirmed."""
- steps={row['step']:row for row in s.get('exploration_log',[]) if row['kind']=='step'}
- recorded=s.get('step_summaries',{})
- rows=[]
- for i in sorted(steps):
-  row=recorded.get(str(i)) or {}
-  if row.get('step_call_id')==steps[i]['call_id']:
-   rows.append({'step':i,'title':row['title'],'summary':row['summary']})
- done=[row['step'] for row in rows]
- missing=sorted(set(steps)-set(done))
- signature=digest({'steps':[[i,steps[i]['call_id']] for i in sorted(steps)],'rows':rows}) if steps and not missing else None
- out={'summarized_steps':done,'missing_steps':missing,
-      'confirmed':bool(signature and s.get('summaries_confirmed')==signature),
-      'n':_current_n(s),'not_a_chemical_step':True}
- if signature:out['summaries']=rows
- return steps,signature,out
-
-
 def mechanism_confirmed(s):
- """A complete path is independent of text delivery and target accuracy."""
- return not s.get('pending_step') and _summary_state(s)[2]['confirmed']
+ return pathway.confirmed(s)
 
-
-
-def _summarize_step(s,a,call_id):
- """Titles and summaries of the accepted steps: set (also revises), withdraw, confirm. Text only.
-
- A summary belongs to the accepted step it was written for (its call_id), so a step that was
- withdrawn or replaced no longer counts as summarized. The confirmation is the digest of the
- complete ordered list at the moment of confirming: any later change to a summary or to the
- accepted steps invalidates confirmation. Pool additions also clear it.
- """
- from .structure_definition import _problem
- from disk_backend.src.material_pool import pool_on
- n=_current_n(s)
- steps,signature,state=_summary_state(s)
- action=a.get('action') or 'set'
- k=a.get('step')
- title=a.get('title').strip() if isinstance(a.get('title'),str) else ''
- summary=a.get('summary').strip() if isinstance(a.get('summary'),str) else ''
- recorded=s.setdefault('step_summaries',{})
- problems=[]
- if not pool_on(s).established:
-  problems.append(_problem('pool_not_established','step',k,'an established material pool',
-                           'The material pool has not been established in this exploration. There is no accepted step to summarize.'))
- elif not steps:
-  problems.append(_problem('no_accepted_step','step',k,'an accepted step','No reaction step has been accepted in this exploration. There is nothing to summarize.'))
- elif action in ('set','withdraw') and (type(k) is not int or k not in steps):
-  problems.append(_problem('step_not_accepted','step',k,f'an accepted step number from 1 to {n-1}',
-                           f'step must be the number of an accepted step of this exploration, from 1 to {n-1}.'))
- if action=='set':
-  if not title:problems.append(_problem('title_missing','title',a.get('title'),'a short title','action=set needs a title.'))
-  if not summary:problems.append(_problem('summary_missing','summary',a.get('summary'),'one very short figure-caption line, at most 100 characters','action=set needs a summary.'))
- elif action=='confirm':
-  missing=state['missing_steps']
-  if missing and steps:problems.append(_problem('summaries_missing','step',missing,'a summary for every accepted step',
-                                       f'Steps {missing} have no summary.'))
- if action=='withdraw' and not problems and str(k) not in recorded:
-  problems.append(_problem('no_summary_to_withdraw','step',k,'a step that has a summary',f'Step {k} has no summary to withdraw.'))
- if problems:
-  return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],'message':problems[0]['message'],
-          'problems':problems,**state}
- if action!='confirm':s.pop('summaries_confirmed',None)
- if action=='set':
-  recorded[str(k)]={'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),'call_id':call_id}
-  head={'status':'recorded','step':k,'title':title,'summary':summary,'step_call_id':steps[k].get('call_id')}
- elif action=='withdraw':
-  recorded.pop(str(k),None)
-  head={'status':'withdrawn','step':k}
- else:
-  s['summaries_confirmed']=signature
-  head={'status':'confirmed'}
- return {**head,**_summary_state(s)[2]}
 
 
 def _apply_expand_or_supplement(root,s,name,a,call_id):
@@ -537,7 +469,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   return {'status':'rejected','reason_code':problems[0]['code'],'reason':reason,'message':reason,
           'problems':problems,'pool':view,'n':n,'pool_established':view['established'],'not_a_chemical_step':True}
  s['material_pool']=pool_to_store(pool)
- s.pop('summaries_confirmed',None)
+ s.pop('path_confirmation',None)
  s.pop('exploration_handed_back',None)
  s.setdefault('exploration_log',[]).append({'kind':name,'call_id':call_id,'n':n})
  view=pool.complete()
@@ -548,26 +480,23 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
          'reason':what}
 
 
-def _batch_conflict(writes,name,args):
- """One path update per reply, except independent additions or edits to distinct captions."""
+def _batch_conflict(writes,name):
+ """Only independent additions can share a reply with another path change."""
  if name not in ('define_structure','expand_chain','supplement_pool','verify_step','withdraw_steps',
-                 'summarize_step','report_infeasible','request_user_decision'):
+                 'confirm_path','report_infeasible','request_user_decision'):
   return False
- if writes:
-  if name!=writes[0][0]:return True
-  if name=='supplement_pool':return False
-  step=args.get('step')
-  if name!='summarize_step' or step is None or any(k is None or k==step for _,k in writes):return True
- writes.append((name,args.get('step')))
+ if writes:return name!='supplement_pool' or writes[0]!=name
+ writes.append(name)
  return False
 
 
+
 def execute(root,s,name,a,call_id,*,batch=None):
- if batch is not None and _batch_conflict(batch,name,a):
+ if batch is not None and _batch_conflict(batch,name):
   return {'status':'deferred','reason':'prior_result_not_observed','task_changed':False}
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
- if name=='summarize_step':return _summarize_step(s,a,call_id)
+ if name=='confirm_path':return pathway.confirm(s,a['path_id'])
  if name=='evidence':
   from .evidence import handle
   return handle(a,s.get('evidence'))
@@ -621,6 +550,12 @@ def execute(root,s,name,a,call_id,*,batch=None):
   from .structure_definition import define_structure
   from disk_backend.src.material_pool import pool_on
   previous=pool_on(s).copy()
+  from .endpoints import validate
+  previous_target=None if s.get('exploration_handed_back') else s.get('endpoint')
+  target=a['endpoint']
+  if previous_target and target!=previous_target:
+   return {'status':'rejected','reason_code':'endpoint_changed','endpoint':previous_target}
+  if target:validate(target)
   previous_conditions=dict(s.get('model_conditions') or {})
   previous_log=list(s.get('exploration_log') or [])
   previous_pending=dict(s.get('pending_step') or {})
@@ -632,7 +567,10 @@ def execute(root,s,name,a,call_id,*,batch=None):
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
+  s['endpoint']=target
+  s.pop('path_confirmation',None)
   out={'status':'accepted',**built}
+  if target:out['endpoint']=target
   if built.get('re_established'):
    # The steps of the replaced pool are no longer accepted steps of this exploration.
    for row in previous_log:
@@ -664,10 +602,13 @@ def execute(root,s,name,a,call_id,*,batch=None):
    outcome.pop('pool_store',None)
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles')}
+    outcome['check_id']=call_id
     outcome['status']='waiting_for_rearrangement_decision'
     outcome['pool']=_pool_on(s).complete()
    return outcome
-  proposal={'rule_id':a.get('rule_id'),'atom_roles':a.get('atom_roles'),'committed':True}
+  if not pending or a.get('check_id')!=pending['call_id']:
+   return {'status':'rejected','reason_code':'stale_check'}
+  proposal={'rule_id':pending['rule_id'],'atom_roles':pending['atom_roles'],'committed':True}
   if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
@@ -687,6 +628,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
        'pool_before':pool_before})
    outcome['accepted_step']=step
    s['material_pool']=store
+   s.pop('path_confirmation',None)
    s['n']=(outcome.get('n') or 1)+1
    s.pop('exploration_handed_back',None)
    outcome['n']=s['n']
@@ -695,6 +637,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
  if name=='report_infeasible':
   reason=str(a.get('reason') or '').strip()
   if not reason:raise ValueError('Tell the human why this exploration is stopping.')
+  s.pop('path_confirmation',None)
   s['question']=None;s['status']='not_achievable';s['report']=reason;s['exploration_handed_back']=True
   return {'status':'not_achievable','reason':reason,'report':reason}
  if name=='request_user_decision':
@@ -735,6 +678,8 @@ def model_state(s):
  return {('当前可见画布' if zh else 'Visible canvas'):current,
          ('尚未采用的建议' if zh else 'Unadopted proposal'):({'structure':document(proposal['document']),'actual_structure':proposal.get('actual_structure'),'completion_required':proposal.get('pending',[])} if proposal else None),
          ('已确定的条件和物料供给' if zh else 'Conditions and supply already set'):{k:v for k,v in (s.get('model_conditions') or {}).items() if k!='enable_ionic'},
+         'path':pathway.snapshot(s),
+         'check_id':(s.get('pending_step') or {}).get('call_id'),
          'n':s.get('n') or 1,
          ('完整物料池' if zh else 'Complete pool'):pool,
          ('最近操作回执' if zh else 'Recent receipts'):recent}
@@ -874,7 +819,9 @@ def _turn_result(s):
   return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
  if s.get('status') in ('reported','not_achievable') and s.get('report'):
   result={'status':s['status'],'report':s['report'],'api_calls':s['api_calls']}
-  if s['status']=='reported':result['mechanism_confirmed']=mechanism_confirmed(s)
+  if s['status']=='reported':
+   result['mechanism_confirmed']=mechanism_confirmed(s)
+   result['endpoint_verified']=s['path_confirmation']['endpoint_verified'] if result['mechanism_confirmed'] else None
   return result
 
 
@@ -1004,17 +951,21 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      from disk_backend.src.material_pool import pool_on
      research=s.get('turn_origin','research')=='research'
      confirmed=mechanism_confirmed(s)
-     incomplete=research and pool_on(s).established and not confirmed
+     started=pool_on(s).established or any(
+      entry.get('model_tool')=='define_structure' and entry.get('completed_at',0)>=s.get('turn_started',0)
+      for entry in s['journal'].values())
+     incomplete=research and started and not confirmed
+     if incomplete:
+      message['internal']=True
+      s.pop('exploration_handed_back',None)
+      return needs_attention('当前路径尚未确认，或没有满足声明的终点。','The path is unconfirmed or the declared endpoint is unmet.')
      s['report']=message['content']
      message['public_content']=s['report']
      emit('model_text',turn=metadata.get('turn',metadata.get('response_id')),text=s['report'])
-     if incomplete:
-      s.pop('exploration_handed_back',None)
-      return needs_attention('机理未完成，仍有待定步骤或尚未确认当前路径的摘要。','Incomplete mechanism. There is a pending step or the current path has no confirmed summaries.')
      s['status']='reported'
      if research:s['exploration_handed_back']=True
      write(state_path,s)
-     return {'status':s['status'],'report':s['report'],'api_calls':s['api_calls'],'mechanism_confirmed':confirmed}
+     return _turn_result(s)
     write(state_path,s)
     drain(calls)
     if stop_requested and stop_requested():return paused()

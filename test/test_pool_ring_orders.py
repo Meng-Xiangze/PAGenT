@@ -10,6 +10,7 @@ sys.path[:0] = [str(ROOT / 'mechanism'), str(ROOT / 'mechanism_agent')]
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 from polymer_mechanism_agent.pool_step import check_written_step
+from polymer_mechanism_agent.pathway import caption
 from flash_targets import graph, hits, targets
 
 
@@ -45,6 +46,7 @@ class RingBondOrders(unittest.TestCase):
         result = check_written_step(self.state, proposal)
         self.assertEqual(result['status'], 'accepted', result.get('reason'))
         self.assertEqual(orders(result['pool'])[18, 19], 2)
+        self.assertIn('O18–C19 1→2', caption(result)['summary'])
         self.assertEqual(orders(result['pool'])[19, 24], 1)
         state = dict(self.state, material_pool=result['pool_store'], n=3)
         transfer = {'rule_id': 'primitive.cyclic_4center', 'committed': True,

@@ -21,11 +21,10 @@ def check():
             raise RuntimeError('Smoke test must run against the staged payload')
         operations = iter([
             ('define_structure', dict(name='ethane', mapped_smiles='CC', photons=0,
-                                      assumptions=['Offline fixture'])),
+                                      assumptions=['Offline fixture'], endpoint={'cleaved':['[C:1]-[C:2]']})),
             ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=1, b=2))),
             ('decide_rearrangement', dict(decision='none_needed', reason='Retain both radicals.')),
-            ('summarize_step', dict(step=1, title='C-C', summary='Homolysis.')),
-            ('summarize_step', dict(action='confirm')),
+            ('confirm_path', {}),
         ])
 
         def respond(client, config, messages, tools):
@@ -38,6 +37,12 @@ def check():
             if not op:
                 return dict(role='assistant', content='Done.'), {}
             name, args = op
+            snap = messages[-1]['content']
+            current = json.loads(snap[snap.index('{'):])
+            if name == 'decide_rearrangement':
+                args = dict(args, check_id=current['check_id'])
+            if name == 'confirm_path':
+                args = dict(path_id=current['path']['path_id'])
             if name not in available:
                 raise RuntimeError(name)
             call = dict(id=str(len(messages)), type='function', function=dict(name=name, arguments=json.dumps(args)))
@@ -53,10 +58,11 @@ def check():
                     patch('polymer_mechanism_agent.provider.invoke', side_effect=respond) as model:
                 worker.run(folder, 'ask')
             meta = common.read(folder / 'task.json')
-            if meta['status'] != 'reported' or model.call_count != (6 if mode == 'research' else 1):
+            if meta['status'] != 'reported' or model.call_count != (5 if mode == 'research' else 1):
                 raise RuntimeError((mode, meta.get('error'), model.call_count))
             state = common.read(folder / 'session.json')
-            if mode == 'research' and (state.get('pending_step') or not state.get('summaries_confirmed')):
+            if mode == 'research' and (not session.mechanism_confirmed(state) or
+                                       not state['path_confirmation']['endpoint_verified']):
                 raise RuntimeError('Expected a confirmed path')
             print('Staged workbench OK', mode, model.call_count)
 

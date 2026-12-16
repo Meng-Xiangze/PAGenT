@@ -35,7 +35,7 @@ const toolLabels:Record<string,[string,string]>={
  decide_rearrangement:['电子重排决定','Decide rearrangement'],
  withdraw_steps:['撤回步骤','Withdraw steps'],
  verify_step:['核验步骤','Check a step'],
- summarize_step:['步骤摘要','Step summary'],
+ confirm_path:['核对路径','Confirm path'],
  catalog:['查看材料库','Open the catalog'],
  inspect_structure:['查看结构','Inspect structure'],
  inspect_paths:['查看路径','Inspect pathways'],
@@ -96,10 +96,10 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   }
  }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
- if(tool==='summarize_step'){
-  if(a.action==='confirm')return zh?'确认全部说明':'Confirm all summaries';
-  if(a.action==='withdraw')return zh?'收回第 '+a.step+' 步说明':'Withdraw step '+a.step+' summary';
-  return clip((zh?'第 '+a.step+' 步：':'Step '+a.step+': ')+(a.title||''),64);
+ if(tool==='confirm_path'){
+  if(r.reason_code==='endpoint_not_met')return clip((zh?'未满足 ':'Unmet ')+(r.missing||[]).join(', '),90);
+  if(!r.confirmed)return zh?'路径未确认':'Path unconfirmed';
+  return r.endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'未指定结构终点':'No structural target');
  }
  if(tool==='submit_mechanism')return clip(a.title||a.summary);
  if(tool==='web_search'||tool==='list_sessions')return clip(a.query,64);

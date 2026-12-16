@@ -33,7 +33,7 @@ Select the conversation in the sidebar or use task history. A saved conversation
 
 ## How a turn uses tools
 
-The model establishes a pool with `define_structure`, proposes one atom-mapped transformation with `check_steps`, then decides on the temporary product with `decide_rearrangement`. A successful decision advances the pool. An accepted step can be withdrawn. After checking the endpoint, the model writes and confirms the step summaries. [Architecture and implementation links](docs/architecture.md)
+The model establishes a pool with `define_structure`, proposes one atom-mapped transformation with `check_steps`, then decides on the temporary product with `decide_rearrangement`. A successful decision advances the pool. An accepted step can be withdrawn. The engine derives captions from the committed steps. The model confirms the current path with `confirm_path`. The engine checks declared structural targets against the final pool and marks open questions as unverified. [Architecture and implementation links](docs/architecture.md)
 
 The optional `evidence` tool shares a local queue with the GUI. Only a small curated selection from the full catalog is included in the prompt. Unverified leads, incomplete jobs and new calculations are never added automatically. The interface provides separate views of the full catalog and the material available in a specific session.
 

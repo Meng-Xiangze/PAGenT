@@ -1,0 +1,85 @@
+"""One graph-derived caption per retained step. No model text is a reaction fact."""
+from .store import digest
+
+
+def _side(view):
+    molecules = view['molecules']
+    atoms = {a['number']: a for m in molecules for a in m['atoms']}
+    bonds = {tuple(sorted(b['atoms'])): b['order'] for m in molecules for b in m['bonds']}
+    terms = {tuple(sorted(a['number'] for a in m['atoms'])): m['electronic_state']
+             for m in molecules if m.get('electronic_state')}
+    return atoms, bonds, terms
+
+
+def caption(receipt, language='zh'):
+    """Use the actual post-rearrangement products, including explicit and implicit H."""
+    from disk_backend.src.rule_object import find_rule
+    if not receipt.get('before') or not receipt.get('after'):
+        return {'title': '', 'summary': ''}
+    rid = receipt.get('rule_id', '')
+    rule = find_rule(rid) or {}
+    title = rule.get('display', {}).get(language, {}).get('name') or rid
+    old, left, terms = _side(receipt['before'])
+    new, right, final = _side(receipt['after'])
+    atoms = {**old, **new}
+    def label(n):
+        return f"{atoms[n]['element']}{n}"
+    zh = language == 'zh'
+    changes = []
+    for pair in sorted(left.keys() | right.keys()):
+        a, b = left.get(pair, 0), right.get(pair, 0)
+        if a == b:
+            continue
+        names = '–'.join(map(label, pair))
+        if not b:
+            changes.append(('断开 ' if zh else 'Break ') + names)
+        elif not a:
+            changes.append(('形成 ' if zh else 'Form ') + names + (f' ×{b}' if b > 1 else ''))
+        else:
+            changes.append(f'{names} {a}→{b}')
+    for n in sorted(atoms):
+        for key, name in [('hydrogen', '隐式氢' if zh else 'implicit H'), ('formal_charge', '电荷' if zh else 'charge'),
+                          ('unpaired_electrons', '未配对电子' if zh else 'unpaired e⁻')]:
+            a, b = (side.get(n, {}).get(key, 0) for side in (old, new))
+            if a != b:
+                changes.append(f'{label(n)} {name} {a}→{b}')
+    for ids in sorted(terms.keys() | final.keys()):
+        if terms.get(ids) != final.get(ids):
+            changes.append(f"{'–'.join(map(label, ids))} {terms.get(ids, '∅')}→{final.get(ids, '∅')}")
+    return {'title': title, 'summary': ' · '.join(changes)}
+
+
+def path_id(state):
+    """Bind confirmation to this sequence, pool and endpoint, including supply and expansion."""
+    return digest([[op['call_id'] for op in state.get('exploration_log', [])],
+                   state.get('material_pool'), state.get('endpoint')])[:12]
+
+
+def confirmed(state):
+    return bool(not state.get('pending_step') and state.get('path_confirmation') and
+                state['path_confirmation']['path_id'] == path_id(state))
+
+
+def snapshot(state):
+    rows = []
+    for op in state.get('exploration_log', []):
+        if op['kind'] == 'step':
+            result = state['journal'][op['call_id']]['result']
+            rows.append({'step': op['step'], **caption(result, state.get('language', 'zh'))})
+    return {'path_id': path_id(state) if rows else None, 'steps': rows,
+            'endpoint': state.get('endpoint'), 'confirmed': confirmed(state)}
+
+
+def confirm(state, reference):
+    from .endpoints import missing
+    if state.get('pending_step') or not any(op['kind'] == 'step' for op in state.get('exploration_log', [])):
+        return {'status': 'rejected', 'reason_code': 'incomplete_path', 'confirmed': False}
+    if reference != path_id(state):
+        return {'status': 'rejected', 'reason_code': 'stale_path', 'confirmed': False}
+    target = state.get('endpoint')
+    failed = missing(state, target) if target else []
+    if failed:
+        return {'status': 'rejected', 'reason_code': 'endpoint_not_met', 'missing': failed,
+                'confirmed': False, 'endpoint_verified': False}
+    state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None}
+    return {'status': 'confirmed', 'confirmed': True, **state['path_confirmation']}

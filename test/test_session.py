@@ -16,12 +16,16 @@ from polymer_mechanism_agent.pool_step import check_written_step, rules_for_veri
 from polymer_pathway_ui import research_library as ui
 import local_evidence
 
-START = ('define_structure', dict(name='PEO', mapped_smiles='[*]CCOCCOCCO[*]', photons=0,
+START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', photons=0,
                                   assumptions=['Inert atmosphere.']))
 CHECK = ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=3, b=4)))
 DECIDE = ('decide_rearrangement', dict(decision='none_needed', reason='Two radical fragments.'))
-SUMMARY = ('summarize_step', dict(step=1, title='C-O', summary='Cleavage.'))
-CONFIRM = ('summarize_step', dict(action='confirm'))
+CONFIRM = ('confirm_path', {})
+
+
+def snapshot(messages):
+    text = messages[-1]['content']
+    return json.loads(text[text.index('{'):])
 
 
 def simulate(root, operations, **options):
@@ -33,6 +37,10 @@ def simulate(root, operations, **options):
         if op is None:
             return {'role': 'assistant', 'content': 'Done.'}, {}
         name, args = op
+        if name == 'decide_rearrangement' and 'check_id' not in args:
+            args = dict(args, check_id=snapshot(messages)['check_id'] or 'absent')
+        if name == 'confirm_path' and 'path_id' not in args:
+            args = dict(args, path_id=snapshot(messages)['path']['path_id'] or 'absent')
         call = dict(id=root.name + str(len(calls)), type='function',
                     function=dict(name=name, arguments=json.dumps(args)))
         return dict(role='assistant', content='', tool_calls=[call]), {}
@@ -60,10 +68,10 @@ class SessionTests(unittest.TestCase):
         with patch.object(rule_intake, 'standard_document', side_effect=AssertionError('editor loaded')), \
                 patch.object(step_facts, 'step_facts', wraps=step_facts.step_facts) as facts:
             result, state, calls = simulate(self.root / 'ok', [
-                START, CHECK, DECIDE, SUMMARY, CONFIRM, ('inspect', {'what': 'receipt'})])
+                START, CHECK, DECIDE, CONFIRM, ('inspect', {'what': 'receipt'})])
         self.assertEqual(result['status'], 'reported', result)
         self.assertEqual(facts.call_count, 1)
-        self.assertTrue(state['summaries_confirmed'])
+        self.assertTrue(session.mechanism_confirmed(state))
         self.assertNotIn('pending_step', state)
         self.assertIn('pool', state['journal']['ok3']['result'])
         last = json.loads(calls[-1][-2]['content'])['result']['receipts']
@@ -84,8 +92,8 @@ class SessionTests(unittest.TestCase):
     def test_finish_requires_current_confirmation_for_research_only(self):
         for i, actions in enumerate(([START, CHECK], [START, CHECK, DECIDE],
                                     [START, CHECK, ('report_infeasible', dict(reason='Test'))],
-                                    [START, CHECK, DECIDE, SUMMARY, CONFIRM,
-                                     ('summarize_step', dict(SUMMARY[1], title='Changed'))])):
+                                    [START, CHECK, DECIDE, ('confirm_path', dict(path_id='stale'))],
+                                    [START, CHECK, DECIDE, ('summarize_step', dict(action='confirm'))])):
             result, state, _ = simulate(self.root / str(i), actions)
             self.assertEqual(result['status'], 'needs_attention', result)
             self.assertFalse(state.get('exploration_handed_back'))

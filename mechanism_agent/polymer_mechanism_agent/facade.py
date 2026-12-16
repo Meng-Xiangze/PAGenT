@@ -56,6 +56,20 @@ def _schema(name, description, properties, required=(), extra=None):
     return {'type': 'function', 'function': {'name': name, 'description': description, 'parameters': params}}
 
 
+def endpoint_schema():
+    def patterns(description):
+        return {'type': 'array', 'minItems': 1, 'items': {'type': 'string', 'minLength': 1, 'maxLength': 400},
+                'description': description}
+    return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
+            'description': 'Record the requested structural endpoint before exploration. All listed requirements must hold at the end. Set to null for open questions without a structural endpoint.',
+            'properties': {
+                'cleaved': patterns('Input SMARTS. Mark adjacent atoms with maps. At least one bond between marked atoms in each pattern must disappear, e.g. [C:1](=O)[N:2].'),
+                'chain': patterns('New SMARTS motifs on fragments with chain continuation sites.'),
+                'formed': patterns('New SMARTS motifs anywhere in the pool.'),
+                'free': patterns('Complete SMILES of free species required in net excess over inputs.'),
+                'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
+
+
 def define_structure_schema():
     return _schema('define_structure', (
         'Establish the material pool from the starting structure you write. This is not a chemical step. n is 1. '
@@ -77,9 +91,10 @@ def define_structure_schema():
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
         'withdraw_steps with k = 0 withdraws from the root and undoes the conditions recorded here. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
         'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
-        'Do not name a product or a target. This tool does not take one, and there is no tool that sets one. '
+        'When the user specifies a structural result, record it in endpoint. Keep it unchanged in this exploration. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
+        'endpoint': endpoint_schema(),
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Name of the material, as you will refer to it.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'The whole starting structure. Dot-separated components are separate molecules. Do not number new atoms; if any real atom is unmapped, the pool assigns all of them from 1.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
@@ -92,7 +107,7 @@ def define_structure_schema():
                                        'Omit when the user did not state the term: written O=O is triplet 3O2. '
                                        'a1Delta_g or b1Sigma_g+ only when the user wrote that state. unknown only when the user said the term is not known. '
                                        'Do not set this when the structure contains no written O2. Ozone is not O2.'}},
-        required=('name', 'mapped_smiles', 'assumptions'))
+        required=('name', 'mapped_smiles', 'assumptions', 'endpoint'))
 
 
 def check_steps_schema():
@@ -120,7 +135,7 @@ def check_steps_schema():
         'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, then use decide_rearrangement to commit or withdraw_steps(k=n) to discard the provisional step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. While a decision is pending, after shows the raw product. The current pool still shows the reactants. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
         'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
         'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
-        'When you have judged the original question answered, call summarize_step for each accepted step, check the list and confirm it, then write the text explanation. There is no tool for drawing reactions: the engine shows the verified structures of every accepted step itself. '
+        'Read the resulting path in the snapshot and confirm_path before the final explanation. '
         'Accepting a step is not the task being complete. '
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
@@ -149,6 +164,7 @@ REARRANGEMENT = {
 
 def decide_rearrangement_schema():
     return _schema('decide_rearrangement', (
+        'Use check_id from the pending check_steps receipt. '
         'Commit a pending step after check_steps passes. To discard that proposal use withdraw_steps(k=n). '
         'Does the raw product already represent the intended electronic state of this step? '
         'decision="rearrange": give electron_rearrangement. It acts on this step\'s product molecules, including atoms that were already on those molecules before the reaction, on the rule\'s original product: '
@@ -162,11 +178,12 @@ def decide_rearrangement_schema():
         'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
         'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
        ), {
+        'check_id': {'type': 'string', 'minLength': 1, 'description': 'The pending check_steps call_id.'},
         'decision': {'type': 'string', 'enum': ['rearrange', 'none_needed']},
         'electron_rearrangement': REARRANGEMENT,
         'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
                    'description': 'Why no rearrangement is needed. Required for none_needed.'}},
-        required=('decision',))
+        required=('check_id', 'decision'))
 
 
 INSPECT_FIELDS = {
@@ -216,31 +233,10 @@ def draw_schema():
         + STAR), props, required=('kind', 'explanation'))
 
 
-SUMMARY_FIELDS = {'set': ('step', 'title', 'summary'), 'withdraw': ('step',), 'confirm': ()}
-
-
-def summarize_step_schema():
-    return _schema('summarize_step', (
-        'The final title and mechanism summary of each accepted step, written in three actions. Use it only after you have judged the original question answered '
-        'and no step is waiting for decide_rearrangement: the exploration is finished and every step is accepted. N is n - 1, the number of accepted steps. '
-        'action="set" (the default) writes step, title and summary of one accepted step; call it once for each step 1 to N, several calls may go in one batch. '
-        'Calling set again for a step that already has a summary revises it: the new text replaces the old, whenever you want to. '
-        'action="withdraw" takes the summary of one step back; that step is then in missing_steps again. '
-        'action="confirm" confirms the whole set when it is right; it fails while any accepted step has no summary. '
-        'Text only: name the sites and what happens in words, for example "Homolysis of the tertiary C-H bond" with a summary that is one very short figure-caption line, at most 100 characters, like a terse scheme caption on a paper figure. '
-        'Do not write SMILES and do not try to draw: the engine already shows the verified before and after structures of every step in the mechanism panel; your title and summary are shown with them. '
-        'It does not check chemistry, does not change the pool, and n does not change. '
-        'Every receipt returns summarized_steps, missing_steps and confirmed. Once missing_steps is empty it also returns summaries, the complete ordered list of every step, title and summary. '
-        'Read that list as a whole. If something is wrong, revise it with set, take it back with withdraw, or go back with withdraw_steps and explore again; a withdrawn step loses its summary with it. '
-        'Any change to a summary or to the accepted steps makes confirmed false again, so confirm last. '
-        'If all is right, call action="confirm". When confirmed is true, write the final text explanation, step by step in the same order, and state honestly how plausible the pathway is. Then the task is complete. '
-        'On failure nothing is changed and problems lists every reason. '), {
-        'action': {'type': 'string', 'enum': ['set', 'withdraw', 'confirm'], 'description': 'set (default) writes or revises one step; withdraw takes one step summary back; confirm confirms the complete list.'},
-        'step': {'type': 'integer', 'minimum': 1, 'description': 'set and withdraw: the accepted_step number of that step, from 1 to N.'},
-        'title': {'type': 'string', 'minLength': 1, 'maxLength': 80,
-                  'description': 'set only: short step heading, like a step label on a scheme or figure, in the reply language, at most 80 characters, for example the reaction type and site. No step number, no SMILES.'},
-        'summary': {'type': 'string', 'minLength': 1, 'maxLength': 100,
-                    'description': 'set only: one very short figure-caption line, at most 100 characters, like a terse scheme caption on a paper figure, for example naming the bond change or the product. Never a paragraph or a mechanistic explanation; all explanation belongs in the final text reply. No SMILES, no atom numbers.'}})
+def confirm_path_schema():
+    return _schema('confirm_path',
+                   'Read the current path, its engine captions and the final pool first. Confirm this exact path only if it answers the user. The engine checks any declared endpoint.',
+                   {'path_id': {'type': 'string', 'minLength': 1}}, required=('path_id',))
 
 
 def expand_chain_schema():
@@ -324,14 +320,14 @@ def model_tool_definitions(s, shared):
         return shared
     tools = [define_structure_schema(), expand_chain_schema(), supplement_pool_schema(),
              check_steps_schema(), decide_rearrangement_schema(), withdraw_steps_schema(),
-             inspect_schema(), summarize_step_schema(), draw_schema(), *shared]
+             inspect_schema(), confirm_path_schema(), draw_schema(), *shared]
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
         tools.append(tool(_schema))
     return tools
 
 
-PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'summarize_step', 'draw',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'confirm_path', 'draw',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', 'evidence', conversation_title.TOOL)
 
 
@@ -377,7 +373,7 @@ def translate(s, name, args):
     args = dict(args or {})
     pending = s.get('pending_step') if isinstance(s, dict) else None
     if pending and (name in ('define_structure', 'check_steps', 'expand_chain', 'supplement_pool',
-                             'summarize_step', 'report_infeasible') or
+                             'confirm_path', 'report_infeasible') or
                     (name == 'withdraw_steps' and args.get('k') != pending['n'])):
         raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
                              'expected': 'no pending step',
@@ -389,6 +385,9 @@ def translate(s, name, args):
         if not pending:
             problems.append({'code': 'no_step_waiting', 'field': None, 'actual': None, 'expected': 'a step that passed check_steps',
                              'message': 'No step is waiting for a rearrangement decision.'})
+        elif args.get('check_id') != pending['call_id']:
+            problems.append({'code': 'stale_check', 'field': 'check_id', 'actual': args.get('check_id'),
+                             'expected': pending['call_id'], 'message': 'The decision refers to a different product.'})
         decision = args.get('decision')
         if decision == 'rearrange' and not args.get('electron_rearrangement'):
             problems.append({'code': 'electron_rearrangement_missing', 'field': 'electron_rearrangement', 'actual': None,
@@ -402,7 +401,7 @@ def translate(s, name, args):
                              'message': 'decision=none_needed needs reason.'})
         if problems:
             raise ToolProblems(problems)
-        internal = {'rule_id': pending['rule_id'], 'atom_roles': pending['atom_roles'], 'rearrangement_decision': decision}
+        internal = {'check_id': args['check_id'], 'rearrangement_decision': decision}
         if decision == 'rearrange':
             internal['electron_rearrangement'] = args['electron_rearrangement']
         else:
@@ -418,18 +417,6 @@ def translate(s, name, args):
             return 'inspect_structure', {'focus': rest.get('view', 'summary'), 'atom_ids': rest.get('atom_ids', []),
                                          'source': rest.get('source', 'drawing')}, {}
         return 'inspect_tool_receipt', {'call_id': rest.get('call_id'), 'tool': rest.get('tool')}, {}
-    if name == 'summarize_step':
-        action = args.get('action') or 'set'
-        problems = _unused(args, SUMMARY_FIELDS.get(action, ()) + ('action',), 'action', action)
-        if action == 'set':
-            problems += [{'code': key + '_missing', 'field': key, 'actual': None, 'expected': 'a value',
-                          'message': f'action=set needs {key}.'} for key in ('step', 'title', 'summary') if args.get(key) in (None, '')]
-        if action == 'withdraw' and args.get('step') is None:
-            problems.append({'code': 'step_missing', 'field': 'step', 'actual': None, 'expected': 'an accepted step number',
-                             'message': 'action=withdraw needs step.'})
-        if problems:
-            raise ToolProblems(problems)
-        return name, {**args, 'action': action}, {}
     if name == 'draw':
         return 'propose_drawing_edit', args, {}
     return name, args, {}

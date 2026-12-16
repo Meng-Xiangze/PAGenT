@@ -11,8 +11,17 @@ import httpx
 from openai import OpenAI
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_session import START, CHECK, DECIDE, SUMMARY, CONFIRM
+from test_session import START, CHECK, DECIDE, snapshot
 from polymer_mechanism_agent import connection, provider, session
+
+
+def decision(check_id):
+    return DECIDE[0], dict(DECIDE[1], check_id=check_id)
+
+
+def confirm(request):
+    path = snapshot(request['messages'])['path']
+    return chat(('confirm', ('confirm_path', dict(path_id=path['path_id']))))
 
 
 def sse(events):
@@ -67,7 +76,8 @@ class ProtocolTests(unittest.TestCase):
 
     def respond(self, request):
         self.requests.append(json.loads(request.content))
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        return reply(self.requests[-1]) if callable(reply) else reply
 
     def ask(self, *replies, text='Test', folder='session', **options):
         self.replies = list(replies)
@@ -77,9 +87,9 @@ class ProtocolTests(unittest.TestCase):
         return result, session.read(root / 'session.json')
 
     def test_split_calls_observation_and_recovery(self):
-        result, state = self.ask(chat(('a', START)), chat(('b', CHECK), ('c', DECIDE)),
-                                 chat(('d', DECIDE)), chat(('e', SUMMARY), ('f', CONFIRM)),
-                                 chat(('g', CONFIRM)), chat())
+        result, state = self.ask(chat(('a', START)), chat(('b', CHECK), ('c', decision('b'))),
+                                 chat(('d', decision('b')), ('f', ('confirm_path', {'path_id': 'unseen'}))),
+                                 confirm, chat())
         self.assertTrue(result['mechanism_confirmed'], result)
         self.assertEqual(state['n'], 2)
         for cid in ('c', 'f'):
@@ -89,9 +99,9 @@ class ProtocolTests(unittest.TestCase):
                              ('deepseek-flash', 'low', 'enabled'))
             self.assertEqual([m['reasoning_content'] for m in req['messages'] if m['role'] == 'assistant'],
                              ['trace'] * i)
-        self.assertEqual(len(self.requests), 6)
+        self.assertEqual(len(self.requests), 5)
         self.assertIn('"after"', self.requests[2]['messages'][-3]['content'])
-        self.assertIn('"summaries"', self.requests[4]['messages'][-3]['content'])
+        self.assertIn('O3–C4', snapshot(self.requests[3]['messages'])['path']['steps'][0]['summary'])
 
     def test_partial_or_ambiguous_stream_never_commits(self):
         cases = [chat(finish=r) for r in ('disconnect', 'length', 'content_filter', 'aborted',
@@ -111,14 +121,14 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(len(self.requests), len(cases))
 
     def test_interrupted_report_and_next_question_do_not_reuse_text(self):
-        steps = [chat((str(i), op)) for i, op in enumerate((START, CHECK, DECIDE, SUMMARY, CONFIRM))]
+        steps = [chat(('a', START)), chat(('b', CHECK)), chat(('c', decision('b'))), confirm]
         result, s = self.ask(*steps, chat(content='Cut off', finish='length'))
         self.assertEqual(result['status'], 'needs_attention')
         self.assertTrue(session.mechanism_confirmed(s))
         self.assertNotIn('report', s)
         resumed, s = self.ask(chat(content='Complete'), text='')
         self.assertTrue(resumed['mechanism_confirmed'])
-        self.assertEqual((s['report'], len(s['journal'])), ('Complete', 5))
+        self.assertEqual((s['report'], len(s['journal'])), ('Complete', 4))
         failed, s = self.ask(chat(finish='aborted'), text='New question')
         self.assertEqual(failed['status'], 'needs_attention')
         self.assertNotIn('report', s)
@@ -135,16 +145,15 @@ class ProtocolTests(unittest.TestCase):
         supply = ('supplement_pool', dict(kind='another_allowed_molecule', mapped_smiles='O'))
         title = ('set_conversation_title', dict(title='PEO'))
         check2 = (CHECK[0], dict(CHECK[1], atom_roles=dict(a=6, b=7)))
-        caption2 = (SUMMARY[0], dict(SUMMARY[1], step=2))
         result, s = self.ask(chat(('t', title), ('a', START), ('b', CHECK)),
                              chat(('c', supply), ('d', supply), ('e', CHECK)),
-                             chat(('f', CHECK)), chat(('g', DECIDE)), chat(('h', check2)), chat(('i', DECIDE)),
-                             chat(('j', SUMMARY), ('k', caption2)), chat(('l', CONFIRM)), chat(),
+                             chat(('f', CHECK)), chat(('g', decision('f'))), chat(('h', check2)),
+                             chat(('i', decision('h'))), confirm, chat(),
                              title_context={'allow_auto': True})
         self.assertTrue(result.get('mechanism_confirmed'), result)
         self.assertEqual(s['n'], 3)
         self.assertEqual(len(s['exploration_log']), 4)
-        self.assertEqual(set(s['step_summaries']), {'1', '2'})
+        self.assertEqual(len(snapshot(self.requests[-1]['messages'])['path']['steps']), 2)
         for cid in ('b', 'e'):
             self.assertEqual(s['journal'][cid]['result']['status'], 'deferred')
         result, s = self.ask(chat(('m', supply)), chat(), text='Add water')
@@ -210,7 +219,7 @@ class ProtocolTests(unittest.TestCase):
 
     def test_notes_trials_share_the_batch_boundary_and_request_limit(self):
         from polymer_pathway_ui import expert_notes
-        self.replies = [chat(('a', START)), chat(('b', CHECK), ('c', DECIDE)), chat(('d', DECIDE)), chat()]
+        self.replies = [chat(('a', START)), chat(('b', CHECK), ('c', decision('b'))), chat(('d', decision('b'))), chat()]
         _, _, trace, *_ = expert_notes.run_tools([], [], [], language='en')
         self.assertEqual([row['status'] for row in trace],
                          ['accepted', 'waiting_for_rearrangement_decision', 'deferred', 'accepted'])

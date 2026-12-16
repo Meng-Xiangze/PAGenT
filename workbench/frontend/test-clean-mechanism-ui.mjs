@@ -5,6 +5,24 @@ import {createServer} from 'vite';
 
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'error',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
+ const {default:Panel}=await vite.ssrLoadModule('/src/MechanismPanel.tsx');
+ const events=[{kind:'tool_end',tool:'summarize_step',call_id:'legacy',
+  result:{status:'recorded',step:1,step_call_id:'current',title:'Old annotation'}}];
+ const step={n:1,callId:'current',time:1,verified:null,title:'Relay',summary:'Break O2–H5',scheme:''};
+ for(const confirmed of [false,true]){
+  const task={id:'current',status:'reported',model_events:events,mechanism_steps:[step],
+   research_sources:{confirmed,endpoint:{cleaved:['[O:1]-[C:2]']},endpoint_verified:confirmed}};
+  const panel=()=>renderToStaticMarkup(React.createElement(Panel,{task,lang:'en'}));
+  const html=panel();
+  assert.match(html,confirmed?/Declared endpoint verified/:/Path unconfirmed/);
+  assert.match(html,/Break O2–H5/);
+  assert.doesNotMatch(html,/Old annotation/);
+  task.research_sources={confirmed:true,endpoint_verified:null};
+  assert.match(panel(),/No structural target/);
+  task.mechanism_steps=[];
+  assert.doesNotMatch(panel(),/Old annotation|Break O2/);
+ }
+ console.log('PASS panel uses retained receipts and distinguishes open, unconfirmed and checked targets.');
  const {default:CleanMechanism}=await vite.ssrLoadModule('/src/CleanMechanism.tsx');
  const drawing={svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><text x="1" y="10">H</text></svg>'};
  const physical={index:4,chemical_index:1,physical:true,photons:1,

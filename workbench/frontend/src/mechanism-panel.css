@@ -52,3 +52,6 @@ body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-widt
 .mechanism-scheme-viewer { position: relative; max-width: 96vw; max-height: 92vh; overflow: auto; padding: 28px 20px 20px; border-radius: 12px; background: #fff; }
 .mechanism-scheme-viewer img { display: block; width: auto; height: auto; max-width: none; }
 .mechanism-scheme-close { position: absolute; top: 4px; right: 8px; border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; }
+.mechanism-endpoint{margin:8px 0;color:inherit;font-size:.84rem;line-height:1.6}
+.mechanism-endpoint summary{cursor:pointer}
+.mechanism-endpoint code{display:block;white-space:pre-wrap;overflow-wrap:anywhere}

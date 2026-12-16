@@ -163,9 +163,9 @@ def attach_tool_io(events,journal):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
    elif name=='search_gap' and record.get('applied_steps'):
     mixture=record.get('state') or []
-   if name=='verify_step' and record.get('pool') is not None:
-    pass
-   elif name=='verify_step':
+   if name=='verify_step' and entry.get('withdrawn'):
+    record['step_withdrawn']=True
+   if name=='verify_step' and record.get('pool') is None:
     if args.get('state_id')=='start':mixture=initial
     # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
     if not record.get('reaction_view'):
@@ -183,20 +183,6 @@ def attach_tool_io(events,journal):
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
   out.append(event)
- # An accepted multi-centre or relay step carries its deterministic reactants -> [TS] -> products scheme.
- from .transition_state import accepted_step_scheme
- for event in out:
-  if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
-  entry=(journal or {}).get(event.get('call_id')) or {}
-  if isinstance(entry,dict) and (entry.get('tool') or event.get('tool'))=='verify_step':
-   scheme=accepted_step_scheme(event['result'])
-   if scheme:event['result']={**event['result'],'transition_scheme_svg':scheme}
- # A step that a later withdraw_steps undid is shown as withdrawn; the mechanism panel leaves it out.
- for event in out:
-  if event.get('kind')!='tool_end' or not isinstance(event.get('result'),dict):continue
-  entry=(journal or {}).get(event.get('call_id')) or {}
-  if isinstance(entry,dict) and entry.get('withdrawn') and (entry.get('tool') or event.get('tool'))=='verify_step':
-   event['result']={**event['result'],'step_withdrawn':True}
  return out
 
 def annotate_job(job):
@@ -234,8 +220,7 @@ def state(p):
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
  meta['reply_language']=s.get('language')
  meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
- if not meta['model_events'] and meta['research_sources']['steps']:
-  meta['archived_steps']=research_library.archived_steps(s)
+ meta['mechanism_steps']=research_library.archived_steps(s)
  if meta.get('job'):annotate_job(meta['job'])
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
