@@ -11,7 +11,8 @@ from contextvars import ContextVar
 from rdkit import Chem
 from .chemical_state import canonical_key, parse_molecule, validate_molecule, normalize_ordinary_pairs
 from .generic_radical_rules import generate_context_specs
-from .stereo_policy import stereo_edits_for, apply_bond_stereo_edits
+from .graph_edits import apply_indexed
+from .stereo_policy import stereo_edits_for
 
 
 SUPPORTED_HALOGENS = frozenset(('F', 'Cl', 'Br'))
@@ -726,7 +727,7 @@ def apply_spec(mol, spec):
     others before rejecting the event.
     """
     try:
-        return _apply_spec_exact(mol, spec)
+        return apply_indexed(mol, spec)
     except ValueError as exc:
         if not _resonance_order_mismatch(exc):
             raise
@@ -737,71 +738,11 @@ def apply_spec(mol, spec):
             if _bond_signature(form) == _bond_signature(mol):
                 continue
             try:
-                return _apply_spec_exact(form, spec)
+                return apply_indexed(form, spec)
             except ValueError as again:
                 if not _resonance_order_mismatch(again):
                     raise
         raise exc
-
-
-def _apply_spec_exact(mol, spec):
-    rw = Chem.RWMol(mol)
-    apply_bond_stereo_edits(rw, spec)
-    bond_types = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE,
-                  3: Chem.BondType.TRIPLE, 1.5: Chem.BondType.AROMATIC}
-    def charge_changes(field):
-        for edit in spec.get(field, []):
-            i = edit.get('atom', edit.get('source_index'))
-            atom = rw.GetAtomWithIdx(i)
-            if atom.GetFormalCharge() != edit['before']:
-                raise ValueError('Charge precondition mismatch')
-            atom.SetFormalCharge(edit['after'])
-    def radical_changes(field):
-        for edit in spec.get(field, []):
-            i = edit.get('atom', edit.get('source_index'))
-            atom = rw.GetAtomWithIdx(i)
-            if atom.GetNumRadicalElectrons() != edit['before']:
-                raise ValueError('Radical precondition mismatch')
-            atom.SetNumRadicalElectrons(edit['after'])
-    for field in ('initial_representation_edits', 'resonance_edits', 'electronic_representation_edits', 'physical_edits'):
-        edits = spec.get(field, [])
-        if field == 'initial_representation_edits':
-            # Kekulé alignment replaces aromatic bonds with explicit bond orders.
-            # Their atoms must also leave the aromatic representation before a
-            # subsequent physical edit can open the ring.
-            for edit in edits:
-                if edit['before'] == 1.5 and edit['after'] != 1.5:
-                    for i in edit['atoms']:
-                        rw.GetAtomWithIdx(i).SetIsAromatic(False)
-        if field == 'resonance_edits' and any(e['before'] == 1.5 for e in edits):
-            aromatic_atoms = {i for edit in edits if edit['before'] == 1.5 for i in edit['atoms']}
-            for i in aromatic_atoms:
-                rw.GetAtomWithIdx(i).SetIsAromatic(False)
-            for bond in rw.GetBonds():
-                if bond.GetBeginAtomIdx() in aromatic_atoms and bond.GetEndAtomIdx() in aromatic_atoms:
-                    bond.SetIsAromatic(False)
-        for edit in edits:
-            a, b = edit['atoms']; bond = rw.GetBondBetweenAtoms(a, b)
-            before = bond.GetBondTypeAsDouble() if bond else 0
-            if before != edit['before']:
-                raise ValueError((field, 'bond precondition mismatch', edit, before))
-            if bond:
-                rw.RemoveBond(a, b)
-            if edit['after']:
-                rw.AddBond(a, b, bond_types[edit['after']])
-        if field == 'resonance_edits':
-            charge_changes('resonance_charge_edits')
-            radical_changes('resonance_radical_edits')
-    charge_changes('charge_edits')
-    radical_changes('radical_edits')
-    for i in spec.get('stereo_center_indices', []):
-        rw.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    for edit in spec.get('stereo_edits', []):
-        i = edit.get('atom', edit.get('source_index'))
-        if edit.get('after') != 'CHI_UNSPECIFIED':
-            raise ValueError('Unsupported stereochemical reassignment')
-        rw.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    return rw.GetMol()
 
 
 def complete_ordinary_spec(source, spec):

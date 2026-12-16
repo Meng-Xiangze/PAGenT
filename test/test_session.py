@@ -101,6 +101,28 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(simulate(self.root / 'stop', [('report_infeasible', dict(reason='Test'))])[0]
                          ['status'], 'not_achievable')
 
+    def test_energy_transfer_changes_the_oxygen_term(self):
+        start = ('define_structure', dict(START[1], mapped_smiles='[CH2][CH2].O=O',
+                                         endpoint=dict(formed=['C=C'])))
+        energy = ('check_steps', dict(rule_id='primitive.energy_transfer',
+                                      atom_roles=dict(d1=1, d2=2, a1=3, a2=4)))
+        result, state, _ = simulate(self.root / 'energy', [start, energy, DECIDE, CONFIRM], custom_rules=[])
+        self.assertTrue(result['endpoint_verified'])
+        donor, oxygen = state['material_pool']['molecules']
+        self.assertEqual(oxygen['electronic_state'], 'a1Delta_g')
+        self.assertEqual([a['unpaired_electrons'] for a in donor['atoms'] + oxygen['atoms']], [0] * 4)
+
+    def test_enabled_template_matches_only_its_mapped_atoms(self):
+        template = dict(id='user.split', reactant_smarts=['[C:1]-[O:2]'],
+                        bond_edits=[dict(labels=[1, 2], before=1, after=0)],
+                        atom_edits=[dict(label=i, field='radicals', before=0, after=1) for i in (1, 2)])
+        check = lambda a, b: ('check_steps', dict(rule_id='user.split', atom_roles={'1': a, '2': b}))
+        result, state, _ = simulate(self.root / 'custom', [START, check(1, 2), check(2, 3), DECIDE, CONFIRM],
+                                     custom_rules=[template])
+        self.assertEqual(state['journal']['custom2']['result']['status'], 'rejected')
+        self.assertTrue(result['mechanism_confirmed'])
+        self.assertEqual([m['atoms'][0]['number'] for m in state['material_pool']['molecules']], [1, 3])
+
     def test_rejections_do_not_bypass_turn_limit(self):
         bad = ('check_steps', dict(CHECK[1], atom_roles=dict(a=3, b=98765)))
         result, state, calls = simulate(self.root / 'bounded', [START] + [bad] * 5, max_calls=4)
