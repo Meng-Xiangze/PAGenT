@@ -53,7 +53,7 @@ body.mechanism-panel-open .conversation-dock { right: var(--mechanism-panel-widt
 .mechanism-scheme-viewer img { display: block; width: auto; height: auto; max-width: none; }
 .mechanism-scheme-close { position: absolute; top: 4px; right: 8px; border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; }
 .mechanism-endpoint{margin:8px 0;color:inherit;font-size:.84rem;line-height:1.6}
-.mechanism-endpoint summary{cursor:pointer}
+.mechanism-endpoint summary{cursor:pointer;color:inherit;font:inherit;font-weight:550}
 .mechanism-endpoint code{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 .sample-facts dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:10px 0;border-block:1px solid color-mix(in srgb,currentColor 12%,transparent);padding:10px 0;font-variant-numeric:tabular-nums}
 .sample-facts dt{opacity:.7}
