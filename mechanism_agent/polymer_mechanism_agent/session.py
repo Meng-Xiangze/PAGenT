@@ -5,6 +5,7 @@ from copy import deepcopy
 from .store import read,write,digest,record,lock
 from .tool_feedback import feedback,molecule_facts,outcome
 from . import conversation_title
+from .provider import DEFAULT_MAX_CALLS
 
 S={'type':'string'}
 def strings():
@@ -384,7 +385,7 @@ def _summarize_step(s,a,call_id):
  A summary belongs to the accepted step it was written for (its call_id), so a step that was
  withdrawn or replaced no longer counts as summarized. The confirmation is the digest of the
  complete ordered list at the moment of confirming: any later change to a summary or to the
- accepted steps makes it not confirmed again, with nothing to reset by hand.
+ accepted steps invalidates confirmation. Pool additions also clear it.
  """
  from .structure_definition import _problem
  from disk_backend.src.material_pool import pool_on
@@ -416,6 +417,7 @@ def _summarize_step(s,a,call_id):
  if problems:
   return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],'message':problems[0]['message'],
           'problems':problems,**state}
+ if action!='confirm':s.pop('summaries_confirmed',None)
  if action=='set':
   recorded[str(k)]={'title':title,'summary':summary,'step_call_id':steps[k].get('call_id'),'call_id':call_id}
   head={'status':'recorded','step':k,'title':title,'summary':summary,'step_call_id':steps[k].get('call_id')}
@@ -535,6 +537,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   return {'status':'rejected','reason_code':problems[0]['code'],'reason':reason,'message':reason,
           'problems':problems,'pool':view,'n':n,'pool_established':view['established'],'not_a_chemical_step':True}
  s['material_pool']=pool_to_store(pool)
+ s.pop('summaries_confirmed',None)
  s.pop('exploration_handed_back',None)
  s.setdefault('exploration_log',[]).append({'kind':name,'call_id':call_id,'n':n})
  view=pool.complete()
@@ -545,7 +548,23 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
          'reason':what}
 
 
-def execute(root,s,name,a,call_id):
+def _batch_conflict(writes,name,args):
+ """One path update per reply, except independent additions or edits to distinct captions."""
+ if name not in ('define_structure','expand_chain','supplement_pool','verify_step','withdraw_steps',
+                 'summarize_step','report_infeasible','request_user_decision'):
+  return False
+ if writes:
+  if name!=writes[0][0]:return True
+  if name=='supplement_pool':return False
+  step=args.get('step')
+  if name!='summarize_step' or step is None or any(k is None or k==step for _,k in writes):return True
+ writes.append((name,args.get('step')))
+ return False
+
+
+def execute(root,s,name,a,call_id,*,batch=None):
+ if batch is not None and _batch_conflict(batch,name,a):
+  return {'status':'deferred','reason':'prior_result_not_observed','task_changed':False}
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
  if name=='summarize_step':return _summarize_step(s,a,call_id)
@@ -813,24 +832,23 @@ def provider_messages(s):
  return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
-def close_interrupted_calls(s):
- """Answer every call of the latest tool batch that has no receipt with an interrupted receipt.
-
- A stopped call leaves its effect uncommitted. Without a receipt, the next user message would land between
- the tool calls and their results (an invalid history), and the stopped call would be run again before the new message is read."""
+def close_interrupted_calls(s,reason='stopped_by_user'):
+ """Seal the last batch before any new input. Never execute tools from history."""
  from .provider import emit
- batch=next((m for m in reversed(s['messages']) if m.get('tool_calls')),None)
- for call in (batch or {}).get('tool_calls') or []:
+ batch=next((m for m in reversed(s['messages']) if m.get('role')!='tool'),{})
+ for call in batch.get('tool_calls') or []:
   cid=call['id']
   if any(m.get('tool_call_id')==cid for m in s['messages']):continue
   entry=s['journal'].get(cid,{})
-  result={'status':'interrupted','reason_code':'stopped_by_user',
-          'message':'The user stopped this call before it returned. It did not take effect; the pool and n are unchanged.'}
-  s['journal'][cid]={**entry,'status':'complete','tool':entry.get('tool') or call['function']['name'],
-                     'model_tool':entry.get('model_tool') or call['function']['name'],'result':result,'completed_at':time.time()}
+  if entry.get('status')=='complete':
+   result=entry['result']
+  else:
+   result={'status':'interrupted','reason_code':reason,'task_changed':False}
+   name=call['function']['name']
+   s['journal'][cid]={**entry,'status':'complete','tool':entry.get('tool',name),'model_tool':name,
+                      'result':result,'completed_at':time.time()}
+   if entry.get('status')=='started':emit('tool_end',tool=s['journal'][cid]['tool'],call_id=cid,result=result,awaiting_user=False)
   s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False),'created_at':time.time()})
-  if entry.get('status')=='started':emit('tool_end',tool=s['journal'][cid]['tool'],call_id=cid,result={'status':'interrupted'},awaiting_user=False)
-
 
 
 def _freeze_inputs(s,custom_rules):
@@ -850,8 +868,18 @@ def _freeze_inputs(s,custom_rules):
  if 'evidence' not in s:s['evidence']=cards() if not s.get('messages') else None
  if 'expert_notes' not in s:s['expert_notes']=notes() if not s.get('messages') else None
 
+def _turn_result(s):
+ """Read a committed result identically on return, late stop, or restart."""
+ if s.get('question'):
+  return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
+ if s.get('status') in ('reported','not_achievable') and s.get('report'):
+  result={'status':s['status'],'report':s['report'],'api_calls':s['api_calls']}
+  if s['status']=='reported':result['mechanism_confirmed']=mechanism_confirmed(s)
+  return result
 
-def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=None,origin=None,title_context=None,max_calls=64):
+
+
+def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=None,origin=None,title_context=None,max_calls=DEFAULT_MAX_CALLS):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -864,11 +892,14 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
   _freeze_inputs(s,custom_rules)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
+  close_interrupted_calls(s,'interrupted_before_receipt')
+  if not text and (saved:=_turn_result(s)):
+   write(state_path,s);return {**saved,'reused':True}
   if origin=='rule_intake':s['rule_intake']=True
   if text or origin is not None:
    s['turn_origin']='rule_intake' if s.get('rule_intake') else 'drawing' if origin=='drawing' else 'research'
   # Metadata-only messages must not answer research questions or reset a resumable turn.
-  research_keys=('status','error','question','pending_question','answered_questions',
+  research_keys=('status','error','report','question','pending_question','answered_questions',
                  'turn_started','last_user_text')
   previous_research={key:deepcopy(s[key]) for key in research_keys if key in s} if title_context is not None else {}
   if title_context is not None and s.get('turn_origin')!='drawing':
@@ -882,19 +913,19 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
    s['question']=None;s['last_user_text']=text
    s['messages'].append({'role':'user','content':text,'created_at':time.time()})
   if not s['messages']:raise ValueError('Initial user request required')
-  if s.get('question') and not text:return {'status':'waiting_user','question':s['question']}
   if not text and s.get('status') in ('paused','interrupted','needs_attention'):
    completed=[v for v in s.get('journal',{}).values() if v.get('status')=='complete' and not v.get('result',{}).get('error') and v.get('completed_at',0)>=s.get('turn_started',0)]
    last=max(completed,key=lambda v:v.get('completed_at',0)) if completed else {}
    if last.get('tool') in ('propose_drawing_edit',) and s.get('drawing_proposal') and not s['drawing_proposal'].get('pending'):
     s['status']='drawing_proposed';write(state_path,s);return {'status':s['status'],'proposal':s['drawing_proposal'],'reused':True}
   failed_batches=0
+  s['status']='running';s.pop('error',None);s.pop('report',None)
   write(state_path,s)
   from .provider import model_client_kwargs
   c,key=api_settings()
   if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
-  client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs(max_retries=0))
-  s['api_format']=c['api_format'];s['status']='running';s.pop('error',None)
+  client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs())
+  s['api_format']=c['api_format']
   write(state_path,s)
   token=stop_check.set(stop_requested)
   def needs_attention(zh,en):
@@ -903,66 +934,58 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
    return {'status':s['status'],'error':s['error'],'api_calls':s['api_calls']}
   def paused():
    close_interrupted_calls(s)
-   s['status']='paused';write(state_path,s);return {'status':'paused'}
-  def drain(calls,historical=False):
+   result=_turn_result(s) or {'status':'paused'}
+   s['status']=result['status'];write(state_path,s)
+   return result
+  def drain(calls):
+   writes=[]
    for call in calls:
     cid=call['id'];name=public=call['function']['name'];model_notes={}
-    if any(m.get('tool_call_id')==cid for m in s['messages']):continue
-    entry=s['journal'].get(cid,{})
-    if entry.get('status')=='complete':result=entry['result']
-    else:
+    if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
+    try:
+     arguments=json.loads(call['function']['arguments'])
+     name,arguments,model_notes=_resolve_call(s,public,arguments,tools)
+     s['journal'][cid]={'status':'started','tool':name,'model_tool':public,'model_notes':model_notes,'arguments':arguments,'started_at':time.time()};write(state_path,s)
+     emit('tool_start',tool=name,call_id=cid)
      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
-     try:
-      arguments=json.loads(call['function']['arguments'])
-      name,arguments,model_notes=_resolve_call(s,public,arguments,tools)
-      s['journal'][cid]={'status':'started','tool':name,'model_tool':public,'model_notes':model_notes,'arguments':arguments,'started_at':time.time()};write(state_path,s)
-      emit('tool_start',tool=name,call_id=cid)
-      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
-      working=deepcopy(s)
-      if historical and text and name==conversation_title.TOOL:
-       result={'status':'unchanged','reason':'previous_title_call_not_replayed'}
-      elif working.get('status')=='not_achievable':
-       result={'status':'deferred','reason':'exploration_ended','task_changed':False}
-      elif working.get('question'):
-       result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
-      elif not historical and _confirmed_canvas_edit_needs_request(working,name,arguments):
-       result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False}
-      else:
-       result=execute(root,working,name,arguments,cid)
-       if isinstance(result,dict):
-        from disk_backend.src.material_pool import pool_on as _pool_after
-        view=_pool_after(working).complete()
-        if view['established'] and name not in ('draw','evidence'):
-         result.setdefault('pool',view)
-         result.setdefault('n',working.get('n') or 1)
-         result.setdefault('pool_established',True)
-      s.clear();s.update(working)
-     except ModelStopped:raise
-     except Exception as exc:
-      result={'error':str(exc).replace(key,'[redacted]')}
-      if getattr(exc,'problems',None):result['problems']=exc.problems
-      from disk_backend.src.material_pool import pool_on as _pool_on_err
-      view=_pool_on_err(s).complete()
-      if view['established'] and name!='draw':
-       result.setdefault('pool',view)
-       result.setdefault('n',s.get('n') or 1)
-       result.setdefault('pool_established',True)
-       if not result.get('problems'):
-        result['problems']=[{'code':result.get('error_code') or 'tool_error','field':None,'actual':public,
-                            'expected':'a listed tool','message':result['error']}]
-     s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'model_tool':public,'result':result,'completed_at':time.time()}
-     # Commit the effect and receipt before notifying any observer or honoring stop.
-     s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
-     write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
-     if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
-     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
-     continue
-    s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()});write(state_path,s)
+     working=deepcopy(s)
+     if working.get('status')=='not_achievable':
+      result={'status':'deferred','reason':'exploration_ended','task_changed':False}
+     elif working.get('question'):
+      result={'status':'deferred','reason':'awaiting_user_clarification','task_changed':False}
+     elif _confirmed_canvas_edit_needs_request(working,name,arguments):
+      result={'status':'deferred','reason':'confirmed_canvas_edit_not_requested','task_changed':False}
+     else:
+      result=execute(root,working,name,arguments,cid,batch=writes)
+      if isinstance(result,dict):
+       from disk_backend.src.material_pool import pool_on as _pool_after
+       view=_pool_after(working).complete()
+       if view['established'] and name not in ('draw','evidence') and result.get('status')!='deferred':
+        result.setdefault('pool',view)
+        result.setdefault('n',working.get('n') or 1)
+        result.setdefault('pool_established',True)
+     s.clear();s.update(working)
+    except ModelStopped:raise
+    except Exception as exc:
+     result={'error':str(exc).replace(key,'[redacted]')}
+     if getattr(exc,'problems',None):result['problems']=exc.problems
+     from disk_backend.src.material_pool import pool_on as _pool_on_err
+     view=_pool_on_err(s).complete()
+     if view['established'] and name!='draw':
+      result.setdefault('pool',view)
+      result.setdefault('n',s.get('n') or 1)
+      result.setdefault('pool_established',True)
+      if not result.get('problems'):
+       result['problems']=[{'code':result.get('error_code') or 'tool_error','field':None,'actual':public,
+                           'expected':'a listed tool','message':result['error']}]
+    s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'model_tool':public,'result':result,'completed_at':time.time()}
+    # Commit the effect and receipt before notifying any observer or honoring stop.
+    s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
+    write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
+    if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
+    else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
   try:
    tools=tool_definitions(s)
-   for message in list(s['messages']):
-    calls=message.get('tool_calls',[])
-    if calls:drain(calls,historical=True)
    for _ in range(max_calls):
     if stop_requested and stop_requested():return paused()
     try:
@@ -974,11 +997,9 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}
     message['public_format']=2;message['created_at']=time.time()
     if metadata.get('turn'):message['activity_turn']=metadata['turn']
-    s['messages'].append(message);record(root,'research_api',metadata);write(state_path,s)
+    s['messages'].append(message);record(root,'research_api',metadata)
     calls=message.get('tool_calls',[])
     if not calls:
-     if not message.get('content','').strip():
-      s.update(status='needs_attention',error='模型未返回内容。' if s.get('language','zh')=='zh' else 'The model returned no content.');write(state_path,s);return {'status':s['status'],'error':s['error']}
      # Plain chat may end at any time. A started mechanism needs a confirmed current path.
      from disk_backend.src.material_pool import pool_on
      research=s.get('turn_origin','research')=='research'
@@ -994,7 +1015,10 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      if research:s['exploration_handed_back']=True
      write(state_path,s)
      return {'status':s['status'],'report':s['report'],'api_calls':s['api_calls'],'mechanism_confirmed':confirmed}
+    write(state_path,s)
     drain(calls)
+    if stop_requested and stop_requested():return paused()
+    if terminal:=_turn_result(s):return terminal
     successful=[x for x in calls if outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='returned']
     title_only=[s['journal'][x['id']]['result'] for x in successful
      if _journal_tool(s,x)==conversation_title.TOOL and s['journal'][x['id']]['result'].get('rename_only')]
@@ -1011,15 +1035,10 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
     # Rejected/ambiguous chemistry is valid feedback, not a broken tool call.
     errors_only=all(outcome(s['journal'].get(x['id'],{}).get('result',{'error':'missing'}))=='error' for x in calls)
     failed_batches=failed_batches+1 if errors_only else 0
-    concluded=[s['journal'][x['id']]['result'] for x in successful if _journal_tool(s,x)=='report_infeasible' and s['journal'][x['id']]['result'].get('status')=='not_achievable']
-    if concluded:
-     s['question']=None;s['status']='not_achievable';s['report']=concluded[-1]['report'];s['exploration_handed_back']=True
-     write(state_path,s);return {'status':'not_achievable','report':s['report'],'api_calls':s['api_calls']}
     if failed_batches>=3:
      s.update(status='needs_attention',error='工具连续调用失败，本轮已停止。' if s.get('language','zh')=='zh' else 'Repeated tool calls failed; this run stopped.');write(state_path,s);return {'status':s['status'],'error':s['error']}
-    if s.get('question'):
-     s['status']='waiting_user';write(state_path,s);return {'status':'waiting_user','question':s['question'],'api_calls':s['api_calls']}
    return needs_attention(f'本轮已达到 {max_calls} 次模型调用上限，进度已保存。',f'Turn reached the limit of {max_calls} model calls. Progress saved.')
+  except ModelStopped:return paused()
   finally:
    stop_check.reset(token)
    client.close()

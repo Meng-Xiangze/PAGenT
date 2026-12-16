@@ -8,6 +8,7 @@ python scripts/replay_flash.py --protocol --out replay.json
 python packaging/check_payload.py
 ```
 
+- [模型接口](test_protocol.py)用内存里的 HTTP 响应驱动实际 SDK，覆盖流式分片和截断、调用编号冲突、同批写入、停止、进程中断后继续和换题。也检查笔记试算、规则草稿和另外两种接口的调用次数。所有请求都由本地测试桩接收。
 - [会话回归](test_session.py)检查待定步、打断与撤回、摘要失效、工具权限、物料记录、调用上限和计算恢复。15、63、89 号的旧提议用于检查桥环信息是否仍被记录。
 - [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，用模拟模型调用实际工作台，验证首轮研究与规则编辑。
 - [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。

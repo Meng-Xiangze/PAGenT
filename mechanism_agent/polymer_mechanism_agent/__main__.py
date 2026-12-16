@@ -1,7 +1,8 @@
 import argparse,json,signal,sys
 from .session import ask
+from .provider import DEFAULT_MAX_CALLS
 def main():
- p=argparse.ArgumentParser();p.add_argument('command',choices=['ask','resume','setup']);p.add_argument('text',nargs='?',default='');p.add_argument('--session',default='work/mechanism_session');p.add_argument('--language',choices=['zh','en'],default=None,help='Reply language. zh or en. Omit to keep the session choice.');p.add_argument('--max-calls',type=int,default=64,help='Model calls per turn');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('command',choices=['ask','resume','setup']);p.add_argument('text',nargs='?',default='');p.add_argument('--session',default='work/mechanism_session');p.add_argument('--language',choices=['zh','en'],default=None,help='Reply language. zh or en. Omit to keep the session choice.');p.add_argument('--max-calls',type=int,default=DEFAULT_MAX_CALLS,help='Model calls per turn');a=p.parse_args()
  if a.command=='setup':
   from .setup_ui import main as setup
   setup();return

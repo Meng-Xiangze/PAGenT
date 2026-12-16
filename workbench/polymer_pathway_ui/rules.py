@@ -124,8 +124,9 @@ def ai_draft(description,citations):
  tools=[{'type':'function','function':{'name':'propose_rule','description':'Return a reviewable rule draft or concise clarification.','parameters':{'type':'object','properties':{'rule':{'type':['object','null']},'clarification':{'type':['string','null']}},'required':['rule','clarification']}}}]
  try:message,metadata=invoke(client,config,[{'role':'system','content':system},{'role':'user','content':json.dumps({'description':description,'references':citations},ensure_ascii=False)}],tools)
  except Exception as exc:raise ValueError(str(exc).replace(key,'[redacted]')) from None
+ finally:client.close()
  calls=message.get('tool_calls',[])
- if not calls:raise ValueError('Model did not return a structured rule draft')
+ if len(calls)!=1 or calls[0]['function']['name']!='propose_rule':raise ValueError('Expected one propose_rule call')
  args=json.loads(calls[0]['function']['arguments'])
  if args.get('clarification'):return {'clarification':args['clarification']}
  if (DATA/'rules'/(args['rule'].get('id','')+'.json')).exists():return {'clarification':'已有相同标识的规则。请从列表打开现有条目修改，或为新规则使用不同标识。 / This rule ID already exists. Open it from the list to edit, or use a new ID.'}

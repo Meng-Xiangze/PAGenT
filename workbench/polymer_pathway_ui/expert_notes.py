@@ -30,7 +30,7 @@ from polymer_mechanism_agent import expert_notes as notes_store
 
 from . import common
 from .worker import stamp_activity
-from polymer_mechanism_agent.provider import emit, progress_sink
+from polymer_mechanism_agent.provider import DEFAULT_MAX_CALLS, emit, progress_sink
 
 HERE = Path(__file__).resolve().parent
 SYSTEM = (HERE / 'expert_notes_prompt.md').read_text(encoding='utf-8')
@@ -71,28 +71,20 @@ def _empty_trial(language='zh'):
     }
 
 
-def run_mech_tool(trial, name, args, call_id):
+def run_mech_tool(trial, name, args, call_id, *, batch=None):
     """Same define_structure / check_steps / decide_rearrangement path as the main dialogue.
 
     Mutates only the in-memory trial session. Does not touch saved case sessions,
     saved notes, or the working draft.
     """
-    from pathlib import Path as _Path
-    from polymer_mechanism_agent.facade import ToolProblems, schema_problems, translate
-    from polymer_mechanism_agent.session import execute, model_tool_result, prepare_tool_arguments
+    from polymer_mechanism_agent.facade import ToolProblems
+    from polymer_mechanism_agent.session import execute, model_tool_result, _resolve_call
     from polymer_mechanism_agent.tool_feedback import feedback
     from disk_backend.src.material_pool import pool_on
 
-    schema = next(t['function']['parameters'] for t in _mech_schemas() if t['function']['name'] == name)
     try:
-        arguments = prepare_tool_arguments(name, args if isinstance(args, dict) else {}, schema)
-        problems = schema_problems(arguments, schema)
-        if problems:
-            raise ToolProblems(problems)
-        internal, internal_args, notes = translate(trial, name, arguments)
-        result = execute(_Path('.'), trial, internal, internal_args, call_id)
-        if not isinstance(result, dict):
-            result = {'status': 'rejected', 'message': str(result)}
+        internal, internal_args, notes = _resolve_call(trial, name, args, _mech_schemas())
+        result = execute(Path('.'), trial, internal, internal_args, call_id, batch=batch)
         view = pool_on(trial).complete()
         if view.get('established'):
             result.setdefault('pool', view)
@@ -100,10 +92,7 @@ def run_mech_tool(trial, name, args, call_id):
             result.setdefault('pool_established', True)
         result.pop('pool_store', None)
         entry = {'tool': internal, 'model_tool': name, 'result': result, 'model_notes': notes}
-        model_view = model_tool_result(internal, result, 'en')
-        if isinstance(model_view, dict):
-            model_view.pop('pool_store', None)
-        return feedback(entry, call_id, model_view)
+        return feedback(entry, call_id, model_tool_result(internal, result, 'en'))
     except ToolProblems as exc:
         view = pool_on(trial).complete()
         result = {
@@ -316,13 +305,13 @@ def build_messages(p):
     return msgs, saved, draft
 
 
-def run_tools(msgs, saved, draft, language='zh'):
+def run_tools(msgs, saved, draft, language='zh', *, max_calls=DEFAULT_MAX_CALLS):
     trace, fetched = [], []
     activity = []  # what the model produced, in order: reasoning, its text, and each tool call with its result
     usage_total = {'reasoning_tokens': 0, 'completion_tokens': 0}
     tools = _notes_tools(language)
     trial = _empty_trial(language)
-    while True:
+    for _ in range(max_calls):
         d = model_call(msgs, tools)
         u = d.get('usage', {}) or {}
         usage_total['completion_tokens'] += u.get('completion_tokens') or 0
@@ -339,15 +328,18 @@ def run_tools(msgs, saved, draft, language='zh'):
         msgs.append(am)
         if m.get('content'):
             activity.append({'type': 'text', 'text': m['content']})
+        writes = []
         for tc in tcs:
             fn = tc['function']['name']
             try:
-                args = json.loads(tc['function'].get('arguments') or '{}')
-            except Exception:
-                args = {}
-            cid = tc.get('id') or uuid.uuid4().hex[:12]
+                args = json.loads(tc['function']['arguments'])
+            except ValueError:
+                args = None
+            cid = tc['id']
             emit('tool_start', tool=fn, call_id=cid, arguments=args)
-            if fn == 'write_draft':
+            if not isinstance(args, dict):
+                res = {'status': 'rejected', 'error': 'Expected a JSON object for tool arguments'}
+            elif fn == 'write_draft':
                 if not isinstance(args.get('sections'), list):
                     reasons, checks, written = ['参数 sections 缺失或不是数组。'], [], draft
                 else:
@@ -386,7 +378,7 @@ def run_tools(msgs, saved, draft, language='zh'):
                 res = read_session(str(args.get('id', '')), args.get('start') or 0)
                 trace.append({'tool': 'read_session', 'args': {'id': args.get('id'), 'start': args.get('start') or 0}, 'id': res.get('id'), 'chars': res.get('chars_total'), 'error': res.get('error')})
             elif fn in MECH_TOOL_NAMES:
-                res = run_mech_tool(trial, fn, args, cid)
+                res = run_mech_tool(trial, fn, args, cid, batch=writes)
                 status = None
                 if isinstance(res, dict):
                     body = res.get('result') if isinstance(res.get('result'), dict) else res
@@ -405,7 +397,8 @@ def run_tools(msgs, saved, draft, language='zh'):
             else:
                 emit('tool_end', tool=fn, call_id=cid, result=short)
             activity.append({'type': 'tool', 'tool': fn, 'args': args, 'result': short})
-    return m, usage_total, trace, fetched, d, activity, draft
+    raise RuntimeError(f'本轮已达到 {max_calls} 次模型调用上限。' if language == 'zh'
+                       else f'Turn reached the limit of {max_calls} model calls.')
 
 
 def _short_result(fn, res):
