@@ -86,7 +86,10 @@ def job(args, session):
     """Exactly one input form. Resolve step references before crossing the worker boundary."""
     fields = set(args) - {'action', 'template', 'question'}
     if fields in ({'smiles'}, {'geometry', 'charge'}):
-        return dict(calculation=calculation(args), method=METHOD, protocol=PROTOCOL)
+        if not {'template', 'question'} <= set(args):
+            raise ValueError('Include template and question for a standalone stationary point')
+        return dict(calculation=calculation(args), method=METHOD, protocol=PROTOCOL,
+                    template=args['template'].strip())
     from . import reaction_model
     if fields == {'step'}:
         op = next((x for x in session.get('exploration_log', [])
@@ -99,7 +102,8 @@ def job(args, session):
     else:
         raise ValueError('Use step, mapped_smiles + rule_id + atom_roles, smiles, or geometry + charge')
     return dict(calculation=reaction_model.model(step), method=reaction_model.METHOD,
-                protocol=reaction_model.PROTOCOL)
+                protocol=reaction_model.PROTOCOL,
+                template=args.get('template', '').strip() or reaction_model.label(step))
 
 
 def energy_table(result):

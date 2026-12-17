@@ -46,7 +46,7 @@ def tool(schema):
         'For papers include T, pressure and verification in system_conditions. Report energy rows in Eh only '
         'when sourced, omitting unknowns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
         'For a barrier use step (active committed step number), or mapped_smiles, rule_id and atom_roles '
-        'for a capped prototype with the same check_steps convention. Neutral, one side connected. '
+        'for a capped prototype with the same check_steps convention. Template and question optional for reactions. Neutral, one side connected. '
         'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only.'), {
@@ -176,17 +176,16 @@ def handle(args, cards=None, *, session=None):
                 records = [_public(row) if session is not None else describe(row, db, template) for row in rows]
                 return {'status': 'returned', 'records': records, 'cards': matches}
         base = {'action', 'template', 'question'}
-        if not base <= set(args):
-            raise ValueError('Include template and question')
-        payload = {k: args[k].strip() for k in base}
         if action == 'compute':
             from .calculations import job
-            payload.update(job(args, session or {}))
+            payload = job(args, session or {})
+            payload.update(action=action, question=args.get('question', '').strip())
             key = digest([payload[k] for k in ('protocol', 'method', 'calculation')])
         else:
             expected = base | ({'theory'} if action == 'paper' else set())
             if set(args) != expected:
                 raise ValueError('Expected fields ' + ', '.join(sorted(expected)))
+            payload = {k: args[k].strip() for k in base}
             if action == 'paper':
                 payload['theory'] = args['theory']
             key = digest(payload)

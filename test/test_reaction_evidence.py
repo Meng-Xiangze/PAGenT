@@ -35,7 +35,7 @@ class ReactionEvidence(unittest.TestCase):
             ('define_structure', start),
             ('check_steps', dict(rule_id=RULE, atom_roles=PROTOTYPE['atom_roles'])),
             ('decide_rearrangement', dict(decision='none_needed', reason='Closed shell.')),
-            ('evidence', dict(BASE, step=1)),
+            ('evidence', dict(action='compute', step=1, question=BASE['question'])),
             ('evidence', dict(BASE, **PROTOTYPE)),
             ('withdraw_steps', dict(k=1)),
             ('evidence', dict(BASE, step=1))])
@@ -45,6 +45,8 @@ class ReactionEvidence(unittest.TestCase):
         self.assertEqual(job, calls['check5']['result'])
         self.assertEqual(calls['check7']['result']['status'], 'rejected')
         self.assertEqual(len(ui.records()), 1)
+        self.assertEqual(ui.record(job['id'])['request']['template'], 'C=O + O → OCO')
+        self.assertEqual(evidence.handle(dict(action='compute', **PROTOTYPE)), job)
         self.assertEqual(evidence.handle(QUERY)['records'], [])
         renumbered = dict(mapped_smiles='[OH2:7].[O:5]=[CH2:4]', rule_id=RULE,
                           atom_roles=dict(v1=7, v2=4, v3=5, v4='H@7'))

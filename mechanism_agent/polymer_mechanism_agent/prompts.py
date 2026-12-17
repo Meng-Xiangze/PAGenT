@@ -34,7 +34,7 @@ Choose bond edits consistent with the required connectivity and position. Execut
 Check substitutions, positions, charge, net release and chain retention against the original question. Read the actual edits in path and call confirm_path separately with the current path_id. Only after success, explain the verified steps and uncertainties. Never claim the engine excluded an untested alternative. Do not invent sources, barriers or structures."""
 
 TOOL_ZH = {
- 'evidence':'可选，仅用于影响机理取舍的资料缺口。template 写官能团反应，question 写待查问题。gap 只记录缺口，paper 附 theory 登记待核实的理论计算出处，system_conditions 合写温压与验证过程，energies 按驻点填原文单点能、零点能（Eh）和校正因子，未知项省略。compute 把含氢 3–18 个原子的气相闭壳层小模型交给独立本机队列。查自算能垒只需 read 加 rule_id，查某条记录只需 read 加 id。这两种查询不按 template 或 question 筛选。缺数据时 compute 加 step（当前已提交的步号），或给封端小模型 mapped_smiles、rule_id 和 atom_roles（同 check_steps）。要求各原子中性、至少一端连通。程序自行找鞍点、验证两端并入本地库。极小点用 smiles，已有近鞍点才给 geometry 和 charge。无需等待，按 id 查状态，排队或失败都不代表零能垒。此工具不改物料池，也不确认机理。',
+ 'evidence':'可选，仅用于影响机理取舍的资料缺口。template 写官能团反应，question 写待查问题。gap 只记录缺口，paper 附 theory 登记待核实的理论计算出处，system_conditions 合写温压与验证过程，energies 按驻点填原文单点能、零点能（Eh）和校正因子，未知项省略。compute 把含氢 3–18 个原子的气相闭壳层小模型交给独立本机队列。查自算能垒只需 read 加 rule_id，查某条记录只需 read 加 id。这两种查询不按 template 或 question 筛选。缺数据时 compute 加 step（当前已提交的步号），或给封端小模型 mapped_smiles、rule_id 和 atom_roles（同 check_steps）。反应补算的 template 和 question 可省略。要求各原子中性、至少一端连通。程序自行找鞍点、验证两端并入本地库。极小点用 smiles，已有近鞍点才给 geometry 和 charge。无需等待，按 id 查状态，排队或失败都不代表零能垒。此工具不改物料池，也不确认机理。',
  'web_search':'按需查询公开名称、同义词、论文题名或 DOI。仅发必要的公开检索词。摘要仅用于定位，不是读过原文。',
  'read_source':'读取公开 URL 的正文。focus 可给中间体编号、图号等，或填 null。回执区分未取得正文和正文内未找到证据，文字不能证明看过图。',
  'report_infeasible':'当你判断目标不合理、或该机理问题按所述无法继续时，向人类说明原因并结束本次探索。reason 是给人类的说明。说明之后把对话框交还给人类，等人类再问，不要自己再开一轮。不要把某一步验证失败当成任务完成。',

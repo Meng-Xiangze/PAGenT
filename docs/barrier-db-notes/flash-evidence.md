@@ -92,7 +92,7 @@ python scripts/local_evidence.py work --watch
 |---|---|---|
 | `gap` | `template` 和 `question` | 记下缺口，不计算 |
 | `paper` | 再给 `theory`，含 DOI、定位、方法、模型与条件、发现及参照 | 暂存待核查的理论计算，不能当成核实来源 |
-| `compute` | 另给当前已提交的 `step`，或封端小模型的 `mapped_smiles`、`rule_id`、`atom_roles` | 按[反应协议](../../dft/README.md)计算。通过独立核验后按基元检索自算能垒 |
+| `compute` | 当前已提交的 `step`，或封端小模型的 `mapped_smiles`、`rule_id`、`atom_roles`。反应名和问题可省略 | 按[反应协议](../../dft/README.md)计算。通过独立核验后按基元检索自算能垒 |
 | `compute` | 再给闭壳层小模型 `smiles`，或有来源的近鞍点 `geometry` 和总 `charge` | 返回任务 ID，按规范化物理输入、方法和协议去重，保留各模板的问题 |
 | `read` | 按 `rule_id` 查本机自算反应，或用资料行号、任务 `id`、准确的 `template` | 读取资料或本地记录。模板按官能团反应命名 |
 

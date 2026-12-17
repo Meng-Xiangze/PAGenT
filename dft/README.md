@@ -33,7 +33,7 @@ $env:PAGENT_DFT_PYTHON = (Resolve-Path .\.venv-dft\Scripts\python.exe).Path
 
 查询时使用 `{"action":"read","rule_id":"primitive.cyclic_4center"}`。返回本机最近 12 条通过检查的同基元反应。按任务 ID 可单独查回。这里的 `template` 和 `question` 只作附注。基元只表示拓扑类别，比较仍取决于反应物、反应方向、电子态、介质和参照。
 
-- 在研究中调用 `compute` 时，除 `template` 和 `question` 外可直接提供当前已提交的 `step` 步号。只读该步实际参与的分子。
+- 在研究中可用 `{"action":"compute","step":1}` 提交已确认的第 1 步。只读该步实际参与的分子。两种反应输入都可以省略 `template` 和 `question`。省略名称时，界面显示从两端分子图生成的反应式。
 - 对聚合物可另提独立封端模型，显式写出化学环境。它在隔离的物料池调用同一套基元，角色编号沿用 `check_steps`。模型不提供产物、过渡态坐标或能量。以下请求可保存为 `reaction.json` 后执行 `python scripts/local_evidence.py submit reaction.json`。
 
 ```json

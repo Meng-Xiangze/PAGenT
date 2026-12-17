@@ -31,6 +31,13 @@ def proposed(args):
     return step
 
 
+def label(step):
+    """Name the model from its actual participating molecules, without pool IDs."""
+    from .endpoints import graph
+    return ' → '.join(' + '.join(sorted(Chem.MolToSmiles(graph(m)) for m in step[k]['molecules']))
+                      for k in ('before', 'after'))
+
+
 def _side(view):
     elements, bonds = {}, {}
     for m in view['molecules']:
