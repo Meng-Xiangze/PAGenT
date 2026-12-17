@@ -6,7 +6,7 @@ import sys
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
 PROTOCOL = 'stationary-v1'
 IRC_METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
-IRC_PROTOCOL = 'reaction-irc-v1'
+IRC_PROTOCOL = 'reaction-irc-v2'
 
 
 def initial(spec):
@@ -32,7 +32,7 @@ def compute(spec, threads, memory_mb):
     reaction = 'reactants' in spec
     if reaction:
         from dftd3.pyscf import d3_energy
-        from reaction import guess, follow
+        from reaction import guess, follow, fragments
         atoms, charge = guess(spec), 0
     else:
         atoms, charge = initial(spec)
@@ -51,7 +51,7 @@ def compute(spec, threads, memory_mb):
         mf.conv_tol = 1e-10
         return mf
 
-    def stationary(start, ts=False):
+    def stationary(start, ts=False, *, endpoint=False):
         opts = {'transition': True, 'hessian': True} if ts else {}
         mf = rks(start)
         if ts:
@@ -72,13 +72,40 @@ def compute(spec, threads, memory_mb):
         hess = mf.Hessian().kernel()
         vib = harmonic_analysis(opt, hess, imaginary_freq=False)
         freq = np.asarray(vib['freq_wavenumber'])
-        if not np.isfinite(freq).all() or (freq < 0).sum() != int(ts) or (ts and freq.min() > -50):
+        negative = int((freq < 0).sum())
+        if (not np.isfinite(freq).all() or (freq == 0).any() or
+                not int(ts) <= negative <= int(ts or endpoint) or (ts and freq.min() > -50)):
             raise RuntimeError('Unexpected vibrational modes (cm-1) ' + str(freq.round(1).tolist()))
         point = dict(energy_Eh=energy, max_gradient_Eh_per_bohr=gradient,
                      frequencies_cm1=freq.tolist(), xyz_angstrom=opt.atom_coords(unit='Angstrom').tolist())
-        if ts:
+        if negative:
             point['imaginary_mode'] = vib['norm_mode'][freq.argmin()].tolist()
         return point, opt, hess
+
+    def descend(point, geometry):
+        """Both signs must terminate at lower, independently verified minima."""
+        mode = np.asarray(point['imaginary_mode'])
+        shift = 0.18 * mode / np.linalg.norm(mode, axis=1).max()
+        for sign in (-1, 1):
+            coords = np.asarray(point['xyz_angstrom']) + sign * shift
+            start = geometry.set_geom_(coords, unit='Angstrom', inplace=False)
+            end, _, _ = stationary(start)
+            if end['energy_Eh'] >= point['energy_Eh']:
+                raise RuntimeError('Downhill endpoint not established')
+            yield end
+
+    def endpoint(start):
+        p, geom, _ = stationary(start, endpoint=True)
+        if 'imaginary_mode' not in p:
+            return p
+        first, second = descend(p, geom)
+        if second['energy_Eh'] < first['energy_Eh']:
+            chosen, other, sign = second, first, 1
+        else:
+            chosen, other, sign = first, second, -1
+        chosen['relaxation'] = dict(original=p, alternative=other, selected_sign=sign,
+                                    max_displacement_angstrom=0.18)
+        return chosen
 
     point, opt, hess = stationary(mol, saddle)
     data = dict(source='自算', method=METHOD, protocol=PROTOCOL, spin=0, charge=charge,
@@ -87,19 +114,17 @@ def compute(spec, threads, memory_mb):
                 start_angstrom=atoms, stationary=point, kind='saddle' if saddle else 'minimum')
     if reaction:
         data.update(protocol=IRC_PROTOCOL, method=IRC_METHOD, kind='reaction',
-                    endpoints=follow(opt, hess, rks, stationary))
+                    endpoints=follow(opt, hess, rks, endpoint))
+        data['fragments'] = []
+        for indices, atoms in fragments(spec):
+            fragment = gto.M(atom=atoms, charge=0, spin=0, unit='Angstrom', basis='def2-svp',
+                             verbose=0, max_memory=memory_mb)
+            minimum, _, _ = stationary(fragment)
+            data['fragments'].append(dict(indices=indices, **minimum))
         data['versions']['dftd3'] = version('dftd3')
     elif saddle:
         # Follow both signs of the mode. Neither the reaction identity nor the direction is assumed.
-        mode = np.asarray(point['imaginary_mode'])
-        shift = 0.18 * mode / np.linalg.norm(mode, axis=1).max()
-        ends = []
-        for direction in (-1, 1):
-            coords = np.asarray(point['xyz_angstrom']) + direction * shift
-            end, _, _ = stationary(mol.set_geom_(coords, unit='Angstrom', inplace=False))
-            if end['energy_Eh'] >= point['energy_Eh']:
-                raise RuntimeError('Downhill endpoint not established')
-            ends.append(end)
+        ends = list(descend(point, opt))
         data['displaced_minima'] = ends
         data['delta_E_from_each_minimum_kJ_mol'] = [
             (point['energy_Eh'] - end['energy_Eh']) * 2625.49964 for end in ends]

@@ -97,7 +97,7 @@ export function EnergyTable({rows,zh,local=false}:{rows?:EnergyRow[],zh:boolean,
  if(!rows?.length)return <p className="rd-muted">{zh?'单点能 · 暂无驻点数据':'Single-point energies unavailable'}</p>
  return <div className="rd-energies"><table>
   <thead><tr>{(zh?['驻点','单点能 / Eh','零点能 / Eh','零点校正因子','校正后总能 / Eh']:['Point','Single point / Eh','ZPE / Eh','ZPE factor','Corrected / Eh']).map(s=><th key={s}>{s}</th>)}</tr></thead>
-  <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point:r.point}</th>
+  <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point.replace(/^isolated /,'分离分子 '):r.point}</th>
    <td>{fmt(r.single_point_Eh)}</td><td>{fmt(r.zpe_Eh)}</td><td>{fmt(r.zpe_scale)}</td><td>{fmt(r.corrected_Eh)}</td></tr>)}</tbody>
  </table></div>
 }
@@ -109,19 +109,31 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  const points:Point[]=[{xyz_angstrom:r.start_angstrom.map((p:any)=>p[1])},r.stationary,...ends]
  const labels=zh?['初始结构',r.kind==='minimum'?'极小点':'鞍点',...(r.entry?['反应物','产物']:['端点 A','端点 B'])]
                  :['Start',r.kind==='minimum'?'Minimum':'Saddle',...(r.entry?['Reactants','Products']:['End A','End B'])]
+ const separated=r.entry?.separated_kJ_mol
+ const relaxed=ends.flatMap((e:any,i:number)=>{
+  if(!e.relaxation)return []
+  const {original,alternative}=e.relaxation
+  const side=labels[2+i]
+  points.push(original,alternative)
+  labels.push(side+(zh?' · 优化前':' · before descent'),side+(zh?' · 另一构型':' · other minimum'))
+  return [side]
+ })
  const p=points[view]
  const freqs=p.frequencies_cm1||[]
  function save(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(item,null,2)],{type:'application/json'}));a.download='PAGenT-'+item.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
  return <section className="rd-result">
-  {r.entry&&<><strong>{zh?'自算 · 双向 IRC 核验通过':'Local · Both IRC branches verified'}</strong>
+  {r.entry&&<><strong>{relaxed.length?(zh?'自算 · 双向 IRC 与端点再优化':'Local · IRC with endpoint relaxation'):(zh?'自算 · 双向 IRC 核验通过':'Local · Both IRC branches verified')}</strong>
    <p><code>{r.entry.reaction.replace('>>',' → ')}</code></p>
    <dl><div><dt>{zh?'正向电子能垒':'Forward ΔE‡'}</dt><dd>{r.entry.forward_kJ_mol.toFixed(2)} kJ/mol</dd></div>
        <div><dt>{zh?'逆向电子能垒':'Reverse ΔE‡'}</dt><dd>{r.entry.reverse_kJ_mol.toFixed(2)} kJ/mol</dd></div>
        <div><dt>{zh?'产物 − 反应物':'Products − reactants'}</dt><dd>{r.entry.products_minus_reactants_kJ_mol.toFixed(2)} kJ/mol</dd></div></dl>
    <p className="rd-muted">{zh?'参照各端极小点，多分子一侧以复合物为准。':r.entry.reference}</p>
-   {r.entry.with_unscaled_zpe_kJ_mol&&<p>{zh?'计入零点能后，正向 / 逆向为 ':'With ZPE, forward / reverse '}{r.entry.with_unscaled_zpe_kJ_mol.forward} / {r.entry.with_unscaled_zpe_kJ_mol.reverse} kJ/mol</p>}</>}
+   {r.entry.with_unscaled_zpe_kJ_mol&&<p>{zh?'计入零点能后，正向 / 逆向为 ':'With ZPE, forward / reverse '}{r.entry.with_unscaled_zpe_kJ_mol.forward} / {r.entry.with_unscaled_zpe_kJ_mol.reverse} kJ/mol</p>}
+   {separated&&<p>{zh?'以分离'+(separated.side==='reactants'?'反应物':'产物')+'为参照，正向 / 逆向电子能垒为 ':('With separated '+separated.side+', forward / reverse ΔE‡ ')}
+    {separated.forward.toFixed(2)} / {separated.reverse.toFixed(2)} kJ/mol{zh?'，反应能为 ':', reaction energy '}{separated.products_minus_reactants.toFixed(2)} kJ/mol</p>}
+   {relaxed.length>0&&<p className="rd-muted">{relaxed.join(' / ')}{zh?'端初次优化后仍有一个虚频。沿振型双向再优化，两个极小点键图均保持不变，采用电子能较低者。':' had one imaginary mode. Both displacements relaxed to minima with the same mapped bonds. The lower electronic energy was used.'}</p>}</>}
   <div className="rd-tabs">{points.map((_,i)=><button key={i} aria-pressed={view===i} onClick={()=>set(i)}>{labels[i]}</button>)}</div>
   <Coordinates reference={points[0].xyz_angstrom} lang={lang} elements={r.start_angstrom.map((p:any)=>p[0])} xyz={p.xyz_angstrom}/>
   {freqs.length>0&&<dl><div><dt>{zh?'虚频个数':'Imaginary modes'}</dt><dd>{freqs.filter(f=>f<0).length}</dd></div><div><dt>{zh?'最低频率':'Lowest mode'}</dt><dd>{Math.min(...freqs).toFixed(1)} cm⁻¹</dd></div>

@@ -70,7 +70,22 @@ def guess(spec):
     return list(zip(elements, fit.x.reshape(-1, 3).tolist()))
 
 
-def follow(ts, hess, rks, stationary):
+def fragments(spec):
+    """Optimize isolated partners independently of their IRC complex."""
+    for side in ('reactants', 'products'):
+        m = molecule(spec['elements'], spec[side])
+        mapping = []
+        parts = Chem.GetMolFrags(m, asMols=True, fragsMolAtomMapping=mapping)
+        if len(parts) == 1:
+            continue
+        for indices, part in zip(mapping, parts, strict=True):
+            if AllChem.EmbedMolecule(part, randomSeed=1701) != 0:
+                raise RuntimeError('Fragment embedding failed')
+            yield indices, [(spec['elements'][i], xyz.tolist()) for i, xyz in
+                            zip(indices, part.GetConformer().GetPositions(), strict=True)]
+
+
+def follow(ts, hess, rks, endpoint):
     """Trace both signs separately. Each must converge on its own."""
     from geometric.optimize import run_optimizer
     from pyscf.geomopt.geometric_solver import PySCFEngine
@@ -85,7 +100,7 @@ def follow(ts, hess, rks, stationary):
         progress = run_optimizer(customengine=engine, input=direction, irc=True, coordsys='dlc',
                                  irc_direction=direction, hessian='file:ts.hess',
                                  frequency=True, maxiter=80)
-        end, _, _ = stationary(engine.mol)
+        end = endpoint(engine.mol)
         end.update(direction=direction, irc_points=len(progress.xyzs),
                    irc_endpoint_angstrom=engine.mol.atom_coords(unit='Angstrom').tolist())
         endpoints.append(end)

@@ -3,7 +3,7 @@ from rdkit import Chem
 
 from .calculations import ELEMENTS
 
-PROTOCOL = 'reaction-irc-v1'
+PROTOCOL = 'reaction-irc-v2'
 METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
 
 
@@ -105,33 +105,80 @@ def _identify(elements, xyz):
     return edges, Chem.MolToSmiles(Chem.RemoveHs(m), isomericSmiles=False)
 
 
-def verify(spec, result):
-    """Assign IRC branches by atom identity. Derive evidence only from numerical output."""
+def _energy(data, atoms, *, unstable=False):
     import math
     import numpy as np
+    xyz = np.asarray(data['xyz_angstrom'])
+    if xyz.shape != (len(atoms), 3) or not np.isfinite(xyz).all():
+        raise ValueError('Invalid geometry')
+    linear = np.linalg.matrix_rank(xyz - xyz.mean(axis=0), tol=1e-5) == 1
+    freqs = np.asarray(data['frequencies_cm1'])
+    if (freqs.shape != (3 * len(atoms) - 6 + int(linear),) or not np.isfinite(freqs).all() or
+            (freqs == 0).any() or (freqs < 0).sum() != int(unstable)
+            or not 0 <= data['max_gradient_Eh_per_bohr'] <= 0.00045
+            or not math.isfinite(data['energy_Eh'])):
+        raise ValueError('Unresolved stationary point')
+    return data['energy_Eh']
+
+
+def _descent(end, elements, graph, energy):
+    import numpy as np
+    r = end['relaxation']
+    original, other = r['original'], r['alternative']
+    mode = np.asarray(original['imaginary_mode'])
+    initial = _energy(original, elements, unstable=True)
+    if (r['selected_sign'] not in (-1, 1) or r['max_displacement_angstrom'] != 0.18
+            or mode.shape != (len(elements), 3) or not np.isfinite(mode).all() or not mode.any()
+            or not end['energy_Eh'] <= _energy(other, elements) < initial < energy
+            or any(_identify(elements, p['xyz_angstrom'])[0] != graph for p in (original, other))):
+        raise ValueError('Endpoint descent failed to preserve a downhill reaction')
+    return dict(original_imaginary_cm1=round(min(original['frequencies_cm1']), 2),
+                minima_cm1=[round(min(p['frequencies_cm1']), 2) for p in (end, other)],
+                lowering_kJ_mol=round((original['energy_Eh'] - end['energy_Eh']) * 2625.49964, 2))
+
+
+def _isolated_energy(parts, elements, side):
+    import math
+    # Verify a partition into whole connected molecules, with original atom identities.
+    recovered, indices, energies = [], [], []
+    for part in parts:
+        ids = part['indices']
+        if not ids or any(type(i) is not int or not 0 <= i < len(elements) for i in ids):
+            raise ValueError('Invalid fragment indices')
+        atoms = [elements[i] for i in ids]
+        energies.append(_energy(part, atoms))
+        edges, name = _identify(atoms, part['xyz_angstrom'])
+        if '.' in name:
+            raise ValueError('Disconnected isolated fragment')
+        part['smiles'] = name
+        indices.extend(ids)
+        recovered.extend([*sorted((ids[i], ids[j])), order] for i, j, order in edges)
+    if sorted(indices) != list(range(len(elements))) or sorted(recovered) != side:
+        raise ValueError('Isolated fragments do not reproduce the mapped side')
+    return math.fsum(energies)
+
+
+def verify(spec, result):
+    """Assign IRC branches by atom identity. Derive evidence only from numerical output."""
+    import numpy as np
     elements = spec['elements']
-    if (result['protocol'] != PROTOCOL or result['method'] != METHOD or result['source'] != '自算'
+    legacy = result['protocol'] == 'reaction-irc-v1'
+    if ((not legacy and result['protocol'] != PROTOCOL)
+            or result['method'] != METHOD or result['source'] != '自算'
             or result['kind'] != 'reaction' or result['spin'] != 0 or result['charge'] != 0
             or [el for el, _ in result['start_angstrom']] != elements):
         raise ValueError('Unexpected reaction calculation')
 
-    def point(data, ts):
-        freqs = np.asarray(data['frequencies_cm1'])
-        if (len(freqs) != 3 * len(elements) - 6 or not np.isfinite(freqs).all()
-                or (freqs <= 0).sum() != int(ts) or (ts and min(freqs) > -50)
-                or not 0 <= data['max_gradient_Eh_per_bohr'] <= 0.00045
-                or not math.isfinite(data['energy_Eh'])):
-            raise ValueError('Unresolved stationary point')
-        return data['energy_Eh']
-
     saddle = result['stationary']
-    energy = point(saddle, True)
+    energy = _energy(saddle, elements, unstable=True)
+    if min(saddle['frequencies_cm1']) > -50:
+        raise ValueError('Weak saddle mode')
     ends = result['endpoints']
     if sorted(end['direction'] for end in ends) != ['backward', 'forward']:
         raise ValueError('Both IRC directions required')
-    assigned = {}
+    assigned, relaxations = {}, {}
     for end in ends:
-        delta = (energy - point(end, False)) * 2625.49964
+        delta = (energy - _energy(end, elements)) * 2625.49964
         if not delta > 0 or end['irc_points'] < 3:
             raise ValueError('No downhill IRC')
         graph, smiles = _identify(elements, end['xyz_angstrom'])
@@ -140,6 +187,10 @@ def verify(spec, result):
         side = next((k for k in ('reactants', 'products') if spec[k] == graph), None)
         if not side or side in assigned:
             raise ValueError('IRC endpoints do not reproduce requested atom-mapped reaction')
+        if 'relaxation' in end:
+            if legacy:
+                raise ValueError('Unexpected endpoint descent in v1')
+            relaxations[side] = _descent(end, elements, graph, energy)
         end['side'] = side
         assigned[side] = smiles, delta
 
@@ -167,7 +218,7 @@ def verify(spec, result):
         raise ValueError('Imaginary mode does not follow the requested bond changes')
     reactants, forward = assigned['reactants']
     products, reverse = assigned['products']
-    return dict(source='自算', rule_id=spec['rule_id'], method=METHOD,
+    entry = dict(source='自算', rule_id=spec['rule_id'], method=METHOD,
                 reaction=reactants + '>>' + products, forward_edits_local_ids=edits,
                 protocol='Optimized saddle, bidirectional IRC, optimized minima and frequencies at same level',
                 reference='Main barriers are electronic, referenced to each IRC minimum. Multiple fragments form a complex. '
@@ -175,3 +226,29 @@ def verify(spec, result):
                 forward_kJ_mol=round(forward, 2), reverse_kJ_mol=round(reverse, 2),
                 products_minus_reactants_kJ_mol=round(forward - reverse, 2),
                 imaginary_cm1=round(min(saddle['frequencies_cm1']), 1))
+    if legacy:
+        return entry
+    if relaxations:
+        entry['endpoint_relaxations'] = relaxations
+        entry['protocol'] = ('Bidirectional IRC followed by endpoint relaxation along both signs of one '
+                             'imaginary mode. Both minima retain the mapped graph. Lower electronic '
+                             'energy used. Not a direct IRC to that minimum or proof of a unique path.')
+    entry['reference'] = ('Main barriers and ZPE corrections use optimized endpoints (complex for '
+                          'multiple molecules). No ΔG or kinetics.')
+    separated = [k for k, (name, _) in assigned.items() if '.' in name]
+    if not separated:
+        if result['fragments']:
+            raise ValueError('Unexpected isolated fragments')
+        return entry
+    side, = separated
+    entry['reference'] += ' Separate references use individually optimized molecules, electronic only, no BSSE correction.'
+    reference = _isolated_energy(result['fragments'], elements, spec[side])
+    f, b = forward, reverse
+    isolated = (energy - reference) * 2625.49964
+    if side == 'reactants':
+        f = isolated
+    else:
+        b = isolated
+    entry['separated_kJ_mol'] = dict(side=side, forward=round(f, 2), reverse=round(b, 2),
+                                    products_minus_reactants=round(f - b, 2))
+    return entry

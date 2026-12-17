@@ -111,6 +111,7 @@ def energy_table(result):
     points = [('minimum' if result['kind'] == 'minimum' else 'saddle', result['stationary'])]
     points.extend((p['side'], p) for p in result.get('endpoints', []))
     points.extend(zip(('A', 'B'), result.get('displaced_minima', [])))
+    points.extend(('isolated ' + p['smiles'], p) for p in result.get('fragments', []))
     rows = []
     for label, p in points:
         electronic = p['energy_Eh']

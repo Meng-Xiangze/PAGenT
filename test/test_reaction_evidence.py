@@ -67,7 +67,9 @@ class ReactionEvidence(unittest.TestCase):
 
     def test_revalidate_real_calculation_and_query_in_another_session(self):
         fixture = self.fixture()
-        job = ui.submit(dict(BASE, **PROTOTYPE))
+        self.assertNotEqual(reaction_model.PROTOCOL, fixture['result']['protocol'])
+        with patch.object(reaction_model, 'PROTOCOL', fixture['result']['protocol']):
+            job = ui.submit(dict(BASE, **PROTOTYPE))
         self.assertEqual(job['id'], fixture['id'])
         raw = fixture['result']
         expected = raw.pop('entry')
@@ -118,6 +120,70 @@ class ReactionEvidence(unittest.TestCase):
                 b['energy_Eh'] = data['stationary']['energy_Eh'] + 1
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 reaction_model.verify(fixture['calculation'], data)
+
+    def simulated_descent(self):
+        """Synthetic minima on the older hydration geometry, never used as data."""
+        fixture = self.fixture()
+        raw = fixture['result']
+        raw.pop('entry')
+        raw['protocol'] = reaction_model.PROTOCOL
+        start, end = raw['endpoints']
+        original, other = deepcopy(end), deepcopy(end)
+        original['energy_Eh'] += 0.003
+        original['frequencies_cm1'][0] = -100.
+        original['imaginary_mode'] = raw['stationary']['imaginary_mode']
+        other['energy_Eh'] += 0.001
+        end['relaxation'] = dict(original=original, alternative=other,
+                                 selected_sign=1, max_displacement_angstrom=0.18)
+        raw['fragments'] = [
+            dict(indices=ids, xyz_angstrom=[start['xyz_angstrom'][i] for i in ids],
+                 frequencies_cm1=[200.] * (3 * len(ids) - 6), max_gradient_Eh_per_bohr=0.,
+                 energy_Eh=(start['energy_Eh'] + 0.01) / 2)
+            for ids in ([0, 3, 5], [1, 2, 4, 6])]
+        return fixture['calculation'], raw
+
+    def test_descent_and_separate_references_in_both_directions(self):
+        spec, raw = self.simulated_descent()
+        for reverse in (False, True):
+            if reverse:
+                spec['reactants'], spec['products'] = spec['products'], spec['reactants']
+            entry = reaction_model.verify(spec, raw)
+            self.assertIn('reactants' if reverse else 'products', entry['endpoint_relaxations'])
+            sep = entry['separated_kJ_mol']
+            self.assertEqual(sep['side'], 'products' if reverse else 'reactants')
+            self.assertAlmostEqual(sep['reverse' if reverse else 'forward'], 143.42 - 26.255, delta=0.01)
+            self.assertAlmostEqual(sep['products_minus_reactants'], sep['forward'] - sep['reverse'], delta=0.011)
+            self.assertEqual(len(local_evidence.calculations.energy_table(raw)), 5)
+
+    def test_invalid_descent_or_fragment_cannot_be_admitted(self):
+        for fault in ('unstable', 'uphill', 'wrong_graph', 'extra_mode', 'bad_gradient',
+                      'missing_part', 'wrong_atom', 'zero', 'wrong_sign', 'wrong_minimum'):
+            spec, raw = self.simulated_descent()
+            start, end = raw['endpoints']
+            r = end['relaxation']
+            other = r['alternative']
+            if fault == 'unstable':
+                other['frequencies_cm1'][0] = -0.01
+            elif fault == 'uphill':
+                other['energy_Eh'] = r['original']['energy_Eh']
+            elif fault == 'wrong_graph':
+                other['xyz_angstrom'] = start['xyz_angstrom']
+            elif fault == 'extra_mode':
+                r['original']['frequencies_cm1'][1] = -0.1
+            elif fault == 'bad_gradient':
+                other['max_gradient_Eh_per_bohr'] = 0.01
+            elif fault == 'missing_part':
+                raw['fragments'].pop()
+            elif fault == 'wrong_atom':
+                raw['fragments'][0]['indices'][0] = 1
+            elif fault == 'zero':
+                raw['fragments'][1]['frequencies_cm1'][0] = 0
+            elif fault == 'wrong_sign':
+                r['selected_sign'] = 0
+            else:
+                other['energy_Eh'] = end['energy_Eh'] - 0.001
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                reaction_model.verify(spec, raw)
 
     def test_literature_energy_provenance(self):
         findings = [f for e in ui.catalog() for f in e['findings']]

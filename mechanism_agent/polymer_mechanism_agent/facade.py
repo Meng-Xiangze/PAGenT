@@ -40,9 +40,9 @@ def endpoint_schema():
     def patterns(description, items=text):
         return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
-            'description': 'Record the requested structural endpoint before exploration. All listed requirements must hold at the end. Set to null for open questions without a structural endpoint.',
+            'description': 'Record only the requested final structures, not proposed edits. For a specified complete free product use free with its SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). All requirements are locked for the exploration. Use null for open questions.',
             'properties': {
-                'cleaved': patterns('Input SMARTS. Mark adjacent atoms with maps. At least one bond between marked atoms in each pattern must disappear, e.g. [C:1](=O)[N:2].'),
+                'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
                 'free': patterns('Complete SMILES of free species required in net excess over inputs.'),
