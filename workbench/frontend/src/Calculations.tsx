@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Maximize,Minimize,Activity,ArrowLeft,ChevronRight,Clock,Cpu,Download,FlaskConical,Play,Plus,RotateCcw} from 'lucide-react'
-import {Modal,type Service} from './ResearchDesk'
+import type {Service} from './ResearchDesk'
+import {Modal} from './Modal'
+import {EnergyTable,PaperEnergies,paperRows} from './EnergyTable'
 import type {Language} from './i18n'
 
 export type RecordItem={id:string,template:string,question:string,action:string,state:string,updated:number,calculation?:any,related?:number,requests?:{template:string,question:string}[],request?:any,result?:any}
@@ -90,21 +92,13 @@ function Coordinates({elements,xyz,reference,lang}:{elements:string[],xyz:number
  </div>
 }
 
-export type EnergyRow={point:string,single_point_Eh?:number|null,zpe_Eh?:number|null,zpe_scale?:number|null,corrected_Eh?:number|null}
-export function EnergyTable({rows,zh,local=false}:{rows?:EnergyRow[],zh:boolean,local?:boolean}){
- const names:Record<string,string>={minimum:'极小点',saddle:'鞍点',reactants:'反应物',products:'产物'}
- const fmt=(n?:number|null)=>n==null?'—':String(+n.toFixed(10))
- if(!rows?.length)return <p className="rd-muted">{zh?'单点能 · 暂无驻点数据':'Single-point energies unavailable'}</p>
- return <div className="rd-energies"><table>
-  <thead><tr>{(zh?['驻点','单点能 / Eh','零点能 / Eh','零点校正因子','校正后总能 / Eh']:['Point','Single point / Eh','ZPE / Eh','ZPE factor','Corrected / Eh']).map(s=><th key={s}>{s}</th>)}</tr></thead>
-  <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point.replace(/^isolated /,'分离分子 '):r.point}</th>
-   <td>{fmt(r.single_point_Eh)}</td><td>{fmt(r.zpe_Eh)}</td><td>{fmt(r.zpe_scale)}</td><td>{fmt(r.corrected_Eh)}</td></tr>)}</tbody>
- </table></div>
-}
-
 export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  const [view,set]=useState(1),zh=lang==='zh'
- const r=item.result
+ const r=item.result,t=r.thermochemistry
+ const conditions=t?{temperature:t.temperature_K+' K',pressure:t.pressure_Pa/100000+' bar',
+                     state:zh?'理想气体':t.standard_state}:undefined
+ const accepted=[r.stationary,...r.endpoints||[],...r.displaced_minima||[],...r.fragments||[]]
+ const lowest=Math.min(...accepted.flatMap(p=>p.frequencies_cm1.filter((v:number)=>v>0)))
  const ends=r.entry?['reactants','products'].map(side=>r.endpoints.find((e:any)=>e.side===side)):r.displaced_minima||[]
  const points:Point[]=[{xyz_angstrom:r.start_angstrom.map((p:any)=>p[1])},r.stationary,...ends]
  const labels=zh?['初始结构',r.kind==='minimum'?'极小点':'鞍点',...(r.entry?['反应物','产物']:['端点 A','端点 B'])]
@@ -139,9 +133,11 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
   {freqs.length>0&&<dl><div><dt>{zh?'虚频个数':'Imaginary modes'}</dt><dd>{freqs.filter(f=>f<0).length}</dd></div><div><dt>{zh?'最低频率':'Lowest mode'}</dt><dd>{Math.min(...freqs).toFixed(1)} cm⁻¹</dd></div>
    <div><dt>{zh?'电子能':'Electronic energy'}</dt><dd>{p.energy_Eh.toFixed(8)} Eh</dd></div></dl>}
   <p className="rd-muted">{r.method}</p>
-  <EnergyTable rows={r.energies} zh={zh} local/>
+  <EnergyTable rows={r.energies} zh={zh} local conditions={conditions}/>
+  {t&&lowest<100&&<p className="rd-soft-mode">{zh?'最低实频 ':'Lowest real mode '}{lowest.toFixed(2)} cm⁻¹{zh?'。RRHO 保留全部实频，G 对低频振动敏感。':'. RRHO retains all real modes. G is sensitive to soft vibrations.'}</p>}
   <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
-   <p>{zh?'气相单重态，未施加温度、压力。单点能与优化采用同一方法。只计实频，零点能未缩放，未加热校正。':r.conditions}</p>
+   <p>{t&&zh?'气相单重态。单点能与优化同级。RRHO 按理想气体标准态计算，排除虚频，未截断低频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
+   {t&&<p>{'PySCF '+t.pyscf+' · '+t.model+' · '+t.pressure_Pa+' Pa'}<br/>{zh?'按表中顺序，旋转对称数为 ':'Rotational symmetry numbers in table order '}{accepted.map(p=>p.thermal.symmetry_number).join(' / ')}</p>}
    {r.entry&&<p>{zh?'已核对唯一虚频、双向 IRC、两端极小点与逐原子键图。':r.entry.protocol}</p>}
   </details>
   {r.entry?null:r.delta_E_from_each_minimum_kJ_mol?<p>{zh?'鞍点相对 A、B 两端的电子能差分别为 ':'Electronic gaps from ends A and B '}{r.delta_E_from_each_minimum_kJ_mol.map((v:number)=>v.toFixed(2)).join(' / ')} kJ/mol. {zh?'需核实振动方向和端点归属。':'Verify the mode and both endpoints.'}</p>:
@@ -171,20 +167,12 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   }
   if(kind==='paper'){
    data.theory=Object.fromEntries(['doi','location','method','system_conditions','finding_and_reference'].map(k=>[k,v(k)]))
-   if(v('energies')){
-    try{
-     data.theory.energies=v('energies').split(/\r?\n/).map(line=>{
-      const [point,...values]=line.split('|').map(x=>x.trim())
-      if(!point||values.length!==4)throw Error()
-      const row:Record<string,number|string>={point}
-      values.forEach((x,i)=>{
-       if(x){if(!Number.isFinite(Number(x)))throw Error()
-        row[['single_point_Eh','zpe_Eh','zpe_scale','corrected_Eh'][i]]=Number(x)}
-      })
-      return row
-     })
-    }catch{report(zh?'每行需五列，以 | 分隔。数值未知留空。':'Use five columns separated by |. Leave unknowns blank.');return}
+   const rows=paperRows(form)
+   if(rows.some(row=>Object.keys(row).length===1||(row.zpe_scale!=null&&row.zpe_scale<=0))){
+    report(zh?'请为每个驻点填写至少一个数值。零点校正因子须大于零。':'Enter at least one value per point and a positive ZPE scale if known.')
+    return
    }
+   if(rows.length)data.theory.energies=rows
   }
   if(kind==='paper'&&!/^10\.\d{4,9}\/\S+$/.test(data.theory.doi)){report(zh?'请填写完整的 DOI 编号。':'Enter a complete DOI.');return}
   wait(true);report('')
@@ -214,8 +202,8 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
    {field('atom_roles',zh?'原子角色 JSON':'Atom roles JSON',400)}</>}
   {kind==='minimum'&&field('smiles',zh?'小模型 SMILES':'Model SMILES',160)}
   {kind==='saddle'&&<><label>{zh?'近鞍点坐标，含氢，每行元素 x y z（Å）':'Near-saddle guess including H, element x y z in Å'}<textarea rows={5} required name="xyz" maxLength={1800}/></label><label>{zh?'总电荷':'Total charge'}<select name="charge"><option>0</option><option>-1</option><option>1</option></select></label></>}
-  {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}<label>{zh?'条件与依据 · 体系、温压、介质、验证过程':'System, T, p, medium and evidence'}<textarea name="system_conditions" required rows={3} maxLength={800}/></label>
-  <label>{zh?'驻点能量 · 可选，每行一组，未知留空':'Energies · optional, one point per line, blank if unknown'}<small>{zh?'驻点 | 单点能 (Eh) | 零点能 (Eh) | 零点校正因子 | 校正后总能 (Eh)':'Point | E (Eh) | ZPE (Eh) | scale | corrected (Eh)'}</small><textarea name="energies" rows={3} maxLength={4000}/></label>{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}
+  {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}<label>{zh?'条件与依据 · 温度、压力、标准态、介质和验证过程':'Conditions · T, p, standard state, medium and verification'}<textarea name="system_conditions" required rows={3} maxLength={800}/></label>
+  <PaperEnergies zh={zh}/>{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}
   {error&&<p role="alert" className="rd-alert">{error}</p>}
   <button className="rd-primary" type="submit" disabled={busy}>{compute?(zh?'加入计算队列':'Queue calculation'):(zh?'保存到待查线索':'Save lead')}</button>
  </form></Modal>

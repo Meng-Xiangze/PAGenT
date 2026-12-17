@@ -1,22 +1,15 @@
-import React,{useEffect,useRef,useState} from 'react'
-import {CircleHelp,ArrowLeft,BookOpen,Check,ChevronRight,ClipboardCopy,ExternalLink,FlaskConical,Search,X,Atom,FileText,LoaderCircle} from 'lucide-react'
+import {useEffect,useState} from 'react'
+import {CircleHelp,ArrowLeft,BookOpen,Check,ChevronRight,ClipboardCopy,ExternalLink,FlaskConical,Search,Atom,FileText,LoaderCircle} from 'lucide-react'
 import type {Language} from './i18n'
-import {EnergyTable, type EnergyRow, LocalResult, RequestDialog, type RecordItem} from './Calculations'
+import {LocalResult,RequestDialog,type RecordItem} from './Calculations'
+import {Modal} from './Modal'
+import {EnergyTable,type EnergyRow} from './EnergyTable'
 
 export type Card={zh:string,en:string,doi?:string,template:string,method?:string,location:string,source?:string}
 export type Cards=Record<string,Card>
 export type Library={enabled:boolean,notes:boolean,cards:Cards,model:string,effort:string,rule_count:number,catalog:boolean}
 export type Service=<T=any>(url:string,method?:string,data?:any)=>Promise<T>
 type Props={lang:Language,api:Service}
-export function Modal({title,close,children}:{title:string,close:()=>void,children:React.ReactNode}){
- const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{const d=ref.current!;d.showModal();return()=>d.close()},[])
- return <dialog className="rd-modal" aria-label={title} ref={ref} onCancel={e=>{e.preventDefault();close()}}
-  onClick={e=>{if(e.target===e.currentTarget)close()}}><div>
-  <header><h2>{title}</h2><button aria-label={document.documentElement.lang==='zh'?'关闭':'Close'} onClick={close}><X size={19}/></button></header>
-  {children}</div></dialog>
-}
-
 export function Guide({lang}:{lang:Language}){
  const [show,set]=useState(false),zh=lang==='zh'
  const title=zh?'怎样提问':'Writing a question'
@@ -49,7 +42,7 @@ const titles:Record<string,string[]>={
  'intramolecular proton transfer from carboxylic acid to nitrile':['羧酸与腈的分子内质子转移','Intramolecular acid–nitrile proton transfer']
 }
 function nameOf(card:Card,lang:Language){return titles[card.template]?.[lang==='zh'?0:1]||card.template}
-type Finding={energies?:EnergyRow[],energy_source?:string,conditions_evidence?:string,temperature?:string,spin?:{value:string},optional?:{zpe_scale:string,standard_state:string,ts_verification:string,uncertainty:string},template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
+type Finding={energies?:EnergyRow[],energy_source?:string,conditions_evidence?:string,temperature?:string|null,pressure?:string|null,spin?:{value:string},optional?:{zpe_scale:string,standard_state:string|null,ts_verification:string,uncertainty:string},template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
 type Entry={id:string,template:string,template_example:string,group:string,findings:Finding[]}
 function FullEntry({row,lang}:{row:Entry,lang:Language}){
  const zh=lang==='zh'
@@ -57,10 +50,10 @@ function FullEntry({row,lang}:{row:Entry,lang:Language}){
  {!row.findings?.length&&<p>{zh?'这类反应暂缺可用计算资料。':'No calculation available for this reaction yet.'}</p>}
  {row.findings?.map((f,i)=><section className="rd-finding" key={i}><h4>{zh?'来源 ':'Source '}{i+1}</h4>
  <p>{f.reference?.authors} · {f.reference?.journal} {f.reference?.year}</p><DOI value={f.reference?.doi}/>
- <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'计算方法':'Method',f.method?.string],[zh?'零点校正因子':'ZPE factor',f.optional?.zpe_scale],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
- <EnergyTable rows={f.energies} zh={zh}/>
+ <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'计算方法':'Method',f.method?.string],[zh?'零点校正因子':'ZPE factor',f.optional?.zpe_scale],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'&&value!=='未注明'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
+ <EnergyTable rows={f.energies} zh={zh} conditions={{temperature:f.temperature,pressure:f.pressure,state:f.optional?.standard_state}}/>
  <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
-  <p>{[f.temperature,f.phase_solvent,f.spin?.value,f.optional?.standard_state].filter(x=>x&&x!=='未注明').join(' · ')||'—'}</p>
+  <p>{[f.phase_solvent,f.spin?.value].filter(x=>x&&x!=='未注明').join(' · ')||'—'}</p>
   <p>{[f.optional?.ts_verification,f.conditions_evidence,f.optional?.uncertainty].filter(x=>x&&x!=='未注明').join(' · ')||(zh?'暂无验证过程记录':'No verification documented')}</p>
   {f.energy_source&&<a href={f.energy_source} target="_blank" rel="noreferrer">{zh?'查看补充材料':'Supporting information'}</a>}
  </details></section>)}</>

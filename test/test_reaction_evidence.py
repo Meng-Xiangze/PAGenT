@@ -1,6 +1,8 @@
 """No paid calls. Exercise real session transitions and the numerical admission boundary."""
 from copy import deepcopy
 import json
+import math
+import sqlite3
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -95,8 +97,16 @@ class ReactionEvidence(unittest.TestCase):
         self.assertEqual(len(record['energies']), 3)
         self.assertAlmostEqual(record['energies'][0]['zpe_Eh'], 0.05004511316)
         self.assertEqual(expected['with_unscaled_zpe_kJ_mol'], {'forward': 141.29, 'reverse': 178.77})
+        self.assertEqual(record['thermochemistry']['pressure_Pa'], 100000)
+        self.assertEqual(record['thermochemistry']['temperature_K'], 298.15)
+        self.assertEqual(record['thermochemistry']['standard_state'], 'ideal gas')
+        self.assertIn('1 bar', record['conditions'])
+        self.assertNotIn('xyz_angstrom', json.dumps(record))
         for row in record['energies']:
             self.assertEqual(row['zpe_scale'], 1)
+            self.assertGreater(row['u_Eh'], row['corrected_Eh'])
+            self.assertAlmostEqual((row['h_Eh'] - row['u_Eh']) * 2625.49964, 2.47896, places=5)
+            self.assertLess(row['g_Eh'], row['h_Eh'])
             self.assertAlmostEqual(row['corrected_Eh'], row['single_point_Eh'] + row['zpe_Eh'])
         self.assertNotIn('private question', json.dumps(records))
         labeled = dict(QUERY, template='a different label', question='query context')
@@ -198,6 +208,80 @@ class ReactionEvidence(unittest.TestCase):
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 reaction_model.verify(spec, raw)
 
+    def test_rrho_backfill_is_atomic_and_only_updates_old_computed_jobs(self):
+        fixture = self.fixture()
+        result = fixture['result']
+        old = deepcopy(result)
+        del old['thermochemistry']
+        for p in [old['stationary'], *old['endpoints']]:
+            del p['thermal']
+        for p in old['energies']:
+            for k in ('u_Eh', 'h_Eh', 'g_Eh'):
+                del p[k]
+        old['conditions'] = 'Legacy'
+        with evidence.inbox() as db:
+            db.executemany('INSERT INTO evidence VALUES (?,?,?,?,?,?)', [
+                ('a', 'a', '{}', 'computed', json.dumps(old), 7),
+                ('b', 'b', '{}', 'computed', json.dumps(old), 8),
+                ('c', 'c', '{}', 'computed', json.dumps(result), 9),
+                ('d', 'd', '{}', 'queued', None, 10),
+                ('e', 'e', '{}', 'unverified_theory', None, 11)])
+        def read():
+            with evidence.inbox() as db:
+                return [tuple(row) for row in db.execute('SELECT * FROM evidence ORDER BY id')]
+        before = read()
+        rec, = evidence.handle(dict(action='read', id='a'), session={})['records']
+        self.assertIsNone(rec['energies'][0]['g_Eh'])
+        self.assertEqual(before, read())
+        # A truncated batch must not commit even its first row.
+        with patch.object(local_evidence, 'derive_totals', return_value=[result]), self.assertRaises(ValueError):
+            local_evidence.postprocess()
+        self.assertEqual(before, read())
+        with patch.object(local_evidence, 'derive_totals', return_value=[result, result]) as derive:
+            local_evidence.postprocess()
+            local_evidence.postprocess()
+        derive.assert_called_once_with([old, old])
+        after = read()
+        for prev, now in zip(before, after):
+            self.assertEqual(prev[:4]+prev[5:], now[:4]+now[5:])
+        self.assertEqual(before[2:], after[2:])
+        self.assertEqual(json.loads(after[0][4]), result)
+        backups = list(self.root.glob('evidence.before-rrho-*.sqlite3'))
+        self.assertTrue(backups)
+        for path in backups:
+            db = sqlite3.connect(path)
+            try:
+                self.assertEqual(db.execute('SELECT * FROM evidence ORDER BY id').fetchall(), before)
+            finally:
+                db.close()
+
+    @unittest.skipUnless(os.environ.get('PAGENT_DFT_PYTHON'), 'Requires the optional DFT environment')
+    def test_rrho_from_geometry_and_modes_without_scf(self):
+        records = [json.loads(p.read_bytes())['result'] for p in
+                   (ROOT / 'docs/barrier-db-notes/self-computed').glob('*.json')]
+        raw = deepcopy(records)
+        for r in raw:
+            for k in ('energies', 'thermochemistry', 'conditions'):
+                del r[k]
+            for p in [r['stationary'], *r.get('endpoints', [])]:
+                del p['thermal']
+        # Vary only the excluded imaginary mode. Include an exactly linear molecule.
+        ts = next(r for r in raw if r['kind'] == 'reaction')['stationary']
+        ts['frequencies_cm1'][0] = -2500
+        co2 = dict(kind='minimum', spin=0, charge=0, start_angstrom=[['O', []], ['C', []], ['O', []]],
+                   stationary=dict(energy_Eh=-188.0, frequencies_cm1=[650, 650, 1350, 2400],
+                                   xyz_angstrom=[[-1.16, 0, 0], [0, 0, 0], [1.16, 0, 0]]))
+        derived = local_evidence.derive_totals(raw + [co2])
+        for record, expected in zip(derived[:-1], records, strict=True):
+            for row, target in zip(record['energies'], expected['energies'], strict=True):
+                for k in ('u_Eh', 'h_Eh', 'g_Eh'):
+                    self.assertAlmostEqual(row[k], target[k], places=7)
+        self.assertEqual(derived[-1]['stationary']['thermal']['symmetry_number'], 2)
+        self.assertTrue(math.isfinite(derived[-1]['energies'][0]['g_Eh']))
+        co2['stationary']['frequencies_cm1'].pop()
+        with self.assertRaisesRegex(RuntimeError, 'Incomplete frequency list'):
+            local_evidence.derive_totals([co2])
+
     def test_literature_energy_provenance(self):
         findings = [f for e in ui.catalog() for f in e['findings']]
         self.assertEqual(len(findings), 74)
@@ -207,6 +291,25 @@ class ReactionEvidence(unittest.TestCase):
             if f['energies']:
                 self.assertTrue(f['energy_source'].startswith('https://'))
                 self.assertTrue(f['conditions_evidence'])
+        columns = set(self.fixture()['result']['energies'][0])
+        for f in findings:
+            self.assertIn('pressure', f)
+            for r in f['energies']:
+                self.assertEqual(set(r), columns)
+        source = {f['reference']['doi']: f for f in findings}
+        decarb = source['10.1021/acs.joc.9b03052']
+        self.assertIsNone(decarb['pressure'])
+        self.assertIsNone(decarb['optional']['standard_state'])
+        reactant, saddle = decarb['energies'][:2]
+        self.assertAlmostEqual((saddle['h_Eh'] - reactant['h_Eh']) * 2625.49964, 5.4, places=1)
+        self.assertAlmostEqual((saddle['g_Eh'] - reactant['g_Eh']) * 2625.49964, 8.7, places=1)
+        path = source['10.1021/acsomega.1c06375']
+        hcho, o2, _, ts = path['energies'][:4]
+        self.assertIsNone(ts['u_Eh'])
+        self.assertAlmostEqual((ts['g_Eh'] - hcho['g_Eh'] - o2['g_Eh']) * 2625.49964, 201.83, places=2)
+        self.assertIn('201.6', path['barrier']['value'])
+        self.assertIn('201.83', path['conditions_evidence'])
+        self.assertTrue(all(row['g_Eh'] is None for row in source['10.1021/acs.jpca.2c01321']['energies']))
         phenol = next(f for f in findings if f['reference']['doi'] == '10.1021/jz3011817')
         self.assertIn('CH₃OO', phenol['system'])
         _, ts, separated = phenol['energies']
@@ -216,7 +319,9 @@ class ReactionEvidence(unittest.TestCase):
 
     def test_paper_columns_do_not_enter_verified_results(self):
         theory = dict(doi='10.0000/test', location='SI', method='DFT', system_conditions='T unknown',
-                      finding_and_reference='mock', energies=[dict(point='TS', single_point_Eh=-20.0)])
+                      finding_and_reference='mock', energies=[dict(point='TS', single_point_Eh=-20.0,
+                                                                  u_Eh=-19.95, h_Eh=-19.94, g_Eh=-20.01),
+                                                              dict(point='R', g_Eh=-20.09)])
         data = dict(BASE, action='paper', theory=theory)
         key = ui.submit(data)['id']
         self.assertEqual(ui.record(key)['request']['theory'], theory)

@@ -38,7 +38,7 @@
 <g class="node">
 <rect x="548" y="499" width="447" height="117" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="571" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">独立的 PySCF 求解器</text>
-<text x="571" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">单独环境，只传方法、协议与计算输入</text>
+<text x="571" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">验频后用 RRHO 求各驻点的 U、H、G</text>
 <text x="571" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">队列按空闲核心与内存分配，每次一项</text>
 </g>
 <g class="node">
@@ -61,5 +61,5 @@
 </g>
 <path d="M492 719H544" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6" marker-end="url(#tip)"/>
 <path d="M45 809H995" stroke="#ddd"/>
-<text x="45" y="849" font-size="17" font-weight="500" fill="#444" text-anchor="start">极小点的电子能不能当作能垒。当前本地协议限气相闭壳层单重态小模型，三维球棍的连线只表示近邻。</text>
+<text x="45" y="849" font-size="17" font-weight="500" fill="#444" text-anchor="start">自算采用 298.15 K、1 bar 理想气体标准态。文献按原表录入，缺项留空。驻点总能和能垒分开记录。</text>
 </g></svg>

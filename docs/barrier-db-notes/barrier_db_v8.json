@@ -2,7 +2,7 @@
  "version": "v8-functional-group",
  "generated": "2026-12-15",
  "based_on": "v7-functional-group",
- "rule": "只收计算化学来源，范围为老化与降解场景涉及的基元反应；条目、模板名和适用范围一律按官能团反应书写，禁止用材料名称或材料体系定义条目（用户 9:44、10:49 立的规矩）；论文用了链或晶态模型时，按反应位点的官能团环境描述，介质只作为条件注明；原文只算了一个体系但化学上可按官能团推广的，标“按官能团类比”；原文没写的字段写“未注明”",
+ "rule": "只收计算化学来源，范围为老化与降解场景涉及的基元反应；条目、模板名和适用范围一律按官能团反应书写，禁止用材料名称或材料体系定义条目（用户 9:44、10:49 立的规矩）；论文用了链或晶态模型时，按反应位点的官能团环境描述，介质只作为条件注明；原文只算了一个体系但化学上可按官能团推广的，标“按官能团类比”；驻点能量及温压和标准态无据时留空",
  "required_fields": [
   "1 模板反应 + 适用范围（template + template_scope）",
   "2 实际计算体系 system",
@@ -10,17 +10,16 @@
   "4 能垒零点 barrier.reference_point",
   "5 原值+单位+kJ/mol（barrier.value, barrier.kJ_mol）",
   "6 一行方法串（单点//几何，含色散）+ 单/多参考（method）",
-  "7 温度（仅 ΔH/ΔG）",
+  "7 原文温度、压力及标准态（temperature、pressure、optional.standard_state）",
   "8 相态/溶剂 phase_solvent",
   "9 文献 + 二手标记 reference",
-  "10 各驻点的单点能、零点能、零点校正因子和校正后总能（energies，能量单位 Eh）。无数据留空，保留 optional.zpe_scale 原文说明。",
+  "10 驻点能量表 energies。驻点绝对能量用 Eh，SPE 为单点电子能，U 为内能，H 为焓，G 为吉布斯自由能，ZPE 为零点能，ZPE_SCALE 为无量纲零点校正因子。校正后总能保留原表口径。只录原文明确列出的数值，空白表示未取得可核实的值。温度、压力和标准态以各来源为准，不套用自算条件。相对能和能垒另列。",
   "11 条件与依据（温压、相态、自旋、标准态、验证过程与出处）"
  ],
  "conditional_required": "自旋态：O₂、激发态、自由基对（均裂/复合/歧化）条目必填（spin.required=true）",
  "optional_fields": [
   "反应能",
   "TS 验证",
-  "标准态",
   "不确定度"
  ],
  "dropped_fields": [
@@ -82,7 +81,7 @@
       "string": "B3LYP/6-31++G(d,p) 与 MP2，多种基组，PCM；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "显式水 + PCM",
      "spin": {
       "required": false,
@@ -98,13 +97,196 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文",
      "note": "v6 新增。原文同时指出这与强酸中质子化酯确实存在的实验证据不一致，可能与水活度有关",
-     "energies": [],
-     "conditions_evidence": ""
+     "energies": [
+      {
+       "point": "AcOEt+H3O_+6 · p.62",
+       "single_point_Eh": -766.884536202,
+       "u_Eh": null,
+       "h_Eh": -766.581671,
+       "g_Eh": -766.667805,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BBL+H3O_+6 · p.70",
+       "single_point_Eh": -765.65059107,
+       "u_Eh": null,
+       "h_Eh": -765.370232,
+       "g_Eh": -765.450847,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BIVL+H3O_+6 · p.81",
+       "single_point_Eh": -804.974769261,
+       "u_Eh": null,
+       "h_Eh": -804.665683,
+       "g_Eh": -804.748026,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BPL+H3O_+6 · p.90",
+       "single_point_Eh": -726.324440568,
+       "u_Eh": null,
+       "h_Eh": -726.073185,
+       "g_Eh": -726.149548,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "COOMe+H3O_+6 · p.100",
+       "single_point_Eh": -688.231463819,
+       "u_Eh": null,
+       "h_Eh": -687.987141,
+       "g_Eh": -688.065151,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "DIK+H3O_+6 · p.107",
+       "single_point_Eh": -764.405613065,
+       "u_Eh": null,
+       "h_Eh": -764.149798,
+       "g_Eh": -764.229551,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "DVL_+H3O_+6 · p.125",
+       "single_point_Eh": -804.986005357,
+       "u_Eh": null,
+       "h_Eh": -804.674328,
+       "g_Eh": -804.756503,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "FUR+H3O_+6 · p.127",
+       "single_point_Eh": -764.441409385,
+       "u_Eh": null,
+       "h_Eh": -764.184041,
+       "g_Eh": -764.260857,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "GBL+H3O_+6 · p.134",
+       "single_point_Eh": -765.670185362,
+       "u_Eh": null,
+       "h_Eh": -765.388305,
+       "g_Eh": -765.465109,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "AcOEt+H3O_+6 · p.144",
+       "single_point_Eh": -767.128049373,
+       "u_Eh": null,
+       "h_Eh": -766.825827,
+       "g_Eh": -766.910766,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BBL+H3O_+6 · p.146",
+       "single_point_Eh": -765.892762957,
+       "u_Eh": null,
+       "h_Eh": -765.613244,
+       "g_Eh": -765.693724,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BIVL+H3O_+6 · p.149",
+       "single_point_Eh": -805.225733019,
+       "u_Eh": null,
+       "h_Eh": -804.917598,
+       "g_Eh": -805.000718,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "BPL+H3O_+6 · p.151",
+       "single_point_Eh": -726.557685286,
+       "u_Eh": null,
+       "h_Eh": -726.307201,
+       "g_Eh": -726.384395,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "COOMe+H3O_+6 · p.153",
+       "single_point_Eh": -688.456750618,
+       "u_Eh": null,
+       "h_Eh": -688.213097,
+       "g_Eh": -688.292324,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "DIK+H3O_+6 · p.155",
+       "single_point_Eh": -764.649906783,
+       "u_Eh": null,
+       "h_Eh": -764.394857,
+       "g_Eh": -764.47514,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "DVL+H3O_+6 · p.157",
+       "single_point_Eh": -805.237996355,
+       "u_Eh": null,
+       "h_Eh": -804.927165,
+       "g_Eh": -805.011364,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "FUR+H3O_+6 · p.159",
+       "single_point_Eh": -764.68518379,
+       "u_Eh": null,
+       "h_Eh": -764.428488,
+       "g_Eh": -764.506786,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "GBL+H3O_+6 · p.161",
+       "single_point_Eh": -765.912568661,
+       "u_Eh": null,
+       "h_Eh": -765.631414,
+       "g_Eh": -765.709642,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI §4a（第 62–134 页，B3LYP/6-31++G(d,p)）和 §4b（第 144–161 页，B3LYP/6-311++G(2df,pd)）。依原始标签和页码摘录 H₃O⁺ 水合簇的 E(RB3LYP)、含热校正总焓及自由能。仅对应所列起始簇，未给独立的羰基质子转移鞍点。不能跨体系或基组相减。",
+     "pressure": null,
+     "energy_source": "https://ndownloader.figshare.com/files/4034146"
     }
    ],
    "v3_note": "原教科书定性条目（March）已删",
@@ -169,7 +351,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": true,
@@ -186,13 +368,14 @@
       "reaction_energy": "原文称 exothermic enthalpies（实为 DFT 总能差，无热校正）：−1.78 eV（链中平均）/−1.75 eV（链端）/−2.36 eV（晶态介质）（−171.7 / −168.8 / −227.7 kJ/mol）",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "能量剖面",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "用户本人扫描也裁定无能垒",
      "energies": [],
-     "conditions_evidence": "图 3a–c 比较不同链长的链中、链端和晶态模型。所示 O₂ 捕获能量曲线未见入口垒，结论限于这些构型。"
+     "conditions_evidence": "图 3a–c 比较不同链长的链中、链端和晶态模型。所示 O₂ 捕获能量曲线未见入口垒，结论限于这些构型。",
+     "pressure": null
     }
    ],
    "v3_note": "Meng PDS 2023 是老化论文，不作来源"
@@ -245,7 +428,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -262,13 +445,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -286,7 +470,7 @@
       "string": "QCISD(T)/CBS//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -303,13 +487,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "0.9698",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -327,7 +512,7 @@
       "string": "CCSD(T)-MP2/CBS//uB2PLYP-D3/cc-pVTZ；色散：D3（阻尼形式未注明）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -344,7 +529,7 @@
       "reaction_energy": "ΔfH(0 K)（原文 Δ_fH⁰₀，含 ZPE）：−0.70 kcal/mol（−2.9 kJ/mol）",
       "zpe_scale": "未注明缩放因子（原文只说含 B2PLYP-D3 ZPE）",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
@@ -353,6 +538,9 @@
       {
        "point": "CH₃OO•",
        "single_point_Eh": -189.94410701,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.043266,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -360,6 +548,9 @@
       {
        "point": "1-butene",
        "single_point_Eh": -156.92165675,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.108934,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -367,6 +558,9 @@
       {
        "point": "TS-R18",
        "single_point_Eh": -346.83772543,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.147572,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -374,6 +568,9 @@
       {
        "point": "CH₃OOH",
        "single_point_Eh": -190.58763767,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.054968,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -381,13 +578,17 @@
       {
        "point": "CH₂=CHCH•CH₃",
        "single_point_Eh": -156.27492992,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.094968,
        "zpe_scale": null,
        "corrected_Eh": null
       }
      ],
      "conditions_evidence": "SI 表 S1，第 S37、S38、S40 页。此处列 CCSD(T)/cc-pVTZ 单点能和 B2PLYP-D3/cc-pVTZ 的 ZPE。文献能垒采用 CBS 外推，不能用此列直接还原。IRC 见图 S18。",
-     "energy_source": "https://ndownloader.figshare.com/files/34246313"
+     "energy_source": "https://ndownloader.figshare.com/files/34246313",
+     "pressure": null
     }
    ],
    "v3_note": "Korcek 1972 实验关联式已删"
@@ -435,7 +636,7 @@
       "string": "PBE（GGA，周期 DFT；综述转述，其余未注明）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "周期固体（晶态介质，综述转述）",
      "spin": {
       "required": true,
@@ -452,13 +653,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开该综述",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -476,7 +678,7 @@
       "string": "G4//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -492,13 +694,14 @@
       "reaction_energy": "ΔrH（丙烯）：157.3 kJ/mol（157.3 kJ/mol）",
       "zpe_scale": "0.983（M06-2X 频率）",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "二手引用，原文付费未打开；与用户估计的 190 多 kJ/mol 量级一致，偏高约 15–20 kJ/mol。另有 B3LYP 研究（Butlerov 2019，https://doi.org/10.37952/roi-jbc-01/19-60-11-114）只给定性：强烈偏向反应物。Fuel 2018（50.7 kcal/mol）和 Cardiff（42.4 kcal/mol）两个数只在搜索摘要里见过，页面打不开，未采用。v3 补充：烯丙位 ³O₂ 夺 H（Zhou 等 JPCA 2017，G4，0 K 含 ZPE）乙烯基系列伯→仲→叔 167→156→146 kJ/mol，苯基系列 167→160→156；丙烯 + ³O₂：G4 166.6、UCCSD(T)/CBS 163.5 kJ/mol（https://doi.org/10.1021/acs.jpca.6b12144）。这些是烯丙位，不是饱和 C–H；饱和仲烷基 C–H 仍只有 212.6 kJ/mol 这个二手值"
@@ -565,7 +768,8 @@
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。只核到伯（端基）烷基自由基；链中仲烷基自由基 β-断裂未单独核到。Sabbe 2008 PDF 仍带 DRM 打不开"
@@ -616,7 +820,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -633,13 +837,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "γ、β 位吸热；分子间 0.72 eV 更低"
@@ -702,13 +907,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明（G2 内置）",
       "ts_verification": "不适用",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -726,7 +932,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "孤立分子，真空",
      "spin": {
       "required": true,
@@ -743,13 +949,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "已去除实验反推值。晶态反应 6 的反应物与环境不同，不能据此直接排序"
@@ -789,7 +996,7 @@
       "string": "CPCM-B3LYP/6-31++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "CPCM（水；甲醇对照），部分加显式溶剂",
      "spin": {
       "required": false,
@@ -806,13 +1013,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "Hessian 验证驻点；未提 IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "该数与实验 10.45 吻合是原文自述，实验值不入库",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -847,13 +1055,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未缩放（uncorrected frequencies）",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "±2.8 kcal/mol（多水构型平均，原文）"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "实验 10.45 kcal/mol 已删"
@@ -897,7 +1106,7 @@
       "string": "[QCISD(T)/CBS] 或 ONIOM[QCISD(T)/CBS:DFT]//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -913,13 +1122,14 @@
       "reaction_energy": "原文标 ∆H，但定义为 (E+ZPE) 差，即 0 K ΔE+ZPE（例：CH₄+OH −14.97 kcal/mol）：见原文表 3/4（CH₄+OH −62.6 kJ/mol）",
       "zpe_scale": "未注明缩放因子（0.4629 是基组外推系数，不是 ZPE 因子）",
       "ts_verification": "IRC",
-      "standard_state": "不适用",
+      "standard_state": null,
       "uncertainty": "ONIOM 与 QCISD(T)/CBS 一般差 <0.10 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。长链仲位略负是相对分离反应物算的，实际相对复合物仍有小能垒"
@@ -962,7 +1172,7 @@
       "string": "DFT（泛函/基组正文未注明）",
       "reference_type": "单参考"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -979,13 +1189,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "BDE 不是 TS 能垒；Knyazev 的 366 kJ/mol 取自气相实验类比，已删"
@@ -1043,13 +1254,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未缩放",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "质子化/去质子不是决速步"
@@ -1093,7 +1305,7 @@
       "string": "B3LYP 为主、CBS-QB3 校准的 SAR（基组未注明；v3 期记录）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -1109,13 +1321,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
      "note": "F 值在 SI，未核",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "F 值在 SI，未核"
@@ -1160,7 +1373,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -1177,13 +1390,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Sway 1990 气相实验已删"
@@ -1227,7 +1441,7 @@
       "string": "G4 + 等键反应//B3LYP/6-311G(d,p)；色散：无（另以 B3LYP-D3 对照）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -1244,13 +1458,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "G4 与 CCSD(T)/cc-pVTZ 偏差 ≤0.22 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 替换：原 TU Clausthal 海报（MP3//MP2，47.4 kcal/mol，https://www.ioc.tu-clausthal.de/fileadmin/Sites/IOC/import/homes/Dateien/KFM/ru01.pdf）改为同行评审 G4。另有 Heliyon 2022 异丙酯 CBS-QB3 研究（https://doi.org/10.1016/j.heliyon.2022.e11274），本次未逐项读取"
@@ -1297,7 +1512,7 @@
       "string": "B3LYP/6-311++G(df,p)（v3 期记录）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -1313,13 +1528,14 @@
       "reaction_energy": "放热量（类型本轮未重开核对）：−29.3 ~ −30.8 kcal/mol（−122.6 ~ −128.9 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
      "note": "",
      "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -1337,7 +1553,7 @@
       "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -1354,13 +1570,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
      "note": "v6 新增",
      "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
+     "pressure": null
     }
    ],
    "v3_note": "用户裁定：两种写法都接受",
@@ -1404,7 +1621,7 @@
       "string": "经典 MD（力场）",
       "reference_type": "不适用（经典 MD）"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -1421,13 +1638,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开",
      "note": "",
      "energies": [],
-     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。"
+     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。",
+     "pressure": null
     }
    ],
    "v3_note": "速率来自模拟，不是能垒"
@@ -1466,7 +1684,7 @@
       "string": "MP4SDTQ/6-31G*//MP2/6-31G*；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相（质子溶剂以显式分子模拟）",
      "spin": {
       "required": false,
@@ -1483,13 +1701,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明（个别 TS 另注 with ZPE）",
       "ts_verification": "未注明",
-      "standard_state": "不适用",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "模型是硫醚 + H₂O₂，不是硫醚/亚磷酸酯 + ROOH",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增，但只是硫醚 + H2O2 的模型，不是硫醚/亚磷酸酯 + ROOH 本身；亚磷酸酯 + ROOH 仍未找到计算能垒"
@@ -1529,7 +1748,7 @@
       "string": "G3MP2B3（几何 B3LYP/6-31G(d)；另以 QCISD/6-31G(d) 几何对照）；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -1546,13 +1765,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "0.96（B3LYP/6-31G(d) 频率，±0.022）",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "原文估计能垒精度 3–5 kJ/mol；缩放因子不确定度使 TS 的 ZPE 约 ±3 kJ/mol"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -1587,13 +1807,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "氯代烷基链脱 HCl 从叔氯/烯丙氯缺陷开始，经 HCl 自催化传播（定性）"
@@ -1631,7 +1852,7 @@
       "string": "AM1//B3LYP（基组未见）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -1648,13 +1869,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "方法水平低，只作量级",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "方法水平低，只作量级"
@@ -1695,7 +1917,7 @@
       "string": "CASPT2（基组未注明；v3 期记录）",
       "reference_type": "多参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -1711,13 +1933,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -1735,7 +1958,7 @@
       "string": "(U)B3LYP-D3(BJ)/def2-TZVP，隐式乙腈（比较用 (U)CAM-B3LYP-D3(BJ)）；色散：D3(BJ)",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "乙腈，隐式溶剂",
      "spin": {
       "required": true,
@@ -1752,13 +1975,14 @@
       "reaction_energy": "未注明（正文只说产物能量低于反应物，放热）",
       "zpe_scale": "未注明",
       "ts_verification": "从 T1 优化构型经 TS 到产物做了 IRC 剖面",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v7 本轮打开 PMC 全文及 SI",
      "note": "v7 新增。丙酮 T1 α-断裂的计算能垒仍未打开原文；本条是芳酮的计算值，按官能团类比收录",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "原 14 kcal/mol 来自实验能级表，已删",
@@ -1823,7 +2047,7 @@
       "string": "QCISD(T)/CBS//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -1840,13 +2064,14 @@
       "reaction_energy": "逆向能垒（表 1 Reverse）：乙烷 13.35 等（55.9 kJ/mol）",
       "zpe_scale": "0.983（ZPVE 与频率缩放因子）",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -1864,7 +2089,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -1881,13 +2106,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "结构弛豫，详见条件与依据",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": "图 9 的晶态结构弛豫中，烷氧自由基直接夺邻链氢。限该起始构型，未给该步独立的扫描上界。"
+     "conditions_evidence": "图 9 的晶态结构弛豫中，烷氧自由基直接夺邻链氢。限该起始构型，未给该步独立的扫描上界。",
+     "pressure": null
     }
    ],
    "v3_note": "均放热"
@@ -1927,7 +2153,7 @@
       "string": "DFT（泛函/基组正文未注明）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -1944,13 +2170,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "BDE 不是 TS 能垒"
@@ -1988,7 +2215,7 @@
       "string": "B3LYP/6-311+G(2d,2p)，PCM；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "PCM（水的连续介质）",
      "spin": {
       "required": false,
@@ -2004,13 +2231,14 @@
       "reaction_energy": "表 1 中 Er −1.38 kcal/mol（−5.8 kJ/mol）是按水合方向（R = CH₂O···(H₂O)₂，P = CH₂(OH)₂···H₂O）定义的；解离方向为其相反数",
       "zpe_scale": "未注明",
       "ts_verification": "TS 有一个虚频，并做 IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "原文说明其目标是电场引起的变化，不是绝对能垒精度"
      },
      "source_read": "v7 本轮打开全文 PDF",
      "note": "v7 新增。表 1 标题写的是解离方向，但方法节把反应物定义为 CH₂O···(H₂O)₂、产物为 CH₂(OH)₂···H₂O，正文又称解离为 backward reaction；按 Ea = ETS − ER、Ea,b = ETS − EP 的定义，解离方向能垒是 Ea,b 24.6，不是 Ea 23.2。24.6 是原文自己给出的解离方向数值，不是换算",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -2028,7 +2256,7 @@
       "string": "DLPNO-CCSD(T)/aug-cc-pVTZ//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -2045,13 +2273,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
      "note": "v6 新增。方向是水合（生成偕二醇），是半缩醛/偕二醇解离的逆反应；原文未给反应能，不能换算解离方向能垒",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -2069,7 +2298,7 @@
       "string": "ONIOM(HF/3-21G*:PM3)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "微溶剂化水（显式水）",
      "spin": {
       "required": false,
@@ -2085,13 +2314,14 @@
       "reaction_energy": "n=0 −7.50；n=3 −11.75；n=5 −15.51；n=6 −11.03 kcal/mol（表 1，OCR 文本；n=2 一栏印成 8.57，符号存疑）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文（表格为 OCR，个别字符乱码）",
      "note": "v6 新增。半经验/HF 水平低，只作水协助趋势参考；水合方向",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "半缩醛形成 B3LYP 研究（https://doi.org/10.1021/jp304495f）摘要无数，只说桥连水降低张力",
@@ -2154,7 +2384,8 @@
      "source_read": "本轮重开全文",
      "note": "模型是酮，不是醛",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": "标准压力（未给数值）"
     }
    ],
    "v3_note": "v3 替换：原 JOC 2012（https://doi.org/10.1021/jo300727w）只读到摘要，改为读到全文的 JOC 2006。模型仍是酮，不是醛"
@@ -2193,7 +2424,7 @@
       "string": "CCSD(T)/6-31G*//B3LYP/6-31G*（另有 QCISD/6-31G*//CASSCF(10e,8o)/6-31G*）；色散：无",
       "reference_type": "单参考为主，另有多参考对照"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -2209,13 +2440,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "负值相对分离反应物；相对 π 复合物仍为正",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 由 qualitative 升级。负值是相对分离反应物；相对 π 复合物仍为正"
@@ -2254,7 +2486,7 @@
       "string": "B3LYP/BS2//B3LYP/BS1 + Marcus 电子转移理论；BS1 为 6-31G(d,p)，BS2 为 6-311G(d,p)，O 上加弥散函数；PCM 溶剂",
       "reference_type": "单参考"
      },
-     "temperature": "原文未注明",
+     "temperature": null,
      "phase_solvent": "氯苯（PCM，ε = 5.7）和水（PCM，ε = 78.34）",
      "spin": {
       "required": true,
@@ -2271,13 +2503,14 @@
       "reaction_energy": "-NH2：氯苯 -1.5、水 -4.8 kcal/mol（-6.3、-20.1 kJ/mol）；-COO⁻：氯苯 -5.1、水 4.4 kcal/mol（-21.3、18.4 kJ/mol）；-(CH2)4CH3：氯苯 6.0、水 3.0 kcal/mol（25.1、12.6 kJ/mol）；-CH3：氯苯 5.5、水 2.5 kcal/mol（23.0、10.5 kJ/mol）；-F：氯苯 10.9、水 7.8 kcal/mol（45.6、32.6 kJ/mol）；-COCH3：氯苯 21.5、水 16.5 kcal/mol（90.0、69.0 kJ/mol）；-CN：氯苯 22.9、水 18.0 kcal/mol（95.8、75.3 kJ/mol）；-NO：氯苯 23.7、水 20.0 kcal/mol（99.2、83.7 kJ/mol）；-NO2：氯苯 33.1、水 27.5 kcal/mol（138.5、115.1 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "不适用（Marcus 模型，无优化过渡态）",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "机构库全文表 3，逐项核对",
      "note": "2026-12-15 14:23 用户同意：电子转移也有重组能垒，Marcus 模型活化能可作为电子转移类的参考能垒，单独标注，与优化过渡态势垒分开。2026-12-15 14:24 用户：入库标准改为理论计算的数据可用，纯实验反推的数据不能用。",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "",
@@ -2318,7 +2551,7 @@
       "string": "ROHF-ROCCSD(T)-F12a/VDZ-F12//ωB97X-D/aug-cc-pVTZ；色散：ωB97X-D 内置",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -2335,13 +2568,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
      "note": "v6 新增。分子间 RC(O)OO• + R–H 的计算能垒仍未找到已打开的来源",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "最接近：CH3OO• 夺 C–H 的 QCISD(T)/CBS 值（见 ROO_RH_Habs）",
@@ -2383,7 +2617,7 @@
       "string": "从头算 + CVT（方法未注明；摘要级）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -2399,13 +2633,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Warkentin 1987 实验已删；只读到摘要",
@@ -2446,7 +2681,7 @@
       "string": "QCISD(T)/CBS//M06-2X/6-311++G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -2463,13 +2698,14 @@
       "reaction_energy": "逆向能垒（表 1）：17.15；17.59 kcal/mol（71.8；73.6 kJ/mol）",
       "zpe_scale": "0.983（ZPVE 与频率缩放因子）",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "夺氢自由基是 RO•；ROO•/HO• 夺醛氢没找到数"
@@ -2507,7 +2743,7 @@
       "string": "MS-CASPT2//CASSCF（基组未注明；v3 期记录）",
       "reference_type": "多参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -2524,13 +2760,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开失败（HAL 返回 bot 检查页）；数值为 v3 期读取",
      "note": "",
      "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
+     "pressure": null
     }
    ],
    "v3_note": "OSTI 量子产率（实验）已删"
@@ -2568,7 +2805,7 @@
       "string": "经典 MD（力场）",
       "reference_type": "不适用（经典 MD）"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -2585,13 +2822,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。"
+     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -2609,7 +2847,7 @@
       "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -2626,13 +2864,14 @@
       "reaction_energy": "−50.1 kcal/mol（−209.6 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
      "note": "v6 新增；两个烷基自由基之间歧化的计算能垒仍未找到已打开的来源",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "",
@@ -2671,7 +2910,7 @@
       "string": "未注明（二手）",
       "reference_type": "未注明"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -2688,13 +2927,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 ACS Omega 全文",
      "note": "v3 写 20 kcal/mol，原文为 20.7；Sivaramakrishnan 文是激波管实验+理论合文，72.0 应来自其理论部分，但原文未打开",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "四元环远高于六元环 Ei（47.4）"
@@ -2732,7 +2972,7 @@
       "string": "SMD(水)-ωB97X-D/6-311+G(2d,2p)；色散：ωB97X-D 内置",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "SMD（水）",
      "spin": {
       "required": false,
@@ -2748,13 +2988,14 @@
       "reaction_energy": "质子化反应能（Fig. 2，类型：图注称 reaction free energies）：9.7 kcal/mol（40.6 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "v4 更正：v3 把 21.4 当成能垒，原文是“进攻末端 Si 比进攻中心 Si 动力学上有利 21.4 kcal/mol”。中性水解 TS1 46.7 kcal/mol。状态降为 qualitative",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -2772,7 +3013,7 @@
       "string": "M06-2X/6-311G(d,p)（SMD 水单点对照）；色散：M06-2X 内置",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相簇（显式 5 水）；SMD（水）对照",
      "spin": {
       "required": false,
@@ -2788,13 +3029,14 @@
       "reaction_energy": "反应物比产物高 14 kJ/mol（即逆向放热）",
       "zpe_scale": "未注明",
       "ts_verification": "恰一个虚频 −66 cm⁻¹",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "原文自称精度不优于 ±10 kJ/mol"
      },
      "source_read": "v6 本轮打开全文",
      "note": "v6 新增。原文把相对产物的 56 kJ/mol 称为 ΔEa；正向能垒按原文数字换算为 42 kJ/mol",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "",
@@ -2877,7 +3119,8 @@
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": "1 atm（浓度校正前）"
     },
     {
      "template_scope": {
@@ -2895,7 +3138,7 @@
       "string": "G3(MP2)//B3LYP/6-31+G(d,p)（去掉自旋轨道校正与 HLC）；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "in vacuo；PCM（ε=78.4）单点对照",
      "spin": {
       "required": false,
@@ -2912,13 +3155,14 @@
       "reaction_energy": "ΔE（同表）：−1.4（分子内）；−6.5（1 水）（−5.9；−27.2 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "G3 与 B3LYP 平均差 1.4 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
      "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 补充（水/酸协助）：β-环戊二酮气相分子内 62.9 kcal/mol，加 1 个反应水 27.3；弱酸 HOCl 与非反应羰基氧氢键再降 4.5 kcal/mol；丙酮在水中经 Grotthuss 链 38.5，对比气相 57.7 kcal/mol（JPCA 2013，G3(MP2)//B3LYP，https://doi.org/10.1021/jp401409y，PMC3809839）"
@@ -2973,13 +3217,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "0.963（本文 B3LYP 频率，用于其余步骤）",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "v3 写成 CCSD(T)/B3LYP 组合，实为引用的 MP4 值",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": ""
@@ -3016,7 +3261,7 @@
       "string": "PCM(乙腈)-TD-B3LYP/6-31+G(d)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "乙腈，PCM（LR-PCM；另比较 cLR-/SS-PCM）",
      "spin": {
       "required": true,
@@ -3033,13 +3278,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "不适用",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "模型是苯并噁唑类，不是羟基二苯酮",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。模型是苯并噁唑类，不是羟基二苯酮类 UV 吸收剂"
@@ -3099,7 +3345,8 @@
      "source_read": "v7 本轮打开 PMC 全文",
      "note": "v7 新增。同文无催化分子间酯交换（异丙醇 + 乙酰丙酸甲酯）为 48.0 kcal/mol",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": "100 kPa"
     }
    ],
    "v3_note": "",
@@ -3160,7 +3407,7 @@
       "reference_type": "单参考"
      },
      "temperature": "298.15 K（25 °C）",
-     "phase_solvent": "未注明",
+     "phase_solvent": "气相",
      "spin": {
       "required": false,
       "value": "双重态"
@@ -3176,7 +3423,7 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开失败（webFetch 报错）；为 v3 期读取",
@@ -3185,6 +3432,9 @@
       {
        "point": "CH₃COO•",
        "single_point_Eh": -228.150416,
+       "u_Eh": null,
+       "h_Eh": -228.096637,
+       "g_Eh": -228.131264,
        "zpe_Eh": 0.048105,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3192,6 +3442,9 @@
       {
        "point": "TS",
        "single_point_Eh": -228.146036,
+       "u_Eh": null,
+       "h_Eh": -228.094582,
+       "g_Eh": -228.127967,
        "zpe_Eh": 0.045938,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3199,6 +3452,9 @@
       {
        "point": "CH₃•",
        "single_point_Eh": -39.785206,
+       "u_Eh": null,
+       "h_Eh": -39.751226,
+       "g_Eh": -39.773444,
        "zpe_Eh": 0.029906,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3206,13 +3462,17 @@
       {
        "point": "CO₂",
        "single_point_Eh": -188.390564,
+       "u_Eh": null,
+       "h_Eh": -188.375127,
+       "g_Eh": -188.399386,
        "zpe_Eh": 0.011873,
        "zpe_scale": null,
        "corrected_Eh": null
       }
      ],
-     "conditions_evidence": "SI 表 S1，第 S5 页。G3(MP2)RAD 单点能及表列 ZPVE，未推定其缩放方式。ΔH‡、ΔG‡ 可由同表 25 °C 的 Hgas、Ggas 复核。",
-     "energy_source": "https://ndownloader.figshare.com/files/20706867"
+     "conditions_evidence": "SI 表 S1，第 S5 页。只录 25 °C 组的 G3(MP2)RAD、Hgas、Ggas 和表列 ZPVE。未推定缩放方式。",
+     "energy_source": "https://ndownloader.figshare.com/files/20706867",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。氨基甲酸脱羧未单独核到"
@@ -3268,7 +3528,7 @@
       "string": "CCSD(T)/aug-cc-pVDZ + SVPE(HF/6-31+G(d))//B3LYP/6-31+G(d)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "SVPE 连续介质（水）+ 5 个显式水",
      "spin": {
       "required": false,
@@ -3285,13 +3545,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "v3 写 J. Phys. Chem. B，原文是 J. Phys. Chem. A",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "实验 21.5 已删"
@@ -3329,7 +3590,7 @@
       "string": "TD-B2GP-PLYP//TD-CAM-B3LYP/def2-TZVP；色散：未注明",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -3345,13 +3606,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "0.976（S1 TD-CAM-B3LYP/def2-TZVP ZPVE；假定同样适用 S0）",
       "ts_verification": "未注明",
-      "standard_state": "不适用",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 由 qualitative 升级。来源是预印本，不是期刊版"
@@ -3388,7 +3650,7 @@
       "string": "B3LYP/6-31G(d)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": false,
@@ -3404,13 +3666,14 @@
       "reaction_energy": "ΔE0/ΔH/ΔG（生成方向）：MeNHCOOMe −102.6/−109.7/−59.4；PhNHCOOPh −65.5/−65.9/−16.6；氨基甲酸 −62.4/−69.9/−24.5 kJ/mol（同左 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "逆向能垒是换算值，原文未直接给",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。逆反应能垒是由表 1 数值换算的，原文没有直接给出"
@@ -3463,7 +3726,7 @@
       "reaction_energy": "未注明",
       "zpe_scale": "B3LYP/6-31G(d) 0.9804，MPW1K/6-31+G(d,p) 0.9515",
       "ts_verification": "未注明",
-      "standard_state": "不适用",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
@@ -3472,6 +3735,9 @@
       {
        "point": "B3LYP R2",
        "single_point_Eh": -233.39551,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.11937,
        "zpe_scale": 0.9804,
        "corrected_Eh": -233.27847
@@ -3479,6 +3745,9 @@
       {
        "point": "B3LYP TS2",
        "single_point_Eh": -233.3473,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.11943,
        "zpe_scale": 0.9804,
        "corrected_Eh": -233.2305
@@ -3486,6 +3755,9 @@
       {
        "point": "B3LYP P2",
        "single_point_Eh": -233.41894,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.12283,
        "zpe_scale": 0.9804,
        "corrected_Eh": -233.29852
@@ -3493,6 +3765,9 @@
       {
        "point": "MPW1K R2",
        "single_point_Eh": -233.34039,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.12237,
        "zpe_scale": 0.9515,
        "corrected_Eh": -233.22395
@@ -3500,6 +3775,9 @@
       {
        "point": "MPW1K TS2",
        "single_point_Eh": -233.29189,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.12243,
        "zpe_scale": 0.9515,
        "corrected_Eh": -233.1754
@@ -3507,13 +3785,17 @@
       {
        "point": "MPW1K P2",
        "single_point_Eh": -233.37522,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": 0.12602,
        "zpe_scale": 0.9515,
        "corrected_Eh": -233.25531
       }
      ],
      "conditions_evidence": "SI 表 S5，第 S16–17 页。分方法照录 E₀、ZPE、因子和校正总能。B3LYP TS2 的表列总能与前列复算不一致，保留原值并标记待核，不据此改写能垒。",
-     "energy_source": "https://ndownloader.figshare.com/files/5194471"
+     "energy_source": "https://ndownloader.figshare.com/files/5194471",
+     "pressure": null
     }
    ],
    "v3_note": "v3 由 qualitative 升级；实验 29.9 仍不入库"
@@ -3550,7 +3832,7 @@
       "string": "SMD(水)-ωB97X-D/6-311+G(2d,2p)；色散：ωB97X-D 内置",
       "reference_type": "单参考"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "SMD（水）",
      "spin": {
       "required": false,
@@ -3566,13 +3848,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": ""
@@ -3629,7 +3912,7 @@
       "string": "DFT + 第一性原理 MD（泛函未注明；v3 期记录）",
       "reference_type": "不适用（经典 MD）"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -3645,13 +3928,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -3669,7 +3953,7 @@
       "string": "MRMP2/aug-cc-pVTZ//MRMP2/MG3S",
       "reference_type": "多参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -3685,7 +3969,7 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "已核对补充材料",
@@ -3694,6 +3978,9 @@
       {
        "point": "RC 1",
        "single_point_Eh": -496.8204523783,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3701,6 +3988,9 @@
       {
        "point": "TS 2",
        "single_point_Eh": -496.8020789775,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3708,13 +3998,17 @@
       {
        "point": "R 3",
        "single_point_Eh": -496.8138970983,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
       }
      ],
      "conditions_evidence": "SI 结构 1–3。原摘录误作乙基过氧自由基，补充材料为甲基过氧自由基。结构 2 减结构 3 为 7.42 kcal/mol。",
-     "energy_source": "https://ndownloader.figshare.com/files/3592191"
+     "energy_source": "https://ndownloader.figshare.com/files/3592191",
+     "pressure": null
     }
    ],
    "v3_note": "lookchem 实验 k_inh 已删"
@@ -3751,7 +4045,7 @@
       "string": "MNDO（半经验）；色散：无",
       "reference_type": "单参考（半经验）"
      },
-     "temperature": "未注明",
+     "temperature": null,
      "phase_solvent": "气相（显式 H₃O⁺/水）",
      "spin": {
       "required": false,
@@ -3767,13 +4061,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "Hessian 恰一个负本征值",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文",
      "note": "v6 新增。半经验 MNDO，只作量级",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "",
@@ -3828,7 +4123,7 @@
       "reaction_energy": "ΔH（4+5）表 1：CBS-QB3 166.5；G3B3 165.2；W1RO 163.0；UCCSD(T) 169.6；UM06-2X 169.0 kJ/mol（同左 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
@@ -3837,6 +4132,9 @@
       {
        "point": "HCHO",
        "single_point_Eh": -114.2664441,
+       "u_Eh": null,
+       "h_Eh": -114.2355872,
+       "g_Eh": -114.2610452,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3844,6 +4142,9 @@
       {
        "point": "³O₂",
        "single_point_Eh": -150.0441236,
+       "u_Eh": null,
+       "h_Eh": -150.0367915,
+       "g_Eh": -150.0600355,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3851,6 +4152,9 @@
       {
        "point": "RC",
        "single_point_Eh": -264.3120398,
+       "u_Eh": null,
+       "h_Eh": -264.2723278,
+       "g_Eh": -264.3130128,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3858,6 +4162,9 @@
       {
        "point": "TS 3",
        "single_point_Eh": -264.2415184,
+       "u_Eh": null,
+       "h_Eh": -264.2089786,
+       "g_Eh": -264.2442076,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3865,6 +4172,9 @@
       {
        "point": "PC",
        "single_point_Eh": -264.250034,
+       "u_Eh": null,
+       "h_Eh": -264.2123438,
+       "g_Eh": -264.2506708,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3872,6 +4182,9 @@
       {
        "point": "HO₂•",
        "single_point_Eh": -150.6231237,
+       "u_Eh": null,
+       "h_Eh": -150.6047158,
+       "g_Eh": -150.6306528,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
@@ -3879,13 +4192,17 @@
       {
        "point": "HCO•",
        "single_point_Eh": -113.6208075,
+       "u_Eh": null,
+       "h_Eh": -113.603706,
+       "g_Eh": -113.629155,
        "zpe_Eh": null,
        "zpe_scale": null,
        "corrected_Eh": null
       }
      ],
-     "conditions_evidence": "SI 表 S2c，第 S10 页。Path A 的 UCCSD(T) E_tot。原摘录的焓垒以分离反应物为参照，不用入口复合物替代。",
-     "energy_source": "https://ndownloader.figshare.com/files/34105574"
+     "conditions_evidence": "SI 表 S2c，第 S10 页。Path A 的 UCCSD(T) E_tot、H₂₉₈、G₂₉₈。以 HCHO 和 ³O₂ 分离分子之和为能垒参照。E_tot 计入 SPE，U 留空。正文表 3 报告 ΔG‡ 201.6 kJ/mol，按本表的 G 复算为 201.83 kJ/mol。差 0.23 kJ/mol，按记录误差保留两值。",
+     "energy_source": "https://ndownloader.figshare.com/files/34105574",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。模型是甲醛；表 3 给 166.5，正文一处写 176.1，两者都照录"
@@ -3939,13 +4256,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "improved dimer 方法 + 频率",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "v3 新增。是分子筛孔道内、带骨架负电的体系，不是气相自由碳正离子；只能作量级参考"
@@ -3982,7 +4300,7 @@
       "string": "CASSCF/6-311++G(d,p)（XMC-QDPT2、CCSD(T)-F12a 校验；构象 ωB97X-D/aug-cc-pVTZ）；色散：ωB97X-D 内置（仅构象）",
       "reference_type": "单参考为主，另有多参考对照"
      },
-     "temperature": "未注明",
+     "temperature": "298.15 K（仅热校正）",
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -3999,13 +4317,76 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "没有找到协同六元环 Russell TS",
-     "energies": [],
-     "conditions_evidence": ""
+     "energies": [
+      {
+       "point": "MeO₂ + MeO₂",
+       "single_point_Eh": -378.6145396,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "MeO₂⋯MeO₂",
+       "single_point_Eh": -378.6179702,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "[MeOO⋯OOMe]‡",
+       "single_point_Eh": -378.6137116,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "MeO₄Me",
+       "single_point_Eh": -378.6159499,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "[MeO⋯O₂⋯OMe]‡",
+       "single_point_Eh": -378.6122696,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "MeO⋯O₂⋯MeO",
+       "single_point_Eh": -378.6436981,
+       "u_Eh": null,
+       "h_Eh": null,
+       "g_Eh": null,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI §S10，第 S56–58 页。仅录甲基体系的 CASSCF(10,8)/6-311++G(d,p) 电子能。表 S2、S3 注明热校正条件，只列 ΔG、ΔH，驻点 G、H 留空。表 S2 的 0.906 用于 G 校正，故未填 ZPE_SCALE。",
+     "pressure": "1 atm（仅热校正）",
+     "energy_source": "https://ndownloader.figshare.com/files/35927129"
     }
    ],
    "v3_note": "v3 由 qualitative 升级。分解是非对称两步，没有找到协同六元环 Russell TS"
@@ -4040,7 +4421,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "晶态，邻链参与",
      "spin": {
       "required": false,
@@ -4057,13 +4438,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "表 1 中反应 6 只列晶态结果。反应 5 只有孤立分子结果，缺少同条件对照"
@@ -4098,7 +4480,7 @@
       "string": "从头算 + CVT（方法未注明；摘要级）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -4114,13 +4496,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -4138,7 +4521,7 @@
       "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "气相",
      "spin": {
       "required": true,
@@ -4155,13 +4538,14 @@
       "reaction_energy": "−22.4 kcal/mol（−93.7 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "IRC",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
      "note": "v6 新增；类似物，不是 ROOH 本身",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Warkentin 实验和 GRI-Mech 拟合值已删",
@@ -4197,7 +4581,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -4214,13 +4598,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Ahn 反应 11"
@@ -4255,7 +4640,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -4272,13 +4657,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "结构弛豫，详见条件与依据",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": "反应 9a、9b 的几何弛豫见图 12–13。作者对 9b 的供氢 H 与羟基 O 距离做多点约束弛豫，并以杂化泛函复查。限所研究构型。"
+     "conditions_evidence": "反应 9a、9b 的几何弛豫见图 12–13。作者对 9b 的供氢 H 与羟基 O 距离做多点约束弛豫，并以杂化泛函复查。限所研究构型。",
+     "pressure": null
     }
    ],
    "v3_note": ""
@@ -4313,7 +4699,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -4330,13 +4716,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Ahn 反应 9c"
@@ -4371,7 +4758,7 @@
       "string": "optB86b+vdW（周期平面波 DFT，部分反应 vdW-DF-cx0）；色散：非局域 vdW-DF",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "无溶剂；真空中的烷基链分子模型，或晶态介质（正交晶态/片层堆积）模型",
      "spin": {
       "required": false,
@@ -4388,13 +4775,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
       "ts_verification": "CI-NEB",
-      "standard_state": "不适用（周期/单分子总能）",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "v3_note": "Ahn 反应 8"
@@ -4429,7 +4817,7 @@
       "string": "CBSQ + DFT（v3 期摘要）",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "未注明",
      "spin": {
       "required": true,
@@ -4445,13 +4833,14 @@
       "reaction_energy": "势阱深度（类型本轮未重开核对）：35 kcal/mol（146.4 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
      "note": "",
      "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
+     "pressure": null
     }
    ],
    "v3_note": "IUPAC 实验评估速率已删；只读到摘要",
@@ -4497,13 +4886,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -4538,13 +4928,14 @@
       "reaction_energy": "未注明",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     },
     {
      "template_scope": {
@@ -4562,7 +4953,7 @@
       "string": "G3(MP2)//B3LYP/6-31+G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "不适用（非 ΔH/ΔG）",
+     "temperature": null,
      "phase_solvent": "in vacuo；PCM（ε=78.4）单点对照",
      "spin": {
       "required": false,
@@ -4579,13 +4970,14 @@
       "reaction_energy": "ΔE（同表）：−1.4（分子内）；−6.5（1 水）（−5.9；−27.2 kJ/mol）",
       "zpe_scale": "未注明",
       "ts_verification": "未注明",
-      "standard_state": "未注明",
+      "standard_state": null,
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
      "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入",
      "energies": [],
-     "conditions_evidence": ""
+     "conditions_evidence": "",
+     "pressure": null
     }
    ],
    "not_found": "没有找到 HCl 桥连酮–烯醇互变本身的计算能垒"
@@ -4603,7 +4995,7 @@
  },
  "_intro": "2026-12-15。由 v6 改写而来，v6 及更早版本未改动。只收计算化学来源；范围为老化与降解场景涉及的基元反应。",
  "_rule_md": "**入库规矩**：条目、模板名、适用范围一律按官能团反应书写，不用材料名称或材料体系定义。论文用了链模型或晶态模型时，按反应位点的官能团环境描述，介质只作为条件注明，例如“晶态介质，链间距 0.42 nm”。排除项也用官能团语言，例如“不含烯丙位 C–H”。",
- "_fields_md": "**记录 11 项**：①模板反应 + 适用范围 ②实际计算体系 ③能垒物理量类型 ④能垒零点 ⑤原值 + 单位 + kJ/mol ⑥一行方法串 + 单/多参考 ⑦温度（只在 ΔH/ΔG 时填）⑧相态/溶剂 ⑨文献 + 二手标记。涉及 O₂、激发态、自由基对的条目，自旋也必填。 ⑩驻点单点能、零点能、零点校正因子及校正后总能 ⑪条件与依据。缺项留空，旧版未摘录不代表原文未报告。",
+ "_fields_md": "**记录 11 项**：①模板反应 + 适用范围 ②实际计算体系 ③能垒物理量类型 ④能垒零点 ⑤原值 + 单位 + kJ/mol ⑥一行方法串 + 单/多参考 ⑦温度、压力及标准态⑧相态/溶剂 ⑨文献 + 二手标记。涉及 O₂、激发态、自由基对的条目，自旋也必填。 ⑩驻点能量表 ⑪条件与依据。缺项留空，旧版未摘录不代表原文未报告。",
  "_scope_md": "适用范围的标记：〔原文支持〕表示原文算了系列或给了趋势；〔按官能团类比〕表示原文只算了一个（或少数）体系，按反应官能团及局部取代环境推广，取代基会显著改变能垒的写成排除项。换算：1 kcal = 4.184 kJ，1 eV = 96.485 kJ/mol。",
  "_sections": [
   {

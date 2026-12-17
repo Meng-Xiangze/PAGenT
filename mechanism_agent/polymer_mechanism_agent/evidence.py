@@ -43,8 +43,9 @@ def tool(schema):
     return schema('evidence', (
         'Optional, only for a consequential evidence gap. Use a functional reaction as template. '
         'Record gap plus question, or paper plus question and theory (computational source only, unverified). '
-        'For papers include T, pressure and verification in system_conditions. Report energy rows in Eh only '
-        'when sourced, omitting unknowns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
+        'For papers include reported T, pressure, standard state and verification in system_conditions. '
+        'Only enter sourced absolute stationary-point energies in Eh (SPE, U, H, G, ZPE, corrected) '
+        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
         'For a barrier use step (active committed step number), or mapped_smiles, rule_id and atom_roles '
         'for a capped prototype with the same check_steps convention. Template and question optional for reactions. Neutral, one side connected. '
         'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
@@ -58,6 +59,7 @@ def tool(schema):
             'energies': {'type': 'array', 'minItems': 1, 'maxItems': 24, 'items': {
                 'type': 'object', 'additionalProperties': False, 'required': ['point'],
                 'properties': {'point': text(120), 'single_point_Eh': {'type': 'number'},
+                               'u_Eh': {'type': 'number'}, 'h_Eh': {'type': 'number'}, 'g_Eh': {'type': 'number'},
                                'zpe_Eh': {'type': 'number', 'minimum': 0},
                                'zpe_scale': {'type': 'number', 'exclusiveMinimum': 0},
                                'corrected_Eh': {'type': 'number'}}}}},
@@ -103,7 +105,7 @@ def describe(row, db=None, template=None):
             request.update(next(q for q in queries if q['template'] == template))
     if row['result'] and row['state'] != 'running':
         result['result'] = json.loads(row['result'])
-        if row['state'] == 'computed' and 'energies' not in result['result']:
+        if row['state'] == 'computed' and 'thermochemistry' not in result['result']:
             from .calculations import annotate
             annotate(result['result'])
     return result
@@ -158,17 +160,16 @@ def _public(row):
     """Keep free text, run history and raw coordinates out of model retrieval."""
     item = dict(id=row['id'], state=row['state'])
     if row['state'] == 'computed':
-        result = json.loads(row['result'])
+        result = describe(row)['result']
+        item.update(energies=result['energies'], conditions=result['conditions'])
+        if 'thermochemistry' in result:
+            item['thermochemistry'] = result['thermochemistry']
         if 'entry' in result:
             item['entry'] = _reaction_summary(result)
-            item['energies'] = result['energies']
-            item['conditions'] = result['conditions']
-        elif result.get('kind') == 'minimum':
-            from .calculations import energy_table
-            item['energies'] = energy_table(result)
-            item['minimum_Eh'] = result['stationary']['energy_Eh']
-            item['method'] = result['method']
-            item['scope'] = result['scope']
+        else:
+            item.update(method=result['method'], scope=result['scope'])
+            if result['kind'] == 'minimum':
+                item['minimum_Eh'] = result['stationary']['energy_Eh']
     elif row['state'] == 'failed':
         item['result'] = {'error': json.loads(row['result'])['error']}
     return item

@@ -266,7 +266,14 @@
           -0.25875366176122905,
           -0.4055875172625649
         ]
-      ]
+      ],
+      "thermal": {
+        "u_Eh": -399.5297445240091,
+        "h_Eh": -399.52880033945297,
+        "g_Eh": -399.5682869223504,
+        "symmetry_number": 1,
+        "lowest_real_cm1": 76.61833823406458
+      }
     },
     "kind": "minimum",
     "scope": "One local minimum. Check final connectivity. No barrier or rate information.",
@@ -274,12 +281,23 @@
       {
         "point": "minimum",
         "single_point_Eh": -399.6570386513133,
+        "u_Eh": -399.5297445240091,
+        "h_Eh": -399.52880033945297,
+        "g_Eh": -399.5682869223504,
         "zpe_Eh": 0.12038034767801584,
         "zpe_scale": 1.0,
         "corrected_Eh": -399.5366583036353
       }
     ],
-    "conditions": "Gas, singlet. T and p not applied. Single point at each optimized geometry at the same level. Unscaled harmonic ZPE from positive modes only. No thermal terms."
+    "conditions": "Gas, singlet. SPE at the optimized geometry, same method. Unscaled harmonic ZPE from real modes only. RRHO, 298.15 K, 100000 Pa (1 bar), ideal gas standard state. U, H and G are absolute totals including ZPE. Imaginary modes excluded. No low-frequency cutoff. Very soft modes can strongly affect G.",
+    "thermochemistry": {
+      "model": "RRHO",
+      "temperature_K": 298.15,
+      "pressure_Pa": 100000,
+      "standard_state": "ideal gas",
+      "pyscf": "2.15.1",
+      "symmetry_tolerance": 0.01
+    }
   },
   "scope": "One gas-phase conformer only. Local geometry optimization of a carboxylate and nitrilium ion pair, with three methylene groups between the functional carbons. No transition state, pathway, or polymer-level preference established.",
   "analysis": {

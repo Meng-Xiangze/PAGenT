@@ -221,8 +221,6 @@ def verify(spec, result):
     entry = dict(source='自算', rule_id=spec['rule_id'], method=METHOD,
                 reaction=reactants + '>>' + products, forward_edits_local_ids=edits,
                 protocol='Optimized saddle, bidirectional IRC, optimized minima and frequencies at same level',
-                reference='Main barriers are electronic, referenced to each IRC minimum. Multiple fragments form a complex. '
-                          'ZPE corrections listed separately. No isolated-fragment energies, ΔG or kinetics.',
                 forward_kJ_mol=round(forward, 2), reverse_kJ_mol=round(reverse, 2),
                 products_minus_reactants_kJ_mol=round(forward - reverse, 2),
                 imaginary_cm1=round(min(saddle['frequencies_cm1']), 1))
@@ -233,15 +231,12 @@ def verify(spec, result):
         entry['protocol'] = ('Bidirectional IRC followed by endpoint relaxation along both signs of one '
                              'imaginary mode. Both minima retain the mapped graph. Lower electronic '
                              'energy used. Not a direct IRC to that minimum or proof of a unique path.')
-    entry['reference'] = ('Main barriers and ZPE corrections use optimized endpoints (complex for '
-                          'multiple molecules). No ΔG or kinetics.')
     separated = [k for k, (name, _) in assigned.items() if '.' in name]
     if not separated:
         if result['fragments']:
             raise ValueError('Unexpected isolated fragments')
         return entry
     side, = separated
-    entry['reference'] += ' Separate references use individually optimized molecules, electronic only, no BSSE correction.'
     reference = _isolated_energy(result['fragments'], elements, spec[side])
     f, b = forward, reverse
     isolated = (energy - reference) * 2625.49964

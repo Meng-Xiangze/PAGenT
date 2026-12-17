@@ -236,7 +236,14 @@
           0.019279697483231186,
           0.030451664033186394
         ]
-      ]
+      ],
+      "thermal": {
+        "u_Eh": -190.67802862814412,
+        "h_Eh": -190.677084443588,
+        "g_Eh": -190.7064540787108,
+        "symmetry_number": 1,
+        "lowest_real_cm1": 391.9368263378635
+      }
     },
     "kind": "reaction",
     "endpoints": [
@@ -336,7 +343,14 @@
             0.5050129399412845
           ]
         ],
-        "side": "reactants"
+        "side": "reactants",
+        "thermal": {
+          "u_Eh": -190.7293179291436,
+          "h_Eh": -190.7283737445875,
+          "g_Eh": -190.76376071496563,
+          "symmetry_number": 1,
+          "lowest_real_cm1": 76.30747956440217
+        }
       },
       {
         "energy_Eh": -190.80697584802897,
@@ -434,7 +448,14 @@
             0.13510095067602748
           ]
         ],
-        "side": "products"
+        "side": "products",
+        "thermal": {
+          "u_Eh": -190.74596245302183,
+          "h_Eh": -190.7450182684657,
+          "g_Eh": -190.7739303288343,
+          "symmetry_number": 2,
+          "lowest_real_cm1": 391.13869942306144
+        }
       }
     ],
     "entry": {
@@ -455,7 +476,7 @@
         ]
       },
       "protocol": "Optimized saddle, bidirectional IRC, optimized minima and frequencies at same level",
-      "reference": "Main barriers are electronic, referenced to each IRC minimum. Multiple fragments form a complex. ZPE corrections listed separately. No isolated-fragment energies, ΔG or kinetics.",
+      "reference": "Electronic and ZPE-corrected barriers use optimized endpoints (a complex for multiple molecules). No rate or free-energy barrier is reported.",
       "forward_kJ_mol": 143.42,
       "reverse_kJ_mol": 197.71,
       "products_minus_reactants_kJ_mol": -54.29,
@@ -469,6 +490,9 @@
       {
         "point": "saddle",
         "single_point_Eh": -190.73167030713444,
+        "u_Eh": -190.67802862814412,
+        "h_Eh": -190.677084443588,
+        "g_Eh": -190.7064540787108,
         "zpe_Eh": 0.050045113157455974,
         "zpe_scale": 1.0,
         "corrected_Eh": -190.68162519397697
@@ -476,6 +500,9 @@
       {
         "point": "reactants",
         "single_point_Eh": -190.78629784273906,
+        "u_Eh": -190.7293179291436,
+        "h_Eh": -190.7283737445875,
+        "g_Eh": -190.76376071496563,
         "zpe_Eh": 0.05085756276216865,
         "zpe_scale": 1.0,
         "corrected_Eh": -190.7354402799769
@@ -483,11 +510,22 @@
       {
         "point": "products",
         "single_point_Eh": -190.80697584802897,
+        "u_Eh": -190.74596245302183,
+        "h_Eh": -190.7450182684657,
+        "g_Eh": -190.7739303288343,
         "zpe_Eh": 0.05726141579557181,
         "zpe_scale": 1.0,
         "corrected_Eh": -190.7497144322334
       }
     ],
-    "conditions": "Gas, singlet. T and p not applied. Single point at each optimized geometry at the same level. Unscaled harmonic ZPE from positive modes only. No thermal terms."
+    "conditions": "Gas, singlet. SPE at the optimized geometry, same method. Unscaled harmonic ZPE from real modes only. RRHO, 298.15 K, 100000 Pa (1 bar), ideal gas standard state. U, H and G are absolute totals including ZPE. Imaginary modes excluded. No low-frequency cutoff. Very soft modes can strongly affect G.",
+    "thermochemistry": {
+      "model": "RRHO",
+      "temperature_K": 298.15,
+      "pressure_Pa": 100000,
+      "standard_state": "ideal gas",
+      "pyscf": "2.15.1",
+      "symmetry_tolerance": 0.01
+    }
   }
 }

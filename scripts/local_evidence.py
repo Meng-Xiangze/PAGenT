@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -109,6 +110,8 @@ def work(args):
             if 'reactants' in inputs['calculation']:
                 from polymer_mechanism_agent.reaction_model import verify
                 result['entry'] = verify(inputs['calculation'], result)
+            if 'thermochemistry' not in result:
+                raise ValueError('DFT worker did not return thermal totals')
             calculations.annotate(result)
             state = 'computed'
         except Exception as exc:
@@ -122,11 +125,52 @@ def work(args):
             return 0 if state == 'computed' else 1
 
 
+def derive_totals(results):
+    """Use the same numerical code as new jobs, without launching a calculation."""
+    worker = calculations.WORKER.with_name('thermochemistry.py')
+    child = subprocess.run(calculations.command(worker), env=calculations.environment(),
+                           input=json.dumps(results, allow_nan=False), capture_output=True,
+                           encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    if child.returncode:
+        raise RuntimeError(child.stderr.strip() or 'RRHO postprocessing failed')
+    return [calculations.annotate(r) for r in json.loads(child.stdout)]
+
+
+def postprocess():
+    """Back up once, then update only unchanged, previously computed rows in one transaction."""
+    with evidence.inbox() as db:
+        rows = db.execute("""SELECT id, result FROM evidence WHERE state='computed'
+                             AND json_extract(result, '$.thermochemistry') IS NULL""").fetchall()
+        if not rows:
+            print('No calculations need postprocessing')
+            return
+        results = derive_totals([json.loads(row['result']) for row in rows])
+        folder = Path(db.execute('PRAGMA database_list').fetchone()['file']).parent
+        with tempfile.NamedTemporaryFile(dir=folder, prefix='evidence.before-rrho-', suffix='.sqlite3',
+                                         delete=False) as f:
+            backup = f.name
+        dest = sqlite3.connect(backup)
+        try:
+            db.backup(dest)
+        finally:
+            dest.close()
+        print('Backup', backup)
+        db.execute('BEGIN IMMEDIATE')
+        for row, result in zip(rows, results, strict=True):
+            changed = db.execute("""UPDATE evidence SET result=?
+                                    WHERE id=? AND state='computed' AND result=?""",
+                                 (json.dumps(result, allow_nan=False), row['id'], row['result']))
+            if not changed.rowcount:
+                raise RuntimeError('A calculation changed during postprocessing, rolling back')
+    print('Updated', len(rows), 'calculations,', sum(len(r['energies']) for r in results), 'points')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='cmd', required=True)
     sub.add_parser('submit').add_argument('file', type=Path, help='One JSON evidence tool call')
     sub.add_parser('list')
+    sub.add_parser('postprocess', help='Back up and add RRHO totals from saved geometries and frequencies')
     sub.add_parser('show').add_argument('id')
     sub.add_parser('retry', help='Only after confirming the old worker has stopped').add_argument('id')
     run = sub.add_parser('work', help='Run one job, or monitor the queue with --watch')
@@ -135,6 +179,8 @@ def main():
     run.add_argument('--threads', type=int, default=0, help='Additional cap, 0 for auto')
     run.add_argument('--memory', type=int, default=4096, help='RSS limit in MiB')
     args = parser.parse_args()
+    if args.cmd == 'postprocess':
+        return postprocess()
     if args.cmd == 'work':
         if args.seconds <= 0 or args.threads < 0 or args.memory < 1024:
             parser.error('Invalid resource limits')

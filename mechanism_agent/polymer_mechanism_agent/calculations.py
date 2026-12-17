@@ -11,9 +11,9 @@ PROTOCOL = 'stationary-v1'
 WORKER = Path(__file__).resolve().parents[2] / 'dft' / 'stationary.py'
 
 
-def command():
+def command(worker=WORKER):
     python = os.environ.get('PAGENT_DFT_PYTHON') or sys.executable
-    return [python, '-I', '-B', '-X', 'utf8', str(WORKER)]
+    return [python, '-I', '-B', '-X', 'utf8', str(worker)]
 
 
 def environment():
@@ -107,7 +107,7 @@ def job(args, session):
 
 
 def energy_table(result):
-    """Gas-phase electronic energies and unscaled harmonic ZPE. Frequencies are in cm^-1."""
+    """Absolute totals in Eh. Legacy calculations retain empty thermal cells until postprocessing."""
     points = [('minimum' if result['kind'] == 'minimum' else 'saddle', result['stationary'])]
     points.extend((p['side'], p) for p in result.get('endpoints', []))
     points.extend(zip(('A', 'B'), result.get('displaced_minima', [])))
@@ -117,19 +117,38 @@ def energy_table(result):
         electronic = p['energy_Eh']
         # Use only real modes. 1 Eh/(h c) in inverse centimetres.
         zpe = math.fsum(f for f in p['frequencies_cm1'] if f > 0) / (2 * 219474.6313632)
-        rows.append(dict(point=label, single_point_Eh=electronic, zpe_Eh=zpe,
-                         zpe_scale=1.0, corrected_Eh=electronic + zpe))
+        t = p.get('thermal', {})
+        rows.append(dict(point=label, single_point_Eh=electronic,
+                         u_Eh=t.get('u_Eh'), h_Eh=t.get('h_Eh'), g_Eh=t.get('g_Eh'),
+                         zpe_Eh=zpe, zpe_scale=1.0, corrected_Eh=electronic + zpe))
     return rows
 
 
 def annotate(result):
     """Record derived columns on new calculations and expose them on legacy records."""
     result['energies'] = energy_table(result)
-    result['conditions'] = ('Gas, singlet. T and p not applied. Single point at each optimized geometry '
-                            'at the same level. Unscaled harmonic ZPE from positive modes only. No thermal terms.')
+    conditions = ('Gas, singlet. SPE at the optimized geometry, same method. '
+                  'Unscaled harmonic ZPE from real modes only. ')
+    t = result.get('thermochemistry')
+    if t:
+        if not all(row[k] is not None and math.isfinite(row[k])
+                   for row in result['energies'] for k in ('u_Eh', 'h_Eh', 'g_Eh')):
+            raise ValueError('Missing RRHO totals')
+        conditions += (f"{t['model']}, {t['temperature_K']} K, {t['pressure_Pa']} Pa "
+                       f"({t['pressure_Pa'] / 100000:g} bar), {t['standard_state']} standard state. "
+                       'U, H and G are absolute totals including ZPE. Imaginary modes excluded. '
+                       'No low-frequency cutoff. Very soft modes can strongly affect G.')
+    else:
+        conditions += 'Thermal totals pending postprocessing.'
+    result['conditions'] = conditions
     if 'entry' in result:
+        entry = result['entry']
+        entry['reference'] = ('Electronic and ZPE-corrected barriers use optimized endpoints '
+                              '(a complex for multiple molecules). No rate or free-energy barrier is reported.')
+        if 'separated_kJ_mol' in entry:
+            entry['reference'] += ' Separated barriers are electronic only, without BSSE correction.'
         corrected = {row['point']: row['corrected_Eh'] for row in result['energies']}
-        result['entry']['with_unscaled_zpe_kJ_mol'] = {
+        entry['with_unscaled_zpe_kJ_mol'] = {
             label: round((corrected['saddle'] - corrected[side]) * 2625.49964, 2)
             for label, side in [('forward', 'reactants'), ('reverse', 'products')]}
     return result

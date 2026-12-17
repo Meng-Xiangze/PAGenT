@@ -17,6 +17,23 @@ $env:PAGENT_DFT_PYTHON = (Resolve-Path .\.venv-dft\Scripts\python.exe).Path
 
 工作台的“本地计算”和[命令行](../scripts/local_evidence.py)使用同一个队列。主环境运行 `python scripts/local_evidence.py work` 领取下一项。加 `--watch` 持续等待。默认一次一项，按空闲 CPU 和可用内存分配资源。可再设 `--threads`、`--memory`（MiB）和 `--seconds`。未启用自动运行时，模型可以自主提交并按编号查询，计算会等待手动启动。
 
+## 热化学后处理
+
+[热化学模块](thermochemistry.py)只使用驻点的元素顺序、优化坐标、总电荷、单点电子能与谐振频率。新计算在求解器退出前处理，旧计算可以运行以下命令补列。两者都使用独立的 PySCF 环境。指定工作台使用的同一数据目录，例如便携版的 `workspace`。
+
+```powershell
+$env:POLYMER_UI_DATA = (Resolve-Path .\workspace).Path
+python scripts/local_evidence.py postprocess
+```
+
+命令只处理未补列的已完成计算，先从保存数据求出热力学量，写入前用 SQLite 备份到同目录的 `evidence.before-rrho-*.sqlite3`。事务只更新内容未变化的记录。重复执行跳过已补齐的任务。不会重新优化、重算 Hessian、访问模型或改动任务编号、时间、问题和队列顺序。缺少完整频率时中止写入。
+
+采用刚性转子与谐振子近似（RRHO），温度 298.15 K，压力 100000 Pa（1 bar），[理想气体标准态](https://goldbook.iupac.org/terms/view/S05925)。显式传入 [IUPAC 推荐的标准压力](https://goldbook.iupac.org/terms/view/S05921)。复合物作为一个气相物种，分离分子分别取同一标准态。没有 1 mol/L 校正、溶剂项或构象系综平均。
+
+- 频率以 cm⁻¹ 存盘，按 [PySCF 的频率与热化学实现](https://pyscf.org/_modules/pyscf/hessian/thermo.html)还原为原子单位后计算。极小点全取实频，鞍点排除唯一虚频。沿虚频方向尝试过的中间结构只保留在优化轨迹中。
+- 每个分子的 U 含电子能、平动、转动和含零点能的振动项。H = U + RT，G = H − TS，均以 Eh 记录并已计入一次零点能。旋转对称数按优化构型识别，在独立子进程中临时将 PySCF 对称性容差设为 0.01，数值和每个驻点的对称数均随记录保存。
+- 保留全部实频，未做低频截断。软振动可能使 G 对构型和频率很敏感。界面标出低于 100 cm⁻¹ 的最低实频，该阈值只用于显示。反应条目的原始电子能垒、加零点能的能垒与驻点热力学总量分别保存。
+
 ## 进程边界
 
 1. [提交端](../mechanism_agent/polymer_mechanism_agent/calculations.py)限定计算输入。主程序按方法、协议和规范化输入去重，保留各个问题。
@@ -73,9 +90,9 @@ $env:PAGENT_DFT_PYTHON = (Resolve-Path .\.venv-dft\Scripts\python.exe).Path
 | 加未缩放零点能的正向能垒 | 141.29 kJ/mol |
 | 加未缩放零点能的逆向能垒 | 178.77 kJ/mol |
 
-`energies` 记录各驻点在优化构型上的单点电子能、零点能、零点校正因子和校正后总能，能量均用 Eh。单点与优化同级。零点能由所有正频率之和乘 hc/2 计算，排除鞍点虚频。因子 1.0000 表示未缩放，未采用针对红外基频拟合的系数。[明尼苏达大学的因子表](https://comp.chem.umn.edu/freqscale/version3b2.htm)区分 ZPE、谐振频率和基频三种用途。
+`energies` 记录各驻点在优化构型上的单点电子能 SPE、U、H、G、ZPE、ZPE_SCALE 和校正后总能 E₀，能量均用 Eh。单点与优化同级。零点能由所有正频率之和乘 hc/2 计算，排除鞍点虚频。因子 1.0000 表示未缩放，未采用针对红外基频拟合的系数。[明尼苏达大学的因子表](https://comp.chem.umn.edu/freqscale/version3b2.htm)区分 ZPE、谐振频率和基频三种用途。
 
-本任务未计算分离态能量、溶剂效应、热校正或速率。数值只用于这两个气相极小点之间的比较。该记录用于离线回归，空白工作区不会自动把它加载为模型提示或已算任务。
+原始运行只报告电子能和零点校正，之后从已存坐标和频率补入 U、H、G。此记录未计算分离态能量、溶剂效应或速率。数值只用于这两个气相极小点之间的比较。该记录用于离线回归，空白工作区不会自动把它加载为模型提示或已算任务。
 
 ### Flash low 首次水合试验（v1）
 

@@ -64,4 +64,6 @@
 
 [模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[本地队列](../scripts/local_evidence.py)负责去重、领取和资源限额。[独立 DFT 模块](../dft/README.md)通过文件收取计算输入并返回结果，使用自己的 Python 环境。移除求解器后仍可独立搜索机理、记录缺口、提交请求。完整文献库供人查阅，模型只自动获得启用的短表。主模型能引用当前已提交的步骤或另提封端小模型。两种输入都来自同一套基元核验。程序独立找鞍点，核对虚频、双向 IRC 和端点键图。单虚频端点沿振型两向再优化，两边都须降能、稳定且保持同一键图。多分子端单列分离分子的能量参照。程序通过核验后按基元写入可检索的本机自算记录。模型读不到其他会话的问题、坐标或整条路线。文献线索仍待人工核实，系统短表独立维护。
 
+[热化学模块](../dft/thermochemistry.py)在独立环境中从坐标、电子能和频率计算热力学总量，历史记录也走同一函数。文献按出处填值。两类记录共用[驻点能量表](barrier-db-notes/flash-evidence.md#能量列和条件与依据)，按各自温压和标准态解读。读取已入库的结果无需安装 PySCF。
+
 ![文献缺口和本机计算](architecture-evidence.svg)

@@ -128,10 +128,11 @@ def compute(spec, threads, memory_mb):
         data['displaced_minima'] = ends
         data['delta_E_from_each_minimum_kJ_mol'] = [
             (point['energy_Eh'] - end['energy_Eh']) * 2625.49964 for end in ends]
-        data['scope'] = 'Unassigned endpoints. Inspect mode and both minima. Electronic energies only.'
+        data['scope'] = 'Unassigned endpoints. Inspect mode and both minima. Reported barriers are electronic.'
     else:
         data['scope'] = 'One local minimum. Check final connectivity. No barrier or rate information.'
-    return data
+    from thermochemistry import apply
+    return apply(data)
 
 
 def main():
