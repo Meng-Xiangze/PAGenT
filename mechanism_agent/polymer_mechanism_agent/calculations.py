@@ -143,12 +143,48 @@ def annotate(result):
     result['conditions'] = conditions
     if 'entry' in result:
         entry = result['entry']
-        entry['reference'] = ('Electronic and ZPE-corrected barriers use optimized endpoints '
-                              '(a complex for multiple molecules). No rate or free-energy barrier is reported.')
-        if 'separated_kJ_mol' in entry:
-            entry['reference'] += ' Separated barriers are electronic only, without BSSE correction.'
         corrected = {row['point']: row['corrected_Eh'] for row in result['energies']}
         entry['with_unscaled_zpe_kJ_mol'] = {
             label: round((corrected['saddle'] - corrected[side]) * 2625.49964, 2)
             for label, side in [('forward', 'reactants'), ('reverse', 'products')]}
     return result
+
+
+def reaction_differences(rows, reaction):
+    """Project verified stationary points onto each available reference, in chemical direction."""
+    sides = dict(zip(('reactants', 'products'), reaction.split('>>'), strict=True))
+    side = next((name for name, smiles in sides.items() if '.' in smiles), None)
+    points = {row['point']: row for row in rows if not row['point'].startswith('isolated ')}
+    # Keep multiplicity even when two independently optimized fragments have the same SMILES.
+    isolated = [row for row in rows if row['point'].startswith('isolated ')]
+    names = sorted(row['point'].removeprefix('isolated ') for row in isolated)
+    complete = side is not None and names == sorted(sides[side].split('.'))
+
+    def delta(a, b):
+        return round((a - b) * 2625.49964, 2)
+
+    def differences(ts, reactants, products):
+        return dict(forward=delta(ts, reactants), reverse=delta(ts, products),
+                    products_minus_reactants=delta(products, reactants))
+
+    summary = dict(reference='Activation (ΔE‡, ΔU‡, ΔH‡, ΔG‡, ΔE₀‡): forward = saddle minus reactants, '
+                   'reverse = saddle minus products. Reaction = products minus reactants. '
+                   'E is electronic. E₀, U, H and G include ZPE. Units: kJ/mol.')
+    if side:
+        summary['complex_side'] = side
+        summary['reference'] += f' optimized_endpoints treats {side} as one complex.'
+        if complete:
+            summary['reference'] += f' separated_molecules replaces only {side} with isolated molecules. No BSSE correction.'
+    for field, name in (('single_point_Eh', 'electronic_only'), ('corrected_Eh', 'with_unscaled_zpe'),
+                        ('u_Eh', 'internal_energy'), ('h_Eh', 'enthalpy'), ('g_Eh', 'gibbs_free_energy')):
+        ts = points['saddle'].get(field)
+        ends = {k: points[k].get(field) for k in sides}
+        if ts is None or None in ends.values():
+            continue
+        values = summary[name + '_kJ_mol'] = dict(optimized_endpoints=differences(ts, **ends))
+        if complete and all(row.get(field) is not None for row in isolated):
+            total = math.fsum(row[field] for row in isolated)
+            values['complex_minus_separated'] = delta(ends[side], total)
+            ends[side] = total
+            values['separated_molecules'] = dict(side=side, **differences(ts, **ends))
+    return summary

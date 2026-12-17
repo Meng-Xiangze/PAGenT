@@ -123,6 +123,19 @@
 .rd-empty h3{color:var(--text)}
 .rd-alert,.rd-list small.failed{color:#a14424;overflow-wrap:anywhere}
 .rd-result{margin-top:20px}
+.rd-deltas{margin:16px 0 6px}
+.rd-deltas .rd-energies :is(th,td){padding:8px 9px;font-size:13px}
+.rd-deltas .rd-energies th:first-child{white-space:nowrap}
+.rd-deltas .rd-energies .rd-ref th{background:var(--wash);border-top:1px solid var(--line);font-weight:600;position:static}
+.rd-deltas .rd-ref span{position:sticky;left:9px;display:inline-block}
+.rd-deltas .rd-energies thead th{background:white;color:var(--dim);border-bottom:0}
+.rd-deltas .rd-energies tfoot :is(th,td){border-top:1px solid var(--line);border-bottom:none;background:var(--wash)}
+.rd-deltas .rd-energies thead th:first-child{background:white}
+@media (max-width:600px){
+ .rd-deltas .rd-energies :is(th,td){font-size:12px;padding:9px 5px}
+ .rd-deltas .rd-energies th:first-child{white-space:normal;min-width:72px;max-width:98px}
+}
+.rd-deltas small{font-size:12px;color:var(--dim);line-height:1.6}
 .rd-coords{background:#f7f7f7;border-radius:12px;padding:6px 10px 10px;margin:15px 0;text-align:center}
 .rd-coords .rd-stage>svg{width:100%;max-height:260px;touch-action:none;cursor:grab}
 .rd-coords g{cursor:pointer}

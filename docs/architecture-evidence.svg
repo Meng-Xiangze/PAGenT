@@ -45,7 +45,7 @@
 <rect x="45" y="499" width="447" height="117" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="68" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">自算库    ·    按基元检索</text>
 <text x="68" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">核对虚频、双向 IRC 与两端逐原子键图。</text>
-<text x="68" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">只有通过的反应才写入正反向电子能垒。</text>
+<text x="68" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">查询返回各参照的正逆能垒和反应量。</text>
 </g>
 <path d="M548 558H496" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M268 616V660" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6" marker-end="url(#tip)"/>

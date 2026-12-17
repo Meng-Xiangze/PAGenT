@@ -102,6 +102,7 @@ def local_record(card: str):
     if ref.get('source') == '自算':
         record = common.read(DB / 'self-computed' / (ref['id'] + '.json'))
         if record:
+            evidence.prepare_read(record['result'])
             return record
     raise HTTPException(404, 'No bundled calculation')
 

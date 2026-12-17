@@ -50,7 +50,8 @@ def tool(schema):
         'for a capped prototype with the same check_steps convention. Template and question optional for reactions. Neutral, one side connected. '
         'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
-        'or template for an exact label. With rule_id or id, template and question are metadata only.'), {
+        'or template for an exact label. With rule_id or id, template and question are metadata only. '
+        'Use returned forward/reverse activation and reaction differences for the named reference.'), {
         'action': {'type': 'string', 'enum': ['gap', 'paper', 'compute', 'read']},
         'template': text(120), 'question': text(400), 'id': text(20),
         'theory': {'type': 'object', 'properties': {
@@ -105,9 +106,8 @@ def describe(row, db=None, template=None):
             request.update(next(q for q in queries if q['template'] == template))
     if row['result'] and row['state'] != 'running':
         result['result'] = json.loads(row['result'])
-        if row['state'] == 'computed' and 'thermochemistry' not in result['result']:
-            from .calculations import annotate
-            annotate(result['result'])
+        if row['state'] == 'computed':
+            prepare_read(result['result'])
     return result
 
 
@@ -130,23 +130,20 @@ def recover_interrupted(db):
                        (json.dumps({'error':'Local worker interrupted'}), row['id'], row['result']))
 
 
+def prepare_read(result):
+    """Project a fresh decode for the GUI, CLI and model. Never rewrite the stored job."""
+    if 'thermochemistry' not in result:
+        from .calculations import annotate
+        annotate(result)
+    if 'entry' in result:
+        result['entry'] = _reaction_summary(result)
+
+
 def _reaction_summary(result):
-    """Name the reference and energy definition together. Consume a fresh JSON decode."""
-    entry = result['entry']
-    names = ('forward', 'reverse', 'products_minus_reactants')
-    electronic = {'optimized_endpoints': {k: entry.pop(k + '_kJ_mol') for k in names}}
-    if 'separated_kJ_mol' in entry:
-        import math
-        sep = electronic['separated_molecules'] = entry.pop('separated_kJ_mol')
-        complex_energy = next(p['energy_Eh'] for p in result['endpoints'] if p['side'] == sep['side'])
-        isolated = math.fsum(p['energy_Eh'] for p in result['fragments'])
-        electronic['complex_minus_separated'] = round((complex_energy - isolated) * 2625.49964, 2)
-    entry['electronic_only_kJ_mol'] = electronic
-    if 'with_unscaled_zpe_kJ_mol' in entry:
-        zpe = entry['with_unscaled_zpe_kJ_mol']
-        corrected = {p['point']: p['corrected_Eh'] for p in result['energies']}
-        zpe['products_minus_reactants'] = round((corrected['products'] - corrected['reactants']) * 2625.49964, 2)
-        entry['with_unscaled_zpe_kJ_mol'] = {'optimized_endpoints': zpe}
+    from .calculations import reaction_differences
+    # Omit the previously rounded storage fields and their old reference text.
+    entry = {k: v for k, v in result['entry'].items() if not k.endswith('_kJ_mol') and k != 'reference'}
+    entry.update(reaction_differences(result['energies'], entry['reaction']))
     entry['optimized_endpoint_lowest_frequency_cm1'] = {
         p['side']: round(min(p['frequencies_cm1']), 2) for p in result['endpoints']}
     for relaxation in entry.get('endpoint_relaxations', {}).values():
@@ -165,7 +162,7 @@ def _public(row):
         if 'thermochemistry' in result:
             item['thermochemistry'] = result['thermochemistry']
         if 'entry' in result:
-            item['entry'] = _reaction_summary(result)
+            item['entry'] = result['entry']
         else:
             item.update(method=result['method'], scope=result['scope'])
             if result['kind'] == 'minimum':

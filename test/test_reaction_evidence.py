@@ -87,6 +87,12 @@ class ReactionEvidence(unittest.TestCase):
         records = s['journal']['read1']['result']['records']
         record, = records
         self.assertEqual(record['entry']['reaction'], expected['reaction'])
+        self.assertEqual(record['entry'], ui.record(job['id'])['result']['entry'])
+        self.assertEqual(record['entry']['gibbs_free_energy_kJ_mol'], {
+            'optimized_endpoints': dict(forward=150.46, reverse=177.16, products_minus_reactants=-26.70)})
+        self.assertEqual(record['entry']['enthalpy_kJ_mol']['optimized_endpoints']['forward'], 134.66)
+        self.assertNotIn('separated_molecules', record['entry']['electronic_only_kJ_mol'])
+        self.assertNotIn('No rate or free-energy barrier', record['entry']['reference'])
         self.assertEqual(record['entry']['electronic_only_kJ_mol']['optimized_endpoints']['forward'],
                          expected['forward_kJ_mol'])
         zpe = record['entry']['with_unscaled_zpe_kJ_mol']['optimized_endpoints']
@@ -168,7 +174,8 @@ class ReactionEvidence(unittest.TestCase):
             self.assertEqual(sep['side'], 'products' if reverse else 'reactants')
             self.assertAlmostEqual(sep['reverse' if reverse else 'forward'], 143.42 - 26.255, delta=0.01)
             self.assertAlmostEqual(sep['products_minus_reactants'], sep['forward'] - sep['reverse'], delta=0.011)
-            self.assertEqual(len(local_evidence.calculations.energy_table(raw)), 5)
+            raw['energies'] = local_evidence.calculations.energy_table(raw)
+            self.assertEqual(len(raw['energies']), 5)
             summary = evidence._reaction_summary(dict(raw, entry=deepcopy(entry)))
             self.assertEqual(summary['electronic_only_kJ_mol']['complex_minus_separated'], -26.25)
             self.assertEqual(set(summary['optimized_endpoint_lowest_frequency_cm1']), {'reactants', 'products'})
@@ -177,6 +184,48 @@ class ReactionEvidence(unittest.TestCase):
             self.assertNotIn('minima_cm1', relaxation)
             self.assertIn('selected_minimum_lowest_frequency_cm1', relaxation)
             self.assertIn('alternative_minimum_lowest_frequency_cm1', relaxation)
+
+    def test_both_references_use_unrounded_totals_in_chemical_direction(self):
+        # A duplicate fragment must contribute twice. Deliberately shuffle the endpoints.
+        def point(name, base):
+            return dict(point=name, **{k+'_Eh': (base+i*.001) for i, k in
+                                       enumerate(('single_point', 'u', 'h', 'g', 'corrected'))})
+        rows = [point('products', -10.032), point('isolated C=C', -5.002), point('saddle', -9.95),
+                point('reactants', -10.003), point('isolated C=C', -5.002)]
+        calculate = local_evidence.calculations.reaction_differences
+        forward = calculate(rows, 'C=C.C=C>>C1CCC1')
+        rows[0]['point'], rows[3]['point'] = 'reactants', 'products'
+        backward = calculate(rows, 'C1CCC1>>C=C.C=C')
+        for i, name in enumerate(('electronic_only', 'internal_energy', 'enthalpy',
+                                  'gibbs_free_energy', 'with_unscaled_zpe')):
+            data = forward[name+'_kJ_mol']
+            rev = backward[name+'_kJ_mol']
+            self.assertEqual(data['separated_molecules']['side'], 'reactants')
+            self.assertEqual(rev['separated_molecules']['side'], 'products')
+            for ref, gap in [('optimized_endpoints', .053), ('separated_molecules', .054-i*.001)]:
+                f, b = data[ref], rev[ref]
+                self.assertEqual(f['forward'], round(gap*2625.49964, 2))
+                self.assertEqual(f['reverse'], round(.082*2625.49964, 2))
+                self.assertEqual(f['products_minus_reactants'], round((gap-.082)*2625.49964, 2))
+                self.assertEqual(f['forward'], b['reverse'])
+                self.assertEqual(f['reverse'], b['forward'])
+                self.assertEqual(f['products_minus_reactants'], -b['products_minus_reactants'])
+            self.assertEqual(data['complex_minus_separated'], round((.001-i*.001)*2625.49964, 2))
+            self.assertEqual(data['complex_minus_separated'], rev['complex_minus_separated'])
+
+    def test_missing_thermal_or_isolated_data_is_not_zero(self):
+        calculate = local_evidence.calculations.reaction_differences
+        rows = self.fixture()['result']['energies']
+        rows.extend([dict(point='isolated C=O', single_point_Eh=-114.0, g_Eh=-114.1),
+                     dict(point='isolated O', single_point_Eh=-76.0, g_Eh=None)])
+        data = calculate(rows, 'C=O.O>>OCO')
+        self.assertIn('separated_molecules', data['electronic_only_kJ_mol'])
+        self.assertNotIn('separated_molecules', data['gibbs_free_energy_kJ_mol'])
+        self.assertIn('optimized_endpoints', data['gibbs_free_energy_kJ_mol'])
+        rows[0]['h_Eh'] = None
+        incomplete = calculate(rows[:-1], 'C=O.O>>OCO')
+        self.assertNotIn('enthalpy_kJ_mol', incomplete)
+        self.assertNotIn('separated_molecules', incomplete['electronic_only_kJ_mol'])
 
     def test_invalid_descent_or_fragment_cannot_be_admitted(self):
         for fault in ('unstable', 'uphill', 'wrong_graph', 'extra_mode', 'bad_gradient',
@@ -232,6 +281,7 @@ class ReactionEvidence(unittest.TestCase):
         before = read()
         rec, = evidence.handle(dict(action='read', id='a'), session={})['records']
         self.assertIsNone(rec['energies'][0]['g_Eh'])
+        self.assertNotIn('gibbs_free_energy_kJ_mol', rec['entry'])
         self.assertEqual(before, read())
         # A truncated batch must not commit even its first row.
         with patch.object(local_evidence, 'derive_totals', return_value=[result]), self.assertRaises(ValueError):

@@ -194,6 +194,10 @@ try{
   const job={id:'job',state:'queued',template:'A',question:'第一项',related:1,action:'compute',updated:1}
   const reaction={...job,id:'irc',state:'computed',template:'水合'}
   const {result}=require('../../docs/barrier-db-notes/self-computed/25af40aa3b3bce16fdda.json')
+  const points=(forward,reverse,products_minus_reactants)=>({optimized_endpoints:{forward,reverse,products_minus_reactants}})
+  result.entry={...result.entry,complex_side:'reactants',electronic_only_kJ_mol:points(143.42,197.71,-54.29),
+    internal_energy_kJ_mol:points(134.66,178.36,-43.70),enthalpy_kJ_mol:points(134.66,178.36,-43.70),
+    gibbs_free_energy_kJ_mol:points(150.46,177.16,-26.70),with_unscaled_zpe_kJ_mol:points(141.29,178.77,-37.48)}
   await page.route('**/api/calculations/irc',r=>respond(r,{...reaction,result}))
   await page.route('**/api/calculations',r=>respond(r,{records:[job,reaction],available:false,auto:false,cores:2,memory_mb:4096}))
   await page.route('**/api/calculations/job',r=>respond(r,{...job,requests:[job,{template:'B',question:'第二项'}]}))
@@ -207,7 +211,7 @@ try{
   await page.getByRole('button',{name:'查看同类反应的计算资料'}).click()
   await page.locator('.rd-detail h2').getByText('同类反应').waitFor()
   await page.getByText('-2.1123',{exact:true}).waitFor()
-  const cells=()=>page.locator('.rd-detail .rd-energies tbody tr').first().locator('td').allTextContents()
+  const cells=()=>page.locator('.rd-detail .rd-energy .rd-energies tbody tr').first().locator('td').allTextContents()
   assert.deepEqual(await cells(),['-2.1123','','-2.09','-2.11','0','',''])
   await page.getByRole('button',{name:'展开表格'}).click()
   const sheet=page.getByRole('dialog',{name:'驻点能量 · Eh'})
@@ -222,9 +226,15 @@ try{
   assert.equal(await page.getByRole('switch').isDisabled(),true)
   await page.locator('.rd-detail').getByText(/第二项/).waitFor()
   await page.locator('.rd-list').getByText('水合',{exact:true}).click()
-  await page.getByText('143.42 kJ/mol',{exact:true}).waitFor()
-  await page.getByText('197.71 kJ/mol',{exact:true}).waitFor()
-  await page.getByText('-54.29 kJ/mol',{exact:true}).waitFor()
+  const deltas=page.locator('.rd-deltas')
+  await deltas.getByText('反应物复合物',{exact:true}).waitFor()
+  assert.equal(await deltas.locator('tbody').count(),1)
+  assert.deepEqual(await deltas.locator('tbody tr').nth(1).locator('td').allTextContents(),
+   ['143.42','134.66','134.66','150.46','141.29'])
+  assert.deepEqual(await deltas.locator('tbody tr').nth(2).locator('td').allTextContents(),
+   ['197.71','178.36','178.36','177.16','178.77'])
+  assert.deepEqual(await deltas.locator('tbody tr').nth(3).locator('td').allTextContents(),
+   ['-54.29','-43.70','-43.70','-26.70','-37.48'])
   await page.getByText('ZPE_SCALE',{exact:true}).waitFor()
   await page.getByText('298.15 K',{exact:true}).waitFor()
   await page.getByText('1 bar',{exact:true}).waitFor()
@@ -234,7 +244,6 @@ try{
   await sheet.getByText(String(result.energies[0].g_Eh),{exact:true}).waitFor()
   await page.keyboard.press('Escape')
   await sheet.waitFor({state:'hidden'})
-  await page.getByText(/141.29 \/ 178.77/).waitFor()
   for(const [tab,frequency] of [['鞍点','-1694.1'],['反应物','76.3'],['产物','391.1']]){
    await page.getByRole('button',{name:tab,exact:true}).click()
    await page.getByText(frequency+' cm⁻¹',{exact:true}).waitFor()

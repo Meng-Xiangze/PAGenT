@@ -92,6 +92,50 @@ function Coordinates({elements,xyz,reference,lang}:{elements:string[],xyz:number
  </div>
 }
 
+const differences=[
+ ['electronic_only_kJ_mol','ΔE'],['internal_energy_kJ_mol','ΔU'],['enthalpy_kJ_mol','ΔH'],
+ ['gibbs_free_energy_kJ_mol','ΔG'],['with_unscaled_zpe_kJ_mol','ΔE₀']
+] as const
+type Delta={forward:number,reverse:number,products_minus_reactants:number}
+type ReactionEntry={complex_side?:'reactants'|'products'}&Partial<Record<typeof differences[number][0],
+ {optimized_endpoints:Delta,separated_molecules?:Delta,complex_minus_separated?:number}>>
+
+function ReactionTable({entry,zh}:{entry:ReactionEntry,zh:boolean}){
+ const side=entry.complex_side
+ const separated=!!entry.electronic_only_kJ_mol?.separated_molecules
+ const labels=side==='reactants'?(zh?['反应物复合物','分离反应物']:['Reactant complex','Separated reactants'])
+                                :(zh?['产物复合物','分离产物']:['Product complex','Separated products'])
+ const title=zh?'能垒与反应热力学':'Barriers and reaction thermodynamics'
+ const directions=[['forward',zh?'正向能垒 ‡':'Forward ‡'],['reverse',zh?'逆向能垒 ‡':'Reverse ‡'],
+                   ['products_minus_reactants',zh?'产物 − 反应物':'Products − reactants']] as const
+ const columns=differences.filter(([key])=>entry[key])
+ function group(ref:'optimized_endpoints'|'separated_molecules',label:string){
+  return <tbody>
+   <tr className="rd-ref"><th scope="rowgroup" colSpan={columns.length+1}><span>{label}</span></th></tr>
+   {directions.map(([dir,name])=><tr key={dir}><th scope="row">{name}</th>
+    {columns.map(([key,symbol])=><td key={key} title={dir==='products_minus_reactants'?symbol:symbol+'‡'}>
+     {entry[key]?.[ref]?.[dir].toFixed(2)??'—'}</td>)}
+   </tr>)}
+  </tbody>
+ }
+ return <section className="rd-deltas">
+  <strong>{title} · kJ/mol</strong>
+  <div className="rd-energies" role="region" aria-label={title} tabIndex={0}>
+   <table aria-label={title}>
+    <thead><tr><th scope="col">{zh?'参照与方向':'Reference'}</th>
+     {columns.map(([key,symbol])=><th key={key} scope="col">{symbol}</th>)}</tr></thead>
+    {group('optimized_endpoints',side?labels[0]:(zh?'优化端点':'Optimized endpoints'))}
+    {separated&&group('separated_molecules',labels[1])}
+    {separated&&<tfoot><tr><th scope="row">{zh?'复合物 − 分离分子':'Complex − separated'}</th>
+     {columns.map(([key])=><td key={key}>{entry[key]?.complex_minus_separated?.toFixed(2)??'—'}</td>)}</tr></tfoot>}
+   </table>
+  </div>
+  <small>{zh?'E 为电子能，E₀ 为零点校正后总能。U、H、G 已含零点能。':'E is electronic. E₀, U, H and G include ZPE.'}
+   {side&&!separated&&(zh?' 本记录缺少分离分子数据。':' No isolated molecules in this record.')}
+  </small>
+ </section>
+}
+
 export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  const [view,set]=useState(1),zh=lang==='zh'
  const r=item.result,t=r.thermochemistry
@@ -99,11 +143,11 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
                      state:zh?'理想气体':t.standard_state}:undefined
  const accepted=[r.stationary,...r.endpoints||[],...r.displaced_minima||[],...r.fragments||[]]
  const lowest=Math.min(...accepted.flatMap(p=>p.frequencies_cm1.filter((v:number)=>v>0)))
+ const softMode=t&&lowest<100&&<p className="rd-soft-mode">{zh?'最低实频 ':'Lowest real mode '}{lowest.toFixed(2)} cm⁻¹{zh?'。RRHO 保留全部实频，G 对低频振动敏感。':'. RRHO retains all real modes. G is sensitive to soft vibrations.'}</p>
  const ends=r.entry?['reactants','products'].map(side=>r.endpoints.find((e:any)=>e.side===side)):r.displaced_minima||[]
  const points:Point[]=[{xyz_angstrom:r.start_angstrom.map((p:any)=>p[1])},r.stationary,...ends]
  const labels=zh?['初始结构',r.kind==='minimum'?'极小点':'鞍点',...(r.entry?['反应物','产物']:['端点 A','端点 B'])]
                  :['Start',r.kind==='minimum'?'Minimum':'Saddle',...(r.entry?['Reactants','Products']:['End A','End B'])]
- const separated=r.entry?.separated_kJ_mol
  const relaxed=ends.flatMap((e:any,i:number)=>{
   if(!e.relaxation)return []
   const {original,alternative}=e.relaxation
@@ -120,13 +164,9 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  return <section className="rd-result">
   {r.entry&&<><strong>{relaxed.length?(zh?'自算 · 双向 IRC 与端点再优化':'Local · IRC with endpoint relaxation'):(zh?'自算 · 双向 IRC 核验通过':'Local · Both IRC branches verified')}</strong>
    <p><code>{r.entry.reaction.replace('>>',' → ')}</code></p>
-   <dl><div><dt>{zh?'正向电子能垒':'Forward ΔE‡'}</dt><dd>{r.entry.forward_kJ_mol.toFixed(2)} kJ/mol</dd></div>
-       <div><dt>{zh?'逆向电子能垒':'Reverse ΔE‡'}</dt><dd>{r.entry.reverse_kJ_mol.toFixed(2)} kJ/mol</dd></div>
-       <div><dt>{zh?'产物 − 反应物':'Products − reactants'}</dt><dd>{r.entry.products_minus_reactants_kJ_mol.toFixed(2)} kJ/mol</dd></div></dl>
-   <p className="rd-muted">{zh?'参照各端极小点，多分子一侧以复合物为准。':r.entry.reference}</p>
-   {r.entry.with_unscaled_zpe_kJ_mol&&<p>{zh?'计入零点能后，正向 / 逆向为 ':'With ZPE, forward / reverse '}{r.entry.with_unscaled_zpe_kJ_mol.forward} / {r.entry.with_unscaled_zpe_kJ_mol.reverse} kJ/mol</p>}
-   {separated&&<p>{zh?'以分离'+(separated.side==='reactants'?'反应物':'产物')+'为参照，正向 / 逆向电子能垒为 ':('With separated '+separated.side+', forward / reverse ΔE‡ ')}
-    {separated.forward.toFixed(2)} / {separated.reverse.toFixed(2)} kJ/mol{zh?'，反应能为 ':', reaction energy '}{separated.products_minus_reactants.toFixed(2)} kJ/mol</p>}
+   <ReactionTable entry={r.entry} zh={zh}/>
+   {t&&<p className="rd-muted">{t.model} · {conditions?.temperature} · {conditions?.pressure} · {conditions?.state}</p>}
+   {softMode}
    {relaxed.length>0&&<p className="rd-muted">{relaxed.join(' / ')}{zh?'端初次优化后仍有一个虚频。沿振型双向再优化，两个极小点键图均保持不变，采用电子能较低者。':' had one imaginary mode. Both displacements relaxed to minima with the same mapped bonds. The lower electronic energy was used.'}</p>}</>}
   <div className="rd-tabs">{points.map((_,i)=><button key={i} aria-pressed={view===i} onClick={()=>set(i)}>{labels[i]}</button>)}</div>
   <Coordinates reference={points[0].xyz_angstrom} lang={lang} elements={r.start_angstrom.map((p:any)=>p[0])} xyz={p.xyz_angstrom}/>
@@ -134,7 +174,7 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
    <div><dt>{zh?'电子能':'Electronic energy'}</dt><dd>{p.energy_Eh.toFixed(8)} Eh</dd></div></dl>}
   <p className="rd-muted">{r.method}</p>
   <EnergyTable rows={r.energies} zh={zh} local conditions={conditions}/>
-  {t&&lowest<100&&<p className="rd-soft-mode">{zh?'最低实频 ':'Lowest real mode '}{lowest.toFixed(2)} cm⁻¹{zh?'。RRHO 保留全部实频，G 对低频振动敏感。':'. RRHO retains all real modes. G is sensitive to soft vibrations.'}</p>}
+  {!r.entry&&softMode}
   <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
    <p>{t&&zh?'气相单重态。单点能与优化同级。RRHO 按理想气体标准态计算，排除虚频，未截断低频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
    {t&&<p>{'PySCF '+t.pyscf+' · '+t.model+' · '+t.pressure_Pa+' Pa'}<br/>{zh?'按表中顺序，旋转对称数为 ':'Rotational symmetry numbers in table order '}{accepted.map(p=>p.thermal.symmetry_number).join(' / ')}</p>}
