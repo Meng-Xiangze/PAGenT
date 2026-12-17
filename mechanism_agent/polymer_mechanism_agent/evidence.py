@@ -128,13 +128,39 @@ def recover_interrupted(db):
                        (json.dumps({'error':'Local worker interrupted'}), row['id'], row['result']))
 
 
+def _reaction_summary(result):
+    """Name the reference and energy definition together. Consume a fresh JSON decode."""
+    entry = result['entry']
+    names = ('forward', 'reverse', 'products_minus_reactants')
+    electronic = {'optimized_endpoints': {k: entry.pop(k + '_kJ_mol') for k in names}}
+    if 'separated_kJ_mol' in entry:
+        import math
+        sep = electronic['separated_molecules'] = entry.pop('separated_kJ_mol')
+        complex_energy = next(p['energy_Eh'] for p in result['endpoints'] if p['side'] == sep['side'])
+        isolated = math.fsum(p['energy_Eh'] for p in result['fragments'])
+        electronic['complex_minus_separated'] = round((complex_energy - isolated) * 2625.49964, 2)
+    entry['electronic_only_kJ_mol'] = electronic
+    if 'with_unscaled_zpe_kJ_mol' in entry:
+        zpe = entry['with_unscaled_zpe_kJ_mol']
+        corrected = {p['point']: p['corrected_Eh'] for p in result['energies']}
+        zpe['products_minus_reactants'] = round((corrected['products'] - corrected['reactants']) * 2625.49964, 2)
+        entry['with_unscaled_zpe_kJ_mol'] = {'optimized_endpoints': zpe}
+    entry['optimized_endpoint_lowest_frequency_cm1'] = {
+        p['side']: round(min(p['frequencies_cm1']), 2) for p in result['endpoints']}
+    for relaxation in entry.get('endpoint_relaxations', {}).values():
+        selected, alternative = relaxation.pop('minima_cm1')
+        relaxation['selected_minimum_lowest_frequency_cm1'] = selected
+        relaxation['alternative_minimum_lowest_frequency_cm1'] = alternative
+    return entry
+
+
 def _public(row):
     """Keep free text, run history and raw coordinates out of model retrieval."""
     item = dict(id=row['id'], state=row['state'])
     if row['state'] == 'computed':
         result = json.loads(row['result'])
         if 'entry' in result:
-            item['entry'] = result['entry']
+            item['entry'] = _reaction_summary(result)
             item['energies'] = result['energies']
             item['conditions'] = result['conditions']
         elif result.get('kind') == 'minimum':

@@ -84,7 +84,12 @@ class ReactionEvidence(unittest.TestCase):
         _, s, _ = simulate(self.root / 'read', [('evidence', QUERY)])
         records = s['journal']['read1']['result']['records']
         record, = records
-        self.assertEqual(record['entry'], expected)
+        self.assertEqual(record['entry']['reaction'], expected['reaction'])
+        self.assertEqual(record['entry']['electronic_only_kJ_mol']['optimized_endpoints']['forward'],
+                         expected['forward_kJ_mol'])
+        zpe = record['entry']['with_unscaled_zpe_kJ_mol']['optimized_endpoints']
+        self.assertEqual(zpe['forward'], expected['with_unscaled_zpe_kJ_mol']['forward'])
+        self.assertAlmostEqual(zpe['products_minus_reactants'], zpe['forward'] - zpe['reverse'], delta=0.011)
         self.assertEqual(record['state'], 'computed')
         self.assertEqual(record['id'], job['id'])
         self.assertEqual(len(record['energies']), 3)
@@ -154,6 +159,14 @@ class ReactionEvidence(unittest.TestCase):
             self.assertAlmostEqual(sep['reverse' if reverse else 'forward'], 143.42 - 26.255, delta=0.01)
             self.assertAlmostEqual(sep['products_minus_reactants'], sep['forward'] - sep['reverse'], delta=0.011)
             self.assertEqual(len(local_evidence.calculations.energy_table(raw)), 5)
+            summary = evidence._reaction_summary(dict(raw, entry=deepcopy(entry)))
+            self.assertEqual(summary['electronic_only_kJ_mol']['complex_minus_separated'], -26.25)
+            self.assertEqual(set(summary['optimized_endpoint_lowest_frequency_cm1']), {'reactants', 'products'})
+            self.assertEqual(summary['electronic_only_kJ_mol']['separated_molecules'], sep)
+            relaxation, = summary['endpoint_relaxations'].values()
+            self.assertNotIn('minima_cm1', relaxation)
+            self.assertIn('selected_minimum_lowest_frequency_cm1', relaxation)
+            self.assertIn('alternative_minimum_lowest_frequency_cm1', relaxation)
 
     def test_invalid_descent_or_fragment_cannot_be_admitted(self):
         for fault in ('unstable', 'uphill', 'wrong_graph', 'extra_mode', 'bad_gradient',
