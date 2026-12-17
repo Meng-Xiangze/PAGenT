@@ -11,8 +11,8 @@
 <g class="node">
 <rect x="45" y="184" width="292" height="119" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="68" y="222.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">查阅已有资料</text>
-<text x="68" y="255.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">read  ·  按行号、任务编号</text>
-<text x="68" y="282.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">或准确的反应模板读取</text>
+<text x="68" y="255.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">read  ·  按基元查自算反应</text>
+<text x="68" y="282.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按编号或模板查资料</text>
 </g>
 <g class="node">
 <rect x="374" y="184" width="292" height="119" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
@@ -23,8 +23,8 @@
 <g class="node">
 <rect x="703" y="184" width="292" height="119" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="726" y="222.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">请求小模型计算</text>
-<text x="726" y="255.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">compute  ·  给出 SMILES</text>
-<text x="726" y="282.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">或近鞍点坐标和总电荷</text>
+<text x="726" y="255.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">compute  ·  引用已提交步骤</text>
+<text x="726" y="282.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">或另给封端小模型与原子角色</text>
 </g>
 <path d="M191 303V353" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M520 303V353" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
@@ -43,21 +43,21 @@
 </g>
 <g class="node">
 <rect x="45" y="499" width="447" height="117" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
-<text x="68" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">计算结果    ·    仍待核对</text>
-<text x="68" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">检查收敛、频率与几何。鞍点另看两端。</text>
-<text x="68" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">失败原因和已算结果均可按编号读取。</text>
+<text x="68" y="536.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">自算库    ·    按基元检索</text>
+<text x="68" y="569.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">核对虚频、双向 IRC 与两端逐原子键图。</text>
+<text x="68" y="596.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">只有通过的反应才写入正反向电子能垒。</text>
 </g>
 <path d="M548 558H496" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M268 616V660" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6" marker-end="url(#tip)"/>
 <g class="node">
 <rect x="45" y="664" width="447" height="110" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
-<text x="68" y="712.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">人工核对后才可整理为短表</text>
+<text x="68" y="712.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">系统短表仍由人工维护</text>
 <text x="68" y="745.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">校对方法、条件与参照，标清自算或文献</text>
 </g>
 <g class="node">
 <rect x="548" y="664" width="447" height="110" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
 <text x="571" y="712.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">后续新研究</text>
-<text x="571" y="745.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">使用更新后的短表，旧会话快照保持不变</text>
+<text x="571" y="745.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按需查本机数据，短表沿用会话快照</text>
 </g>
 <path d="M492 719H544" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6" marker-end="url(#tip)"/>
 <path d="M45 809H995" stroke="#ddd"/>

@@ -5,6 +5,8 @@ import sys
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
 PROTOCOL = 'stationary-v1'
+IRC_METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
+IRC_PROTOCOL = 'reaction-irc-v1'
 
 
 def initial(spec):
@@ -27,21 +29,37 @@ def compute(spec, threads, memory_mb):
     from importlib.metadata import version
 
     lib.num_threads(threads)
-    atoms, charge = initial(spec)
-    saddle = 'geometry' in spec
+    reaction = 'reactants' in spec
+    if reaction:
+        from dftd3.pyscf import d3_energy
+        from reaction import guess, follow
+        atoms, charge = guess(spec), 0
+    else:
+        atoms, charge = initial(spec)
+    saddle = reaction or 'geometry' in spec
     mol = gto.M(atom=atoms, charge=charge, spin=0, unit='Angstrom', basis='def2-svp',
                 verbose=0, max_memory=memory_mb)
 
     def rks(molecule):
         mf = dft.RKS(molecule)
         mf.xc = 'b3lyp'
+        if reaction:
+            mf.grids.level = 2
+            mf.conv_tol = 1e-9
+            return d3_energy(mf, method='b3lyp', version='d3bj', atm=False)
         mf.grids.level = 3
         mf.conv_tol = 1e-10
         return mf
 
     def stationary(start, ts=False):
         opts = {'transition': True, 'hessian': True} if ts else {}
-        ok, opt = kernel(rks(start), maxsteps=45, **opts)
+        mf = rks(start)
+        if ts:
+            mf.kernel()
+            if not mf.converged:
+                raise RuntimeError('Initial SCF failed')
+            opts['frequency'] = False
+        ok, opt = kernel(mf, maxsteps=45, **opts)
         if not ok:
             raise RuntimeError('Geometry optimization failed')
         mf = rks(opt)
@@ -51,7 +69,8 @@ def compute(spec, threads, memory_mb):
         gradient = float(np.abs(mf.nuc_grad_method().kernel()).max())
         if not math.isfinite(gradient) or gradient > 0.00045:
             raise RuntimeError('Residual gradient too large')
-        vib = harmonic_analysis(opt, mf.Hessian().kernel(), imaginary_freq=False)
+        hess = mf.Hessian().kernel()
+        vib = harmonic_analysis(opt, hess, imaginary_freq=False)
         freq = np.asarray(vib['freq_wavenumber'])
         if not np.isfinite(freq).all() or (freq < 0).sum() != int(ts) or (ts and freq.min() > -50):
             raise RuntimeError('Unexpected vibrational modes (cm-1) ' + str(freq.round(1).tolist()))
@@ -59,21 +78,25 @@ def compute(spec, threads, memory_mb):
                      frequencies_cm1=freq.tolist(), xyz_angstrom=opt.atom_coords(unit='Angstrom').tolist())
         if ts:
             point['imaginary_mode'] = vib['norm_mode'][freq.argmin()].tolist()
-        return point
+        return point, opt, hess
 
-    point = stationary(mol, saddle)
+    point, opt, hess = stationary(mol, saddle)
     data = dict(source='自算', method=METHOD, protocol=PROTOCOL, spin=0, charge=charge,
                 versions={p: version(p) for p in ('pyscf', 'geometric', 'rdkit')},
                 threads=lib.num_threads(), memory_mb=memory_mb,
                 start_angstrom=atoms, stationary=point, kind='saddle' if saddle else 'minimum')
-    if saddle:
+    if reaction:
+        data.update(protocol=IRC_PROTOCOL, method=IRC_METHOD, kind='reaction',
+                    endpoints=follow(opt, hess, rks, stationary))
+        data['versions']['dftd3'] = version('dftd3')
+    elif saddle:
         # Follow both signs of the mode. Neither the reaction identity nor the direction is assumed.
         mode = np.asarray(point['imaginary_mode'])
         shift = 0.18 * mode / np.linalg.norm(mode, axis=1).max()
         ends = []
         for direction in (-1, 1):
             coords = np.asarray(point['xyz_angstrom']) + direction * shift
-            end = stationary(mol.set_geom_(coords, unit='Angstrom', inplace=False))
+            end, _, _ = stationary(mol.set_geom_(coords, unit='Angstrom', inplace=False))
             if end['energy_Eh'] >= point['energy_Eh']:
                 raise RuntimeError('Downhill endpoint not established')
             ends.append(end)
@@ -90,13 +113,15 @@ def main():
     from pathlib import Path
     if sys.argv[1:] == ['--probe']:
         from importlib.util import find_spec
-        if all(find_spec(pkg) for pkg in ('pyscf', 'geometric', 'rdkit', 'numpy')):
+        if all(find_spec(pkg) for pkg in ('pyscf', 'geometric', 'rdkit', 'numpy', 'scipy', 'dftd3')):
             print(PROTOCOL)
             return 0
         return 1
 
     job = json.loads(Path('job.json').read_text(encoding='utf-8'))
-    if job['protocol'] != PROTOCOL or job['method'] != METHOD:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    expected = (IRC_PROTOCOL, IRC_METHOD) if 'reactants' in job['calculation'] else (PROTOCOL, METHOD)
+    if (job['protocol'], job['method']) != expected:
         raise ValueError('Unexpected calculation protocol')
     result = compute(job['calculation'], int(sys.argv[1]), int(sys.argv[2]))
     Path('result.json').write_text(json.dumps(result, allow_nan=False), encoding='utf-8')

@@ -290,3 +290,12 @@
 .desk .rd-detail p{font-size:15px}
 .desk .rd-detail p.rd-muted{font-size:13px}
 .desk .rd-page{padding-bottom:26px}
+
+.rd-energies{overflow-x:auto;max-width:100%;margin:16px 0}
+.rd-energies table{width:100%;font-size:12px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.rd-energies :is(th,td){white-space:nowrap;text-align:right;padding:9px 7px;border-bottom:1px solid var(--line)}
+.rd-energies th{font-weight:550}
+.rd-energies th:first-child{text-align:left}
+.rd-basis{margin:16px 0;font-size:13px;line-height:1.65}
+.rd-basis summary{cursor:pointer;font-weight:550}
+.rd-basis a{color:inherit;text-decoration:underline}

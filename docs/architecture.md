@@ -62,6 +62,6 @@
 
 ## 08　文献与本机队列
 
-[模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[本地队列](../scripts/local_evidence.py)负责去重、领取和资源限额。[独立 DFT 模块](../dft/README.md)通过文件收取计算输入并返回结果，使用自己的 Python 环境。移除求解器后仍可独立搜索机理、记录缺口、提交请求。完整文献库供人查阅，模型只自动获得启用的短表。文献线索和新算结果留在本机，人工核对后才适合整理进后续版本的短表。
+[模型工具](../mechanism_agent/polymer_mechanism_agent/evidence.py)和[工作台接口](../workbench/polymer_pathway_ui/research_library.py)使用同一份记录。[本地队列](../scripts/local_evidence.py)负责去重、领取和资源限额。[独立 DFT 模块](../dft/README.md)通过文件收取计算输入并返回结果，使用自己的 Python 环境。移除求解器后仍可独立搜索机理、记录缺口、提交请求。完整文献库供人查阅，模型只自动获得启用的短表。主模型能引用当前已提交的步骤或另提封端小模型。两种输入都来自同一套基元核验。程序独立找鞍点，核对虚频、双向 IRC 和端点键图，通过后按基元写入可检索的本机自算记录。模型读不到其他会话的问题、坐标或整条路线。文献线索仍待人工核实，系统短表独立维护。
 
 ![文献缺口和本机计算](architecture-evidence.svg)

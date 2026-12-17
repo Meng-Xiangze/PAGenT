@@ -190,9 +190,12 @@ try{
   const card={template:'R_O2_addition',zh:'先例｜新会话资料',en:'Precedent | New reference'}
   const respond=(route,body)=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)})
   await page.route('**/api/research-library',r=>respond(r,{model:'deepseek-flash',effort:'low',enabled:true,catalog:true,cards:{A4:card}}))
-  await page.route('**/api/research-library/catalog',r=>respond(r,[{id:card.template,template:'同类反应',findings:[]}]))
+  await page.route('**/api/research-library/catalog',r=>respond(r,[{id:card.template,template:'同类反应',findings:[{energies:[{point:'Reactant',single_point_Eh:-2.1123}],conditions_evidence:'条件验证记录',optional:{zpe_scale:'未注明'}}]}]))
   const job={id:'job',state:'queued',template:'A',question:'第一项',related:1,action:'compute',updated:1}
-  await page.route('**/api/calculations',r=>respond(r,{records:[job],available:false,auto:false,cores:2,memory_mb:4096}))
+  const reaction={...job,id:'irc',state:'computed',template:'水合'}
+  const {result}=require('../../docs/barrier-db-notes/self-computed/25af40aa3b3bce16fdda.json')
+  await page.route('**/api/calculations/irc',r=>respond(r,{...reaction,result}))
+  await page.route('**/api/calculations',r=>respond(r,{records:[job,reaction],available:false,auto:false,cores:2,memory_mb:4096}))
   await page.route('**/api/calculations/job',r=>respond(r,{...job,requests:[job,{template:'B',question:'第二项'}]}))
   await page.goto(origin)
   await page.getByLabel('研究需求').fill('保留我的输入')
@@ -203,10 +206,23 @@ try{
   await page.getByText('新会话资料',{exact:true}).waitFor()
   await page.getByRole('button',{name:'查看同类反应的计算资料'}).click()
   await page.locator('.rd-detail h2').getByText('同类反应').waitFor()
+  await page.getByText('-2.1123',{exact:true}).waitFor()
+  await page.getByText('条件与依据',{exact:true}).click()
+  await page.getByText('条件验证记录',{exact:true}).waitFor()
   await page.getByRole('button',{name:'本地计算',exact:true}).click()
   assert.equal(await page.getByRole('switch').getAttribute('aria-checked'),'false')
   assert.equal(await page.getByRole('switch').isDisabled(),true)
   await page.locator('.rd-detail').getByText(/第二项/).waitFor()
+  await page.locator('.rd-list').getByText('水合',{exact:true}).click()
+  await page.getByText('143.42 kJ/mol',{exact:true}).waitFor()
+  await page.getByText('197.71 kJ/mol',{exact:true}).waitFor()
+  await page.getByText('-54.29 kJ/mol',{exact:true}).waitFor()
+  await page.getByText('零点校正因子',{exact:true}).waitFor()
+  await page.getByText(/141.29 \/ 178.77/).waitFor()
+  for(const [tab,frequency] of [['鞍点','-1694.1'],['反应物','76.3'],['产物','391.1']]){
+   await page.getByRole('button',{name:tab,exact:true}).click()
+   await page.getByText(frequency+' cm⁻¹',{exact:true}).waitFor()
+  }
   state={...state,status:'reported',research_sources:{steps:1,supplies:[{step:1,smiles:'O=O'}],cards:{A4:{...card,zh:'先例｜会话原版'}}},messages:[{role:'assistant',content:'A4',created_at:state.started+1}]}
   await page.goto(origin+'/?task='+id)
   await page.getByRole('button',{name:'本次依据'}).click()

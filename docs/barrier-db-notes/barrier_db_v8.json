@@ -12,12 +12,13 @@
   "6 一行方法串（单点//几何，含色散）+ 单/多参考（method）",
   "7 温度（仅 ΔH/ΔG）",
   "8 相态/溶剂 phase_solvent",
-  "9 文献 + 二手标记 reference"
+  "9 文献 + 二手标记 reference",
+  "10 各驻点的单点能、零点能、零点校正因子和校正后总能（energies，能量单位 Eh）。无数据留空，保留 optional.zpe_scale 原文说明。",
+  "11 条件与依据（温压、相态、自旋、标准态、验证过程与出处）"
  ],
  "conditional_required": "自旋态：O₂、激发态、自由基对（均裂/复合/歧化）条目必填（spin.required=true）",
  "optional_fields": [
   "反应能",
-  "ZPE 因子",
   "TS 验证",
   "标准态",
   "不确定度"
@@ -101,7 +102,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文",
-     "note": "v6 新增。原文同时指出这与强酸中质子化酯确实存在的实验证据不一致，可能与水活度有关"
+     "note": "v6 新增。原文同时指出这与强酸中质子化酯确实存在的实验证据不一致，可能与水活度有关",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "原教科书定性条目（March）已删",
@@ -182,12 +185,14 @@
      "optional": {
       "reaction_energy": "原文称 exothermic enthalpies（实为 DFT 总能差，无热校正）：−1.78 eV（链中平均）/−1.75 eV（链端）/−2.36 eV（晶态介质）（−171.7 / −168.8 / −227.7 kJ/mol）",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
-      "ts_verification": "CI-NEB",
+      "ts_verification": "能量剖面",
       "standard_state": "不适用（周期/单分子总能）",
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": "用户本人扫描也裁定无能垒"
+     "note": "用户本人扫描也裁定无能垒",
+     "energies": [],
+     "conditions_evidence": "图 3a–c 比较不同链长的链中、链端和晶态模型。所示 O₂ 捕获能量曲线未见入口垒，结论限于这些构型。"
     }
    ],
    "v3_note": "Meng PDS 2023 是老化论文，不作来源"
@@ -261,7 +266,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -300,7 +307,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -339,7 +348,46 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "v3 把方法写成 CCSD(T)/CBS(tz,qz)//B2PLYP-D3，原文表 2 实为 CCSD(T)-MP2/CBS"
+     "note": "v3 把方法写成 CCSD(T)/CBS(tz,qz)//B2PLYP-D3，原文表 2 实为 CCSD(T)-MP2/CBS",
+     "energies": [
+      {
+       "point": "CH₃OO•",
+       "single_point_Eh": -189.94410701,
+       "zpe_Eh": 0.043266,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "1-butene",
+       "single_point_Eh": -156.92165675,
+       "zpe_Eh": 0.108934,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "TS-R18",
+       "single_point_Eh": -346.83772543,
+       "zpe_Eh": 0.147572,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "CH₃OOH",
+       "single_point_Eh": -190.58763767,
+       "zpe_Eh": 0.054968,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "CH₂=CHCH•CH₃",
+       "single_point_Eh": -156.27492992,
+       "zpe_Eh": 0.094968,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI 表 S1，第 S37、S38、S40 页。此处列 CCSD(T)/cc-pVTZ 单点能和 B2PLYP-D3/cc-pVTZ 的 ZPE。文献能垒采用 CBS 外推，不能用此列直接还原。IRC 见图 S18。",
+     "energy_source": "https://ndownloader.figshare.com/files/34246313"
     }
    ],
    "v3_note": "Korcek 1972 实验关联式已删"
@@ -408,7 +456,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开该综述",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -446,7 +496,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "二手引用，原文付费未打开；与用户估计的 190 多 kJ/mol 量级一致，偏高约 15–20 kJ/mol。另有 B3LYP 研究（Butlerov 2019，https://doi.org/10.37952/roi-jbc-01/19-60-11-114）只给定性：强烈偏向反应物。Fuel 2018（50.7 kcal/mol）和 Cardiff（42.4 kcal/mol）两个数只在搜索摘要里见过，页面打不开，未采用。v3 补充：烯丙位 ³O₂ 夺 H（Zhou 等 JPCA 2017，G4，0 K 含 ZPE）乙烯基系列伯→仲→叔 167→156→146 kJ/mol，苯基系列 167→160→156；丙烯 + ³O₂：G4 166.6、UCCSD(T)/CBS 163.5 kJ/mol（https://doi.org/10.1021/acs.jpca.6b12144）。这些是烯丙位，不是饱和 C–H；饱和仲烷基 C–H 仍只有 212.6 kJ/mol 这个二手值"
@@ -511,7 +563,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增。只核到伯（端基）烷基自由基；链中仲烷基自由基 β-断裂未单独核到。Sabbe 2008 PDF 仍带 DRM 打不开"
@@ -583,7 +637,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "γ、β 位吸热；分子间 0.72 eV 更低"
@@ -650,7 +706,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -689,7 +747,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "已去除实验反推值。晶态反应 6 的反应物与环境不同，不能据此直接排序"
@@ -750,7 +810,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "该数与实验 10.45 吻合是原文自述，实验值不入库"
+     "note": "该数与实验 10.45 吻合是原文自述，实验值不入库",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -789,7 +851,9 @@
       "uncertainty": "±2.8 kcal/mol（多水构型平均，原文）"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "实验 10.45 kcal/mol 已删"
@@ -853,7 +917,9 @@
       "uncertainty": "ONIOM 与 QCISD(T)/CBS 一般差 <0.10 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增。长链仲位略负是相对分离反应物算的，实际相对复合物仍有小能垒"
@@ -917,7 +983,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "BDE 不是 TS 能垒；Knyazev 的 366 kJ/mol 取自气相实验类比，已删"
@@ -979,7 +1047,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "质子化/去质子不是决速步"
@@ -1043,7 +1113,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
-     "note": "F 值在 SI，未核"
+     "note": "F 值在 SI，未核",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "F 值在 SI，未核"
@@ -1109,7 +1181,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Sway 1990 气相实验已删"
@@ -1174,7 +1248,9 @@
       "uncertainty": "G4 与 CCSD(T)/cc-pVTZ 偏差 ≤0.22 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 替换：原 TU Clausthal 海报（MP3//MP2，47.4 kcal/mol，https://www.ioc.tu-clausthal.de/fileadmin/Sites/IOC/import/homes/Dateien/KFM/ru01.pdf）改为同行评审 G4。另有 Heliyon 2022 异丙酯 CBS-QB3 研究（https://doi.org/10.1016/j.heliyon.2022.e11274），本次未逐项读取"
@@ -1241,7 +1317,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
     },
     {
      "template_scope": {
@@ -1280,7 +1358,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增"
+     "note": "v6 新增",
+     "energies": [],
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
     }
    ],
    "v3_note": "用户裁定：两种写法都接受",
@@ -1345,7 +1425,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。"
     }
    ],
    "v3_note": "速率来自模拟，不是能垒"
@@ -1405,7 +1487,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "模型是硫醚 + H₂O₂，不是硫醚/亚磷酸酯 + ROOH"
+     "note": "模型是硫醚 + H₂O₂，不是硫醚/亚磷酸酯 + ROOH",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增，但只是硫醚 + H2O2 的模型，不是硫醚/亚磷酸酯 + ROOH 本身；亚磷酸酯 + ROOH 仍未找到计算能垒"
@@ -1466,7 +1550,9 @@
       "uncertainty": "原文估计能垒精度 3–5 kJ/mol；缩放因子不确定度使 TS 的 ZPE 约 ±3 kJ/mol"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -1505,7 +1591,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "氯代烷基链脱 HCl 从叔氯/烯丙氯缺陷开始，经 HCl 自催化传播（定性）"
@@ -1564,7 +1652,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "方法水平低，只作量级"
+     "note": "方法水平低，只作量级",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "方法水平低，只作量级"
@@ -1625,7 +1715,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -1664,7 +1756,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v7 本轮打开 PMC 全文及 SI",
-     "note": "v7 新增。丙酮 T1 α-断裂的计算能垒仍未打开原文；本条是芳酮的计算值，按官能团类比收录"
+     "note": "v7 新增。丙酮 T1 α-断裂的计算能垒仍未打开原文；本条是芳酮的计算值，按官能团类比收录",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "原 14 kcal/mol 来自实验能级表，已删",
@@ -1750,7 +1844,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -1784,12 +1880,14 @@
      "optional": {
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
-      "ts_verification": "CI-NEB",
+      "ts_verification": "结构弛豫，详见条件与依据",
       "standard_state": "不适用（周期/单分子总能）",
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "图 9 的晶态结构弛豫中，烷氧自由基直接夺邻链氢。限该起始构型，未给该步独立的扫描上界。"
     }
    ],
    "v3_note": "均放热"
@@ -1850,7 +1948,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "BDE 不是 TS 能垒"
@@ -1908,7 +2008,9 @@
       "uncertainty": "原文说明其目标是电场引起的变化，不是绝对能垒精度"
      },
      "source_read": "v7 本轮打开全文 PDF",
-     "note": "v7 新增。表 1 标题写的是解离方向，但方法节把反应物定义为 CH₂O···(H₂O)₂、产物为 CH₂(OH)₂···H₂O，正文又称解离为 backward reaction；按 Ea = ETS − ER、Ea,b = ETS − EP 的定义，解离方向能垒是 Ea,b 24.6，不是 Ea 23.2。24.6 是原文自己给出的解离方向数值，不是换算"
+     "note": "v7 新增。表 1 标题写的是解离方向，但方法节把反应物定义为 CH₂O···(H₂O)₂、产物为 CH₂(OH)₂···H₂O，正文又称解离为 backward reaction；按 Ea = ETS − ER、Ea,b = ETS − EP 的定义，解离方向能垒是 Ea,b 24.6，不是 Ea 23.2。24.6 是原文自己给出的解离方向数值，不是换算",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -1947,7 +2049,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增。方向是水合（生成偕二醇），是半缩醛/偕二醇解离的逆反应；原文未给反应能，不能换算解离方向能垒"
+     "note": "v6 新增。方向是水合（生成偕二醇），是半缩醛/偕二醇解离的逆反应；原文未给反应能，不能换算解离方向能垒",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -1985,7 +2089,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文（表格为 OCR，个别字符乱码）",
-     "note": "v6 新增。半经验/HF 水平低，只作水协助趋势参考；水合方向"
+     "note": "v6 新增。半经验/HF 水平低，只作水协助趋势参考；水合方向",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "半缩醛形成 B3LYP 研究（https://doi.org/10.1021/jp304495f）摘要无数，只说桥连水降低张力",
@@ -2046,7 +2152,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "模型是酮，不是醛"
+     "note": "模型是酮，不是醛",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 替换：原 JOC 2012（https://doi.org/10.1021/jo300727w）只读到摘要，改为读到全文的 JOC 2006。模型仍是酮，不是醛"
@@ -2105,7 +2213,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "负值相对分离反应物；相对 π 复合物仍为正"
+     "note": "负值相对分离反应物；相对 π 复合物仍为正",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 由 qualitative 升级。负值是相对分离反应物；相对 π 复合物仍为正"
@@ -2165,7 +2275,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "机构库全文表 3，逐项核对",
-     "note": "2026-12-15 14:23 用户同意：电子转移也有重组能垒，Marcus 模型活化能可作为电子转移类的参考能垒，单独标注，与优化过渡态势垒分开。2026-12-15 14:24 用户：入库标准改为理论计算的数据可用，纯实验反推的数据不能用。"
+     "note": "2026-12-15 14:23 用户同意：电子转移也有重组能垒，Marcus 模型活化能可作为电子转移类的参考能垒，单独标注，与优化过渡态势垒分开。2026-12-15 14:24 用户：入库标准改为理论计算的数据可用，纯实验反推的数据不能用。",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "",
@@ -2227,7 +2339,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增。分子间 RC(O)OO• + R–H 的计算能垒仍未找到已打开的来源"
+     "note": "v6 新增。分子间 RC(O)OO• + R–H 的计算能垒仍未找到已打开的来源",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "最接近：CH3OO• 夺 C–H 的 QCISD(T)/CBS 值（见 ROO_RH_Habs）",
@@ -2289,7 +2403,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Warkentin 1987 实验已删；只读到摘要",
@@ -2351,7 +2467,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "夺氢自由基是 RO•；ROO•/HO• 夺醛氢没找到数"
@@ -2410,7 +2528,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开失败（HAL 返回 bot 检查页）；数值为 v3 期读取",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
     }
    ],
    "v3_note": "OSTI 量子产率（实验）已删"
@@ -2469,7 +2589,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。"
     },
     {
      "template_scope": {
@@ -2508,7 +2630,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增；两个烷基自由基之间歧化的计算能垒仍未找到已打开的来源"
+     "note": "v6 新增；两个烷基自由基之间歧化的计算能垒仍未找到已打开的来源",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "",
@@ -2568,7 +2692,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 ACS Omega 全文",
-     "note": "v3 写 20 kcal/mol，原文为 20.7；Sivaramakrishnan 文是激波管实验+理论合文，72.0 应来自其理论部分，但原文未打开"
+     "note": "v3 写 20 kcal/mol，原文为 20.7；Sivaramakrishnan 文是激波管实验+理论合文，72.0 应来自其理论部分，但原文未打开",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "四元环远高于六元环 Ei（47.4）"
@@ -2626,7 +2752,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "v4 更正：v3 把 21.4 当成能垒，原文是“进攻末端 Si 比进攻中心 Si 动力学上有利 21.4 kcal/mol”。中性水解 TS1 46.7 kcal/mol。状态降为 qualitative"
+     "note": "v4 更正：v3 把 21.4 当成能垒，原文是“进攻末端 Si 比进攻中心 Si 动力学上有利 21.4 kcal/mol”。中性水解 TS1 46.7 kcal/mol。状态降为 qualitative",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -2664,7 +2792,9 @@
       "uncertainty": "原文自称精度不优于 ±10 kJ/mol"
      },
      "source_read": "v6 本轮打开全文",
-     "note": "v6 新增。原文把相对产物的 56 kJ/mol 称为 ΔEa；正向能垒按原文数字换算为 42 kJ/mol"
+     "note": "v6 新增。原文把相对产物的 56 kJ/mol 称为 ΔEa；正向能垒按原文数字换算为 42 kJ/mol",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "",
@@ -2745,7 +2875,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -2784,7 +2916,9 @@
       "uncertainty": "G3 与 B3LYP 平均差 1.4 kcal/mol（原文）"
      },
      "source_read": "本轮重开全文",
-     "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入"
+     "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 补充（水/酸协助）：β-环戊二酮气相分子内 62.9 kcal/mol，加 1 个反应水 27.3；弱酸 HOCl 与非反应羰基氧氢键再降 4.5 kcal/mol；丙酮在水中经 Grotthuss 链 38.5，对比气相 57.7 kcal/mol（JPCA 2013，G3(MP2)//B3LYP，https://doi.org/10.1021/jp401409y，PMC3809839）"
@@ -2843,7 +2977,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "v3 写成 CCSD(T)/B3LYP 组合，实为引用的 MP4 值"
+     "note": "v3 写成 CCSD(T)/B3LYP 组合，实为引用的 MP4 值",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": ""
@@ -2901,7 +3037,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "模型是苯并噁唑类，不是羟基二苯酮"
+     "note": "模型是苯并噁唑类，不是羟基二苯酮",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增。模型是苯并噁唑类，不是羟基二苯酮类 UV 吸收剂"
@@ -2959,7 +3097,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v7 本轮打开 PMC 全文",
-     "note": "v7 新增。同文无催化分子间酯交换（异丙醇 + 乙酰丙酸甲酯）为 48.0 kcal/mol"
+     "note": "v7 新增。同文无催化分子间酯交换（异丙醇 + 乙酰丙酸甲酯）为 48.0 kcal/mol",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "",
@@ -3019,7 +3159,7 @@
       "string": "G3(MP2)-RAD//M06-2X/6-31+G(d,p)；色散：无",
       "reference_type": "单参考"
      },
-     "temperature": "v3 期记：表 1 覆盖 200–300 °C；具体温度本轮未重开核对",
+     "temperature": "298.15 K（25 °C）",
      "phase_solvent": "未注明",
      "spin": {
       "required": false,
@@ -3040,7 +3180,39 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开失败（webFetch 报错）；为 v3 期读取",
-     "note": ""
+     "note": "",
+     "energies": [
+      {
+       "point": "CH₃COO•",
+       "single_point_Eh": -228.150416,
+       "zpe_Eh": 0.048105,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "TS",
+       "single_point_Eh": -228.146036,
+       "zpe_Eh": 0.045938,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "CH₃•",
+       "single_point_Eh": -39.785206,
+       "zpe_Eh": 0.029906,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "CO₂",
+       "single_point_Eh": -188.390564,
+       "zpe_Eh": 0.011873,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI 表 S1，第 S5 页。G3(MP2)RAD 单点能及表列 ZPVE，未推定其缩放方式。ΔH‡、ΔG‡ 可由同表 25 °C 的 Hgas、Ggas 复核。",
+     "energy_source": "https://ndownloader.figshare.com/files/20706867"
     }
    ],
    "v3_note": "v3 新增。氨基甲酸脱羧未单独核到"
@@ -3117,7 +3289,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "v3 写 J. Phys. Chem. B，原文是 J. Phys. Chem. A"
+     "note": "v3 写 J. Phys. Chem. B，原文是 J. Phys. Chem. A",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "实验 21.5 已删"
@@ -3175,7 +3349,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 由 qualitative 升级。来源是预印本，不是期刊版"
@@ -3232,7 +3408,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "逆向能垒是换算值，原文未直接给"
+     "note": "逆向能垒是换算值，原文未直接给",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增。逆反应能垒是由表 1 数值换算的，原文没有直接给出"
@@ -3283,13 +3461,59 @@
      },
      "optional": {
       "reaction_energy": "未注明",
-      "zpe_scale": "未注明",
+      "zpe_scale": "B3LYP/6-31G(d) 0.9804，MPW1K/6-31+G(d,p) 0.9515",
       "ts_verification": "未注明",
       "standard_state": "不适用",
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [
+      {
+       "point": "B3LYP R2",
+       "single_point_Eh": -233.39551,
+       "zpe_Eh": 0.11937,
+       "zpe_scale": 0.9804,
+       "corrected_Eh": -233.27847
+      },
+      {
+       "point": "B3LYP TS2",
+       "single_point_Eh": -233.3473,
+       "zpe_Eh": 0.11943,
+       "zpe_scale": 0.9804,
+       "corrected_Eh": -233.2305
+      },
+      {
+       "point": "B3LYP P2",
+       "single_point_Eh": -233.41894,
+       "zpe_Eh": 0.12283,
+       "zpe_scale": 0.9804,
+       "corrected_Eh": -233.29852
+      },
+      {
+       "point": "MPW1K R2",
+       "single_point_Eh": -233.34039,
+       "zpe_Eh": 0.12237,
+       "zpe_scale": 0.9515,
+       "corrected_Eh": -233.22395
+      },
+      {
+       "point": "MPW1K TS2",
+       "single_point_Eh": -233.29189,
+       "zpe_Eh": 0.12243,
+       "zpe_scale": 0.9515,
+       "corrected_Eh": -233.1754
+      },
+      {
+       "point": "MPW1K P2",
+       "single_point_Eh": -233.37522,
+       "zpe_Eh": 0.12602,
+       "zpe_scale": 0.9515,
+       "corrected_Eh": -233.25531
+      }
+     ],
+     "conditions_evidence": "SI 表 S5，第 S16–17 页。分方法照录 E₀、ZPE、因子和校正总能。B3LYP TS2 的表列总能与前列复算不一致，保留原值并标记待核，不据此改写能垒。",
+     "energy_source": "https://ndownloader.figshare.com/files/5194471"
     }
    ],
    "v3_note": "v3 由 qualitative 升级；实验 29.9 仍不入库"
@@ -3346,7 +3570,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": ""
@@ -3423,22 +3649,24 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期记录）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
-      "scope": "苯酚 + EtOO•；按官能团类比到无受阻取代的酚 + 烷基 ROO•",
+      "scope": "苯酚 + CH₃OO•；按官能团类比到无受阻取代的酚 + 烷基 ROO•",
       "basis": "按官能团类比"
      },
-     "system": "苯酚 + EtOO•",
+     "system": "苯酚 + CH₃OO•",
      "barrier": {
-      "qty": "经典能垒（类型本轮未重开核对）",
-      "reference_point": "未注明",
+      "qty": "经典电子能垒 ΔE‡",
+      "reference_point": "分离反应物（结构 3）",
       "value": "7.4 kcal/mol",
       "kJ_mol": "31.0"
      },
      "method": {
-      "string": "MRMP2//CASSCF（v3 期记录）",
+      "string": "MRMP2/aug-cc-pVTZ//MRMP2/MG3S",
       "reference_type": "多参考"
      },
      "temperature": "不适用（非 ΔH/ΔG）",
@@ -3448,7 +3676,7 @@
       "value": "未注明"
      },
      "reference": {
-      "authors": "J. Phys. Chem. Lett. 2012 作者组",
+      "authors": "Tishchenko O., Truhlar D. G.",
       "year": "2012",
       "journal": "J. Phys. Chem. Lett.",
       "doi": "10.1021/jz3011817"
@@ -3460,8 +3688,33 @@
       "standard_state": "未注明",
       "uncertainty": "未注明"
      },
-     "source_read": "本轮未重开（v3 期记录）",
-     "note": ""
+     "source_read": "已核对补充材料",
+     "note": "",
+     "energies": [
+      {
+       "point": "RC 1",
+       "single_point_Eh": -496.8204523783,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "TS 2",
+       "single_point_Eh": -496.8020789775,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "R 3",
+       "single_point_Eh": -496.8138970983,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI 结构 1–3。原摘录误作乙基过氧自由基，补充材料为甲基过氧自由基。结构 2 减结构 3 为 7.42 kcal/mol。",
+     "energy_source": "https://ndownloader.figshare.com/files/3592191"
     }
    ],
    "v3_note": "lookchem 实验 k_inh 已删"
@@ -3518,7 +3771,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开全文",
-     "note": "v6 新增。半经验 MNDO，只作量级"
+     "note": "v6 新增。半经验 MNDO，只作量级",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "",
@@ -3577,7 +3832,60 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "v3 把 166.5 和 176.1 都记成 UM06-2X；实际 166.5 是 UCCSD(T)//UM06-2X 的 ΔH‡298"
+     "note": "v3 把 166.5 和 176.1 都记成 UM06-2X；实际 166.5 是 UCCSD(T)//UM06-2X 的 ΔH‡298",
+     "energies": [
+      {
+       "point": "HCHO",
+       "single_point_Eh": -114.2664441,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "³O₂",
+       "single_point_Eh": -150.0441236,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "RC",
+       "single_point_Eh": -264.3120398,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "TS 3",
+       "single_point_Eh": -264.2415184,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "PC",
+       "single_point_Eh": -264.250034,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "HO₂•",
+       "single_point_Eh": -150.6231237,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      },
+      {
+       "point": "HCO•",
+       "single_point_Eh": -113.6208075,
+       "zpe_Eh": null,
+       "zpe_scale": null,
+       "corrected_Eh": null
+      }
+     ],
+     "conditions_evidence": "SI 表 S2c，第 S10 页。Path A 的 UCCSD(T) E_tot。原摘录的焓垒以分离反应物为参照，不用入口复合物替代。",
+     "energy_source": "https://ndownloader.figshare.com/files/34105574"
     }
    ],
    "v3_note": "v3 新增。模型是甲醛；表 3 给 166.5，正文一处写 176.1，两者都照录"
@@ -3635,7 +3943,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 新增。是分子筛孔道内、带骨架负电的体系，不是气相自由碳正离子；只能作量级参考"
@@ -3693,7 +4003,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "没有找到协同六元环 Russell TS"
+     "note": "没有找到协同六元环 Russell TS",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "v3 由 qualitative 升级。分解是非对称两步，没有找到协同六元环 Russell TS"
@@ -3749,7 +4061,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "表 1 中反应 6 只列晶态结果。反应 5 只有孤立分子结果，缺少同条件对照"
@@ -3804,7 +4118,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -3843,7 +4159,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增；类似物，不是 ROOH 本身"
+     "note": "v6 新增；类似物，不是 ROOH 本身",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Warkentin 实验和 GRI-Mech 拟合值已删",
@@ -3900,7 +4218,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Ahn 反应 11"
@@ -3951,12 +4271,14 @@
      "optional": {
       "reaction_energy": "未注明",
       "zpe_scale": "未提 ZPE（能垒由总能得到）",
-      "ts_verification": "CI-NEB",
+      "ts_verification": "结构弛豫，详见条件与依据",
       "standard_state": "不适用（周期/单分子总能）",
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "反应 9a、9b 的几何弛豫见图 12–13。作者对 9b 的供氢 H 与羟基 O 距离做多点约束弛豫，并以杂化泛函复查。限所研究构型。"
     }
    ],
    "v3_note": ""
@@ -4012,7 +4334,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Ahn 反应 9c"
@@ -4068,7 +4392,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开 PMC 全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "v3_note": "Ahn 反应 8"
@@ -4123,7 +4449,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮未重开（v3 期只读到摘要）",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。"
     }
    ],
    "v3_note": "IUPAC 实验评估速率已删；只读到摘要",
@@ -4173,7 +4501,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -4212,7 +4542,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": ""
+     "note": "",
+     "energies": [],
+     "conditions_evidence": ""
     },
     {
      "template_scope": {
@@ -4251,7 +4583,9 @@
       "uncertainty": "未注明"
      },
      "source_read": "本轮重开全文",
-     "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入"
+     "note": "丙酮 38.5（水中 Grotthuss）/57.7（气相）kcal/mol 是该文引用的他人元动力学自由能，属二手，不并入",
+     "energies": [],
+     "conditions_evidence": ""
     }
    ],
    "not_found": "没有找到 HCl 桥连酮–烯醇互变本身的计算能垒"
@@ -4269,7 +4603,7 @@
  },
  "_intro": "2026-12-15。由 v6 改写而来，v6 及更早版本未改动。只收计算化学来源；范围为老化与降解场景涉及的基元反应。",
  "_rule_md": "**入库规矩**：条目、模板名、适用范围一律按官能团反应书写，不用材料名称或材料体系定义。论文用了链模型或晶态模型时，按反应位点的官能团环境描述，介质只作为条件注明，例如“晶态介质，链间距 0.42 nm”。排除项也用官能团语言，例如“不含烯丙位 C–H”。",
- "_fields_md": "**必填 9 项**：①模板反应 + 适用范围 ②实际计算体系 ③能垒物理量类型 ④能垒零点 ⑤原值 + 单位 + kJ/mol ⑥一行方法串 + 单/多参考 ⑦温度（只在 ΔH/ΔG 时填）⑧相态/溶剂 ⑨文献 + 二手标记。涉及 O₂、激发态、自由基对的条目，自旋也必填。",
+ "_fields_md": "**记录 11 项**：①模板反应 + 适用范围 ②实际计算体系 ③能垒物理量类型 ④能垒零点 ⑤原值 + 单位 + kJ/mol ⑥一行方法串 + 单/多参考 ⑦温度（只在 ΔH/ΔG 时填）⑧相态/溶剂 ⑨文献 + 二手标记。涉及 O₂、激发态、自由基对的条目，自旋也必填。 ⑩驻点单点能、零点能、零点校正因子及校正后总能 ⑪条件与依据。缺项留空，旧版未摘录不代表原文未报告。",
  "_scope_md": "适用范围的标记：〔原文支持〕表示原文算了系列或给了趋势；〔按官能团类比〕表示原文只算了一个（或少数）体系，按反应官能团及局部取代环境推广，取代基会显著改变能垒的写成排除项。换算：1 kcal = 4.184 kJ，1 eV = 96.485 kJ/mol。",
  "_sections": [
   {

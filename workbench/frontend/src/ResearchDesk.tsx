@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {CircleHelp,ArrowLeft,BookOpen,Check,ChevronRight,ClipboardCopy,ExternalLink,FlaskConical,Search,X,Atom,FileText,LoaderCircle} from 'lucide-react'
 import type {Language} from './i18n'
-import {LocalResult, RequestDialog, type RecordItem} from './Calculations'
+import {EnergyTable, type EnergyRow, LocalResult, RequestDialog, type RecordItem} from './Calculations'
 
 export type Card={zh:string,en:string,doi?:string,template:string,method?:string,location:string,source?:string}
 export type Cards=Record<string,Card>
@@ -49,7 +49,7 @@ const titles:Record<string,string[]>={
  'intramolecular proton transfer from carboxylic acid to nitrile':['羧酸与腈的分子内质子转移','Intramolecular acid–nitrile proton transfer']
 }
 function nameOf(card:Card,lang:Language){return titles[card.template]?.[lang==='zh'?0:1]||card.template}
-type Finding={template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
+type Finding={energies?:EnergyRow[],energy_source?:string,conditions_evidence?:string,temperature?:string,spin?:{value:string},optional?:{zpe_scale:string,standard_state:string,ts_verification:string,uncertainty:string},template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
 type Entry={id:string,template:string,template_example:string,group:string,findings:Finding[]}
 function FullEntry({row,lang}:{row:Entry,lang:Language}){
  const zh=lang==='zh'
@@ -57,7 +57,13 @@ function FullEntry({row,lang}:{row:Entry,lang:Language}){
  {!row.findings?.length&&<p>{zh?'这类反应暂缺可用计算资料。':'No calculation available for this reaction yet.'}</p>}
  {row.findings?.map((f,i)=><section className="rd-finding" key={i}><h4>{zh?'来源 ':'Source '}{i+1}</h4>
  <p>{f.reference?.authors} · {f.reference?.journal} {f.reference?.year}</p><DOI value={f.reference?.doi}/>
- <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'计算方法':'Method',f.method?.string],[zh?'环境':'Medium',f.phase_solvent],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl></section>)}</>
+ <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'计算方法':'Method',f.method?.string],[zh?'零点校正因子':'ZPE factor',f.optional?.zpe_scale],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
+ <EnergyTable rows={f.energies} zh={zh}/>
+ <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
+  <p>{[f.temperature,f.phase_solvent,f.spin?.value,f.optional?.standard_state].filter(x=>x&&x!=='未注明').join(' · ')||'—'}</p>
+  <p>{[f.optional?.ts_verification,f.conditions_evidence,f.optional?.uncertainty].filter(x=>x&&x!=='未注明').join(' · ')||(zh?'暂无验证过程记录':'No verification documented')}</p>
+  {f.energy_source&&<a href={f.energy_source} target="_blank" rel="noreferrer">{zh?'查看补充材料':'Supporting information'}</a>}
+ </details></section>)}</>
 }
 
 export function LibraryPage({lang,api,library}:{library?:Library}&Props){
@@ -115,7 +121,7 @@ export function LibraryPage({lang,api,library}:{library?:Library}&Props){
     </>}
     {current&&mode==='catalog'&&<FullEntry row={current.data} lang={lang}/>}
     {current&&mode==='inbox'&&<><h2>{current.title}</h2><p>{current.data.question}</p>{detail?.request?.theory&&<>
-     <DOI value={detail.request.theory.doi}/><p>{detail.request.theory.location}</p><p>{detail.request.theory.system_conditions}</p><p>{detail.request.theory.method}</p><p>{detail.request.theory.finding_and_reference}</p></>}</>}
+     <DOI value={detail.request.theory.doi}/><p>{detail.request.theory.location}</p><p>{detail.request.theory.system_conditions}</p><EnergyTable rows={detail.request.theory.energies} zh={zh}/><p>{detail.request.theory.method}</p><p>{detail.request.theory.finding_and_reference}</p></>}</>}
    </article>
   </div>
   {request&&<RequestDialog lang={lang} api={api} compute={false} close={()=>open(false)} saved={id=>{open(false);change('inbox');refresh(v=>v+1);select(id);expand(true)}}/>}

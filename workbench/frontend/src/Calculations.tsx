@@ -90,23 +90,49 @@ function Coordinates({elements,xyz,reference,lang}:{elements:string[],xyz:number
  </div>
 }
 
+export type EnergyRow={point:string,single_point_Eh?:number|null,zpe_Eh?:number|null,zpe_scale?:number|null,corrected_Eh?:number|null}
+export function EnergyTable({rows,zh,local=false}:{rows?:EnergyRow[],zh:boolean,local?:boolean}){
+ const names:Record<string,string>={minimum:'极小点',saddle:'鞍点',reactants:'反应物',products:'产物'}
+ const fmt=(n?:number|null)=>n==null?'—':String(+n.toFixed(10))
+ if(!rows?.length)return <p className="rd-muted">{zh?'单点能 · 暂无驻点数据':'Single-point energies unavailable'}</p>
+ return <div className="rd-energies"><table>
+  <thead><tr>{(zh?['驻点','单点能 / Eh','零点能 / Eh','零点校正因子','校正后总能 / Eh']:['Point','Single point / Eh','ZPE / Eh','ZPE factor','Corrected / Eh']).map(s=><th key={s}>{s}</th>)}</tr></thead>
+  <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point:r.point}</th>
+   <td>{fmt(r.single_point_Eh)}</td><td>{fmt(r.zpe_Eh)}</td><td>{fmt(r.zpe_scale)}</td><td>{fmt(r.corrected_Eh)}</td></tr>)}</tbody>
+ </table></div>
+}
+
 export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  const [view,set]=useState(1),zh=lang==='zh'
  const r=item.result
- const points:Point[]=[{xyz_angstrom:r.start_angstrom.map((p:any)=>p[1])},r.stationary,...(r.displaced_minima||[])]
- const labels=zh?['初始结构',r.kind==='saddle'?'鞍点':'极小点','端点 A','端点 B']:['Start',r.kind==='saddle'?'Saddle':'Minimum','End A','End B']
+ const ends=r.entry?['reactants','products'].map(side=>r.endpoints.find((e:any)=>e.side===side)):r.displaced_minima||[]
+ const points:Point[]=[{xyz_angstrom:r.start_angstrom.map((p:any)=>p[1])},r.stationary,...ends]
+ const labels=zh?['初始结构',r.kind==='minimum'?'极小点':'鞍点',...(r.entry?['反应物','产物']:['端点 A','端点 B'])]
+                 :['Start',r.kind==='minimum'?'Minimum':'Saddle',...(r.entry?['Reactants','Products']:['End A','End B'])]
  const p=points[view]
  const freqs=p.frequencies_cm1||[]
  function save(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(item,null,2)],{type:'application/json'}));a.download='PAGenT-'+item.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
  return <section className="rd-result">
+  {r.entry&&<><strong>{zh?'自算 · 双向 IRC 核验通过':'Local · Both IRC branches verified'}</strong>
+   <p><code>{r.entry.reaction.replace('>>',' → ')}</code></p>
+   <dl><div><dt>{zh?'正向电子能垒':'Forward ΔE‡'}</dt><dd>{r.entry.forward_kJ_mol.toFixed(2)} kJ/mol</dd></div>
+       <div><dt>{zh?'逆向电子能垒':'Reverse ΔE‡'}</dt><dd>{r.entry.reverse_kJ_mol.toFixed(2)} kJ/mol</dd></div>
+       <div><dt>{zh?'产物 − 反应物':'Products − reactants'}</dt><dd>{r.entry.products_minus_reactants_kJ_mol.toFixed(2)} kJ/mol</dd></div></dl>
+   <p className="rd-muted">{zh?'参照各端极小点，多分子一侧以复合物为准。':r.entry.reference}</p>
+   {r.entry.with_unscaled_zpe_kJ_mol&&<p>{zh?'计入零点能后，正向 / 逆向为 ':'With ZPE, forward / reverse '}{r.entry.with_unscaled_zpe_kJ_mol.forward} / {r.entry.with_unscaled_zpe_kJ_mol.reverse} kJ/mol</p>}</>}
   <div className="rd-tabs">{points.map((_,i)=><button key={i} aria-pressed={view===i} onClick={()=>set(i)}>{labels[i]}</button>)}</div>
   <Coordinates reference={points[0].xyz_angstrom} lang={lang} elements={r.start_angstrom.map((p:any)=>p[0])} xyz={p.xyz_angstrom}/>
   {freqs.length>0&&<dl><div><dt>{zh?'虚频个数':'Imaginary modes'}</dt><dd>{freqs.filter(f=>f<0).length}</dd></div><div><dt>{zh?'最低频率':'Lowest mode'}</dt><dd>{Math.min(...freqs).toFixed(1)} cm⁻¹</dd></div>
    <div><dt>{zh?'电子能':'Electronic energy'}</dt><dd>{p.energy_Eh.toFixed(8)} Eh</dd></div></dl>}
   <p className="rd-muted">{r.method}</p>
-  {r.delta_E_from_each_minimum_kJ_mol?<p>{zh?'鞍点相对 A、B 两端的电子能差分别为 ':'Electronic gaps from ends A and B '}{r.delta_E_from_each_minimum_kJ_mol.map((v:number)=>v.toFixed(2)).join(' / ')} kJ/mol. {zh?'需核实振动方向和端点归属。':'Verify the mode and both endpoints.'}</p>:
+  <EnergyTable rows={r.energies} zh={zh} local/>
+  <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
+   <p>{zh?'气相单重态，未施加温度、压力。单点能与优化采用同一方法。只计实频，零点能未缩放，未加热校正。':r.conditions}</p>
+   {r.entry&&<p>{zh?'已核对唯一虚频、双向 IRC、两端极小点与逐原子键图。':r.entry.protocol}</p>}
+  </details>
+  {r.entry?null:r.delta_E_from_each_minimum_kJ_mol?<p>{zh?'鞍点相对 A、B 两端的电子能差分别为 ':'Electronic gaps from ends A and B '}{r.delta_E_from_each_minimum_kJ_mol.map((v:number)=>v.toFixed(2)).join(' / ')} kJ/mol. {zh?'需核实振动方向和端点归属。':'Verify the mode and both endpoints.'}</p>:
    <p className="rd-muted">{zh?'仅检查一个构象的局部极小点。电子能不能当作反应能垒。':'One local minimum. Electronic energy alone cannot establish a barrier.'}</p>}
   <button className="rd-link" onClick={save}><Download size={15}/>{zh?'下载计算记录':'Download calculation'}</button>
  </section>
@@ -120,13 +146,34 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   const form=new FormData(e.currentTarget)
   const v=(k:string)=>String(form.get(k)||'').trim()
   const data:any={action:compute?'compute':kind,template:v('template'),question:v('question')}
+  if(kind==='reaction'){
+   data.mapped_smiles=v('mapped_smiles')
+   data.rule_id=v('rule_id')
+   try{data.atom_roles=JSON.parse(v('atom_roles'))}catch{report(zh?'请用 JSON 对象填写原子角色。':'Enter atom roles as a JSON object.');return}
+  }
   if(kind==='minimum')data.smiles=v('smiles')
   if(kind==='saddle'){
    data.charge=Number(v('charge'))
    data.geometry=v('xyz').split(/\r?\n/).map(l=>{const [element,...xyz]=l.trim().split(/\s+/);return {element,xyz:xyz.map(Number)}})
    if(data.geometry.some((a:any)=>a.xyz.length!==3||!a.xyz.every(Number.isFinite))){report(zh?'每行应有一个元素和三个坐标。':'Expected one element and three coordinates per line.');return}
   }
-  if(kind==='paper')data.theory=Object.fromEntries(['doi','location','method','system_conditions','finding_and_reference'].map(k=>[k,v(k)]))
+  if(kind==='paper'){
+   data.theory=Object.fromEntries(['doi','location','method','system_conditions','finding_and_reference'].map(k=>[k,v(k)]))
+   if(v('energies')){
+    try{
+     data.theory.energies=v('energies').split(/\r?\n/).map(line=>{
+      const [point,...values]=line.split('|').map(x=>x.trim())
+      if(!point||values.length!==4)throw Error()
+      const row:Record<string,number|string>={point}
+      values.forEach((x,i)=>{
+       if(x){if(!Number.isFinite(Number(x)))throw Error()
+        row[['single_point_Eh','zpe_Eh','zpe_scale','corrected_Eh'][i]]=Number(x)}
+      })
+      return row
+     })
+    }catch{report(zh?'每行需五列，以 | 分隔。数值未知留空。':'Use five columns separated by |. Leave unknowns blank.');return}
+   }
+  }
   if(kind==='paper'&&!/^10\.\d{4,9}\/\S+$/.test(data.theory.doi)){report(zh?'请填写完整的 DOI 编号。':'Enter a complete DOI.');return}
   wait(true);report('')
   try{saved((await api('/evidence','POST',data)).id)}catch(e:any){
@@ -145,13 +192,18 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
  function field(name:string,title:string,len:number,placeholder=''){return <label key={name}>{title}<input name={name} required maxLength={len} placeholder={placeholder}/></label>}
  return <Modal title={compute?(zh?'添加计算':'Add calculation'):(zh?'记录线索':'Record a lead')} close={close}>
  <form className="rd-form" onSubmit={submit}>
-  <div className="rd-tabs">{(compute?['minimum','saddle']:['gap','paper']).map((k,i)=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{set(k);report('')}}>{(compute?(zh?['极小点','鞍点']:['Minimum','Saddle']):(zh?['待查问题','理论计算文献']:['Open question','Computed literature']))[i]}</button>)}</div>
+  <div className="rd-tabs">{(compute?['minimum','saddle','reaction']:['gap','paper']).map((k,i)=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{set(k);report('')}}>{(compute?(zh?['极小点','鞍点','反应能垒']:['Minimum','Saddle','Barrier']):(zh?['待查问题','理论计算文献']:['Open question','Computed literature']))[i]}</button>)}</div>
   {field('template',zh?'官能团反应':'Functional reaction',120)}
   {field('question',zh?'想核对的问题':'Research question',400)}
   {compute&&<p className="rd-muted">{zh?'使用本机 CPU，限气相闭壳层小模型，含氢共 3–18 个原子。开启自动计算后，排队的任务将依次运行。':'Local CPU, closed-shell gas models with 3–18 atoms including H. Jobs run in order when automatic processing is on.'}</p>}
+  {kind==='reaction'&&<><p className="rd-muted">{zh?'沿用基元核验的编号和角色。各原子须中性，至少一端连通。':'Use the atom numbers and roles from the primitive check. Neutral atoms and one connected side required.'}</p>
+   {field('mapped_smiles',zh?'反应物的带编号 SMILES':'Mapped reactant SMILES',240)}
+   {field('rule_id',zh?'基元 ID':'Primitive ID',100)}
+   {field('atom_roles',zh?'原子角色 JSON':'Atom roles JSON',400)}</>}
   {kind==='minimum'&&field('smiles',zh?'小模型 SMILES':'Model SMILES',160)}
   {kind==='saddle'&&<><label>{zh?'近鞍点坐标，含氢，每行元素 x y z（Å）':'Near-saddle guess including H, element x y z in Å'}<textarea rows={5} required name="xyz" maxLength={1800}/></label><label>{zh?'总电荷':'Total charge'}<select name="charge"><option>0</option><option>-1</option><option>1</option></select></label></>}
-  {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}{field('system_conditions',zh?'体系和条件':'System and medium',400)}{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}
+  {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}<label>{zh?'条件与依据 · 体系、温压、介质、验证过程':'System, T, p, medium and evidence'}<textarea name="system_conditions" required rows={3} maxLength={800}/></label>
+  <label>{zh?'驻点能量 · 可选，每行一组，未知留空':'Energies · optional, one point per line, blank if unknown'}<small>{zh?'驻点 | 单点能 (Eh) | 零点能 (Eh) | 零点校正因子 | 校正后总能 (Eh)':'Point | E (Eh) | ZPE (Eh) | scale | corrected (Eh)'}</small><textarea name="energies" rows={3} maxLength={4000}/></label>{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}
   {error&&<p role="alert" className="rd-alert">{error}</p>}
   <button className="rd-primary" type="submit" disabled={busy}>{compute?(zh?'加入计算队列':'Queue calculation'):(zh?'保存到待查线索':'Save lead')}</button>
  </form></Modal>
@@ -184,7 +236,7 @@ export function Calculations({lang,api}:Props){
  <small>{q.cores} {zh?'个物理核心':'physical cores'} · {(q.memory_mb/1024).toFixed(1)} GB {zh?'可用内存':'available RAM'}</small></div>
  <button className="rd-link" role="switch" aria-checked={q.auto} disabled={!q.available||busy||q.working} onClick={()=>run(q.auto?'off':'auto')}>{zh?'自动计算':'Auto-run'}<i/></button>
  <button className="rd-outline" disabled={busy||!q.available||running||q.auto||!jobs.some(j=>j.state==='queued')} onClick={()=>run('once')}><Play size={14}/>{zh?'运行下一项':'Run next'}</button></section>
- <p className="rd-caption">{!q.available?(zh?'请在工作台环境安装 PySCF 和 geomeTRIC，或用 PAGENT_DFT_PYTHON 指定解释器后重启。仍可排队和查看已有结果。':'Install PySCF and geomeTRIC or set PAGENT_DFT_PYTHON before restart. Queuing and past results remain available.'):q.auto?(zh?'工作台运行期间自动处理排队任务。关闭后，当前计算会继续至结束。':'Processes queued jobs while the server is running. Switching off lets the current job finish.'):(zh?'按需使用空闲核心，单任务内存上限 4 GiB，最长 30 分钟。':'Uses available CPU cores, up to 4 GiB and 30 minutes per job.')}</p></>}
+ <p className="rd-caption">{!q.available?(zh?'请按 dft/requirements.txt 安装计算依赖，或用 PAGENT_DFT_PYTHON 指定解释器后重启。仍可排队和查看已有结果。':'Install dft/requirements.txt or set PAGENT_DFT_PYTHON before restart. Queuing and past results remain available.'):q.auto?(zh?'工作台运行期间自动处理排队任务。关闭后，当前计算会继续至结束。':'Processes queued jobs while the server is running. Switching off lets the current job finish.'):(zh?'按需使用空闲核心，单任务内存上限 4 GiB，最长 30 分钟。':'Uses available CPU cores, up to 4 GiB and 30 minutes per job.')}</p></>}
  {q?.worker_error&&<p className="rd-alert" role="alert">{zh?'本地计算进程异常，队列已暂停。':'Local worker stopped. Queue paused.'} {q.worker_error}</p>}
  {failure&&<p className="rd-alert" role="alert">{failure}</p>}
  {!current?<div className="rd-empty"><FlaskConical size={34}/><h3>{zh?'还没有计算任务':'No calculations yet'}</h3><p>{zh?'研究中提出的计算请求会出现在这里，也可以手动添加小模型。':'Calculation requests appear here. You can also add a small model yourself.'}</p></div>:

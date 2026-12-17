@@ -36,7 +36,8 @@ class LibraryTests(unittest.TestCase):
         self.assertTrue(info['enabled'])
         self.assertEqual(len(info['cards']), 11)
         catalog = {row['id'] for row in lib.catalog()}
-        self.assertEqual(len(catalog), 60)
+        self.assertEqual(len(catalog), 61)
+        self.assertIn('HCl_six_center_H_transfer', catalog)
         for key, card in info['cards'].items():
             if card.get('doi'):
                 self.assertIn(card['template'], catalog)

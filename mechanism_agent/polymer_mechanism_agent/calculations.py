@@ -80,3 +80,51 @@ def calculation(args):
     if (sum(ELEMENTS[el] for el, _ in points) - charge) % 2:
         raise ValueError('An even electron count is required')
     return {'geometry': points, 'charge': charge}
+
+
+def job(args, session):
+    """Exactly one input form. Resolve step references before crossing the worker boundary."""
+    fields = set(args) - {'action', 'template', 'question'}
+    if fields in ({'smiles'}, {'geometry', 'charge'}):
+        return dict(calculation=calculation(args), method=METHOD, protocol=PROTOCOL)
+    from . import reaction_model
+    if fields == {'step'}:
+        op = next((x for x in session.get('exploration_log', [])
+                   if x.get('kind') == 'step' and x['step'] == args['step']), None)
+        if not op:
+            raise ValueError('No active committed step with this number')
+        step = session['journal'][op['call_id']]['result']
+    elif fields == {'mapped_smiles', 'rule_id', 'atom_roles'}:
+        step = reaction_model.proposed(args)
+    else:
+        raise ValueError('Use step, mapped_smiles + rule_id + atom_roles, smiles, or geometry + charge')
+    return dict(calculation=reaction_model.model(step), method=reaction_model.METHOD,
+                protocol=reaction_model.PROTOCOL)
+
+
+def energy_table(result):
+    """Gas-phase electronic energies and unscaled harmonic ZPE. Frequencies are in cm^-1."""
+    points = [('minimum' if result['kind'] == 'minimum' else 'saddle', result['stationary'])]
+    points.extend((p['side'], p) for p in result.get('endpoints', []))
+    points.extend(zip(('A', 'B'), result.get('displaced_minima', [])))
+    rows = []
+    for label, p in points:
+        electronic = p['energy_Eh']
+        # Use only real modes. 1 Eh/(h c) in inverse centimetres.
+        zpe = math.fsum(f for f in p['frequencies_cm1'] if f > 0) / (2 * 219474.6313632)
+        rows.append(dict(point=label, single_point_Eh=electronic, zpe_Eh=zpe,
+                         zpe_scale=1.0, corrected_Eh=electronic + zpe))
+    return rows
+
+
+def annotate(result):
+    """Record derived columns on new calculations and expose them on legacy records."""
+    result['energies'] = energy_table(result)
+    result['conditions'] = ('Gas, singlet. T and p not applied. Single point at each optimized geometry '
+                            'at the same level. Unscaled harmonic ZPE from positive modes only. No thermal terms.')
+    if 'entry' in result:
+        corrected = {row['point']: row['corrected_Eh'] for row in result['energies']}
+        result['entry']['with_unscaled_zpe_kJ_mol'] = {
+            label: round((corrected['saddle'] - corrected[side]) * 2625.49964, 2)
+            for label, side in [('forward', 'reactants'), ('reverse', 'products')]}
+    return result

@@ -1,0 +1,146 @@
+"""No paid calls. Exercise real session transitions and the numerical admission boundary."""
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from test_session import simulate, ui, local_evidence, evidence, ROOT
+from polymer_mechanism_agent import reaction_model
+
+RULE = 'primitive.cyclic_4center'
+PROTOTYPE = dict(mapped_smiles='[CH2:1]=[O:2].[OH2:3]', rule_id=RULE,
+                 atom_roles=dict(v1=3, v2=1, v3=2, v4='H@3'))
+BASE = dict(action='compute', template='addition', question='private question')
+QUERY = dict(action='read', rule_id=RULE)
+
+
+class ReactionEvidence(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        env = patch.dict(os.environ, POLYMER_UI_DATA=tmp.name, PAGENT_EVIDENCE='on',
+                         POLYMER_MECHANISM_CONNECTION=str(self.root / 'offline.json'))
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_one_job_from_pool_and_independent_model(self):
+        start = dict(name='Model', mapped_smiles=PROTOTYPE['mapped_smiles'], endpoint=None,
+                     assumptions=['Gas phase'])
+        _, s, _ = simulate(self.root / 'check', [
+            ('define_structure', start),
+            ('check_steps', dict(rule_id=RULE, atom_roles=PROTOTYPE['atom_roles'])),
+            ('decide_rearrangement', dict(decision='none_needed', reason='Closed shell.')),
+            ('evidence', dict(BASE, step=1)),
+            ('evidence', dict(BASE, **PROTOTYPE)),
+            ('withdraw_steps', dict(k=1)),
+            ('evidence', dict(BASE, step=1))])
+        calls = s['journal']
+        job = calls['check4']['result']
+        self.assertEqual(job.get('state'), 'queued', job)
+        self.assertEqual(job, calls['check5']['result'])
+        self.assertEqual(calls['check7']['result']['status'], 'rejected')
+        self.assertEqual(len(ui.records()), 1)
+        self.assertEqual(evidence.handle(QUERY)['records'], [])
+        renumbered = dict(mapped_smiles='[OH2:7].[O:5]=[CH2:4]', rule_id=RULE,
+                          atom_roles=dict(v1=7, v2=4, v3=5, v4='H@7'))
+        self.assertEqual(evidence.handle(dict(BASE, **renumbered)), job)
+        self.assertNotIn('private question', json.dumps(evidence.handle(
+            dict(action='read', id=job['id']), session={})))
+
+    def test_no_invalid_jobs(self):
+        for change in (dict(smiles='O'), dict(step=1), dict(rule_id='invalid'),
+                       dict(mapped_smiles='[CH2:1]=[O:2].[OH2:3].C'), dict(atom_roles={'v1': 1})):
+            result = evidence.handle(dict(BASE, **dict(PROTOTYPE, **change)))
+            self.assertEqual(result['status'], 'rejected', result)
+        self.assertEqual(ui.records(), [])
+
+    def fixture(self):
+        path = ROOT / 'docs/barrier-db-notes/self-computed/25af40aa3b3bce16fdda.json'
+        return json.loads(path.read_text(encoding='utf-8'))
+
+    def test_revalidate_real_calculation_and_query_in_another_session(self):
+        fixture = self.fixture()
+        job = ui.submit(dict(BASE, **PROTOTYPE))
+        self.assertEqual(job['id'], fixture['id'])
+        raw = fixture['result']
+        expected = raw.pop('entry')
+        self.assertLess(expected['products_minus_reactants_kJ_mol'], 0)
+        self.assertEqual(len(expected['forward_edits_local_ids']['formed']), 2)
+        raw['endpoints'].reverse()
+        args = SimpleNamespace(threads=1, memory=1024, seconds=1, watch=False)
+        with patch.object(local_evidence.calculations, 'available', return_value=True), \
+                patch.object(local_evidence, 'capacity', return_value=(1, 1024)), \
+                patch.object(local_evidence, 'run_child', return_value=raw):
+            self.assertEqual(local_evidence.work(args), 0)
+        _, s, _ = simulate(self.root / 'read', [('evidence', QUERY)])
+        records = s['journal']['read1']['result']['records']
+        record, = records
+        self.assertEqual(record['entry'], expected)
+        self.assertEqual(record['state'], 'computed')
+        self.assertEqual(record['id'], job['id'])
+        self.assertEqual(len(record['energies']), 3)
+        self.assertAlmostEqual(record['energies'][0]['zpe_Eh'], 0.05004511316)
+        self.assertEqual(expected['with_unscaled_zpe_kJ_mol'], {'forward': 141.29, 'reverse': 178.77})
+        for row in record['energies']:
+            self.assertEqual(row['zpe_scale'], 1)
+            self.assertAlmostEqual(row['corrected_Eh'], row['single_point_Eh'] + row['zpe_Eh'])
+        self.assertNotIn('private question', json.dumps(records))
+        labeled = dict(QUERY, template='a different label', question='query context')
+        self.assertEqual(evidence.handle(labeled, session={})['records'], records)
+        self.assertEqual(evidence.handle(dict(labeled, id=job['id']))['status'], 'rejected')
+        self.assertEqual(evidence.handle(dict(QUERY, rule_id='primitive.other'))['records'], [])
+
+    def test_reject_wrong_ends_modes_and_missing_irc(self):
+        fixture = self.fixture()
+        raw = fixture['result']
+        for fault in ('same', 'frequency', 'mode', 'identity', 'missing', 'uphill'):
+            data = deepcopy(raw)
+            a, b = data['endpoints']
+            if fault == 'same':
+                a.update(b, direction=a['direction'])
+            elif fault == 'frequency':
+                b['frequencies_cm1'][0] = -1
+            elif fault == 'mode':
+                data['stationary']['imaginary_mode'] = [[0, 0, 0]] * 7
+            elif fault == 'identity':
+                for k in ('xyz_angstrom', 'irc_endpoint_angstrom'):
+                    b[k][0], b[k][3] = b[k][3], b[k][0]
+            elif fault == 'missing':
+                data['endpoints'].pop()
+            else:
+                b['energy_Eh'] = data['stationary']['energy_Eh'] + 1
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                reaction_model.verify(fixture['calculation'], data)
+
+    def test_literature_energy_provenance(self):
+        findings = [f for e in ui.catalog() for f in e['findings']]
+        self.assertEqual(len(findings), 74)
+        for f in findings:
+            self.assertIn('zpe_scale', f['optional'])
+            self.assertIn('conditions_evidence', f)
+            if f['energies']:
+                self.assertTrue(f['energy_source'].startswith('https://'))
+                self.assertTrue(f['conditions_evidence'])
+        phenol = next(f for f in findings if f['reference']['doi'] == '10.1021/jz3011817')
+        self.assertIn('CH₃OO', phenol['system'])
+        _, ts, separated = phenol['energies']
+        self.assertAlmostEqual((ts['single_point_Eh'] - separated['single_point_Eh']) * 627.509, 7.42, 2)
+        self.assertIsNone(ts['zpe_scale'])
+        self.assertIsNone(ts['corrected_Eh'])
+
+    def test_paper_columns_do_not_enter_verified_results(self):
+        theory = dict(doi='10.0000/test', location='SI', method='DFT', system_conditions='T unknown',
+                      finding_and_reference='mock', energies=[dict(point='TS', single_point_Eh=-20.0)])
+        data = dict(BASE, action='paper', theory=theory)
+        key = ui.submit(data)['id']
+        self.assertEqual(ui.record(key)['request']['theory'], theory)
+        self.assertEqual(evidence.handle(QUERY)['records'], [])
+        theory['energies'][0]['zpe_scale'] = 0
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException):
+            ui.submit(data)

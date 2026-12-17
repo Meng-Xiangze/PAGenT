@@ -106,6 +106,10 @@ def work(args):
             result = run_child(inputs, threads, memory, args.seconds, job['id'])
             if result.get('protocol') != inputs['protocol'] or result.get('method') != inputs['method']:
                 raise ValueError('Unexpected calculation protocol in result')
+            if 'reactants' in inputs['calculation']:
+                from polymer_mechanism_agent.reaction_model import verify
+                result['entry'] = verify(inputs['calculation'], result)
+            calculations.annotate(result)
             state = 'computed'
         except Exception as exc:
             result = {'error': str(exc)}

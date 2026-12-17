@@ -92,7 +92,7 @@ def catalog():
     raw = common.read(DB / 'barrier_db_v8.json', {})
     groups = {k: section['title'] for section in raw.get('_sections', []) for k in section['ids']}
     return [{k: row.get(k) for k in ('id', 'template', 'template_example', 'status', 'findings')}
-            | {'group': groups.get(row['id'])} for row in raw.get('entries', [])]
+            | {'group': groups.get(row['id'])} for row in raw.get('entries', []) + raw.get('extra_items', [])]
 
 
 @router.get('/research-library/local/{card}')

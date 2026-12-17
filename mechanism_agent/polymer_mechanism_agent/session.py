@@ -539,7 +539,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
  if name=='confirm_path':return pathway.confirm(s,a['path_id'])
  if name=='evidence':
   from .evidence import handle
-  return handle(a,s.get('evidence'))
+  return handle(a,s.get('evidence'),session=s)
  if name in ('web_search','read_source'):
   from .web_sources import read_public_source,search_public_web
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))

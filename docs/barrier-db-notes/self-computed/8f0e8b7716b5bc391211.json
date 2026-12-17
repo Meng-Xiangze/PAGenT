@@ -269,7 +269,17 @@
       ]
     },
     "kind": "minimum",
-    "scope": "One local minimum. Check final connectivity. No barrier or rate information."
+    "scope": "One local minimum. Check final connectivity. No barrier or rate information.",
+    "energies": [
+      {
+        "point": "minimum",
+        "single_point_Eh": -399.6570386513133,
+        "zpe_Eh": 0.12038034767801584,
+        "zpe_scale": 1.0,
+        "corrected_Eh": -399.5366583036353
+      }
+    ],
+    "conditions": "Gas, singlet. T and p not applied. Single point at each optimized geometry at the same level. Unscaled harmonic ZPE from positive modes only. No thermal terms."
   },
   "scope": "One gas-phase conformer only. Local geometry optimization of a carboxylate and nitrilium ion pair, with three methylene groups between the functional carbons. No transition state, pathway, or polymer-level preference established.",
   "analysis": {

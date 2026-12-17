@@ -43,17 +43,29 @@ def tool(schema):
     return schema('evidence', (
         'Optional, only for a consequential evidence gap. Use a functional reaction as template. '
         'Record gap plus question, or paper plus question and theory (computational source only, unverified). '
-        'Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
-        'Use smiles for a minimum, or explicit near-saddle geometry in angstrom and charge for a saddle. '
-        'Do not invent coordinates. Continue without waiting. Read by id or exact template. '
-        'No action changes the pool, verifies a mechanism or publishes evidence.'), {
+        'For papers include T, pressure and verification in system_conditions. Report energy rows in Eh only '
+        'when sourced, omitting unknowns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
+        'For a barrier use step (active committed step number), or mapped_smiles, rule_id and atom_roles '
+        'for a capped prototype with the same check_steps convention. Neutral, one side connected. '
+        'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
+        'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
+        'or template for an exact label. With rule_id or id, template and question are metadata only.'), {
         'action': {'type': 'string', 'enum': ['gap', 'paper', 'compute', 'read']},
         'template': text(120), 'question': text(400), 'id': text(20),
         'theory': {'type': 'object', 'properties': {
             'doi': {**text(160), 'pattern': r'^10\.\d{4,9}/\S+$'}, 'location': text(120),
-            'method': text(240), 'system_conditions': text(400), 'finding_and_reference': text(600)},
+            'method': text(240), 'system_conditions': text(800), 'finding_and_reference': text(600),
+            'energies': {'type': 'array', 'minItems': 1, 'maxItems': 24, 'items': {
+                'type': 'object', 'additionalProperties': False, 'required': ['point'],
+                'properties': {'point': text(120), 'single_point_Eh': {'type': 'number'},
+                               'zpe_Eh': {'type': 'number', 'minimum': 0},
+                               'zpe_scale': {'type': 'number', 'exclusiveMinimum': 0},
+                               'corrected_Eh': {'type': 'number'}}}}},
             'required': ['doi', 'location', 'method', 'system_conditions', 'finding_and_reference'],
             'additionalProperties': False},
+        'step': {'type': 'integer', 'minimum': 1}, 'mapped_smiles': text(240), 'rule_id': text(100),
+        'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {
+            'anyOf': [{'type': 'integer', 'minimum': 1}, {'type': 'string', 'pattern': '^H@[0-9]+$'}]}},
         'smiles': text(160), 'charge': {'type': 'integer', 'minimum': -1, 'maximum': 1},
         'geometry': {'type': 'array', 'minItems': 3, 'maxItems': 18, 'items': point},
     }, required=('action',))
@@ -91,6 +103,9 @@ def describe(row, db=None, template=None):
             request.update(next(q for q in queries if q['template'] == template))
     if row['result'] and row['state'] != 'running':
         result['result'] = json.loads(row['result'])
+        if row['state'] == 'computed' and 'energies' not in result['result']:
+            from .calculations import annotate
+            annotate(result['result'])
     return result
 
 
@@ -113,38 +128,67 @@ def recover_interrupted(db):
                        (json.dumps({'error':'Local worker interrupted'}), row['id'], row['result']))
 
 
-def handle(args, cards=None):
+def _public(row):
+    """Keep free text, run history and raw coordinates out of model retrieval."""
+    item = dict(id=row['id'], state=row['state'])
+    if row['state'] == 'computed':
+        result = json.loads(row['result'])
+        if 'entry' in result:
+            item['entry'] = result['entry']
+            item['energies'] = result['energies']
+            item['conditions'] = result['conditions']
+        elif result.get('kind') == 'minimum':
+            from .calculations import energy_table
+            item['energies'] = energy_table(result)
+            item['minimum_Eh'] = result['stationary']['energy_Eh']
+            item['method'] = result['method']
+            item['scope'] = result['scope']
+    elif row['state'] == 'failed':
+        item['result'] = {'error': json.loads(row['result'])['error']}
+    return item
+
+
+def handle(args, cards=None, *, session=None):
     """Called after the public tool schema check. Writes are idempotent across retries."""
     try:
         action = args['action']
         if action == 'read':
-            if set(args) not in ({'action', 'id'}, {'action', 'template'}):
-                raise ValueError('Read by id or template')
+            # Template and question describe a request. They are not filters on an indexed lookup.
+            keys = set(args) - {'action', 'template', 'question'}
+            if keys == {'rule_id'}:
+                with inbox() as db:
+                    rows = db.execute("""SELECT * FROM evidence WHERE state='computed'
+                                         AND json_extract(result, '$.entry.rule_id')=?
+                                         ORDER BY updated DESC, rowid DESC LIMIT 12""", (args['rule_id'],))
+                    return {'status': 'returned', 'records': [_public(row) for row in rows]}
+            if keys not in (set(), {'id'}) or not (args.get('id') or args.get('template')):
+                raise ValueError('Read by id, template or rule_id')
+            template = None if 'id' in args else args['template']
             if args.get('id') in (cards or {}).get('rows', {}):
                 return {'status': 'returned', 'card': cards['rows'][args['id']]}
             matches = {k: r for k, r in (cards or {}).get('rows', {}).items()
-                       if r['template'] == args.get('template')}
+                       if r['template'] == template}
             with inbox() as db:
-                template = args.get('template')
                 rows = db.execute('''SELECT * FROM evidence WHERE id=? OR template=? OR
                                      id IN (SELECT id FROM related_requests WHERE template=?)
                                      ORDER BY updated DESC, rowid DESC LIMIT 3''',
                                   (args.get('id'), template, template))
-                return {'status':'returned', 'records':[describe(row, db, template) for row in rows], 'cards':matches}
+                records = [_public(row) if session is not None else describe(row, db, template) for row in rows]
+                return {'status': 'returned', 'records': records, 'cards': matches}
         base = {'action', 'template', 'question'}
-        extra = {'gap': set(), 'paper': {'theory'}, 'compute':
-                 {'smiles'} if 'smiles' in args else {'geometry', 'charge'}}[action]
-        if set(args) != base | extra:
-            raise ValueError('Expected fields ' + ', '.join(sorted(base | extra)))
+        if not base <= set(args):
+            raise ValueError('Include template and question')
         payload = {k: args[k].strip() for k in base}
-        if action == 'paper':
-            payload['theory'] = args['theory']
         if action == 'compute':
-            from .calculations import calculation, METHOD, PROTOCOL
-            payload['calculation'] = calculation(args)
-            payload.update(method=METHOD, protocol=PROTOCOL)
-            key = digest([PROTOCOL, METHOD, payload['calculation']])
+            from .calculations import job
+            payload.update(job(args, session or {}))
+            key = digest([payload[k] for k in ('protocol', 'method', 'calculation')])
         else:
+            expected = base | ({'theory'} if action == 'paper' else set())
+            if set(args) != expected:
+                raise ValueError('Expected fields ' + ', '.join(sorted(expected)))
+            if action == 'paper':
+                payload['theory'] = args['theory']
             key = digest(payload)
         state = {'gap': 'open', 'paper': 'unverified_theory', 'compute': 'queued'}[action]
         with inbox() as db:
