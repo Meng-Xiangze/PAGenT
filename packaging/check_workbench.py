@@ -45,7 +45,7 @@ def check():
                 args = dict(path_id=current['path']['path_id'])
             if name not in available:
                 raise RuntimeError(name)
-            call = dict(id=str(len(messages)), type='function', function=dict(name=name, arguments=json.dumps(args)))
+            call = dict(id=str(model.call_count), type='function', function=dict(name=name, arguments=json.dumps(args)))
             return dict(role='assistant', content='', tool_calls=[call]), {}
 
         settings = dict(base_url='https://offline.invalid', api_format='chat')

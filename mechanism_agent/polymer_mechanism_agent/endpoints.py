@@ -6,10 +6,31 @@ from rdkit import Chem
 
 
 def _query(pattern):
+    if isinstance(pattern, dict):
+        return _ring(pattern['path'], pattern['ring_size'])
     query = Chem.MolFromSmarts(pattern)
-    if query is None or not query.GetNumAtoms():
+    if query is None or not query.GetNumAtoms() or len(Chem.GetMolFrags(query)) != 1:
         raise ValueError(f'Invalid endpoint SMARTS {pattern}')
     return query
+
+
+def _ring(path, size):
+    """Close a required path with unconstrained edges. All atoms must share this cycle."""
+    q = Chem.MolFromSmarts(path)
+    if not q or not 1 <= q.GetNumAtoms() <= size or not 3 <= size <= 128:
+        raise ValueError('Expected a nonempty path fitting the requested ring size (3–128)')
+    n = q.GetNumAtoms()
+    if q.GetNumBonds() != n - 1 or any(not q.GetBondBetweenAtoms(i, i + 1) for i in range(n - 1)):
+        raise ValueError('The ring path must be contiguous, unbranched and unclosed')
+    ring = Chem.RWMol(q)
+    any_bond = Chem.BondFromSmarts('~')
+    for i in range(n, size):
+        ring.AddAtom(Chem.AtomFromSmarts('*'))
+    for i in range(n - 1, size):
+        idx = ring.AddBond(i, (i + 1) % size)
+        ring.ReplaceBond(idx - 1, any_bond)
+    Chem.FastFindRings(ring)
+    return ring.GetMol()
 
 
 def _mapped_edges(query):
@@ -25,6 +46,9 @@ def validate(target):
     for key in ('chain', 'formed', 'cleaved'):
         for pattern in target.get(key, []):
             query = _query(pattern)
+            if isinstance(pattern, dict):
+                for source in pattern['from_groups']:
+                    _query(source)
             if key == 'cleaved':
                 _mapped_edges(query)
     for text in target.get('free', []):
@@ -77,6 +101,14 @@ def hits(pool, pattern, chain):
     query = _query(pattern)
     return {tuple(sorted(match)) for mol, open_sites in pool if open_sites or not chain
             for match in _matches(mol, query)}
+
+
+def _with_origins(matches, original, sources):
+    """Each requested reactant group contributes to the very same product match."""
+    for source in sources:
+        ids = {n for group in hits(original, source, False) for n in group if n > 0}
+        matches = {m for m in matches if not ids.isdisjoint(m)}
+    return matches
 
 
 def _cleavage(before, products, query):
@@ -201,9 +233,13 @@ def assess(state, target):
     failures, unknown, across = [], [], []
     for key in ('cleaved', 'formed', 'chain'):
         for pattern in target.get(key, []):
-            label = f'{key} {pattern}'
+            sources = pattern['from_groups'] if isinstance(pattern, dict) else []
+            label = (f"{key} ring({pattern['ring_size']}) {pattern['path']}"
+                     if isinstance(pattern, dict) else f'{key} {pattern}')
+            if sources:
+                label += ' from ' + ', '.join(sources)
             query = _query(pattern)
-            size = query.GetNumAtoms()
+            size = max([query.GetNumAtoms()] + [_query(src).GetNumAtoms() for src in sources])
             if size not in views:
                 try:
                     views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
@@ -218,6 +254,7 @@ def assess(state, target):
                 continue
             chain = key == 'chain'
             delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
+            delta = _with_origins(delta, prior, sources)
             if any(min(row) > 0 for row in delta):
                 continue
             if any(max(row) > 0 for row in delta):

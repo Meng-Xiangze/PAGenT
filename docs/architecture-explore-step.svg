@@ -12,8 +12,8 @@
 <text x="585" y="190" font-size="17" font-weight="600" fill="#666" text-anchor="start">可选操作与返回位置</text>
 <g class="node">
 <rect x="45" y="208" width="410" height="94" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
-<text x="68" y="248.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">建池并登记结构目标</text>
-<text x="68" y="281.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">define_structure    ·    n = 1</text>
+<text x="68" y="248.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">先建池并锁定结构目标</text>
+<text x="68" y="281.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">define_structure    ·    从题设读出约束</text>
 </g>
 <g class="node">
 <rect x="585" y="208" width="410" height="94" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>

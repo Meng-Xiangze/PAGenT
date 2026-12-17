@@ -28,17 +28,29 @@ def _schema(name, description, properties, required=(), extra=None):
 
 
 def endpoint_schema():
-    def patterns(description):
-        return {'type': 'array', 'minItems': 1, 'items': {'type': 'string', 'minLength': 1, 'maxLength': 400},
-                'description': description}
+    text = {'type': 'string', 'minLength': 1, 'maxLength': 400}
+    ring = {'type': 'object', 'required': ['ring_size', 'path', 'from_groups'], 'additionalProperties': False,
+              'description': 'Only when the task specifies a ring to form. Specify its size, required perimeter segment and any stated ring-forming partners.',
+              'properties': {
+                  'from_groups': {'type': 'array', 'items': text, 'uniqueItems': True,
+                                  'description': 'Separate input SMARTS of the groups the question asks to cyclize together. Each must contribute an atom to this same ring perimeter. Exclude catalysts and guessed atom sources. Use [] for unspecified origin.'},
+                  'ring_size': {'type': 'integer', 'minimum': 3, 'maximum': 128},
+                  'path': {**text, 'description': 'Shortest required unbranched SMARTS path along the perimeter. No substituents, closure digits or guessed vertices. Use * if only size matters.'}}}
+    motif = {'anyOf': [text, ring]}
+    def patterns(description, items=text):
+        return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
             'description': 'Record the requested structural endpoint before exploration. All listed requirements must hold at the end. Set to null for open questions without a structural endpoint.',
             'properties': {
                 'cleaved': patterns('Input SMARTS. Mark adjacent atoms with maps. At least one bond between marked atoms in each pattern must disappear, e.g. [C:1](=O)[N:2].'),
-                'chain': patterns('New SMARTS motifs on fragments with chain continuation sites or retained sample links.'),
-                'formed': patterns('New SMARTS motifs anywhere in the pool.'),
+                'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
+                'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
                 'free': patterns('Complete SMILES of free species required in net excess over inputs.'),
                 'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
+
+
+OPEN_SITES = {'if': {'required': ['mapped_smiles'], 'properties': {'mapped_smiles': {'pattern': '[*]'}}},
+              'then': {'required': ['repeat_units']}}
 
 
 def repeat_schema():
@@ -48,8 +60,11 @@ def repeat_schema():
                            'offset': {'type': 'array', 'minItems': 3, 'maxItems': 3,
                                       'items': {'type': 'integer'}}}}
     return {'type': 'array', 'description': (
-            'Only for known periodic material. Component numbers start at 1 in the input. '
-            'For a full linear repeat use just component. For another cut specify its two-port repeat SMILES. '
+            'Required for any input containing *. Declare each known periodic component. '
+            'Use [] when none are periodic or the continuation is unknown. Component numbers start at 1. '
+            'For a full neutral closed-shell linear repeat use just component. Otherwise supply the two-port '
+            'repeat smiles of the unreacted material. A local charge or radical belongs in the window only, '
+            'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
             'For a periodic network write the full cell and pair every site sN once with its partner '
             'and nonzero integer cell offset [x,y,z]. No implied periodicity for random chains or unknown links.'),
             'items': {'type': 'object', 'additionalProperties': False, 'required': ['component'],
@@ -134,36 +149,21 @@ def define_structure_schema():
                                        'Omit when the user did not state the term: written O=O is triplet 3O2. '
                                        'a1Delta_g or b1Sigma_g+ only when the user wrote that state. unknown only when the user said the term is not known. '
                                        'Do not set this when the structure contains no written O2. Ozone is not O2.'}},
-        required=('name', 'assumptions', 'endpoint'))
+        required=('name', 'assumptions', 'endpoint'), extra=OPEN_SITES)
 
 
 def check_steps_schema():
     return _schema('check_steps', (
-        'Submit step n. You name the rule and the atoms. This tool does not search, does not rank, '
-        'does not list legal events, and does not judge whether the question is answered. '
-        'rule_id is the rule_id of one rule in the rule library you were given. '
-        'atom_roles maps each role name of that rule to the current pool atom number of that role. '
-        'The complete pool is in the current state. Do not call a read tool for it. Do not restart the pool. '
-        'Do not submit a bond-change table, the structures after, or an event id. Do not invent a hydrogen number. '
-        'The rule library is a small set of topological primitives: 0 bonds (single_electron_transfer, energy_transfer), '
-        '1 bond (homolysis_recombination 1e, heterolysis_coordination 2e), 2 bonds (radical_3center_relay 1e, polar_3center_relay 2e), '
-        'an open 5-atom chain of 4 bonds (open_4bond_concerted), and rings of 4, 5 (dipolar) or 6 atoms. Every role is a different atom, and the atoms of one step are one connected path or ring. '
-        'Hydrogen is an ordinary vertex: a role that is a hydrogen is written "H@n" (one hydrogen on atom n, unwritten carbon H or a written [H]); a written [H] may also be named by its own number. '
-        'Reversible primitives are checked forward, then in reverse, with the same roles. '
-        'step_facts describes transition-state topology (' + BRIDGE_DEFINITION + '), coordination, '
-        'ring, charge, radical and bond changes. These observations do not reject a step. '
-        'Triplet O2 is the diradical •O–O• for the rules (it can be captured by recombination, abstract H in a radical relay, take an electron); singlet O2 is O=O; only energy_transfer turns 3O2 into 1O2. '
-        'A delocalized excitation, disproportionation, Norrish II or a pi bond formed next to two radical ends is the rule plus decide_rearrangement, not a separate rule. '
-        'The rules do not judge energy: whether light of that wavelength is absorbed by that bond, whether a bond breaks in the dark, and whether a step should be split are your chemical judgment. '
-        'Unwritten H on an atom is that atom hydrogen info. A written [H] is already a numbered atom. '
-        'If a hydrogen must become a written [H], the tool assigns its number. '
-        'The tool reads that one rule, looks only at the atoms you named, and executes it. '
-        'It checks the rule atom roles, the structural change, atom and charge conservation, and the recorded light conditions. '
-        'When the rule passes, the step is not accepted yet: the pool is not updated, n is unchanged, then use decide_rearrangement to commit or withdraw_steps(k=n) to discard the provisional step. Each molecule lists its atoms (atom number, element, charge, unpaired electrons, and the unwritten hydrogen count on that atom) and its bonds (the two atom numbers and the bond order). A * is an open site, not an atom. A written [H] keeps its atom number and counts in the element count. Unwritten hydrogen counts as that atom\'s unwritten hydrogen. The two are not counted twice. The tool does not invent a hydrogen number. While a decision is pending, after shows the raw product. The current pool still shows the reactants. replaced says which molecules were consumed, the new molecules, their atom numbers, and each open site as was and now. Uninvolved molecules keep their molecule id and their open-site numbers. Existing atom numbers do not change. '
-        'On failure the pool is unchanged, n is unchanged, and problems lists every reason. Then revise the step. Do not treat the failure as the task having failed or as the task being complete. '
-        'This is not a place to extend the chain or to add material. If the step needs more of the current chain at an open *, call expand_chain. If another polymer chain or another molecule of an already-allowed supply is needed, call supplement_pool. Neither is a chemical step, and n does not change. '
-        'Read the resulting path in the snapshot and confirm_path before the final explanation. '
-        'Accepting a step is not the task being complete. '
+        'Execute one elementary step on the current numbered pool. No automatic search, ranking or acceptance. '
+        'The engine checks atom roles, connectivity, atom and charge balance, electronic state and recorded light limits. '
+        'Each role is a different atom on one connected path or ring. Use H@n for a hydrogen on atom n or its explicit number. '
+        'For a neutral proton relay across a bond change, assign donor D, centre B, acceptor A and carrier X-H from the pool. '
+        'primitive.cyclic_6center roles in order are D, B, A, H@X, X, H@D. D-B gains a bond order, B-A loses one. '
+        'This exchanges two hydrogens and regenerates X-H. The unassisted four-centre order is D, B, A, H@D. '
+        'Triplet O2 behaves as a diradical, singlet as O=O. Only energy_transfer converts one term to the other. '
+        'An accepted check is provisional. Read the raw product in after before decide_rearrangement. '
+        'step_facts records TS topology (' + BRIDGE_DEFINITION + '), charge, radical and bond changes. '
+        'The engine neither proves feasibility nor rules out untried steps.'
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
@@ -270,9 +270,8 @@ def expand_chain_schema():
     return _schema('expand_chain', (
         'Reveal more of the same material at one current open site. The step number does not change. '
         'Pass at=sN and mol_id if the site name is ambiguous. '
-        'For a declared periodic network, omit segment_smiles and insert. The pool reveals the whole neighbouring '
-        'cell once and connects all its ports facing existing cells. Any joined fragments share the selected mol_id. '
-        'For a statistical sample, pass only at and optional mol_id. The stored sample fixes the neighbour. '
+        'For a declared repeat or statistical sample, pass only at and optional mol_id. The pool reveals the next '
+        'unit and joins all its ports facing existing neighbours. Joined fragments share the selected mol_id. '
         'For other sites, supply segment_smiles. Mark the insertion site as [*:N] and pass insert=sN if there are '
         'multiple marks. A single * on the piece is automatically the insertion site. The joining bond is single. '
         'Other marks become open sites. A declared linear repeat must match the extension and keep one outward port. '
@@ -286,7 +285,7 @@ def expand_chain_schema():
         'insert': {'type': ['integer', 'string'],
                    'description': 'The insertion * on the piece, as sN of a written [*:N]. Required when the piece has more than one *. An integer N is read as sN. Omit when the piece has exactly one *.'},
         'segment_smiles': {'type': 'string', 'minLength': 1,
-                           'description': 'Required outside statistical samples and declared periodic networks. Write the piece with * at the insertion point and no atom numbers.'}},
+                           'description': 'Required only for undeclared continuations. Write the piece with * at the insertion point and no atom numbers.'}},
         required=('at',))
 
 
@@ -310,7 +309,7 @@ def supplement_pool_schema():
                  'description': 'another_chain adds another polymer chain. another_allowed_molecule adds another molecule of an already-allowed supply.'},
         'mapped_smiles': {'type': 'string', 'minLength': 1,
                           'description': 'The one connected species to add. Do not write new atom numbers. Write O=O for another O2, O for water, and so on.'}},
-        required=('kind', 'mapped_smiles'))
+        required=('kind', 'mapped_smiles'), extra=OPEN_SITES)
 
 
 def withdraw_steps_schema():
@@ -334,13 +333,18 @@ def withdraw_steps_schema():
         required=('k',))
 
 
+def setting_up(s):
+    return s.get('turn_origin') == 'research' and not (s.get('material_pool') or {}).get('established')
+
+
 def model_tool_definitions(s, shared):
     """Build only the tools available in this conversation."""
     if s.get('rule_intake'):
         return shared
-    tools = [define_structure_schema(), expand_chain_schema(), supplement_pool_schema(),
-             check_steps_schema(), decide_rearrangement_schema(), withdraw_steps_schema(),
-             inspect_schema(), confirm_path_schema(), draw_schema(), *shared]
+    tools = [define_structure_schema(), inspect_schema(), draw_schema(), *shared]
+    if not setting_up(s):
+        tools.extend([expand_chain_schema(), supplement_pool_schema(), check_steps_schema(),
+                      decide_rearrangement_schema(), withdraw_steps_schema(), confirm_path_schema()])
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
         tools.append(tool(_schema))

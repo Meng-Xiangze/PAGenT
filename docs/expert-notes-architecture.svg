@@ -40,7 +40,7 @@
 <g class="node">
 <rect x="585" y="464" width="410" height="94" rx="16" fill="#f6f6f6" stroke="#e7e7e7" stroke-width="1.4"/>
 <text x="608" y="504.0" font-size="22" font-weight="650" fill="#191919" text-anchor="start">开始新会话</text>
-<text x="608" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按各自开关保存快照，放入系统提示</text>
+<text x="608" y="537.0" font-size="18" font-weight="400" fill="#535353" text-anchor="start">按开关保存快照，建池后加入提示</text>
 </g>
 <path d="M250 558v30" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>
 <path d="M455 511H581" stroke="#555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" marker-end="url(#tip)"/>

@@ -412,7 +412,6 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   if source and source.get('boundary'):
    key=source['boundary'].split(':')[0]
    unit=next(u for u in pool.repeat_units if u['id']==key)
-  network=unit is not None and 'connections' in unit
   item=None
   snap=None
   piece_sites=[]
@@ -426,14 +425,14 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
     problems.append(_problem('sample_context_unknown','at',site,'a compatible neighbour',str(exc)))
    except ValueError as exc:
     problems.append(_problem('sample_invalid','at',site,'the assigned neighbour',str(exc)))
-  elif not problems and network:
-   from .continuations import expand_network
+  elif not problems and unit and ('connections' in unit or segment is None):
+   from .continuations import expand_periodic
    try:
     insert=_site_label(a.get('insert'))
     if 'insert' in a and not insert:raise ValueError('Invalid insertion site')
-    added=expand_network(pool,mol_id,source,unit,segment,insert)
+    added=expand_periodic(pool,mol_id,source,unit,segment,insert)
    except ValueError as exc:
-    problems.append(_problem('repeat_invalid','at',site,'the declared network cell',str(exc)))
+    problems.append(_problem('repeat_invalid','at',site,'the declared repeat unit',str(exc)))
   elif not problems:
    if not isinstance(segment,str) or not segment.strip():
     problems.append(_problem('segment_smiles_missing','segment_smiles',segment,'a segment with an insertion site',
@@ -771,6 +770,12 @@ def _model_receipt(s,entry,cid):
 def provider_messages(s):
  """Show the current pool once in the final snapshot. Keep the full journal for inspect."""
  messages=[];retired=set()
+ # Hand the result of setup to the reaction stage, not the earlier planning
+ # transcript generated with a different tool set. Keep tool pairs intact.
+ material=None
+ if s.get('turn_origin')=='research' and (s.get('material_pool') or {}).get('established'):
+  material=next((e['result'] for e in reversed(s.get('journal',{}).values())
+                 if e.get('tool')=='define_structure' and e.get('result',{}).get('status')=='accepted'),None)
  for original in s['messages']:
   if original.get('internal') or original.get('ui_action'):continue
   m=deepcopy(original)
@@ -778,6 +783,9 @@ def provider_messages(s):
   if m.get('public_content') is not None:m['content']=m.pop('public_content')
   if m.get('role')=='system':continue
   if m.get('tool_calls'):
+   if material and all(c['function']['name']=='define_structure' for c in m['tool_calls']):
+    retired.update(c['id'] for c in m['tool_calls'])
+    continue
    retired.update(c['id'] for c in m['tool_calls'] if c['function']['name']=='interpret_request')
    m['tool_calls']=[c for c in m['tool_calls'] if c['id'] not in retired]
    if not m['tool_calls']:continue
@@ -792,9 +800,11 @@ def provider_messages(s):
     m['content']=json.dumps(_model_receipt(s,entry,m.get('tool_call_id')),ensure_ascii=False,default=str)
   messages.append(m)
  language=s.get('language','zh')
+ from .facade import setting_up
+ setup=setting_up(s)
  from .rule_cards import prompt_rule_cards
  from .pool_step import rules_for_verification
- cards=prompt_rule_cards(language,rules_for_verification(s))
+ cards='' if setup else prompt_rule_cards(language,rules_for_verification(s))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
  if s.get('rule_intake'):
   editor=('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户在界面确认或放弃之前，不要说规则已经保存。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
@@ -815,13 +825,15 @@ def provider_messages(s):
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  view=model_state(s)
+ if material:view['initial_input']={k:material[k] for k in ('name','written_smiles','assumptions') if k in material}
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
  notes='\n\n'+notes if notes else ''
- if s.get('evidence') and s.get('turn_origin')!='drawing':
+ if setup:notes=''
+ elif s.get('evidence') and s.get('turn_origin')!='drawing':
   from .evidence import render
   notes+=render(s['evidence'],language)
- return [{'role':'system','content':system_prompt(language)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
+ return [{'role':'system','content':system_prompt(language,setup=setup)+notes+drawing_turn+title_policy+rules},*messages,{'role':'user','internal':True,'content':instruction('snapshot',language)+json.dumps(view,ensure_ascii=False,default=str)}]
 
 
 def close_interrupted_calls(s,reason='stopped_by_user'):
@@ -940,7 +952,7 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
     if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
     try:
      arguments=json.loads(call['function']['arguments'])
-     name,arguments,model_notes=_resolve_call(s,public,arguments,tools)
+     name,arguments,model_notes=_resolve_call(s,public,arguments)
      s['journal'][cid]={'status':'started','tool':name,'model_tool':public,'model_notes':model_notes,'arguments':arguments,'started_at':time.time()};write(state_path,s)
      emit('tool_start',tool=name,call_id=cid)
      if stop_requested and stop_requested():raise ModelStopped('Stopped by user')
@@ -981,13 +993,16 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
     if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
   try:
-   tools=tool_definitions(s)
    for _ in range(max_calls):
     if stop_requested and stop_requested():return paused()
     try:
+     tools=tool_definitions(s)
      messages=provider_messages(s)
      s['api_calls']+=1;write(state_path,s)
      message,metadata=invoke(client,{**c,'_defer_public_reply':True},messages,tools)
+     # The journal also owns IDs from stages no longer in the provider context.
+     if any(call['id'] in s['journal'] for call in message.get('tool_calls',[])):
+      raise RuntimeError('Duplicate tool call ID')
     except ModelStopped:return paused()
     except Exception as exc:
      s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}

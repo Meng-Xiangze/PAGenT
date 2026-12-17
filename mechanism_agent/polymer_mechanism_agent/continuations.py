@@ -79,7 +79,13 @@ def _next_unit(chain, inside, outside, width):
     return None
 
 
-def _state(atom):
+def _electronic_site(atom):
+    return atom.GetFormalCharge() or atom.GetNumRadicalElectrons()
+
+
+def _state(atom, local):
+    if local:
+        return (atom.GetDegree(),)
     return (atom.GetDegree(), atom.GetTotalNumHs(), atom.GetFormalCharge(), atom.GetNumRadicalElectrons())
 
 
@@ -98,13 +104,19 @@ def _align(window, repeat, entry=None):
     ports = _ports(window)
     for port in ports:
         query.ReplaceAtom(port.GetIdx(), Chem.AtomFromSmarts('*'))
+    # The specified reference supplies the *neighbours*, not the state of the
+    # active site. Match its element and heavy-atom skeleton. Expansion itself
+    # must still reproduce the declared electronic state exactly.
+    local = {a.GetIdx() for a in window.GetAtoms() if entry is None and _electronic_site(a)}
+    for i in local:
+        query.ReplaceAtom(i, Chem.AtomFromSmarts(f'[#{window.GetAtomWithIdx(i).GetAtomicNum()}]'))
     choices = set()
     # A short symmetric fragment can have more than one possible continuation.
     for match in chain.GetSubstructMatches(query, uniquify=False):
         if entry is not None and match[entry] != chain.GetNumAtoms() - 2:
             continue
-        if any(_state(a) != _state(chain.GetAtomWithIdx(match[a.GetIdx()]))
-               for a in window.GetAtoms() if a.GetAtomicNum()):
+        if any(_state(a, i in local) != _state(chain.GetAtomWithIdx(match[i]), i in local)
+               for i, a in enumerate(window.GetAtoms()) if a.GetAtomicNum()):
             continue
         sides = []
         for p in ports:
@@ -165,6 +177,8 @@ def register(pool, declarations):
         else:
             if len(ports) != 2:
                 raise ValueError('A network cell needs explicit reciprocal port connections')
+            if 'smiles' not in spec and any(_electronic_site(a) for a in cell.GetAtoms()):
+                raise ValueError('A charged or open-shell window needs an explicit reference repeat SMILES')
             tails = (_align(cell, spec['smiles']) if 'smiles' in spec else
                      [_oriented(cell, p.GetIdx()) for p in reversed(ports)])
             unit['tails'] = {_site(p): tail for p, tail in zip(ports, tails)}
@@ -204,13 +218,23 @@ def attach_unit(pool, mol_id, piece, mates, outward):
     return added
 
 
-def expand_network(pool, mol_id, source, unit, segment=None, insert=None):
-    """Reveal exactly one cell, including every edge back to the current real pool."""
+def expand_periodic(pool, mol_id, source, unit, segment=None, insert=None):
+    """Reveal the same next unit used by the read-only endpoint view."""
     from .structure_definition import smiles_to_one_species
+    label = source['boundary'].split(':')[1]
+    if 'connections' not in unit:
+        if insert is not None:
+            raise ValueError('The oriented linear repeat already specifies its insertion port')
+        piece, problems = smiles_to_one_species(unit['tails'][label])
+        if problems:
+            raise ValueError(problems[0]['message'])
+        return attach_unit(pool, mol_id, piece, {'s1': (mol_id, source)},
+                           {'s2': {'boundary': source['boundary']}})
+
     key = unit['id']
     cell = Chem.MolFromSmiles(unit['smiles'])
     links = _links(cell, unit['connections'])
-    entry, delta = links[source['boundary'].split(':')[1]]
+    entry, delta = links[label]
     dest = _shift(source.get('cell', ORIGIN), delta)
     occupied = _occupied(unit)
     if dest in occupied:

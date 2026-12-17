@@ -98,10 +98,28 @@ class ProtocolTests(unittest.TestCase):
             self.assertEqual((req['model'], req['reasoning_effort'], req['thinking']['type']),
                              ('deepseek-flash', 'low', 'enabled'))
             self.assertEqual([m['reasoning_content'] for m in req['messages'] if m['role'] == 'assistant'],
-                             ['trace'] * i)
+                             ['trace'] * max(0, i - 1))
+        self.assertEqual(snapshot(self.requests[1]['messages'])['initial_input']['written_smiles'],
+                         START[1]['mapped_smiles'])
         self.assertEqual(len(self.requests), 5)
         self.assertIn('"after"', self.requests[2]['messages'][-3]['content'])
         self.assertIn('O3–C4', snapshot(self.requests[3]['messages'])['path']['steps'][0]['summary'])
+
+    def test_setup_sees_the_task_before_chemistry_and_requires_explicit_boundaries(self):
+        implicit = (START[0], {k: v for k, v in START[1].items() if k != 'repeat_units'})
+        _, state = self.ask(chat(('missing', implicit)), chat(('a', START)),
+                            chat(('b', CHECK)), chat(('c', decision('b'))), confirm, chat())
+        self.assertTrue(session.mechanism_confirmed(state))
+        self.assertEqual(state['journal']['missing']['result']['problems'][0]['field'], 'repeat_units')
+        for i, req in enumerate(self.requests):
+            setup = i < 2
+            names = {t['function']['name'] for t in req['tools']}
+            prompt = req['messages'][0]['content']
+            self.assertEqual('check_steps' in names, not setup)
+            self.assertEqual('primitive.cyclic_6center' in prompt, not setup)
+            self.assertEqual('A1 ' in prompt, not setup)
+            self.assertIn('define_structure', names)
+            self.assertIn('evidence', names)
 
     def test_partial_or_ambiguous_stream_never_commits(self):
         cases = [chat(finish=r) for r in ('disconnect', 'length', 'content_filter', 'aborted',
@@ -192,8 +210,8 @@ class ProtocolTests(unittest.TestCase):
                 self.assertEqual([s['journal'][k]['result']['status'] for k in 'abc'],
                                  ['accepted', 'interrupted', 'interrupted'])
                 messages = self.requests[-1]['messages'][1:-1]
-                self.assertEqual([m['role'] for m in messages], ['user', 'assistant', 'tool', 'assistant',
-                                                                'tool', 'tool'] + (['user'] if text else []))
+                self.assertEqual([m['role'] for m in messages], ['user', 'assistant', 'tool', 'tool']
+                                 + (['user'] if text else []))
 
     def test_restoring_a_finished_turn_never_requests_a_second_answer(self):
         for status, reply in [('reported', chat()), ('not_achievable', chat(('a', ('report_infeasible',

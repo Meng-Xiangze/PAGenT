@@ -16,7 +16,7 @@ from polymer_mechanism_agent.pool_step import check_written_step, rules_for_veri
 from polymer_pathway_ui import research_library as ui
 import local_evidence
 
-START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', photons=0,
+START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', repeat_units=[], photons=0,
                                   assumptions=['Inert atmosphere.']))
 CHECK = ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=3, b=4)))
 DECIDE = ('decide_rearrangement', dict(decision='none_needed', reason='Two radical fragments.'))

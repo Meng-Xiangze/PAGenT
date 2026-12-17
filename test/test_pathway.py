@@ -47,6 +47,43 @@ class PathTests(unittest.TestCase):
             state = dict(exploration_log=[dict(kind='step', pool_before=pool(1, 0))], material_pool=final)
             self.assertTrue(endpoints.missing(state, {'cleaved': ['[C;+0:1]-[C;+0:2]']}))
 
+    def test_ring_path_is_one_cycle_not_a_branch_or_two_linked_rings(self):
+        from rdkit import Chem
+        query = endpoints._query({'ring_size': 5, 'path': 'C=N'})
+        for smiles, expected in [('C1=NCCC1', True), ('N=C1CCCC1', False), ('C1=NCCCC1', False),
+                                 ('C1CCC[N+]1=C1CCCC1', False)]:
+            with self.subTest(smiles=smiles):
+                self.assertEqual(Chem.MolFromSmiles(smiles).HasSubstructMatch(query), expected)
+        for size, path in [(4, 'CCCCO'), (6, 'C(C)N'), (5, 'C.N'), (6, 'C1CC1')]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                endpoints.validate({'chain': [dict(ring_size=size, path=path, from_groups=[])]})
+
+    def test_new_ring_must_still_be_on_the_chain(self):
+        goal = dict(ring_size=4, path='C-O', from_groups=['[O]', 'CC'])
+        close = ('check_steps', dict(rule_id='primitive.homolysis_recombination',
+                                     atom_roles=dict(a=1, b=4)))
+        for smiles, ok in [('*[CH]CC[O]', True), ('[CH2]CC[O]', False)]:
+            with self.subTest(smiles=smiles):
+                result, state, _ = simulate(self.root / str(ok), [
+                    start(smiles, chain=[goal]), close, DECIDE, CONFIRM])
+                self.assertEqual(result['status'], 'reported' if ok else 'needs_attention')
+                self.assertFalse(endpoints.missing(state, {'formed': [goal]}))
+                self.assertTrue(endpoints.missing(state, {'formed': [dict(goal, ring_size=5)]}))
+
+    def test_origin_is_the_reacting_group_not_a_spectator_or_another_product(self):
+        goal = dict(path='C-O', ring_size=4, from_groups=['O', 'CC'])
+        close = ('check_steps', dict(rule_id='primitive.homolysis_recombination',
+                                     atom_roles=dict(a=1, b=4)))
+        _, state, _ = simulate(self.root / 'origin', [
+            start('*[CH]CC[O].N', chain=[goal]), close, DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(state))
+        self.assertTrue(endpoints.missing(state, {'chain': [dict(goal, from_groups=['N', 'CC'])]}))
+        with self.assertRaises(ValueError):
+            endpoints.validate({'chain': [dict(goal, from_groups=['C.O'])]})
+        with self.assertRaises(ValueError):
+            session._resolve_call(state, 'define_structure', dict(START[1], endpoint={
+                'chain': [dict(path='C-O', from_groups=['N'])]}))
+
     def test_graph_caption_is_shared_by_confirmation_and_panel(self):
         result, state, calls = simulate(self.root / 'good', [
             start('[*]CCOCC[*]', cleaved=['[O:1]-[C:2]']), CHECK, DECIDE, CONFIRM])

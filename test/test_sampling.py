@@ -109,7 +109,7 @@ class SamplingTests(unittest.TestCase):
 
     def test_root_undo_cannot_refresh_sample_or_drop_constraints(self):
         spec = {k: v for k, v in LINE.items() if k != 'seed'}
-        regular = ('define_structure', dict(name='Free', mapped_smiles='*CC*',
+        regular = ('define_structure', dict(name='Free', mapped_smiles='*CC*', repeat_units=[],
                                              endpoint=dict(chain=[GOAL]), assumptions=[]))
         with patch.object(sample_graph, 'randbits', return_value=7) as seed:
             _, state, _ = simulate(self.root / 'reset', [

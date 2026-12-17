@@ -125,6 +125,8 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         args = entry['arguments']
         if name == 'define_structure':
             args = dict(args, endpoint=target)
+        if '*' in args.get('mapped_smiles', '') and 'repeat_units' not in args:
+            args = dict(args, repeat_units=[])  # No declared periodicity in legacy calls.
         if repeats and (name == 'define_structure' or args.get('kind') == 'another_chain'):
             initial = entry['result']['pool']['molecules']
             units = repeat_inputs(initial if name == 'define_structure' else initial[-1:])

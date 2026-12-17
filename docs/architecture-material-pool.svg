@@ -12,7 +12,7 @@
 <rect x="45" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>
 <text x="68" y="230.5" font-size="22" font-weight="650" fill="#191919" text-anchor="start">起始结构</text>
 <text x="68" y="263.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">实图、周期或固定样本</text>
-<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">先定连接，再选起点</text>
+<text x="68" y="290.5" font-size="18" font-weight="400" fill="#535353" text-anchor="start">局部状态与本体分开</text>
 </g>
 <g class="node">
 <rect x="376" y="187" width="288" height="129" rx="16" fill="#fff" stroke="#cecece" stroke-width="1.4"/>

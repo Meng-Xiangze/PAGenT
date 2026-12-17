@@ -33,7 +33,7 @@ Select the conversation in the sidebar or use task history. A saved conversation
 
 ## How a turn uses tools
 
-The model establishes a pool with `define_structure`, proposes one atom-mapped transformation with `check_steps`, then decides on the temporary product with `decide_rearrangement`. A successful decision advances the pool. An accepted step can be withdrawn. The engine derives captions from the committed steps. The model confirms the current path with `confirm_path`. The engine checks declared structural targets against the final pool and marks open questions as unverified. [Architecture and implementation links](docs/architecture.md)
+In a fresh research session, Flash reads the problem and records the material and observable structural goal with `define_structure`. The numbered pool unlocks the reaction tools, rule cards, notes and calculation table. The same model proposes an atom-mapped step with `check_steps`, then decides on the temporary product with `decide_rearrangement`. A successful decision advances the pool. An accepted step can be withdrawn. The engine derives captions from the committed steps. The model confirms the current path with `confirm_path`. The engine checks declared structural targets against the final pool and marks open questions as unverified. [Architecture and implementation links](docs/architecture.md)
 
 The [material pool](docs/architecture.md#03物料池) supports known repeat units and explicitly assumed statistical samples. A sample fixes the graph before any site is opened. Changing the order of expansion or withdrawing a step preserves its neighbours.
 
@@ -41,7 +41,7 @@ The optional `evidence` tool shares a local queue with the GUI. Only a small cur
 
 ## Live cases
 
-The [case archive](cases/live-cases/) includes 89 questions and two historical sets of Flash low sessions. [Offline replay](docs/barrier-db-notes/flash-evidence.md#89-例离线验证) checks the retained decisions, 469 steps in total, through the engine and conversation protocol. These are historical choices. The new model's independent success rate is unmeasured.
+The [case archive](cases/live-cases/) includes 89 questions and two historical sets of Flash low sessions. [Offline replay](docs/barrier-db-notes/flash-evidence.md#89-例离线验证) checks the retained decisions, 469 steps in total, through the engine and conversation protocol. These are historical choices. These replays do not measure independent model performance.
 
 ## Windows portable build
 

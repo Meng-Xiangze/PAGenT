@@ -29,6 +29,9 @@ try{
     across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*'}]};
   assert.match(panel(),/Linear repeat/);
   assert.match(panel(),/Checked across declared repeat boundaries/);
+  task.research_sources.endpoint.chain.push({ring_size:5,path:'N-O',from_groups:['N','C=O']});
+  assert.match(panel(),/5-membered ring · on ring N-O/);
+  assert.match(panel(),/Atoms from.*N.*C=O/);
   task.research_sources.repeat_units=[{id:'1',smiles:'*CC*',connections:[{a:'s1',b:'s2',offset:[1,0,0]}],cells:[[0,0,0],[1,0,0]]}];
   assert.match(panel(),/2 cells in pool/);
   task.research_sources={confirmed:true,endpoint_verified:true,sample:{id:'example',seed:7,junction_fraction:0.1,

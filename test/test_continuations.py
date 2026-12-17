@@ -84,6 +84,41 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(endpoints.assess(state, dict(chain=['OCCOCC[O;D1]']))['across_units'],
                          ['chain OCCOCC[O;D1]'])
 
+    def test_reference_repeat_does_not_tile_a_local_charge_or_spin(self):
+        for window, repeat in [('*CC[CH]CC*', '*CC*'), ('*C[NH2+]C*', '*CNC*')]:
+            with self.subTest(window=window):
+                state = {}
+                def build(spec):
+                    return session.execute(self.root, state, 'define_structure', start(window, repeat=spec)[1], 'start')
+                self.assertEqual(build(True)['reason_code'], 'repeat_invalid')
+                self.assertEqual(build(dict(smiles='*CO*'))['reason_code'], 'repeat_invalid')
+                self.assertEqual(build(dict(smiles=repeat))['status'], 'accepted')
+                for site in ('s1', 's2'):
+                    result = session.execute(self.root, state, 'expand_chain', dict(at=site), site)
+                    self.assertEqual(result['status'], 'accepted', result)
+                mol, = state['material_pool']['molecules']
+                active = [a for a in mol['atoms'] if a['formal_charge'] or a['unpaired_electrons']]
+                self.assertEqual(len(active), 1)
+                self.assertIn(active[0]['number'], [2, 3])
+
+    def test_reveal_from_saved_linear_phase_uses_the_same_neighbour_as_verification(self):
+        state = self.run_path('automatic', start('*OCCO*', repeat=dict(smiles='*OCC*')))
+        before = deepcopy(state['material_pool'])
+        for mol in before['molecules']:
+            site, = mol['open_sites']
+            cid = mol['mol_id']
+            result = session.execute(self.root, state, 'expand_chain', dict(at=site['site'], mol_id=cid), cid)
+            self.assertEqual(result['status'], 'accepted', result)
+            state['journal'][cid] = dict(result=result)
+            self.assertEqual(len(result['added']['atoms']), 3)
+        self.assertEqual(endpoints.assess(state, state['endpoint']),
+                         dict(missing=[], unresolved=[], across_units=[]))
+        self.assertEqual(state['material_pool']['max_assigned_atom_number'], 10)
+        self.assertFalse(pathway.confirmed(state))
+        session.execute(self.root, state, 'withdraw_steps', dict(k=1), 'undo')
+        self.assertEqual(state['material_pool']['max_assigned_atom_number'], 4)
+        self.assertEqual(state['material_pool']['repeat_units'], before['repeat_units'])
+
     def test_expand_moves_only_the_correct_boundary_and_withdraw_restores_it(self):
         add = ('supplement_pool', dict(kind='another_chain', mapped_smiles='*CN*',
                                         repeat_units=[dict(component=1)]))

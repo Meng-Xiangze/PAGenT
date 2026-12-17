@@ -134,7 +134,10 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     <summary>{zh?'模型登记的结构终点':'Structural target declared by the model'}</summary>
     {Object.entries(endpoint).map(([key,value])=><div key={key}>
      {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',same:'恢复原物种和数量'} as Record<string,string>)[key]:key}
-     {Array.isArray(value)&&value.map((pattern,i)=><code key={i}>{pattern}</code>)}
+     {Array.isArray(value)&&value.map((p,i)=>typeof p==='string'?<code key={i}>{p}</code>:<div key={i}>
+      <code>{p.ring_size?(zh?`${p.ring_size} 元环 · 环内 ${p.path}`:`${p.ring_size}-membered ring · on ring ${p.path}`):p.path}</code>
+      {!!p.from_groups?.length&&<code>{zh?'原子来源':'Atoms from'}　{p.from_groups.join(' + ')}</code>}
+     </div>)}
     </div>)}
     {repeat_units.map((u:any)=><div key={u.id}>
      {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}

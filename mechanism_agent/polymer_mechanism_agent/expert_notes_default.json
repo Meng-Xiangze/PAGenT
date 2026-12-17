@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "version": 32,
+  "version": 33,
   "secs": [
     {
       "id": "x00000001",
@@ -30,8 +30,8 @@
     "n00010002": {
       "id": "n00010002",
       "txt": {
-        "zh": "质子转移时，池中的水、羧酸或其他供受体可能同时给出和接收质子而再生。看哪个原子接哪个氢、能否接近。局部接力可以发生在分步反应中。\n",
-        "en": "A water, carboxylic acid or other donor and acceptor already present can relay protons and be regenerated. Check which atom takes each H and whether those atoms can meet. Local relays can occur within a stepwise mechanism.\n"
+        "zh": "质子转移伴随成断键时，先把池内能再生的供受体（如羧酸、水）画进局部反应。若它能同时给氢和接氢，且没有分离离子的稳定依据，可用六中心接力避免直接四中心转移或额外的离子对。加成和消除仍可分步。核实空间可达性和氢的去向。\n",
+        "en": "For proton-coupled bond changes, first draw in an available regenerating donor/acceptor such as a carboxylic acid or water. If it can both donate and accept and separated ions lack stabilization, a six-centre relay can avoid a tight four-centre transfer or an extra ion pair. Addition and elimination may still be separate steps. Check geometry and track both hydrogens.\n"
       },
       "ev": []
     },
