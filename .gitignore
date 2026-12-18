@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.dft/
 .env
 evidence.sqlite3*
 outputs/*.json
@@ -27,7 +28,7 @@ local_run/
 /dist/
 /PAGenT/
 session.json
-!cases/live-cases/*/session.json
-!cases/live-cases/*/*/session.json
 model_events.jsonl
 **/tasks/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/
+/workbench/polymer_pathway_ui/static/
+*.checkpoint.json.gz

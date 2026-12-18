@@ -94,7 +94,7 @@ def rule_prompt_text(rule, language='zh', *, custom=False):
 
 
 def _builtin_rows(lang):
-    from disk_backend.src.rule_object import load_library
+    from pagent_engine.rule_object import load_library
     library = load_library()
     if not isinstance(library, dict) or not isinstance(library.get('entries'), list) or not library['entries']:
         raise ValueError('Missing built-in reaction rules')

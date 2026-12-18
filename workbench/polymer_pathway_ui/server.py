@@ -204,9 +204,8 @@ def state(p):
  phase_data=read(p/'phase.json',{})
  if meta['status']=='interrupted':meta['stage']=phase_data.get('stage',meta.get('stage'))
  retry=meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached')
- saved_job=bool(s.get('job_path') and Path(s['job_path']).exists())
- meta['recovery_action']='search' if retry and meta.get('stage')=='search' and (meta['checkpoint_exists'] or saved_job) else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
- meta['recovery_source']='checkpoint' if meta['checkpoint_exists'] else 'saved_job' if meta.get('stage')=='search' and saved_job else 'result' if meta['has_result'] else 'conversation'
+ meta['recovery_action']='agent' if retry and meta.get('stage')!='search' else None
+ meta['recovery_source']='conversation'
  meta['messages']=public_messages(s)
  meta['research_sources']=research_library.session_info(s)
  meta['phase']=phase_data.get('phase') if meta['live'] else meta['status']
@@ -230,30 +229,7 @@ def state(p):
   meta['pending_added_rule']={key:pending.get(key) for key in ('id','kind','description','citations','validation','template')}
  last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
  meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
- if s.get('material_draft') and not s.get('drawing_pending'):
-  try:meta['material_preview']=material_preview(p,s['material_draft'])
-  except Exception as exc:
-   # The preview is optional; polling must still return status and messages.
-   logging.getLogger(__name__).debug('Material preview unavailable (%s)',type(exc).__name__)
  return meta
-
-def material_preview(p,draft):
- from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
- from .presentation import draw,RENDERER_SHA256
- cache=p/'material_preview.json';structure=draft.get('structure_sha256')
- try:cached=read(cache,{}) or {}
- except (OSError,ValueError):cached={}
- if structure and isinstance(cached,dict) and cached.get('structure_sha256')==structure and cached.get('renderer_sha256')==RENDERER_SHA256 and isinstance(cached.get('drawings'),list):
-  return cached['drawings']
- inputs=draft.get('model_inputs')
- if not inputs:
-  inputs={'polymer':{'id':draft['name'],'repeat_smiles':draft['repeat_smiles'],'minimum_repeats':3}}
- job=normalize_job({'mode':'network','reactants':[],**inputs});network=_make_network(job);tokens,_=_source_roles(job,network)
- drawings=[draw(network,token,{},compact=False) for token in tokens]
- if structure:
-  try:write(cache,{'structure_sha256':structure,'renderer_sha256':RENDERER_SHA256,'drawings':drawings})
-  except (OSError,ValueError):pass  # A cache failure must not hide a rendered preview.
- return drawings
 
 def finish_structure_action(p,status,receipt):
  # Button receipts are local state changes, never a new model turn.
@@ -296,7 +272,7 @@ def launch(p,action,request):
    if _same_worker(old, worker):raise HTTPException(409,'Task is already running')
   except (psutil.Error,KeyError,TypeError):pass
   if (p/'stop.request').exists():(p/'stop.request').unlink()
-  stage='agent' if action in ('ask','prepare') else 'search'
+  stage='agent'
   meta=read(p/'task.json')
   if action=='ask' and request.get('text'):
    previous={k:meta[k] for k in ('status','stage','action','interaction','error','started','finished','elapsed_seconds') if k in meta}
@@ -306,10 +282,8 @@ def launch(p,action,request):
    request={**request,'_before_ask':previous,'_before_ask_phase':read(p/'phase.json',{})}
   write(p/'request.json',request)
   meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
-  write(p/'phase.json',{'phase':'model_waiting' if stage=='agent' else 'search','since':meta['started'],'stage':stage})
-  if stage=='search' and (p/'progress.json').exists():
-   progress=read(p/'progress.json');progress['stop_reason']='running';write(p/'progress.json',progress)
-  env=os.environ.copy();env['POLYMER_UI_DATA']=str(DATA);env['PYTHONPATH']=str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
+  write(p/'phase.json',{'phase':'model_waiting','since':meta['started'],'stage':stage})
+  env=os.environ.copy();env['POLYMER_UI_DATA']=str(DATA);env['PYTHONPATH']=str(ROOT)+os.pathsep+str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
   flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {'start_new_session':True}
   with (p/'worker.log').open('ab') as out:
    proc=subprocess.Popen([sys.executable,'-m','polymer_pathway_ui.worker',str(p),action,token],env=env,stdout=out,stderr=out,**flags)
@@ -348,34 +322,6 @@ def tasks(brief:bool=False):
 def rules():
  from .rules import catalog
  return catalog()
-
-@app.post('/api/rules/draft')
-def draft_rule(body:dict):
- from .rules import ai_draft
- if not body.get('description'):raise HTTPException(422,'Describe the elementary process')
- if not body.get('references'):return {'clarification':'请提供参考文献、DOI或来源链接。 / Please supply a reference, DOI or source URL.'}
- try:return ai_draft(body['description'],body['references'])
- except Exception as exc:raise HTTPException(422,str(exc))
-
-@app.post('/api/rules/save')
-def save_rule(body:dict):
- from .rules import save_draft
- try:return save_draft(body)
- except Exception as exc:raise HTTPException(422,str(exc))
-
-@app.post('/api/rules/{rule_id}/activate')
-def activate_rule(rule_id:str,body:dict):
- from .rules import test_rule
- if not re.fullmatch(r'user\.[a-zA-Z0-9_]+',rule_id) or body.get('confirmed') is not True:raise HTTPException(422,'Confirm a saved user rule')
- path=DATA/'rules'/(rule_id+'.json');rule=read(path)
- if not rule:raise HTTPException(404)
- if body.get('version')!=rule['version']:raise HTTPException(409,'Rule changed; review the latest version before changing activation')
- if body.get('enabled',True):
-  result=test_rule(rule)
-  if result['status']!='passed':raise HTTPException(422,result)
-  rule['validation']=result;rule['status']='enabled'
- else:rule['status']='draft'
- write(path,rule);return rule
 
 @app.get('/api/expert-notes')
 def get_expert_notes():
@@ -473,12 +419,11 @@ def draw_species(smiles:str,boundaries:str='',term:str=''):
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
 
 
-@app.get('/api/structures/species.ket')
-def species_viewer(smiles:str):
- from .species_svg import species_ket
- try:ket=species_ket(smiles)
- except (ValueError,RuntimeError) as exc:raise HTTPException(422,'This structure cannot be opened in the viewer') from exc
- return Response(ket,media_type='application/json',headers={'Cache-Control':'private, max-age=3600'})
+@app.get('/api/structures/conformer')
+def structure_geometry(smiles:str):
+ from .species_svg import preview_conformer
+ try:return preview_conformer(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No display conformer for this structure') from exc
 
 
 @app.post('/api/structures/preview')
@@ -559,13 +504,13 @@ def create(body:dict):
 
 @app.get('/api/added-rules')
 def list_added_rules():
- from disk_backend.src.rule_intake import load_records
+ from pagent_engine.rule_intake import load_records
  return load_records()
 
 @app.post('/api/added-rules')
 @serialized
 def create_added_rule(body:dict):
- from disk_backend.src.rule_intake import assess, store_record
+ from pagent_engine.rule_intake import assess, store_record
  mode=body.get('kind') if body.get('kind') in ('literature','user') else 'auto'
  result=assess(body, mode)
  if not result['ok']:raise HTTPException(422,{'errors':result['errors'],'warnings':result.get('warnings') or []})
@@ -575,7 +520,7 @@ def create_added_rule(body:dict):
 @app.post('/api/added-rules/{rule_id}/enabled')
 @serialized
 def enable_added_rule(rule_id:str, body:dict):
- from disk_backend.src.rule_intake import set_enabled
+ from pagent_engine.rule_intake import set_enabled
  try:return set_enabled(rule_id, body.get('enabled'))
  except ValueError as exc:raise HTTPException(422,str(exc))
 
@@ -583,7 +528,7 @@ def enable_added_rule(rule_id:str, body:dict):
 @serialized
 def delete_added_rule(rule_id:str, body:dict):
  if body.get('confirmed') is not True:raise HTTPException(422,'Confirm deletion before removing an added rule')
- from disk_backend.src.rule_intake import delete_record
+ from pagent_engine.rule_intake import delete_record
  try:return delete_record(rule_id)
  except ValueError as exc:raise HTTPException(422,str(exc))
 
@@ -597,7 +542,7 @@ def confirm_added_rule(task_id:str, body:dict):
   s.pop('pending_added_rule', None);write(p/'session.json',s)
   return {'discarded':True,'id':record.get('id')}
  if body.get('confirmed') is not True:raise HTTPException(422,'Confirm the checked rule before saving it')
- from disk_backend.src.rule_intake import store_record
+ from pagent_engine.rule_intake import store_record
  try:saved=store_record(record)
  except ValueError as exc:raise HTTPException(422,str(exc))
  s.pop('pending_added_rule', None);write(p/'session.json',s)
@@ -636,29 +581,6 @@ def message(task_id:str,body:dict):
  if not isinstance(text,str) or not text.strip() or len(text)>12000:raise HTTPException(422,'Provide a message of 1–12000 characters')
  return launch(directory(task_id),'ask',body)
 
-@app.put('/api/tasks/{task_id}/job')
-@serialized
-def edit_job(task_id:str,body:dict):
- from disk_backend.src.mechanism_search import normalize_job
- p=directory(task_id);editable(p);s=read(p/'session.json',{})
- if alive(p) or s.get('result_path'):raise HTTPException(409,'Edit only before search; continue with explicit limits later')
- try:job=normalize_job(body)
- except Exception as exc:raise HTTPException(422,str(exc))
- path=p/'searches'/digest(job)[:16];path.mkdir(parents=True,exist_ok=True);write(path/'job.json',job)
- s.update(job_path=str(path/'job.json'),search_directory=str(path),task_review_pending=True,task_digest=digest(job));write(p/'session.json',s)
- return job
-
-@app.post('/api/tasks/{task_id}/search')
-@serialized
-def search(task_id:str,body:dict):
- p=directory(task_id)
- editable(p);s=read(p/'session.json',{})
- from polymer_mechanism_agent.session import confirm_task
- try:confirm_task(s,body.get('task_digest'),source='button')
- except ValueError as exc:raise HTTPException(409,str(exc))
- write(p/'session.json',s)
- return launch(p,'search',{'language':body.get('language')})
-
 @app.post('/api/tasks/{task_id}/stop')
 @serialized
 def stop(task_id:str):
@@ -677,15 +599,11 @@ def resume(task_id:str,body:dict):
   meta['stage']=read(p/'phase.json',{}).get('stage',meta.get('stage'))
  previous_text=read(p/'request.json',{}).get('text','')
  resume_text=previous_text if isinstance(previous_text,str) and previous_text!=s.get('last_user_text') else ''
- if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
-  return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
- if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{'language':body.get('language')})
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
-  raise HTTPException(409,'No search checkpoint')
- changes=body.get('changes',{})
- if changes and body.get('confirmed') is not True:raise HTTPException(409,'Confirm proposed search limit changes')
- return launch(p,'resume',body)
+ if meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached'):
+  raise HTTPException(409,'No paused research turn')
+ if meta.get('stage')=='search':
+  raise HTTPException(409,'Historical search checkpoints are read-only')
+ return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
 
 def current_result(p):
  s=read(p/'session.json',{})
@@ -736,22 +654,16 @@ def written_mechanism(task_id:str,rank:int=1,language:str='zh',result_sha256:str
 def layout(task_id:str,body:dict):
  p=directory(task_id);write(p/'layout.json',body);return body
 
-@app.get('/api/examples')
-def examples():
- return [{'id':p.stem.split('.')[0],'name':p.stem.split('.')[0]} for p in (Path(__file__).parents[1]/'examples').glob('*.json.gz')]
-
 @app.post('/api/import')
 async def import_result(request:Request):
- import gzip,mechanism_api as api
+ import gzip
+ from pagent_engine.mechanism_io import historical_verification
  raw=await request.body()
  if len(raw)>64*1024**2:raise HTTPException(413,'Result exceeds 64 MB')
  try:
   if raw[:2]==b'\x1f\x8b':raw=gzip.decompress(raw)
   if len(raw)>256*1024**2:raise ValueError('Expanded result exceeds 256 MB')
   import json;r=json.loads(raw)
-  if r.get('schema_version')=='mechanism-job-v1':
-   from disk_backend.src.mechanism_search import normalize_job
-   j=normalize_job(r);tid=uuid.uuid4().hex[:12];p=DATA/'tasks'/tid;search=p/'searches'/digest(j)[:16];write(search/'job.json',j);write(p/'session.json',{'job_path':str(search/'job.json'),'search_directory':str(search),'messages':[],'journal':{},'api_calls':0,'limits':{},'intent':{},'task_review_pending':True});write(p/'task.json',{'id':tid,'title':'Imported task','created':time.time(),'status':'task_ready','language':'zh'});return {'id':tid}
   verification=historical_verification(r)
  except Exception as exc:raise HTTPException(422,str(exc))
  return save_import(r,verification)
@@ -762,23 +674,6 @@ def save_import(r,verification):
  target=save_search_result(r,p)
  write(p/'verification.json',{**verification,'result_sha256':digest(load_result(target))});write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
  return {'id':task_id}
-
-def historical_verification(r):
- import mechanism_api as api
- try:return api.verify_result(r)
- except ValueError as exc:
-  # Retain frozen historical inputs; never silently normalize or certify them.
-  from disk_backend.src.mechanism_search import source_manifest
-  if r.get('source_sha256')==source_manifest() or str(exc) not in ('Saved result job is not normalized','Saved ordinary-molecule metadata differs from its mapped token'):raise
-  return {'status':'historical_version','reason':str(exc),'source_sha256':r.get('source_sha256'),'paths_replayed':None}
-
-@app.post('/api/examples/{example_id}')
-def sample(example_id:str):
- import mechanism_api as api
- if not re.fullmatch(r'[a-zA-Z0-9_-]+',example_id):raise HTTPException(404)
- file=Path(__file__).parents[1]/'examples'/(example_id+'.json.gz')
- if not file.exists():raise HTTPException(404)
- r=load_result(file);receipt=save_import(r,historical_verification(r));p=directory(receipt['id']);meta=read(p/'task.json');meta['title']=example_id.replace('_',' · ');write(p/'task.json',meta);return receipt
 
 def editable_model_settings():
  from polymer_mechanism_agent.connection import DEFAULTS,public_settings
@@ -909,32 +804,7 @@ def font_file(name:str):
  media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
  return FileResponse(file,media_type=media)
 
-class AssembledStaticFiles(StaticFiles):
- """Serve a hashed asset, or the bytes of its `.partNN` pieces when the whole file is not stored."""
- async def get_response(self, path, scope):
-  from starlette.exceptions import HTTPException as StarletteHTTPException
-  try:
-   return await super().get_response(path, scope)
-  except StarletteHTTPException as exc:
-   if exc.status_code!=404:raise
-  root=Path(self.directory).resolve()
-  full=(root/path).resolve()
-  if full!=root and root not in full.parents:raise HTTPException(404)
-  parts=sorted(p for p in full.parent.glob(full.name+'.part*') if p.is_file() and re.fullmatch(re.escape(full.name)+r'\.part\d+',p.name)) if full.parent.is_dir() else []
-  if not parts:raise HTTPException(404)
-  media='application/javascript' if full.suffix=='.js' else 'application/wasm' if full.suffix=='.wasm' else 'text/css' if full.suffix=='.css' else 'application/octet-stream'
-  return Response(b''.join(p.read_bytes() for p in parts),media_type=media,headers={'Cache-Control':'public, max-age=31536000, immutable'})
-
-@app.middleware('http')
-async def frontend_entry_cache(request,call_next):
- response=await call_next(request)
- html=STATIC/'index.html'
- if html.is_file() and request.url.path.startswith('/assets/'):
-  if request.url.path in set(re.findall(r'(?:src|href)="(/assets/[^"]+)"',html.read_text(encoding='utf-8'))):
-   response.headers['Cache-Control']='no-cache'
- return response
-
-if STATIC.exists():app.mount('/assets',AssembledStaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
+if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
  from .common import configure_data

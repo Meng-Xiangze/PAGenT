@@ -64,10 +64,10 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(lib.record(key)['state'], 'queued')
         self.assertEqual(lib._next_id(), key)
         with patch.object(lib, 'records', side_effect=AssertionError('Full queue scan')), \
-                patch.object(lib.subprocess, 'run') as worker:
-            worker.return_value.returncode = 0
+                patch.object(lib.jobs, 'launch') as worker:
+            worker.return_value.wait.return_value = 0
             lib._consume(single=True)
-            worker.assert_called_once()
+            worker.assert_called_once_with(key)
         self.assertFalse(lib._automatic.is_set())
         self.assertFalse(lib._worker)
         with self.assertRaises(HTTPException):

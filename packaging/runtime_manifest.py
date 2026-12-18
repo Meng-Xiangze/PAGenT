@@ -1,8 +1,8 @@
 """Single description of the files a PAGenT Windows package may contain.
 
 ``stage_runtime`` copies the mechanism engine (top-level modules, the
-``disk_backend`` package, and example data), the ``mechanism_agent`` and
-``workbench`` packages, the bundled workbench examples, ``PAGenT.py``,
+``pagent_engine`` package), the ``mechanism_agent`` and
+``workbench`` packages, the bundled DFT client, ``PAGenT.py``,
 and a root ``LICENSE`` file when one is present.
 Research reports, the removed legacy engine, frontend sources, and credential
 files are never selected.
@@ -14,13 +14,7 @@ from pathlib import Path
 import shutil
 
 VERSION = "0.7.1"
-RELEASE_BRANCH = f"release/v{VERSION}"
 WINDOWS_NAME = f"PAGenT-{VERSION}-Windows-x64"
-
-# Distribution names pinned with ``==`` in the root requirements.txt must match
-# the Windows wheel lock. matplotlib is a developer-environment range and is
-# not imported by the packaged runtime, so it is not locked or bundled.
-NOT_PACKAGED = ("matplotlib",)
 
 # Import name -> wheel-lock distribution, for modules the staged tree imports.
 LOCK_IMPORTS = {
@@ -28,7 +22,8 @@ LOCK_IMPORTS = {
     "networkx": "networkx",
     "numpy": "numpy",
     "psutil": "psutil",
-    "yaml": "pyyaml",
+    "pypdf": "pypdf",
+    "httpx": "httpx",
     "PIL": "pillow",
     "fastapi": "fastapi",
     "uvicorn": "uvicorn",
@@ -100,7 +95,7 @@ def iter_runtime_files(source):
             continue
         if child.is_file() and child.suffix == ".py":
             selected.append((f"mechanism/{child.name}", child))
-        elif child.is_dir() and (child.name == "examples" or (child / "__init__.py").is_file()):
+        elif child.is_dir() and (child / "__init__.py").is_file():
             add_tree(f"mechanism/{child.name}")
 
     agent = source / "mechanism_agent" / "polymer_mechanism_agent"
@@ -112,17 +107,38 @@ def iter_runtime_files(source):
     if not (ui / "__init__.py").is_file():
         raise ValueError("workbench package is missing")
     add_tree("workbench/polymer_pathway_ui")
-    add_tree("workbench/examples")
     # The workbench reads these same records from source and the portable app.
     # Only curated files are shipped. The local inbox belongs to the user.
-    for rel in ("scripts/local_evidence.py", "dft/stationary.py", "dft/reaction.py", "dft/thermochemistry.py", "docs/rule-standard.md",
-                "docs/barrier-db-notes/barrier_db_v8.json"):
+    for rel in ("scripts/local_evidence.py", "dft/__init__.py", "dft/requirements.txt", "dft/protocol.py", "dft/audit.py", "dft/scan.py", "dft/stationary.py", "dft/reaction.py", "dft/thermochemistry.py", "docs/rule-standard.md",
+                "evidence/catalog.json"):
         path = source / rel
         _reject_link(path)
         if not path.is_file():
             raise ValueError(f"Missing runtime resource: {rel}")
         selected.append((rel, path))
-    add_tree("docs/barrier-db-notes/self-computed")
+    add_tree("evidence/self-computed")
+
+    # Only the manifest-listed JSON is used by the read-only study reader.
+    batch = source / 'cases/first-pass/manifest.json'
+    if batch.exists():
+        import json
+        manifest = json.loads(batch.read_text(encoding='utf8'))
+        if not manifest.get('live'):
+            raise ValueError('Rehearsals must never ship')
+        for path in (batch, source / 'cases/questions.jsonl'):
+            _reject_link(path)
+            selected.append((path.relative_to(source).as_posix(), path))
+        for number, files in manifest['files'].items():
+            if not re.fullmatch('[0-9]{2}', number):
+                raise ValueError('Unexpected case number')
+            for name, checksum in files.items():
+                if not re.fullmatch(r'record\.json|dft/\d+\.json',name):
+                    continue
+                path = batch.parent / number / name
+                _reject_link(path)
+                if hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
+                    raise ValueError('Study attachment checksum mismatch')
+                selected.append((path.relative_to(source).as_posix(), path))
 
     entry = source / "PAGenT.py"
     if not entry.is_file():
@@ -158,7 +174,7 @@ def _scan_text(rel, path):
 
 
 def unresolved_frontend_assets(static):
-    """Entry assets must be a real file or a complete ``.partNN`` sequence."""
+    """All references from the Vite build must resolve."""
     static = Path(static)
     html_path = static / "index.html"
     if not html_path.is_file():
@@ -178,11 +194,7 @@ def unresolved_frontend_assets(static):
         path = static / rel
         if path.is_file():
             continue
-        parts = sorted(p for p in path.parent.glob(path.name + ".part*")
-                       if re.fullmatch(re.escape(path.name) + r"\.part\d+", p.name))
-        numbers = [int(re.search(r"\.part(\d+)$", p.name).group(1)) for p in parts]
-        if not numbers or numbers != list(range(numbers[0], numbers[0] + len(numbers))) or numbers[0] != 0:
-            missing.append(rel)
+        missing.append(rel)
     return missing
 
 
@@ -210,18 +222,16 @@ def _assert_layout(dest, copied):
         if any(part == "reports" or part == "frontend" or part == "node_modules" or part.startswith("legacy_engine")
                for part in parts):
             raise ValueError(f"Release payload contains a removed path: {rel}")
-        if parts[-1] == "requirements.txt" or _secret_file(Path(rel)):
+        if (parts[-1] == "requirements.txt" and rel != "dft/requirements.txt") or _secret_file(Path(rel)):
             raise ValueError(f"Release payload contains a file that must stay out of the package: {rel}")
     required = (
         "PAGenT.py",
-        "mechanism/mechanism_api.py",
-        "mechanism/search_reaction_paths.py",
-        "mechanism/disk_backend/src/mechanism_search.py",
-        "mechanism/examples/pmma_dark_mma_reviewed.json",
+        "mechanism/pagent_engine/material_pool.py",
+        "mechanism/pagent_engine/rule_library.json",
+        "dft/protocol.py",
         "mechanism_agent/polymer_mechanism_agent/__init__.py",
         "workbench/polymer_pathway_ui/server.py",
         "workbench/polymer_pathway_ui/static/index.html",
-        "workbench/examples/PMMA.json.gz",
     )
     have = set(copied)
     absent = [rel for rel in required if rel not in have]
@@ -251,8 +261,6 @@ def lock_distributions(lock_path):
 def assert_lock_matches_requirements(source, lock_path):
     """Pinned root requirements must match the Windows lock.
 
-    A range is bundled too, except names in ``NOT_PACKAGED`` (present for the
-    developer environment and unused by the packaged process).
     """
     locked = lock_distributions(lock_path)
     for raw in (Path(source) / "requirements.txt").read_text(encoding="utf-8").splitlines():
@@ -261,10 +269,6 @@ def assert_lock_matches_requirements(source, lock_path):
             continue
         name = re.split(r"[<>=!~;\s\[]", line, maxsplit=1)[0].strip().lower()
         if not name:
-            continue
-        if name in NOT_PACKAGED:
-            if name in locked:
-                raise ValueError(f"{name} is excluded from the package but still listed in the Windows wheel lock")
             continue
         spec = line.split(";", 1)[0]
         if "==" in spec:
@@ -283,8 +287,6 @@ def assert_imports_are_locked(dest, lock_path):
         text = path.read_text(encoding="utf-8", errors="replace")
         for match in re.finditer(r"(?m)^(?:import|from)\s+([A-Za-z0-9_]+)", text):
             imports.add(match.group(1))
-    if "matplotlib" in imports:
-        raise ValueError("Packaged code imports matplotlib, which is not in the Windows wheel lock")
     missing = sorted(dist for mod, dist in LOCK_IMPORTS.items() if mod in imports and dist not in locked)
     if missing:
         raise ValueError("Windows wheel lock is missing distributions imported by the payload: " + ", ".join(missing))

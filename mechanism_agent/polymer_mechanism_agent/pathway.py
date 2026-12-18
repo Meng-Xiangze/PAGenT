@@ -13,7 +13,7 @@ def _side(view):
 
 def caption(receipt, language='zh'):
     """Use the actual post-rearrangement products, including explicit and implicit H."""
-    from disk_backend.src.rule_object import find_rule
+    from pagent_engine.rule_object import find_rule
     if not receipt.get('before') or not receipt.get('after'):
         return {'title': '', 'summary': ''}
     rid = receipt.get('rule_id', '')

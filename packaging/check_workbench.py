@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 def check():
     root = Path.cwd()
-    sys.path[:0] = [str(root / d) for d in ('workbench', 'mechanism_agent', 'mechanism')]
+    sys.path[:0] = [str(root / d) for d in ('', 'workbench', 'mechanism_agent', 'mechanism')]
     for key in ('DEEPSEEK_API_KEY', 'OPENAI_API_KEY', 'TAVILY_API_KEY'):
         os.environ.pop(key, None)
     with TemporaryDirectory() as tmp:
@@ -66,9 +66,7 @@ def check():
                                        not state['path_confirmation']['endpoint_verified']):
                 raise RuntimeError('Expected a confirmed path')
             print('Staged workbench OK', mode, model.call_count)
-        separate = {'pyscf', 'geometric', 'polymer_mechanism_agent.calculations',
-                    'disk_backend.src.mechanism_search', 'disk_backend.src.photochemical_event_rules',
-                    'disk_backend.src.concerted_event_rules', 'disk_backend.src.generic_radical_rules'}
+        separate = {'pyscf', 'geometric', 'dft.stationary', 'dft.reaction', 'dft.thermochemistry'}
         loaded = separate.intersection(sys.modules)
         if loaded:
             raise RuntimeError(f'Unexpected dependencies of the agent loop: {sorted(loaded)}')

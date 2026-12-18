@@ -67,8 +67,6 @@ async function inlineImages(root:Element,cache:Map<string,Promise<string>>){
  }));
 }
 
-function sleep(ms:number){return new Promise(resolve=>setTimeout(resolve,ms))}
-
 /** SMILES shown by a structure thumbnail, from the viewer's own label or the image alt text. */
 function structureSmiles(img:HTMLImageElement){
  const button=img.closest('button.mechanism-panel-structure');
@@ -78,57 +76,6 @@ function structureSmiles(img:HTMLImageElement){
 }
 function structureImages(root:Element){
  return Array.from(root.querySelectorAll('img')).filter(img=>img.closest('button.mechanism-panel-structure, .verify-species-structure, .chat-chemistry-species')&&structureSmiles(img));
-}
-
-/**
- * Draw each structure once with the same Ketcher viewer the workbench opens, parked off screen,
- * and keep its canvas SVG at three times the viewer's canvas size.
- */
-async function renderViewerStructures(list:string[],lang:string){
- const images:Record<string,string>={};
- if(!list.length)return images;
- const [{createRoot},React,viewer]=await Promise.all([import('react-dom/client'),import('react'),import('./StructureViewer')]);
- const host=document.createElement('div');
- host.className='export-prerender-host';
- host.setAttribute('aria-hidden','true');
- host.style.cssText='position:fixed;left:-20000px;top:0;width:'+window.innerWidth+'px;height:'+window.innerHeight+'px;overflow:hidden;pointer-events:none';
- document.body.append(host);
- const park=document.createElement('style');
- park.textContent='.export-prerender-host .structure-viewer-backdrop{position:absolute!important;inset:0!important;background:transparent!important;backdrop-filter:none!important}';
- document.head.append(park);
- const root=createRoot(host);
- const noop=()=>{};
- try{
-  for(let i=0;i<list.length;i++){
-   const smiles=list[i];
-   root.render(React.createElement(viewer.default,{key:i,smiles,lang:lang==='en'?'en':'zh',onClose:noop}));
-   const started=Date.now();
-   let svg:SVGSVGElement|null=null;
-   while(Date.now()-started<20000){
-    await sleep(120);
-    if(host.querySelector('.viewer-error'))break;
-    const sketch=host.querySelector('.native-sketch');
-    const canvas=sketch&&!sketch.classList.contains('is-loading')?sketch.querySelector<SVGSVGElement>('svg[data-testid="canvas"]'):null;
-    if(canvas&&canvas.querySelector('path, text')&&Date.now()-started>600){svg=canvas;break}
-   }
-   if(!svg)continue;
-   await sleep(200);
-   const copy=svg.cloneNode(true) as SVGSVGElement;
-   const box=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);
-   const w=box.length===4&&box[2]>0?box[2]:svg.getBoundingClientRect().width;
-   const h=box.length===4&&box[3]>0?box[3]:svg.getBoundingClientRect().height;
-   copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
-   copy.setAttribute('width',String(Math.round(w*3)));
-   copy.setAttribute('height',String(Math.round(h*3)));
-   copy.removeAttribute('style');
-   images[smiles]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy));
-  }
- } finally {
-  root.unmount();
-  host.remove();
-  park.remove();
- }
- return images;
 }
 
 function cleanName(title:string){
@@ -161,7 +108,6 @@ export async function exportConversationHTML(title:string){
  app.querySelectorAll('script').forEach(node=>node.remove());
  const targets=structureImages(app);
  for(const img of targets){img.setAttribute('data-export-smiles',structureSmiles(img));img.style.cursor='zoom-in'}
- const viewerImages=await renderViewerStructures([...new Set(targets.map(img=>img.getAttribute('data-export-smiles')||''))],document.documentElement.lang);
  await inlineImages(app,cache);
 
 // Drag the mechanism panel's left edge to resize it, as in the workbench; double-click restores the default width.
@@ -196,11 +142,9 @@ export async function exportConversationHTML(title:string){
   '.export-lightbox-smiles{margin:8px 4px 0;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#5c564c;white-space:pre-wrap;overflow-wrap:anywhere}'
  ].join('\n');
  const lightboxScript=`(function(){
-  var data=document.getElementById('export-viewer-images'),images={};
-  try{images=JSON.parse(data?data.textContent:'{}')}catch(e){}
   var zh=document.documentElement.lang!=='en',open=null;
   function close(){if(open){open.remove();open=null}}
-  function show(smiles){
+  function show(smiles,src){
    close();
    var box=document.createElement('div');box.className='modal-backdrop structure-viewer-backdrop export-lightbox';
    var card=document.createElement('section');card.className='structure-viewer';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
@@ -209,7 +153,7 @@ export async function exportConversationHTML(title:string){
    h.textContent=title;x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label',zh?'关闭查看器':'Close the viewer');x.onclick=close;
    head.appendChild(h);head.appendChild(x);card.appendChild(head);
    var body=document.createElement('div');body.className='export-lightbox-body';
-   if(images[smiles]){var img=document.createElement('img');img.src=images[smiles];img.alt=title+': '+smiles;body.appendChild(img)}
+   if(src){var img=document.createElement('img');img.src=src;img.alt=title+': '+smiles;body.appendChild(img)}
    else{var miss=document.createElement('div');miss.className='viewer-error';miss.textContent=zh?'这个结构无法在查看器中打开。':'This structure cannot be opened in the viewer.';body.appendChild(miss)}
    card.appendChild(body);
    var code=document.createElement('div');code.className='export-lightbox-smiles';code.textContent=smiles;card.appendChild(code);
@@ -222,7 +166,7 @@ export async function exportConversationHTML(title:string){
    var el=t.closest('[data-export-smiles]');
    if(!el||el.closest('.export-lightbox'))return;
    e.preventDefault();e.stopPropagation();
-   show(el.getAttribute('data-export-smiles')||'');
+   show(el.getAttribute('data-export-smiles')||'',el.getAttribute('src'));
   },true);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
   // Clicking a transition-state scheme opens it at natural size, as in the workbench.
@@ -262,7 +206,7 @@ export async function exportConversationHTML(title:string){
  ].join('\n');
  const html='<!doctype html>\n<html lang="'+lang+'"'+(rootStyle?' style="'+rootStyle.replace(/"/g,'&quot;')+'"':'')+'><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>'+
   cleanName(title).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</title>\n<style>\n'+css.replace(/<\/style/gi,'<\\/style')+'\n'+layout+'\n'+lightboxStyle+'\n</style></head><body class="export-body mechanism-panel-open">'+
-  app.outerHTML+'<script type="application/json" id="export-viewer-images">'+JSON.stringify(viewerImages).replace(/</g,'\\u003c')+'</script><script>'+resizeScript+'</script><script>'+lightboxScript+'</script></body></html>\n';
+  app.outerHTML+'<script>'+resizeScript+'</script><script>'+lightboxScript+'</script></body></html>\n';
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
  const a=document.createElement('a');
  a.download='PAGenT-'+cleanName(title)+'.html';

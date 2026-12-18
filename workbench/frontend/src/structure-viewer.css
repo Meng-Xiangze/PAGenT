@@ -1,27 +1,25 @@
-.structure-viewer-backdrop { z-index: 80; align-items: center; }
-.structure-viewer {
-  width: min(1180px, 96vw);
-  height: min(860px, 92vh);
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  color: #243831;
-  border: 1px solid #e4e4e2;
-  border-radius: 16px;
-  box-shadow: 0 24px 64px rgba(22, 22, 22, 0.14);
-  padding: 16px 16px 12px;
-  min-width: 0;
-}
-.structure-viewer header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.structure-viewer h2 { margin: 0; font-size: 16px; font-weight: 600; }
-.structure-viewer header > button { padding: 4px 10px; min-height: 32px; }
-.structure-viewer .viewer-canvas { position: relative; flex: 1; min-height: 420px; display: flex; }
-.structure-viewer .viewer-canvas > .viewer-pending { position: absolute; margin: 28px 8px; }
-.structure-viewer .native-sketch { flex: 1; height: auto; min-height: 420px; }
-.structure-viewer .native-sketch > div { height: 100%; }
-.structure-viewer .native-sketch.is-loading { visibility: hidden; }
-.structure-viewer .native-sketch button { padding: 0; border: 0; background: transparent; border-radius: 0; }
-.structure-viewer .native-sketch button:hover { background: #edf2ed; border-color: transparent; }
-.structure-viewer .viewer-error,
-.structure-viewer .viewer-pending { margin: 28px 8px; color: #5c564c; line-height: 1.6; font-size: 14px; }
-.structure-viewer .viewer-error code { display: block; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: #243831; }
+.structure-viewer-backdrop{z-index:130;align-items:center;padding:14px}
+.structure-viewer{width:min(900px,96vw);height:min(760px,90dvh);display:flex;flex-direction:column;background:white;color:#171717;overflow:hidden;border-radius:22px;box-shadow:0 22px 90px #0002}
+.structure-viewer header{padding:14px 19px;display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:6px}
+.structure-viewer header h2{font-size:15px;letter-spacing:-.01em;margin:0}
+.structure-viewer header>button{justify-self:end}
+.structure-viewer nav{display:flex;gap:2px;background:#f1f1f1;border-radius:22px;padding:3px}
+.structure-viewer button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;font-size:13px;border-radius:22px;border:0;color:#555;background:none;cursor:pointer}
+.structure-viewer button:hover{background:#eee;color:#000}
+.structure-viewer nav button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #0001;color:#161616}
+.structure-viewer .viewer-canvas{display:grid;place-items:center;flex:1;min-height:0;position:relative;margin:0 15px;background:radial-gradient(ellipse at center,#fff,#f7f7f8);border-radius:15px;overflow:hidden}
+.structure-viewer .viewer-canvas>img{position:absolute;width:94%;height:90%;object-fit:contain;mix-blend-mode:multiply}
+.structure-viewer .viewer-canvas>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.structure-viewer .viewer-canvas>p{max-width:80%;font-size:14px;color:#666}
+.structure-viewer .viewer-reset{position:absolute;top:10px;right:10px;background:#ffffffd9;padding:10px}
+.structure-viewer .viewer-measure{position:absolute;pointer-events:none;bottom:14px;max-width:95%;border-radius:22px;padding:7px 13px;font-size:12px;color:#555;background:#ffffffe6}
+.structure-viewer footer{padding:12px 21px 18px;color:#666;font-size:12px}
+.structure-viewer footer p{margin:0 0 6px}
+.structure-viewer footer code{display:block;overflow-wrap:anywhere;max-height:4em;overflow:auto}
+.mechanism-panel .mechanism-start summary span{margin-left:10px;color:#787878;font-weight:400}
+.mechanism-panel .mechanism-start .mechanism-panel-side{margin:12px 0}
+.mechanism-panel .mechanism-start .mechanism-panel-species{max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mechanism-panel .boundary-summary>div{display:flex;flex-wrap:wrap;gap:6px}
+.mechanism-panel .boundary-summary span{font:12px/1.6 ui-monospace,monospace;padding:3px 7px;color:#484848;background:#f4f4f4;border-radius:6px;overflow-wrap:anywhere}
+.mechanism-panel .start-repeat{font-size:12px;margin-top:9px;overflow-wrap:anywhere}
+@media(max-width:490px){.structure-viewer header{padding:12px}.structure-viewer header h2{font-size:13px}.structure-viewer nav button{padding:8px 10px}}

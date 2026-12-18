@@ -5,61 +5,26 @@ The model does not draw reactions. The page shows the structures the engine veri
 from rdkit import Chem, rdBase
 
 
-_BOND = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
-
-
 def depiction_smiles(molecule):
-    """SMILES of one pool molecule, for the existing page to draw it.
-
-    Atom numbers stay as maps. Unwritten hydrogen is the hydrogen count on that
-    atom. A numbered H is an H atom. A * is an open site, not an atom.
-    """
-    if not isinstance(molecule, dict):
+    """Use the same tetrahedral ligand order and continuation sites as endpoint checks."""
+    from .endpoints import graph
+    if not isinstance(molecule, dict) or not molecule.get('atoms'):
         return None
-    atoms = molecule.get('atoms') or []
-    if not atoms:
-        return None
-    rw = Chem.RWMol()
-    index = {}
-    for atom in atoms:
-        number = atom.get('number')
-        element = atom.get('element')
-        if not isinstance(number, int) or not element:
-            return None
-        node = Chem.Atom(element)
-        node.SetFormalCharge(int(atom.get('formal_charge') or 0))
-        node.SetNumRadicalElectrons(int(atom.get('unpaired_electrons') or 0))
-        node.SetNoImplicit(True)
-        if element != 'H':
-            node.SetNumExplicitHs(int(atom.get('hydrogen') or 0))
-        node.SetAtomMapNum(number)
-        index[number] = rw.AddAtom(node)
-    for bond in molecule.get('bonds') or []:
-        pair = bond.get('atoms') or []
-        if len(pair) != 2 or pair[0] not in index or pair[1] not in index:
-            return None
-        order = bond.get('order')
-        kind = _BOND.get(order if type(order) is int else int(order) if isinstance(order, float) and order == int(order) else None)
-        if kind is None:
-            return None
-        rw.AddBond(index[pair[0]], index[pair[1]], kind)
-    for site in molecule.get('open_sites') or []:
-        anchor = site.get('atom')
-        if anchor not in index:
-            return None
-        dummy = Chem.Atom(0)
-        dummy.SetNoImplicit(True)
-        rw.AddBond(index[anchor], rw.AddAtom(dummy), Chem.BondType.SINGLE)
-    built = rw.GetMol()
     with rdBase.BlockLogs():
         try:
-            Chem.SanitizeMol(built)
-        except Exception:
-            pass
-        try:
-            return Chem.MolToSmiles(built)
-        except Exception:
+            mol = graph(molecule, keep_hs=True)
+            for atom in mol.GetAtoms():
+                if atom.HasProp('number'):
+                    atom.SetAtomMapNum(atom.GetIntProp('number'))
+            return Chem.MolToSmiles(mol)
+        except (KeyError, ValueError, TypeError, RuntimeError):
             return None
+
+
+def pool_species(pool):
+    """Ordered species and oxygen terms from a retained receipt, before any reaction."""
+    return [dict(smiles=depiction_smiles(m), term=_o2_term_of(m), sites=m.get('open_sites', []))
+            for m in pool.get('molecules', [])]
 
 
 def _o2_term_of(molecule):
@@ -153,21 +118,4 @@ def page_species_key(smiles):
             return None
         for atom in mol.GetAtoms():
             atom.SetAtomMapNum(0)
-        try:
-            Chem.SanitizeMol(mol)
-        except Exception:
-            pass
-        try:
-            mol = Chem.RemoveHs(mol, sanitize=False)
-        except Exception:
-            return None
-        for atom in mol.GetAtoms():
-            atom.SetAtomMapNum(0)
-        try:
-            Chem.SanitizeMol(mol)
-        except Exception:
-            pass
-        try:
-            return Chem.MolToSmiles(mol, isomericSmiles=False)
-        except Exception:
-            return None
+        return Chem.MolToSmiles(Chem.RemoveHs(mol))

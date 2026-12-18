@@ -3,10 +3,10 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
 type Props={
- elements:string[], xyz:number[][], marked:number[], reference:number[][], reset:number,
+ elements:string[], bonds?:number[][], xyz:number[][], marked:number[], reference:number[][], reset:number,
  pick:(i:number)=>void, fallback:()=>void, description:string
 }
-const colors:Record<string,number>={C:0x404247,H:0xf9f9f9,N:0x345cd5,O:0xe33d35,F:0x80d861,Cl:0x58bd42,S:0xf5c534,P:0xf19435,Si:0xd2b19b}
+const colors:Record<string,number>={'*':0xaaaeb5,C:0x404247,H:0xf9f9f9,N:0x345cd5,O:0xe33d35,F:0x80d861,Cl:0x58bd42,S:0xf5c534,P:0xf19435,Si:0xd2b19b}
 const radii:Record<string,number>={H:.31,C:.76,N:.71,O:.66,Si:1.11,P:1.07,F:.57,Cl:1.02,S:1.05}
 const axis=new THREE.Vector3(0,1,0)
 function centered(xyz:number[][]){
@@ -109,10 +109,11 @@ function studio(canvas:HTMLCanvasElement,reference:number[][],onPick:(i:number)=
   stick.quaternion.setFromUnitVectors(axis,q.clone().sub(p).normalize())
   group.add(stick)
  }
- function update(elements:string[],xyz:number[][],selected:number[]){
+ function update(elements:string[],xyz:number[][],selected:number[],bonds?:number[][]){
   group.clear()
   symbols=elements
   const vectors=centered(xyz)
+  const edges=new Map(bonds?.map(([a,b,k])=>[Math.max(a,b)*vectors.length+Math.min(a,b),k] as const))
   atoms=vectors.map((p,i)=>{
    const el=elements[i],r=el==='H'?.24:.38
    const atom=new THREE.Mesh(sphere,material(colors[el]??0x908c95))
@@ -126,9 +127,17 @@ function studio(canvas:HTMLCanvasElement,reference:number[][],onPick:(i:number)=
    }
    for(let j=0;j<i;j++){
     const q=vectors[j],other=elements[j]
-    if(p.distanceTo(q)>1.22*(radii[el]+radii[other]))continue
-    const mid=p.clone().lerp(q,.5)
-    rod(p,mid,.098,colors[el]);rod(mid,q,.098,colors[other])
+    const order=edges.get(i*vectors.length+j)
+    if(bonds?!order:p.distanceTo(q)>1.22*((radii[el]??.75)+(radii[other]??.75)))continue
+    const count=order===2||order===3?order:1
+    const axis=p.clone().sub(q).normalize()
+    const offset=axis.clone().cross(Math.abs(axis.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0)).normalize()
+    for(let k=0;k<count;k++){
+     const a=p.clone().addScaledVector(offset,(k-(count-1)/2)*.15)
+     const b=q.clone().addScaledVector(offset,(k-(count-1)/2)*.15)
+     const mid=a.clone().lerp(b,.5),radius=count===1?.098:.054
+     rod(a,mid,radius,colors[el]??0x908c95);rod(mid,b,radius,colors[other]??0x908c95)
+    }
    }
    return atom
   })
@@ -166,7 +175,7 @@ export default function Molecule3D(props:Props){
   node.addEventListener('webglcontextlost',failed)
   return()=>{node.removeEventListener('webglcontextlost',failed);viewer.current?.dispose();viewer.current=null}
  },[])
- useEffect(()=>{viewer.current?.update(props.elements,props.xyz,props.marked)},[props.elements,props.xyz,props.marked])
+ useEffect(()=>{viewer.current?.update(props.elements,props.xyz,props.marked,props.bonds)},[props.elements,props.xyz,props.marked,props.bonds])
  useEffect(()=>{viewer.current?.pose()},[props.reset])
  return <canvas className="rd-gl" ref={canvas} aria-label={props.description}/>
 }

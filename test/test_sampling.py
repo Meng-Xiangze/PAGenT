@@ -13,7 +13,7 @@ from test_continuations import CUT, GOAL
 from test_network_expansion import reveal
 from test_session import CONFIRM, DECIDE, simulate, ui
 from polymer_mechanism_agent import calculations, sample_graph, session, endpoints, pathway
-from disk_backend.src.material_pool import pool_from_store, pool_to_store
+from pagent_engine.material_pool import pool_from_store, pool_to_store
 
 A = dict(name='A', smiles='*OCC*', ports=['L', 'R'])
 B = dict(name='B', smiles='*CC*', ports=['L', 'R'])

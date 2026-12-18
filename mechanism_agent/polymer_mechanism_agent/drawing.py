@@ -122,14 +122,14 @@ def prepare_document(document):
     if not markers:
         from .session import load_kernel
         load_kernel()
-        from disk_backend.src.chemical_state import validate_molecule
+        from pagent_engine.chemical_state import validate_molecule
         validate_molecule(mol,policy='restricted_ions')
         result['model_inputs']={'reactants':[{'smiles':Chem.MolToSmiles(part),'count':1,'role':'reactant'} for part in Chem.GetMolFrags(mol,asMols=True)]}
         return result
     from .session import load_kernel
     load_kernel()
-    from disk_backend.src.polymer_context import PolymerContext,StaticBlockProvider,PeriodicNetworkProvider,graph_from_mol,serialize_provider,graph_to_mol
-    from disk_backend.src.chemical_state import validate_context_molecule
+    from pagent_engine.polymer_context import PolymerContext,StaticBlockProvider,PeriodicNetworkProvider,graph_from_mol,serialize_provider,graph_to_mol
+    from pagent_engine.chemical_state import validate_context_molecule
     paired=set(used)==set(markers) and bool(markers)
     real=Chem.RWMol(mol)
     for index in sorted((ids[key] for key in markers),reverse=True):real.RemoveAtom(index)

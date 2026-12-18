@@ -193,7 +193,7 @@ class PathTests(unittest.TestCase):
         self.assertTrue(result['endpoint_verified'])
         self.assertEqual(state['endpoint']['free'], ['[OH-]'])
         self.assertEqual(state['endpoint']['formed'], ['[O&H3]'])
-        from disk_backend.src.material_pool import pool_on
+        from pagent_engine.material_pool import pool_on
         self.assertEqual(pool_on(state).complete(), journal['correct3']['result']['pool'])
         self.assertEqual(ui.session_info(state)['refinement'], edit)
         self.assertNotEqual(pathway.path_id(state), rejected['path_id'])

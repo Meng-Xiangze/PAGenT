@@ -160,6 +160,8 @@ def define_structure_schema():
         'mapped_smiles': {'type': 'string', 'minLength': 1, 'description': 'Required for explicit input. With statistical, write only separate supplies here, or omit. Separate species with dots.'},
         'assumptions': {'type': 'array', 'items': {'type': 'string', 'maxLength': 400},
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
+        'medium': {'type':'string', 'enum':['water','gas'],
+                   'description':'Use water for explicit aqueous solution, gas for a stated gas phase. Omit if unstated. Humidity or one water reactant alone does not specify a bulk solution. Inherited by local calculations.'},
         'photons': {'type': ['integer', 'null'], 'minimum': 0,
                     'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination. null if the user stated illumination without a finite dose. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light.'},
         'oxygen_term': {'type': ['string', 'null'],

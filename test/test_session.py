@@ -9,8 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / d) for d in ('mechanism', 'mechanism_agent', 'workbench', 'scripts')]
-from disk_backend.src import rule_intake
-from disk_backend.src.material_pool import pool_from_complete, pool_to_store
+from pagent_engine import rule_intake
 from polymer_mechanism_agent import evidence, expert_notes, session, step_facts
 from polymer_mechanism_agent.pool_step import check_written_step, rules_for_verification
 from polymer_pathway_ui import research_library as ui
@@ -147,17 +146,9 @@ class SessionTests(unittest.TestCase):
             expert_notes.snapshot()
 
     def test_historical_bridges_are_observations(self):
-        for number, suffix in ((15, ''), (63, ''), (89, '_no-notes')):
-            base = ROOT / 'cases/live-cases' / ('deepseek-v4.1-flash_low' + suffix)
-            archive = next(base.glob(f'{number:02}-*/session.json'), None)
-            if not archive:
-                self.skipTest('Historical archives not installed')
-            entries = json.loads(archive.read_text(encoding='utf-8'))['journal'].values()
-            entry = next(e for e in entries if e['result'].get('reason_code') == 'bridged_ts')
-            old = entry['result']
-            state = dict(n=old['n'], material_pool=pool_to_store(pool_from_complete(old['pool'])))
-            args = dict(entry['arguments'], committed='rearrangement_decision' in entry['arguments'])
-            result = check_written_step(state, args)
+        for item in json.loads((ROOT / 'test/fixtures/bridges.json').read_text(encoding='utf8')):
+            args = item.pop('proposal')
+            result = check_written_step(item, args)
             self.assertEqual(result['status'], 'accepted')
             self.assertIn('bridged', str(result['step_facts']))
 

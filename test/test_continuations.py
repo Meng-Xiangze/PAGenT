@@ -9,7 +9,7 @@ from unittest.mock import patch
 from test_session import START, CHECK, DECIDE, CONFIRM, simulate, ui
 from polymer_mechanism_agent import endpoints, pathway, session
 from polymer_mechanism_agent import continuations as ct
-from disk_backend.src.material_pool import pool_from_store, pool_to_store
+from pagent_engine.material_pool import pool_from_store, pool_to_store
 from rdkit import Chem
 
 CUT = ('check_steps', dict(CHECK[1], atom_roles=dict(a=1, b=2)))

@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from contextlib import nullcontext
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,7 @@ import local_evidence
 
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(local_evidence, "compute_slot", nullcontext))
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -78,7 +80,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertAlmostEqual(math.dist(pos[1], pos[6]), 1.392667, places=5)
 
     def test_literal_condition_and_provenance(self):
-        path = ROOT / 'docs/barrier-db-notes/barrier_db_v8.json'
+        path = ROOT / 'evidence/catalog.json'
         entries = {r['id']: r for r in json.loads(path.read_text(encoding='utf-8'))['entries']}
         for card in self.s['evidence']['rows'].values():
             if 'doi' in card:
@@ -90,7 +92,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(item['barrier']['value'], '2.09 eV')
 
     def test_comparison_keeps_spin_and_energy_references_separate(self):
-        data = json.loads((ROOT / 'docs/barrier-db-notes/barrier_db_v8.json').read_text(encoding='utf8'))
+        data = json.loads((ROOT / 'evidence/catalog.json').read_text(encoding='utf8'))
         card = self.call(action='read', id='A5')['card']
         entry, = [row for row in data['entries'] if row['id'] == card['template']]
         wu = [f for f in entry['findings'] if f['reference']['doi'] == card['doi']]
@@ -121,7 +123,7 @@ class EvidenceTests(unittest.TestCase):
     def test_uks_minimum_verification_and_agent_readback(self):
         from polymer_mechanism_agent import calculations
         from copy import deepcopy
-        record = json.loads((ROOT / 'docs/barrier-db-notes/self-computed/65f8c050aa557c7cd193.json').read_text(encoding='utf8'))
+        record = json.loads((ROOT / 'evidence/self-computed/65f8c050aa557c7cd193.json').read_text(encoding='utf8'))
         spec, result = record['calculation'], record['result']
         job = self.call(**dict(self.job, **spec))
         self.assertNotEqual(job['id'], record['id'])

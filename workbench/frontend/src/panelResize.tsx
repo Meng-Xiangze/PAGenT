@@ -33,7 +33,7 @@ export function sidebarRange(mechanism:number,width=windowWidth(),open=mechanism
  return {min:Math.min(SIDEBAR_MIN,max),max};
 }
 export function mechanismRange(sidebar:number,width=windowWidth(),open=mechanismOpen()){
- const ratio=Math.round(width*MECHANISM_MAX_RATIO);
+ const ratio=overlays(width)?Math.min(540,width):Math.round(width*MECHANISM_MAX_RATIO);
  const reserved=open&&!overlays(width)?sidebar:0;
  const max=Math.min(ratio,Math.max(0,overlays(width)?width:width-CENTER_MIN-reserved));
  return {min:Math.min(MECHANISM_MIN,max),max};

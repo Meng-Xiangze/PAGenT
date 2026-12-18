@@ -337,3 +337,25 @@
 .rd-basis{margin:16px 0;font-size:13px;line-height:1.65}
 .rd-basis summary{cursor:pointer;font-weight:550}
 .rd-basis a{color:inherit;text-decoration:underline}
+
+.rd-job-progress{display:flex;flex-wrap:wrap;align-items:center;gap:7px;color:#333;padding:10px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.rd-job-progress small{flex-basis:100%;color:#696969}
+.rd-study-calcs{white-space:normal}
+.rd-energies th small{font-weight:400}
+.rd-panel-source{flex-wrap:wrap}
+.rd-modal .rd-detail{border-bottom:1px solid #ddd;max-height:none;overflow:visible}
+.rd-modal .rd-detail:last-child{border-bottom:none}
+
+.desk.rd-record{display:block;min-height:100dvh;background:#fff}
+.rd-case{color:#1b1b1b;font-size:16px;line-height:1.7;max-width:824px;padding:0 24px 88px;margin:auto;overflow-wrap:anywhere}
+.rd-case nav{display:flex;align-items:center;gap:10px;min-height:55px;margin:0 74px 40px 0}
+.rd-case nav a,.rd-case nav select,.history-page a.rd-link{color:#242424;display:inline-flex;align-items:center;text-decoration:none;font-weight:500;gap:6px;font-size:14px}
+.rd-case nav a:first-child{margin-right:auto}
+.rd-case nav select{background:#f6f6f6;padding:5px;border-radius:8px;border:1px solid #eee}
+.rd-case h1{font-size:clamp(20px,2.5vw,26px);font-weight:600;line-height:1.38;letter-spacing:-.02em}
+.rd-case h2{margin:32px 0 12px;font-size:17px}
+.rd-case details{border-top:1px solid #e4e4e4;margin-top:18px;padding:12px 0;font-size:14px}
+.rd-case summary{cursor:pointer}
+.rd-case details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+@media(min-width:901px){body.mechanism-panel-open .rd-record{margin-right:var(--mechanism-panel-width)}}
+@media(max-width:550px){.rd-case{padding-inline:14px}.rd-case nav{margin-right:90px;gap:6px}}

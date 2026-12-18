@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from runtime_manifest import (RELEASE_BRANCH, VERSION, WINDOWS_NAME,
+from runtime_manifest import (VERSION, WINDOWS_NAME,
                               assert_imports_are_locked, assert_lock_matches_requirements,
                               payload_sha256, stage_runtime)
 
@@ -23,11 +23,10 @@ def main():
         app = Path(tmp) / "app"
         copied = stage_runtime(ROOT, app)
         assert_imports_are_locked(app, LOCK)
-        # The agent and workbench must run with the entire optional solver removed.
-        (app / "dft").rename(Path(tmp) / "dft")
+        # The agent and workbench must run with the numerical solver removed.
+        (app / "dft/stationary.py").rename(Path(tmp) / "solver.py")
         subprocess.run([sys.executable, '-I', '-B', str(ROOT / 'packaging/check_workbench.py')],
                        cwd=app, check=True, timeout=90)
-        (Path(tmp) / "dft").rename(app / "dft")
     texts = {
         "README.md": (ROOT / "README.md").read_text(encoding="utf-8"),
         "packaging/windows/README.md": (ROOT / "packaging/windows/README.md").read_text(encoding="utf-8"),
@@ -38,7 +37,7 @@ def main():
         "README.md": WINDOWS_NAME,
         "packaging/windows/README.md": VERSION,
         "packaging/windows/START-HERE.txt": f"PAGenT {VERSION} |",
-        ".github/workflows/release-packages.yml": RELEASE_BRANCH,
+        ".github/workflows/release-packages.yml": WINDOWS_NAME,
     }
     for name, needle in expected.items():
         if needle not in texts[name]:

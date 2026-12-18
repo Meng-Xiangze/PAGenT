@@ -45,15 +45,21 @@ def tool(schema):
         'Record gap plus question, or paper plus question and theory (computational source only, unverified). '
         'For papers include reported T, pressure, standard state and verification in system_conditions. '
         'Only enter sourced absolute stationary-point energies in Eh (SPE, U, H, G, ZPE, corrected) '
-        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute queues a small gas-phase model (3–18 atoms including H). Barriers and saddles require closed-shell singlets. '
+        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute a small prototype (3–18 atoms including H). '
         'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
         'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
-        'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. Neutral, one side connected. '
+        'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. One conserved closed-shell singlet (charge 0 or ±1) or neutral doublet. '
         'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). Triplet O2 accepts O=O with multiplicity 3. SCF stability is local to the tested orbital space. No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
-        'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
+        'Only when a finite profile would resolve a doubt, set scan=true for one relaxed interfragment distance '
+        'instead of a saddle search. Requires a single joining bond. Treat as a sampled electronic profile. '
+        'The recorded medium applies. Set medium=water for aqueous solution. Include reacting water explicitly. '
+        'Choose whether the answer needs this calculation. Use wait=true on compute or read by id to '
+        'receive the result without polling. Otherwise continue. A failed saddle leaves the barrier '
+        'unresolved. A limited observation can justify a qualified conclusion. Read needs only rule_id for local path evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only. '
         'Use returned forward/reverse activation and reaction differences for the named reference.'), {
         'action': {'type': 'string', 'enum': ['gap', 'paper', 'compute', 'read']},
+        'scan': {'type': 'boolean'}, 'medium': {'type': 'string', 'enum': ['gas', 'water']}, 'wait': {'type': 'boolean'},
         'template': text(120), 'question': text(400), 'id': text(20),
         'theory': {'type': 'object', 'properties': {
             'doi': {**text(160), 'pattern': r'^10\.\d{4,9}/\S+$'}, 'location': text(120),
@@ -91,6 +97,10 @@ def inbox():
             db.execute('''CREATE TABLE IF NOT EXISTS related_requests (
                 id TEXT NOT NULL REFERENCES evidence(id), template TEXT NOT NULL,
                 question TEXT NOT NULL, PRIMARY KEY (id, template, question))''')
+            db.execute('''CREATE TABLE IF NOT EXISTS attempts (
+                job TEXT NOT NULL REFERENCES evidence(id), sequence INTEGER NOT NULL,
+                started REAL NOT NULL, finished REAL, state TEXT NOT NULL,
+                detail TEXT, trace BLOB, PRIMARY KEY (job, sequence))''')
             yield db
     finally:
         db.close()
@@ -106,6 +116,8 @@ def describe(row, db=None, template=None):
         result['requests'] = queries
         if template:
             request.update(next(q for q in queries if q['template'] == template))
+    if row['result'] and row['state'] == 'running':
+        result['progress'] = json.loads(row['result']).get('progress', {})
     if row['result'] and row['state'] != 'running':
         result['result'] = json.loads(row['result'])
         if row['state'] == 'computed':
@@ -127,21 +139,26 @@ def recover_interrupted(db):
             except psutil.AccessDenied:
                 break
         else:
+            db.execute("""UPDATE attempts SET state='failed',finished=strftime('%s','now'),
+                       detail=? WHERE job=? AND state='running'""",
+                       (json.dumps({'error': 'Local worker interrupted'}), row['id']))
             db.execute('''UPDATE evidence SET state='failed', result=?, updated=strftime('%s','now')
                           WHERE id=? AND state='running' AND result=?''',
                        (json.dumps({'error':'Local worker interrupted'}), row['id'], row['result']))
 
 
-def next_job(db):
+def next_job(db, key=None):
     """The GUI may peek. Only the worker claims, under BEGIN IMMEDIATE."""
     recover_interrupted(db)
-    return db.execute("""SELECT * FROM evidence WHERE state='queued'
+    return db.execute("""SELECT * FROM evidence WHERE state='queued' AND (? IS NULL OR id=?)
                          AND NOT EXISTS (SELECT 1 FROM evidence WHERE state='running')
-                         ORDER BY rowid LIMIT 1""").fetchone()
+                         ORDER BY rowid LIMIT 1""", (key, key)).fetchone()
 
 
 def prepare_read(result):
     """Project a fresh decode for the GUI, CLI and model. Never rewrite the stored job."""
+    if result.get('kind') == 'scan':
+        return
     if 'thermochemistry' not in result:
         from .calculations import annotate
         annotate(result)
@@ -168,6 +185,8 @@ def _public(row):
     item = dict(id=row['id'], state=row['state'])
     if row['state'] == 'computed':
         result = describe(row)['result']
+        if result.get('kind') == 'scan':
+            return dict(**item, method=result['method'], conditions=result['conditions'], profile=result['profile'])
         item.update(energies=result['energies'], conditions=result['conditions'])
         item['scf_stability'] = result.get('scf_stability')
         if 'spin_check' in result:
@@ -181,7 +200,8 @@ def _public(row):
             if result['kind'] == 'minimum':
                 item['minimum_Eh'] = result['stationary']['energy_Eh']
     elif row['state'] == 'failed':
-        item['result'] = {'error': json.loads(row['result'])['error']}
+        failure = json.loads(row['result'])
+        item['result'] = {k: failure[k] for k in ('error', 'stage', 'observation') if k in failure}
     return item
 
 
@@ -189,13 +209,17 @@ def handle(args, cards=None, *, session=None):
     """Called after the public tool schema check. Writes are idempotent across retries."""
     try:
         action = args['action']
+        if 'wait' in args:
+            if action != 'compute' and not (action == 'read' and args.get('id')):
+                raise ValueError('Wait only on compute or a record id')
+            args = {k: v for k, v in args.items() if k != 'wait'}
         if action == 'read':
             # Template and question describe a request. They are not filters on an indexed lookup.
             keys = set(args) - {'action', 'template', 'question'}
             if keys == {'rule_id'}:
                 with inbox() as db:
                     rows = db.execute("""SELECT * FROM evidence WHERE state='computed'
-                                         AND json_extract(result, '$.entry.rule_id')=?
+                                         AND COALESCE(json_extract(result,'$.entry.rule_id'),json_extract(result,'$.profile.rule_id'))=?
                                          ORDER BY updated DESC, rowid DESC LIMIT 12""", (args['rule_id'],))
                     return {'status': 'returned', 'records': [_public(row) for row in rows]}
             if keys not in (set(), {'id'}) or not (args.get('id') or args.get('template')):

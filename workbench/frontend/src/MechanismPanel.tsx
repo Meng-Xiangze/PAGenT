@@ -6,12 +6,7 @@ import './mechanism-panel.css';
 import './structure-viewer.css';
 import {PaneResizeHandle} from './panelResize';
 
-const StructureViewer=React.lazy(async()=>{
- // Ketcher's bundled Node helpers read process at load. The production build guards that access; dev does not.
- const root=globalThis as {process?:{env:Record<string,string>}};
- if(root.process===undefined)root.process={env:{}};
- return import('./StructureViewer');
-});
+const StructureViewer=React.lazy(()=>import('./StructureViewer'));
 
 class ViewerBoundary extends React.Component<{smiles:string;zh:boolean;onClose:()=>void;children:React.ReactNode},{failed:boolean}>{
  state={failed:false};
@@ -99,6 +94,8 @@ function CheckDetail({check,zh}:{check?:{matched:boolean;broken_bond?:number[];a
 
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
+ const start=task?.research_sources?.start;
+ const species=start?.species?.filter((s:any)=>s.smiles)??[];
  const steps:PanelStep[]=task?.mechanism_steps??[];
  const {operations,light,checks=[],confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
@@ -112,10 +109,10 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const ready=mechanismReady(task,steps);
  const events=task?.model_events||[];
  const completion=id+':'+(task?.finished??events[events.length-1]?.time??'');
- const [open,setOpen]=useState(()=>{try{return localStorage.getItem('pagent-mechanism-panel-'+id)==='open'}catch{return false}});
+ const [open,setOpen]=useState(()=>{try{return window.innerWidth>=1100&&localStorage.getItem('pagent-mechanism-panel-'+id)==='open'}catch{return false}});
  // Open by itself once per completed run with a mechanism. Never close by itself.
  useEffect(()=>{
-  if(!ready||open)return;
+  if(!ready||open||window.innerWidth<1100)return;
   const key='pagent-mechanism-panel-auto-'+id;
   try{if(localStorage.getItem(key)===completion)return;localStorage.setItem(key,completion);localStorage.setItem('pagent-mechanism-panel-'+id,'open')}catch{}
   setOpen(true);
@@ -125,6 +122,13 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   try{localStorage.setItem('pagent-mechanism-panel-'+id,value?'open':'closed');if(ready)localStorage.setItem('pagent-mechanism-panel-auto-'+id,completion)}catch{}
   setOpen(value);
  }
+ useEffect(()=>{
+  if(!open)return;
+  const media=window.matchMedia('(max-width: 900px)');
+  const onResize=()=>{if(media.matches)setOpen(false)};
+  media.addEventListener('change',onResize);
+  return ()=>media.removeEventListener('change',onResize);
+ },[open]);
  const title=zh?'机理':'Mechanism';
  const viewId=useRef(0);
  const [viewer,setViewer]=useState<{id:number;smiles:string}|null>(null);
@@ -139,6 +143,17 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
   <aside id="mechanism-panel" className="mechanism-panel" aria-label={title} hidden={!open}>
    <PaneResizeHandle edge="mechanism" label={zh?'拖动调整机理面板宽度，双击恢复默认':'Drag to resize the mechanism panel; double-click to reset'}/>
    <header><h2>{title}</h2><span>{status}</span></header>
+   {species.length>0&&<details className="mechanism-start mechanism-endpoint" open={!steps.length}>
+    <summary>{zh?'起始结构':'Starting structures'}<span>{start.name} · {species.length} {zh?'个组分':'components'}</span></summary>
+    <Side items={species.map((s:any)=>s.smiles)} terms={species.map((s:any)=>s.term)}
+      label={zh?'建池时的实际结构':'Initial material pool'} onOpen={openStructure} openLabel={zh?'查看起始结构':'View starting structure'}/>
+    {start.repeats.map((u:any)=><div key={u.id}>
+     {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'重复单元':'Repeat unit')}
+     {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
+     <code>{u.smiles}</code>
+     {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
+    </div>)}
+   </details>}
    {sample&&<MaterialSample sample={sample} zh={zh}/>}
    {!!across_units.length&&<p className="rd-caption">{sample
     ?(zh?'已沿已知连接核对跨单元结构。':'Checked across known material connections.')
@@ -152,7 +167,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    {light&&<p className="rd-caption">{zh
      ?`记录吸光 ${light.recorded} 个光子${light.cap==null?'':'，上限 '+light.cap}。实际吸光与电子态演化未经验证。`
      :`Recorded photon count ${light.recorded}${light.cap==null?'':' of at most '+light.cap}. Absorption and electronic evolution are unverified.`}</p>}
-   {(endpoint||open_question||repeat_units.length>0||assumptions.length>0)&&<details className="mechanism-endpoint">
+   {(endpoint||open_question||(!start?.repeats?.length&&repeat_units.length>0)||assumptions.length>0)&&<details className="mechanism-endpoint">
     <summary>{zh?'终点依据与建模假设':'Requirements and assumptions'}</summary>
     {!endpoint&&<div>{zh?'未锁定结构终点':'No structural target'}
       {open_question&&<><q>{open_question.quote}</q><div>{open_question.reason}</div></>}
@@ -174,7 +189,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     {assumptions.length>0&&<div>{zh?'建模假设 · 不作为终点条件':'Assumptions · Outside the target check'}
      {assumptions.map((a:string,i:number)=><div key={i}>{a}</div>)}
     </div>}
-    {repeat_units.map((u:any)=><div key={u.id}>
+    {!start?.repeats?.length&&repeat_units.map((u:any)=><div key={u.id}>
      {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
      {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}
      {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
@@ -190,7 +205,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     const shown=step.verified;
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}</h3>
-     {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 过渡态 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 过渡态 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
+     {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
       <Side items={shown.reactants} terms={shown.reactantTerms} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
       <ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/>
       <Side items={shown.products} terms={shown.productTerms} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
@@ -204,9 +219,9 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    </React.Suspense>
   </ViewerBoundary>}
   {schemeView&&<div className="modal-backdrop mechanism-scheme-backdrop" onClick={event=>{if(event.target===event.currentTarget)setSchemeView(null)}} onKeyDown={event=>{if(event.key==='Escape')setSchemeView(null)}}>
-   <section className="mechanism-scheme-viewer" role="dialog" aria-modal="true" aria-label={zh?'反应物 → 过渡态 → 产物':'Reactants → transition state → products'}>
+   <section className="mechanism-scheme-viewer" role="dialog" aria-modal="true" aria-label={zh?'反应物 → 成断键示意 → 产物':'Reactants → bond changes → products'}>
     <button type="button" className="mechanism-scheme-close" autoFocus onClick={()=>setSchemeView(null)} aria-label={zh?'关闭':'Close'}>×</button>
-    <img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(schemeView)} alt={zh?'反应物 → 过渡态 → 产物':'Reactants → transition state → products'}/>
+    <img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(schemeView)} alt={zh?'反应物 → 成断键示意 → 产物':'Reactants → bond changes → products'}/>
    </section>
   </div>}
  </>;

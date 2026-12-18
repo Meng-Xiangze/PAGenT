@@ -63,7 +63,7 @@ def _three_oxygen_only(mol):
 
 def _is_ozone_lewis(mol):
     """True when this component is the documented ozone drawing [O-][O+]=O."""
-    from disk_backend.src.chemical_state import _ozone_sites
+    from pagent_engine.chemical_state import _ozone_sites
     return _ozone_sites(mol, [atom.GetIdx() for atom in mol.GetAtoms()]) == 'ozone'
 
 
@@ -94,7 +94,7 @@ def pool_from_real_mol(name, written, real_only, ports, stereo, oxygen_term=None
     drawing is only the new components of a pool whose chain is already recorded.
     """
     from rdkit import Chem
-    from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
+    from pagent_engine.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
     anchors = {p['anchor_map'] for p in ports}
     polymer_maps = set()
     reactants = []
@@ -162,7 +162,7 @@ def pool_from_real_mol(name, written, real_only, ports, stereo, oxygen_term=None
 
 
 def _next_ordinary_map(used):
-    from disk_backend.src.oxygen_reservoir import MAP_FLOOR
+    from pagent_engine.oxygen_reservoir import MAP_FLOOR
     ordinary = [int(n) for n in used if n and int(n) < MAP_FLOOR]
     n = max(ordinary, default=0) + 1
     if n >= MAP_FLOOR:
@@ -225,13 +225,13 @@ def _light_label(conditions):
 
 
 def task_condition_problems(a):
-    """Validate optional photons and oxygen on this call. Returns (patch, problems).
+    """Validate optional conditions on this call. Returns (patch, problems).
 
     The patch contains only fields present in the call, to be merged into the
     session. An empty patch means those fields were omitted and previous values stay.
     """
     problems = []
-    patch = {}
+    patch = {k:a[k] for k in ('medium',) if k in a}
     if 'targets' in a:
         problems.append(_problem('unknown_field', 'targets', a.get('targets'), 'omitted',
                                  'targets is not a field of define_structure.'))
@@ -282,8 +282,8 @@ def apply_task_conditions(s, patch):
         elif 'max_photons' in patch:
             stored.pop('light', None)
             stored['max_photons'] = patch['max_photons']
-    if 'enable_ionic' in patch:
-        stored['enable_ionic'] = bool(patch['enable_ionic'])
+    if 'medium' in patch:
+        stored['medium'] = patch['medium']
     if 'oxygen_term' in patch:
         if patch['oxygen_term'] is None:
             stored.pop('oxygen_term', None)
@@ -295,15 +295,16 @@ def apply_task_conditions(s, patch):
 
 
 def task_condition_receipt(s):
-    """Receipt fields: the light condition and oxygen."""
+    """Return the recorded light, medium and oxygen conditions."""
     stored = s.get('model_conditions') or {}
     receipt = {'light': _light_label(stored)}
     if stored.get('light') == 'dark':
         receipt['photons'] = 0
     elif 'max_photons' in stored:
         receipt['photons'] = stored['max_photons']
-    if 'oxygen_term' in stored:
-        receipt['oxygen_term'] = stored['oxygen_term']
+    for key in ('medium','oxygen_term'):
+        if key in stored:
+            receipt[key] = stored[key]
     return receipt
 
 
@@ -442,7 +443,7 @@ def current_pool_smiles(base_smiles, added_groups):
 def explicit_context_from_smiles(name, smiles, reserved_maps=()):
     """The same explicit polymer context define_structure records, for this SMILES only."""
     from rdkit import Chem
-    from disk_backend.src.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
+    from pagent_engine.polymer_context import PolymerContext, StaticBlockProvider, serialize_provider, graph_from_mol
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ValueError('The added component SMILES does not parse.')
@@ -513,7 +514,7 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
     and O2·⁻ are not O2 and do not receive an electronic state.
     """
     from rdkit import Chem
-    from disk_backend.src.material_pool import _components, _site_n, _is_neutral_o2
+    from pagent_engine.material_pool import _components, _site_n, _is_neutral_o2
     problems = []
     mol = Chem.Mol(mol)
     try:
@@ -717,7 +718,7 @@ def first_written_atom_is_star(smiles):
 def define_structure(s, a):
     """Establish the material pool from the structure the model writes. Returns (result, problems)."""
     from rdkit import Chem
-    from disk_backend.src.material_pool import MaterialPool, pool_on, pool_to_store
+    from pagent_engine.material_pool import MaterialPool, pool_on, pool_to_store
     problems = []
     name = a.get('name')
     if not isinstance(name, str) or not name.strip():

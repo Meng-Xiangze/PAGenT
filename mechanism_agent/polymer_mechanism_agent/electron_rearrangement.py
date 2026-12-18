@@ -166,7 +166,7 @@ def _outer(element):
 
 def _canonical_drawings(molecules, bonds, atoms):
     """Strip exact alternate drawings of free O2. Never assign a spin term by redrawing."""
-    from disk_backend.src.material_pool import _is_neutral_o2
+    from pagent_engine.material_pool import _is_neutral_o2
     drawings = []
     for mol in molecules:
         if not _is_neutral_o2(mol) or mol.get('electronic_state') not in ('unknown', 'triplet', 'X3Sigma_g-'):

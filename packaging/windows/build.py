@@ -65,7 +65,7 @@ def main():
             archive.extractall(runtime)
         (runtime/"python313._pth").write_text(
             "python313.zip\n.\n..\\app\\workbench\n..\\app\\mechanism_agent\n"
-            "..\\app\\mechanism\npackages\n", encoding="ascii", newline="\n")
+            "..\\app\\mechanism\n..\\app\npackages\n", encoding="ascii", newline="\n")
         packages = runtime / "packages"
         command = [sys.executable,"-m","pip","--isolated","--disable-pip-version-check","install",
                    "--no-compile","--require-hashes","--no-deps","--only-binary=:all:",
@@ -80,7 +80,8 @@ def main():
             if (packages/directory).is_dir():
                 shutil.rmtree(packages/directory)
         copied = copy_source(source, root / "app")
-        (root/"PAGenT.cmd").write_bytes((HERE/"PAGenT.cmd").read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))
+        for name in ('PAGenT.cmd','Install-DFT.cmd'):
+            (root/name).write_bytes((HERE/name).read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))
         shutil.copy2(HERE/"START-HERE.txt", root/"START-HERE.txt")
         (root/"BUILD.json").write_text(json.dumps({
             "version":VERSION,"platform":"win_amd64","cpython":CPYTHON,

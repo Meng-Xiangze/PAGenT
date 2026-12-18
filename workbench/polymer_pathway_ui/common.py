@@ -2,9 +2,9 @@ import json,os,sys,time,hashlib,uuid
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/('mechanism' if (ROOT/'mechanism').exists() else 'mechanism_kernel')))
+KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/'mechanism'))
 AGENT=ROOT/'mechanism_agent'
-sys.path[:0]=[str(KERNEL),str(AGENT)]
+sys.path[:0]=[str(ROOT),str(KERNEL),str(AGENT)]
 from data_home import default_data_dir
 DATA=Path(os.environ['POLYMER_UI_DATA']).resolve() if os.environ.get('POLYMER_UI_DATA') else default_data_dir(ROOT)
 
@@ -76,7 +76,7 @@ def stored_result_path(directory):
 def save_search_result(result,directory):
  """Write a compact gzip result and drop a previous uncompressed copy."""
  import gzip
- from disk_backend.src.mechanism_io import slim_stored_result
+ from pagent_engine.mechanism_io import slim_stored_result
  directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
  target=directory/'result.json.gz'
  payload=json.dumps(slim_stored_result(result),ensure_ascii=False,allow_nan=False).encode()

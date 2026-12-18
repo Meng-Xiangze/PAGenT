@@ -1,103 +1,23 @@
-# PAGenT — research workbench
+# 工作台
 
-**PAGenT — Polymer Ageing Genome / Generation Toolkits.** The name connects the polymer ageing genome with reaction pathway generation: “Gen” links *Genome* and *Generation*, and “T” stands for *Toolkits*. Spoken aloud, PAGenT echoes **Polymer Agent**, reflecting the agent-assisted workflow from a research question to traceable reaction mechanisms.
+[启动](../README.md) · [系统结构](../docs/architecture.md) · [计算方法](../dft/README.md)
 
-Use the local workbench in Chinese or English to draw a polymer, search for a product, inspect the resulting steps and export a reaction scheme. Under the supplies you state, it tries to return at least one explicit reference pathway, including a non-definitive one, so you can compare materials and then check the route by quantum chemistry or characterization.
+## 完成一次研究
 
-## Install and start
+1. 在设置中选择模型并配置服务。新会话默认 DeepSeek Flash low。描述材料、环境和想解释的现象。若已知结构，可点击输入框旁的 **绘制结构**，保存画布后再发送。绘图助手可按要求修改草稿。普通研究会自动继续。
+2. 打开右上角 **机理**。先看 **起始结构**，核对建池后的原子、端口、重复单元或样本。**终点依据与建模假设** 展示明确要求与额外选择。模型在第一步提交前能自行纠正转录。
+3. 点击分子切换 2D 或 3D。可旋转、缩放并选两个原子测距。灰色端点表示续链位置。普通物料的三维模型是 RDKit 示意构象。计算详情内的坐标来自该次计算。反应图的变键示意也不能充当计算过渡态。
+4. **本次依据** 显示当次研究使用的笔记与证据快照。**本次计算** 可查看提交项目、阶段、条件和能量参照。关闭面板不会停止后台计算。资料和计算结果可独立查阅。
+5. 任务历史可重新打开个人会话、导出 HTML 或查看已归档任务。随正式批次交付的 **公开盲测记录** 是独立只读页面，选择题号即可看原题、首答、工具记录、机理及该题的计算附件。
 
-From the repository root:
+## 运行与数据
 
-```sh
-python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench
-python PAGenT.py
-```
+资料、计算收件箱、设置和私人任务留在本机。可用 `python PAGenT.py --data <目录> --port 0` 指定工作区和空闲端口。已有工作区优先沿用。正常退出按 Ctrl+C。停止研究后，已派发的独立计算可能继续完成，结果不会自动续写已停止的首答。
 
-Leave the terminal open while you work. Closing the browser keeps your search running. Ctrl+C saves search progress and shuts down the workbench. If the service stops, run `python PAGenT.py` again and return to the original tab or task history. Keep the same `--data` directory and `--port` for a custom instance. The installed `polymer-pathway-ui` command also remains available.
+模型主动提交的计算会在计算环境可用时派发。**本地计算** 页的自动开关处理手动排队的任务。未安装时可浏览、排队，或参考 [DFT 安装](../dft/README.md) 指定独立环境后重启。
 
-## 单模型工作台
+## 前端开发
 
-**开始研究**　填写问题或选择“绘制结构”，可以粘贴 SMILES。输入区显示已配置的模型与推理强度。Enter 提交，Shift+Enter 换行。提交研究和调用绘图、笔记等模型助手可能产生服务商费用。
+在 `workbench/frontend` 中运行 `npm ci` 后执行 `npm run build`。输出写入服务读取的 `static` 目录，该目录由构建生成。运行 `npx --no-install playwright-core install chromium` 后执行 `npm test`，浏览器测试使用临时服务和模拟响应。
 
-**看机理**　右侧按已接受步展示反应，点反应图放大。“本次依据”显示当时启用的笔记和计算短表，只标记最后一次模型回复中出现的资料行号。找不到旧会话的快照时会明确提示。拓扑示意图里的过渡态没有计算坐标。
-
-**查计算资料**　“机理参考”是新研究使用的短表。“完整文献库”可以按官能团、反应或 DOI 检索，完整值附有模型、介质和方法等原文信息。“待查线索”单独保存缺口和待核实的理论文献，绝不自动加入提示。搜索和打开本地记录无需模型服务。
-
-**查看统计样本**　机理面板列出实际展开的单元及顺序。展开进度按起点所在团簇计算。样本总量、主链布局和端口数描述整份假设材料。仅已展开的原子能用于反应。
-
-**做一次本地计算**　进入“本地计算”，添加小模型后选择“运行下一项”。默认关闭自动计算，开启后仅在本次工作台服务运行期间生效。关闭自动计算允许当前任务结束。模型排队和手工排队使用相同的本地数据库。[DFT 求解器](../dft/README.md)可独立安装。启动工作台前将 `PAGENT_DFT_PYTHON` 设为该 Python 解释器的完整路径。见[计算限制及安装](../docs/barrier-db-notes/flash-evidence.md#本地入口)。
-
-**比较能垒**　已核验的反应按参照分组列出正逆向能垒和产物减反应物的差值，单位 kJ/mol。独立分子数据齐全时，表中还显示分离分子参照和复合物相对分离分子的差值。表格与模型读取的数据来自同一查询。
-
-**查看驻点能量**　文献、线索和已完成计算使用同一张表。点“展开表格”查看原始位数和温压条件。SPE、U、H、G、ZPE 和校正总能以 Eh 计，ZPE_SCALE 无量纲。点击“条件与依据”查看方法细节。手工录入文献时用“添加驻点”逐行填入原表数值，未给出的留空。自算默认采用 298.15 K、1 bar 理想气体标准态。[热化学计算与旧记录更新](../dft/README.md#热化学后处理)
-
-**比较结构**　在“计算资料”里打开自算记录 L1，或打开一项已完成的真实计算。拖动旋转，滚轮或双指缩放。点击原子或通过下拉框选择两个编号，切换初始结构、优化结构或鞍点两端，比较同一对原子的距离。球棍连线只表示近邻。无 WebGL 时使用可转动的投影。可下载包含原始坐标和计算结果的 JSON。
-
-[八张架构图](../docs/architecture.md) · [工作台前端](frontend/src/) · [本地接口](polymer_pathway_ui/research_library.py)
-
-## Research workflow
-
-Write a question or draw a structure. Set the model connection in Settings. Inspect the retained steps in the mechanism panel and open **Study sources** for the original notes and evidence snapshot. The evidence library distinguishes references available to the model, the full catalog and unverified leads. The local calculation queue supports one-off or automatic processing while the server runs. Compare real calculated geometries by selecting two atoms and switching between structures. No paid model request is needed to inspect stored records.
-
-The export and additional-rule features below include tools for older saved search results. A single-model conversation can always be exported as HTML. Available actions depend on the type of record.
-
-## Publication and handoff exports
-
-Infinite periodic chains are marked by dashed continuation tails directly attached to their actual backbone atoms; they are labelled as uncapped local windows. A recorded finite cutoff is a double slash on the omitted segment. That mark records a known model boundary and does not change the reaction. Shared exterior networks use paired connection identifiers instead of falsely asserting an infinite linear chain. Real finite side groups are never replaced by continuation symbols.
-
-- Standalone SVG retains editable text and bonds, an embedded OFL font subset, explicit continuation labels, and selected map overlays. Single/double column widths are 85/180 mm. Figure controls include orientation, size, monochrome and title offset. Single-column (85 mm) exports stack reactants and products vertically; double-column (180 mm) exports use a side-by-side layout. Only chemical steps are drawn, and their numbers are unchanged when bookkeeping events are omitted. Shared exterior ports get the same external-connection identifier, preserved through composite-context aliases. Repeat-chain ports remain infinite after context merging.
-- PNG export rasterizes the same SVG in the browser at the selected physical width and 300/600 dpi, using a pixel size that matches that resolution so the lines stay sharp. The backend adds PNG resolution metadata. Printable HTML retains vector figures, gives each step a break-safe section, and can be saved as PDF through the browser. Figures and reports open with the polymer or task name and the task date. Dioxygen is drawn as O=O. Exports do not draw energies.
-- ZIP contains the full standard result, selected paths with original ranks, task and provenance, verification, layout, SVGs, bilingual HTML/Markdown reports and CSV tables. Checkpoints are opt-in. It contains no credentials, agent API context, temporary directories or model reasoning transcripts.
-- `handoff/requests.json` reuses the public QM-request exporter and includes ordered event references, complete step inventories, atom provenance, explicit electron/charge data, real continuation snapshots and source hashes. It performs no calculation and assigns no functional, basis, cap or 3D geometry. Closed molecules additionally have mapped SMILES and explicitly labelled **2D display SDF**. Open polymer contexts remain authoritative JSON.
-- Each chemical step includes a graph-derived condensed structural equation and a short bond-change description, with wrapping LaTeX on screen and copyable text/source. SVG/PNG and reading reports retain the equation; research ZIPs additionally include `equations.json`. Branches, charge, radicals and real continuation are retained.
-- Unknown energies stay empty. Exports do not draw energy or enthalpy profiles.
-
-Search diagrams are generated from saved observations. Time plots use actual samples and execution events. Historical runs without time samples can show recorded layer/candidate counts; missing data remain missing. Network nodes are complete coexisting mixtures, with event instances on edges; alternative branches are never merged into fictitious reactant inventories. Display filters do not change the generator result.
-
-## Rule library and AI-assisted additions
-
-The **Rules & references** page inventories recorded builtin events, source-template families and dynamic rule modules. These are catalog entries, not an asserted count of distinct elementary channels. Direct per-rule sources, module-level references and missing assignments are distinguished. Existing gaps remain visible as pending.
-
-Users describe one step in the rule-library chat, or the research agent may propose a missing step. `propose_added_rule` only prepares a declarative template (mapped SMARTS and local edits). The workbench shows the proposal and its check; the rule is saved only after Confirm, and Discard drops it. A disabled rule stays off: an equivalent template, after canonicalisation, is not saved and is not used on a later task. Bibliography supplied by the user or the model is marked user-provided, not automatically verified.
-
-The first custom-rule adapter supports ordinary-state thermal/ionic local changes with one or two actual reactants. Unsupported photochemical/cross-state proposals require further rule design rather than arbitrary script execution. When a task is created, the ids of added rules that are enabled at that moment are stored on the task. That task, including resume, keeps using those rules. Turning a rule on or off in the library changes only tasks started afterwards. Existing checkpoints keep the definitions they were searched with. Added rules still participate in source/input provenance and replay.
-
-## Development and verification
-
-The prebuilt workbench runs without Node. When editing the frontend, use `npm ci` and `npm run build` in `workbench/frontend`. The application serves these files directly, including split assets. Run `npm test` against the new build with Chromium installed.
-
-The [offline test guide](../test/README.md) covers the Python services, browser checks, archived decisions and local 3D viewer. The [historical cases](../cases/live-cases/) are separate from new model runs. See the [portable build docs](../packaging/windows/README.md) for Windows.
-
-## Fonts
-
-The bundled subset is derived at weight 400 from Noto Sans SC, covering the interface and figure labels. Source: https://github.com/google/fonts/tree/main/ofl/notosanssc . License: SIL Open Font License 1.1; see `polymer_pathway_ui/static/fonts/LICENSE.txt`. Other user text can use system font fallback. No proprietary font is bundled.
-
-Published-material language checks used two literature descriptions and one ambiguous crosslinked description. No structure reference was supplied to the model.
-
-## PAGenT and the polymer aging genome
-
-**PAGenT — Polymer Ageing Genome / Generation Toolkits** is an agent-assisted reaction pathway generator for polymers. The current workbench develops the mechanism-generation component of the polymer aging genome direction, retaining real chain continuation, rule provenance and replayable reaction records. Existing package names and CLI commands are retained for compatibility.
-
-### Conceptual reference
-
-Meng, X.; Yang, R. **Polymer aging genome: from lifetime prediction to lifetime control.** *Chinese Science Bulletin* (2025). DOI: [10.1360/CSB-2025-5626](https://doi.org/10.1360/CSB-2025-5626).
-
-This article motivates the research direction; individual chemical rules retain their own evidence and references.
-
-## Conversation archive
-
-Task history separates active and archived conversations, with title search, rename, and delete. Archive/restore preserves messages, search results and checkpoints. Running tasks must be stopped before archiving or deleting. Delete asks for confirmation and removes that task folder. Metadata is stored separately in each task directory as `archive.json`.
-
-Saved search results are gzip-compressed and keep the reported paths plus the mixtures those paths use. The full explored graph stays in the checkpoint, which continue and resume still read. An older plain `result.json` still opens.
-
-
-### Bilingual rule library
-The Rules & references page provides Chinese and English explanations of bond changes, applicability and approximations. Assigned sources include full bibliographic records; missing assignments remain pending. Source-module references are retained as a technical index, not assigned as evidence to every rule. Curated reading data: `polymer_pathway_ui/rule_library.json`. This documentation layer does not alter executable chemistry. AI rule drafts are requested in both languages; imported user citations retain their user-provided status.
-
-Bibliography style (PAGenT v1): Authors. Title. Journal, Year, Volume: Pages. DOI. Built-in and AI-assisted rules share the same normalizer. DOI metadata are resolved on draft save; unrecognized sources retain their original citation. User references retain their provenance status. Runtime IDs, source files, validation receipts and implementation module indices are kept in data and developer reports rather than rendered on rule cards.
-
-CO/peroxy chemistry now records addition to CO followed by ordinary beta scission as two chemical events. The former combined oxygen-transfer shortcut is removed from both current neutral and typed-context generators. Two-step CO/HO2 and CO/CH3OO search examples are saved under the workbench validation receipts.
-
-## Hand drawing
-
-Use **Draw structure** to enter a new material directly, or collaborate with PAGenT on the same canvas. Closed-shell, radical and ionic starting structures, automatic/manual hydrogens, branches and explicit continuation connections are supported. [Drawing workflow and checks](DRAWING.md).
+[绘图与协作](DRAWING.md) · [验证说明](../test/README.md)

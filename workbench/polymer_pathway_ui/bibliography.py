@@ -12,7 +12,8 @@ def normalize_reference(reference, *, resolve=False):
  match=re.search(r'10\.\d{4,9}/[^\s\"]+',urllib.parse.unquote(' '.join(str(ref.get(k) or '') for k in ('doi','url','citation'))),re.I)
  doi=match.group(0).rstrip('.,;') if match else ''
  if doi:
-  library=json.loads(Path(__file__).with_name('rule_library.json').read_text(encoding='utf-8'))
+  from pagent_engine.rule_object import load_library
+  library=load_library()
   known=library['references'].get(doi.lower())
   if known:
    ref={**known,**{k:v for k,v in ref.items() if v and k not in ('citation','url')}}

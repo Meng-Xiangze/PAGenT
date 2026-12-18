@@ -10,7 +10,7 @@ from rdkit import Chem
 from test_session import START, DECIDE, CONFIRM, simulate
 from polymer_mechanism_agent import continuations, endpoints, pathway, pool_step, session
 from polymer_mechanism_agent.rule_cards import rule_card
-from disk_backend.src.rule_object import find_rule
+from pagent_engine.rule_object import find_rule
 
 
 def setup(smiles, repeat=None, **goal):

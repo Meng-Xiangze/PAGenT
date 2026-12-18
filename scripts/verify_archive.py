@@ -1,0 +1,187 @@
+"""Replay visible tool exchanges locally. No provider client, network, or DFT jobs."""
+from copy import deepcopy
+from decimal import Decimal
+import argparse
+import gzip
+import json
+import math
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import xml.etree.ElementTree as XML
+
+from archive import SCHEMA, checked, outcome, receipt, sha
+from case_report import report, index
+from study import (digest, isolated, initial_snapshot, peak_cost, public_input,
+                   questions, read, seed)
+from polymer_mechanism_agent import evidence, jobs, sample_graph, session
+from dft import audit
+from local_evidence import admit
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def verify_deltas(result, projection):
+    """Independently subtract absolute stationary energies in both directions and references."""
+    if result.get('kind')!='reaction':
+        return
+    points={p['side']:p for p in result['endpoints']}
+    fragments=result.get('fragments', [])
+    def energy(point,key):
+        e=point['energy_Eh']
+        if key=='electronic_only':
+            return e
+        if key=='with_unscaled_zpe':
+            return e + sum(f for f in point['frequencies_cm1'] if f>0)/438949.2627264
+        return point['thermal'][{'internal_energy':'u_Eh','enthalpy':'h_Eh','gibbs_free_energy':'g_Eh'}[key]]
+    for name in ('electronic_only','with_unscaled_zpe','internal_energy','enthalpy','gibbs_free_energy'):
+        saddle=energy(result['stationary'],name)
+        data=projection['entry'][name+'_kJ_mol']
+        for ref in ['optimized_endpoints']+(['separated_molecules'] if fragments else []):
+            def total(side):
+                group=[p for p in fragments if p['side']==side] if ref=='separated_molecules' else []
+                return math.fsum(energy(p,name) for p in group or [points[side]])
+            a,b=total('reactants'),total('products')
+            gaps=(saddle-a, saddle-b, b-a)
+            got=[data[ref][k] for k in ('forward','reverse','products_minus_reactants')]
+            require(all(abs(v-g*2625.49964)<0.00501 for v,g in zip(got,gaps)),f'{name} {ref} energy mismatch')
+            require(abs(got[0]-got[1]-got[2])<0.01001,'Broken reaction energy identity')
+
+
+def verify_attempt(request, result, events):
+    """Independently check admission and a fresh read-back without importing PySCF."""
+    audit.path(request['calculation'],result,events)
+    copy=deepcopy(result)
+    admit(request,copy)
+    require(copy==result,'Stored point or derived quantity inconsistent')
+    row=dict(id='replay', request=json.dumps(request),result=json.dumps(result), state='computed')
+    public=evidence._public(row)
+    verify_deltas(result,public)
+    return public
+
+
+def evidence_results(folder, record):
+    public={}
+    with evidence.inbox() as db:
+        for row in db.execute("SELECT * FROM evidence WHERE state='computed'"):
+            public[row['id']]=evidence._public(row)
+    for item in record['dft']:
+        data=read(folder/item['file'])
+        require(all(data[k]==v for k,v in item.items()),'Calculation metadata mismatch')
+        req,raw=data['request'],data['result']
+        key=evidence.digest([req[k] for k in ('protocol','method','calculation')])
+        require(key==item['job'],'Calculation identity mismatch')
+        events=[]
+        if item.get('trace'):
+            payload=checked(gzip.decompress((folder/item['trace']).read_bytes()))
+            events=list(map(json.loads,payload.splitlines()))
+        if item['state']=='computed':
+            out=verify_attempt(req,raw,events)
+        else:
+            require(item['state']=='failed' and raw.get('error') and 'entry' not in raw,'Invalid failure record')
+            out=evidence._public(dict(id=key,request=json.dumps(req),result=json.dumps(raw),state='failed'))
+        out['id']=key
+        public[key]=out
+    return public
+
+
+def replay(folder, r, question, config):
+    require(r['question_hash']==digest(question) and r['id']==folder.name and r['schema']==SCHEMA,'Question mismatch')
+    calls={c['id']:c for t in r['turns'] for c in t['calls']}
+    current=0
+    errors=[]
+    def exchange(messages,tools):
+        nonlocal current
+        t=r['turns'][current]
+        current+=1
+        if public_input(messages,tools,question)!=t['input_hash']:
+            errors.append(f'Visible input at call {current}')
+        msg=dict(role='assistant',content=t['text'] if t['calls'] else r['answer'] or r['unconfirmed_text'] or '')
+        if t['calls']:
+            msg['tool_calls']=[dict(id=c['id'],type='function',function=dict(name=c['name'],arguments=c['arguments']))
+                               for c in t['calls']]
+        return msg, {}
+    execute=session.execute
+
+    def replay_tool(root,state,name,args,key,**kwargs):
+        info=calls[key]['receipt']
+        if name=='define_structure' and 'sample_seed' in info:
+            with patch.object(sample_graph,'randbits',return_value=info['sample_seed']):
+                return execute(root,state,name,args,key,**kwargs)
+        value=execute(root,state,name,args,key,**kwargs)
+        if name!='evidence':
+            return value
+        # Recompute request validation and cache keys. Results arriving asynchronously are observations.
+        saved=info['result']
+        if value.get('status')!='returned' or args.get('action') not in ('compute','read'):
+            return value
+        if args['action']=='compute' and saved.get('id')!=value.get('id'):
+            errors.append(f'Request identity for {key}')
+        if value.get('card')!=saved.get('card') or value.get('cards')!=saved.get('cards'):
+            errors.append(f'Literature lookup for {key}')
+        for record in saved.get('records', []):
+            if record['state'] in ('computed','failed') and public.get(record['id'])!=record:
+                errors.append(f'Numerical readback for {key}')
+        return deepcopy(saved)
+
+    with TemporaryDirectory() as temp, isolated(Path(temp)):
+        require(seed()==config['snapshot']['evidence'],'Wrong baseline')
+        public=evidence_results(folder,r)
+        with patch.object(session,'execute',replay_tool),patch.object(jobs,'register'), \
+                patch.object(jobs,'launch',side_effect=AssertionError('No launch in offline replay')):
+            session.ask(question,Path(temp)/'session',language=config['language'],origin='research',
+                        custom_rules=[],exchange=exchange,local_sources=True,max_calls=config['max_calls'])
+        state=read(Path(temp)/'session/session.json')
+        require(current==len(r['turns']) and calls.keys()==state['journal'].keys(),'Reply or action count')
+        for key,entry in state['journal'].items():
+            item=receipt(entry)
+            want=dict(calls[key]['receipt'])
+            want.pop('submitted',None)
+            if item!=want:
+                errors.append(f'Receipt {key} ({entry["tool"]})')
+        for key,value in outcome(state).items():
+            if value!=r[key]:
+                errors.append(key)
+    require(not errors, f"{r['id']} mismatch: "+', '.join(errors[:6]))
+    return state
+
+
+def verify(folder):
+    config=read(folder/'manifest.json')
+    require(config['schema']==SCHEMA and config['files'].keys()==questions().keys(),'Batch identity')
+    with TemporaryDirectory() as temp, isolated(Path(temp)):
+        require(initial_snapshot()==config['snapshot'],'Source or baseline drift. Use the frozen code revision.')
+    files={'manifest.json','README.md'}
+    records={}
+    for n,q in questions().items():
+        case=folder/n
+        for name,expected in config['files'][n].items():
+            path=case/name
+            require(path.resolve().is_relative_to(case.resolve()) and sha(path)==expected,f'Invalid attachment {n}/{name}')
+            files.add(f'{n}/{name}')
+            if path.suffix!='.gz':
+                checked(path.read_bytes())
+        r=records[n]=read(case/'record.json')
+        replay(case,r,q,config)
+        for name,content in report(r,q,config['live']).items():
+            if name.endswith('.svg'):
+                XML.fromstring(content)
+            require(content==(case/name).read_text(encoding='utf8'),f'Presentation mismatch {n}/{name}')
+        if int(n)%10==0:
+            print(n,'replayed',flush=True)
+    require(sha(folder/'README.md')==config['index_hash'] and
+            (folder/'README.md').read_text(encoding='utf8')==index(config,records,questions()),'Index mismatch')
+    require(files=={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()},'Unlisted files')
+    turns=[t for r in records.values() for t in r['turns']]
+    require(len(turns)==config['requests'],'Accounting mismatch')
+    print('Verified',len(records),'cases,',len(turns),'requests,',sum(len(r['dft']) for r in records.values()),
+          'calculations, peak CNY',sum((peak_cost(t['tokens']) for t in turns),Decimal(0)))
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('batch',type=Path)
+    verify(parser.parse_args().batch.resolve())

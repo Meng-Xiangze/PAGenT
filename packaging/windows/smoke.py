@@ -101,7 +101,7 @@ def run(archive):
                 if parts[1:2] == ["app"]:
                     assert not set(parts[2:]) & {"reports", "chat_history", ".env", "connection.json", "credentials", ".git", "frontend", "node_modules"}, member
                     assert not any(part.startswith("legacy_engine") for part in parts), member
-                    assert parts[-1] != "requirements.txt", member
+                    assert parts[-1] != "requirements.txt" or parts[2:] == ["dft", "requirements.txt"], member
                     assert not parts[-1].endswith(".log") and not parts[-1].startswith(".env."), member
                     assert not parts[-1].endswith((".pem", ".keystore", ".jks", ".p12", ".dpapi")), member
             z.extractall(installation)
@@ -121,41 +121,20 @@ def run(archive):
             paths = re.findall(r'''(?:src|href)=["'](/assets/[^"']+)["']''', html)
             assert paths and all(len(request(origin, p)) > 100 for p in paths)
             assert obj(origin, "/api/settings")["key_saved"] is False
-            assert "PMMA" in [e["id"] for e in obj(origin, "/api/examples")]
+            assert len(obj(origin, "/api/rules")) == 10
+            assert obj(origin, "/api/research-library")["cards"]
+            assert len(obj(origin, "/api/structures/conformer?smiles=CO")["xyz"]) == 6
             duplicate = subprocess.run(command, cwd=temp, env=env, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, timeout=25)
             assert duplicate.returncode and b"already running" in duplicate.stdout
-            job = {"schema_version": "mechanism-job-v1", "mode": "network",
-                   "reactants": ["[CH3:1]", "[CH3:2]"],
-                   "conditions": {"allow_thermal": True, "enable_ionic": False, "max_photons": 0},
-                   "search": {"depth": 3, "budget": 32, "stop_after_paths": 1, "time_budget_seconds": 10}}
-            tid = obj(origin, "/api/import", "POST", job)["id"]
-            base = f"/api/tasks/{tid}"
-            overview = obj(origin, base)
-            obj(origin, base+"/search", "POST", {"task_digest": overview["task_digest"], "language": "en"})
-            def finished():
-                state = obj(origin, base)
-                if state.get("error"):
-                    raise AssertionError(state["error"])
-                return not state["live"] and state["has_result"]
-            until(finished)
-            result = obj(origin, base+"/result")
-            assert result["network_counts"]["events"] >= 1
-            assert result["verification"]["status"] == "passed", result["verification"]
-            assert b"<svg" in request(origin, base+"/figure?kind=network&language=en")
-            example = obj(origin, "/api/examples/PMMA", "POST", {})["id"]
-            saved = f"/api/tasks/{example}"
-            assert obj(origin, saved+"/result")["paths"]
-            report = request(origin, saved+"/export", "POST", {"format": "html", "language": "both"})
-            assert all(x in report for x in (b"<svg", b'lang="zh"', b'lang="en"'))
-            bundle_bytes = request(origin, saved+"/export", "POST", {"format": "zip", "language": "both"})
-            with ZipFile(io.BytesIO(bundle_bytes)) as bundle:
-                assert {"report.zh.html", "report.en.html"}.issubset(bundle.namelist())
+            row = obj(origin, "/api/evidence", "POST",
+                      {"action": "gap", "template": "Hydrolysis", "question": "Water model?"})
+            path = "/api/calculations/" + row["id"]
+            assert obj(origin, path)["state"] == "open"
         with launched(command, log, env) as process:
             origin = find_origin(log, process)
-            assert obj(origin, base+"/result")["verification"]["status"] == "passed"
-        print("PASS: packaged Windows launcher, Chinese paths, isolated Python, assets/settings, "
-              "singleton, native search, replay, exports, restart persistence")
+            assert obj(origin, path)["request"]["question"] == "Water model?"
+        print("PASS packaged Windows launcher, isolated Python, UI, primitive library, 3D and persistence")
 
 
 if __name__ == "__main__":

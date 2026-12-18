@@ -2,7 +2,7 @@
 import json
 
 from rdkit import Chem
-from disk_backend.src.polymer_context import periodic_links
+from pagent_engine.polymer_context import periodic_links
 
 
 class ContextLimit(ValueError):

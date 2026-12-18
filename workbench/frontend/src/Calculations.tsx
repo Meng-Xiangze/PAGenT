@@ -5,7 +5,7 @@ import {Modal} from './Modal'
 import {EnergyTable,PaperEnergies,paperRows} from './EnergyTable'
 import type {Language} from './i18n'
 
-export type RecordItem={id:string,template:string,question:string,action:string,state:string,updated:number,calculation?:any,related?:number,requests?:{template:string,question:string}[],request?:any,result?:any}
+export type RecordItem={id:string,template:string,question:string,progress?:Progress,started?:number,action:string,state:string,updated:number,calculation?:any,related?:number,requests?:{template:string,question:string}[],request?:any,result?:any}
 type Queue={worker_error?:string,records:RecordItem[],available:boolean,working:boolean,auto:boolean,cores:number,memory_mb:number}
 type Props={lang:Language,api:Service}
 type Point={xyz_angstrom:number[][],frequencies_cm1:number[],energy_Eh:number}
@@ -97,13 +97,13 @@ const differences=[
  ['gibbs_free_energy_kJ_mol','ΔG'],['with_unscaled_zpe_kJ_mol','ΔE₀']
 ] as const
 type Delta={forward:number,reverse:number,products_minus_reactants:number}
-type ReactionEntry={complex_side?:'reactants'|'products'}&Partial<Record<typeof differences[number][0],
- {optimized_endpoints:Delta,separated_molecules?:Delta,complex_minus_separated?:number}>>
+type ReactionEntry={complex_side?:'reactants'|'products'|'both'}&Partial<Record<typeof differences[number][0],
+ {optimized_endpoints:Delta,separated_molecules?:Delta,binding_by_side?:{reactants:number,products:number},complex_minus_separated?:number}>>
 
 function ReactionTable({entry,zh}:{entry:ReactionEntry,zh:boolean}){
  const side=entry.complex_side
  const separated=!!entry.electronic_only_kJ_mol?.separated_molecules
- const labels=side==='reactants'?(zh?['反应物复合物','分离反应物']:['Reactant complex','Separated reactants'])
+ const labels=side==='both'?(zh?['两侧复合物','两侧分离分子']:['Complexes on both sides','Separated on both sides']):side==='reactants'?(zh?['反应物复合物','分离反应物']:['Reactant complex','Separated reactants'])
                                 :(zh?['产物复合物','分离产物']:['Product complex','Separated products'])
  const title=zh?'能垒与反应热力学':'Barriers and reaction thermodynamics'
  const directions=[['forward',zh?'正向能垒 ‡':'Forward ‡'],['reverse',zh?'逆向能垒 ‡':'Reverse ‡'],
@@ -126,7 +126,9 @@ function ReactionTable({entry,zh}:{entry:ReactionEntry,zh:boolean}){
      {columns.map(([key,symbol])=><th key={key} scope="col">{symbol}</th>)}</tr></thead>
     {group('optimized_endpoints',side?labels[0]:(zh?'优化端点':'Optimized endpoints'))}
     {separated&&group('separated_molecules',labels[1])}
-    {separated&&<tfoot><tr><th scope="row">{zh?'复合物 − 分离分子':'Complex − separated'}</th>
+    {separated&&side==='both'?<tfoot>{(['reactants','products'] as const).map(key=>
+     <tr key={key}><th scope="row">{zh?(key==='reactants'?'反应物':'产物'):key} · {zh?'复合物 − 分离分子':'Complex − separated'}</th>
+      {columns.map(([k])=><td key={k}>{entry[k]?.binding_by_side?.[key]?.toFixed(2)??'—'}</td>)}</tr>)}</tfoot>:separated&&<tfoot><tr><th scope="row">{zh?'复合物 − 分离分子':'Complex − separated'}</th>
      {columns.map(([key])=><td key={key}>{entry[key]?.complex_minus_separated?.toFixed(2)??'—'}</td>)}</tr></tfoot>}
    </table>
   </div>
@@ -140,7 +142,8 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
  const [view,set]=useState(1),zh=lang==='zh'
  const r=item.result,t=r.thermochemistry
  const conditions=t?{temperature:t.temperature_K+' K',pressure:t.pressure_Pa/100000+' bar',
-                     state:zh?'理想气体':t.standard_state}:undefined
+                     state:zh?(r.medium==='water'?'水溶液 · 1 mol/L':'理想气体'):t.standard_state}:undefined
+ if(r.kind==='scan')return <ScanResult item={item} lang={lang}/>
  const accepted=[r.stationary,...r.endpoints||[],...r.displaced_minima||[],...r.fragments||[]]
  const lowest=Math.min(...accepted.flatMap(p=>p.frequencies_cm1.filter((v:number)=>v>0)))
  const softMode=t&&lowest<100&&<p className="rd-soft-mode">{zh?'最低实频 ':'Lowest real mode '}{lowest.toFixed(2)} cm⁻¹{zh?'。RRHO 保留全部实频，G 对低频振动敏感。':'. RRHO retains all real modes. G is sensitive to soft vibrations.'}</p>
@@ -182,7 +185,8 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
   <EnergyTable rows={r.energies} zh={zh} local conditions={conditions}/>
   {!r.entry&&softMode}
   <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
-   <p>{t&&zh?(r.spin_check?'气相开壳层，电子简并度按多重度计。':'气相单重态。')+'单点能与优化同级。RRHO 按理想气体标准态计算，排除虚频，未截断低频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
+   <p>{t&&zh?(r.medium==='water'?'全程 C-PCM 水。G 按每个独立平移的组分从 1 bar 转换到 1 mol/L。':'气相，1 bar 标准态。')+
+    '自旋多重度 '+(r.multiplicity||1)+'。单点能与优化同级。RRHO 排除虚频，保留全部实频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
    {t&&<p>{'PySCF '+t.pyscf+' · '+t.model+' · '+t.pressure_Pa+' Pa'}<br/>{zh?'按表中顺序，旋转对称数为 ':'Rotational symmetry numbers in table order '}{accepted.map(p=>p.thermal.symmetry_number).join(' / ')}</p>}
    {r.entry&&<p>{zh?'已核对唯一虚频、双向 IRC、两端极小点与逐原子键图。':r.entry.protocol}</p>}
   </details>
@@ -200,7 +204,9 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   const form=new FormData(e.currentTarget)
   const v=(k:string)=>String(form.get(k)||'').trim()
   const data:any={action:compute?'compute':kind,template:v('template'),question:v('question')}
+  if(compute)data.medium=v('medium')
   if(kind==='reaction'){
+   if(v('mode')==='scan')data.scan=true
    data.mapped_smiles=v('mapped_smiles')
    data.rule_id=v('rule_id')
    try{data.atom_roles=JSON.parse(v('atom_roles'))}catch{report(zh?'请用 JSON 对象填写原子角色。':'Enter atom roles as a JSON object.');return}
@@ -246,8 +252,10 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   <div className="rd-tabs">{(compute?['minimum','saddle','reaction']:['gap','paper']).map((k,i)=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{set(k);report('')}}>{(compute?(zh?['极小点','鞍点','反应能垒']:['Minimum','Saddle','Barrier']):(zh?['待查问题','理论计算文献']:['Open question','Computed literature']))[i]}</button>)}</div>
   {field('template',zh?'官能团反应':'Functional reaction',120)}
   {field('question',zh?'想核对的问题':'Research question',400)}
-  {compute&&<p className="rd-muted">{zh?'本机 CPU · 气相 · 闭壳层 3–18 个原子，开壳层仅限单物种极小点，2–18 个原子。选能回答问题的最小模型，优先不超过 12 个。超过时请在问题中写明再缩小会丢失什么。':'Local CPU · Gas phase · 3–18 atoms including H for closed shells. Open shells only for one minimum, 2–18 atoms. Use the smallest adequate model, preferably up to 12 atoms. For larger models, explain in the question what would be lost by shrinking it.'}</p>}
-  {kind==='reaction'&&<><p className="rd-muted">{zh?'沿用基元核验的编号和角色。各原子须中性，至少一端连通。':'Use the atom numbers and roles from the primitive check. Neutral atoms and one connected side required.'}</p>
+  {compute&&<><label>{zh?'计算介质':'Medium'}<select name="medium"><option value="gas">{zh?'气相':'Gas'}</option><option value="water">{zh?'水溶液 · 全程 C-PCM':'Aqueous · C-PCM throughout'}</option></select></label>
+   <p className="rd-muted">{zh?'选足以区分假设的最小原型，含氢优先不超过 12 个原子，最多 18 个。参与反应的水分子须显式写入。':'Use the smallest discriminating model, preferably ≤12 atoms, at most 18 including H. Include reacting water explicitly.'}</p></>}
+  {kind==='reaction'&&<><label>{zh?'研究方式':'Method'}<select name="mode"><option value="path">{zh?'过渡态与双向 IRC':'Saddle and IRC'}</option><option value="scan">{zh?'单一连接键的松弛扫描':'Relaxed interfragment distance scan'}</option></select></label>
+   <p className="rd-muted">{zh?'沿用基元核验的编号和角色。支持中性双重态、闭壳层单重态（总电荷 0 或 ±1）。':'Use the same maps and roles as a primitive. Neutral doublet or closed-shell singlet (charge 0 or ±1).'}</p>
    {field('mapped_smiles',zh?'反应物的带编号 SMILES':'Mapped reactant SMILES',240)}
    {field('rule_id',zh?'基元 ID':'Primitive ID',100)}
    {field('atom_roles',zh?'原子角色 JSON':'Atom roles JSON',400)}</>}
@@ -293,7 +301,7 @@ export function Calculations({lang,api}:Props){
  <small>{q.cores} {zh?'个物理核心':'physical cores'} · {(q.memory_mb/1024).toFixed(1)} GB {zh?'可用内存':'available RAM'}</small></div>
  <button className="rd-link" role="switch" aria-checked={q.auto} disabled={!q.available||busy||q.working} onClick={()=>run(q.auto?'off':'auto')}>{zh?'自动计算':'Auto-run'}<i/></button>
  <button className="rd-outline" disabled={busy||!q.available||running||q.auto||!jobs.some(j=>j.state==='queued')} onClick={()=>run('once')}><Play size={14}/>{zh?'运行下一项':'Run next'}</button></section>
- <p className="rd-caption">{!q.available?(zh?'请按 dft/requirements.txt 安装计算依赖，或用 PAGENT_DFT_PYTHON 指定解释器后重启。仍可排队和查看已有结果。':'Install dft/requirements.txt or set PAGENT_DFT_PYTHON before restart. Queuing and past results remain available.'):q.auto?(zh?'工作台运行期间自动处理排队任务。关闭后，当前计算会继续至结束。':'Processes queued jobs while the server is running. Switching off lets the current job finish.'):(zh?'按需使用空闲核心，单任务内存上限 4 GiB，最长 30 分钟。':'Uses available CPU cores, up to 4 GiB and 30 minutes per job.')}</p></>}
+ <p className="rd-caption">{!q.available?(zh?'未安装时仍可查阅和排队。Windows 便携版可运行 Install-DFT.cmd，已有环境可设置 PAGENT_DFT_PYTHON 后重启。':'Browse or queue jobs without PySCF. In the Windows package run Install-DFT.cmd, or set PAGENT_DFT_PYTHON and restart.'):(zh?'研究中由模型提交的计算会自动启动。此开关控制手动队列。一次运行一项，按空闲核心与可用内存分配资源。':'Jobs submitted in a conversation start automatically. This switch controls the manual queue. One job runs at a time with available CPU and memory.')}</p></>}
  {q?.worker_error&&<p className="rd-alert" role="alert">{zh?'本地计算进程异常，队列已暂停。':'Local worker stopped. Queue paused.'} {q.worker_error}</p>}
  {failure&&<p className="rd-alert" role="alert">{failure}</p>}
  {!current?<div className="rd-empty"><FlaskConical size={34}/><h3>{zh?'还没有计算任务':'No calculations yet'}</h3><p>{zh?'研究中提出的计算请求会出现在这里，也可以手动添加小模型。':'Calculation requests appear here. You can also add a small model yourself.'}</p></div>:
@@ -304,9 +312,80 @@ export function Calculations({lang,api}:Props){
  <div className="rd-kicker"><Activity size={15}/>{labels[current.state]?.[zh?0:1]}</div><h2>{current.template}</h2><p>{current.question}</p>
  {detail?.id===current.id&&detail.requests?.slice(1).map((r,i)=><p key={i}><b>{r.template}</b> · {r.question}</p>)}
  {current.calculation?.smiles&&<code>{current.calculation.smiles}</code>}
+ <CalculationProgress item={current} zh={zh}/>
  {detail?.id===current.id&&detail.state==='computed'&&<LocalResult item={detail} lang={lang}/>}
- {current.state==='failed'&&<><p className="rd-alert">{detail?.result?.error}</p><button className="rd-link" disabled={busy} onClick={()=>run('retry')}><RotateCcw size={15}/>{zh?'重新排队':'Retry'}</button></>}
+ {current.state==='failed'&&<><p className="rd-alert">{detail?.result?.error}</p><FailureDetails item={detail} zh={zh}/><button className="rd-link" disabled={busy} onClick={()=>run('retry')}><RotateCcw size={15}/>{zh?'重新排队':'Retry'}</button></>}
  <p className="rd-muted">ID　{current.id}</p></article></div>}
  {modal&&<RequestDialog lang={lang} api={api} compute close={()=>add(false)} saved={id=>{select(id);tick(t=>t+1);expand(true);add(false)}}/>}
  </main>
+}
+
+type Progress={stage?:string,events?:number,threads?:number,peak_rss_MiB?:number}
+const stages:Record<string,string>={curvature:'水相频率差分',start:'准备结构',saddle:'优化鞍点',optimization:'几何优化',point:'核对驻点',forward:'正向 IRC',backward:'反向 IRC',irc:'记录路径',fragment:'分离组分',scan:'约束优化',sample:'记录扫描点'}
+function CalculationProgress({item,zh}:{item:RecordItem,zh:boolean}){
+ if(item.state!=='running'&&item.state!=='queued')return null
+ const p=item.progress||{},stage=p.stage||'start'
+ const elapsed=item.started?Math.max(0,Math.round(Date.now()/1000-item.started)):0
+ return <div className="rd-job-progress" role="status">
+  {item.state==='queued'?(zh?'已排队，等待本机计算资源。':'Queued for local resources.'):
+    <><Activity size={15}/>{zh?stages[stage]||stage:stage} · {Math.floor(elapsed/60)}m {elapsed%60}s
+    {p.threads&&<small>{p.threads}{zh?' 线程':' threads'} · {p.events}{zh?' 条观测':' observations'} · {zh?'峰值内存 ':'peak '}{p.peak_rss_MiB} MiB</small>}</>}
+ </div>
+}
+
+function FailureDetails({item,zh}:{item?:RecordItem,zh:boolean}){
+ const r=item?.result
+ if(!r)return null
+ return <div className="rd-caption">
+  {r.stage&&<strong>{zh?'最后阶段 ':'Last stage '}{zh?stages[r.stage]||r.stage:r.stage} · {r.resources?.events} {zh?'条观测':'observations'}</strong>}
+  <p>{zh?'本次计算未完成核验，不能由此判定能垒高低。':'This attempt was not verified. The barrier remains unresolved.'}</p>
+ </div>
+}
+
+function ScanResult({item,lang}:{item:RecordItem,lang:Language}){
+ const [index,select]=useState(0),zh=lang==='zh',r=item.result,p=r.profile
+ const samples=p.sampled_from==='reactants'?r.samples:[...r.samples].reverse()
+ return <section className="rd-result"><strong>{zh?'松弛距离扫描':'Relaxed distance scan'}</strong>
+  <p>{p.reaction.replace('>>',' → ')}</p>
+  <p>{zh?'按反应方向列出。电子能以表中首点为参照。':'Shown in reaction order relative to the first sample.'}</p>
+  <p>{p.interior_above_both_ends?(zh?'有内点高于两端。':'An interior point exceeds both ends.'):(zh?'采样点中未见高于两端的峰。':'No interior sample exceeds both ends.')}
+   {zh?' 仅限这一朝向、间距和范围，点间仍可能有峰。':' One orientation and a finite grid. Peaks between samples remain possible.'}</p>
+  <Coordinates lang={lang} reference={samples[0].xyz_angstrom} elements={r.start_angstrom.map((p:any)=>p[0])} xyz={samples[index].xyz_angstrom}/>
+  <div className="rd-tabs">{p.distances_angstrom.map((d:number,i:number)=><button key={i} aria-pressed={index===i} onClick={()=>select(i)}>{d.toFixed(2)} Å</button>)}</div>
+  <p>ΔE {p.relative_electronic_kJ_mol[index].toFixed(3)} kJ/mol · {samples[index].energy_Eh.toFixed(8)} Eh</p>
+  <p className="rd-muted">{r.method}</p>
+  <button className="rd-link" onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(item,null,2)],{type:'application/json'}));a.download='PAGenT-'+item.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}><Download size={15}/>{zh?'下载计算记录':'Download calculation'}</button>
+ </section>
+}
+
+export function StudyCalculations({ids,waiting,lang,api}:Props&{ids:string[],waiting:string[]}){
+ const zh=lang==='zh',[records,set]=useState<RecordItem[]>([]),[open,toggle]=useState(false),[error,failed]=useState(false)
+ const keys=ids.join(',')
+ useEffect(()=>{
+  let done=false,timer:number
+  async function refresh(){
+   try{
+    const jobs=await Promise.all(keys.split(',').map(key=>api<RecordItem>('/calculations/'+key)))
+    if(done)return
+    set(jobs);failed(false)
+    if(jobs.some(r=>r.state==='queued'||r.state==='running'))timer=window.setTimeout(refresh,4000)
+   }catch{if(!done)failed(true)}
+  }
+  if(keys)refresh()
+  return ()=>{done=true;clearTimeout(timer)}
+ },[keys])
+ const title=zh?'本次计算':'Calculations'
+ const running=records.find(r=>r.state==='running')
+ const state=running?.progress?.stage
+ return <><button className="rd-study-calcs" onClick={()=>toggle(true)}><Cpu size={15}/>
+  {waiting?.length?(zh?'等待计算':'Waiting for DFT'):title} {state?(zh?stages[state]||state:state):ids.length}</button>
+  {open&&<Modal title={title} close={()=>toggle(false)} wide>
+   {error&&<p>{zh?'当前工作区无法读取此任务的计算记录。':'This workspace cannot read the calculation record.'}</p>}
+   {records.map(r=><div className="rd-detail" key={r.id}><h3>{r.request?.template} · {labels[r.state]?.[zh?0:1]}</h3>
+    <p>{r.request?.question}</p><CalculationProgress item={r} zh={zh}/>
+    {r.state==='computed'&&<LocalResult item={r} lang={lang}/>}
+    {r.state==='failed'&&<><p>{r.result?.error}</p><FailureDetails item={r} zh={zh}/></>}
+    <small>ID {r.id}</small></div>)}
+  </Modal>}
+ </>
 }

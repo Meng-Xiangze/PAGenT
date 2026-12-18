@@ -1,4 +1,4 @@
-"""Gas-phase RRHO from saved geometries and Hessian frequencies. No SCF or optimization."""
+"""Gas or continuum RRHO from saved geometries and Hessian frequencies. No SCF or optimization."""
 import json
 import math
 import sys
@@ -19,7 +19,7 @@ SYMMETRY_TOLERANCE = 0.01
 AU_HZ = math.sqrt(nist.HARTREE2J / (nist.ATOMIC_MASS * nist.BOHR_SI**2)) / (2 * math.pi)
 
 
-def totals(point, elements, charge, saddle, spin=0):
+def totals(point, elements, charge, saddle, spin=0, correction=0.):
     xyz = np.asarray(point['xyz_angstrom'], dtype=float)
     modes = np.asarray(point['frequencies_cm1'], dtype=float)
     energy = point['energy_Eh']
@@ -42,14 +42,22 @@ def totals(point, elements, charge, saddle, spin=0):
     u, h, g = (float(values[k][0]) for k in ('E_tot', 'H_tot', 'G_tot'))
     if not all(map(math.isfinite, (u, h, g))):
         raise ValueError('Non-finite RRHO totals')
-    return dict(u_Eh=u, h_Eh=h, g_Eh=g, symmetry_number=int(values['sym_number'][0]),
+    return dict(u_Eh=u, h_Eh=h, g_Eh=g + correction, symmetry_number=int(values['sym_number'][0]),
                 lowest_real_cm1=float(real.min()) if real.size else None)
 
 
 def apply(result):
     """Only the accepted points enter the table. Keep descent diagnostics untouched."""
     spin = result['spin']
-    if spin:
+    water = result.get('medium') == 'water'
+    # Ideal translation convention 1 bar -> 1 mol/L, one correction per independently
+    # translating species. H and U retain their RRHO definitions.
+    rt = nist.BOLTZMANN * TEMPERATURE_K
+    correction = rt / nist.HARTREE2J * math.log(1000 * nist.AVOGADRO * rt / PRESSURE_PA) if water else 0.
+    if spin and result['kind'] == 'reaction':
+        if spin != 1 or result['charge'] != 0:
+            raise ValueError('Expected one neutral doublet surface')
+    elif spin:
         if (result['kind'] != 'minimum' or spin not in (1, 2) or result.get('multiplicity') != spin + 1
                 or result.get('protocol') not in ('uks-minimum-v1', 'uks-minimum-v2')):
             raise ValueError('Invalid open-shell minimum for RRHO')
@@ -58,12 +66,17 @@ def apply(result):
     elements = [atom for atom, _ in result['start_angstrom']]
     for p in [result['stationary'], *result.get('endpoints', []), *result.get('displaced_minima', [])]:
         p['thermal'] = totals(p, elements, result['charge'],
-                              p is result['stationary'] and result['kind'] != 'minimum', spin)
+                              p is result['stationary'] and result['kind'] != 'minimum', spin, correction)
     for p in result.get('fragments', []):
-        p['thermal'] = totals(p, [elements[i] for i in p['indices']], 0, False)
+        p['thermal'] = totals(p, [elements[i] for i in p['indices']], p.get('charge', 0),
+                              False, p.get('spin', 0), correction)
     result['thermochemistry'] = dict(model='RRHO', temperature_K=TEMPERATURE_K, pressure_Pa=PRESSURE_PA,
                                     standard_state='ideal gas', pyscf=pyscf_version,
                                     symmetry_tolerance=SYMMETRY_TOLERANCE)
+    if water:
+        result['thermochemistry'].update(standard_state='1 mol/L aqueous', model='C-PCM + RRHO',
+                                         concentration_mol_L=1.0, G_shift_per_species_Eh=correction,
+                                         reference='1 bar ideal RRHO at solvated structure; G += RT ln(c° RT/p°)')
     if spin:
         result['thermochemistry']['electronic_degeneracy'] = spin + 1
     return result

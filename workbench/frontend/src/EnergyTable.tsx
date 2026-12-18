@@ -12,7 +12,7 @@ const fields=[
  ['corrected_Eh','E₀','零点校正后总能','ZPE-corrected energy']
 ] as const
 type Key=typeof fields[number][0]
-export type EnergyRow={point:string}&Partial<Record<Key,number|null>>
+export type EnergyRow={point:string,side?:string}&Partial<Record<Key,number|null>>
 type Conditions={temperature?:string|null,pressure?:string|null,state?:string|null}
 function display(value:number|null|undefined,compact:boolean){
  if(value==null)return ''
@@ -37,7 +37,7 @@ export function EnergyTable({rows,zh,local=false,conditions}:{
   <table aria-label={title}>
    <thead><tr><th scope="col">{zh?'驻点':'Point'}</th>
     {fields.map(([k,label,cn,en])=><th scope="col" title={zh?cn:en} key={k}>{label}</th>)}</tr></thead>
-   <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point.replace(/^isolated /,'分离分子 '):r.point}</th>
+   <tbody>{rows.map((r,i)=><tr key={i}><th scope="row">{zh&&local?names[r.point]||r.point.replace(/^isolated /,'分离分子 '):r.point}{r.side&&<small> · {zh?(r.side==='reactants'?'反应端':'产物端'):r.side}</small>}</th>
     {fields.map(([k])=><td key={k} title={r[k]?.toString()}>{display(r[k],compact&&local)}</td>)}
    </tr>)}</tbody>
   </table>

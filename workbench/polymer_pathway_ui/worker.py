@@ -1,5 +1,5 @@
-"""Independent local worker. No remote compute or quantum execution."""
-import os,sys,threading,time,traceback
+"""Workbench session worker. Numerical jobs run in separate processes."""
+import os,sys,time,traceback
 from pathlib import Path
 from .common import read,write,append,conversation_meta
 
@@ -41,7 +41,7 @@ def stamp_activity(event, now, spans):
 
 def run(directory,action):
  from polymer_mechanism_agent import session
- from polymer_mechanism_agent.provider import progress_sink,stop_check
+ from polymer_mechanism_agent.provider import progress_sink
  root=Path(directory);meta=read(root/'task.json');request=read(root/'request.json',{})
  def phase(value,stage=None,**extra):
   current=read(root/'phase.json',{})
@@ -59,6 +59,7 @@ def run(directory,action):
   elif event['kind']=='model_reasoning':phase('model_thinking')
   elif event['kind']=='model_tool_preparing':phase('model_tool_preparing',tool=event.get('tool'))
   elif event['kind'] in ('model_text','model_reply_preparing'):phase('model_reply')
+  elif event['kind']=='calculation_wait':phase('calculation',job_id=event['job'])
   elif event['kind']=='tool_start':phase('tool',tool=event.get('tool'))
   elif event['kind'] in ('tool_end','tool_error'):phase('tool_returned',tool=event.get('tool'))
  activity_spans={};sink_token=progress_sink.set(model_event)
@@ -75,7 +76,7 @@ def run(directory,action):
    if pinned_rules is None:
     job=read(state['job_path'],{}) if state.get('job_path') else None
     pinned_rules=job.get('custom_rules',[]) if job is not None else activated()
-    from disk_backend.src.rule_intake import added_rule_snapshot, engine_rules_for_ids
+    from pagent_engine.rule_intake import added_rule_snapshot, engine_rules_for_ids
     pinned_rules=[rule for rule in pinned_rules if rule.get('kind') not in ('literature','user')]
     pinned_rules+=engine_rules_for_ids(added_rule_snapshot(state,job))
    phase('model_waiting',stage='agent')
@@ -89,79 +90,6 @@ def run(directory,action):
    response=session.ask(raw,root,language=request.get('language'),stop_requested=stopped,
                         custom_rules=pinned_rules,origin=request.get('origin') if action=='ask' or request.get('origin')=='rule_intake' else 'research',
                         title_context=title_context)
-  elif action in ('search','resume'):
-   # Explicit legacy actions are isolated from the normal research turn.
-   import mechanism_api as api
-   progress_lock=threading.Lock();latest={};stop_beat=threading.Event()
-   def progress(p,final=False):
-    with progress_lock:
-     phase('search',stage='search')
-     now=time.time();signature=(p.get('expanded'),p.get('candidate_paths'),p.get('depth'))
-     if signature!=latest.get('signature') or 'changed_at' not in latest:latest['changed_at']=now
-     latest.update(signature=signature,elapsed_base=p.get('elapsed_seconds') or 0,elapsed_marked=now)
-     payload={**p,'time':now,'total_elapsed_seconds':offset+(p.get('elapsed_seconds') or 0),'changed_at':latest['changed_at'],'silent_seconds':max(0,now-latest['changed_at'])}
-     if not final:payload['stop_reason']='running'
-     latest['payload']=payload
-     write(root/'progress.json',payload);append(root/'trace.jsonl',{'kind':'progress',**payload})
-   def beat():
-    while not stop_beat.wait(2):
-     with progress_lock:
-      payload,marked,base=latest.get('payload'),latest.get('elapsed_marked'),latest.get('elapsed_base')
-      if payload is None or marked is None or base is None:continue
-      if read(root/'phase.json',{}).get('phase')!='search':continue
-      now=time.time();extra=max(0,now-marked)
-      refreshed={**payload,'time':now,'elapsed_seconds':base+extra,'total_elapsed_seconds':offset+base+extra,'changed_at':latest.get('changed_at',now),'silent_seconds':max(0,now-latest.get('changed_at',now)),'heartbeat':True}
-      latest['payload']=refreshed
-      write(root/'progress.json',refreshed)
-   threading.Thread(target=beat,daemon=True).start()
-   try:
-    s=read(root/'session.json');s['task_review_pending']=False
-    if request.get('language') in ('zh','en'):s['language']=request['language']
-    write(root/'session.json',s)
-    phase('search',stage='search')
-    search_started=time.time()
-    from .common import load_result, save_search_result, stored_result_path
-    checkpoint=Path(s['search_directory'])/'checkpoint.json.gz';target=stored_result_path(s['search_directory'])
-    changes=request.get('changes',{})
-    job=read(s['job_path'])
-    selection={'progress_callback':progress,'stop_requested':stopped}
-    if job.get('search',{}).get('strategy')=='goal_directed':
-     from polymer_mechanism_agent.goal_selector import make_branch_selector
-     selection['branch_selector']=make_branch_selector(goal_text=s.get('search_goal_text'),language=s.get('language') or meta.get('language','zh'))
-    token=stop_check.set(stopped)
-    try:
-     if action=='search' and target.exists() and load_result(target).get('stop_reason')!='user_stopped':
-      result=load_result(target)
-     elif action=='resume' and checkpoint.exists():
-      allowed={'depth','budget','beam','family_cap','stop_after_paths'}
-      if set(changes)-allowed:raise ValueError('Unsupported continuation change')
-      result=api.resume_task(str(checkpoint),storage='memory',**changes,**selection)
-     else:result=api.run_task(job,storage='memory',db_path=str(checkpoint),**selection)
-    finally:stop_check.reset(token)
-    target=save_search_result(result,s['search_directory'])
-    final_progress=read(root/'progress.json',{})
-    progress({**{k:v for k,v in final_progress.items() if k not in ('time','total_elapsed_seconds')},'elapsed_seconds':time.time()-search_started,'expanded':result['expanded'],'candidate_paths':len(result['paths']),'stop_reason':result['stop_reason']},final=True)
-    s['job_path']=str(Path(s['search_directory'])/'job.json');write(s['job_path'],result['job'])
-    if s.get('intent'):
-     s['intent']['depth']=result['job']['search']['depth']
-     if result['job']['search']['stop_after_paths']!=2147483647:s['intent']['path_count']=result['job']['search']['stop_after_paths']
-    s['task_digest']=__import__('polymer_mechanism_agent.store',fromlist=['digest']).digest(result['job'])
-    s['result_path']=str(target);s['search_summary']={'path_count':len(result['paths']),'stop_reason':result['stop_reason'],'checkpoint_exists':checkpoint.exists(),'result_path':str(target)}
-    if result['stop_reason']=='user_stopped':
-     s.pop('inspection',None);write(root/'verification.json',{'status':'pending'})
-    else:session.verified_paths(root,s,api,load_result(target))
-    write(root/'session.json',s)
-    if result['stop_reason']=='user_stopped':response={'status':'paused'}
-    elif result['job']['mode']=='network':
-     reply_language=s.get('language') or meta.get('language','zh')
-     response={'status':'network_explored','report':('网络展开已保存。' if reply_language!='en' else 'Reaction network saved.')}
-    elif not result['paths']:
-     response={'status':'no_hit','stop_reason':result['stop_reason']}
-    else:
-     from polymer_mechanism_agent.reporting import pathway_report
-     ranks=list(range(1,min(len(result['paths']),s.get('intent',{}).get('path_count',2))+1))
-     response={'status':'generation_reviewed','report':pathway_report(result,ranks,s.get('language','zh'))}
-   finally:stop_beat.set()
   else:raise ValueError('Unknown worker action')
   state=read(root/'session.json',{})
   if response.get('error'):meta['error']=response['error']

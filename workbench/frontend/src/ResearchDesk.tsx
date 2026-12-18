@@ -7,7 +7,7 @@ import {EnergyTable,type EnergyRow} from './EnergyTable'
 
 export type Card={zh:string,en:string,doi?:string,template:string,method?:string,location:string,source?:string}
 export type Cards=Record<string,Card>
-export type Library={enabled:boolean,notes:boolean,cards:Cards,model:string,effort:string,rule_count:number,catalog:boolean}
+export type Library={studies?:boolean,enabled:boolean,notes:boolean,cards:Cards,model:string,effort:string,rule_count:number,catalog:boolean}
 export type Service=<T=any>(url:string,method?:string,data?:any)=>Promise<T>
 type Props={lang:Language,api:Service}
 export function Guide({lang}:{lang:Language}){

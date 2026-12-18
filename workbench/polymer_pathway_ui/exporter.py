@@ -465,7 +465,7 @@ def standalone_html(result, verification, settings, *, review=None):
  """Portable, inert, bilingual-capable result and mapped DFT handoff."""
  from collections import Counter
  from rdkit import Chem
- from disk_backend.src.mechanism_io import _network,_state_record
+ from pagent_engine.mechanism_io import _network,_state_record
  paths=result.get('paths') or []
  selected=sorted(set(settings.get('ranks') or range(1,len(paths)+1)))
  fingerprint=digest(result)
@@ -575,8 +575,8 @@ def readme_text(job):
  return note
 
 def bundle(result,verification,trace,settings,layout,checkpoint=None):
- from disk_backend.src.mechanism_io import _network,_state_record
- import mechanism_api as api
+ from pagent_engine.mechanism_io import _network,_state_record
+ from pagent_engine.mechanism_io import export_qm_requests
  from rdkit import Chem
  from rdkit.Chem import rdDepictor
  # A checkpoint's original location is local to the creator's machine.
@@ -606,11 +606,7 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
  if result['job']['mode']=='network':
   event_ids=list(result['network']['events'])
   csvfile('tables/network-events.csv',[{'event_id':eid,'rule':e['rule_id'],'photons':e.get('photons',0),'reactants':json.dumps(e['reactant_tokens']),'products':json.dumps(e['product_tokens'])} for eid,e in result['network']['events'].items()])
- # Existing QM adapter exports actual event and context records; never run it.
- import tempfile
- with tempfile.TemporaryDirectory() as td:
-  out=Path(td)/'handoff.json';api.export_result(result,str(out),storage='memory',kind='qm',event_ids=list(dict.fromkeys(x for x in event_ids if x)))
-  qm=read(out)
+ qm=export_qm_requests(result,list(dict.fromkeys(x for x in event_ids if x)))
  network=_network(result);tokens=sorted(set(result['initial_tokens']+[t for p in display_result['paths'] for e in p['steps'] for t in e['reactant_tokens']+e['product_tokens']]))
  if result['job']['mode']=='network':
   tokens=sorted(set(result['initial_tokens']+[t for e in result['network']['events'].values() for t in e['reactant_tokens']+e['product_tokens']]))

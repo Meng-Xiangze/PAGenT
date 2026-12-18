@@ -1,41 +1,31 @@
-# 单模型工作台离线验证
+# 验证
 
-按[启动说明](../README.md#quick-start)准备本地 Python 环境。从仓库根目录执行以下命令。它们不发送模型请求。
+按[启动说明](../README.md#启动)安装主程序并构建界面。以下测试不消耗模型额度。SciPy 用于额外的几何测试。指定 `PAGENT_DFT_PYTHON` 后，还能和独立环境核对热力学总量。
 
-```sh
+```powershell
+python -m pip install scipy
 python -m unittest discover -s test -v
-python scripts/replay_flash.py --protocol --out replay.json
-python scripts/replay_flash.py --protocol --with-repeats --out repeat-replay.json
 python packaging/check_payload.py
-```
-
-- [模型接口](test_protocol.py)用内存里的 HTTP 响应驱动实际 SDK，覆盖流式分片和截断、调用编号冲突、同批写入、停止、进程中断后继续和换题。也检查笔记试算、规则草稿和另外两种接口的调用次数。所有请求都由本地测试桩接收。
-- [会话回归](test_session.py)检查待定步、打断与撤回、路径确认失效、工具权限、物料记录、调用上限和计算恢复。15、63、89 号的旧提议用于检查桥环信息是否仍被记录。
-- [终点和图注](test_pathway.py)检查断键原子身份、补料和扩链、未达标报告、过期决定、产物配位及新旧会话的图注来源。
-- 环内路径用独立结构检查环大小、环外支链、连接两个环的非环键、反应方原子来源和游离片段。建池与反应阶段的提示、工具可见性以及跨阶段调用编号冲突由接口测试覆盖。
-- [重复单元和续链](test_continuations.py)检查切口对齐、无规链已知和未知邻居、网络共用单元、补料、展开、撤回及错误连接。回放选项 `--with-repeats` 只用[测试材料表](flash_repeats.smi)匹配起始结构。
-- [多端周期网络扩链](test_network_expansion.py)逐次核对单元、键及开放端口，覆盖多方向汇合、真实断键、跨片段重连、独立网络、旧存档、撤回及新原子参与反应。
-- [统计材料](test_sampling.py)覆盖无规共聚物和交联网络、等价配比、改变规模、多主链、闭环和稀疏交联。对同一批单元比较不同访问顺序下的原子、键、开放端口和撤回重建后的整图。历史回放未使用这个输入字段。
-- [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，移走整个求解器目录，用脚本驱动实际工作台，验证首轮研究与规则编辑，检查没有导入量化后端或旧搜索器。
-- [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。
-- [驻点复核](test_stationary.py)用可控频谱核对弱虚频复核次数、高阶鞍点拒收和 IRC 端点两侧下坡入口。实际 PySCF 性能须另测。长链终点回归检查原子和键次序、末端断键及匹配超限。超限返回未核实，禁止用截断的匹配集判断新增或消失。
-- [环内显式键级](test_pool_ring_orders.py)检查输入结构、重排及后续反应的原子和键级。
-- [工作台资料与队列](test_research_library.py)检查新配置和已保存配置、短表与完整库、手动执行、旧摘要与撤回。
-- [回放脚本](../scripts/replay_flash.py)按两组历史保留动作重建状态和检查撤回。`--protocol` 进一步用预存动作驱动真实会话接口。对照[原题目标](flash_targets.json)的结果见[离线报告](../docs/barrier-db-notes/flash-evidence.md#89-例离线验证)。回放不能评估新模型的自主选路能力。
-
-## 前端
-
-在 `workbench/frontend` 下安装锁定依赖，准备与 playwright-core 匹配的 Chromium，再构建和运行。浏览器用隔离的模拟接口，测试不访问真实用户数据。
-
-```sh
-npm ci
-npx playwright-core install chromium
-npm run build
+cd workbench/frontend
+npx --no-install playwright-core install chromium
 npm test
-node test-verified-prefix.mjs
-node test-clean-mechanism-ui.mjs
 ```
 
-## 手工检查三维显示
+测试涵盖拓扑编辑、序列和端口、立体映射、取样与撤回、终点和首答、资料查询、队列、预算与离线导出。`fixtures` 只提供小型离线输入。`flash_targets.json` 与 `flash_repeats.smi` 用于研究结束后独立审查。评估目标可能比原题窄，命中或缺失都要结合原题核对。它们不进入工作台、批跑或模型上下文。
 
-在工作台的“计算资料”里打开自算 L1，选 C2 和 O7，切换初始结构、极小点。两次读数应为 2.863 Å 和 1.393 Å。拖动或缩放不应改变读数。该项测试使用已保存的坐标，无需重新计算。
+## 独立数值核验
+
+先按 [DFT 安装](../dft/README.md) 指定解释器。在根目录运行，输出选新的仓库外目录。真实 CPU 计算可能耗时较长。无 PySCF 时仍可运行一般回归和已发布记录的离线复核。
+
+```powershell
+python test/validate_dft.py ../numeric minimum radical singlet doublet ion bicarbonate addition hydration
+```
+
+| 名称 | 核查内容 |
+| --- | --- |
+| minimum、radical | 单物种极小点，含双重态 |
+| singlet、doublet | 甲醛与氨、羟基自由基与水。过渡态、双向 IRC 与分离参照 |
+| ion、bicarbonate | 水相氯交换与分子内氢转移。多组分与单组分参照、溶剂梯度和频率 |
+| addition、hydration | 单一成键距离扫描。核对电子能曲线、连接关系与结论边界 |
+
+每项使用独立空库，走正式队列、验证、入库和查回。可只选部分名称。求解失败会留下诊断并返回非零退出码。各原型用于验证数值流程，结果不会自动合并到证据库。盲测演练和复核见[案例协议](../cases/README.md)。

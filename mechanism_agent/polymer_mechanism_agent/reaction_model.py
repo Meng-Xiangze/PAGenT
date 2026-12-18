@@ -3,7 +3,7 @@ from rdkit import Chem
 
 from .calculations import ELEMENTS
 
-PROTOCOL = 'reaction-irc-v3'
+from dft.protocol import REACTION as PROTOCOL, SIDES, molecule, profile
 METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
 
 
@@ -39,46 +39,76 @@ def label(step):
 
 
 def _side(view):
-    from disk_backend.src.material_pool import _is_neutral_o2
-    elements, bonds = {}, {}
+    from pagent_engine.material_pool import _is_neutral_o2
+    elements, bonds, state, frames = {}, {}, {}, {}
     for m in view['molecules']:
         if m.get('electronic_state') or _is_neutral_o2(m):
-            raise ValueError('Electronic terms cannot be projected onto a closed-shell reaction')
+            raise ValueError('Electronic terms and surface crossings need a different model')
         if m.get('open_sites'):
             raise ValueError('Use a capped model')
         for a in m['atoms']:
-            if a['element'] not in ELEMENTS or a.get('formal_charge') or a.get('unpaired_electrons'):
-                raise ValueError('Only neutral closed-shell atoms are supported')
             n = a['number']
+            if a['element'] not in ELEMENTS or n in elements:
+                raise ValueError('Unsupported or repeated atom')
             elements[n] = a['element']
+            charge, radicals = a.get('formal_charge', 0), a.get('unpaired_electrons', 0)
+            if charge or radicals:
+                state[n] = (charge, radicals)
             for i in range(a.get('hydrogen', 0)):
                 h = (n, i)
                 elements[h] = 'H'
                 bonds[frozenset([n, h])] = 1
+            if 'tetrahedral' in a:
+                frames[n] = list(a['tetrahedral']) + [(n, i) for i in range(a.get('hydrogen', 0))]
         for b in m['bonds']:
             bonds[frozenset(b['atoms'])] = b['order']
-    return elements, bonds
+    return elements, bonds, state, frames
+
+
+def _align_hydrogen(elements, other, bonds, state, frames):
+    """The pool may materialize one counted H or absorb it at a new site."""
+    if elements == other:
+        return bonds, state, frames
+    lost, new = elements.keys() - other.keys(), other.keys() - elements.keys()
+    if (len(lost) != 1 or len(new) != 1 or elements[next(iter(lost))] != 'H'
+            or other[next(iter(new))] != 'H' or not any(isinstance(h, tuple) for h in lost | new)
+            or any(elements[n] != other[n] for n in elements.keys() & other.keys())):
+        raise ValueError('Ambiguous transferred atoms. Use explicitly mapped H')
+    old, fresh = next(iter(lost)), next(iter(new))
+
+    def remap(n):
+        return old if n == fresh else n
+    return ({frozenset(map(remap, pair)): order for pair, order in bonds.items()},
+            {remap(n): v for n, v in state.items()},
+            {n: list(map(remap, refs)) for n, refs in frames.items()})
 
 
 def model(step):
-    # Preserve atom identity across both sides, then discard every original pool number.
-    elements, left = _side(step['before'])
-    other, right = _side(step['after'])
-    if not 3 <= len(elements) <= 18 or elements != other or left == right:
-        raise ValueError('Need 3–18 atoms, unchanged implicit H counts and distinct mapped sides')
+    """Canonicalize the joint graph, retaining each side's charge, radicals and parity."""
+    elements, left, lstate, lframes = _side(step['before'])
+    other, right, rstate, rframes = _side(step['after'])
+    right, rstate, rframes = _align_hydrogen(elements, other, right, rstate, rframes)
+    if not 3 <= len(elements) <= 18 or left == right:
+        raise ValueError('Need 3–18 atoms and distinct mapped bonds')
     if not step['rule_id'].startswith('primitive.'):
         raise ValueError('Use a primitive rule')
-    if min(len(step[s]['molecules']) for s in ('before', 'after')) != 1:
-        raise ValueError('At least one endpoint must be connected')
-
-    # Canonicalize the joint graph. Bond vertices carry the two orders as isotope labels.
+    def surface(state):
+        return sum(c for c, _ in state.values()), sum(s for _, s in state.values())
+    charge, spin = surface(lstate)
+    if surface(rstate) != (charge, spin) or abs(charge) > 1 or spin not in (0, 1) or (spin and charge):
+        raise ValueError('One conserved closed-shell singlet (charge 0 or ±1) or neutral doublet required')
     g = Chem.RWMol()
+
     def atom(symbol, label=0):
         a = Chem.Atom(symbol)
         a.SetNoImplicit(True)
         a.SetIsotope(label)
         return g.AddAtom(a)
     ids = {n: atom(el) for n, el in elements.items()}
+    for n in lstate.keys() | rstate.keys():
+        c, s = lstate.get(n, (0, 0))
+        d, t = rstate.get(n, (0, 0))
+        g.GetAtomWithIdx(ids[n]).SetAtomMapNum(1 + (((c+8)*17+d+8)*2+s)*2+t)
     for pair in left.keys() | right.keys():
         center = atom('*', int(left.get(pair, 0) * 10 + right.get(pair, 0)))
         for n in pair:
@@ -87,10 +117,23 @@ def model(step):
     rank = Chem.CanonicalRankAtoms(g)
     ordered = sorted(ids, key=lambda n: rank[ids[n]])
     index = {n: i for i, n in enumerate(ordered)}
-    def edges(side):
-        return sorted([*sorted(index[n] for n in pair), order] for pair, order in side.items())
-    return dict(rule_id=step['rule_id'], elements=[elements[n] for n in ordered],
-                reactants=edges(left), products=edges(right))
+    spec = dict(rule_id=step['rule_id'], elements=[elements[n] for n in ordered])
+    states = {}
+    for side, bonds, state, frames in [('reactants', left, lstate, lframes),
+                                        ('products', right, rstate, rframes)]:
+        spec[side] = sorted([*sorted(index[n] for n in pair), order] for pair, order in bonds.items())
+        stereo = []
+        for n, refs in frames.items():
+            if len(refs) != 4 or set(refs) != {i for pair in bonds if n in pair for i in pair if i != n}:
+                raise ValueError('Incomplete tetrahedral frame')
+            order = [index[i] for i in refs]
+            parity = sum(a > b for i, a in enumerate(order) for b in order[i+1:]) % 2
+            stereo.append([index[n], parity])
+        if state or stereo:
+            states[side] = dict(atoms=sorted([index[n], *v] for n, v in state.items()), stereo=sorted(stereo))
+    if states:
+        spec.update(states=states, charge=charge, multiplicity=1 + spin)
+    return spec
 
 
 def _identify(elements, xyz):
@@ -116,7 +159,8 @@ def _energy(data, atoms, *, unstable=False):
         raise ValueError('Invalid geometry')
     linear = np.linalg.matrix_rank(xyz - xyz.mean(axis=0), tol=1e-5) == 1
     freqs = np.asarray(data['frequencies_cm1'])
-    if (freqs.shape != (3 * len(atoms) - 6 + int(linear),) or not np.isfinite(freqs).all() or
+    count = 0 if len(atoms) == 1 else 3 * len(atoms) - 6 + int(linear)
+    if (freqs.shape != (count,) or not np.isfinite(freqs).all() or
             (freqs == 0).any() or (freqs < 0).sum() != int(unstable)
             or not 0 <= data['max_gradient_Eh_per_bohr'] <= 0.00045
             or not math.isfinite(data['energy_Eh'])):
@@ -124,8 +168,43 @@ def _energy(data, atoms, *, unstable=False):
     return data['energy_Eh']
 
 
-def _descent(end, elements, graph, energy):
+def _matches(mol, xyz):
+    """Only connectivity and handedness are inferred from XYZ, never formal spin or charges."""
+    from rdkit.Chem import rdDetermineBonds
+    observed = Chem.RWMol()
+    conf = Chem.Conformer(mol.GetNumAtoms())
+    for atom, coord in zip(mol.GetAtoms(), xyz, strict=True):
+        conf.SetAtomPosition(observed.AddAtom(Chem.Atom(atom.GetSymbol())), coord)
+    observed.AddConformer(conf)
+    rdDetermineBonds.DetermineConnectivity(observed, useVdw=True, covFactor=1.25)
+
+    def pairs(m):
+        return {frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in m.GetBonds()}
+    if pairs(observed) != pairs(mol):
+        return False
+    # Maintain the declared ligand order, which need not match the order from XYZ.
+    measured = Chem.Mol(mol)
+    measured.AddConformer(conf)
+    Chem.AssignAtomChiralTagsFromStructure(measured, replaceExistingTags=True)
+    return all(not int(a.GetChiralTag()) or a.GetChiralTag() == b.GetChiralTag()
+               for a, b in zip(mol.GetAtoms(), measured.GetAtoms(), strict=True))
+
+
+def _assign(spec, xyz):
+    if not spec.get('states'):
+        edges, smiles = _identify(spec['elements'], xyz)
+        matches = [s for s in SIDES if spec[s] == edges]
+    else:
+        matches = [s for s in SIDES if _matches(molecule(spec, s), xyz)]
+    if len(matches) != 1:
+        raise ValueError('IRC endpoint does not uniquely match a declared atom-mapped side')
+    side, = matches
+    return side, Chem.MolToSmiles(Chem.RemoveHs(molecule(spec, side)))
+
+
+def _descent(end, spec, side, energy):
     import numpy as np
+    elements = spec['elements']
     r = end['relaxation']
     original, other = r['original'], r['alternative']
     mode = np.asarray(original['imaginary_mode'])
@@ -133,31 +212,33 @@ def _descent(end, elements, graph, energy):
     if (r['selected_sign'] not in (-1, 1) or r['max_displacement_angstrom'] != 0.18
             or mode.shape != (len(elements), 3) or not np.isfinite(mode).all() or not mode.any()
             or not end['energy_Eh'] <= _energy(other, elements) < initial < energy
-            or any(_identify(elements, p['xyz_angstrom'])[0] != graph for p in (original, other))):
+            or any(_assign(spec, p['xyz_angstrom'])[0] != side for p in (original, other))):
         raise ValueError('Endpoint descent failed to preserve a downhill reaction')
     return dict(original_imaginary_cm1=round(min(original['frequencies_cm1']), 2),
                 minima_cm1=[round(min(p['frequencies_cm1']), 2) for p in (end, other)],
                 lowering_kJ_mol=round((original['energy_Eh'] - end['energy_Eh']) * 2625.49964, 2))
 
 
-def _isolated_energy(parts, elements, side):
+def _isolated_energy(parts, spec, side):
+    """Each isolated reference must be exactly one of the mapped components."""
     import math
-    # Verify a partition into whole connected molecules, with original atom identities.
-    recovered, indices, energies = [], [], []
+    mapping = []
+    mols = Chem.GetMolFrags(molecule(spec, side), asMols=True, fragsMolAtomMapping=mapping)
+    expected = dict(zip(mapping, mols, strict=True))
+    energies = []
     for part in parts:
-        ids = part['indices']
-        if not ids or any(type(i) is not int or not 0 <= i < len(elements) for i in ids):
-            raise ValueError('Invalid fragment indices')
-        atoms = [elements[i] for i in ids]
-        energies.append(_energy(part, atoms))
-        edges, name = _identify(atoms, part['xyz_angstrom'])
-        if '.' in name:
-            raise ValueError('Disconnected isolated fragment')
-        part['smiles'] = name
-        indices.extend(ids)
-        recovered.extend([*sorted((ids[i], ids[j])), order] for i, j, order in edges)
-    if sorted(indices) != list(range(len(elements))) or sorted(recovered) != side:
-        raise ValueError('Isolated fragments do not reproduce the mapped side')
+        ids = tuple(part['indices'])
+        if not ids or any(type(i) is not int for i in ids) or ids not in expected:
+            raise ValueError('Invalid or repeated isolated molecule')
+        mol = expected.pop(ids)
+        energies.append(_energy(part, [spec['elements'][i] for i in ids]))
+        if (part.get('charge', 0) != Chem.GetFormalCharge(mol)
+                or part.get('spin', 0) != sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms())
+                or not _matches(mol, part['xyz_angstrom'])):
+            raise ValueError('Isolated fragment state or structure changed')
+        part['smiles'] = Chem.MolToSmiles(Chem.RemoveHs(mol))
+    if expected:
+        raise ValueError('Incomplete set of isolated molecules')
     return math.fsum(energies)
 
 
@@ -166,9 +247,11 @@ def verify(spec, result):
     import numpy as np
     elements = spec['elements']
     legacy = result['protocol'] == 'reaction-irc-v1'
-    if ((not legacy and result['protocol'] not in ('reaction-irc-v2', PROTOCOL))
-            or result['method'] != METHOD or result['source'] != '自算'
-            or result['kind'] != 'reaction' or result['spin'] != 0 or result['charge'] != 0
+    if ((not legacy and result['protocol'] not in ('reaction-irc-v2', 'reaction-irc-v3', PROTOCOL))
+            or result['method'] != profile(spec)[1] or result['source'] != '自算'
+            or result['kind'] != 'reaction' or result['spin'] != spec.get('multiplicity', 1) - 1
+            or result['charge'] != spec.get('charge', 0)
+            or result.get('medium', 'gas') != spec.get('medium', 'gas')
             or [el for el, _ in result['start_angstrom']] != elements):
         raise ValueError('Unexpected reaction calculation')
 
@@ -184,16 +267,15 @@ def verify(spec, result):
         delta = (energy - _energy(end, elements)) * 2625.49964
         if not delta > 0 or end['irc_points'] < 3:
             raise ValueError('No downhill IRC')
-        graph, smiles = _identify(elements, end['xyz_angstrom'])
-        if _identify(elements, end['irc_endpoint_angstrom'])[0] != graph:
-            raise ValueError('Connectivity changed after IRC')
-        side = next((k for k in ('reactants', 'products') if spec[k] == graph), None)
-        if not side or side in assigned:
+        side, smiles = _assign(spec, end['xyz_angstrom'])
+        if _assign(spec, end['irc_endpoint_angstrom'])[0] != side:
+            raise ValueError('Connectivity or stereo changed after IRC')
+        if side in assigned:
             raise ValueError('IRC endpoints do not reproduce requested atom-mapped reaction')
         if 'relaxation' in end:
             if legacy:
                 raise ValueError('Unexpected endpoint descent in v1')
-            relaxations[side] = _descent(end, elements, graph, energy)
+            relaxations[side] = _descent(end, spec, side, energy)
         end['side'] = side
         assigned[side] = smiles, delta
 
@@ -221,7 +303,7 @@ def verify(spec, result):
         raise ValueError('Imaginary mode does not follow the requested bond changes')
     reactants, forward = assigned['reactants']
     products, reverse = assigned['products']
-    entry = dict(source='自算', rule_id=spec['rule_id'], method=METHOD,
+    entry = dict(source='自算', rule_id=spec['rule_id'], method=result['method'],
                 reaction=reactants + '>>' + products, forward_edits_local_ids=edits,
                 protocol='Optimized saddle, bidirectional IRC, optimized minima and frequencies at same level',
                 forward_kJ_mol=round(forward, 2), reverse_kJ_mol=round(reverse, 2),
@@ -239,14 +321,16 @@ def verify(spec, result):
         if result['fragments']:
             raise ValueError('Unexpected isolated fragments')
         return entry
-    side, = separated
-    reference = _isolated_energy(result['fragments'], elements, spec[side])
-    f, b = forward, reverse
-    isolated = (energy - reference) * 2625.49964
-    if side == 'reactants':
-        f = isolated
-    else:
-        b = isolated
-    entry['separated_kJ_mol'] = dict(side=side, forward=round(f, 2), reverse=round(b, 2),
+    fragments = result['fragments']
+    if any(p.get('side') not in separated for p in fragments) and (
+            len(separated) != 1 or spec.get('states') or any('side' in p for p in fragments)):
+        raise ValueError('Missing or invalid side of a separated reference')
+    barriers = dict(reactants=forward, products=reverse)
+    for side in separated:
+        parts = [p for p in fragments if p.get('side', side) == side]
+        barriers[side] = (energy - _isolated_energy(parts, spec, side)) * 2625.49964
+    f, b = barriers['reactants'], barriers['products']
+    entry['separated_kJ_mol'] = dict(side=separated[0] if len(separated) == 1 else 'both',
+                                    forward=round(f, 2), reverse=round(b, 2),
                                     products_minus_reactants=round(f - b, 2))
     return entry

@@ -1,35 +1,13 @@
-# Windows x64 portable packaging
+# Windows x64 便携包
 
-The files that go into the zip are chosen by `packaging/runtime_manifest.py`.
-That list includes the mechanism engine, the `mechanism_agent` and
-`workbench` packages, bundled examples, and `PAGenT.py`. It leaves out
-research reports, the removed legacy engine, frontend sources, and credential
-files.
-
-The package version is 0.7.1, the same string as `release/v0.7.1` and the
-workflow artifact name. After this tree is on `main`, publish that package by
-pushing the same commit to `release/v0.7.1`, or by running the **Release
-packages** workflow by hand on that commit (`workflow_dispatch`). The Windows
-job uploads the artifact `PAGenT-0.7.1-Windows-x64` (the zip and its
-`.sha256`). The workflow does not open a GitHub Release. Double-clicking `PAGenT.cmd` serves the workbench on
-`127.0.0.1:8765`. The Python.org 3.13.17 x64 embeddable ZIP and the Windows
-wheels in `requirements-win-x64.lock` are SHA-256 checked. Exact pins match
-the root `requirements.txt`. matplotlib is not imported by this runtime and
-is not bundled.
+当前包版本为 0.7.1。先在 [前端](../../workbench/README.md) 安装依赖并构建，然后在项目根目录执行。
 
 ```powershell
+python packaging/check_payload.py
 python packaging/windows/build.py --source . --out dist --source-ref "$(git rev-parse HEAD)"
 python packaging/windows/smoke.py dist/PAGenT-0.7.1-Windows-x64.zip
 ```
 
-The build script may assemble the zip on Linux. The smoke test is the
-release gate and runs on Windows. CI launches the extracted package in a
-path with Chinese characters and spaces, without ambient Python on its
-launch PATH, and passes `--port 0` so the test does not depend on 8765 being
-free. It checks startup, assets, duplicate launch, offline search and replay,
-bilingual export, and restart persistence. A failed smoke never publishes an
-artifact. The build environment passed to pip has provider API keys removed,
-and the payload is scanned for key material before it is zipped.
+[运行清单](../runtime_manifest.py) 选取引擎、研究会话、只读案例、证据、已构建工作台和独立计算接口。源代码、测试、计算轨迹和可读报告留在 Git 供复核。包内不含个人工作区、模型密钥或 PySCF 环境。运行 `PAGenT.cmd` 使用随附的 Python。可选 `Install-DFT.cmd` 使用本机 Python 创建单独的 `.dft` 环境。
 
-For an offline rebuild, provide `--embed-zip` and `--wheelhouse` with the
-official, pinned files. Do not package personal research or credentials.
+构建校验 Python 3.13.17 x64 嵌入版与锁定 wheel 的 SHA-256。离线构建可传入 `--embed-zip` 和 `--wheelhouse`。Windows 启动验收在含中文及空格的目录里检查启动、静态资源、模拟研究、重放、导出与重启。手动运行 [Release packages](../../.github/workflows/release-packages.yml) 工作流会上传 ZIP 与校验值，发布 GitHub Release 需另行操作。

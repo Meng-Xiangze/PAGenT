@@ -59,12 +59,11 @@ from .prompts import system_prompt,instruction,localized_tools
 
 def root_kernel():
  base=Path(__file__).resolve().parents[2]
- return base/('mechanism' if (base/'mechanism').exists() else 'mechanism_kernel')
+ return base/'mechanism'
 def load_kernel():
- path=str(root_kernel())
- if path not in sys.path:sys.path.insert(0,path)
- import mechanism_api
- return mechanism_api
+ for item in (root_kernel().parent,root_kernel()):
+  if str(item) not in sys.path:sys.path.insert(0,str(item))
+
 
 def molecular_formula(smiles):
  if not smiles:return None
@@ -95,8 +94,10 @@ def tool_definitions(s, *, validate=False):
  tools=[
  schema('request_user_decision','Ask and wait only when the human question is contradictory or cannot be carried out and the human must say more. Do not use this tool to require a product or a target. An unstated condition is understood as ordinary chemistry. After you ask, hand the dialog back and wait. Do not start another round yourself. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
  schema('report_infeasible','When you judge the goal unreasonable, or the mechanism question cannot continue as stated, tell the human why and stop this exploration. reason is that explanation. Then hand the dialog back and wait. Do not start another round yourself. A step that failed verification is not task complete and is not by itself a reason to stop.',{'reason':{'type':'string','minLength':1,'maxLength':4000}})]
+ if s.get('turn_origin') != 'drawing':
+  tools = [t for t in tools if t['function']['name'] != 'request_user_decision']
  from .web_sources import configured
- if configured():
+ if not s.get('offline_sources') and configured():
   tools.extend([
    schema('web_search','Search the public web for a public chemical name, synonym, article title, DOI or similar minimal terms. Results are leads, not source evidence. Do not submit private material or the full user conversation.',{'query':{'type':'string','maxLength':240}}),
    schema('read_source','Read the public source text at a URL. Supply a short focus such as an intermediate label or figure number, or null. Readable text is not verification of a structure figure.',{'url':{'type':'string','maxLength':2000},'focus':{'type':['string','null'],'maxLength':240}})
@@ -106,7 +107,7 @@ def tool_definitions(s, *, validate=False):
   web_note=(' This session has a web search tool. You may use it to find a citation. A snippet is only a lead; put a DOI or a full reference in citations.'
              if configured() else
              ' This session has no web search tool. Name the citation yourself. The checker only requires the citation field; it does not look up the paper.')
-  from disk_backend.src.rule_intake import standard_prompt
+  from pagent_engine.rule_intake import standard_prompt
   tools.append(schema('propose_added_rule',
    'Propose one added reaction rule when the built-in steps do not contain the step you need. The checker uses the rule standard below. It parses the template, checks atoms and charge, checks that a literature rule is one elementary step, and runs it on the test reactant. This call never saves a rule. In every session the user confirms or discards the proposal in the workbench. If the user has turned that reaction off, the checker says so and you must not submit the same template again.'
    +web_note+'\n\n'+standard_prompt(),
@@ -127,7 +128,7 @@ def tool_definitions(s, *, validate=False):
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
- return model_tool_definitions(s,localized_tools(tools,s.get('language','zh')),validate=validate)
+ return localized_tools(model_tool_definitions(s,tools,validate=validate),s.get('language','zh'))
 
 
 def _journal_tool(s,call):
@@ -178,32 +179,10 @@ def confirm_material(s,expected,*,source,user_text=None):
  s.setdefault('action_records',[]).append({'action':'confirm_material',**receipt})
  return {'confirmed':True,'structure_sha256':expected}
 
-def confirm_task(s,expected,*,source):
- if not s.get('job_path'):raise ValueError('No prepared task')
- actual=digest(read(s['job_path']))
- if expected!=actual:raise ValueError('Task changed; review the current settings')
- s['task_review_pending']=False;s['confirmed_task_digest']=actual
- s.setdefault('action_records',[]).append({'action':'confirm_task','task_digest':actual,'source':source,'time':time.time()})
- return {'confirmed':True,'task_digest':actual}
-
-def verified_paths(root,s,api,data):
- """Replay once per saved result; reuse only a passed verification for that digest."""
- key=digest(data);cached=s.get('inspection') or {}
- if cached.get('result_sha256')==key and cached.get('verification',{}).get('status')=='passed':
-  verification=cached['verification'];s['inspection']={**cached,'verified_at':time.time()}
- else:
-  verification=api.verify_result(data)
-  s['inspection']={'result_sha256':key,'verification':verification,'verified_at':time.time()}
-  write(root/'verification.json',{**verification,'result_sha256':key})
-  if verification.get('status') not in ('passed','truncated'):raise ValueError('The saved search result failed replay; inspect its verification record')
- if not (root/'verification.json').exists():write(root/'verification.json',{**verification,'result_sha256':key})
- return verification
-
-
 def _propose_added_rule(s, arguments):
  """Validate one added rule and hold it until the user confirms in the GUI."""
  load_kernel()
- from disk_backend.src.rule_intake import DISABLED_RULE_MESSAGE, assess, disabled_equivalent
+ from pagent_engine.rule_intake import DISABLED_RULE_MESSAGE, assess, disabled_equivalent
  mode='auto' if s.get('rule_intake') else 'literature'
  result=assess(arguments, mode)
  if not result['ok']:
@@ -223,7 +202,7 @@ def _pool_not_established_receipt():
  from .structure_definition import _problem
  problems=[_problem('pool_not_established','arguments',None,'the material pool already established',
                     'The material pool has not been established.')]
- from disk_backend.src.material_pool import MaterialPool
+ from pagent_engine.material_pool import MaterialPool
  return {'status':'rejected','reason_code':problems[0]['code'],'reason':problems[0]['message'],
          'message':problems[0]['message'],'problems':problems,'pool_established':False,'n':1,
          'not_a_chemical_step':True,'pool':MaterialPool().complete()}
@@ -252,7 +231,7 @@ def _input_committed(s):
 
 def _withdraw_root(s,call_id,log):
  """Reset the working pool without reopening an input already used in chemistry."""
- from disk_backend.src.material_pool import MaterialPool, pool_to_store, pool_from_complete
+ from pagent_engine.material_pool import MaterialPool, pool_to_store, pool_from_complete
  from .structure_definition import task_condition_receipt
  journal=s.get('journal') or {}
  frozen=bool(_input_committed(s))
@@ -303,7 +282,7 @@ def _withdraw_steps(s,a,call_id):
  It does not judge whether the withdrawal is warranted.
  """
  from .structure_definition import _problem
- from disk_backend.src.material_pool import pool_on, pool_from_store, pool_to_store
+ from pagent_engine.material_pool import pool_on, pool_from_store, pool_to_store
  n=_current_n(s)
  pool=pool_on(s)
  k=a.get('k')
@@ -375,7 +354,7 @@ def mechanism_confirmed(s):
 def _apply_expand_or_supplement(root,s,name,a,call_id):
  """Chain expansion or pool supplement on the current material pool. Not a chemical step. n does not change."""
  from .structure_definition import _problem, smiles_to_one_species
- from disk_backend.src.material_pool import pool_on, pool_to_store
+ from pagent_engine.material_pool import pool_on, pool_to_store
  n=_current_n(s)
  pool=pool_on(s)
  if not pool.established:
@@ -598,7 +577,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
  if name=='define_structure':
   load_kernel()
   from .structure_definition import define_structure
-  from disk_backend.src.material_pool import pool_on
+  from pagent_engine.material_pool import pool_on
   previous=pool_on(s).copy()
   from .endpoints import validate
   previous_target=s.get('endpoint')
@@ -613,7 +592,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
   previous_log=list(s.get('exploration_log') or [])
   previous_pending=dict(s.get('pending_step') or {})
   built,problems=define_structure(s,a)
-  from disk_backend.src.material_pool import pool_to_store
+  from pagent_engine.material_pool import pool_to_store
   if problems:
    s['material_pool']=pool_to_store(previous)
    s['model_conditions']=previous_conditions
@@ -652,7 +631,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
   return _withdraw_steps(s,a,call_id)
  if name=='verify_step':
   from .pool_step import check_written_step
-  from disk_backend.src.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
+  from pagent_engine.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
   pool_before=_pool_to_store(_pool_on(s))
   decision=a.get('rearrangement_decision')
   pending=s.get('pending_step')
@@ -738,7 +717,7 @@ def model_state(s):
   from .drawing import inspect_structure
   try:current['verified_description']=inspect_structure(s,'atoms',[])['reply']
   except ValueError:pass
- from disk_backend.src.material_pool import pool_on
+ from pagent_engine.material_pool import pool_on
  from .pool_step import rule_graph
  pool=pool_on(s).complete()
  pool['molecules']=[rule_graph(m) for m in pool['molecules']]
@@ -885,8 +864,8 @@ def _freeze_inputs(s,custom_rules):
  """One set of inputs for the entire exploration, including disabled choices."""
  from .evidence import snapshot as cards
  from .expert_notes import snapshot as notes
- from disk_backend.src.rule_intake import added_rule_snapshot, engine_rules_for_ids
- from disk_backend.src.rule_object import load_library
+ from pagent_engine.rule_intake import added_rule_snapshot, engine_rules_for_ids
+ from pagent_engine.rule_object import load_library
  version=digest(load_library())
  if s.setdefault('rule_library_hash',version)!=version:
   raise ValueError('The built-in rule library changed. Start a new session.')
@@ -913,7 +892,7 @@ def _turn_result(s):
 
 
 
-def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=None,origin=None,title_context=None,max_calls=DEFAULT_MAX_CALLS):
+def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=None,origin=None,title_context=None,max_calls=DEFAULT_MAX_CALLS,exchange=None,local_sources=False):
  from .connection import api_settings
  from .provider import invoke,ModelStopped,stop_check,emit
  from openai import OpenAI
@@ -923,6 +902,7 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
  with lock(root):
   state_path=root/'session.json'
   s=read(state_path) if state_path.exists() else {'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready'}
+  if local_sources:s['offline_sources']=True
   _freeze_inputs(s,custom_rules)
   if language is not None and language not in ('zh','en'):raise ValueError('language must be zh or en')
   if language is not None:s['language']=language
@@ -940,6 +920,7 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
    s['title_context']=dict(title_context)
   elif text or origin is not None:s.pop('title_context',None)
   if text:
+   s.pop('pending_jobs',None)
    s['turn_started']=time.time()
    if s.get('question'):
     s['pending_question']=s['question'];s.setdefault('answered_questions',[]).append({'question':s['question'],'answer':text})
@@ -956,10 +937,19 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
   s['status']='running';s.pop('error',None);s.pop('report',None)
   write(state_path,s)
   from .provider import model_client_kwargs
-  c,key=api_settings()
-  if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
-  client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs())
-  s['api_format']=c['api_format']
+  client=None
+  key=None
+  if exchange is None:
+   c,key=api_settings()
+   if s.get('api_format') and s['api_format']!=c['api_format']:raise ValueError('Interface changed; use a new session instead of converting active tool history')
+   client=OpenAI(api_key=key,base_url=c['base_url'],**model_client_kwargs())
+   s['api_format']=c['api_format']
+   def exchange(messages,tools):
+    return invoke(client,{**c,'_defer_public_reply':True},messages,tools)
+  else:
+   s['api_format']='chat'
+  def error_text(exc):
+   return str(exc).replace(key,'[redacted]') if key else str(exc)
   write(state_path,s)
   token=stop_check.set(stop_requested)
   def needs_attention(zh,en):
@@ -992,7 +982,7 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      else:
       result=execute(root,working,name,arguments,cid,batch=writes)
       if isinstance(result,dict):
-       from disk_backend.src.material_pool import pool_on as _pool_after
+       from pagent_engine.material_pool import pool_on as _pool_after
        view=_pool_after(working).complete()
        if view['established'] and name not in ('draw','evidence') and result.get('status')!='deferred':
         result.setdefault('pool',view)
@@ -1001,9 +991,9 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
      s.clear();s.update(working)
     except ModelStopped:raise
     except Exception as exc:
-     result={'error':str(exc).replace(key,'[redacted]')}
+     result={'error':error_text(exc)}
      if getattr(exc,'problems',None):result['problems']=exc.problems
-     from disk_backend.src.material_pool import pool_on as _pool_on_err
+     from pagent_engine.material_pool import pool_on as _pool_on_err
      view=_pool_on_err(s).complete()
      if view['established'] and name!='draw':
       result.setdefault('pool',view)
@@ -1015,30 +1005,36 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
     s['journal'][cid]={**s['journal'].get(cid,{}),'status':'complete','tool':name,'model_tool':public,'result':result,'completed_at':time.time()}
     # Commit the effect and receipt before notifying any observer or honoring stop.
     s['messages'].append({'role':'tool','tool_call_id':cid,'content':json.dumps(result,ensure_ascii=False,default=str),'created_at':time.time()})
+    if name=='evidence':
+     from .jobs import register
+     register(s,cid)
     write(state_path,s);record(root,'research_tool',{'call_id':cid,'tool':name,'result':result})
     if result.get('error'):emit('tool_error',tool=name,call_id=cid,error=result['error'])
     else:emit('tool_end',tool=name,call_id=cid,result=activity_result(name,result),awaiting_user=bool(s.get('question')))
   try:
    for _ in range(max_calls):
     if stop_requested and stop_requested():return paused()
+    if s.get('pending_jobs'):
+     from .jobs import settle
+     if not settle(s,lambda:write(state_path,s),stop_requested,emit):return paused()
     try:
      tools=tool_definitions(s)
      messages=provider_messages(s)
      s['api_calls']+=1;write(state_path,s)
-     message,metadata=invoke(client,{**c,'_defer_public_reply':True},messages,tools)
+     message,metadata=exchange(messages,tools)
      # The journal also owns IDs from stages no longer in the provider context.
      if any(call['id'] in s['journal'] for call in message.get('tool_calls',[])):
       raise RuntimeError('Duplicate tool call ID')
     except ModelStopped:return paused()
     except Exception as exc:
-     s.update(status='needs_attention',error=str(exc).replace(key,'[redacted]'));write(state_path,s);return {'status':s['status'],'error':s['error']}
+     s.update(status='needs_attention',error=error_text(exc));write(state_path,s);return {'status':s['status'],'error':s['error']}
     message['public_format']=2;message['created_at']=time.time()
     if metadata.get('turn'):message['activity_turn']=metadata['turn']
     s['messages'].append(message);record(root,'research_api',metadata)
     calls=message.get('tool_calls',[])
     if not calls:
      # Plain chat may end at any time. A started mechanism needs a confirmed current path.
-     from disk_backend.src.material_pool import pool_on
+     from pagent_engine.material_pool import pool_on
      research=s.get('turn_origin','research')=='research'
      confirmed=mechanism_confirmed(s)
      started=pool_on(s).established or any(
@@ -1087,4 +1083,4 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
   except ModelStopped:return paused()
   finally:
    stop_check.reset(token)
-   client.close()
+   if client is not None:client.close()

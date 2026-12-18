@@ -6,10 +6,10 @@ import subprocess
 import sys
 
 
-METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
-PROTOCOL = 'stationary-v2'
-OPEN_PROTOCOL = 'uks-minimum-v2'
-OPEN_METHOD = 'UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3'
+from dft.protocol import profile, S2_TOLERANCE
+
+PROTOCOL, METHOD = profile({})
+OPEN_PROTOCOL, OPEN_METHOD = profile({'multiplicity': 2})
 WORKER = Path(__file__).resolve().parents[2] / 'dft' / 'stationary.py'
 
 
@@ -98,14 +98,28 @@ def calculation(args):
 
 def job(args, session):
     """Exactly one input form. Resolve step references before crossing the worker boundary."""
-    fields = set(args) - {'action', 'template', 'question'}
+    fields = set(args) - {'action', 'template', 'question', 'medium', 'scan'}
+    declared = (session.get('model_conditions') or {}).get('medium')
+    medium = args.get('medium', declared or 'gas')
+    if declared and medium != declared:
+        raise ValueError('Calculation medium conflicts with the recorded conditions')
+
+    def payload(spec, label):
+        if args.get('scan'):
+            if 'reactants' not in spec:
+                raise ValueError('Distance scan needs a mapped reaction')
+            from dft.scan import coordinate
+            coordinate(spec)
+            spec['scan'] = True
+        if medium != 'gas':
+            spec['medium'] = medium
+        protocol, method = profile(spec)
+        return dict(calculation=spec, method=method, protocol=protocol, template=label)
     if fields in ({'smiles'}, {'smiles', 'multiplicity'}, {'geometry', 'charge'}):
         if not {'template', 'question'} <= set(args):
             raise ValueError('Include template and question for a standalone stationary point')
         spec = calculation(args)
-        method, protocol = (OPEN_METHOD, OPEN_PROTOCOL) if 'multiplicity' in spec else (METHOD, PROTOCOL)
-        return dict(calculation=spec, method=method, protocol=protocol,
-                    template=args['template'].strip())
+        return payload(spec, args['template'].strip())
     from . import reaction_model
     if fields == {'step'}:
         op = next((x for x in session.get('exploration_log', [])
@@ -117,9 +131,7 @@ def job(args, session):
         step = reaction_model.proposed(args)
     else:
         raise ValueError('Use step, mapped_smiles + rule_id + atom_roles, smiles, or geometry + charge')
-    return dict(calculation=reaction_model.model(step), method=reaction_model.METHOD,
-                protocol=reaction_model.PROTOCOL,
-                template=args.get('template', '').strip() or reaction_model.label(step))
+    return payload(reaction_model.model(step), args.get('template', '').strip() or reaction_model.label(step))
 
 
 def check_open_minimum(spec, result):
@@ -157,11 +169,20 @@ def check_open_minimum(spec, result):
 
 def check_stability(result):
     """Require the audit on every reported point, including isolated references."""
-    restricted = result['spin'] == 0
-    external = True if restricted else None
     points = [result['stationary'], *result.get('endpoints', []),
               *result.get('displaced_minima', []), *result.get('fragments', [])]
+    for end in result.get('endpoints', []):
+        if 'relaxation' in end:
+            points.extend(end['relaxation'][k] for k in ('original', 'alternative'))
     for point in points:
+        spin = point.get('spin', result['spin'])
+        if result.get('medium') == 'water' and not math.isfinite(point.get('pcm_Eh', math.nan)):
+            raise ValueError('Missing solvent contribution at a reported geometry')
+        external = True if not spin else None
+        if spin:
+            s2 = point.get('s2', math.nan)
+            if not math.isfinite(s2) or abs(s2 - spin*(spin+2)/4) > S2_TOLERANCE:
+                raise ValueError('Missing or contaminated spin expectation')
         check = point.get('stability') or {}
         if (check.get('internal') is not True
                 or check.get('rks_to_uks') is not external
@@ -170,9 +191,9 @@ def check_stability(result):
             raise ValueError('Missing or failed SCF stability check')
         if check['restarts']:
             drop = check.get('restart_drop_Eh', 0)
-            if result['kind'] != 'minimum' or not math.isfinite(drop) or drop <= 0:
+            if (result['kind'] != 'minimum' and 'indices' not in point) or not math.isfinite(drop) or drop <= 0:
                 raise ValueError('Invalid SCF restart')
-    result['scf_stability'] = dict(internal=True, rks_to_uks=external, points=len(points),
+    result['scf_stability'] = dict(internal=True, rks_to_uks=True if result['spin'] == 0 else None, points=len(points),
                                    restarts=sum(p['stability']['restarts'] for p in points))
 
 
@@ -191,6 +212,8 @@ def energy_table(result):
         rows.append(dict(point=label, single_point_Eh=electronic,
                          u_Eh=t.get('u_Eh'), h_Eh=t.get('h_Eh'), g_Eh=t.get('g_Eh'),
                          zpe_Eh=zpe, zpe_scale=1.0, corrected_Eh=electronic + zpe))
+        if 'indices' in p and 'side' in p:
+            rows[-1].update(side=p['side'], charge=p['charge'], multiplicity=p['spin']+1)
     return rows
 
 
@@ -198,13 +221,16 @@ def annotate(result):
     """Record derived columns on new calculations and expose them on legacy records."""
     result['energies'] = energy_table(result)
     term = f"multiplicity {result['multiplicity']}" if result.get('spin') else 'singlet'
-    conditions = (f'Gas, {term}. SPE at the optimized geometry, same method. '
+    phase = 'C-PCM water' if result.get('medium') == 'water' else 'Gas'
+    conditions = (f'{phase}, {term}. SPE at the optimized geometry, same method. '
                   'Unscaled harmonic ZPE from real modes only. ')
     t = result.get('thermochemistry')
     if t:
         if not all(row[k] is not None and math.isfinite(row[k])
                    for row in result['energies'] for k in ('u_Eh', 'h_Eh', 'g_Eh')):
             raise ValueError('Missing RRHO totals')
+        if t.get('reference'):
+            conditions += t['reference'] + '. '
         conditions += (f"{t['model']}, {t['temperature_K']} K, {t['pressure_Pa']} Pa "
                        f"({t['pressure_Pa'] / 100000:g} bar), {t['standard_state']} standard state. "
                        'U, H and G are absolute totals including ZPE. Imaginary modes excluded. '
@@ -224,12 +250,14 @@ def annotate(result):
 def reaction_differences(rows, reaction):
     """Project verified stationary points onto each available reference, in chemical direction."""
     sides = dict(zip(('reactants', 'products'), reaction.split('>>'), strict=True))
-    side = next((name for name, smiles in sides.items() if '.' in smiles), None)
+    separate = [name for name, smiles in sides.items() if '.' in smiles]
+    side = separate[0] if len(separate) == 1 else 'both'
     points = {row['point']: row for row in rows if not row['point'].startswith('isolated ')}
-    # Keep multiplicity even when two independently optimized fragments have the same SMILES.
-    isolated = [row for row in rows if row['point'].startswith('isolated ')]
-    names = sorted(row['point'].removeprefix('isolated ') for row in isolated)
-    complete = side is not None and names == sorted(sides[side].split('.'))
+    fragments = [row for row in rows if row['point'].startswith('isolated ')]
+    groups = {name: [row for row in fragments if row.get('side', side) == name] for name in separate}
+    complete = bool(groups) and sum(map(len, groups.values())) == len(fragments) and all(
+        sorted(row['point'].removeprefix('isolated ') for row in group) == sorted(sides[name].split('.'))
+        for name, group in groups.items())
 
     def delta(a, b):
         return round((a - b) * 2625.49964, 2)
@@ -241,11 +269,11 @@ def reaction_differences(rows, reaction):
     summary = dict(reference='Activation (ΔE‡, ΔU‡, ΔH‡, ΔG‡, ΔE₀‡): forward = saddle minus reactants, '
                    'reverse = saddle minus products. Reaction = products minus reactants. '
                    'E is electronic. E₀, U, H and G include ZPE. Units: kJ/mol.')
-    if side:
+    if separate:
         summary['complex_side'] = side
-        summary['reference'] += f' optimized_endpoints treats {side} as one complex.'
+        summary['reference'] += f' optimized_endpoints uses one optimized complex per fragmented side ({side}).'
         if complete:
-            summary['reference'] += f' separated_molecules replaces only {side} with isolated molecules. No BSSE correction.'
+            summary['reference'] += f' separated_molecules uses isolated molecules on {side}. No BSSE correction.'
     for field, name in (('single_point_Eh', 'electronic_only'), ('corrected_Eh', 'with_unscaled_zpe'),
                         ('u_Eh', 'internal_energy'), ('h_Eh', 'enthalpy'), ('g_Eh', 'gibbs_free_energy')):
         ts = points['saddle'].get(field)
@@ -253,9 +281,15 @@ def reaction_differences(rows, reaction):
         if ts is None or None in ends.values():
             continue
         values = summary[name + '_kJ_mol'] = dict(optimized_endpoints=differences(ts, **ends))
-        if complete and all(row.get(field) is not None for row in isolated):
-            total = math.fsum(row[field] for row in isolated)
-            values['complex_minus_separated'] = delta(ends[side], total)
-            ends[side] = total
+        if complete and all(row.get(field) is not None for row in fragments):
+            gaps = {}
+            for name_, group in groups.items():
+                total = math.fsum(row[field] for row in group)
+                gaps[name_] = delta(ends[name_], total)
+                ends[name_] = total
+            if len(gaps) == 1:
+                values['complex_minus_separated'] = gaps[side]
+            else:
+                values['binding_by_side'] = gaps
             values['separated_molecules'] = dict(side=side, **differences(ts, **ends))
     return summary

@@ -175,7 +175,7 @@ def _cleavage(before, products, query):
 
 def _inputs(state):
     """Include later supplies and revealed chain segments without copying reaction products."""
-    from disk_backend.src.material_pool import fill_port
+    from pagent_engine.material_pool import fill_port
     log = iter(state.get('exploration_log', []))
     first = next((op for op in log if op['kind'] == 'step'), None)
     if not first:

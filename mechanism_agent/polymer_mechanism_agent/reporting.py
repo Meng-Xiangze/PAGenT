@@ -36,8 +36,8 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
  """Display distinct recorded events, optionally selected by ID, atoms or rule."""
  from .session import load_kernel
  load_kernel()
- from disk_backend.src.mechanism_io import _network
- from disk_backend.src.chemical_state import parse_molecule
+ from pagent_engine.mechanism_io import _network
+ from pagent_engine.chemical_state import parse_molecule
  network=_network(result)
  events=[(key,event) for key,event in result['network']['events'].items()
          if event.get('physical_event',True) is not False]
@@ -60,8 +60,8 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
     if family and len(selected)<limit:selected.append(family.pop(0))
  else:selected=selected[:limit]
  zh=language!='en';lines=[]
- library=Path(__file__).resolve().parents[2]/'workbench/polymer_pathway_ui/rule_library.json'
- entries=json.loads(library.read_text('utf-8')).get('entries',[]) if library.exists() else []
+ from pagent_engine.rule_object import load_library
+ entries=load_library()['entries']
  for index,event in selected:
   atoms={}
   for token in event.get('reactant_tokens',[]):
@@ -70,7 +70,7 @@ def bond_change_report(result, *, event_id=None, atom_maps=None, rule_id=None,
    for atom in mol.GetAtoms():atoms[atom.GetAtomMapNum()]=atom.GetSymbol()
   equation=bond_change_equation(event,atoms,language)
   family=event.get('family') or event.get('rule_id','')
-  from disk_backend.src.rule_object import find_rule
+  from pagent_engine.rule_object import find_rule
   entry=find_rule(event.get('rule_id') or '') or find_rule(family) or {}
   label=((entry.get('display') or {}).get(language) or {}).get('name') or family
   if not equation:equation='未记录成键或断键。' if zh else 'No bond change recorded.'
@@ -99,11 +99,11 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
   message=('本次搜索未找到路径。' if zh else 'No pathway was found in this search.') if not paths else ('没有选中可报告的路径。' if zh else 'No pathway was selected.')
   return message+('\n\n'+assessment.strip() if assessment.strip() else '')
  load_kernel()
- from disk_backend.src.mechanism_io import _network
- from disk_backend.src.chemical_state import parse_molecule
+ from pagent_engine.mechanism_io import _network
+ from pagent_engine.chemical_state import parse_molecule
  network=_network(result)
- library=Path(__file__).resolve().parents[2]/'workbench/polymer_pathway_ui/rule_library.json'
- entries=json.loads(library.read_text('utf-8')).get('entries',[]) if library.exists() else []
+ from pagent_engine.rule_object import load_library
+ entries=load_library()['entries']
  lines=[f'选出 {len(shown)} 条路径。' if zh else ('Selected 1 pathway.' if len(shown)==1 else f'Selected {len(shown)} pathways.')]
  for rank in shown:
   path=result['paths'][rank-1];physical=[e for e in path['steps'] if e.get('physical_event',True)]
@@ -123,7 +123,7 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
     for edit in event.get(key,[]):
      mapping=edit.get('map',event['source_atom_maps'][edit['atom']])
      changes.append(f"${atom_label(mapping)}$ {title} {edit['before']} → {edit['after']}")
-   from disk_backend.src.rule_object import find_rule
+   from pagent_engine.rule_object import find_rule
    family=event.get('family',event['rule_id']);entry=find_rule(event['rule_id']) or find_rule(family) or {}
    label=((entry.get('display') or {}).get(language) or {}).get('name') or event_title(event).get(language) or family
    body=('；' if zh else '; ').join(part.strip() for part in changes if part and part.strip())

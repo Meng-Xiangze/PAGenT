@@ -14,7 +14,7 @@ from collections import Counter
 
 from rdkit import Chem
 
-from disk_backend.src.material_pool import pool_on, pool_to_store
+from pagent_engine.material_pool import pool_on, pool_to_store
 from . import step_facts
 
 BOND = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
@@ -33,7 +33,7 @@ def _int_order(value):
 
 
 def _is_written_o2(mol):
-    from disk_backend.src.material_pool import _is_neutral_o2
+    from pagent_engine.material_pool import _is_neutral_o2
     return _is_neutral_o2(mol)
 
 
@@ -91,7 +91,7 @@ def rules_for_verification(session):
 
 def _added_rule(session, rule_id):
     """The rule object of an enabled added rule, or None. Its roles are its template labels."""
-    from disk_backend.src.rule_object import template_rule
+    from pagent_engine.rule_object import template_rule
     for rule in rules_for_verification(session):
         if rule.get('id') == rule_id and rule.get('status', 'enabled') == 'enabled':
             return template_rule(rule)
@@ -407,7 +407,7 @@ def _product_problems(before, pool, replaced):
     An existing centre above that range may still lose neighbours.
     """
     prior, now = _neighbours(before.molecules), _neighbours(pool.molecules)
-    from disk_backend.src.chemical_state import VALENCE_ELECTRONS
+    from pagent_engine.chemical_state import VALENCE_ELECTRONS
     new_ids = {row['mol_id'] for row in (replaced or {}).get('new_molecules') or []}
     problems = []
     for mol in pool.molecules:
@@ -450,7 +450,7 @@ def _product_problems(before, pool, replaced):
 
 def check_written_step(session, proposal):
     """Execute the named rule on the named role atoms. Does not write the session."""
-    from disk_backend.src.rule_object import execute_rule, find_rule
+    from pagent_engine.rule_object import execute_rule, find_rule
 
     pool = pool_on(session)
     step_n = session.get('n') or 1

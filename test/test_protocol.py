@@ -249,14 +249,13 @@ class ProtocolTests(unittest.TestCase):
             expert_notes.run_tools([], [], [], language='en', max_calls=1, question='Test')
         self.assertEqual(len(self.requests), 5)
 
-    def test_rule_editor_accepts_exactly_one_declared_draft(self):
+    def test_rule_view_uses_exactly_the_executable_primitives(self):
         from polymer_pathway_ui import rules
-        op = ('propose_rule', dict(clarification='Which source?', rule=None))
-        self.replies = [chat(('a', op), ('b', op)), chat(('c', ('unknown', op[1]))), chat(('d', op))]
-        for _ in range(2):
-            with self.assertRaisesRegex(ValueError, 'one propose_rule'):
-                rules.ai_draft('Test', [])
-        self.assertEqual(rules.ai_draft('Test', []), {'clarification': 'Which source?'})
+        from pagent_engine.rule_object import load_library
+        library = load_library()['entries']
+        self.assertEqual(len(library), 10)
+        self.assertEqual([r['rule_id'] for r in rules.catalog()], [r['rule_id'] for r in library])
+        self.assertFalse(self.requests)
 
     def test_overload_cannot_exceed_the_budget_on_other_interfaces(self):
         for api in ('chatgpt', 'responses'):

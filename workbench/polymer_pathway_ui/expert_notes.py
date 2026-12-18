@@ -80,7 +80,7 @@ def run_mech_tool(trial, name, args, call_id, *, batch=None):
     from polymer_mechanism_agent.facade import ToolProblems
     from polymer_mechanism_agent.session import execute, model_tool_result, _resolve_call
     from polymer_mechanism_agent.tool_feedback import feedback
-    from disk_backend.src.material_pool import pool_on
+    from pagent_engine.material_pool import pool_on
 
     try:
         internal, internal_args, notes = _resolve_call(trial, name, args, _mech_schemas())

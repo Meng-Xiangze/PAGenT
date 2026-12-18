@@ -668,7 +668,7 @@ def species_svg(smiles, boundaries=(), term=''):
         return drawn
     with rdBase.BlockLogs():
         params = Chem.SmilesParserParams()
-        params.removeHs = False
+        params.removeHs = params.parseName = params.allowCXSMILES = False
         mol = Chem.MolFromSmiles(smiles, params)
     if mol is None or not 0 < mol.GetNumAtoms() <= 200:
         raise ValueError('Cannot draw this molecular structure')
@@ -723,48 +723,40 @@ def _parse_species(smiles):
     return skeletal_mol(mol)
 
 
-def species_ket(smiles):
-    """Ketcher document for the same skeletal species the thumbnail draws.
-
-    Chain-end dummies stay asterisks. One unpaired electron is Ketcher's
-    doublet and two are its triplet, which is how that canvas draws the dots.
-    A count Ketcher cannot draw is refused instead of being dropped.
-    """
-    import json
-    if _smiles_is_neutral_o2(smiles):
-        raise ValueError('This structure cannot be opened in the viewer')
+@lru_cache(maxsize=64)
+def preview_conformer(smiles):
+    """One display conformer. Keep polymer ports and atom indices in the returned graph."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
     mol = _parse_species(smiles)
+    if len(Chem.GetMolFrags(mol)) != 1:
+        raise ValueError('Select one species')
+    ports = set()
     for atom in mol.GetAtoms():
-        atom.SetAtomMapNum(0)
-    depict_coordinates(mol)
-    conformer = mol.GetConformer()
-    atoms = []
-    for atom in mol.GetAtoms():
-        point = conformer.GetAtomPosition(atom.GetIdx())
-        row = {'label': '*' if atom.GetAtomicNum() == 0 else atom.GetSymbol(),
-               'location': [round(point.x, 4), round(point.y, 4), 0.0]}
-        radicals = atom.GetNumRadicalElectrons()
-        if radicals == 1:
-            row['radical'] = 2
-        elif radicals == 2:
-            row['radical'] = 3
-        elif radicals:
-            raise ValueError('This structure cannot be opened in the viewer')
-        if atom.GetFormalCharge():
-            row['charge'] = atom.GetFormalCharge()
-        if atom.GetIsotope():
-            row['isotope'] = atom.GetIsotope()
-        atoms.append(row)
-    bonds = []
-    for bond in mol.GetBonds():
-        order = bond.GetBondTypeAsDouble()
-        if order == 1.5:
-            kind = 4
-        elif order in (1.0, 2.0, 3.0):
-            kind = int(order)
-        else:
-            raise ValueError('This structure cannot be opened in the viewer')
-        bonds.append({'type': kind, 'atoms': [bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()]})
-    return json.dumps({'root': {'nodes': [{'$ref': 'mol0'}]},
-                       'mol0': {'type': 'molecule', 'atoms': atoms, 'bonds': bonds}},
-                      separators=(',', ':'))
+        if atom.GetAtomicNum() == 0:
+            # Use a terminal carbon to place a continuation marker during embedding only.
+            ports.add(atom.GetIdx())
+            atom.SetAtomicNum(6)
+            atom.SetNoImplicit(False)
+    Chem.SanitizeMol(mol)
+    mol = Chem.AddHs(mol)
+    params = AllChem.ETKDGv3()
+    params.randomSeed = 1701
+    params.numThreads = 1
+    params.maxIterations = 25
+    params.timeout = 5
+    if AllChem.EmbedMolecule(mol, params) < 0:
+        raise ValueError('No display geometry')
+    check = Chem.Mol(mol)
+    Chem.AssignAtomChiralTagsFromStructure(check, replaceExistingTags=True)
+    if any(int(a.GetChiralTag()) and a.GetChiralTag() != check.GetAtomWithIdx(a.GetIdx()).GetChiralTag()
+           for a in mol.GetAtoms()):
+        raise ValueError('Stereo not retained')
+    keep = [a.GetIdx() for a in mol.GetAtoms()
+            if a.GetAtomicNum() != 1 or not any(n.GetIdx() in ports for n in a.GetNeighbors())]
+    index = {n: i for i, n in enumerate(keep)}
+    return dict(elements=['*' if i in ports else mol.GetAtomWithIdx(i).GetSymbol() for i in keep],
+                numbers=[mol.GetAtomWithIdx(i).GetAtomMapNum() for i in keep],
+                xyz=mol.GetConformer().GetPositions()[keep].tolist(),
+                bonds=[[index[i], index[j], b.GetBondTypeAsDouble()] for b in mol.GetBonds()
+                       for i, j in [(b.GetBeginAtomIdx(), b.GetEndAtomIdx())] if i in index and j in index])

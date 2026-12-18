@@ -1,18 +1,15 @@
 """Local-only research references and the same calculation inbox used by the agent."""
 from functools import cache
 import json
-import os
 from pathlib import Path
-import subprocess
-import sys
 import threading
 
 from fastapi import APIRouter, HTTPException
 from . import common
-from polymer_mechanism_agent import evidence, expert_notes, facade, pathway
+from polymer_mechanism_agent import evidence, expert_notes, facade, jobs, pathway
 
 router = APIRouter(prefix='/api')
-DB = common.ROOT / 'docs' / 'barrier-db-notes'
+DB = common.ROOT / 'evidence'
 WORKER = common.ROOT / 'scripts' / 'local_evidence.py'
 _lock = threading.Lock()
 _automatic = threading.Event()
@@ -24,12 +21,15 @@ _worker_error = None
 def session_info(state):
     snap = state.get('evidence') or {}
     notes = state.get('expert_notes') or {}
-    actions = []
+    actions, calculations = [], []
     for entry in state.get('journal', {}).values():
         if entry.get('tool') == 'evidence':
             result = entry.get('result') or {}
-            if result.get('id'):
-                actions.append(result['id'])
+            key = result.get('id') or (entry.get('arguments') or {}).get('id')
+            if key and (entry.get('arguments') or {}).get('action') in ('compute', 'paper', 'gap', 'read'):
+                actions.append(key)
+                if entry['arguments'].get('action') == 'compute':
+                    calculations.append(key)
     supplies = [dict(step=op.get('n'), smiles=state.get('journal', {}).get(op['call_id'], {})
                      .get('arguments', {}).get('mapped_smiles'))
                 for op in state.get('exploration_log', []) if op.get('kind') == 'supplement_pool']
@@ -38,7 +38,11 @@ def session_info(state):
              for u in (state.get('material_pool') or {}).get('repeat_units', [])]
     setup = next((e['result'] for e in reversed(state.get('journal', {}).values())
                   if e.get('tool') == 'define_structure' and e.get('result', {}).get('status') == 'accepted'), {})
-    return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
+    from polymer_mechanism_agent.chemistry_drawing import pool_species
+    original = setup.get('pool') or {}
+    start = dict(name=setup.get('name'), species=pool_species(original),
+                 repeats=original.get('repeat_units', [])) if original.get('established') else None
+    return dict(start=start, confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
                 checks=check.get('checks', []), **pathway.record(state),
                 endpoint_quotes=state.get('endpoint_quotes', {}), open_question=state.get('open_question'),
                 assumptions=setup.get('assumptions', []),
@@ -49,6 +53,8 @@ def session_info(state):
                 missing=check.get('missing', []), limited=check.get('limited', []),
                 supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
                 steps=sum(op.get('kind') == 'step' for op in state.get('exploration_log', [])),
+                calculations=list(dict.fromkeys(calculations)),
+                waiting_for=[job['id'] for job in state.get('pending_jobs', {}).values() if job['wait']],
                 pending=bool(state.get('pending_step')))
 
 
@@ -76,8 +82,48 @@ def archived_steps(state):
     return result
 
 
+STUDIES = common.ROOT / 'cases' / 'first-pass'
+
+
+@router.get('/studies/{number}')
+def published(number: str):
+    """A read-only projection. Never load a public case into the private research workspace."""
+    import hashlib
+    import re
+    if not re.fullmatch('[0-9]{2}', number):
+        raise HTTPException(404, 'Unknown study')
+    batch = common.read(STUDIES / 'manifest.json', {})
+    hashes = batch.get('files', {}).get(number)
+    if not hashes or not batch.get('live'):
+        raise HTTPException(404, 'Study not installed')
+
+    def load(name):
+        if name not in hashes or not re.fullmatch(r'record\.json|dft/\d+\.json', name):
+            raise HTTPException(404, 'Unknown record')
+        data = (STUDIES / number / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != hashes[name]:
+            raise HTTPException(409, 'Changed study file')
+        return json.loads(data)
+
+    from polymer_mechanism_agent.store import digest
+    questions = (json.loads(line) for line in (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8').splitlines())
+    question = next(row['question'] for row in questions if row['id'] == number)
+    case = load('record.json')
+    if digest(question) != case['question_hash']:
+        raise HTTPException(409, 'Changed question')
+    results = []
+    for attempt in case['dft']:
+        item = load(attempt['file'])
+        if item['state'] == 'computed':
+            evidence.prepare_read(item['result'])
+        results.append(dict(**item, id=item['job']))
+    return dict(commit=batch['commit'], numbers=sorted(batch['files']), question=question,
+                record=case, calculations=results)
+
+
 @router.get('/research-library')
 def library():
+    from pagent_engine.rule_object import load_library
     from polymer_mechanism_agent.connection import public_settings
     try:
         model = public_settings()
@@ -89,14 +135,14 @@ def library():
     notes = expert_notes.snapshot(common.DATA)
     return dict(cards=cards, enabled=bool(current), notes=bool(notes),
                 model=model.get('model'), effort=model.get('reasoning_effort'),
-                rule_count=len(common.read(Path(__file__).with_name('rule_library.json'))['entries']),
-                catalog=(DB / 'barrier_db_v8.json').is_file())
+                rule_count=len(load_library()['entries']),
+                catalog=(DB / 'catalog.json').is_file(), studies=(STUDIES / 'manifest.json').is_file())
 
 
 @router.get('/research-library/catalog')
 def catalog():
-    raw = common.read(DB / 'barrier_db_v8.json', {})
-    groups = {k: section['title'] for section in raw.get('_sections', []) for k in section['ids']}
+    raw = common.read(DB / 'catalog.json', {})
+    groups = {k: section['title'] for section in raw.get('sections', []) for k in section['ids']}
     return [{k: row.get(k) for k in ('id', 'template', 'template_example', 'status', 'findings')}
             | {'group': groups.get(row['id'])} for row in raw.get('entries', []) + raw.get('extra_items', [])]
 
@@ -123,9 +169,12 @@ def records():
     with evidence.inbox() as db:
         evidence.recover_interrupted(db)
         rows = db.execute('''SELECT id, template, request, state, updated,
+                             CASE WHEN state='running' THEN json_extract(result,'$.progress') END AS progress,
+                             (SELECT max(started) FROM attempts a WHERE a.job=e.id) AS started,
                              (SELECT count(*) FROM related_requests r WHERE r.id=e.id) AS related
                              FROM evidence e ORDER BY updated DESC, rowid DESC''')
         return [dict(id=r['id'], state=r['state'], updated=r['updated'], template=r['template'], related=r['related'],
+                     progress=json.loads(r['progress'] or '{}'), started=r['started'],
                      **{k: v for k, v in json.loads(r['request']).items() if k in ('question','action','calculation')})
                 for r in rows]
 
@@ -177,21 +226,18 @@ def _next_id():
 
 
 def _consume(single):
-    from polymer_mechanism_agent import calculations
     global _worker_error
     # Same atomic claim as the CLI. Disabling automation lets the current job finish.
     while not _shutdown.is_set() and (single or _automatic.is_set()):
         job = _next_id()
         if job:
             try:
-                env = dict(calculations.environment(), POLYMER_UI_DATA=str(common.DATA),
-                           PAGENT_DFT_PYTHON=os.getenv('PAGENT_DFT_PYTHON', sys.executable))
-                proc = subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', str(WORKER), 'work'],
-                                      cwd=common.ROOT, env=env,
-                                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-                # A failed calculation already has a diagnostic on its own record.
-                if proc.returncode and job == _next_id():
-                    raise RuntimeError(f'Worker exit code {proc.returncode}')
+                proc = jobs.launch(job)
+                if not proc:
+                    raise RuntimeError('Local solver unavailable')
+                code = proc.wait()
+                if code and job == _next_id():
+                    raise RuntimeError(f'Worker exit code {code}')
             except (OSError, RuntimeError) as exc:
                 _worker_error = str(exc)
                 _automatic.clear()

@@ -66,7 +66,7 @@
     "template": "intramolecular proton transfer from carboxylic acid to nitrile",
     "source": "自算",
     "id": "8f0e8b7716b5bc391211",
-    "location": "docs/barrier-db-notes/self-computed/8f0e8b7716b5bc391211.json",
+    "location": "evidence/self-computed/8f0e8b7716b5bc391211.json",
     "method": "RKS B3LYP/def2-SVP, gas, singlet, grid 3",
     "zh": "自算｜⁻OOC–(CH₂)₃–C≡NH⁺ 一个气相构象优化至含氧六元环，C=N 在环外。该起点未保留开链离子对。未算能垒。",
     "en": "Local DFT | One gas-phase ⁻OOC–(CH₂)₃–C≡NH⁺ conformer relaxed to a six-membered O-ring with exocyclic C=N. The open ion pair did not persist from this start. No barrier calculated."

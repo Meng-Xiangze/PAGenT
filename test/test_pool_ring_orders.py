@@ -21,9 +21,7 @@ def orders(view):
 
 class RingBondOrders(unittest.TestCase):
     def setUp(self):
-        archive = ROOT / 'cases' / 'live-cases' / 'deepseek-v4.1-flash_low_no-notes'
-        session = json.loads(next(archive.glob('70-*/session.json')).read_text(encoding='utf-8'))
-        self.state = {k: session[k] for k in ('material_pool', 'n', 'model_conditions')}
+        self.state = json.loads((ROOT / 'test/fixtures/ring.json').read_text(encoding='utf-8'))
         self.proposal = {'rule_id': 'primitive.radical_3center_relay',
                          'atom_roles': {'a': 16, 'b': 24, 'c': 19}}
 

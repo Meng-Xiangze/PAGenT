@@ -11,48 +11,46 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workbench/frontend/package-lock.json
+      - name: Build the workbench
+        working-directory: workbench/frontend
+        run: |
+          npm ci
+          npm run build
+          npx --no-install playwright-core install --with-deps chromium
+          npm test
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
           cache: pip
       - name: Install the workbench and the test runner
-        run: python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest pytest-xdist
+        run: python -m pip install -r requirements.txt scipy
       - name: Check the Windows payload list
         run: python packaging/check_payload.py
       - name: Run the test suite
-        run: python -m pytest -n auto test/
-  packaging-scope:
-    runs-on: ubuntu-latest
-    outputs:
-      windows: ${{ steps.set.outputs.windows }}
-    steps:
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Portable package runs for a release, a manual dispatch, or a packaging change
-        id: set
-        shell: bash
-        run: |
-          windows=false
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then windows=true; fi
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/release/v0.7.1" ]; then windows=true; fi
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | grep -q '^packaging/'; then
-              windows=true
-            fi
-          fi
-          echo "windows=$windows" >> "$GITHUB_OUTPUT"
+        run: python -m unittest discover -s test
   windows-portable:
-    needs: packaging-scope
-    if: needs.packaging-scope.outputs.windows == 'true'
+    needs: tests
     runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workbench/frontend/package-lock.json
+      - name: Build the workbench
+        working-directory: workbench/frontend
+        run: |
+          npm ci
+          npm run build
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -60,7 +58,7 @@ jobs:
           cache: pip
       - name: Assemble portable ZIP from the shared payload
         run: python packaging/windows/build.py --source . --out dist --source-ref "${{ github.sha }}"
-      - name: Start the packaged workbench and run an offline search
+      - name: Start the packaged workbench and verify local persistence
         run: python packaging/windows/smoke.py dist/PAGenT-0.7.1-Windows-x64.zip
       - name: Save verified portable package
         uses: actions/upload-artifact@v4

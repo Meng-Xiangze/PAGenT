@@ -5,6 +5,7 @@ import math
 import sqlite3
 import os
 from pathlib import Path
+from contextlib import nullcontext
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -74,13 +75,13 @@ class ReactionEvidence(unittest.TestCase):
         self.assertEqual(ui.records(), [])
 
     def fixture(self):
-        path = ROOT / 'docs/barrier-db-notes/self-computed/25af40aa3b3bce16fdda.json'
+        path = ROOT / 'evidence/self-computed/25af40aa3b3bce16fdda.json'
         return json.loads(path.read_text(encoding='utf-8'))
 
     def test_revalidate_real_calculation_and_query_in_another_session(self):
         fixture = self.fixture()
         self.assertNotEqual(reaction_model.PROTOCOL, fixture['result']['protocol'])
-        with patch.object(reaction_model, 'PROTOCOL', fixture['result']['protocol']):
+        with patch('dft.protocol.REACTION', fixture['result']['protocol']):
             job = ui.submit(dict(BASE, **PROTOTYPE))
         self.assertEqual(job['id'], fixture['id'])
         raw = fixture['result']
@@ -94,6 +95,7 @@ class ReactionEvidence(unittest.TestCase):
         args = SimpleNamespace(threads=1, memory=1024, seconds=1, watch=False)
         with patch.object(local_evidence.calculations, 'available', return_value=True), \
                 patch.object(local_evidence, 'capacity', return_value=(1, 1024)), \
+                patch.object(local_evidence, 'compute_slot', nullcontext), \
                 patch.object(local_evidence, 'run_child', return_value=raw):
             self.assertEqual(local_evidence.work(args), 0)
         _, s, _ = simulate(self.root / 'read', [('evidence', QUERY)])
@@ -321,7 +323,7 @@ class ReactionEvidence(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('PAGENT_DFT_PYTHON'), 'Requires the optional DFT environment')
     def test_rrho_from_geometry_and_modes_without_scf(self):
         records = [json.loads(p.read_bytes())['result'] for p in
-                   (ROOT / 'docs/barrier-db-notes/self-computed').glob('*.json')]
+                   (ROOT / 'evidence/self-computed').glob('*.json')]
         raw = deepcopy(records)
         for r in raw:
             for k in ('energies', 'thermochemistry', 'conditions'):

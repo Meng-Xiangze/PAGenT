@@ -193,7 +193,7 @@ try{
   await page.route('**/api/research-library/catalog',r=>respond(r,[{id:card.template,template:'同类反应',findings:[{temperature:'350 K',pressure:'1 atm',energies:[{point:'Reactant',single_point_Eh:-2.1123,h_Eh:-2.09,g_Eh:-2.11,zpe_Eh:0}],conditions_evidence:'条件验证记录',optional:{zpe_scale:'未注明'}}]}]))
   const job={id:'job',state:'queued',template:'A',question:'第一项',related:1,action:'compute',updated:1}
   const reaction={...job,id:'irc',state:'computed',template:'水合'}
-  const {result}=require('../../docs/barrier-db-notes/self-computed/25af40aa3b3bce16fdda.json')
+  const {result}=require('../../evidence/self-computed/25af40aa3b3bce16fdda.json')
   const points=(forward,reverse,products_minus_reactants)=>({optimized_endpoints:{forward,reverse,products_minus_reactants}})
   result.entry={...result.entry,complex_side:'reactants',electronic_only_kJ_mol:points(143.42,197.71,-54.29),
     internal_energy_kJ_mol:points(134.66,178.36,-43.70),enthalpy_kJ_mol:points(134.66,178.36,-43.70),
