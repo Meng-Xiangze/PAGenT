@@ -92,7 +92,10 @@ def report(r,q,live):
         parts.append('**Run ended** · '+r['error'])
     parts += ['## First answer' if r['answer'] else '## Unconfirmed response',
               r['answer'] or r.get('unconfirmed_text') or 'No final text was returned.']
-    files['README.md']='\n\n'.join(parts)+'\n'
+    # Markdown hard breaks can be expressed with a backslash. Keep verbatim text in record.json.
+    lines = '\n\n'.join(parts).split('\n')
+    files['README.md'] = '\n'.join(line.rstrip() + ('\\' if line.endswith('  ') and line.strip() else '')
+                                   for line in lines).rstrip() + '\n'
     return files
 
 

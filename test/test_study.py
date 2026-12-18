@@ -13,6 +13,7 @@ from study import initial_snapshot, isolated, read, rows, write
 from polymer_mechanism_agent import evidence, jobs
 from benchmark import Budget, case, Exchange, Halt, rehearsal, RESERVE
 from archive import export_case
+from assess_cases import evidence_use
 from case_report import report
 from verify_archive import replay
 
@@ -84,6 +85,51 @@ class Study(TestCase):
         self.assertTrue(record['dft'][0]['late'])
         self.assertEqual(record['dft'][0]['state'],'failed')
         self.assertNotIn('records',record['turns'][0]['calls'][0]['receipt']['result'])
+
+    def test_attempt_wait_receipt_and_late_result_are_distinct(self):
+        def turn(action, result, **extra):
+            return dict(calls=[dict(name='evidence', arguments=json.dumps(dict(action=action)),
+                                    receipt=dict(result=dict(status='returned', **result)), **extra)])
+        wait = turn('compute', dict(id='first',records=[dict(id='first',state='computed')]),wait_s=15.)
+        start = turn('compute', dict(id='second',state='queued'))
+        cache = turn('read', dict(records=[dict(id='prior',state='computed')]))
+        one = dict(job='first', state='computed', started_s=1, finished_s=16, late=False)
+        two = dict(job='second', state='failed', started_s=26, finished_s=33, late=True)
+        stats = evidence_use(dict(turns=[wait,start,cache,dict(calls=[])],dft=[one,two]))
+        self.assertEqual(stats['requested_ids'], ['first','second'])
+        self.assertEqual(stats['returned_new'], ['first'])
+        self.assertEqual(stats['returned_baseline'], ['prior'])
+        self.assertEqual((stats['late'],stats['failed'],stats['computed']), (1,1,1))
+        self.assertEqual((stats['wait_s'],stats['compute_s']),(15.,22.))
+        # No following model call consumed the final receipt.
+        self.assertFalse(evidence_use(dict(turns=[wait],dft=[one]))['returned_new'])
+
+    def test_reader_separates_review_from_original_answer(self):
+        from archive import sha
+        from polymer_pathway_ui import research_library as ui
+        from study import digest
+
+        self.run_case([START, CHECK, DECIDE, CONFIRM])
+        record = self.publish()
+        batch = self.work/'public'
+        name = 'record.json'
+        checks = {self.n: {name: sha(batch/self.n/name)}}
+        write(batch/'manifest.json', dict(live=True, commit='exec', files=checks,
+                                         snapshot=dict(questions=digest({self.n:self.q}))))
+        inputs = self.work/'questions.jsonl'
+        inputs.write_text(json.dumps(dict(id=self.n, question=self.q))+'\n', encoding='utf8')
+        with patch.object(ui, 'STUDIES', batch):
+            self.assertIsNone(ui.published(self.n)['review'])
+            review = self.work/'review.csv'
+            review.write_text('number,topic,material,goal,assessment,note\n01,A,B,C,D,Afterwards\n', encoding='utf8')
+            self.assertEqual(ui.study_index()['items'][0]['review']['note'], 'Afterwards')
+            self.assertEqual(ui.published(self.n)['record'], read(batch/self.n/name))
+            self.assertNotIn('Afterwards', json.dumps(record))
+            with self.assertRaises(ui.HTTPException):
+                ui.published('../01')
+            inputs.write_text(json.dumps(dict(id=self.n, question='Different')), encoding='utf8')
+            with self.assertRaises(ui.HTTPException):
+                ui.study_index()
 
     def test_no_implicit_confirmation(self):
         self.run_case([START])

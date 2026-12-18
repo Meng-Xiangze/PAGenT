@@ -4,7 +4,7 @@
 
 ## 怎么读
 
-正式批次存入 `first-pass/`。批次首页列出全部题目和状态，每题目录保存首答、可复核的动作和实际发生的计算。未确认、拒答、可疑和未完成路径也保留。工作台的 **任务历史 → 公开盲测记录** 只读打开，不会写入个人资料库。
+正式批次存入 `first-pass/`。批次首页列出全部题目和状态，每题目录保存首答、可复核的动作和实际发生的计算。未确认、拒答、可疑和未完成路径也保留。工作台的 **任务历史 → 公开盲测记录** 支持检索题号、材料、原题和事后意见。它以只读方式打开，不会写入个人资料库。
 
 | 文件 | 记录 |
 | --- | --- |
@@ -18,21 +18,32 @@
 
 ## 离线演练与复核
 
-在仓库根目录运行。以下命令不调用外部模型或求解器。演练只用合成的资料缺口与文本响应，不参与科学结果。
+在仓库根目录运行。固定 Python 哈希种子，以便逐字复现同一步中多条键的回执顺序。以下命令不调用外部模型或求解器。演练只用合成的资料缺口与文本响应，不参与科学结果。
 
 ```powershell
+$env:PYTHONHASHSEED = '0'
 python scripts/benchmark.py rehearse ../rehearsal-private
 python scripts/archive.py ../rehearsal-private ../rehearsal-public
 python scripts/verify_archive.py ../rehearsal-public
 ```
 
-复核真实批次时运行 `python scripts/verify_archive.py cases/first-pass`。程序校验清单、按原顺序重新执行工具、核对物料池、首答、报告和摘要，并从原始驻点独立相减。记录不含私有推理、原始会话、鉴权信息或本机路径。复核重建可见请求和化学结果，无需调用付费模型。
+**复核公开的首答**　使用包含执行提交的完整 Git 克隆，按[启动说明](../README.md#启动)安装 Python 依赖。无需构建前端、安装 PySCF 或配置模型。运行以下任一命令。
+
+```sh
+python test/assess_cases.py
+python test/assess_cases.py --details
+```
+
+程序从本地 Git 历史提取清单指定的执行版本到临时目录，按原顺序执行工具、比对输入摘要、回执、物料池、首答、报告与所有附件。有驻点数据时还会从原始能量独立相减。当前分支的后续修改不会改写历史结论。离线目标只在每题重放结束后使用。加上 `--details` 可查看逐题统计。未发布的新研究在原执行版本用 `scripts/verify_archive.py` 校验。
+
+复核不会重建模型内部推理或证明真实动力学。记录不含鉴权信息、本机路径或私人会话。
 
 ## 新开付费研究
 
-工作区必须在 Git 目录外。使用干净检出、可用的[本机计算环境](../dft/README.md)和已配置的官方 DeepSeek Flash low 连接。`python scripts/benchmark.py balance` 只读余额。`run` 会产生实际费用，必须用 `--budget` 指定整批人民币上限。
+工作区必须在 Git 目录外。运行、续跑和导出使用同一解释器、依赖和哈希种子。清单保存导出环境，离线复核会自动采用所记录的哈希种子。使用干净检出、可用的[本机计算环境](../dft/README.md)和已配置的官方 DeepSeek Flash low 连接。`python scripts/benchmark.py balance` 只读余额。`run` 会产生实际费用，必须用 `--budget` 指定整批人民币上限。
 
 ```powershell
+$env:PYTHONHASHSEED = '0'
 python scripts/benchmark.py run ../private-study --budget <批准额度>
 python scripts/archive.py ../private-study ../new-export
 python scripts/verify_archive.py ../new-export

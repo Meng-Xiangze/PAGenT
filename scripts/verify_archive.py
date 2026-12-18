@@ -5,6 +5,9 @@ import argparse
 import gzip
 import json
 import math
+import os
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -149,7 +152,7 @@ def replay(folder, r, question, config):
     return state
 
 
-def verify(folder):
+def verify(folder, on_record=None):
     config=read(folder/'manifest.json')
     require(config['schema']==SCHEMA and config['files'].keys()==questions().keys(),'Batch identity')
     with TemporaryDirectory() as temp, isolated(Path(temp)):
@@ -165,7 +168,9 @@ def verify(folder):
             if path.suffix!='.gz':
                 checked(path.read_bytes())
         r=records[n]=read(case/'record.json')
-        replay(case,r,q,config)
+        state=replay(case,r,q,config)
+        if on_record is not None:
+            on_record(n, r, state)
         for name,content in report(r,q,config['live']).items():
             if name.endswith('.svg'):
                 XML.fromstring(content)
@@ -181,7 +186,20 @@ def verify(folder):
           'calculations, peak CNY',sum((peak_cost(t['tokens']) for t in turns),Decimal(0)))
 
 
+def use_recorded_seed(folder):
+    """A set iteration can change the text order of simultaneous edits. Match every original byte."""
+    seed = read(folder/'manifest.json').get('runtime', {}).get('hash_seed')
+    if seed is None:
+        return
+    require(type(seed) is int and 0 <= seed < 2**32, 'Invalid recorded Python hash seed')
+    if os.environ.get('PYTHONHASHSEED') != str(seed) or sys.flags.ignore_environment:
+        env = dict(os.environ, PYTHONHASHSEED=str(seed))
+        raise SystemExit(subprocess.call([sys.executable,'-B','-X','utf8',*sys.argv], env=env))
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('batch',type=Path)
-    verify(parser.parse_args().batch.resolve())
+    batch=parser.parse_args().batch.resolve()
+    use_recorded_seed(batch)
+    verify(batch)

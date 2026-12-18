@@ -4,6 +4,9 @@ import argparse
 import gzip
 import hashlib
 import json
+from importlib.metadata import version
+import os
+import platform
 import re
 import sqlite3
 from pathlib import Path
@@ -151,6 +154,14 @@ def export_case(source, dest, q, ledger):
     return record
 
 
+def runtime():
+    """Export in the same environment as the study. No host name, credentials or paths."""
+    value = os.environ.get('PYTHONHASHSEED')
+    return dict(python=platform.python_version(),
+                hash_seed=int(value) if value and value.isdecimal() else None,
+                packages={name:version(name) for name in ('rdkit','numpy','networkx','openai','jsonschema','httpx')})
+
+
 def build(work, dest):
     from case_report import report, index
     if dest.exists() and any(dest.iterdir()):
@@ -172,7 +183,7 @@ def build(work, dest):
     if sum(len(r['turns']) for r in records.values())!=total['requests']:
         raise ValueError('Total requests disagree')
     save(dest/'README.md',index(config,records,questions()))
-    save(dest/'manifest.json',dict(schema=SCHEMA, **select(config,'commit','live','started','snapshot','language','max_calls'),
+    save(dest/'manifest.json',dict(schema=SCHEMA, runtime=runtime(), **select(config,'commit','live','started','snapshot','language','max_calls'),
                                    **select(total,'finished','requests'), files=hashes,
                                    index_hash=sha(dest/'README.md')))
     print(f"Exported {len(records)} cases, {total['requests']} replies, {sum(len(r['dft']) for r in records.values())} numerical attempts")
