@@ -72,6 +72,7 @@ class Study(TestCase):
         self.assertEqual(record['answer'],'My first answer.')
         self.assertEqual(self.exposure['compute_turns'], len(record['turns']))
         self.assertEqual(self.exposure['comparison_turns'], len(record['turns']) - 1)
+        self.assertEqual(self.exposure['primitive_turns'], len(record['turns']) - 1)
         self.assertFalse(evidence_use(record)['queries'])
         self.assertTrue(report(record,self.q,False)['path.svg'].startswith('<svg'))
         self.run_case([])

@@ -84,7 +84,8 @@ def observations(r, state, goal, exposure):
                 accepted_setups=setups.count('accepted'),
                 confirmed=path['confirmed'], declared=r['verification'].get('endpoint_verified'),
                 reference=reference, across_units=bool(r['verification'].get('across_units')),
-                requests=len(r['turns']), evidence_turns=exposure['evidence_turns'],
+                requests=len(r['turns']), primitive_turns=exposure['primitive_turns'],
+                evidence_turns=exposure['evidence_turns'],
                 compute_turns=exposure['compute_turns'], comparison_turns=exposure['comparison_turns'],
                 **path['operations'], **evidence_use(r))
 
@@ -126,7 +127,7 @@ def main():
         if review.exists():
             for k in ('material','goal','assessment'):
                 print('Post-study',k,dict(Counter(r['review'][k] for r in group)))
-        for k in ('evidence_turns','compute_turns','comparison_turns'):
+        for k in ('primitive_turns','evidence_turns','compute_turns','comparison_turns'):
             print(k,sum(r[k] for r in group),'in',sum(r[k]>0 for r in group),'cases')
         for k in ('requests','steps','setup_rejected','setup_errors','withdrawals','rejected_step_checks','attempts','computed','failed',
                   'late','waits','wait_s','compute_s'):

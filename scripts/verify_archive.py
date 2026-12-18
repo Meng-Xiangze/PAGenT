@@ -19,6 +19,7 @@ from case_report import report, index
 from study import (digest, isolated, initial_snapshot, peak_cost, public_input,
                    questions, read, seed)
 from polymer_mechanism_agent import evidence, jobs, sample_graph, session
+from polymer_mechanism_agent.rule_cards import prompt_rule_cards
 from dft import audit
 from local_evidence import admit
 
@@ -108,6 +109,8 @@ def replay(folder, r, question, config, *, exposure=None):
                     exposure['evidence_turns'] += 1
                     if 'compute' in f['parameters']['properties']['action']['enum']:
                         exposure['compute_turns'] += 1
+            if primitives and primitives in messages[0]['content']:
+                exposure['primitive_turns'] += 1
             if cards and cards in messages[0]['content']:
                 exposure['comparison_turns'] += 1
         if public_input(messages,tools,question)!=t['input_hash']:
@@ -144,6 +147,7 @@ def replay(folder, r, question, config, *, exposure=None):
         require(seed()==config['snapshot']['evidence'],'Wrong baseline')
         public=evidence_results(folder,r)
         cards=evidence.render(evidence.snapshot(), config['language'])
+        primitives=prompt_rule_cards(config['language'])
         with patch.object(session,'execute',replay_tool),patch.object(jobs,'register'), \
                 patch.object(jobs,'launch',side_effect=AssertionError('No launch in offline replay')):
             session.ask(question,Path(temp)/'session',language=config['language'],origin='research',
