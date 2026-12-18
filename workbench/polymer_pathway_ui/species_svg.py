@@ -748,10 +748,8 @@ def preview_conformer(smiles):
     params.timeout = 5
     if AllChem.EmbedMolecule(mol, params) < 0:
         raise ValueError('No display geometry')
-    check = Chem.Mol(mol)
-    Chem.AssignAtomChiralTagsFromStructure(check, replaceExistingTags=True)
-    if any(int(a.GetChiralTag()) and a.GetChiralTag() != check.GetAtomWithIdx(a.GetIdx()).GetChiralTag()
-           for a in mol.GetAtoms()):
+    from dft.protocol import matches_geometry
+    if not matches_geometry(mol, mol.GetConformer()):
         raise ValueError('Stereo not retained')
     keep = [a.GetIdx() for a in mol.GetAtoms()
             if a.GetAtomicNum() != 1 or not any(n.GetIdx() in ports for n in a.GetNeighbors())]

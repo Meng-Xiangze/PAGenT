@@ -35,16 +35,36 @@ def _mol_n(mol_id):
     return int(match.group(1)) if match else None
 
 
+def _remap_frame(atom, number):
+    if 'tetrahedral' in atom:
+        atom['tetrahedral'] = list(map(number, atom['tetrahedral']))
+    if 'double_stereo' in atom:
+        frame = atom['double_stereo']
+        atom['double_stereo'] = dict(other=number(frame['other']), ligand=number(frame['ligand']),
+                                     side=frame['side'])
+
+
 def _number_ligands(atoms, numbers):
     for atom in atoms:
-        if 'tetrahedral' in atom:
-            atom['tetrahedral'] = [numbers[n] if n >= 0 else n for n in atom['tetrahedral']]
+        _remap_frame(atom, lambda n: numbers[n] if n >= 0 else n)
 
 
 def fill_port(atom, slot, neighbour):
     """A port becomes a real ligand at exactly the same position in the local frame."""
-    if slot is not None and 'tetrahedral' in atom:
-        atom['tetrahedral'] = [neighbour if n == slot else n for n in atom['tetrahedral']]
+    if slot is not None:
+        _remap_frame(atom, lambda n: neighbour if n == slot else n)
+
+
+def double_frames(molecule):
+    """Yield both endpoints, their reference ligands, and their relative side."""
+    frames = {a['number']:a['double_stereo'] for a in molecule['atoms'] if 'double_stereo' in a}
+    for i, a in frames.items():
+        j = a['other']
+        if j not in frames or frames[j]['other'] != i:
+            raise ValueError('Incomplete double-bond stereo frame')
+        if i < j:
+            b = frames[j]
+            yield i, j, a['ligand'], b['ligand'], a['side'] == b['side']
 
 
 def _sort_atoms(atoms):
@@ -795,6 +815,9 @@ class MaterialPool:
         # Keep every unaffected local frame, including those on split fragments.
         for n in touched:
             atoms_by_number[n].pop('tetrahedral', None)
+            frame = atoms_by_number[n].pop('double_stereo', None)
+            if frame:
+                atoms_by_number[frame['other']].pop('double_stereo', None)
         assigned_new = []
         for patch, links in added:
             number = self.max_atom_number + 1

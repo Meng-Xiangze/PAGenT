@@ -31,6 +31,36 @@ class ReactionEvidence(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_double_bond_stereo_survives_mapping_and_is_checked_against_xyz(self):
+        from rdkit import Chem
+        from rdkit.Chem import AllChem
+        from dft.protocol import molecule
+
+        def exchange(smiles, **roles):
+            return reaction_model.model(reaction_model.proposed(dict(mapped_smiles=smiles,
+                rule_id='primitive.polar_3center_relay', atom_roles=roles)))
+
+        trans = exchange('F/C=C/CCl.[Cl-]', a=6,b=4,c=5)
+        cis = exchange(r'F/C=C\CCl.[Cl-]', a=6,b=4,c=5)
+        renumbered = exchange('[F:21]/[CH:32]=[CH:15]/[CH2:6][Cl:9].[Cl-:1]', a=1,b=6,c=9)
+        self.assertEqual(trans, renumbered)
+        self.assertNotEqual(trans, cis)
+        for side in ('reactants', 'products'):
+            source = molecule(trans, side)
+            other = molecule(cis, side)
+            self.assertNotEqual(Chem.MolToSmiles(source), Chem.MolToSmiles(other))
+            self.assertEqual(AllChem.EmbedMolecule(source,randomSeed=998), 0)
+            xyz = source.GetConformer().GetPositions()
+            # Embedding separate components puts their centroids at the origin.
+            for atom in source.GetAtoms():
+                if not atom.GetDegree():
+                    xyz[atom.GetIdx()] += 12.
+            self.assertTrue(reaction_model._matches(source, xyz))
+            self.assertFalse(reaction_model._matches(other, xyz))
+            self.assertEqual(reaction_model._assign(trans, xyz)[0], side)
+            with self.assertRaises(ValueError):
+                reaction_model._assign(cis, xyz)
+
     def test_one_job_from_pool_and_independent_model(self):
         start = dict(name='Model', mapped_smiles=PROTOTYPE['mapped_smiles'], endpoint=None, repeat_units=None,
                      assumptions=['Gas phase'])

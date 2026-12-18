@@ -13,6 +13,8 @@ from polymer_mechanism_agent import evidence, facade, jobs
 
 PROBES = {
     'minimum': dict(smiles='O', template='Water'),
+    'cis': dict(smiles=r'F/C=C\F', template='cis-1,2-difluoroethene'),
+    'trans': dict(smiles='F/C=C/F', template='trans-1,2-difluoroethene'),
     'radical': dict(smiles='[OH]', multiplicity=2, template='Hydroxyl'),
     'singlet': dict(mapped_smiles='[CH2:1]=[O:2].[NH3:3]', rule_id='primitive.cyclic_4center',
                     atom_roles=dict(v1=3, v2=1, v3=2, v4='H@3')),

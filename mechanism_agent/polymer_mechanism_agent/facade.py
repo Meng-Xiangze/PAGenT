@@ -47,7 +47,7 @@ def endpoint_schema():
         return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
     return {'type': 'object', 'additionalProperties': False, 'minProperties': 1,
             'if': {'required': ['open']}, 'then': {'maxProperties': 1},
-            'description': 'Record each required change AND each final structure independently. A product motif does not check the loss of an original bond. Preserve location in each quote. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
+            'description': 'Record each required change AND each final structure independently. Repeating one requirement asks for distinct occurrences. For several phrases about a single occurrence use one item with a list of quotes. A product motif does not check the loss of an original bond. Preserve location in each quote. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
             'properties': {
                 'open': {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'reason'],
                          'properties': {'quote': {**quote, 'description': 'Verbatim request for the exploration.'},
@@ -76,7 +76,7 @@ def repeat_schema():
             'For a polymer window retain * at every continuation and declare each known periodic component. '
             'Use [] if the window has ports but no known repeat. Component numbers start at 1. '
             'For a regular linear chain write one minimal full period in mapped_smiles. Preserve alternating residues and stereochemistry. '
-            'Declare component and junction only. The engine creates the inter-unit bond on expansion. '
+            'Declare component and junction. The engine creates the inter-unit bond on expansion. '
             'A real terminal group leaves just one open port. For a terminal, partial or modified window supply the two-port '
             'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
@@ -87,6 +87,10 @@ def repeat_schema():
                       'properties': {'junction': {'type': 'string', 'pattern': '^[A-Z][a-z]?-[A-Z][a-z]?$',
                                                   'description': 'Single bond between copies of the parent period. Give its two element symbols in either order, e.g. C-N. Determine it from the material before drawing the cut.'},
                                      'component': {'type': 'integer', 'minimum': 1, 'description': '1-based position among ALL dot-separated components, including supplies.'},
+                                     'expected_counts': {'type': 'object', 'minProperties': 1,
+                                         'propertyNames': {'pattern': '^[A-Z][a-z]?$'},
+                                         'additionalProperties': {'type': 'integer', 'minimum': 0},
+                                         'description': 'Element counts known independently for one parent period, excluding ports. Include only known counts. Do not count the modified window or supplies.'},
                                      'smiles': {'type': 'string', 'minLength': 1, 'description': 'Only if the active window differs from the parent period or needs an explicit electronic reference.'},
                                      'connections': {'type': 'array', 'minItems': 1, 'items': link}}}}
 

@@ -617,6 +617,20 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
                  for a, b, order in real_bonds if a in belong and b in belong]
         bonds.extend({'atoms': [index_of[assigned[owner]], index_of[number]], 'order': 1}
                      for owner, number in extra_atoms if owner in belong)
+        # Store relative sides of actual ligands, independent of CIP priorities and atom order.
+        def local(i):
+            return index_of[assigned[i]] if i in assigned else -1 - i
+        for bond in mol.GetBonds():
+            i, j = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+            if i not in belong or bond.GetBondType() != Chem.BondType.DOUBLE:
+                continue
+            stereo = bond.GetStereo()
+            if stereo in (Chem.BondStereo.STEREONONE, Chem.BondStereo.STEREOANY):
+                continue
+            a, b = bond.GetStereoAtoms()
+            same = stereo in (Chem.BondStereo.STEREOZ, Chem.BondStereo.STEREOCIS)
+            atoms[local(i)]['double_stereo'] = dict(other=local(j), ligand=local(a), side=1)
+            atoms[local(j)]['double_stereo'] = dict(other=local(i), ligand=local(b), side=1 if same else -1)
         # An ordered ligand list encodes CCW parity. Real ligands use local
         # indices, ports use negative slots independent of mutable site names.
         for i in idxs:
@@ -624,8 +638,7 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
             tag = atom.GetChiralTag()
             if tag not in (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW):
                 continue
-            refs = [index_of[assigned[n.GetIdx()]] if n.GetAtomicNum() else -1 - n.GetIdx()
-                    for n in atom.GetNeighbors()]
+            refs = [local(n.GetIdx()) for n in atom.GetNeighbors()]
             refs.extend(index_of[n] for owner, n in extra_atoms if owner == i)
             if tag == Chem.ChiralType.CHI_TETRAHEDRAL_CW:
                 refs[0], refs[1] = refs[1], refs[0]
@@ -641,7 +654,7 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
             label_n = star.GetAtomMapNum() if star.GetAtomMapNum() >= 1 else None
             owner_index = index_of[assigned[owner.GetIdx()]]
             site = {'site': None, 'atom': owner_index}
-            if 'tetrahedral' in atoms[owner_index]:
+            if 'tetrahedral' in atoms[owner_index] or 'double_stereo' in atoms[owner_index]:
                 site['stereo_slot'] = -1 - i
             if label_n is not None:
                 if label_n in taken:

@@ -172,8 +172,8 @@ def admit(inputs, result):
         result['entry'] = verify(spec, result)
     if not result.get('thermochemistry'):
         raise ValueError('DFT worker did not return thermal totals')
-    if inputs['protocol'] == calculations.OPEN_PROTOCOL:
-        calculations.check_open_minimum(spec, result)
+    if 'smiles' in spec:
+        calculations.check_minimum(spec, result)
     calculations.annotate(result)
 
 

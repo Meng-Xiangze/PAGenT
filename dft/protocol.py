@@ -44,6 +44,28 @@ def symmetric_hessian(matrix):
     return ((matrix + matrix.T) / 2).reshape(size // 3, 3, size // 3, 3).transpose(0, 2, 1, 3)
 
 
+def matches_geometry(mol, conformer):
+    """Compare only declared frames, with the same atom indices on both sides."""
+    from rdkit import Chem
+    from rdkit.Chem.rdMolTransforms import GetDihedralDeg
+    measured = Chem.Mol(mol)
+    measured.RemoveAllConformers()
+    measured.AddConformer(conformer)
+    Chem.AssignAtomChiralTagsFromStructure(measured, replaceExistingTags=True)
+    if any(int(a.GetChiralTag()) and a.GetChiralTag() != b.GetChiralTag()
+           for a, b in zip(mol.GetAtoms(), measured.GetAtoms(), strict=True)):
+        return False
+    for bond in mol.GetBonds():
+        if bond.GetStereo() in (Chem.BondStereo.STEREONONE, Chem.BondStereo.STEREOANY):
+            continue
+        a, b = bond.GetStereoAtoms()
+        angle = abs(GetDihedralDeg(conformer, a, bond.GetBeginAtomIdx(), bond.GetEndAtomIdx(), b))
+        same = bond.GetStereo() in (Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOZ)
+        if not (angle < 90 if same else angle > 90):
+            return False
+    return True
+
+
 def molecule(spec, side):
     """Rebuild the declared Lewis graph. Explicit atoms, including transferring H."""
     from rdkit import Chem
@@ -64,6 +86,13 @@ def molecule(spec, side):
         a.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW if parity else
                        Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
     Chem.SanitizeMol(m)
+    for i, j, a, b, same in state.get('double_bonds', []):
+        bond = m.GetBondBetweenAtoms(i, j)
+        if not bond or bond.GetBondType() != Chem.BondType.DOUBLE:
+            raise ValueError('Declared stereo needs an actual double bond')
+        bond.SetStereoAtoms(a, b)
+        bond.SetStereo(Chem.BondStereo.STEREOCIS if same else Chem.BondStereo.STEREOTRANS)
+    Chem.SetDoubleBondNeighborDirections(m)
     if (Chem.GetFormalCharge(m) != spec.get('charge', 0)
             or sum(a.GetNumRadicalElectrons() for a in m.GetAtoms()) != spec.get('multiplicity', 1) - 1):
         raise ValueError('Mapped graph and electronic state disagree')

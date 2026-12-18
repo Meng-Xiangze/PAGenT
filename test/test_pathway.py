@@ -29,6 +29,15 @@ class PathTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_endpoint_cannot_demand_impossible_local_bond_counts(self):
+        for pattern in ('[C;H2;D2]#N', '[#7+;D3;H1]=C', 'C[CH2;X3]N', 'C[O;D1]C'):
+            with self.subTest(pattern=pattern), self.assertRaises(ValueError):
+                endpoints.validate(dict(formed=[pattern]))
+        for pattern in ('[C;H2;D1]=O', '[C;H1;X2]#N', '[#7+;D3;H1]C', '[S;D3](=O)(=O)O',
+                        '[#6;H1;D1,D3]=C', '[C;!D3;H2]=O', '[$([C;D3]),$([CH2])]=O'):
+            with self.subTest(pattern=pattern):
+                endpoints.validate(dict(formed=[pattern]))
+
     def test_unrelated_cleavage_cannot_release_report(self):
         target = {'cleaved': ['[C:1](=O)[O:2]']}
         result, state, _ = simulate(self.root / 'wrong', [
@@ -68,6 +77,30 @@ class PathTests(unittest.TestCase):
         self.assertEqual(result['limited'], result['unresolved'])
         self.assertTrue(result['limited'])
         self.assertEqual(result['missing'], [])
+
+    def test_repeated_structural_requirements_need_distinct_evidence(self):
+        # Two diatomic molecules. Each dissociation makes two separate atoms.
+        def diatomic(i, cut):
+            atoms = [dict(number=n, element='Cl', unpaired_electrons=int(cut)) for n in (i, i+1)]
+            return ([dict(atoms=[a], bonds=[]) for a in atoms] if cut else
+                    [dict(atoms=atoms, bonds=[dict(atoms=[i, i+1], order=1)])])
+        def pool(n):
+            return dict(molecules=diatomic(1, n>0)+diatomic(3, n>1))
+        before = pool(0)
+        goal = dict(cleaved=['[Cl:1]-[Cl:2]']*2, formed=['[Cl;D0]']*3,
+                    free=['[Cl]']*3, present=['[Cl]']*3)
+        state = dict(exploration_log=[dict(kind='step',pool_before=before)], material_pool=pool(1))
+        checks = endpoints.assess(state,goal)
+        self.assertEqual(len(checks['missing']),4)
+        self.assertEqual([c['matched'] for c in checks['checks'][:2]], [True,False])
+        state['material_pool'] = pool(2)
+        checks = endpoints.assess(state,goal)
+        self.assertFalse(checks['missing'] or checks['unresolved'])
+        self.assertEqual({tuple(c['broken_bond']) for c in checks['checks'][:2]}, {(1,2),(3,4)})
+        self.assertEqual(len({tuple(c['atoms']) for c in checks['checks'][2:5]}),3)
+        # Other predicates can describe a previously counted site.
+        state['material_pool'] = pool(1)
+        self.assertFalse(endpoints.missing(state, dict(formed=['[Cl;D0]','[Cl;D0;+0]'])))
 
     def test_change_in_order_or_charge_is_not_cleavage(self):
         def pool(order, charge):
@@ -246,9 +279,21 @@ class PathTests(unittest.TestCase):
     def test_duplicate_clauses_and_two_constraints_on_one_pattern(self):
         edit = dict(field='formed', pattern='O', atom=1, property='charge', value=1, quote='Test')
         fix = 'confirm_path', dict(refinement=[edit, dict(edit, property='hydrogens', value=3)])
-        _, state, _ = simulate(self.root / 'paired', [start('O.O', formed=['O', 'O']),
-                                                       relay(), DECIDE, CONFIRM, fix])
+        # Two descriptions of one product share one clause and one witness.
+        goal = [dict(pattern='O', quote=['Test', 'acceptor'])]
+        _, single, _ = simulate(self.root / 'single', [start('O.O', formed=goal),
+                                                       relay(), DECIDE, CONFIRM, fix],
+                                raw_targets=True, question='Test acceptor')
+        self.assertTrue(pathway.confirmed(single))
+        _, short, _ = simulate(self.root / 'short', [start('O.O', formed=['O', 'O']),
+                                                      relay(), DECIDE, CONFIRM, fix])
+        self.assertFalse(pathway.confirmed(short))
+        other = relay()[0], dict(relay()[1], atom_roles=dict(a=3, b='H@4', c=4))
+        _, state, _ = simulate(self.root / 'paired', [start('O.O.O.O', formed=['O', 'O']),
+                                                       relay(), DECIDE, other, DECIDE, CONFIRM, fix])
         self.assertTrue(pathway.confirmed(state))
+        witnesses = [row['atoms'] for row in state['path_confirmation']['checks']]
+        self.assertEqual(sorted(witnesses), [[1], [3]])
         first, second = state['endpoint']['formed']
         self.assertEqual(first, second)
         self.assertIn('H3', first)

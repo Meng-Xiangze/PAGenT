@@ -1799,10 +1799,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "0键·单电子转移：一个电子从 donor 原子移到另一分子的 acceptor 原子；不成键也不断键。donor 电荷 +1，acceptor 电荷 −1；各自的单电子数随之翻转（成对→多一个单电子，单电子→配对）。donor 与 acceptor 必须在两个不同分子上。三线态 ³O₂ 在引擎里就是 •O–O• 双自由基，所以 e⁻ + ³O₂ → •O–O⁻（超氧）直接用本条，acceptor 取 O₂ 的任一氧；逆向（超氧把电子交出去）就把 donor/acceptor 对调。",
-    "en": "0-bond · single-electron transfer: one electron moves from the donor atom to the acceptor atom of another molecule; no bond forms or breaks. Donor charge +1, acceptor charge −1; each one's unpaired-electron count flips (paired → one unpaired, unpaired → paired). Donor and acceptor must be in two different molecules. Triplet ³O₂ is the •O–O• diradical inside the engine, so e⁻ + ³O₂ → •O–O⁻ (superoxide) uses this rule with acceptor = either O of O₂; for the reverse (superoxide gives the electron away) swap donor and acceptor."
-   },
    "display": {
     "zh": {
      "name": "单电子转移",
@@ -1811,7 +1807,8 @@
       "products": "D•⁺ + A•⁻",
       "caption": "0 键；两个不同分子"
      },
-     "notes": "分子间单电子转移，不改任何键。"
+     "notes": "分子间单电子转移，不改任何键。",
+     "summary": "分子间转移一个电子，键不变。donor 电荷 +1，acceptor 电荷 −1。各自无单电子时增加一个，否则减少一个。"
     },
     "en": {
      "name": "Single-electron transfer",
@@ -1820,7 +1817,8 @@
       "products": "D•⁺ + A•⁻",
       "caption": "0 bonds; two different molecules"
      },
-     "notes": "Intermolecular one-electron transfer; no bond changes."
+     "notes": "Intermolecular one-electron transfer; no bond changes.",
+     "summary": "Transfer one electron between distinct molecules without changing any bond. Charge changes by +1 on donor and −1 on acceptor. Each gains one unpaired electron if it had none, otherwise loses one."
     }
    }
   },
@@ -1871,10 +1869,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "0键·分子间能量/自旋转移：激发态给体（画成相邻双自由基 •d1–d2•，如 T1 羰基 •C–O•）回到基态 d1=d2（键级 +1，两端单电子各 −1），同时另一分子的受体键 a1–a2 自旋翻转：普通闭壳层受体键级 −1、两端各得一个单电子（被敏化成激发态 •a1–a2• 或直接断成两个自由基）；若受体本身是三线态双自由基（³O₂ 在引擎中为 •O–O•），则它配对成 O=O，并记为单线态 ¹O₂（a1Delta_g）。这是把 ³O₂ 变成 ¹O₂ 的唯一途径；electron_rearrangement 不能改氧的电子态。给体与受体必须在不同分子上。",
-    "en": "0-bond · intermolecular energy/spin transfer: an excited donor drawn as an adjacent diradical •d1–d2• (e.g. a T1 carbonyl •C–O•) returns to d1=d2 (bond +1, one unpaired electron less on each end) while the acceptor bond a1–a2 of another molecule flips spin: an ordinary closed-shell acceptor loses one bond order and gains one unpaired electron on each end (sensitized to •a1–a2•, or split into two radicals); a triplet diradical acceptor (³O₂ is •O–O• in the engine) pairs up to O=O and is recorded as singlet ¹O₂ (a1Delta_g). This is the only route from ³O₂ to ¹O₂; electron_rearrangement cannot change the O₂ term. Donor and acceptor must be in different molecules."
-   },
    "display": {
     "zh": {
      "name": "能量转移（自旋翻转）",
@@ -1883,7 +1877,8 @@
       "products": "D=D + •A–A•",
       "caption": "³O₂ 作受体时得 ¹O₂"
      },
-     "notes": "三线态敏化；唯一产生 ¹O₂ 的途径。"
+     "notes": "三线态敏化；唯一产生 ¹O₂ 的途径。",
+     "summary": "分子间转移。d1–d2 键级 +1，两端各少一个单电子。另一分子的 a1、a2 若各有单电子，则两者配对，键级 +1，否则键级 −1，两端各多一个单电子。三线态 O₂ 受体配对后记为 a1Delta_g。"
     },
     "en": {
      "name": "Energy transfer (spin flip)",
@@ -1892,7 +1887,8 @@
       "products": "D=D + •A–A•",
       "caption": "³O₂ acceptor gives ¹O₂"
      },
-     "notes": "Triplet sensitization; the only route to ¹O₂."
+     "notes": "Triplet sensitization; the only route to ¹O₂.",
+     "summary": "Intermolecular transfer. The d1–d2 bond gains one order and each end loses one unpaired electron. On the other molecule, if both a1 and a2 have an unpaired electron they pair and their bond order increases by one. Otherwise it decreases by one and each gains one unpaired electron. A paired triplet O₂ acceptor is recorded as a1Delta_g."
     }
    }
   },
@@ -1931,10 +1927,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "1键·均裂↔复合（1e）：键 a–b 键级 −1，两端各 +1 个单电子；逆向是两个单电子配成一根键（自由基复合、R• + ³O₂(•O–O•) → ROO•）。σ 键 1→0 是均裂（含 X–H → X• + H•，可以生成游离氢原子）；π 键 2→1 是单分子电子激发（画成 •C–O•、•C–C•）或 ¹O₂ 物理失活成 ³O₂；逆向 •C–O• → C=O 是激发态弛豫。引擎不判断能量：光解只在有光照条件、且该键确实是吸收 >290 nm 的发色团（羰基、共轭体系、O–O、C–X 等）时才合理；饱和 C–C/C–H 不吸收日光，室温暗处也不会热均裂，这由你判断。1,4-双自由基断中键、Norrish II、甲醛“漫游”等，都用本条再配合 electron_rearrangement（把相邻单电子配成 π 键）或下一步完成。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "1-bond · homolysis ↔ recombination (1e): bond a–b loses one bond order and each end gains one unpaired electron; the reverse pairs two unpaired electrons into a bond (radical recombination, R• + ³O₂(•O–O•) → ROO•). A sigma bond 1→0 is homolysis (including X–H → X• + H•, a free H atom is allowed); a pi bond 2→1 is unimolecular electronic excitation (drawn •C–O•, •C–C•) or physical deactivation of ¹O₂ to ³O₂; the reverse •C–O• → C=O is relaxation. The engine does not judge energy: photolysis is reasonable only under recorded light and only if the bond is a chromophore absorbing >290 nm (carbonyl, conjugated system, O–O, C–X ...); saturated C–C/C–H do not absorb sunlight and do not homolyse in the dark at room temperature — you judge that. A 1,4-diradical breaking its middle bond (Norrish II), formaldehyde 'roaming', etc. use this rule plus electron_rearrangement (pair adjacent unpaired electrons into a pi bond) or a next step. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "均裂 ↔ 复合",
@@ -1943,7 +1935,8 @@
       "products": "a• + •b",
       "caption": "σ 断或 π 激发；可逆"
      },
-     "notes": "1e 单键事件。"
+     "notes": "1e 单键事件。",
+     "summary": "a–b 键级 −1，两端各多一个单电子。逆向时两端各少一个单电子，成键或增加键级。形式电荷不变。"
     },
     "en": {
      "name": "Homolysis ↔ recombination",
@@ -1952,7 +1945,8 @@
       "products": "a• + •b",
       "caption": "sigma cleavage or pi excitation; reversible"
      },
-     "notes": "One-bond 1e event."
+     "notes": "One-bond 1e event.",
+     "summary": "Decrease bond order a–b by one and add one unpaired electron at each end. In reverse, pair two unpaired electrons to form or raise the bond. Charges are unchanged."
     }
    }
   },
@@ -1994,10 +1988,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "1键·异裂↔配位成键（2e）：键 a–b 键级 −1，电子对归 b：a 电荷 +1，b 电荷 −1；逆向是 b 的孤对（或负电荷）进攻缺电子的 a 成一根键（如 Criegee 中间体 O⁻ 关环成二氧杂环丙烷、硅的配位/离去、C–X 异裂成离子对）。不用于氢：质子或氢负离子的转移必须是 polar_3center_relay（不存在游离 H⁺/H⁻）。π 键 2→1 也可以（亲核进攻 π 键的第一半由 relay 完成更常见）。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。",
-    "en": "1-bond · heterolysis ↔ coordination (2e): bond a–b loses one order and the pair goes to b: a charge +1, b charge −1; the reverse is b's lone pair (or negative charge) bonding to electron-poor a (e.g. the Criegee O⁻ closing to a dioxirane, silicon coordination/departure, C–X ionisation to an ion pair). Not for hydrogen: moving H⁺ or H⁻ is polar_3center_relay (no free H⁺/H⁻). Reversible: with the same roles the engine checks the forward change, then the reverse."
-   },
    "display": {
     "zh": {
      "name": "异裂 ↔ 配位",
@@ -2006,7 +1996,8 @@
       "products": "a⁺ + b⁻",
       "caption": "2e 单键事件；可逆"
      },
-     "notes": "不涉及氢。"
+     "notes": "不涉及氢。",
+     "summary": "a–b 键级 −1，电子对归 b。a 电荷 +1，b 电荷 −1。逆向时 b 向 a 提供电子对成键。两端都不能是氢。"
     },
     "en": {
      "name": "Heterolysis ↔ coordination",
@@ -2015,7 +2006,8 @@
       "products": "a⁺ + b⁻",
       "caption": "one-bond 2e; reversible"
      },
-     "notes": "Not for hydrogen."
+     "notes": "Not for hydrogen.",
+     "summary": "Decrease bond order a–b by one, assigning the pair to b. Charges change by +1 on a and −1 on b. In reverse, b supplies the pair to bond to a. Neither end may be hydrogen."
     }
    }
   },
@@ -2069,10 +2061,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "2键·自由基三中心接力（1e）：A• + B–C → A–B + C•。a 是单电子所在原子，b 是被传递的顶点，b–c 是被打开的键（σ 或 π）。a–b 键级 +1，b–c 键级 −1，单电子从 a 移到 c。b=H 时是夺氢（a=R•/RO•/ROO•/³O₂ 的一个氧，b=\"H@n\"，c=n）；b 为卤素等是夺原子；b–c 为 π 键时是自由基加成到双键（R• + C=C、R• + ¹O₂ 的 O=O、ROO• + C≡O）；逆向就是 β-断裂、脱羧、脱羰（•C(=O)R 断 R–C 后再用 electron_rearrangement 写成 C⁻≡O⁺）。歧化：一个自由基夺另一个自由基 β 位的氢，再用 electron_rearrangement 把相邻两个单电子配成 C=C；一步只能做这一件事，产物里已经是稳定分子的部分不能再在同一步里断别的键。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "2-bond · radical 3-centre relay (1e): A• + B–C → A–B + C•. a carries the unpaired electron, b is the relayed vertex, b–c is the bond that opens (sigma or pi). a–b +1, b–c −1, the unpaired electron moves from a to c. b = H is H abstraction (a = R•/RO•/ROO•/an O of ³O₂, b = \"H@n\", c = n); b = halogen etc. is atom abstraction; b–c pi is radical addition to a multiple bond (R• + C=C, R• + O=O of ¹O₂, ROO• + C≡O); the reverse is beta-scission, decarboxylation, decarbonylation (break R–C of •C(=O)R, then electron_rearrangement writes C⁻≡O⁺). Disproportionation: one radical takes the beta-H of the other, then electron_rearrangement pairs the two adjacent unpaired electrons into C=C; one step does only that — a part that is already a stable molecule cannot break another bond in the same step. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "自由基三中心接力",
@@ -2081,7 +2069,8 @@
       "products": "A–B + C•",
       "caption": "夺 H/原子、加成 ↔ β-断裂；可逆"
      },
-     "notes": "1e，两根键。"
+     "notes": "1e，两根键。",
+     "summary": "a–b 键级 +1，b–c 键级 −1。a 少一个单电子，c 多一个单电子，电荷不变。b 是两个键共享的原子。"
     },
     "en": {
      "name": "Radical 3-centre relay",
@@ -2090,7 +2079,8 @@
       "products": "A–B + C•",
       "caption": "H/atom abstraction, addition ↔ beta-scission; reversible"
      },
-     "notes": "1e, two bonds."
+     "notes": "1e, two bonds.",
+     "summary": "Raise a–b and lower b–c by one. Move one unpaired electron from a to c with no change of charge. Atom b is shared by both bonds."
     }
    }
   },
@@ -2141,10 +2131,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "2键·闭壳层三中心接力（2e）：A + B–C → A–B + C。a–b 键级 +1，b–c 键级 −1（b–c 为 σ 或 π）。电子对的方向由 a 决定，两种都允许：a 有孤对或 π 键时，a 提供电子对（a +1，c −1）——质子转移（a=碱，b=\"H@n\"，c=n）、SN2（离去基可以带电，如质子化醚被水进攻）、亲核加成到 C=O/C=C（b–c 为 π）及其逆向消除；a 有空价轨道（碳正离子等）时，b–c 的电子对跟着 b 到 a（a −1，c +1）——氢负离子转移（a=C⁺，b=\"H@n\"，c=n）。质子加到 C=C 时，用 a=双键碳，再用 electron_rearrangement 把 π 键推开成碳正离子。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "2-bond · closed-shell 3-centre relay (2e): A + B–C → A–B + C. a–b +1, b–c −1 (b–c sigma or pi). The direction of the electron pair is set by a, and both are allowed: if a has a lone pair or a pi bond it supplies the pair (a +1, c −1) — proton transfer (a = base, b = \"H@n\", c = n), SN2 (a charged leaving group is fine, e.g. protonated ether attacked by water), nucleophilic addition to C=O/C=C (b–c pi) and its reverse elimination; if a has an empty valence orbital (a carbocation etc.) the b–c pair travels with b to a (a −1, c +1) — hydride transfer (a = C⁺, b = \"H@n\", c = n). For a proton onto C=C, use a = the alkene carbon and then electron_rearrangement moves the pi bond to make the carbocation. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "闭壳层三中心接力",
@@ -2153,7 +2139,8 @@
       "products": "A–B⁺ + C⁻",
       "caption": "质子/氢负转移、SN2、亲核加成 ↔ 消除；可逆"
      },
-     "notes": "2e，两根键，两种电荷方向。"
+     "notes": "2e，两根键，两种电荷方向。",
+     "summary": "闭壳层。a–b 键级 +1，b–c 键级 −1。若 a 以孤对或 π 电子对成键，a 电荷 +1，c 电荷 −1。若 a 以空轨道接受原 b–c 电子对，电荷变化相反。"
     },
     "en": {
      "name": "Closed-shell 3-centre relay",
@@ -2162,7 +2149,8 @@
       "products": "A–B⁺ + C⁻",
       "caption": "H⁺/H⁻ transfer, SN2, addition ↔ elimination; reversible"
      },
-     "notes": "2e, two bonds, both charge directions."
+     "notes": "2e, two bonds, both charge directions.",
+     "summary": "Closed shell. Raise a–b and lower b–c by one. When a provides a lone or π pair its charge increases by one and c decreases by one. When a has a vacant orbital and takes the b–c pair, the charge changes are reversed."
     }
    }
   },
@@ -2252,10 +2240,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "4键·开链协同（2e，闭壳层）：五个原子 v1–v2–v3–v4–v5 连成一条链，键级依次 +1、−1、+1、−1；电子对从 v1 一路推到 v5（v1 电荷 +1，v5 电荷 −1）。v2–v3、v4–v5 必须是已有的键，所以整条链是一个连通的反应中心，不能把两个互不相干的事件拼在一步里。用于：E2（v1=碱，v2=\"H@β碳\"，v3=β碳，v4=α碳，v5=离去基）、分子间酸/碱协助的“氢转移+断键”、过氧环氧化物夺烯丙位氢、Criegee 中间体 1,4-H 迁移成乙烯基氢过氧化物（v1=末端 O⁻，v2=\"H@甲基碳\"，v3=甲基碳，v4=C，v5=O⁺）、Criegee + H₂O/ROH/RCOOH（v1=末端 O⁻，v2=H，v3=水的 O，v4=C，v5=O⁺）。拆开会出现裸碳正/碳负离子时才用本条；能拆成两个各自合理的步就拆。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "4-bond · open-chain concerted (2e, closed shell): five atoms v1–v2–v3–v4–v5 in one chain, bond orders +1, −1, +1, −1 in turn; the electron pair is pushed from v1 to v5 (v1 charge +1, v5 charge −1). v2–v3 and v4–v5 must be existing bonds, so the chain is one connected reaction centre and two unrelated events cannot be bundled into one step. Use for: E2 (v1 = base, v2 = \"H@beta C\", v3 = beta C, v4 = alpha C, v5 = leaving group), intermolecular acid/base-assisted 'H transfer + cleavage', perepoxide allylic H abstraction, Criegee 1,4-H shift to a vinyl hydroperoxide (v1 = terminal O⁻, v2 = \"H@methyl C\", v3 = methyl C, v4 = C, v5 = O⁺), Criegee + H₂O/ROH/RCOOH (v1 = terminal O⁻, v2 = H, v3 = water O, v4 = C, v5 = O⁺). Use it only when splitting would leave a bare carbocation/carbanion; if two separately reasonable steps exist, split. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "开链四键协同",
@@ -2264,7 +2248,8 @@
       "products": "v1⁺–v2 + v3=v4 + v5⁻",
       "caption": "E2、Criegee 1,4-H/加水；可逆"
      },
-     "notes": "连通的五原子链。"
+     "notes": "连通的五原子链。",
+     "summary": "闭壳层。沿 v1 到 v5 的一条开链依次改变四根键的键级。v1 电荷 +1，v5 电荷 −1。"
     },
     "en": {
      "name": "Open-chain 4-bond concerted",
@@ -2273,7 +2258,8 @@
       "products": "v1⁺–v2 + v3=v4 + v5⁻",
       "caption": "E2, Criegee 1,4-H / water; reversible"
      },
-     "notes": "One connected five-atom chain."
+     "notes": "One connected five-atom chain.",
+     "summary": "Closed shell. Four consecutive bond changes on one open path from v1 through v5. Charge changes by +1 on v1 and −1 on v5."
     }
    }
   },
@@ -2350,10 +2336,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "闭环·四中心协同：四个原子 v1–v2–v3–v4–(v1) 成环，键级依次 +1、−1、+1、−1，没有电荷变化。用于：[2+2] 环加成/环裂解（¹O₂ + C=C → 1,2-二氧杂环丁烷）、四中心 HX 消除（PVDF 脱 HF：v1=H，v2=F，v3=CF 碳，v4=相邻 CH 碳……按环顺序写）、氨基甲酸/氨酯分解、1,3-H 互变、X–Y 对 π 键的四中心加成/消除。v1–v2 是要增加键级的那根；方向反了引擎会自动按逆向核验。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "Ring · 4-centre concerted: four atoms v1–v2–v3–v4–(v1) in a ring, bond orders +1, −1, +1, −1 in turn, no charge change. Use for [2+2] cycloaddition/cycloreversion (¹O₂ + C=C → 1,2-dioxetane), 4-centre HX elimination (PVDF HF loss: v1 = H, v2 = F, v3 = the CF carbon, v4 = the neighbouring CH carbon, in ring order), carbamic acid/urethane breakdown, 1,3-H tautomerisation, 4-centre X–Y addition to/elimination from a pi bond. v1–v2 is the bond that gains order; if the direction is reversed the engine checks the reverse. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "四中心闭环协同",
@@ -2362,7 +2344,8 @@
       "products": "v1–v2 v3=v4",
       "caption": "[2+2]、四中心消除；可逆"
      },
-     "notes": "环上 2 键升、2 键降。"
+     "notes": "环上 2 键升、2 键降。",
+     "summary": "闭壳层。v1、v2、v3、v4 依次围成四中心环，首尾相接，键级交替升降，形式电荷不变。"
     },
     "en": {
      "name": "4-centre cyclic concerted",
@@ -2371,7 +2354,8 @@
       "products": "alternating ±1",
       "caption": "[2+2], 4-centre elimination; reversible"
      },
-     "notes": "Two bonds up, two down."
+     "notes": "Two bonds up, two down.",
+     "summary": "Closed shell. Four vertices in cyclic order v1 through v4, including the edge back to v1. Bond orders alternate up and down. Charges are unchanged."
     }
    }
   },
@@ -2469,10 +2453,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "闭环·五中心偶极协同 [3+2]：偶极 v1–v2–v3（v2 带正电、v3 带负电，如臭氧 O=O⁺–O⁻、Criegee 羰基氧化物 C=O⁺–O⁻）与 v4=v5 成五元环 v1…v5。v1–v2 键级 −1，v2–v3 不变，v3–v4 +1，v4–v5 −1，v5–v1 +1；v2 电荷 −1，v3 电荷 +1。臭氧化三步都用本条：O₃ + C=C → 初级臭氧化物（正向）；初级臭氧化物 → 羰基 + Criegee 中间体（逆向，按将要形成的偶极给角色：v1=C，v2=与它相连的 O，v3=要断开的 O–O 的另一个 O，v4=O，v5=C）；Criegee + 羰基 → 次级臭氧化物（正向）。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。",
-    "en": "Ring · 5-centre dipolar [3+2]: dipole v1–v2–v3 (v2 positive, v3 negative, e.g. ozone O=O⁺–O⁻, a Criegee carbonyl oxide C=O⁺–O⁻) closes with v4=v5 into the ring v1…v5. v1–v2 −1, v2–v3 unchanged, v3–v4 +1, v4–v5 −1, v5–v1 +1; v2 charge −1, v3 charge +1. All three ozonolysis steps use it: O₃ + C=C → primary ozonide (forward); primary ozonide → carbonyl + Criegee intermediate (reverse; give the roles of the dipole being formed: v1 = C, v2 = the O on it, v3 = the other O of the O–O that breaks, v4 = O, v5 = C); Criegee + carbonyl → secondary ozonide (forward). Reversible: with the same roles the engine checks the forward change, then the reverse."
-   },
    "display": {
     "zh": {
      "name": "五中心偶极闭环 [3+2]",
@@ -2481,7 +2461,8 @@
       "products": "五元环",
       "caption": "臭氧化三步；可逆"
      },
-     "notes": "环上 2 升 2 降，偶极两端电荷归零。"
+     "notes": "环上 2 升 2 降，偶极两端电荷归零。",
+     "summary": "v1 至 v5 依次围成五中心环，首尾相接。v2–v3 不变，v2 电荷 −1，v3 电荷 +1。"
     },
     "en": {
      "name": "5-centre dipolar [3+2]",
@@ -2490,7 +2471,8 @@
       "products": "five-membered ring",
       "caption": "all three ozonolysis steps; reversible"
      },
-     "notes": "Two bonds up, two down; dipole charges cancel."
+     "notes": "Two bonds up, two down; dipole charges cancel.",
+     "summary": "Five vertices in cyclic order v1 through v5, including the edge back to v1. Keep v2–v3 unchanged. Charge changes by −1 on v2 and +1 on v3."
     }
    }
   },
@@ -2599,10 +2581,6 @@
      }
     ]
    },
-   "model_description": {
-    "zh": "闭环·六中心协同：六个原子 v1…v6 成环，键级依次 +1、−1、+1、−1、+1、−1，没有电荷变化；环上任何顶点都可以是氢（0、1、2 个 H 都行）。用于：Diels–Alder [4+2]（含 ¹O₂ + 二烯）、6π 电环化、Alder-ene（含 ¹O₂ ene）、1,5-H 迁移、酯 Ei 六中心消除、HCl 自催化 PVC 脱 HCl（环 C–C–Cl–H–Cl–H）、水桥/羧酸桥接力水解、双氢转移、1,4-脱 H₂、Russell 四氧化物分解（H–C–O–O–O–O 环：给出 C=O、O=O、O–H）。六中心是上限：更大的环不是一步。可逆：同一组角色，引擎先按正向核验，不成立再按逆向核验。氢是普通顶点：任何角色都可以是氢，写 \"H@n\" 表示原子 n 上的一个氢（碳上未写出的氢或已编号的 [H] 都行），已编号的 [H] 也可直接写其编号。",
-    "en": "Ring · 6-centre concerted: six atoms v1…v6 in a ring, bond orders +1, −1, +1, −1, +1, −1 in turn, no charge change; any ring vertex may be hydrogen (0, 1 or 2 H). Use for Diels–Alder [4+2] (including ¹O₂ + diene), 6π electrocyclisation, Alder-ene (including the ¹O₂ ene), 1,5-H shift, ester Ei elimination, HCl-catalysed PVC dehydrochlorination (ring C–C–Cl–H–Cl–H), water/acid-bridge relay hydrolysis, double hydrogen shift, 1,4-H₂ loss, Russell tetroxide decomposition (H–C–O–O–O–O ring giving C=O, O=O, O–H). Six centres is the limit: a larger ring is not one step. Reversible: with the same roles the engine checks the forward change, then the reverse. Hydrogen is an ordinary vertex: any role may be a hydrogen. Write \"H@n\" for one hydrogen on atom n (unwritten carbon H or a numbered [H]); a numbered [H] may also be named by its own number."
-   },
    "display": {
     "zh": {
      "name": "六中心闭环协同",
@@ -2611,7 +2589,8 @@
       "products": "键级交替 ±1",
       "caption": "DA、ene、Ei、HCl 催化脱 HCl；可逆"
      },
-     "notes": "环上 3 升 3 降。"
+     "notes": "环上 3 升 3 降。",
+     "summary": "闭壳层。v1 至 v6 依次围成六中心环，首尾相接，键级交替升降，形式电荷不变。"
     },
     "en": {
      "name": "6-centre cyclic concerted",
@@ -2620,7 +2599,8 @@
       "products": "alternating ±1",
       "caption": "DA, ene, Ei, HCl-catalysed loss; reversible"
      },
-     "notes": "Three bonds up, three down."
+     "notes": "Three bonds up, three down.",
+     "summary": "Closed shell. Six vertices in cyclic order v1 through v6, including the edge back to v1. Bond orders alternate up and down. Charges are unchanged."
     }
    }
   }

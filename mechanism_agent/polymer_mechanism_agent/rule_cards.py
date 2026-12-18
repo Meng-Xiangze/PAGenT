@@ -71,14 +71,16 @@ def rule_card(rule, language='zh', *, custom=False):
         return None
     if rule.get('catalog_retired'):
         return None
-    authored = _localized(rule.get('model_description'), lang)
-    if not authored:
-        return None
+    # Built-ins come only from executable graph edits. Reader descriptions can contain examples.
     edits = rule.get('structural_edits') or {}
     row = {'rule_id': rid, 'atom_roles': roles}
     if edits.get('bonds'):
         row['bond_deltas'] = {'-'.join(b['roles']): b['delta'] for b in edits['bonds']}
-    row['model_description'] = authored
+    for key, field in (('charges', 'charge_deltas'), ('radicals', 'unpaired_deltas')):
+        if edits.get(key):
+            row[field] = {e['role']: e['shift'] for e in edits[key]}
+    if edits.get('primitive'):
+        row['primitive'] = edits['primitive']
     if edits.get('reversible') is True:
         row['reversible'] = True
     return row

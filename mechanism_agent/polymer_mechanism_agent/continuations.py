@@ -1,4 +1,5 @@
 """Declared repeats. Only real atoms in the working pool can be used in a reaction."""
+from collections import Counter
 import json
 
 from rdkit import Chem
@@ -104,6 +105,17 @@ def _state(atom, local):
     return (atom.GetDegree(), atom.GetTotalNumHs(), atom.GetFormalCharge(), atom.GetNumRadicalElectrons())
 
 
+def _local_backbone(query):
+    """Keep the cuts and side groups exact, allowing bond order changes strictly inside a local window."""
+    graph = Chem.RWMol(query)
+    path = Chem.GetShortestPath(query, *(p.GetIdx() for p in _ports(query)))[2:-2]
+    for i, j in zip(path, path[1:]):
+        bond = query.GetBondBetweenAtoms(i, j)
+        if not bond.IsInRing() and not bond.GetStereo() and bond.GetBondTypeAsDouble() in (1, 2, 3):
+            graph.ReplaceBond(bond.GetIdx(), Chem.BondFromSmarts('-,=,#'))
+    return graph
+
+
 def _spine(window):
     """Locate candidate cuts by the path between the ports, without copying pendant groups."""
     path = Chem.GetShortestPath(window, *(p.GetIdx() for p in _ports(window)))
@@ -115,7 +127,7 @@ def _spine(window):
         if a.GetAtomicNum():
             ring = 'R' if a.IsInRing() else '!R'
             query.ReplaceAtom(index[i], Chem.AtomFromSmarts(f'[#{a.GetAtomicNum()};{ring}]'))
-    return query, [index[path[0]], index[path[-1]]]
+    return _local_backbone(query), [index[path[0]], index[path[-1]]]
 
 
 def _contains_parent(window, chain, cuts):
@@ -127,7 +139,7 @@ def _contains_parent(window, chain, cuts):
         p.SetIsotope(n)
     for part in Chem.GetMolFrags(split, asMols=True):
         if sorted(p.GetIsotope() for p in _ports(part)) == [1, 2]:
-            return labelled.HasSubstructMatch(part, useChirality=True)
+            return labelled.HasSubstructMatch(_local_backbone(part), useChirality=True)
     return False
 
 
@@ -265,6 +277,15 @@ def register(pool, declarations):
         ports = _ports(cell)
         key = str(len(pool.repeat_units) + 1)
         unit = dict(id=key, smiles=spec.get('smiles') or Chem.MolToSmiles(cell, canonical='connections' not in spec))
+        parent = Chem.MolFromSmiles(spec['smiles']) if 'smiles' in spec else cell
+        if parent is None:
+            raise ValueError('Cannot parse parent repeat SMILES')
+        # Open ports do not contribute atoms or receive implicit caps.
+        actual = Counter(a.GetSymbol() for a in Chem.AddHs(parent).GetAtoms() if a.GetAtomicNum())
+        for element, count in spec.get('expected_counts', {}).items():
+            if actual[element] != count:
+                raise ValueError(f'Parent period contains {actual[element]} {element}, declared {count}')
+        unit['element_counts'] = dict(sorted(actual.items()))
         if 'connections' in spec:
             if 'smiles' in spec:
                 raise ValueError('A periodic network uses the written cell and its own port labels')
@@ -282,7 +303,7 @@ def register(pool, declarations):
                 raise ValueError('A charged or open-shell window needs an explicit reference repeat SMILES')
             # A window may include both sides of a shared linker. Check the
             # chosen parent cut, never the two ends of such a window.
-            bond = junction_bond(Chem.MolFromSmiles(spec['smiles']) if 'smiles' in spec else cell)
+            bond = junction_bond(parent)
             expected = spec.get('junction')
             if expected not in (bond, '-'.join(reversed(bond.split('-')))):
                 raise ValueError(f'The repeat joins copies by {bond}, declared junction {expected}')

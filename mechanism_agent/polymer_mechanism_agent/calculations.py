@@ -134,37 +134,27 @@ def job(args, session):
     return payload(reaction_model.model(step), args.get('template', '').strip() or reaction_model.label(step))
 
 
-def check_open_minimum(spec, result):
-    """Check the requested high-spin determinant and the local minimum before indexing."""
+def check_minimum(spec, result):
+    """A stationary point must still represent the requested molecule and spin."""
     from rdkit import Chem
-    from rdkit.Chem import rdDetermineBonds
-    from .reaction_model import _energy
-    mult = spec['multiplicity']
+    from .reaction_model import _energy, _matches
+    mult = spec.get('multiplicity', 1)
     mol = model(spec['smiles'], mult)
     elements = [a.GetSymbol() for a in mol.GetAtoms()]
     if (result['kind'] != 'minimum' or result['spin'] != mult - 1 or result['multiplicity'] != mult
             or result['charge'] != Chem.GetFormalCharge(mol)
             or [a for a, _ in result['start_angstrom']] != elements
-            or result['thermochemistry']['electronic_degeneracy'] != mult):
-        raise ValueError('Inconsistent open-shell minimum')
+            or result['thermochemistry'].get('electronic_degeneracy', 1) != mult):
+        raise ValueError('Inconsistent minimum')
     point = result['stationary']
     _energy(point, elements)
-    s2 = point['s2']
-    target = (mult**2 - 1) / 4
-    if not math.isfinite(s2) or abs(s2 - target) > 0.10:
-        raise ValueError(f'Spin contamination: S^2={s2}, expected {target} within 0.10')
-    # Infer adjacency only. Bond orders and spin localization cannot be read from XYZ.
-    def pairs(m):
-        return {frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in m.GetBonds()}
-    coords = Chem.Conformer(len(elements))
-    for i, xyz in enumerate(point['xyz_angstrom']):
-        coords.SetAtomPosition(i, xyz)
-    expected = pairs(mol)
-    mol.AddConformer(coords)
-    rdDetermineBonds.DetermineConnectivity(mol, useVdw=True, covFactor=1.25)
-    if pairs(mol) != expected:
-        raise ValueError('Open-shell minimum changed connectivity')
-    result['spin_check'] = dict(multiplicity=mult, s2=s2, expected_s2=target, tolerance=0.10)
+    if not _matches(mol, point['xyz_angstrom']):
+        raise ValueError('Minimum changed connectivity or stereo')
+    if mult > 1:
+        s2, target = point['s2'], (mult**2 - 1) / 4
+        if not math.isfinite(s2) or abs(s2 - target) > S2_TOLERANCE:
+            raise ValueError(f'Spin contamination: S^2={s2}, expected {target} within {S2_TOLERANCE}')
+        result['spin_check'] = dict(multiplicity=mult, s2=s2, expected_s2=target, tolerance=S2_TOLERANCE)
 
 
 def check_stability(result):

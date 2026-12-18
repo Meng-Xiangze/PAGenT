@@ -20,12 +20,13 @@ npm test
 先按 [DFT 安装](../dft/README.md) 指定解释器。在根目录运行，输出选新的仓库外目录。真实 CPU 计算可能耗时较长。无 PySCF 时仍可运行一般回归和已发布记录的离线复核。
 
 ```powershell
-python test/validate_dft.py ../numeric minimum radical singlet doublet ion bicarbonate addition hydration
+python test/validate_dft.py ../numeric minimum radical cis trans singlet doublet ion bicarbonate addition hydration
 ```
 
 | 名称 | 核查内容 |
 | --- | --- |
 | minimum、radical | 单物种极小点，含双重态 |
+| cis、trans | 顺、反 1,2-二氟乙烯。用声明的双键构型核对各自的优化坐标 |
 | singlet、doublet | 甲醛与氨、羟基自由基与水。过渡态、双向 IRC 与分离参照 |
 | ion、bicarbonate | 水相氯交换与分子内氢转移。多组分与单组分参照、溶剂梯度和频率 |
 | addition、hydration | 单一成键距离扫描。核对电子能曲线、连接关系与结论边界 |

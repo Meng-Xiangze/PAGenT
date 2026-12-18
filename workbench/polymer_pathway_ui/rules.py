@@ -24,10 +24,11 @@ def model_prompt(rule):
 
 def rule_prompt_fields(rule,custom=False):
  from polymer_mechanism_agent.rule_cards import rule_prompt_text
- text=model_prompt(rule) if custom else rule.get('model_description')
- source={**rule,'status':'enabled',**({'model_prompt':text} if text and all(text.values()) else {})} if custom else rule
+ text=model_prompt(rule) if custom else None
+ source=dict(rule,status='enabled',model_prompt=text) if custom else rule
  preview={lang:rule_prompt_text(source,lang,custom=custom) for lang in ('zh','en')}
- return ({'model_prompt':text,'model_prompt_preview':preview} if any(preview.values()) else {})
+ if not any(preview.values()):return {}
+ return {'model_prompt_preview':preview,**({'model_prompt':text} if text else {})}
 
 
 def activated():

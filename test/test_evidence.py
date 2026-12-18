@@ -120,6 +120,24 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.call(**dict(job, smiles='[O][O]', multiplicity=3))['state'], 'queued')
         self.assertEqual(self.call(**dict(job, smiles='[CH3]'))['state'], 'queued')
 
+    def test_single_minimum_keeps_declared_isomer(self):
+        from rdkit.Chem import AllChem
+        from polymer_mechanism_agent import calculations
+        for a, b in [(r'F/C=C\F', 'F/C=C/F'), ('C[C@H](F)Cl', 'C[C@@H](F)Cl')]:
+            first, second = [calculations.calculation(dict(smiles=s)) for s in (a, b)]
+            self.assertNotEqual(first, second)
+            m = calculations.model(first['smiles'])
+            self.assertEqual(AllChem.EmbedMolecule(m, randomSeed=163), 0)
+            xyz = m.GetConformer().GetPositions().tolist()
+            # Synthetic observations isolate the geometry check from the solver.
+            result = dict(kind='minimum', spin=0, multiplicity=1, charge=0, thermochemistry={},
+                          start_angstrom=[[atom.GetSymbol(), pos] for atom, pos in zip(m.GetAtoms(), xyz)],
+                          stationary=dict(xyz_angstrom=xyz, energy_Eh=-1., max_gradient_Eh_per_bohr=0.,
+                                          frequencies_cm1=[1.] * (3 * len(xyz) - 6)))
+            calculations.check_minimum(first, result)
+            with self.assertRaisesRegex(ValueError, 'stereo'):
+                calculations.check_minimum(second, result)
+
     def test_uks_minimum_verification_and_agent_readback(self):
         from polymer_mechanism_agent import calculations
         from copy import deepcopy
@@ -136,7 +154,7 @@ class EvidenceTests(unittest.TestCase):
             bad = deepcopy(result)
             bad['stationary'][field] = value
             with self.assertRaises(ValueError):
-                calculations.check_open_minimum(spec, bad)
+                calculations.check_minimum(spec, bad)
         with patch.object(calculations, 'available', return_value=True), \
                 patch.object(local_evidence, 'capacity', return_value=(1,1024)), \
                 patch.object(local_evidence, 'run_child', return_value=deepcopy(result)):

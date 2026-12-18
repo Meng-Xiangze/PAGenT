@@ -281,15 +281,13 @@ def _ring_changes(st):
 
 def _bonds(st):
     rows, cnt = [], {'broken_sigma': 0, 'broken_pi': 0, 'formed_sigma': 0, 'formed_pi': 0}
+    g, dist = st.adj(st.bb), []
     for k, (b, a) in sorted(st.changed.items(), key=lambda kv: sorted(map(str, kv[0]))):
         x, y = sorted(k, key=lambda n: (st.el[n] == 'H', str(n)))
         rows.append('%s-%s %d->%d' % (st.name(x), st.name(y), b, a))
         sb, sa, pb, pa = min(b, 1), min(a, 1), max(b - 1, 0), max(a - 1, 0)
         cnt['broken_sigma'] += max(0, sb - sa); cnt['formed_sigma'] += max(0, sa - sb)
         cnt['broken_pi'] += max(0, pb - pa); cnt['formed_pi'] += max(0, pa - pb)
-    g = st.adj(st.bb)
-    dist = []
-    for k, (b, a) in st.changed.items():
         if b == 0:
             x, y = sorted(k, key=str)
             p = _path(g, x, y)

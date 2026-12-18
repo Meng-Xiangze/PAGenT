@@ -32,6 +32,21 @@ class InputContract(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_builtin_cards_follow_edits_only(self):
+        from pagent_engine.rule_object import load_library
+        entries = load_library()['entries']
+        self.assertEqual(len(entries), 10)
+        for item in entries:
+            data = {k: item[k] for k in ('rule_id', 'atom_roles', 'structural_edits')}
+            actual = rule_card(item, 'en')
+            self.assertEqual(actual, rule_card(data))
+            self.assertEqual(actual, rule_card(dict(item, display={}, model_description='private prose')))
+            self.assertEqual(set(actual) - {'rule_id', 'atom_roles', 'bond_deltas', 'charge_deltas',
+                                             'unpaired_deltas', 'primitive', 'reversible'}, set())
+            for src, key in [('charges', 'charge_deltas'), ('radicals', 'unpaired_deltas')]:
+                edits = item['structural_edits'].get(src, [])
+                self.assertEqual(actual.get(key, {}), {e['role']: e['shift'] for e in edits})
+
     def test_draft_correction_then_no_replacement_even_after_withdrawal(self):
         parent = [dict(component=1, junction='C-C')]
         first = setup('*[C]C*', parent)

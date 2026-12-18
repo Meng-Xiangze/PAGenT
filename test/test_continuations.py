@@ -81,6 +81,38 @@ class ContinuationTests(unittest.TestCase):
         self.assertFalse(pathway.last_check(known)['across_units'])
         self.assertNotIn('repeat_units', known['material_pool'])
 
+    def test_stereo_ports_keep_their_sides_through_growth_and_undo(self):
+        for i, (unit, stereo) in enumerate([('*/C=C/*', Chem.BondStereo.STEREOE),
+                                              (r'*/C=C\*', Chem.BondStereo.STEREOZ)]):
+            for ports in (('s1','s2'),('s2','s1')):
+                grow = [('expand_chain',dict(at=p)) for p in ports]
+                _, state, _ = simulate(self.root/f'axis{i}{ports[0]}', [
+                    start(unit), *grow, ('withdraw_steps',dict(k=1)), grow[-1]])
+                molecule, = state['material_pool']['molecules']
+                actual = endpoints.graph(molecule)
+                self.assertEqual([b.GetStereo() for b in actual.GetBonds() if b.GetStereo()], [stereo]*3)
+                self.assertEqual(len(molecule['atoms']), 6)
+                self.assertEqual(len({a['number'] for a in molecule['atoms']}), 6)
+
+    def test_double_bond_identity_tracks_local_edits_only(self):
+        for i, (smiles, rule, roles, preserved) in enumerate([
+                (r'F/C=C\CCO', CHECK[1]['rule_id'], dict(a=4,b=5), True),
+                ('F/C=C/C.[H]', 'primitive.radical_3center_relay', dict(a=5,b=2,c=3), False)]):
+            spec = START[0], dict(START[1],mapped_smiles=smiles,repeat_units=None)
+            _, s, _ = simulate(self.root/f'change{i}', [spec, ('check_steps',
+                dict(rule_id=rule,atom_roles=roles)), DECIDE, CONFIRM])
+            self.assertTrue(pathway.confirmed(s))
+            mol = next(m for m in s['material_pool']['molecules'] if any(a['number']==1 for a in m['atoms']))
+            actual = endpoints.graph(mol)
+            self.assertEqual(sum('double_stereo' in a for a in mol['atoms']), 2*int(preserved))
+            if preserved:
+                expected = Chem.MolFromSmiles(r'F/C=C\[CH2]')
+                opposite = Chem.MolFromSmiles('F/C=C/[CH2]')
+                self.assertEqual(endpoints._species(actual), endpoints._species(expected))
+                self.assertNotEqual(endpoints._species(actual), endpoints._species(opposite))
+                self.assertTrue(actual.HasSubstructMatch(expected, useChirality=True))
+                self.assertFalse(actual.HasSubstructMatch(opposite, useChirality=True))
+
     def test_explicit_boundary_choice_matches_the_input(self):
         for i, (smiles, choice) in enumerate([('CC', []), ('*CC*', None), ('CC', 'omitted')]):
             args = dict(START[1], mapped_smiles=smiles, repeat_units=choice)
@@ -89,6 +121,23 @@ class ContinuationTests(unittest.TestCase):
             _, state, _ = simulate(self.root / f'extent{i}', [('define_structure', args)])
             self.assertNotIn('endpoint_source', state)
             self.assertIn('repeat_units', str(state['journal']))
+
+    def test_independent_period_counts_exclude_the_window_caps_and_supplies(self):
+        counts = dict(C=3, H=6, O=1)
+        bad = start('*OCC*.CC', repeat=dict(expected_counts=counts))
+        good = start('*OC(F)CC*.CC', repeat=dict(smiles='*OCCC*', expected_counts=counts))
+        _, state, _ = simulate(self.root/'counts', [bad, good, ('expand_chain', dict(at='s1'))])
+        first, second, grow = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(first['reason_code'], 'repeat_invalid')
+        self.assertIn('2 C, declared 3', first['message'])
+        self.assertEqual(second['status'], 'accepted', second)
+        self.assertEqual(grow['status'], 'accepted', grow)
+        self.assertEqual(state['material_pool']['repeat_units'][0]['element_counts'], counts)
+        for i, (smiles, spec, expected) in enumerate([
+                ('*N([H])C*', dict(expected_counts=dict(N=1)), dict(C=1,H=3,N=1)),
+                (CELL, dict(connections=LINKS, expected_counts=dict(H=2)), dict(C=2,H=2))]):
+            _, s, _ = simulate(self.root/f'count{i}', [start(smiles, repeat=spec)])
+            self.assertEqual(s['material_pool']['repeat_units'][0]['element_counts'], expected)
 
     def test_junction_checks_the_parent_cut_without_blacklisting_any_element_pair(self):
         for i, (window, intended, actual) in enumerate([
@@ -144,6 +193,9 @@ class ContinuationTests(unittest.TestCase):
     def test_local_branches_remain_local_at_both_cuts_and_after_undo(self):
         for plain, modified, parent in [('*OCCO*', '*OC(F)CO*', '*OCC*'),
                                         ('*CCCC*', '*CC(=O)CC*', '*CC*'),
+                                        ('*CCCC*', '*CC=CC*', '*CC*'),
+                                        ('*CCCC*', '*CC#CC*', '*CC*'),
+                                        ('*OCCCN*', '*OC=CCN*', '*OCCCN*'),
                                         ('*CCO*', '*CC(OO)O*', '*CCO*'),
                                         ('*CC(C)*', '*C(Cl)C(C)*', '*CC(C)*')]:
             with self.subTest(modified=modified):
@@ -162,8 +214,12 @@ class ContinuationTests(unittest.TestCase):
                     state['journal'][site] = dict(result=r)
                 final, = state['material_pool']['molecules']
                 ids = {a['number'] for a in final['atoms']}
-                self.assertEqual(len(ids), len(original) + 2 * (Chem.MolFromSmiles(parent).GetNumAtoms() - 2))
+                # The pool also writes proton donors' H explicitly.
+                new_heavy = [a for a in final['atoms'] if a['number'] not in original and a['element'] != 'H']
+                self.assertEqual(len(new_heavy), 2 * Chem.MolFromSmiles(parent).GetNumHeavyAtoms())
                 self.assertEqual(len(ids), len(final['atoms']))
+                self.assertEqual([b for b in final['bonds'] if b['order'] != 1],
+                                 [b for b in mol['bonds'] if b['order'] != 1])
                 self.assertEqual({a['number']: a for a in final['atoms'] if a['number'] in original}, original)
 
         grow = 'expand_chain', dict(at='s1', mol_id='mol_2')
@@ -174,6 +230,18 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(log['local4']['result']['status'], 'accepted')
         self.assertEqual(log['local5']['result']['pool'], log['local1']['result']['pool'])
         self.assertEqual(log['local8']['result']['pool'], log['local4']['result']['pool'])
+
+    def test_only_an_explicit_parent_allows_internal_bond_order_changes(self):
+        with self.assertRaises(ValueError):
+            ct._align(Chem.MolFromSmiles('*CC=CC*'), '*CC*')
+        for window, parent in [('*C=CCC*', '*CC*'), ('*C1CCC=C1C*', '*C1CCCC1C*'),
+                               (r'*O/C=C\CN*', '*O/C=C/CN*'),
+                               ('*O[C@H](F)CCN*', '*O[C@@H](F)CCN*')]:
+            with self.subTest(window=window), self.assertRaises(ValueError):
+                ct._align(Chem.MolFromSmiles(window), parent, declared=True)
+        same = '*O/C=C/CN*'
+        self.assertEqual(ct._align(Chem.MolFromSmiles(same), same, declared=True),
+                         ct._align(Chem.MolFromSmiles(same), same))
 
     def test_a_local_branch_does_not_authorize_another_backbone_or_modified_extension(self):
         for window, parent in [('*CONC*', '*CC*'), ('*CC*', '*CC(C)*'), ('*C(O)*', '*CCO*'),

@@ -3,7 +3,7 @@ from rdkit import Chem
 
 from .calculations import ELEMENTS
 
-from dft.protocol import REACTION as PROTOCOL, SIDES, molecule, profile
+from dft.protocol import REACTION as PROTOCOL, SIDES, matches_geometry, molecule, profile
 METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
 
 
@@ -83,6 +83,27 @@ def _align_hydrogen(elements, other, bonds, state, frames):
             {n: list(map(remap, refs)) for n, refs in frames.items()})
 
 
+def _double_bonds(molecules, bonds, index):
+    """Use the lower-ranked ligand at each end for an order-independent calculation key."""
+    from pagent_engine.material_pool import double_frames
+
+    def choose(i, j, ligand):
+        refs = [index[n] for bond in bonds if i in bond for n in bond if n not in (i, j)]
+        if index[ligand] not in refs or len(refs) > 2:
+            raise ValueError('Invalid double-bond stereo frame')
+        return min(refs)
+
+    frames = []
+    for mol in molecules:
+        for i, j, a, b, same in double_frames(mol):
+            first, second = choose(i, j, a), choose(j, i, b)
+            same ^= (first != index[a]) ^ (second != index[b])
+            if index[i] > index[j]:
+                i, j, first, second = j, i, second, first
+            frames.append([index[i], index[j], first, second, same])
+    return sorted(frames)
+
+
 def model(step):
     """Canonicalize the joint graph, retaining each side's charge, radicals and parity."""
     elements, left, lstate, lframes = _side(step['before'])
@@ -129,8 +150,12 @@ def model(step):
             order = [index[i] for i in refs]
             parity = sum(a > b for i, a in enumerate(order) for b in order[i+1:]) % 2
             stereo.append([index[n], parity])
-        if state or stereo:
+        initial = side == 'reactants'
+        doubles = _double_bonds(step['before' if initial else 'after']['molecules'], bonds, index)
+        if state or stereo or doubles:
             states[side] = dict(atoms=sorted([index[n], *v] for n, v in state.items()), stereo=sorted(stereo))
+            if doubles:
+                states[side]['double_bonds'] = doubles
     if states:
         spec.update(states=states, charge=charge, multiplicity=1 + spin)
     return spec
@@ -182,12 +207,7 @@ def _matches(mol, xyz):
         return {frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in m.GetBonds()}
     if pairs(observed) != pairs(mol):
         return False
-    # Maintain the declared ligand order, which need not match the order from XYZ.
-    measured = Chem.Mol(mol)
-    measured.AddConformer(conf)
-    Chem.AssignAtomChiralTagsFromStructure(measured, replaceExistingTags=True)
-    return all(not int(a.GetChiralTag()) or a.GetChiralTag() == b.GetChiralTag()
-               for a, b in zip(mol.GetAtoms(), measured.GetAtoms(), strict=True))
+    return matches_geometry(mol, conf)
 
 
 def _assign(spec, xyz):

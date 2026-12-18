@@ -47,10 +47,35 @@ def _mapped_edges(query):
     return edges
 
 
+def _check_atom_counts(query):
+    """Reject a provably inconsistent lower bound before committing an endpoint.
+
+    Products collapse bound hydrogens. In simple RDKit conjuncts D counts drawn
+    neighbours and X also counts H. Never interpret alternatives as simultaneous.
+    """
+    for atom in query.GetAtoms():
+        text = atom.GetSmarts()
+        if not 3 <= atom.GetAtomicNum() <= 10 or any(c in text for c in ',!$;{}'):
+            continue
+        if any(n.GetAtomicNum() == 1 for n in atom.GetNeighbors()):
+            continue
+        terms = {k:int(v) for k,v in re.findall(r'&([DHX])(\d+)\b', text)}
+        degree = max(atom.GetDegree(), terms.get('D', 0))
+        connections = degree + terms.get('H', 0)
+        pi = sum({'=':1, '#':2}.get(b.GetSmarts(), 0) for b in atom.GetBonds())
+        if degree > terms.get('D', degree) or connections > terms.get('X', connections):
+            raise ValueError(f'{text} contradicts the neighbours and hydrogens required by the query')
+        minimum = max(connections, terms.get('X', 0)) + pi
+        if minimum > 4:
+            raise ValueError(f'{text} requires bond order sum >= {minimum}, beyond the octet. '
+                             'D counts explicit neighbours, X includes hydrogens.')
+
+
 def validate(target):
     for key in ('chain', 'formed', 'cleaved'):
         for pattern in target.get(key, []):
             query = _query(pattern)
+            _check_atom_counts(query)
             if isinstance(pattern, dict):
                 for source in pattern['from_groups']:
                     _query(source)
@@ -69,8 +94,9 @@ def _odd(order):
 
 def graph(molecule, *, labelled=False, keep_hs=False):
     """Restore H counts and chain continuation markers before reading functional groups."""
+    from pagent_engine.material_pool import double_frames
     m = Chem.RWMol()
-    ids = {}
+    ids, slots = {}, {}
     for atom in molecule['atoms']:
         a = Chem.Atom(atom['element'])
         a.SetFormalCharge(atom.get('formal_charge', 0))
@@ -86,6 +112,7 @@ def graph(molecule, *, labelled=False, keep_hs=False):
         stub = Chem.Atom(0)
         if 'stereo_slot' in site:
             stub.SetIntProp('stereo_slot', site['stereo_slot'])
+            slots[site['atom'], site['stereo_slot']] = m.GetNumAtoms()
         if labelled:
             stub.SetAtomMapNum(int(site['site'][1:]))
         if 'sample_port' in site:
@@ -108,6 +135,15 @@ def graph(molecule, *, labelled=False, keep_hs=False):
             if _odd(order):
                 center.InvertChirality()
     Chem.SanitizeMol(m)
+    for i, j, a, b, same in double_frames(molecule):
+        bond = m.GetBondBetweenAtoms(ids[i], ids[j])
+        refs = [ids[a] if a > 0 else slots[i, a], ids[b] if b > 0 else slots[j, b]]
+        if bond.GetBeginAtomIdx() != ids[i]:
+            refs.reverse()
+        bond.SetStereoAtoms(*refs)
+        bond.SetStereo(Chem.BondStereo.STEREOCIS if same else Chem.BondStereo.STEREOTRANS)
+    Chem.SetDoubleBondNeighborDirections(m)
+    Chem.AssignStereochemistry(m, cleanIt=True, force=True)
     return m.GetMol() if keep_hs else Chem.RemoveHs(m)
 
 
@@ -144,7 +180,7 @@ def _with_origins(matches, original, sources):
     return matches
 
 
-def _cleavage(before, products, query):
+def _cleavage(before, products, query, claimed):
     """The surrounding group may cross a boundary. Both ends of the lost bond must be real."""
     edges = _mapped_edges(query)
     atoms = {a['number'] for m in products for a in m['atoms']}
@@ -154,7 +190,7 @@ def _cleavage(before, products, query):
         for i, j in edges:
             if i in mapping and j in mapping:
                 pair = frozenset((mapping[i], mapping[j]))
-                if pair <= atoms and pair not in bonds:
+                if pair <= atoms and pair not in bonds and pair not in claimed:
                     return sorted(pair)
         return False
 
@@ -338,7 +374,7 @@ def _species(mol):
     ranks = Chem.CanonicalRankAtoms(mol)
     atoms = sorted((ranks[a.GetIdx()], a.GetAtomicNum(), a.GetFormalCharge(), a.GetNumRadicalElectrons(),
                     a.GetTotalNumHs(), a.GetIsAromatic()) for a in mol.GetAtoms())
-    bonds = sorted((*sorted((ranks[b.GetBeginAtomIdx()], ranks[b.GetEndAtomIdx()])), b.GetBondType())
+    bonds = sorted((*sorted((ranks[b.GetBeginAtomIdx()], ranks[b.GetEndAtomIdx()])), b.GetBondType(), b.GetStereo())
                    for b in mol.GetBonds())
     # Express handedness in canonical neighbour order, independent of pool IDs.
     frames = sorted((ranks[a.GetIdx()], int(a.GetChiralTag() == Chem.ChiralType.CHI_TETRAHEDRAL_CW)
@@ -360,10 +396,14 @@ def assess(state, target):
     views = {}
     failures, unknown, across, limited = [], [], [], []
     checks = []
+    # Repeated requirements of one type need distinct occurrences. Different
+    # properties may describe the same atoms (e.g. location and bond change).
+    claims = {}
     for key in ('cleaved', 'formed', 'chain'):
         for index, pattern in enumerate(target.get(key, []), 1):
             row = dict(field=key, index=index, matched=False)
             checks.append(row)
+            used = claims.setdefault((key, json.dumps(pattern, sort_keys=True)), set())
             sources = pattern['from_groups'] if isinstance(pattern, dict) else []
             label = (f"{key} ring({pattern['ring_size']}) {pattern['path']}"
                      if isinstance(pattern, dict) else f'{key} {pattern}')
@@ -376,8 +416,9 @@ def assess(state, target):
                     views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
                 prior, final = views[size]
                 if key == 'cleaved':
-                    result, pair = _cleavage(prior, products, query)
+                    result, pair = _cleavage(prior, products, query, used)
                     if pair:
+                        used.add(frozenset(pair))
                         row.update(matched=True, broken_bond=pair, across_units=result == 'across_units')
                     if result != 'local':
                         {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
@@ -386,8 +427,9 @@ def assess(state, target):
                 delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
                 delta = _with_origins(delta, prior, sources)
                 # One deterministic witness. Virtual neighbours have no pool atom ID.
-                witness = min((m for m in delta if max(m) > 0), key=lambda m: (min(m) <= 0, m), default=None)
+                witness = min((m for m in delta if max(m) > 0 and m not in used), key=lambda m: (min(m) <= 0, m), default=None)
                 if witness:
+                    used.add(witness)
                     row.update(matched=True, atoms=[n for n in witness if n > 0])
                     if min(witness) <= 0:
                         row['across_units'] = True
@@ -406,9 +448,11 @@ def assess(state, target):
         counts = [Counter(Chem.MolToSmiles(m) for m, _ in pool if m.GetNumAtoms() in sizes)
                   for pool in (before, after)]
         for key, group in species.items():
+            needed = Counter()
             for index, name in enumerate(map(Chem.MolToSmiles, group), 1):
                 start, end = (c[name] for c in counts)
-                ok = end > start if key == 'free' else end > 0
+                needed[name] += 1
+                ok = end - (start if key == 'free' else 0) >= needed[name]
                 checks.append(dict(field=key, index=index, matched=ok, species=name, before=start, after=end))
                 if not ok:
                     failures.append(('net release ' if key == 'free' else 'present ') + name)

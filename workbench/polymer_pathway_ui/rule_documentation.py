@@ -7,7 +7,7 @@ def _human(entry):
     out = {}
     for lang in ('zh', 'en'):
         local = display.get(lang) if isinstance(display.get(lang), dict) else {}
-        text = (entry.get('model_description') or {}).get(lang) or ''
+        text = local.get('summary', '')
         out[lang] = {'name': local.get('name') or '', 'summary': text, 'applicability': '',
                      'notes': local.get('notes') or ''}
     return out
