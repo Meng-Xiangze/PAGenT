@@ -88,7 +88,7 @@ function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
@@ -140,6 +140,10 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
       {!!p.from_groups?.length&&<code>{zh?'原子来源':'Atoms from'}　{p.from_groups.join(' + ')}</code>}
      </div>)}
     </div>)}
+    {refinement&&<div>
+     {zh?'终点补充限定前':'Before refinement'}<code>{refinement.pattern}</code>
+     {zh?'原题依据':'Question excerpt'} “{refinement.quote}”
+    </div>}
     {repeat_units.map((u:any)=><div key={u.id}>
      {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
      {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}

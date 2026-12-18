@@ -230,6 +230,27 @@ def _views(original, products, displayed):
     return [[(graph(m), on_chain(m)) for m in group] for group in (original, products)]
 
 
+def refine(target, change, source, missing):
+    """Conjoin a local predicate to one unmet motif. The caller cannot replace its graph."""
+    from rdkit.Chem import rdqueries
+    field, pattern, quote = change['field'], change['pattern'], change['quote'].strip()
+    if (not quote or quote not in source or field not in ('chain', 'formed')
+            or pattern not in target.get(field, []) or f'{field} {pattern}' not in missing):
+        raise ValueError('Expected a quoted requirement and an unmet motif of this path')
+    query = _query(pattern)
+    i = change['atom'] - 1
+    if not 0 <= i < query.GetNumAtoms() or not query.GetAtomWithIdx(i).GetAtomicNum():
+        raise ValueError('Expected the position of an element in the original SMARTS')
+    if change['property'] == 'hydrogens' and change['value'] < 0:
+        raise ValueError('Expected a nonnegative hydrogen count')
+    predicate = {'hydrogens': rdqueries.HCountEqualsQueryAtom,
+                 'charge': rdqueries.FormalChargeEqualsQueryAtom}[change['property']]
+    query.GetAtomWithIdx(i).ExpandQuery(predicate(change['value']))
+    result = deepcopy(target)
+    result[field][result[field].index(pattern)] = Chem.MolToSmarts(query)
+    return result
+
+
 def _species(mol):
     """Canonical pool graph without a recursive SMILES traversal of a long chain."""
     ranks = Chem.CanonicalRankAtoms(mol)

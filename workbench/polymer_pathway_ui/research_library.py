@@ -37,6 +37,7 @@ def session_info(state):
     units = [{k: v for k, v in u.items() if k != 'tails'}
              for u in (state.get('material_pool') or {}).get('repeat_units', [])]
     return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
+                refinement=state.get('endpoint_refinement'),
                 endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
                 sample=(state.get('material_pool') or {}).get('sample'),
                 across_units=check.get('across_units', []), unresolved=check.get('unresolved', []),

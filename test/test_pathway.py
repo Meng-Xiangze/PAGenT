@@ -157,6 +157,45 @@ class PathTests(unittest.TestCase):
         self.assertEqual(state['journal']['reset3']['result']['reason_code'], 'endpoint_changed')
         self.assertEqual(state['endpoint'], goal)
 
+    def test_refinement_can_only_strengthen_an_unmet_motif_on_the_same_path(self):
+        edit = dict(field='formed', pattern='O', atom=1, property='hydrogens', value=3, quote='Test')
+        fix = 'confirm_path', dict(refinement=edit)
+        ops = [start('O.O', formed=['O'], free=['[OH-]']), relay(), DECIDE]
+        result, state, _ = simulate(self.root / 'correct', [*ops, fix, CONFIRM, fix])
+        journal = state['journal']
+        self.assertEqual(journal['correct4']['result']['reason_code'], 'no_unmet_endpoint')
+        rejected = journal['correct5']['result']
+        self.assertEqual(rejected['missing'], ['formed O'])
+        self.assertTrue(result['endpoint_verified'])
+        self.assertEqual(state['endpoint']['free'], ['[OH-]'])
+        self.assertEqual(state['endpoint']['formed'], ['[O&H3]'])
+        from disk_backend.src.material_pool import pool_on
+        self.assertEqual(pool_on(state).complete(), journal['correct3']['result']['pool'])
+        self.assertEqual(ui.session_info(state)['refinement'], edit)
+        self.assertNotEqual(pathway.path_id(state), rejected['path_id'])
+        self.assertEqual(pathway.confirm(state, rejected['path_id'], edit)['reason_code'], 'stale_path')
+        session.execute(self.root, state, 'withdraw_steps', dict(k=1), 'undo')
+        self.assertFalse(pathway.confirmed(state))
+        self.assertEqual(state['endpoint']['formed'], ['[O&H3]'])
+
+    def test_failed_or_unrelated_edits_leave_the_locked_goal_untouched(self):
+        goal = dict(formed=['O'], free=['N'])
+        _, state, _ = simulate(self.root / 'locked', [start('O.O', **goal), relay(), DECIDE, CONFIRM])
+        original = pathway.path_id(state)
+        edit = dict(field='formed', pattern='O', atom=1, property='charge', value=1, quote='Test')
+        for change in [dict(quote='not in question'), dict(pattern='N'), dict(field='free'),
+                       dict(field='chain'), dict(atom=2), dict(property='hydrogens', value=-1), {}]:
+            with self.subTest(change=change):
+                r = pathway.confirm(state, original, dict(edit, **change))
+                self.assertFalse(r['confirmed'])
+                self.assertEqual(state['endpoint'], goal)
+                self.assertEqual(pathway.path_id(state), original)
+                self.assertFalse(pathway.confirmed(state))
+                if not change:
+                    self.assertEqual(r['missing'], ['net release N'])
+        with self.assertRaises(ValueError):
+            session._resolve_call(state, 'confirm_path', dict(path_id=original, refinement=dict(edit, endpoint=None)))
+
     def test_old_decision_cannot_commit_another_pending_step(self):
         stale = DECIDE[0], dict(DECIDE[1], check_id='bind2')
         result, state, _ = simulate(self.root / 'bind', [

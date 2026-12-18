@@ -83,13 +83,22 @@ def snapshot(state):
             'endpoint': state.get('endpoint'), 'confirmed': confirmed(state)}
 
 
-def confirm(state, reference):
-    from .endpoints import assess
+def confirm(state, reference, refinement=None):
+    from .endpoints import assess, refine
     if state.get('pending_step') or not any(op['kind'] == 'step' for op in state.get('exploration_log', [])):
         return {'status': 'rejected', 'reason_code': 'incomplete_path', 'confirmed': False}
     if reference != path_id(state):
         return {'status': 'rejected', 'reason_code': 'stale_path', 'confirmed': False}
     target = state.get('endpoint')
+    if refinement is not None:
+        previous = last_check(state)
+        if previous.get('reason_code') != 'endpoint_not_met':
+            return {'status': 'rejected', 'confirmed': False, 'reason_code': 'no_unmet_endpoint'}
+        try:
+            target = refine(target, refinement, state.get('endpoint_source', state.get('last_user_text', '')), previous['missing'])
+        except ValueError as exc:
+            return {'status': 'rejected', 'confirmed': False, 'reason_code': 'invalid_refinement',
+                    'message': str(exc)}
     if target:
         check = assess(state, target)
         if check['missing'] or check['unresolved']:
@@ -97,8 +106,14 @@ def confirm(state, reference):
             return {'status': 'rejected', 'confirmed': False, 'path_id': reference, **check,
                     'reason_code': 'endpoint_not_met' if failed else 'endpoint_context_unknown',
                     'endpoint_verified': False if failed else None}
+    if refinement is not None:
+        state['endpoint'] = target
+        state['endpoint_refinement'] = refinement
+        reference = path_id(state)
     state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None,
                                   'across_units': check['across_units'] if target else []}
+    if refinement is not None:
+        state['path_confirmation'].update(refinement=refinement, endpoint=target)
     sample = state['material_pool'].get('sample')
     if sample:
         state['path_confirmation']['sample_id'] = sample['id']

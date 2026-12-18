@@ -40,7 +40,7 @@ def endpoint_schema():
     def patterns(description, items=text):
         return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
-            'description': 'Record only the requested final structures, not proposed edits. For a specified complete free product use free with its SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). All requirements are locked for the exploration. Use null for open questions.',
+            'description': 'Record only the requested final structures, not proposed edits. For a specified complete free product use free with its SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Use null for open questions.',
             'properties': {
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
@@ -63,7 +63,7 @@ def repeat_schema():
             'Required for any input containing *. Declare each known periodic component. '
             'Use [] when none are periodic or the continuation is unknown. Component numbers start at 1. '
             'For a full neutral closed-shell linear repeat use just component. Otherwise supply the two-port '
-            'repeat smiles of the unreacted material. A local charge or radical belongs in the window only, '
+            'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
             'For a periodic network write the full cell and pair every site sN once with its partner '
             'and nonzero integer cell offset [x,y,z]. No implied periodicity for random chains or unknown links.'),
@@ -261,9 +261,17 @@ def draw_schema():
 
 
 def confirm_path_schema():
+    text = {'type': 'string', 'minLength': 1, 'maxLength': 400}
+    edit = {'type': 'object', 'additionalProperties': False,
+            'description': 'Only after endpoint_not_met on this path. Add one omitted H count or formal charge to an unmet SMARTS. Copy pattern verbatim. Count atom positions in the pattern from 1, including branches and wildcards. Quote the relevant phrase verbatim from the original question.',
+            'required': ['field', 'pattern', 'atom', 'property', 'value', 'quote'],
+            'properties': {'field': {'enum': ['chain', 'formed'], 'type': 'string'}, 'pattern': text,
+                           'atom': {'type': 'integer', 'minimum': 1},
+                           'property': {'type': 'string', 'enum': ['hydrogens', 'charge']},
+                           'value': {'type': 'integer', 'minimum': -8, 'maximum': 8}, 'quote': text}}
     return _schema('confirm_path',
-                   'Read the current path, its engine captions and the final pool first. Confirm this exact path only if it answers the user. The engine checks any declared endpoint.',
-                   {'path_id': {'type': 'string', 'minLength': 1}}, required=('path_id',))
+                   'Check this path against the question and the declared endpoint. An optional refinement preserves every existing constraint and requires a full recheck.',
+                   {'path_id': {'type': 'string', 'minLength': 1}, 'refinement': edit}, required=('path_id',))
 
 
 def expand_chain_schema():

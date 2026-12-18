@@ -89,47 +89,94 @@ def _state(atom, local):
     return (atom.GetDegree(), atom.GetTotalNumHs(), atom.GetFormalCharge(), atom.GetNumRadicalElectrons())
 
 
-def _align(window, repeat, entry=None):
+def _spine(window):
+    """Locate candidate cuts by the path between the ports, without copying pendant groups."""
+    path = Chem.GetShortestPath(window, *(p.GetIdx() for p in _ports(window)))
+    edges = [window.GetBondBetweenAtoms(i, j).GetIdx() for i, j in zip(path, path[1:])]
+    index = {}
+    query = Chem.RWMol(Chem.PathToSubmol(window, edges, atomMap=index))
+    for i in path:
+        a = window.GetAtomWithIdx(i)
+        if a.GetAtomicNum():
+            ring = 'R' if a.IsInRing() else '!R'
+            query.ReplaceAtom(index[i], Chem.AtomFromSmarts(f'[#{a.GetAtomicNum()};{ring}]'))
+    return query, [index[path[0]], index[path[-1]]]
+
+
+def _contains_parent(window, chain, cuts):
+    """Require the full parent between those cuts, including rings and original substituents."""
+    bonds = [chain.GetBondBetweenAtoms(i, j).GetIdx() for i, j in cuts]
+    split = Chem.FragmentOnBonds(chain, bonds, dummyLabels=[(1, 1), (2, 2)])
+    labelled = Chem.Mol(window)
+    for n, p in enumerate(_ports(labelled), 1):
+        p.SetIsotope(n)
+    for part in Chem.GetMolFrags(split, asMols=True):
+        if sorted(p.GetIsotope() for p in _ports(part)) == [1, 2]:
+            return labelled.HasSubstructMatch(part)
+    return False
+
+
+def _align(window, repeat, entry=None, *, declared=False):
     """Match only the input structure, never the requested product or a reaction rule."""
     unit = Chem.MolFromSmiles(repeat)
-    if not unit or len(_ports(unit)) != 2 or unit.GetNumAtoms() < 3:
+    if (not unit or len(Chem.GetMolFrags(unit)) != 1 or len(_ports(unit)) != 2
+            or unit.GetNumAtoms() < 3 or any(p.GetDegree() != 1 for p in _ports(unit))):
         raise ValueError('Expected one linear repeat with two ports')
     for a in unit.GetAtoms():
         if a.GetAtomicNum():
             a.SetAtomMapNum(0)
     repeat = Chem.MolToSmiles(unit, canonical=False)
     width = unit.GetNumAtoms() - 2
-    chain = _tile(repeat, window.GetNumAtoms() // width + 5)
-    query = Chem.RWMol(window)
-    ports = _ports(window)
-    for port in ports:
-        query.ReplaceAtom(port.GetIdx(), Chem.AtomFromSmarts('*'))
+    # Only an explicit parent can differ from the active window. Inference and
+    # later user-supplied expansions still have to match the whole segment.
+    if declared:
+        query, port_ids = _spine(window)
+        span = len(Chem.GetShortestPath(unit, *(p.GetIdx() for p in _ports(unit)))) - 2
+        count = query.GetNumAtoms() // span
+    else:
+        query = Chem.RWMol(window)
+        port_ids = [p.GetIdx() for p in _ports(window)]
+        count = window.GetNumAtoms() // width
+    chain = _tile(repeat, count + 5)
+    for i in port_ids:
+        query.ReplaceAtom(i, Chem.AtomFromSmarts('*'))
+    ports = [query.GetAtomWithIdx(i) for i in port_ids]
     # The specified reference supplies the *neighbours*, not the state of the
     # active site. Match its element and heavy-atom skeleton. Expansion itself
     # must still reproduce the declared electronic state exactly.
-    local = {a.GetIdx() for a in window.GetAtoms() if entry is None and _electronic_site(a)}
+    local = {a.GetIdx() for a in window.GetAtoms() if not declared and entry is None and _electronic_site(a)}
     for i in local:
         query.ReplaceAtom(i, Chem.AtomFromSmarts(f'[#{window.GetAtomWithIdx(i).GetAtomicNum()}]'))
     choices = set()
     # A short symmetric fragment can have more than one possible continuation.
-    for match in chain.GetSubstructMatches(query, uniquify=False):
+    seen = set()
+    limit = max(MAX_CONTEXT_ATOMS, 2 * chain.GetNumBonds())
+    matches = chain.GetSubstructMatches(query, uniquify=False, maxMatches=limit + 1)
+    if len(matches) > limit:
+        raise ValueError('Too many repeat alignments to certify a unique continuation')
+    for match in matches:
         if entry is not None and match[entry] != chain.GetNumAtoms() - 2:
             continue
-        if any(_state(a, i in local) != _state(chain.GetAtomWithIdx(match[i]), i in local)
-               for i, a in enumerate(window.GetAtoms()) if a.GetAtomicNum()):
+        if not declared and any(
+                _state(a, i in local) != _state(chain.GetAtomWithIdx(match[i]), i in local)
+                for i, a in enumerate(window.GetAtoms()) if a.GetAtomicNum()):
+            continue
+        cuts = [(match[_anchor(p)], match[p.GetIdx()]) for p in ports if p.GetIdx() != entry]
+        if any(j >= chain.GetNumAtoms() - 2 for _, j in cuts):
+            continue
+        phase = tuple((i % width, j - i) for i, j in cuts)
+        if phase in seen:
             continue
         sides = []
-        for p in ports:
-            if p.GetIdx() == entry:
-                continue
-            inside, outside = match[_anchor(p)], match[p.GetIdx()]
-            if outside >= chain.GetNumAtoms() - 2:
-                break
+        for inside, outside in cuts:
             side = _next_unit(chain, inside, outside, width)
             if not side:
                 break
             sides.append(side)
         else:
+            seen.add(phase)
+            if declared and not _contains_parent(window, chain, cuts):
+                continue
             choices.add(tuple(sides))
             if len(choices) > 1:
                 raise ValueError('Ambiguous repeat phase. A longer input segment is needed.')
@@ -179,7 +226,7 @@ def register(pool, declarations):
                 raise ValueError('A network cell needs explicit reciprocal port connections')
             if 'smiles' not in spec and any(_electronic_site(a) for a in cell.GetAtoms()):
                 raise ValueError('A charged or open-shell window needs an explicit reference repeat SMILES')
-            tails = (_align(cell, spec['smiles']) if 'smiles' in spec else
+            tails = (_align(cell, spec['smiles'], declared=True) if 'smiles' in spec else
                      [_oriented(cell, p.GetIdx()) for p in reversed(ports)])
             unit['tails'] = {_site(p): tail for p, tail in zip(ports, tails)}
         for p in sites:

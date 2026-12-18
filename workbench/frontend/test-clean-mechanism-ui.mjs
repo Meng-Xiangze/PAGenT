@@ -23,6 +23,8 @@ try{
   assert.doesNotMatch(html,/Old annotation/);
   task.research_sources={...task.research_sources,confirmed:false,unresolved:['chain X']};
   assert.match(panel(),/Unknown neighbours/);
+  task.research_sources={...task.research_sources,refinement:{pattern:'[N]',quote:'a primary amine'}};
+  assert.match(panel(),/Before refinement.*a primary amine/);
   task.research_sources={...task.research_sources,limited:['chain X']};
   assert.match(panel(),/Verification limit reached/);
   assert.doesNotMatch(panel(),/Unknown neighbours/);

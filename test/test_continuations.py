@@ -101,6 +101,50 @@ class ContinuationTests(unittest.TestCase):
                 self.assertEqual(len(active), 1)
                 self.assertIn(active[0]['number'], [2, 3])
 
+    def test_local_branches_remain_local_at_both_cuts_and_after_undo(self):
+        for plain, modified, parent in [('*OCCO*', '*OC(F)CO*', '*OCC*'),
+                                        ('*CCCC*', '*CC(=O)CC*', '*CC*'),
+                                        ('*CCO*', '*CC(OO)O*', '*CCO*'),
+                                        ('*CC(C)*', '*C(Cl)C(C)*', '*CC(C)*')]:
+            with self.subTest(modified=modified):
+                state = {'journal': {}}
+                args = start(modified, repeat=dict(smiles=parent))[1]
+                result = session.execute(self.root, state, 'define_structure', args, 'init')
+                self.assertEqual(result['status'], 'accepted', result)
+                initial = deepcopy(state['material_pool'])
+                tails = initial['repeat_units'][0]['tails']
+                self.assertEqual(tuple(tails.values()), ct._align(Chem.MolFromSmiles(plain), parent))
+                mol, = initial['molecules']
+                original = {a['number']: a for a in mol['atoms']}
+                for site in ('s1', 's2'):
+                    r = session.execute(self.root, state, 'expand_chain', dict(at=site), site)
+                    self.assertEqual(r['status'], 'accepted', r)
+                    state['journal'][site] = dict(result=r)
+                final, = state['material_pool']['molecules']
+                ids = {a['number'] for a in final['atoms']}
+                self.assertEqual(len(ids), len(original) + 2 * (Chem.MolFromSmiles(parent).GetNumAtoms() - 2))
+                self.assertEqual(len(ids), len(final['atoms']))
+                self.assertEqual({a['number']: a for a in final['atoms'] if a['number'] in original}, original)
+
+        grow = 'expand_chain', dict(at='s1', mol_id='mol_2')
+        state = self.run_path('local', start('*OC(F)C*', repeat=dict(smiles='*OCC*')),
+                              grow, ('withdraw_steps', dict(k=1)), CUT, DECIDE, grow)
+        self.assertTrue(pathway.confirmed(state))
+        log = state['journal']
+        self.assertEqual(log['local4']['result']['status'], 'accepted')
+        self.assertEqual(log['local5']['result']['pool'], log['local1']['result']['pool'])
+        self.assertEqual(log['local8']['result']['pool'], log['local4']['result']['pool'])
+
+    def test_a_local_branch_does_not_authorize_another_backbone_or_modified_extension(self):
+        for window, parent in [('*CONC*', '*CC*'), ('*CC*', '*CC(C)*'), ('*C(O)*', '*CCO*'),
+                               ('*C1CCC1*', '*CC*'), ('*CC*', '**C')]:
+            with self.subTest(window=window, parent=parent), self.assertRaises(ValueError):
+                ct._align(Chem.MolFromSmiles(window), parent, declared=True)
+        with self.assertRaises(ValueError):
+            ct._align(Chem.MolFromSmiles('*CC(Cl)C*'), '*CC*')
+        with self.assertRaises(ValueError):
+            ct._align(Chem.MolFromSmiles('[*:1]CC(Cl)C*'), '*CC*', entry=0)
+
     def test_reveal_from_saved_linear_phase_uses_the_same_neighbour_as_verification(self):
         state = self.run_path('automatic', start('*OCCO*', repeat=dict(smiles='*OCC*')))
         before = deepcopy(state['material_pool'])

@@ -536,7 +536,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
   return {'status':'deferred','reason':'prior_result_not_observed','task_changed':False}
  root=Path(root)
  if name==conversation_title.TOOL:return conversation_title.apply(root,s,a)
- if name=='confirm_path':return pathway.confirm(s,a['path_id'])
+ if name=='confirm_path':return pathway.confirm(s,a['path_id'],a.get('refinement'))
  if name=='evidence':
   from .evidence import handle
   return handle(a,s.get('evidence'),session=s)
@@ -607,6 +607,9 @@ def execute(root,s,name,a,call_id,*,batch=None):
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
+  if not previous_target:
+   s['endpoint_source']=s.get('last_user_text','')
+   s.pop('endpoint_refinement',None)
   s['endpoint']=target
   s.pop('path_confirmation',None)
   out={'status':'accepted',**built}
