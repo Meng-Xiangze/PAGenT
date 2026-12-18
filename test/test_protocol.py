@@ -11,8 +11,11 @@ import httpx
 from openai import OpenAI
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_session import START, CHECK, DECIDE, snapshot
+from test_session import START as BASE, CHECK, DECIDE, snapshot
 from polymer_mechanism_agent import connection, provider, session
+
+
+START = BASE[0], dict(BASE[1], endpoint={'open': dict(quote='Test', reason='No outcome specified.')})
 
 
 def decision(check_id):
@@ -238,12 +241,12 @@ class ProtocolTests(unittest.TestCase):
     def test_notes_trials_share_the_batch_boundary_and_request_limit(self):
         from polymer_pathway_ui import expert_notes
         self.replies = [chat(('a', START)), chat(('b', CHECK), ('c', decision('b'))), chat(('d', decision('b'))), chat()]
-        _, _, trace, *_ = expert_notes.run_tools([], [], [], language='en')
+        _, _, trace, *_ = expert_notes.run_tools([], [], [], language='en', question='Test')
         self.assertEqual([row['status'] for row in trace],
                          ['accepted', 'waiting_for_rearrangement_decision', 'deferred', 'accepted'])
         self.replies = [chat(('e', START))]
         with self.assertRaisesRegex(RuntimeError, 'limit'):
-            expert_notes.run_tools([], [], [], language='en', max_calls=1)
+            expert_notes.run_tools([], [], [], language='en', max_calls=1, question='Test')
         self.assertEqual(len(self.requests), 5)
 
     def test_rule_editor_accepts_exactly_one_declared_draft(self):

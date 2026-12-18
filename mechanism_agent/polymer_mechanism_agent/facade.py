@@ -44,9 +44,13 @@ def endpoint_schema():
         item = {'type': 'object', 'additionalProperties': False, 'required': ['quote', key],
                 'properties': {'quote': quote, key: value}}
         return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
-    return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
-            'description': 'Record only the requested final structures, not proposed edits. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Use null for open questions.',
+    return {'type': 'object', 'additionalProperties': False, 'minProperties': 1,
+            'if': {'required': ['open']}, 'then': {'maxProperties': 1},
+            'description': 'Record each required change or final structure, including loss of a bond even without a named product. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
             'properties': {
+                'open': {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'reason'],
+                         'properties': {'quote': {**quote, 'description': 'Verbatim request for the exploration.'},
+                                        'reason': {**text, 'pattern': r'\S', 'description': 'Why no change or final structure can be tested.'}}},
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
@@ -432,12 +436,15 @@ def translate(s, name, args):
             source = s.get('endpoint_source', source)
         target, quotes = {}, {}
         for field, items in args['endpoint'].items():
-            phrases = [items] if field == 'same' else [item['quote'] for item in items]
+            rows = [items] if field == 'open' else items
+            phrases = [items] if field == 'same' else [item['quote'] for item in rows]
             for phrase in phrases:
                 if not phrase.strip() or phrase.strip() not in source:
                     raise ToolProblems([{'code': 'requirement_quote_missing', 'field': 'endpoint.' + field,
                                          'actual': phrase, 'expected': 'verbatim requirement',
                                          'message': 'Requirement is absent from the original question.'}])
+            if field == 'open':
+                return name, dict(args, endpoint=None), {'open_question': items}
             quotes[field] = phrases
             key = 'smiles' if field in ('free', 'present') else 'pattern'
             target[field] = True if field == 'same' else [item[key] for item in items]

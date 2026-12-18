@@ -616,6 +616,19 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
                  for a, b, order in real_bonds if a in belong and b in belong]
         bonds.extend({'atoms': [index_of[assigned[owner]], index_of[number]], 'order': 1}
                      for owner, number in extra_atoms if owner in belong)
+        # An ordered ligand list encodes CCW parity. Real ligands use local
+        # indices, ports use negative slots independent of mutable site names.
+        for i in idxs:
+            atom = mol.GetAtomWithIdx(i)
+            tag = atom.GetChiralTag()
+            if tag not in (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW):
+                continue
+            refs = [index_of[assigned[n.GetIdx()]] if n.GetAtomicNum() else -1 - n.GetIdx()
+                    for n in atom.GetNeighbors()]
+            refs.extend(index_of[n] for owner, n in extra_atoms if owner == i)
+            if tag == Chem.ChiralType.CHI_TETRAHEDRAL_CW:
+                refs[0], refs[1] = refs[1], refs[0]
+            atoms[index_of[assigned[i]]]['tetrahedral'] = refs
         sites = []
         taken = set()
         pending = []
@@ -626,6 +639,9 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
                 continue
             label_n = star.GetAtomMapNum() if star.GetAtomMapNum() >= 1 else None
             owner_index = index_of[assigned[owner.GetIdx()]]
+            site = {'site': None, 'atom': owner_index}
+            if 'tetrahedral' in atoms[owner_index]:
+                site['stereo_slot'] = -1 - i
             if label_n is not None:
                 if label_n in taken:
                     problems.append(_problem('open_site_duplicated', 'mapped_smiles', f's{label_n}',
@@ -633,20 +649,20 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
                                              f'Two * on this molecule are both s{label_n}. Give each * its own site number, or leave one unmarked.'))
                     continue
                 taken.add(label_n)
-                sites.append({'site': f's{label_n}', 'atom': owner_index})
+                sites.append(dict(site, site=f's{label_n}'))
             else:
-                pending.append(owner_index)
+                pending.append(site)
         if assign_unlabeled_sites:
             next_site = max(taken, default=0) + 1
-            for owner_index in pending:
+            for site in pending:
                 while next_site in taken:
                     next_site += 1
                 taken.add(next_site)
-                sites.append({'site': f's{next_site}', 'atom': owner_index})
+                sites.append(dict(site, site=f's{next_site}'))
                 next_site += 1
         else:
             # Expand: an unmarked * is numbered by the pool on that molecule.
-            sites.extend({'site': None, 'atom': owner_index} for owner_index in pending)
+            sites.extend(pending)
         item = {'atoms': atoms, 'bonds': bonds, 'open_sites': sites}
         if _is_neutral_o2(item):
             if oxygen_term in (None, 'X3Sigma_g-'):

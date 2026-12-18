@@ -70,6 +70,72 @@ class InputContract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 continuations._align(Chem.MolFromSmiles(window), '*OCC*', declared=True)
 
+    def test_tetrahedral_periods_match_both_real_and_virtual_neighbours(self):
+        for i, core in enumerate(('C[C@H](C)', 'C[C@@H](C)', 'C[C@H](F)C[C@@H](F)', '[C@](Cl)(F)CO')):
+            unit = '[*:1]' + core + '[*:2]'
+            parent = [dict(component=1, junction=continuations.junction_bond(Chem.MolFromSmiles(unit)), smiles=unit)]
+            expected = Chem.MolToSmiles(Chem.MolFromSmiles('*' + core * 3 + '*'))
+            for first, second in [('s1', 's2'), ('s2', 's1')]:
+                _, state, _ = simulate(self.root / f'join{i}{first}', [
+                    setup(unit, parent), ('expand_chain', dict(at=first)), ('expand_chain', dict(at=second))])
+                entries = list(state['journal'].values())
+                initial = entries[0]['result']['pool']
+                graph = endpoints.graph(initial['molecules'][0])
+                (context, _), = continuations.contextual([(graph, True)], initial['repeat_units'], 2)
+                self.assertEqual(Chem.MolToSmiles(context), expected)
+                final = state['material_pool']['molecules'][0]
+                self.assertEqual(Chem.MolToSmiles(endpoints.graph(final)), expected)
+                self.assertEqual(Chem.MolToSmiles(endpoints.graph(initial['molecules'][0])),
+                                 Chem.MolToSmiles(Chem.MolFromSmiles('*' + core + '*')))
+
+    def test_stereo_survives_remote_reaction_and_withdrawal(self):
+        unit = '[*:1]O[C@@H](F)C[C@H](Cl)[*:2]'
+        parent = [dict(component=1, junction='O-C', smiles=unit)]
+        with self.assertRaises(ValueError):
+            continuations._align(Chem.MolFromSmiles(unit.replace('@@', '@')), unit, declared=True)
+        start = setup(unit, parent)
+        _, state, _ = simulate(self.root / 'stereo', [
+            start, pair(1, 2), DECIDE, ('expand_chain', dict(at='s1', mol_id='mol_3'))])
+        self.assertEqual(list(state['journal'].values())[-1]['result']['status'], 'accepted')
+        original, = endpoints._inputs(state)
+        expected = Chem.MolFromSmiles('*' + 'O[C@@H](F)C[C@H](Cl)' * 2 + '*')
+        self.assertEqual(Chem.MolToSmiles(endpoints.graph(original)), Chem.MolToSmiles(expected))
+        centers = [a['number'] for m in state['material_pool']['molecules'] for a in m['atoms'] if 'tetrahedral' in a]
+        self.assertNotIn(2, centers)
+        self.assertIn(5, centers)
+        session.execute(self.root, state, 'withdraw_steps', {'k': 1}, 'undo')
+        restored, = state['material_pool']['molecules']
+        self.assertEqual(Chem.MolToSmiles(endpoints.graph(restored)), Chem.MolToSmiles(Chem.MolFromSmiles(unit.replace('[*:1]', '*').replace('[*:2]', '*'))))
+
+    def test_stereo_maps_and_queries_do_not_depend_on_bond_ordering(self):
+        _, state, _ = simulate(self.root / 'mapped', [setup('[F:7][C@H:8]([Cl:2])[Br:3]')])
+        m, = state['material_pool']['molecules']
+        g = endpoints.graph(m)
+        self.assertTrue(endpoints.hits([(g, False)], 'F[C@H](Cl)Br', False))
+        self.assertFalse(endpoints.hits([(g, False)], 'F[C@@H](Cl)Br', False))
+        self.assertEqual(endpoints._species(g), endpoints._species(Chem.MolFromSmiles('Br[C@@H](Cl)F')))
+        self.assertNotEqual(endpoints._species(g), endpoints._species(Chem.MolFromSmiles('F[C@@H](Cl)Br')))
+
+    def test_open_requires_an_explanation_and_cannot_replace_a_change(self):
+        question = 'Explore possible changes.'
+        opened = dict(quote=question, reason='No specific change requested.')
+        cut = [dict(quote=question, pattern='[C:1]-[O:2]')]
+        for i, goal in enumerate((None, {}, {'open': dict(opened, reason=' ')},
+                                  {'open': dict(opened, quote='absent')}, {'open': opened, 'cleaved': cut})):
+            _, state, _ = simulate(self.root / f'empty{i}', [(START[0], dict(START[1], endpoint=goal))],
+                                   question=question, raw_targets=True)
+            self.assertNotIn('endpoint_source', state)
+        free = (START[0], dict(START[1], endpoint={'open': opened}))
+        _, state, _ = simulate(self.root / 'free', [free, pair(3, 4), DECIDE, CONFIRM],
+                               question=question, raw_targets=True)
+        self.assertEqual(state['open_question'], opened)
+        self.assertIsNone(state['path_confirmation']['endpoint_verified'])
+        goal = (START[0], dict(START[1], endpoint={'cleaved': cut}))
+        _, state, _ = simulate(self.root / 'cut', [goal, free, pair(1, 2), DECIDE, CONFIRM],
+                               question=question, raw_targets=True)
+        self.assertEqual(state['journal']['cut2']['result']['reason_code'], 'endpoint_changed')
+        self.assertEqual(state['journal']['cut5']['result']['reason_code'], 'endpoint_not_met')
+
     def test_rule_graph_matches_execution_without_rewriting_storage(self):
         start = setup('[CH3].O=O')
         _, state, _ = simulate(self.root / 'triplet', [start, pair(1, 2), DECIDE, CONFIRM])

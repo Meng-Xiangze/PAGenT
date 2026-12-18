@@ -39,7 +39,8 @@ def session_info(state):
     setup = next((e['result'] for e in reversed(state.get('journal', {}).values())
                   if e.get('tool') == 'define_structure' and e.get('result', {}).get('status') == 'accepted'), {})
     return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
-                endpoint_quotes=state.get('endpoint_quotes', {}), assumptions=setup.get('assumptions', []),
+                endpoint_quotes=state.get('endpoint_quotes', {}), open_question=state.get('open_question'),
+                assumptions=setup.get('assumptions', []),
                 refinement=state.get('endpoint_refinement'),
                 endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
                 sample=(state.get('material_pool') or {}).get('sample'),

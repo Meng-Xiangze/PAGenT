@@ -38,7 +38,7 @@ def simulate(root, operations, *, raw_targets=False, question='Test', **options)
         if op is None:
             return {'role': 'assistant', 'content': 'Done.'}, {}
         name, args = op
-        if name == 'define_structure' and args.get('endpoint') and not raw_targets:
+        if name == 'define_structure' and 'endpoint' in args and not raw_targets:
             args = dict(args, endpoint=quoted_target(args['endpoint'], question))
         if name == 'decide_rearrangement' and 'check_id' not in args:
             args = dict(args, check_id=snapshot(messages)['check_id'] or 'absent')

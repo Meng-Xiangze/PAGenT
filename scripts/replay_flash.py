@@ -13,9 +13,10 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / part) for part in ('mechanism', 'mechanism_agent', 'workbench')]
 from polymer_mechanism_agent import facade, session
+from rdkit import Chem
 from disk_backend.src.material_pool import pool_on
 from flash_targets import targets, repeat_inputs, quoted_target
-from polymer_mechanism_agent.endpoints import assess
+from polymer_mechanism_agent.endpoints import assess, graph
 
 LIVE = ROOT / 'cases' / 'live-cases'
 BASE = 'deepseek-v4.1-flash_low'
@@ -36,15 +37,29 @@ def require(test, reason):
 
 
 def physical(view):
-    # Old archives predate repeat declarations. Compare all original fields.
+    # Compare all fields available in the legacy format. Chiral frames are checked
+    # against the original SMILES and the full session replay, never the old pool.
     if not view:
         return view
     bare = deepcopy(view)
     bare.pop('repeat_units', None)
     for m in bare['molecules']:
+        for atom in m['atoms']:
+            atom.pop('tetrahedral', None)
         for site in m['open_sites']:
             site.pop('boundary', None)
+            site.pop('stereo_slot', None)
     return bare
+
+
+def check_stereo(smiles, molecules):
+    """Check all tetrahedral inputs independently of the stereo-blind archive."""
+    for written, stored in zip(Chem.GetMolFrags(Chem.MolFromSmiles(smiles), asMols=True), molecules, strict=True):
+        if not any(a.GetChiralTag() for a in written.GetAtoms()):
+            continue
+        for atom in written.GetAtoms():
+            atom.SetAtomMapNum(0)
+        require(Chem.MolToSmiles(written) == Chem.MolToSmiles(graph(stored)), 'input stereo mismatch')
 
 
 def protocol(archive, prompt, folder, operations, verdict, expected_pool):
@@ -139,6 +154,8 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
                 args = dict(args, repeat_units=units)
         result = call(name, args, cid)
         state['journal'][cid] = {'result': result}
+        if name == 'define_structure' and '@' in args.get('mapped_smiles', ''):
+            check_stereo(args['mapped_smiles'], result['pool']['molecules'])
         require(physical(result['pool']) == entry['result']['pool'], f'{name} pool differs')
 
     definitions = [k for k, v in journal.items() if v.get('model_tool') == 'define_structure'

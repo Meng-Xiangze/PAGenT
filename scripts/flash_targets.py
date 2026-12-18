@@ -41,7 +41,7 @@ def quoted_target(target, source):
     """Scripted fixtures use the complete question. They do not test intent parsing."""
     return {field: source if field == 'same' else [
         {'quote': source, ('smiles' if field in ('free', 'present') else 'pattern'): value} for value in items]
-        for field, items in target.items()} if target else None
+        for field, items in target.items()} if target is not None else {'open': dict(quote=source, reason='No fixture target.')}
 
 
 def repeat_inputs(molecules):

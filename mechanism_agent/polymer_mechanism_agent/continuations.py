@@ -40,6 +40,18 @@ def _oriented(unit, left):
     return Chem.MolToSmiles(mol)
 
 
+def _join(mol, pairs):
+    """Zip paired stubs in place of their neighbours, preserving RDKit stereo parity."""
+    for port in _ports(mol):
+        port.SetAtomMapNum(0)
+    for label, (i, j) in enumerate(pairs, 1):
+        for idx in (i, j):
+            mol.GetAtomWithIdx(idx).SetAtomMapNum(label)
+    result = Chem.molzip(mol)
+    Chem.SanitizeMol(result)
+    return result
+
+
 def _tile(smiles, count):
     unit = Chem.MolFromSmiles(smiles)
     if unit is None or len(Chem.GetMolFrags(unit)) != 1 or len(_ports(unit)) != 2:
@@ -47,21 +59,17 @@ def _tile(smiles, count):
     start, end = sorted(_ports(unit), key=lambda a: a.GetAtomMapNum())
     if any(p.GetDegree() != 1 or p.GetBonds()[0].GetBondTypeAsDouble() != 1 for p in (start, end)):
         raise ValueError('Repeat ports must have one single bond')
-    core = Chem.RWMol(unit)
-    real = [a.GetIdx() for a in unit.GetAtoms() if a.GetAtomicNum()]
-    head, tail = real.index(_anchor(start)), real.index(_anchor(end))
-    for p in sorted((start.GetIdx(), end.GetIdx()), reverse=True):
-        core.RemoveAtom(p)
-    width = len(real)
+    size = unit.GetNumAtoms()
     chain = Chem.RWMol()
-    for i in range(count):
-        chain.InsertMol(core)
-        if i:
-            chain.AddBond((i - 1) * width + tail, i * width + head, Chem.BondType.SINGLE)
-    for n in (head, (count - 1) * width + tail):
-        chain.AddBond(n, chain.AddAtom(Chem.Atom(0)), Chem.BondType.SINGLE)
-    Chem.SanitizeMol(chain)
-    return chain
+    for _ in range(count):
+        chain.InsertMol(unit)
+    joins = [((i - 1) * size + end.GetIdx(), i * size + start.GetIdx()) for i in range(1, count)]
+    # _next_unit indexes the core by period and expects the outer ports last.
+    chain.GetAtomWithIdx(start.GetIdx()).SetBoolProp('head', True)
+    mol = _join(chain, joins)
+    real = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum()]
+    ports = sorted(_ports(mol), key=lambda a: not a.HasProp('head'))
+    return Chem.RenumberAtoms(mol, real + [p.GetIdx() for p in ports])
 
 
 def _next_unit(chain, inside, outside, width):
@@ -119,7 +127,7 @@ def _contains_parent(window, chain, cuts):
         p.SetIsotope(n)
     for part in Chem.GetMolFrags(split, asMols=True):
         if sorted(p.GetIsotope() for p in _ports(part)) == [1, 2]:
-            return labelled.HasSubstructMatch(part)
+            return labelled.HasSubstructMatch(part, useChirality=True)
     return False
 
 
@@ -142,8 +150,12 @@ def _terminal_tail(window, unit):
             inward = _next_unit(chain, j, i, width)
             if inward:
                 probe = Chem.RWMol(Chem.MolFromSmiles(inward))
-                probe.RemoveAtom(next(p.GetIdx() for p in _ports(probe) if _site(p) == 's2'))
-                if window.HasSubstructMatch(probe):
+                far = next(p for p in _ports(probe) if _site(p) == 's2')
+                if far.GetNeighbors()[0].GetChiralTag():
+                    probe.ReplaceAtom(far.GetIdx(), Chem.AtomFromSmarts('*'))
+                else:
+                    probe.RemoveAtom(far.GetIdx())
+                if window.HasSubstructMatch(probe, useChirality=True):
                     choices.add(_next_unit(chain, i, j, width))
     if len(choices) != 1 or None in choices:
         raise ValueError('A terminal window needs a unique parent period aligned at its open cut')
@@ -188,11 +200,14 @@ def _align(window, repeat, entry=None, *, declared=False):
     # A short symmetric fragment can have more than one possible continuation.
     seen = set()
     limit = max(MAX_CONTEXT_ATOMS, 2 * chain.GetNumBonds())
-    matches = chain.GetSubstructMatches(query, uniquify=False, maxMatches=limit + 1)
+    matches = chain.GetSubstructMatches(query, uniquify=False, useChirality=True, maxMatches=limit + 1)
     if len(matches) > limit:
         raise ValueError('Too many repeat alignments to certify a unique continuation')
     for match in matches:
         if entry is not None and match[entry] != chain.GetNumAtoms() - 2:
+            continue
+        if entry is not None and any(chain.GetAtomWithIdx(match[i]).GetChiralTag() and not a.GetChiralTag()
+                                     for i, a in enumerate(window.GetAtoms()) if a.GetAtomicNum()):
             continue
         if not declared and any(
                 _state(a, i in local) != _state(chain.GetAtomWithIdx(match[i]), i in local)
@@ -218,7 +233,7 @@ def _align(window, repeat, entry=None, *, declared=False):
             if len(choices) > 1:
                 raise ValueError('Ambiguous repeat phase. A longer input segment is needed.')
     if not choices:
-        raise ValueError('Written chain and repeat do not have matching connectivity')
+        raise ValueError('Written chain and repeat do not have matching connectivity or stereochemistry')
     return choices.pop()
 
 
@@ -298,15 +313,19 @@ def attach_unit(pool, mol_id, piece, mates, outward):
             pending.append(port)
         else:
             owner, site = mates[label]
-            attachments.append(dict(mol_id=owner, site=site['site'], atom=port['atom']))
+            attachments.append(dict(mol_id=owner, site=site['site'], atom=port['atom'],
+                                    stereo_slot=port.get('stereo_slot')))
             joins.append(dict(site, mol_id=owner, port=label))
     problems, _, added = pool.expand(mol_id, attachments, piece['atoms'], bonds=piece['bonds'],
-                                    new_open_sites=[dict(atom=p['atom']) for p in pending])
+                                    new_open_sites=[dict(p, site=None) for p in pending])
     if problems:
         raise ValueError(problems[0]['message'])
     sites = {s['site']: s for s in pool._molecule(mol_id)['open_sites']}
     for local, port in zip(added['open_sites'], pending):
         sites[local].update(outward[port['site']])
+    for join, link in zip(joins, attachments):
+        if 'stereo_slot' in join:
+            join['neighbour'] = added['atoms'][link['atom']]
     added['joins'] = joins
     return added
 
@@ -490,15 +509,7 @@ def contextual(pool, units, size, sample=None, displayed=()):
                     ports[here] = new.GetIdx()
                     if label in mates:
                         joins.add(tuple(sorted((here, (key, *mates[label])))))
-    closed = set()
-    for a, b in sorted(joins):
-        i, j = ports[a], ports[b]
-        combined.AddBond(_anchor(combined.GetAtomWithIdx(i)), _anchor(combined.GetAtomWithIdx(j)),
-                         Chem.BondType.SINGLE)
-        closed.update((i, j))
-    for i in sorted(closed, reverse=True):
-        combined.RemoveAtom(i)
-    Chem.SanitizeMol(combined)
+    combined = _join(combined, ((ports[a], ports[b]) for a, b in sorted(joins)))
     other = [(m, False) for m, chain in pool if not chain]
     return other + [(m, True) for m in Chem.GetMolFrags(combined, asMols=True)]
 

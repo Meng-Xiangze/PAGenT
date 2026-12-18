@@ -63,6 +63,10 @@ def validate(target):
             raise ValueError(f'Expected one complete molecule, got {text}')
 
 
+def _odd(order):
+    return sum(x > y for i, x in enumerate(order) for y in order[i+1:]) % 2
+
+
 def graph(molecule, *, labelled=False, keep_hs=False):
     """Restore H counts and chain continuation markers before reading functional groups."""
     m = Chem.RWMol()
@@ -80,6 +84,8 @@ def graph(molecule, *, labelled=False, keep_hs=False):
         m.AddBond(ids[i], ids[j], Chem.BondType.values[int(edge['order'])])
     for site in molecule.get('open_sites', []):
         stub = Chem.Atom(0)
+        if 'stereo_slot' in site:
+            stub.SetIntProp('stereo_slot', site['stereo_slot'])
         if labelled:
             stub.SetAtomMapNum(int(site['site'][1:]))
         if 'sample_port' in site:
@@ -90,6 +96,17 @@ def graph(molecule, *, labelled=False, keep_hs=False):
         if 'cell' in site:
             stub.SetProp('cell', json.dumps(site['cell']))
         m.AddBond(ids[site['atom']], m.AddAtom(stub), Chem.BondType.SINGLE)
+    for atom in molecule['atoms']:
+        if 'tetrahedral' in atom:
+            center = m.GetAtomWithIdx(ids[atom['number']])
+            refs = atom['tetrahedral']
+            order = [refs.index(n.GetIntProp('number' if n.GetAtomicNum() else 'stereo_slot'))
+                     for n in center.GetNeighbors()]
+            if len(order) != len(refs):
+                raise ValueError('Incomplete tetrahedral ligand frame')
+            center.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+            if _odd(order):
+                center.InvertChirality()
     Chem.SanitizeMol(m)
     return m.GetMol() if keep_hs else Chem.RemoveHs(m)
 
@@ -99,7 +116,7 @@ def _indices(mol, query, *, unique=True):
     from .continuations import ContextLimit, MAX_CONTEXT_ATOMS
     # Allow at least one match per oriented bond, even on long explicit chains.
     limit = max(MAX_CONTEXT_ATOMS, 2 * mol.GetNumBonds())
-    matches = mol.GetSubstructMatches(query, uniquify=unique, maxMatches=limit + 1)
+    matches = mol.GetSubstructMatches(query, uniquify=unique, useChirality=True, maxMatches=limit + 1)
     if len(matches) > limit:
         raise ContextLimit
     return matches
@@ -155,6 +172,7 @@ def _cleavage(before, products, query):
 
 def _inputs(state):
     """Include later supplies and revealed chain segments without copying reaction products."""
+    from disk_backend.src.material_pool import fill_port
     log = iter(state.get('exploration_log', []))
     first = next((op for op in log if op['kind'] == 'step'), None)
     if not first:
@@ -183,9 +201,14 @@ def _inputs(state):
             site = next(s for s in parent['open_sites'] if s['atom'] == join['atom']
                         and s.get('boundary') == join.get('boundary')
                         and s.get('sample_port') == join.get('sample_port'))
+            if 'stereo_slot' in site:
+                atom = next(a for a in parent['atoms'] if a['number'] == site['atom'])
+                other = join.get('neighbour') or next(n for b in edges if site['atom'] in b['atoms']
+                                                      for n in b['atoms'] if n in ids)
+                fill_port(atom, site['stereo_slot'], other)
             parent['open_sites'].remove(site)
         parent['open_sites'].extend(s for s in source['open_sites'] if s['atom'] in ids)
-        parent['atoms'].extend(a for a in source['atoms'] if a['number'] in ids)
+        parent['atoms'].extend(deepcopy(a) for a in source['atoms'] if a['number'] in ids)
         parent['bonds'].extend(edges)
     return original
 
@@ -297,7 +320,11 @@ def _species(mol):
                     a.GetTotalNumHs(), a.GetIsAromatic()) for a in mol.GetAtoms())
     bonds = sorted((*sorted((ranks[b.GetBeginAtomIdx()], ranks[b.GetEndAtomIdx()])), b.GetBondType())
                    for b in mol.GetBonds())
-    return tuple(atoms), tuple(bonds)
+    # Express handedness in canonical neighbour order, independent of pool IDs.
+    frames = sorted((ranks[a.GetIdx()], int(a.GetChiralTag() == Chem.ChiralType.CHI_TETRAHEDRAL_CW)
+                     ^ _odd([ranks[n.GetIdx()] for n in a.GetNeighbors()]))
+                    for a in mol.GetAtoms() if a.GetChiralTag())
+    return tuple(atoms), tuple(bonds), tuple(frames)
 
 
 def assess(state, target):

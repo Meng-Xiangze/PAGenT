@@ -88,7 +88,7 @@ function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,endpoint_quotes={},assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
@@ -133,7 +133,9 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     :(zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.')}</p>}
    {(endpoint||repeat_units.length>0||assumptions.length>0)&&<details className="mechanism-endpoint">
     <summary>{zh?'终点依据与建模假设':'Requirements and assumptions'}</summary>
-    {!endpoint&&<div>{zh?'开放题，未锁定结构终点':'Open question · No structural target'}</div>}
+    {!endpoint&&<div>{zh?'未锁定结构终点':'No structural target'}
+      {open_question&&<><q>{open_question.quote}</q><div>{open_question.reason}</div></>}
+    </div>}
     {Object.entries(endpoint??{}).map(([key,value])=><div key={key}>
      {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',present:'结束时仍在场',same:'恢复原物种和数量'} as Record<string,string>)[key]:(key==='present'?'Present at end':key)}
      {(Array.isArray(value)?value:[value]).map((p,i)=><div key={i}>

@@ -35,6 +35,18 @@ def _mol_n(mol_id):
     return int(match.group(1)) if match else None
 
 
+def _number_ligands(atoms, numbers):
+    for atom in atoms:
+        if 'tetrahedral' in atom:
+            atom['tetrahedral'] = [numbers[n] if n >= 0 else n for n in atom['tetrahedral']]
+
+
+def fill_port(atom, slot, neighbour):
+    """A port becomes a real ligand at exactly the same position in the local frame."""
+    if slot is not None and 'tetrahedral' in atom:
+        atom['tetrahedral'] = [neighbour if n == slot else n for n in atom['tetrahedral']]
+
+
 def _sort_atoms(atoms):
     return sorted(atoms, key=lambda atom: atom['number'])
 
@@ -243,7 +255,7 @@ class MaterialPool:
             if label not in (None, '') and sn is None:
                 continue
             built_sites.append({'site': None if label in (None, '') else f's{sn}',
-                                'n': sn, 'atom': atom})
+                                'n': sn, 'atom': atom, 'stereo_slot': site.get('stereo_slot')})
         if require_connected and n:
             pairs = [tuple(bond['atoms']) for bond in built_bonds]
             if len(_components(list(range(n)), pairs)) != 1:
@@ -272,6 +284,8 @@ class MaterialPool:
             taken.add(sn)
             next_n = max(next_n, sn + 1)
             added.append({'site': f's{sn}', 'atom': index_to_number[site['atom']]})
+            if site['stereo_slot'] is not None:
+                added[-1]['stereo_slot'] = site['stereo_slot']
         return problems, added
 
     def _require_established(self):
@@ -349,6 +363,7 @@ class MaterialPool:
             else:
                 numbered = self._allocate_atoms(atoms)
             index_to_number = {j: atom['number'] for j, atom in enumerate(numbered)}
+            _number_ligands(numbered, index_to_number)
             mol = {
                 'mol_id': self._new_mol_id(),
                 'atoms': numbered,
@@ -398,6 +413,7 @@ class MaterialPool:
             return problems, previous.complete(), None
         numbered = self._allocate_atoms(atoms)
         index_to_number = {i: atom['number'] for i, atom in enumerate(numbered)}
+        _number_ligands(numbered, index_to_number)
         mol = {
             'mol_id': self._new_mol_id(),
             'atoms': numbered,
@@ -496,7 +512,7 @@ class MaterialPool:
                                          'The bond from the open site\'s real atom to the added atom needs a bond order of at least 1.'))
                 ok = False
             if ok:
-                attach_ok.append({'address': address, 'atom': atom, 'order': order})
+                attach_ok.append({'address': address, 'atom': atom, 'order': order, 'slot': item.get('stereo_slot')})
         if not problems:
             attached = set()
             pairs = [tuple(b['atoms']) for b in built_bonds]
@@ -523,6 +539,8 @@ class MaterialPool:
             return problems, previous.complete(), None
         numbered = self._allocate_atoms(atoms)
         index_to_number = {i: atom['number'] for i, atom in enumerate(numbered)}
+        _number_ligands(numbered, index_to_number)
+        existing = {a['number']: a for m in fragments for a in m['atoms']}
         mol['atoms'].extend(numbered)
         for bond in built_bonds:
             a, b = bond['atoms']
@@ -530,7 +548,10 @@ class MaterialPool:
         closed = []
         for item in attach_ok:
             site = open_by_site[item['address']]
-            mol['bonds'].append({'atoms': [site['atom'], index_to_number[item['atom']]], 'order': item['order']})
+            incoming = numbered[item['atom']]
+            fill_port(existing[site['atom']], site.get('stereo_slot'), incoming['number'])
+            fill_port(incoming, item['slot'], site['atom'])
+            mol['bonds'].append({'atoms': [site['atom'], incoming['number']], 'order': item['order']})
             if item['address'][0] == mol_id:
                 closed.append(site['site'])
         mol['open_sites'] = [s for s in mol['open_sites'] if s['site'] not in closed]
@@ -770,6 +791,10 @@ class MaterialPool:
             for site in mol['open_sites']:
                 sites_by_atom.setdefault(site['atom'], []).append(site)
             origins.update(mol.get('atom_origin') or {})
+        # The primitives specify no stereochemical outcome at a reacting centre.
+        # Keep every unaffected local frame, including those on split fragments.
+        for n in touched:
+            atoms_by_number[n].pop('tetrahedral', None)
         assigned_new = []
         for patch, links in added:
             number = self.max_atom_number + 1

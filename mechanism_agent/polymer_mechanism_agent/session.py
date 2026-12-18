@@ -476,7 +476,7 @@ def _apply_expand_or_supplement(root,s,name,a,call_id):
   if item is not None and not problems and snap is not None:
    remaining=[row for row in piece_sites if row is not snap]
    found,view,added=pool.expand(
-       mol_id, [{'site':site,'atom':snap['atom'],'order':1}],
+       mol_id, [{'site':site,'atom':snap['atom'],'order':1,'stereo_slot':snap.get('stereo_slot')}],
        item['atoms'], bonds=item.get('bonds'), new_open_sites=remaining)
    problems+=found
    if not problems and source.get('boundary'):
@@ -622,7 +622,9 @@ def execute(root,s,name,a,call_id,*,batch=None):
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
   if not locked:
    s['endpoint_source']=s.get('last_user_text','')
-   s['endpoint_quotes']=s.get('journal',{}).get(call_id,{}).get('model_notes',{}).get('endpoint_quotes',{})
+   notes=s.get('journal',{}).get(call_id,{}).get('model_notes',{})
+   s['endpoint_quotes']=notes.get('endpoint_quotes',{})
+   s['open_question']=notes.get('open_question')
    s.pop('endpoint_refinement',None)
    s.pop('input_committed',None)
   s['endpoint']=target

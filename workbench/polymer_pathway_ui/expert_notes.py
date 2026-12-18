@@ -305,12 +305,13 @@ def build_messages(p):
     return msgs, saved, draft
 
 
-def run_tools(msgs, saved, draft, language='zh', *, max_calls=DEFAULT_MAX_CALLS):
+def run_tools(msgs, saved, draft, language='zh', *, max_calls=DEFAULT_MAX_CALLS, question=''):
     trace, fetched = [], []
     activity = []  # what the model produced, in order: reasoning, its text, and each tool call with its result
     usage_total = {'reasoning_tokens': 0, 'completion_tokens': 0}
     tools = _notes_tools(language)
     trial = _empty_trial(language)
+    trial['last_user_text'] = question
     for _ in range(max_calls):
         d = model_call(msgs, tools)
         u = d.get('usage', {}) or {}
@@ -626,7 +627,8 @@ def chat(p):
     t0 = time.time()
     msgs, saved, draft = build_messages(p)
     before = json.dumps(draft, ensure_ascii=False, sort_keys=True)
-    m, usage, trace, fetched, d, activity, draft = run_tools(msgs, saved, draft, language=str(p.get('lang') or 'zh'))
+    m, usage, trace, fetched, d, activity, draft = run_tools(msgs, saved, draft, language=str(p.get('lang') or 'zh'),
+                                                              question=str(p.get('text', '')))
     out = {'reply': (m.get('content') or '').strip()}
     if json.dumps(draft, ensure_ascii=False, sort_keys=True) != before:
         out['draft'] = {'sections': draft}
