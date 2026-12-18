@@ -106,7 +106,7 @@ def report(r,q,live):
 def index(config, records, questions):
     label = 'Flash low · First answers' if config['live'] else 'Offline rehearsal'
     parts=[f'# {label}', '',f"Execution commit `{config['commit']}` · [Reproducibility manifest](manifest.json)",'',
-           'All questions were run in order with separate databases. The endpoint column concerns the declared structure only. A matching graph does not establish chemical plausibility. An unconfirmed response remains unconfirmed.','',
+           'All questions were run in order with separate databases. The model had shared examples of how to use the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. A matching graph does not establish chemical plausibility. An unconfirmed response remains unconfirmed.','',
            '| Case | Original question | Outcome | Retained steps | Endpoint | DFT attempts |',
            '| --- | --- | --- | ---: | --- | ---: |']
     for n,r in records.items():

@@ -27,7 +27,7 @@ function Index({items,zh}:{items:Entry[],zh:boolean}){
  return <div className="desk rd-record"><main className="rd-case rd-index">
   <nav><a href="?view=history"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a></nav>
   <h1>{zh?'公开盲测记录':'Published studies'}</h1>
-  <p className="rd-caption">{zh?'Flash low 首答与实际路径。复核意见写于作答之后，仅供读者参考。':'First answers and paths from Flash low. Review notes in Chinese were added after the run.'}</p>
+  <p className="rd-caption">{zh?'Flash low 在各题使用同一套带示例的基元说明，未见旧答案和评分目标。以下复核意见在作答后单独撰写。':'Flash low saw shared examples of rule use. Prior answers and evaluation targets were withheld. Reviews in Chinese were added after the run.'}</p>
   <div className="rd-find">
    <input type="search" aria-label={prompt} placeholder={prompt} value={query} onChange={e=>search(e.target.value)}/>
    {!!kinds.length&&<select aria-label={zh?'筛选复核意见':'Filter reviews'} value={kind} onChange={e=>filter(e.target.value)}>
@@ -89,7 +89,7 @@ export default function Published({api,number}:{api:Service,number:string}){
     </select>
     {i+1<numbers.length&&<a href={'?case='+numbers[i+1]} aria-label={zh?'下一题':'Next'}><ChevronRight size={16}/></a>}
    </nav>
-   <p className="rd-muted">{zh?'公开盲测 · 只读':'Published study · Read-only'} &nbsp; / &nbsp; Flash low &nbsp; / &nbsp; {commit.slice(0,8)}</p>
+   <p className="rd-muted">{zh?'公开盲测 · 含通用示例 · 只读':'Published study · Shared examples · Read-only'} &nbsp; / &nbsp; Flash low &nbsp; / &nbsp; {commit.slice(0,8)}</p>
    <h1>{question}</h1>
    <p className="rd-caption">{states[r.status]?.[zh?0:1]??r.status} · {r.turns.length} {zh?'次请求':'requests'} · {p.steps.length} {zh?'步反应':'steps'} · {clock(r.elapsed_s)}</p>
    {review&&<aside className="rd-review">
