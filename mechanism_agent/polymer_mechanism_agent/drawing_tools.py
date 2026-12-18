@@ -6,6 +6,7 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point2D
 
+from .continuations import zip_marked
 from .drawing import DRAWABLE_ELEMENTS, propose_edit, visible_document
 
 
@@ -151,8 +152,7 @@ def _assemble(current, args):
     merged=molecules[0]
     for mol in molecules[1:]:merged=Chem.CombineMols(merged,mol)
     try:
-        with rdBase.BlockLogs():merged=Chem.molzip(merged)
-        Chem.SanitizeMol(merged)
+        with rdBase.BlockLogs():merged=zip_marked(merged)
     except Exception as exc:
         raise ValueError('Cannot join the supplied repeat units: '+str(exc)) from exc
     ports=[a.GetAtomMapNum() for a in merged.GetAtoms() if a.GetAtomicNum()==0]

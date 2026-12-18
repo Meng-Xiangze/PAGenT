@@ -242,8 +242,8 @@ def _withdraw_root(s,call_id,log):
   restored=pool_from_complete(initial)
   s['input_committed']=True
  else:
+  # A draft can be redrawn. Previously declared task constraints still apply.
   restored=MaterialPool()
-  s['model_conditions']={}
  for row in log:
   entry=journal.get(row.get('call_id'))
   if isinstance(entry,dict):
@@ -581,11 +581,13 @@ def execute(root,s,name,a,call_id,*,batch=None):
   previous=pool_on(s).copy()
   from .endpoints import validate
   previous_target=s.get('endpoint')
-  locked=not s.get('exploration_handed_back') and ('endpoint_source' in s or previous_target is not None)
+  continuing=not s.get('exploration_handed_back')
   target=a['endpoint']
-  if locked and target!=previous_target:
+  # An open draft has no structural requirement yet. Its first concrete goal
+  # still needs verbatim quotes from the original question in facade.resolve.
+  if continuing and previous_target is not None and target!=previous_target:
    return {'status':'rejected','reason_code':'endpoint_changed','endpoint':previous_target}
-  if not s.get('exploration_handed_back') and _input_committed(s):
+  if continuing and _input_committed(s):
    return {'status':'rejected','reason_code':'initial_pool_locked','n':_current_n(s)}
   if target:validate(target)
   previous_conditions=dict(s.get('model_conditions') or {})
@@ -599,8 +601,9 @@ def execute(root,s,name,a,call_id,*,batch=None):
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
-  if not locked:
+  if not continuing or 'endpoint_source' not in s:
    s['endpoint_source']=s.get('last_user_text','')
+  if not continuing or previous_target is None:
    notes=s.get('journal',{}).get(call_id,{}).get('model_notes',{})
    s['endpoint_quotes']=notes.get('endpoint_quotes',{})
    s['open_question']=notes.get('open_question')

@@ -81,13 +81,65 @@ class ContinuationTests(unittest.TestCase):
         self.assertFalse(pathway.last_check(known)['across_units'])
         self.assertNotIn('repeat_units', known['material_pool'])
 
+    def grow_twice_and_restore(self, name, initial, grow):
+        # Root undo must restore the actual committed input, not reject an
+        # attempt to undo an expansion as if it were a chemical step.
+        _, state, _ = simulate(self.root/name, [
+            initial, *grow, CUT, DECIDE, ('withdraw_steps', dict(k=0)), *grow])
+        results = [e['result'] for e in state['journal'].values()]
+        self.assertEqual([e.get('status') for e in results], [
+            'accepted', 'accepted', 'accepted', 'waiting_for_rearrangement_decision',
+            'accepted', 'accepted', 'accepted', 'accepted'])
+        self.assertEqual(results[0]['pool'], results[5]['pool'])
+        self.assertEqual(results[2]['pool'], results[7]['pool'])
+        return state
+
+    def test_adjacent_double_bonds_survive_simultaneous_joins_and_drawing(self):
+        from polymer_mechanism_agent.drawing_tools import _assemble
+
+        def read(mol):
+            ends = sorted(ct._ports(mol), key=ct._site)
+            axis = Chem.GetShortestPath(mol, *(p.GetIdx() for p in ends))
+            states = []
+            for i, j in zip(axis, axis[1:]):
+                b = mol.GetBondBetweenAtoms(i, j)
+                if b.GetBondType() != Chem.BondType.DOUBLE:
+                    continue
+                left, right = b.GetStereoAtoms()
+                self.assertIsNotNone(mol.GetBondBetweenAtoms(b.GetBeginAtomIdx(), left))
+                self.assertIsNotNone(mol.GetBondBetweenAtoms(b.GetEndAtomIdx(), right))
+                self.assertNotIn(left, (i, j))
+                self.assertNotIn(right, (i, j))
+                states.append(b.GetStereo())
+            return states
+
+        e, z = Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ
+        for unit, expected in [('*/C=C/*', [e]), (r'*/C=C\*', [z]), (r'*/C=C\C=C\*', [z, e])]:
+            tiled = ct._tile(unit, 5)
+            self.assertEqual(read(tiled), expected * 5)
+            Chem.AssignStereochemistry(tiled, cleanIt=True, force=True)
+            self.assertEqual(read(tiled), expected * 5)
+        units = [dict(repeat_smiles=x) for x in (r'[*:1]/C=C\[*:2]', '[*:1]/C=C/[*:2]')] * 2
+        doc = _assemble({}, dict(units=units))
+        self.assertEqual(read(Chem.MolFromMolBlock(doc['molfile'])), [z, e, z, e])
+
+    def test_flanks_match_the_declared_double_bond_in_both_directions(self):
+        parent = '*/C=C/*'
+        for mismatch in (r'*/C=C\N/C=C/*', r'*/C=C/N/C=C\*', '*C=CN/C=C/*', r'*/C=C\C'):
+            with self.subTest(mismatch=mismatch), self.assertRaises(ValueError):
+                ct._align(Chem.MolFromSmiles(mismatch), parent, declared=True)
+        tails = ct._align(Chem.MolFromSmiles('*/C=C/N/C=C/*'), parent, declared=True)
+        self.assertEqual(len(tails), 2)
+        for tail in tails:
+            self.assertEqual([b.GetStereo() for b in Chem.MolFromSmiles(tail).GetBonds() if b.GetStereo()],
+                             [Chem.BondStereo.STEREOE])
+
     def test_stereo_ports_keep_their_sides_through_growth_and_undo(self):
         for i, (unit, stereo) in enumerate([('*/C=C/*', Chem.BondStereo.STEREOE),
                                               (r'*/C=C\*', Chem.BondStereo.STEREOZ)]):
             for ports in (('s1','s2'),('s2','s1')):
                 grow = [('expand_chain',dict(at=p)) for p in ports]
-                _, state, _ = simulate(self.root/f'axis{i}{ports[0]}', [
-                    start(unit), *grow, ('withdraw_steps',dict(k=1)), grow[-1]])
+                state = self.grow_twice_and_restore(f'axis{i}{ports[0]}', start(unit), grow)
                 molecule, = state['material_pool']['molecules']
                 actual = endpoints.graph(molecule)
                 self.assertEqual([b.GetStereo() for b in actual.GetBonds() if b.GetStereo()], [stereo]*3)
@@ -230,6 +282,21 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(log['local4']['result']['status'], 'accepted')
         self.assertEqual(log['local5']['result']['pool'], log['local1']['result']['pool'])
         self.assertEqual(log['local8']['result']['pool'], log['local4']['result']['pool'])
+
+    def test_complete_flanks_allow_a_unique_nonperiodic_insert(self):
+        for i, (window, parent, once) in enumerate([
+                ('*CCNCC*', '*CC*', 'N'), ('*OCCP(=O)(O)OCC*', '*OCC*', 'P')]):
+            for a, b in (('s1','s2'), ('s2','s1')):
+                grow = [('expand_chain', dict(at=site)) for site in (a, b)]
+                s = self.grow_twice_and_restore(f'insert{i}{a}', start(window, repeat=dict(smiles=parent)), grow)
+                mol, = s['material_pool']['molecules']
+                heavy = [x['element'] for x in mol['atoms'] if x['element'] != 'H']
+                self.assertEqual(heavy.count(once), 1)
+                self.assertEqual(len(heavy), Chem.MolFromSmiles(window).GetNumHeavyAtoms()
+                                 + 2 * Chem.MolFromSmiles(parent).GetNumHeavyAtoms())
+        for mismatch in ['*COCCCC*', '*CCCCOC*', '*C(C)ONCC*', '*C1CCCC1NCC*', '*[CH]CNCC*']:
+            with self.subTest(mismatch=mismatch), self.assertRaises(ValueError):
+                ct._align(Chem.MolFromSmiles(mismatch), '*CC*', declared=True)
 
     def test_only_an_explicit_parent_allows_internal_bond_order_changes(self):
         with self.assertRaises(ValueError):

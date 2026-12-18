@@ -183,12 +183,33 @@ class PathTests(unittest.TestCase):
             self.assertFalse(s.get('endpoint'))
             self.assertFalse(s.get('material_pool', {}).get('established'))
 
-    def test_inference_is_not_a_locked_requirement(self):
-        args = dict(START[1], assumptions=['An optional product may form.'])
+    def test_open_draft_can_gain_a_quoted_target_and_omitted_conditions_only(self):
+        question = 'Break a bond in water in the dark.'
+        draft = START[0], dict(START[1], endpoint={'open':dict(quote=question,reason='Preliminary input.')})
+        goal = dict(cleaved=[dict(quote='Break a bond', pattern='[C:1]-[O:2]')])
+        def update(**kw):
+            return START[0], dict(dict(START[1], medium='water', endpoint=goal), **kw)
+        _, state, _ = simulate(self.root / 'fill', [draft,
+            update(endpoint=dict(formed=[dict(quote='not requested', pattern='C=C')])),
+            update(photons=1), update(), ('withdraw_steps', dict(k=0)),
+            update(medium='gas'), draft, update(), CHECK, DECIDE, CONFIRM],
+            raw_targets=True, question=question)
+        results = [e['result'] for e in state['journal'].values()]
+        self.assertIn('requirement_quote_missing', str(results[1]))
+        self.assertEqual(results[2]['reason_code'], 'conditions_unchanged')
+        self.assertEqual(results[3]['status'], 'accepted')
+        self.assertEqual(results[5]['reason_code'], 'conditions_unchanged')
+        self.assertEqual(results[6]['reason_code'], 'endpoint_changed')
+        self.assertEqual(state['endpoint_quotes'], {'cleaved':['Break a bond']})
+        self.assertEqual(state['endpoint_source'], question)
+        self.assertFalse(state['open_question'])
+        self.assertTrue(pathway.confirmed(state))
+
+    def test_inference_cannot_be_promoted_after_a_committed_step(self):
         _, state, _ = simulate(self.root / 'open', [
-            ('define_structure', args), ('withdraw_steps', dict(k=0)), start('CC', formed=['O'])])
+            START, CHECK, DECIDE, ('withdraw_steps', dict(k=0)), start('CC', formed=['O'])])
         self.assertIsNone(state['endpoint'])
-        self.assertEqual(state['journal']['open3']['result']['reason_code'], 'endpoint_changed')
+        self.assertEqual(state['journal']['open5']['result']['reason_code'], 'initial_pool_locked')
 
     def test_every_motif_requires_original_wording(self):
         for field in ('chain', 'formed', 'cleaved', 'same'):

@@ -763,7 +763,7 @@ def define_structure(s, a):
         problems.append(_problem('mapped_smiles_missing', 'mapped_smiles', smiles, 'a SMILES string',
                                  'Write the whole starting structure in mapped_smiles, every separate species included. Dot-separated components are separate molecules.'))
     previous_pool = pool_on(s)
-    replacing = bool(previous_pool.established and s.get('exploration_handed_back'))
+    replacing = bool(s.get('exploration_handed_back'))
     # Re-established by the model during the same exploration: the question and conditions stay.
     re_establishing = bool(previous_pool.established and not replacing)
     mol = _parse_written_smiles(smiles) if isinstance(smiles, str) and smiles.strip() else None
@@ -783,28 +783,26 @@ def define_structure(s, a):
                                  'A * marks one chain continuation on one atom, so it is bonded to exactly one atom.'))
     patch, found = task_condition_problems(a)
     problems += found
-    if re_establishing and not found:
-        probe = {'model_conditions': dict(s.get('model_conditions') or {})}
-        apply_task_conditions(probe, patch)
-        if probe['model_conditions'] != apply_task_conditions({'model_conditions': dict(s.get('model_conditions') or {})}, {}):
-            problems.append(_problem('conditions_unchanged', 'conditions', patch,
-                                     'the conditions already recorded in this exploration',
-                                     'Re-establishing the pool in place keeps the conditions already recorded. '
-                                     'Omit photons and oxygen_term, or give the values already recorded.'))
+    stored_before = {} if replacing else s.get('model_conditions') or {}
+    if stored_before and not found:
+        # Only fill omissions. In particular, a recorded open photon budget
+        # (None) and an omitted photon budget have different meanings.
+        current = apply_task_conditions({'model_conditions': stored_before}, {})
+        proposed = apply_task_conditions({'model_conditions': current}, patch)
+        if not current.items() <= proposed.items():
+            problems.append(_problem('conditions_unchanged', 'conditions', patch, current,
+                                     'Draft conditions can be completed, but recorded values cannot change.'))
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
-    stored_before = s.get('model_conditions') or {}
-    if replacing:
-        stored_before = {}
-    oxygen_term = patch['oxygen_term'] if 'oxygen_term' in patch else stored_before.get('oxygen_term')
+    oxygen_term = patch.get('oxygen_term', stored_before.get('oxygen_term'))
     species, found = written_to_pool_species(mol, oxygen_term=oxygen_term)
     problems += found
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
     written_o2 = [item for item in species if item.get('electronic_state') is not None]
-    if 'oxygen_term' in patch and patch['oxygen_term'] is not None and not written_o2:
+    if oxygen_term is not None and not written_o2:
         problems.append(_problem('oxygen_term_without_o2', 'oxygen_term', oxygen_term,
                                  'a written neutral O2, or omit oxygen_term',
                                  'oxygen_term applies only to neutral O2 written in the structure. There is no written O2. Omit oxygen_term, or write O=O as its own dot-separated component.'))

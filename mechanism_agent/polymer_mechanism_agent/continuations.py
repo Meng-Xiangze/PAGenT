@@ -48,8 +48,44 @@ def _join(mol, pairs):
     for label, (i, j) in enumerate(pairs, 1):
         for idx in (i, j):
             mol.GetAtomWithIdx(idx).SetAtomMapNum(label)
+    return zip_marked(mol)
+
+
+def zip_marked(mol):
+    """Zip paired dummy labels, translating E/Z neighbours through simultaneous joins."""
+    # RDKit can retain stale stereo indices when both neighbours of a C=C
+    # are replaced in one molzip. Recover the original frame by atom identity,
+    # not by interpreting '/' flags from independently written fragments.
+    frames = []
+    for bond in mol.GetBonds():
+        refs = tuple(bond.GetStereoAtoms())
+        if len(refs) == 2 and bond.GetStereo():
+            frames.append((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx(), refs, bond.GetStereo()))
+    if frames:
+        pairs = {}
+        for a in mol.GetAtoms():
+            a.SetIntProp('_zip_index', a.GetIdx())
+            if not a.GetAtomicNum() and a.GetAtomMapNum():
+                pairs.setdefault(a.GetAtomMapNum(), []).append(a)
+        replaced = {p.GetIdx(): _anchor(q) for pair in pairs.values() if len(pair) == 2
+                    for p, q in (pair, pair[::-1])}
+        for bond in mol.GetBonds():
+            if bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT):
+                bond.SetBondDir(Chem.BondDir.NONE)
     result = Chem.molzip(mol)
     Chem.SanitizeMol(result)
+    if frames:
+        ids = {}
+        for a in result.GetAtoms():
+            ids[a.GetIntProp('_zip_index')] = a.GetIdx()
+            a.ClearProp('_zip_index')
+        for i, j, refs, stereo in frames:
+            bond = result.GetBondBetweenAtoms(ids[i], ids[j])
+            if bond.GetBeginAtomIdx() != ids[i]:
+                refs = refs[::-1]
+            bond.SetStereoAtoms(*(ids[replaced.get(x, x)] for x in refs))
+            bond.SetStereo(stereo)
+        Chem.SetDoubleBondNeighborDirections(result)
     return result
 
 
@@ -143,17 +179,25 @@ def _contains_parent(window, chain, cuts):
     return False
 
 
-def _terminal_tail(window, unit):
-    """Anchor one complete parent period at the sole cut, leaving the cap unconstrained."""
+def _terminal_tail(window, unit, flank=None):
+    """Align one complete period at a cut. Only the exposed side will be copied."""
     # The exposed edge can be out of phase with the written repeat. Inspect
     # equivalent cuts of one parent period, never the unknown terminal cap.
     width = unit.GetNumAtoms() - 2
     chain = _tile(Chem.MolToSmiles(unit), 5)
-    owner = window.GetAtomWithIdx(_anchor(_ports(window)[0]))
+    port = _ports(window)[0]
+    if flank:
+        # Match this port and the inner end of its backbone, never a side
+        # branch or the other port. Isotopes are local labels on a copy.
+        window = Chem.Mol(window)
+        port = window.GetAtomWithIdx(flank[0])
+        port.SetIsotope(1)
+        window.GetAtomWithIdx(flank[-1]).SetIsotope(2)
+    owner = window.GetAtomWithIdx(_anchor(port))
     choices = set()
     for i in range(2 * width, 3 * width):
         atom = chain.GetAtomWithIdx(i)
-        if atom.GetAtomicNum() != owner.GetAtomicNum():
+        if atom.GetAtomicNum() != owner.GetAtomicNum() or atom.IsInRing() != owner.IsInRing():
             continue
         for bond in atom.GetBonds():
             if bond.IsInRing() or bond.GetBondTypeAsDouble() != 1:
@@ -162,16 +206,20 @@ def _terminal_tail(window, unit):
             inward = _next_unit(chain, j, i, width)
             if inward:
                 probe = Chem.RWMol(Chem.MolFromSmiles(inward))
-                far = next(p for p in _ports(probe) if _site(p) == 's2')
-                if far.GetNeighbors()[0].GetChiralTag():
+                near, far = sorted(_ports(probe), key=_site)
+                if flank:
+                    near.SetIsotope(1)
+                    far.GetNeighbors()[0].SetIsotope(2)
+                if far.GetNeighbors()[0].GetChiralTag() or any(
+                        far.GetIdx() in b.GetStereoAtoms() for b in probe.GetBonds()):
                     probe.ReplaceAtom(far.GetIdx(), Chem.AtomFromSmarts('*'))
                 else:
                     probe.RemoveAtom(far.GetIdx())
                 if window.HasSubstructMatch(probe, useChirality=True):
                     choices.add(_next_unit(chain, i, j, width))
     if len(choices) != 1 or None in choices:
-        raise ValueError('A terminal window needs a unique parent period aligned at its open cut')
-    return (choices.pop(),)
+        raise ValueError('Each open cut needs a unique matching parent period')
+    return choices.pop()
 
 
 def _align(window, repeat, entry=None, *, declared=False):
@@ -185,14 +233,21 @@ def _align(window, repeat, entry=None, *, declared=False):
         if a.GetAtomicNum():
             a.SetAtomMapNum(0)
     if declared and len(_ports(window)) == 1:
-        return _terminal_tail(window, unit)
+        return (_terminal_tail(window, unit),)
     repeat = Chem.MolToSmiles(unit, canonical=False)
     width = unit.GetNumAtoms() - 2
     # Only an explicit parent can differ from the active window. Inference and
     # later user-supplied expansions still have to match the whole segment.
     if declared:
-        query, port_ids = _spine(window)
         span = len(Chem.GetShortestPath(unit, *(p.GetIdx() for p in _ports(unit)))) - 2
+        spine = Chem.GetShortestPath(window, *(p.GetIdx() for p in _ports(window)))
+        # Two disjoint periods can determine their own continuations across
+        # a nonperiodic insert. Reactive cuts still need the joint alignment.
+        if len(spine) - 2 > 2 * span and not any(
+                _electronic_site(window.GetAtomWithIdx(i)) for i in (spine[1], spine[-2])):
+            return tuple(_terminal_tail(window, unit, side[:span + 1])
+                         for side in (spine, spine[::-1]))
+        query, port_ids = _spine(window)
         count = query.GetNumAtoms() // span
     else:
         query = Chem.RWMol(window)

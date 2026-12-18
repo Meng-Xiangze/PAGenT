@@ -154,7 +154,7 @@ def define_structure_schema():
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
         'If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
         'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
-        'When the user specifies a structural result, record it in endpoint. Keep it unchanged in this exploration. '
+        'Record a requested structural result in endpoint. Before committing any reaction you may complete omitted conditions or replace an open draft with quoted requirements. Keep explicit conditions and goals unchanged. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
         'endpoint': endpoint_schema(),
