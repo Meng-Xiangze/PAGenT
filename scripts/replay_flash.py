@@ -23,12 +23,11 @@ BASE = 'deepseek-v4.1-flash_low'
 
 
 def questions():
-    text = (LIVE / 'README.md').read_text(encoding='utf-8')
-    pairs = re.findall(r'^#### (\d\d)\s*\n\n?(.+)$', text, re.M)
-    result = {int(n): q.strip() for n, q in pairs}
-    if len(pairs) != 89 or set(result) != set(range(1, 90)):
+    source = ROOT / 'cases' / 'questions.jsonl'
+    rows = [json.loads(line) for line in source.read_text(encoding='utf-8').splitlines()]
+    if [row['id'] for row in rows] != [f'{n:02}' for n in range(1, 90)]:
         raise ValueError('Expected one question for each number 01–89')
-    return result
+    return {int(row['id']): row['question'] for row in rows}
 
 
 def require(test, reason):
