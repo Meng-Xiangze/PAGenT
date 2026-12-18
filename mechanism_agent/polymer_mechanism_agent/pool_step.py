@@ -174,7 +174,7 @@ def _pool_mol_to_rdkit(mol):
 
     A written [H] is already a numbered atom. A * is not an atom. Unmapped H
     is that atom's hydrogen info for scheme B; the rule moves it, and the tool
-    numbers it only when it must become a written [H].
+    numbers it when it leaves its original carbon.
     """
     mol = rule_graph(mol)
     rw = Chem.RWMol()
@@ -224,6 +224,7 @@ def _pool_mol_to_rdkit(mol):
             h.SetNoImplicit(True)
             h.SetNumExplicitHs(0)
             h.SetAtomMapNum(0)
+            h.SetIntProp('_hydrogen_on', number)
             hi = rw.AddAtom(h)
             rw.AddBond(index[number], hi, Chem.BondType.SINGLE)
     out = rw.GetMol()
@@ -268,79 +269,47 @@ def _states_of(mol):
 def _graph_of(mols, orig):
     """Mapped atoms, mapped-mapped bonds, carbon hydrogen info, and H that must be numbered."""
     atoms, bonds, carbon_h = {}, {}, {}
-    new_h = []
-    h2_pairs = 0
+    numbered, pairs = [], []
     for mol in mols:
         for atom in mol.GetAtoms():
             n = atom.GetAtomMapNum()
-            if not n:
+            if n:
+                atoms[n] = dict(element=atom.GetSymbol(), formal_charge=atom.GetFormalCharge(),
+                                unpaired_electrons=atom.GetNumRadicalElectrons())
+                if atom.GetSymbol() == 'C':
+                    carbon_h.setdefault(n, 0)
                 continue
-            atoms[n] = {
-                'element': atom.GetSymbol(),
-                'formal_charge': int(atom.GetFormalCharge()),
-                'unpaired_electrons': int(atom.GetNumRadicalElectrons()),
-            }
-            if atom.GetSymbol() == 'C':
-                carbon_h[n] = 0
-        for atom in mol.GetAtoms():
-            if atom.GetAtomicNum() != 1 or atom.GetAtomMapNum():
+            # The ten primitives edit existing atoms, so the only unnumbered
+            # vertices here are H from an original carbon's hydrogen count.
+            if atom.GetAtomicNum() != 1 or not atom.HasProp('_hydrogen_on'):
+                raise ValueError('An unnumbered atom has no hydrogen origin')
+            host = atom.GetIntProp('_hydrogen_on')
+            spec = dict(element='H', origin=dict(hydrogen_on=host), bonded_to=[])
+            if not atom.GetDegree():
+                spec.update(free=True, formal_charge=atom.GetFormalCharge(),
+                            unpaired_electrons=atom.GetNumRadicalElectrons())
+                numbered.append(spec)
                 continue
-            neighbors = list(atom.GetNeighbors())
-            if not neighbors:
-                # A free H atom (H•) a homolysis released: it becomes a new pool atom.
-                new_h.append({'element': 'H', 'bonded_to': [], 'free': True,
-                              'formal_charge': int(atom.GetFormalCharge()),
-                              'unpaired_electrons': int(atom.GetNumRadicalElectrons())})
-                continue
-            if len(neighbors) != 1:
-                continue
-            owner = neighbors[0]
+            owner, = atom.GetNeighbors()
             n = owner.GetAtomMapNum()
             if not n:
-                # Two unwritten H that a rule joined into H2: both become new H atoms.
-                if owner.GetAtomicNum() == 1 and atom.GetIdx() < owner.GetIdx():
-                    h2_pairs += 1
-                continue
-            if owner.GetSymbol() == 'C':
+                if atom.GetIdx() < owner.GetIdx():
+                    pairs.append((host, owner.GetIntProp('_hydrogen_on')))
+            elif n == host and owner.GetAtomicNum() == 6:
                 carbon_h[n] = carbon_h.get(n, 0) + 1
             else:
-                new_h.append(n)
+                # Once the H moves, retain its identity even on another carbon.
+                spec['bonded_to'].append(dict(atom=n, order=1))
+                numbered.append(spec)
         for bond in mol.GetBonds():
             a = bond.GetBeginAtom().GetAtomMapNum()
             b = bond.GetEndAtom().GetAtomMapNum()
-            if not a or not b:
-                continue
-            if a not in orig or b not in orig:
-                continue
-            bonds[(a, b) if a < b else (b, a)] = int(bond.GetBondTypeAsDouble())
-    for mol in mols:
-        for atom in mol.GetAtoms():
-            n = atom.GetAtomMapNum()
-            if not n or n in orig:
-                continue
-            links = []
-            for nb in atom.GetNeighbors():
-                on = nb.GetAtomMapNum()
-                if on not in orig:
-                    continue
-                bond = mol.GetBondBetweenAtoms(atom.GetIdx(), nb.GetIdx())
-                links.append({'atom': on, 'order': int(bond.GetBondTypeAsDouble())})
-            new_h.append({'element': atom.GetSymbol(), 'bonded_to': links,
-                          'formal_charge': int(atom.GetFormalCharge()),
-                          'unpaired_electrons': int(atom.GetNumRadicalElectrons()),
-                          **({'free': True} if not links else {})})
-    numbered = []
-    pending = []
-    for item in new_h:
-        if isinstance(item, dict):
-            numbered.append(item)
-        else:
-            pending.append(item)
-    for owner in pending:
-        numbered.append({'element': 'H', 'bonded_to': [{'atom': owner, 'order': 1}]})
-    for _ in range(h2_pairs):
-        numbered.append({'element': 'H', 'bonded_to': []})
-        numbered.append({'element': 'H', 'bonded_to': [{'new_atom': len(numbered) - 1, 'order': 1}]})
+            if a in orig and b in orig:
+                bonds[tuple(sorted((a, b)))] = int(bond.GetBondTypeAsDouble())
+    for i, j in pairs:
+        numbered.append(dict(element='H', origin=dict(hydrogen_on=i), bonded_to=[]))
+        numbered.append(dict(element='H', origin=dict(hydrogen_on=j),
+                             bonded_to=[dict(new_atom=len(numbered) - 1, order=1)]))
     return atoms, bonds, carbon_h, numbered
 
 

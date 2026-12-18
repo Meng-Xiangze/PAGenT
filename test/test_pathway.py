@@ -38,6 +38,42 @@ class PathTests(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 endpoints.validate(dict(formed=[pattern]))
 
+    def test_mapped_h_follows_transfer_and_return_without_changing_ordinary_queries(self):
+        # Both the donor and the product still have an X-H bond. Follow the
+        # particular hydrogen, including a C-H first numbered on transfer.
+        for j, (smiles, kind, donor, acceptor, h, extra) in enumerate([
+                ('N.O', 'polar', 'O', 'N', 6, {'formed': ['[O-;D0;H1]']}),
+                ('[OH].C', 'radical', 'C', 'O', 4, {'free': ['O']}),
+                ('[CH3].CO', 'radical', 'C', 'C', 5, {'free': ['C']})]):
+            def step(a, b, c):
+                return 'check_steps', dict(rule_id=f'primitive.{kind}_3center_relay',
+                                           atom_roles=dict(a=a, b=b, c=c))
+            broken = f'[{donor}:1]-[H:2]'
+            formed = f'[{acceptor}:1]-[H:2]'
+            target = dict(extra, cleaved=[broken], formed=[formed] + extra.get('formed', []))
+            ops = [start(smiles, **target), step(1, 'H@2', 2), DECIDE]
+            _, s, _ = simulate(self.root/f'h{j}', ops + [CONFIRM])
+            self.assertTrue(pathway.confirmed(s))
+            verdict = endpoints.assess(s, target)
+            self.assertEqual(verdict['checks'][0]['broken_bond'], [2, h])
+            self.assertEqual(verdict['checks'][1]['atoms'], [1, h])
+            self.assertEqual(endpoints.assess(s, target), verdict)
+            self.assertEqual(endpoints.missing(s, dict(cleaved=[broken]*2)), ['cleaved ' + broken])
+            _, back, _ = simulate(self.root/f'back{j}', ops + [step(2, h, 1), DECIDE])
+            self.assertEqual(len(back['exploration_log']), 2)
+            self.assertEqual(endpoints.missing(back, dict(cleaved=[broken], formed=[formed], same=True)),
+                             ['cleaved ' + broken, 'formed ' + formed])
+
+    def test_two_hydrogens_released_together_keep_separate_origins(self):
+        target = dict(cleaved=['[C:1]-[H:2]']*2, free=['[H][H]'])
+        step = 'check_steps', dict(rule_id='primitive.cyclic_4center',
+                                   atom_roles=dict(v1='H@1', v2='H@2', v3=2, v4=1))
+        _, s, _ = simulate(self.root/'pair', [start('CC', **target), step, DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(s))
+        pairs = [v['broken_bond'] for v in endpoints.assess(s, target)['checks'] if 'broken_bond' in v]
+        self.assertEqual({c for c, h in pairs}, {1, 2})
+        self.assertEqual({h for c, h in pairs}, {3, 4})
+
     def test_unrelated_cleavage_cannot_release_report(self):
         target = {'cleaved': ['[C:1](=O)[O:2]']}
         result, state, _ = simulate(self.root / 'wrong', [

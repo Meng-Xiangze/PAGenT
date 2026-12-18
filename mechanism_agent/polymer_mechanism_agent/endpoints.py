@@ -285,7 +285,24 @@ def _partial_hits(pool, query):
     return found
 
 
-def _views(original, products, displayed):
+def _number_moved_h(original, products):
+    """In the query copy only, give a displaced carbon H its eventual pool ID."""
+    indexed = {a['number']: (m, a) for m in original for a in m['atoms']}
+    for mol in products:
+        for n, origin in mol.get('atom_origin', {}).items():
+            if 'hydrogen_on' not in origin or int(n) in indexed:
+                continue
+            group, atom = indexed[origin['hydrogen_on']]
+            if not atom['hydrogen']:
+                raise ValueError('Hydrogen origin is inconsistent with the starting pool')
+            atom['hydrogen'] -= 1
+            if 'tetrahedral' in atom:
+                atom['tetrahedral'].append(int(n))
+            group['atoms'].append(dict(number=int(n), element='H'))
+            group['bonds'].append(dict(atoms=[atom['number'], int(n)], order=1))
+
+
+def _views(original, products, displayed, *, keep_hs=False):
     """A fully revealed ring has no stubs. Track its actual inter-residue bonds."""
     owner = {n: unit['id'] for unit in displayed for n in unit['atoms']}
     links = {frozenset((a, b)) for mol in original for bond in mol['bonds']
@@ -294,7 +311,9 @@ def _views(original, products, displayed):
     def on_chain(mol):
         return bool(mol.get('open_sites')) or any(frozenset(b['atoms']) in links for b in mol['bonds'])
 
-    return [[(graph(m), on_chain(m)) for m in group] for group in (original, products)]
+    if keep_hs:
+        _number_moved_h(original, products)
+    return [[(graph(m, keep_hs=keep_hs), on_chain(m)) for m in group] for group in (original, products)]
 
 
 def _quoted_chain(quote, pattern):
@@ -393,6 +412,7 @@ def assess(state, target):
     sample = state.get('material_sample')
     displayed = state['material_pool'].get('sample', {}).get('nodes', [])
     before, after = _views(original, products, displayed)
+    pools = {False: (before, after)}
     views = {}
     failures, unknown, across, limited = [], [], [], []
     checks = []
@@ -412,9 +432,15 @@ def assess(state, target):
             query = _query(pattern)
             size = max([query.GetNumAtoms()] + [_query(src).GetNumAtoms() for src in sources])
             try:
-                if size not in views:
-                    views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
-                prior, final = views[size]
+                # An explicit H that survives _query needs its original pool ID.
+                # Keep ordinary SMARTS degree tests and species counts H-collapsed.
+                with_h = any(a.GetAtomicNum() == 1 for a in query.GetAtoms())
+                if with_h not in pools:
+                    pools[with_h] = _views(original, products, displayed, keep_hs=True)
+                if (size, with_h) not in views:
+                    views[size, with_h] = tuple(contextual(side, units, size, sample, displayed)
+                                                for side in pools[with_h])
+                prior, final = views[size, with_h]
                 if key == 'cleaved':
                     result, pair = _cleavage(prior, products, query, used)
                     if pair:

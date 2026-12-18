@@ -819,8 +819,10 @@ class MaterialPool:
             if frame:
                 atoms_by_number[frame['other']].pop('double_stereo', None)
         assigned_new = []
-        for patch, links in added:
+        for k, (patch, links) in enumerate(added):
             number = self.max_atom_number + 1
+            if new_atoms[k].get('origin'):
+                origins[number] = dict(new_atoms[k]['origin'])
             self.max_atom_number = number
             atoms_by_number[number] = {'number': number, **patch}
             assigned_new.append(number)
