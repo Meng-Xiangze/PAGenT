@@ -21,7 +21,8 @@ def check():
             raise RuntimeError('Smoke test must run against the staged payload')
         operations = iter([
             ('define_structure', dict(name='ethane', mapped_smiles='CC', photons=0,
-                                      assumptions=['Offline fixture'], endpoint={'cleaved':['[C:1]-[C:2]']})),
+                                      assumptions=['Offline fixture'],
+                                      endpoint={'cleaved': [dict(quote='断开乙烷的碳碳键', pattern='[C:1]-[C:2]')]})),
             ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=1, b=2))),
             ('decide_rearrangement', dict(decision='none_needed', reason='Retain both radicals.')),
             ('confirm_path', {}),
@@ -52,7 +53,7 @@ def check():
         for mode in ('research', 'rule_intake'):
             folder = Path(tmp) / mode
             common.write(folder / 'task.json', dict(id=mode, title='Test'))
-            common.write(folder / 'request.json', dict(language='zh', text='离线验证', origin=mode))
+            common.write(folder / 'request.json', dict(language='zh', text='请断开乙烷的碳碳键。' if mode == 'research' else '离线验证', origin=mode))
             with patch('openai.OpenAI'), patch('polymer_mechanism_agent.connection.api_settings',
                                               return_value=(settings, 'offline')), \
                     patch('polymer_mechanism_agent.provider.invoke', side_effect=respond) as model:
