@@ -88,6 +88,37 @@ class InputContract(unittest.TestCase):
                 self.assertEqual(Chem.MolToSmiles(endpoints.graph(initial['molecules'][0])),
                                  Chem.MolToSmiles(Chem.MolFromSmiles('*' + core + '*')))
 
+    def test_single_period_is_the_only_source_for_both_neighbours(self):
+        # Alternating stereochemistry and a ring must survive the two junctions.
+        for i, core in enumerate(('C[C@H](F)C[C@@H](F)', 'O[C@@H]1C[C@H](Cl)C[C@H]1')):
+            unit = '[*:1]' + core + '[*:2]'
+            junction = continuations.junction_bond(Chem.MolFromSmiles(unit))
+            seed = setup(unit, [dict(component=1, junction=junction)])
+            _, state, _ = simulate(self.root / f'period{i}', [
+                seed, ('expand_chain', dict(at='s2')), ('expand_chain', dict(at='s1'))])
+            initial, right, both = [e['result'] for e in state['journal'].values()]
+            for copies, result in enumerate((initial, right, both), 1):
+                self.assertEqual(result['status'], 'accepted', result)
+                pool = result['pool']
+                mol, = pool['molecules']
+                actual = endpoints.graph(mol)
+                expected = Chem.MolFromSmiles('*' + core * copies + '*')
+                self.assertEqual(Chem.MolToSmiles(actual), Chem.MolToSmiles(expected))
+                self.assertEqual(len(mol['open_sites']), 2)
+                tools = session.tool_definitions(dict(material_pool=pool, turn_origin='research'))
+                expand = next(t['function'] for t in tools if t['function']['name'] == 'expand_chain')
+                self.assertEqual(set(expand['parameters']['properties']), {'at', 'mol_id'})
+
+    def test_unassigned_port_in_mixed_pool_still_accepts_an_explicit_neighbour(self):
+        seed = setup('*CC*.*CN*', [dict(component=1, junction='C-C')])
+        _, state, _ = simulate(self.root / 'mixed', [
+            seed, ('expand_chain', dict(mol_id='mol_2', at='s1', segment_smiles='[*:1]OC'))])
+        initial, added = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(added['status'], 'accepted', added)
+        tools = session.tool_definitions(dict(material_pool=initial['pool'], turn_origin='research'))
+        expand = next(t['function'] for t in tools if t['function']['name'] == 'expand_chain')
+        self.assertIn('segment_smiles', expand['parameters']['properties'])
+
     def test_stereo_survives_remote_reaction_and_withdrawal(self):
         unit = '[*:1]O[C@@H](F)C[C@H](Cl)[*:2]'
         parent = [dict(component=1, junction='O-C', smiles=unit)]

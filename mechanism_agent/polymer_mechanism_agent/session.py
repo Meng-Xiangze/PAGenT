@@ -89,8 +89,8 @@ def _confirmed_canvas_edit_needs_request(s, name, args):
          and confirmed_research_canvas(s) is not None and args.get('edit_requested') is not True)
 
 
-def tool_definitions(s):
- """The tools the model sees."""
+def tool_definitions(s, *, validate=False):
+ """Expose only relevant fields to the model. Validate the full stored call format."""
  from .facade import model_tool_definitions
  tools=[
  schema('request_user_decision','Ask and wait only when the human question is contradictory or cannot be carried out and the human must say more. Do not use this tool to require a product or a target. An unstated condition is understood as ordinary chemistry. After you ask, hand the dialog back and wait. Do not start another round yourself. The question is shown directly and must be a real question.',{'question':S,'options':strings(),'reason':S,'proposed_changes':{'type':'object','additionalProperties':True}}),
@@ -127,7 +127,7 @@ def tool_definitions(s):
     'rename_only':{'type':'boolean'}})
   title_tool['function']['parameters']['required']=['title']
   tools.append(title_tool)
- return model_tool_definitions(s,localized_tools(tools,s.get('language','zh')))
+ return model_tool_definitions(s,localized_tools(tools,s.get('language','zh')),validate=validate)
 
 
 def _journal_tool(s,call):
@@ -138,7 +138,7 @@ def _journal_tool(s,call):
 def _resolve_call(s,public,arguments,tools=None):
  """Validate the public call once, then translate it using current session state."""
  from .facade import translate,ToolProblems,schema_problems
- if tools is None:tools=tool_definitions(s)
+ if tools is None:tools=tool_definitions(s,validate=True)
  model={t['function']['name']:t['function'] for t in tools}
  if public in model:
   arguments=prepare_tool_arguments(public,arguments,model[public]['parameters'])

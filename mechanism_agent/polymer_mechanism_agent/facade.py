@@ -75,7 +75,9 @@ def repeat_schema():
             'Choose boundaries from the original material before drawing. Use null for complete finite molecules or a statistical sample. '
             'For a polymer window retain * at every continuation and declare each known periodic component. '
             'Use [] if the window has ports but no known repeat. Component numbers start at 1. '
-            'For a linear polymer specify the intended junction at the cut of the bulk repeat. A real terminal group leaves just one open port. For that window or any other partial or modified period, supply the two-port '
+            'For a regular linear chain write one minimal full period in mapped_smiles. Preserve alternating residues and stereochemistry. '
+            'Declare component and junction only. The engine creates the inter-unit bond on expansion. '
+            'A real terminal group leaves just one open port. For a terminal, partial or modified window supply the two-port '
             'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
             'For a periodic network write the full cell and pair every site sN once with its partner '
@@ -84,8 +86,8 @@ def repeat_schema():
                       'oneOf': [{'required': ['junction']}, {'required': ['connections']}],
                       'properties': {'junction': {'type': 'string', 'pattern': '^[A-Z][a-z]?-[A-Z][a-z]?$',
                                                   'description': 'Single bond between copies of the parent period. Give its two element symbols in either order, e.g. C-N. Determine it from the material before drawing the cut.'},
-                                     'component': {'type': 'integer', 'minimum': 1},
-                                     'smiles': {'type': 'string', 'minLength': 1},
+                                     'component': {'type': 'integer', 'minimum': 1, 'description': '1-based position among ALL dot-separated components, including supplies.'},
+                                     'smiles': {'type': 'string', 'minLength': 1, 'description': 'Only if the active window differs from the parent period or needs an explicit electronic reference.'},
                                      'connections': {'type': 'array', 'minItems': 1, 'items': link}}}}
 
 
@@ -132,7 +134,8 @@ def define_structure_schema():
         'After the task is complete, or after you stopped the exploration and handed the dialog back, if the human asks again, judge from that new question whether the material pool must be established again. If it must, call this tool. That replaces the pool. n is 1. The conditions are those of this call, not the previous exploration. If the new question still uses the current material, do not call this tool. Do not use supplement_pool to put a new starting material into the previous exploration. '
         'Do not pass attach. To lengthen the current chain at an open site, call expand_chain at any time. '
         'To add another polymer chain, or another molecule of an already-allowed supply, call supplement_pool. '
-        'Use mapped_smiles for the whole explicit input. With statistical the engine supplies the root residue. '
+        'Use one period per regular chain in mapped_smiles, even if the reaction will need a neighbour. '
+        'With statistical the engine supplies the root residue. '
         'Then mapped_smiles is optional and contains only separate supplies. Separate molecules with dots. '
         'Each connected structure is one molecule. The pool does not classify them as polymer, ordinary, oxygen or ozone. '
         'A * is not an atom. It is an open site on the one real atom it is bonded to. '
@@ -303,27 +306,25 @@ def confirm_path_schema():
                    required=('path_id',))
 
 
-def expand_chain_schema():
-    return _schema('expand_chain', (
-        'Reveal more of the same material at one current open site. The step number does not change. '
-        'Pass at=sN and mol_id if the site name is ambiguous. '
-        'For a declared repeat or statistical sample, pass only at and optional mol_id. The pool reveals the next '
-        'unit and joins all its ports facing existing neighbours. Joined fragments share the selected mol_id. '
-        'For other sites, supply segment_smiles. Mark the insertion site as [*:N] and pass insert=sN if there are '
-        'multiple marks. A single * on the piece is automatically the insertion site. The joining bond is single. '
-        'Other marks become open sites. A declared linear repeat must match the extension and keep one outward port. '
-        'The pool assigns new atom numbers after the current maximum. Existing atom numbers stay unchanged. '
-        'Unmarked sites take fresh numbers. A written site must be unused on this molecule, including closed sites. '
-        'On failure the pool is unchanged.'), {
-        'at': {'type': ['integer', 'string'],
-               'description': 'The open site to expand, as sN from the complete pool. An integer N is read as sN.'},
-        'mol_id': {'type': 'string',
-                   'description': 'mol_id of the molecule that has that open site. Required if more than one molecule has that site.'},
-        'insert': {'type': ['integer', 'string'],
-                   'description': 'The insertion * on the piece, as sN of a written [*:N]. Required when the piece has more than one *. An integer N is read as sN. Omit when the piece has exactly one *.'},
-        'segment_smiles': {'type': 'string', 'minLength': 1,
-                           'description': 'Required only for undeclared continuations. Write the piece with * at the insertion point and no atom numbers.'}},
-        required=('at',))
+def expand_chain_schema(pool=None):
+    """Offer a segment editor only when some visible neighbour is unspecified."""
+    props = {
+        'at': {'type': ['integer', 'string'], 'description': 'Open site sN. An integer N means sN.'},
+        'mol_id': {'type': 'string', 'description': 'Required if the site occurs on multiple molecules.'}}
+    description = ('Reveal the neighbour at one open site without advancing the chemical step. '
+                   'For a declared period or sample give only at and optional mol_id. The engine generates '
+                   'the oriented neighbour, joins all facing ports and returns the new atom numbers. '
+                   'Existing atom numbers stay unchanged. ')
+    if pool is None or any('boundary' not in p and 'node' not in p
+                           for m in pool.get('molecules', []) for p in m.get('open_sites', [])):
+        description += ('Only for an undeclared site, supply segment_smiles with an insertion * and a single '
+                        'joining bond. Other marks remain open. Written site numbers must be unused on this molecule.')
+        props.update(
+            insert={'type': ['integer', 'string'],
+                    'description': 'Insertion site sN of [*:N] on the piece. Required for multiple ports.'},
+            segment_smiles={'type': 'string', 'minLength': 1,
+                            'description': 'Unspecified continuation only. Do not number new atoms.'})
+    return _schema('expand_chain', description, props, required=('at',))
 
 
 def supplement_pool_schema():
@@ -374,13 +375,15 @@ def setting_up(s):
     return s.get('turn_origin') == 'research' and not (s.get('material_pool') or {}).get('established')
 
 
-def model_tool_definitions(s, shared):
+def model_tool_definitions(s, shared, *, validate=False):
     """Build only the tools available in this conversation."""
     if s.get('rule_intake'):
         return shared
     tools = [define_structure_schema(), inspect_schema(), draw_schema(), *shared]
     if not setting_up(s):
-        tools.extend([expand_chain_schema(), supplement_pool_schema(), check_steps_schema(),
+        # An archived explicit segment still has to pass the engine's alignment checks.
+        pool = None if validate else s.get('material_pool')
+        tools.extend([expand_chain_schema(pool), supplement_pool_schema(), check_steps_schema(),
                       decide_rearrangement_schema(), withdraw_steps_schema(), confirm_path_schema()])
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
