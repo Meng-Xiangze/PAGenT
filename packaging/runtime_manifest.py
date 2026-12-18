@@ -39,7 +39,7 @@ SKIP_DIR_NAMES = {
     "__pycache__", ".git", "node_modules", "reports", "frontend", "work",
 }
 SKIP_DIR_PREFIXES = ("legacy_engine",)
-TEXT_SUFFIXES = {".py", ".txt", ".md", ".json", ".toml", ".yml", ".yaml", ".cmd", ".html", ".css"}
+TEXT_SUFFIXES = {".py", ".txt", ".md", ".json", ".csv", ".jsonl", ".toml", ".yml", ".yaml", ".cmd", ".html", ".css"}
 SECRET_VALUE = re.compile(
     r"(?i)(?:DEEPSEEK_API_KEY|TAVILY_API_KEY|OPENAI_API_KEY|API_KEY)\s*=\s*['\"]?[A-Za-z0-9_\-]{12,}"
     r"|sk-[A-Za-z0-9]{20,}"
@@ -118,14 +118,18 @@ def iter_runtime_files(source):
         selected.append((rel, path))
     add_tree("evidence/self-computed")
 
-    # Only the manifest-listed JSON is used by the read-only study reader.
+    # Only public JSON and the optional post-study review belong in the reader.
     batch = source / 'cases/first-pass/manifest.json'
     if batch.exists():
         import json
         manifest = json.loads(batch.read_text(encoding='utf8'))
         if not manifest.get('live'):
             raise ValueError('Rehearsals must never ship')
-        for path in (batch, source / 'cases/questions.jsonl'):
+        files = [batch, source / 'cases/questions.jsonl']
+        review = source / 'cases/review.csv'
+        if review.is_file():
+            files.append(review)
+        for path in files:
             _reject_link(path)
             selected.append((path.relative_to(source).as_posix(), path))
         for number, files in manifest['files'].items():

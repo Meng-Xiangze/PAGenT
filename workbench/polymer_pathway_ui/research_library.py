@@ -1,4 +1,5 @@
 """Local-only research references and the same calculation inbox used by the agent."""
+import csv
 from functools import cache
 import json
 from pathlib import Path
@@ -85,6 +86,32 @@ def archived_steps(state):
 STUDIES = common.ROOT / 'cases' / 'first-pass'
 
 
+def _questions(batch):
+    """Editorial notes stay outside the measured records and research prompts."""
+    from polymer_mechanism_agent.store import digest
+    questions = (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8')
+    texts = {row['id']: row['question'] for row in map(json.loads, questions.splitlines())}
+    if digest(texts) != batch['snapshot']['questions']:
+        raise HTTPException(409, 'Changed question set')
+    source = STUDIES.parent / 'review.csv'
+    reviews = {}
+    if source.exists():
+        with source.open(newline='', encoding='utf-8-sig') as stream:
+            rows = list(csv.DictReader(stream))
+        if [row['number'] for row in rows] != sorted(batch['files']):
+            raise HTTPException(409, 'Inconsistent review index')
+        reviews = {row['number']: row for row in rows}
+    return {n: dict(number=n, question=texts[n], review=reviews.get(n)) for n in sorted(batch['files'])}
+
+
+@router.get('/studies')
+def study_index():
+    batch = common.read(STUDIES / 'manifest.json', {})
+    if not batch.get('live'):
+        raise HTTPException(404, 'Study not installed')
+    return dict(commit=batch['commit'], items=list(_questions(batch).values()))
+
+
 @router.get('/studies/{number}')
 def published(number: str):
     """A read-only projection. Never load a public case into the private research workspace."""
@@ -106,10 +133,9 @@ def published(number: str):
         return json.loads(data)
 
     from polymer_mechanism_agent.store import digest
-    questions = (json.loads(line) for line in (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8').splitlines())
-    question = next(row['question'] for row in questions if row['id'] == number)
+    article = _questions(batch)[number]
     case = load('record.json')
-    if digest(question) != case['question_hash']:
+    if digest(article['question']) != case['question_hash']:
         raise HTTPException(409, 'Changed question')
     results = []
     for attempt in case['dft']:
@@ -117,7 +143,7 @@ def published(number: str):
         if item['state'] == 'computed':
             evidence.prepare_read(item['result'])
         results.append(dict(**item, id=item['job']))
-    return dict(commit=batch['commit'], numbers=sorted(batch['files']), question=question,
+    return dict(commit=batch['commit'], numbers=sorted(batch['files']), **article,
                 record=case, calculations=results)
 
 

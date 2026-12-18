@@ -3,8 +3,47 @@ import {ArrowLeft,ChevronLeft,ChevronRight} from 'lucide-react'
 import type {Service} from './ResearchDesk'
 import Markdown from './Markdown'
 import MechanismPanel from './MechanismPanel'
-import {LocalResult} from './Calculations'
+import {LocalResult,labels as jobLabels} from './Calculations'
 import {usePaneWidths} from './panelResize'
+
+function clock(seconds:number){
+ const whole=Math.round(seconds)
+ return [Math.floor(whole/60),whole%60].map(x=>String(x).padStart(2,'0')).join(':')
+}
+
+type Entry={number:string,question:string,review?:{topic:string,material:string,goal:string,assessment:string,note:string}}
+
+function Index({items,zh}:{items:Entry[],zh:boolean}){
+ const [query,search]=useState('')
+ const [kind,filter]=useState('')
+ const kinds=[...new Set(items.flatMap(x=>x.review?[x.review.assessment]:[]))]
+ const terms=query.toLowerCase().trim().split(/\s+/)
+ const shown=items.filter(x=>{
+  if(kind&&x.review?.assessment!==kind)return false
+  const text=[x.number,x.question,...Object.values(x.review??{})].join(' ').toLowerCase()
+  return terms.every(t=>text.includes(t))
+ })
+ const prompt=zh?'搜索编号、材料、问题或复核意见':'Search number, material, question or review'
+ return <div className="desk rd-record"><main className="rd-case rd-index">
+  <nav><a href="?view=history"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a></nav>
+  <h1>{zh?'公开盲测记录':'Published studies'}</h1>
+  <p className="rd-caption">{zh?'Flash low 首答与实际路径。复核意见写于作答之后，仅供读者参考。':'First answers and paths from Flash low. Review notes in Chinese were added after the run.'}</p>
+  <div className="rd-find">
+   <input type="search" aria-label={prompt} placeholder={prompt} value={query} onChange={e=>search(e.target.value)}/>
+   {!!kinds.length&&<select aria-label={zh?'筛选复核意见':'Filter reviews'} value={kind} onChange={e=>filter(e.target.value)}>
+    <option value="">{zh?'全部评价':'All reviews'}</option>
+    {kinds.map(k=><option key={k}>{k}</option>)}
+   </select>}
+  </div>
+  <p role="status" className="rd-caption">{shown.length} / {items.length} {zh?'题':'questions'}</p>
+  {shown.map(x=><a className="rd-entry" key={x.number} href={'?case='+x.number}>
+   <span>{x.number}</span>
+   <div><strong>{zh&&x.review?x.review.topic:x.question}</strong>
+    <p>{zh&&x.review?x.review.note:x.review?.topic}</p></div>
+   <small>{x.review?.assessment}</small>
+  </a>)}
+ </main></div>
+}
 
 export default function Published({api,number}:{api:Service,number:string}){
  usePaneWidths()
@@ -12,14 +51,28 @@ export default function Published({api,number}:{api:Service,number:string}){
  const [error,fail]=useState('')
  const lang=localStorage.getItem('polymer-language')==='en'?'en':'zh'
  const zh=lang==='zh'
+ const index=number==='all'
  useEffect(()=>{
   document.documentElement.lang=lang
-  api('/studies/'+encodeURIComponent(number)).then(set).catch(e=>fail(e.message))
- },[number,lang,api])
- const home=<a href="?view=history" className="rd-link"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a>
+  api(index?'/studies':'/studies/'+encodeURIComponent(number)).then(set).catch(e=>fail(e.message))
+ },[number,lang,api,index])
+ const home=<a href="?view=history" aria-label={zh?'任务历史':'History'} className="rd-link"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a>
  if(!data)return <main className="rd-case">{home}<p role="status">{error||(zh?'读取记录…':'Loading…')}</p></main>
- const {record:r,numbers,commit,calculations,question}=data
+ if(index)return <Index items={data.items} zh={zh}/>
+ const {record:r,numbers,commit,calculations,question,review}=data
  const p=r.path,i=numbers.indexOf(number)
+ const states:Record<string,string[]>={reported:['已作答','Answered'],needs_attention:['未完成','Incomplete'],not_achievable:['模型判断不可达','Deemed infeasible by the model']}
+ const calls=r.turns.flatMap((t:any)=>t.calls)
+ const observations=new Set<string>()
+ for(const [i,t] of r.turns.entries()){
+  if(i+1===r.turns.length)break
+  for(const c of t.calls){
+   if(c.name!=='evidence')continue
+   for(const item of c.receipt.result?.records??[]){
+    if(item.state==='computed')observations.add(item.id)
+   }
+  }
+ }
  const task={id:'published-'+commit+'-'+number,finished:commit,status:r.status,
   research_sources:{...p,...r.verification,endpoint_quotes:p.quotes,open_question:r.open_question,
    sample:r.final_pool.sample,repeat_units:r.final_pool.repeat_units,assumptions:r.start.assumptions,
@@ -29,7 +82,7 @@ export default function Published({api,number}:{api:Service,number:string}){
  return <div className="desk rd-record">
   <MechanismPanel task={task} lang={lang}/>
   <main className="rd-case">
-   <nav>{home}
+   <nav><a href="?case=all" aria-label={zh?'全部题目':'All questions'}><ArrowLeft size={16}/>{zh?'全部题目':'All questions'}</a>
     {i>0&&<a href={'?case='+numbers[i-1]} aria-label={zh?'上一题':'Previous'}><ChevronLeft size={16}/></a>}
     <select aria-label={zh?'原题编号':'Question number'} value={number} onChange={e=>location.search='?case='+e.target.value}>
      {numbers.map((id:string)=><option key={id}>{id}</option>)}
@@ -38,21 +91,29 @@ export default function Published({api,number}:{api:Service,number:string}){
    </nav>
    <p className="rd-muted">{zh?'公开盲测 · 只读':'Published study · Read-only'} &nbsp; / &nbsp; Flash low &nbsp; / &nbsp; {commit.slice(0,8)}</p>
    <h1>{question}</h1>
-   <p className="rd-caption">{r.status} · {r.turns.length} {zh?'次请求':'requests'} · {p.steps.length} {zh?'步反应':'steps'}</p>
+   <p className="rd-caption">{states[r.status]?.[zh?0:1]??r.status} · {r.turns.length} {zh?'次请求':'requests'} · {p.steps.length} {zh?'步反应':'steps'} · {clock(r.elapsed_s)}</p>
+   {review&&<aside className="rd-review">
+    <strong>{zh?'事后复核':'Review in Chinese'} · {review.assessment}</strong>
+    <span>{zh?'起点':'Material'} {review.material}　{zh?'题意':'Goal'} {review.goal}</span>
+    <p>{review.note}</p>
+   </aside>}
    {r.error&&<p>{r.error}</p>}
-   <h2>{r.answer?(zh?'首答':'First answer'):(zh?'未确认的输出':'Unconfirmed output')}</h2>
+   <h2>{r.status==='not_achievable'?(zh?'模型给出的理由':'Reason given by the model'):r.answer?(zh?'首答':'First answer'):(zh?'未确认的输出':'Unconfirmed output')}</h2>
    <Markdown text={r.answer||r.unconfirmed_text||(zh?'未返回文字答复。':'No text returned.')}/>
    <h2>{zh?'本题计算':'Calculations'}</h2>
    {!calculations.length&&<p className="rd-caption">{zh?'本题没有新增计算。':'No new computation for this question.'}</p>}
+   {!!observations.size&&<p className="rd-caption">{zh?'首答前已返回的自算结果':'Computed records available before the answer'} · {observations.size}</p>}
    {calculations.map((item:any)=><details key={item.file}>
-    <summary>{item.request.template} · {item.state} · {(item.finished_s-item.started_s).toFixed(1)} s
+    <summary>{item.request.template} · {jobLabels[item.state]?.[zh?0:1]??item.state} · {clock(item.finished_s-item.started_s)}
+     {item.state==='computed'&&!item.late&&(observations.has(item.job)?(zh?' · 答前查回':' · Retrieved before answer'):(zh?' · 未在答前查回':' · Not retrieved before answer'))}
      {item.late&&(zh?' · 首答后完成':' · Finished after the answer')}</summary>
     <p>{item.request.question}</p>
     {item.state==='computed'?<LocalResult item={item} lang={lang}/>:<p>{item.result.error}</p>}
    </details>)}
-   <details><summary>{zh?'查看工具调用与回执':'Tool calls and receipts'}</summary>
-    {r.turns.flatMap((t:any)=>t.calls).map((c:any)=><details key={c.id}>
-     <summary>{c.name} · {c.receipt.status||c.receipt.reason_code||'–'} {c.receipt.withdrawn&&(zh?' · 已撤回':' · Withdrawn')}</summary>
+   <details><summary>{zh?'查看工具调用与回执':'Tool calls and receipts'} · {calls.length}</summary>
+    {calls.map((c:any)=><details key={c.id}>
+     <summary><time>{clock(c.finished_s)}</time>　{c.name} · {c.receipt.status||c.receipt.reason_code||'–'} {c.receipt.withdrawn&&(zh?' · 已撤回':' · Withdrawn')}</summary>
+     {c.wait_s!=null&&<p>{zh?'等待计算':'Waiting for calculation'} · {clock(c.wait_s)}</p>}
      <pre>{c.arguments}</pre><pre>{JSON.stringify(c.receipt,null,2)}</pre>
     </details>)}
    </details>

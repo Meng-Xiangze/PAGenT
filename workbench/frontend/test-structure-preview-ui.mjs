@@ -14,9 +14,19 @@ const preview='<svg xmlns="http://www.w3.org/2000/svg" width="440" height="130">
 const start={name:'PEO',species:[{smiles:'*CCO*'}],repeats:[{id:1,smiles:'*CCO*',junction:1}]};
 const task={id,title:'Materials stay visible',status:'running',live:true,started:now,turn_started:now,phase_since:now,
  messages:[],model_events:[],research_sources:{start,steps:0,waiting_for:[],calculations:[]}};
+const summary={
+ review:{topic:'Polymer',material:'相符',goal:'达到',assessment:'候选',note:'Panel review'},
+ number:'02', numbers:['01','02','03'], question:'Which structure?', calculations:[],commit:'abc12345',
+ record:{status:'reported',elapsed_s:73,answer:'A retained product.',turns:[
+   {calls:[{id:'x',name:'withdraw_steps',arguments:'{"k":1}',finished_s:51,receipt:{withdrawn:true}}]},
+   {calls:[]}],start:{...start,pool:{repeat_units:start.repeats}},final_pool:{},verification:{},
+   path:{confirmed:true,steps:[{step:1,title:'Cleavage',call:'a',view:{before:['*CCO*'],after:['*C[CH2]','*[O]']}}]}}
+};
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value))};
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/api/studies')return json(res,200,{items:[{number:'01',question:'Blank',review:{topic:'Second',assessment:'对照',note:'Other'}},summary]});
+ if(path==='/api/studies/02')return json(res,200,summary);
  if(path==='/api/tasks')return json(res,200,[{id,title:task.title,live:task.live,status:task.status}]);
  if(path===`/api/tasks/${id}`)return json(res,200,task);
  if(path==='/api/structures/species.svg'){res.writeHead(200,{'Content-Type':'image/svg+xml'});res.end(preview);return}
@@ -74,4 +84,36 @@ try{
   await panel.waitFor({state:'hidden'});
  }
  console.log('PASS narrow task starts with readable conversation and opens complete structures without horizontal scrolling');
+ const writes=[];
+ page.on('request',r=>{if(r.method()!=='GET')writes.push(r.method())});
+ for(const lang of ['zh','en']){
+  await page.evaluate(l=>localStorage.setItem('polymer-language',l),lang);
+  for(const width of [1280,800,390,320]){
+   await page.setViewportSize({width,height:720});
+   await page.goto(`http://127.0.0.1:${server.address().port}/?case=all`);
+   await page.locator('.rd-find input').fill('02 structure');
+   assert.equal(await page.locator('.rd-entry').count(),1);
+   await page.locator('.rd-find input').clear();
+   await page.locator('.rd-find select').selectOption({label:'候选'});
+   assert.equal(await page.locator('.rd-entry').count(),1);
+   assert.equal(await page.locator('.rd-index').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+   await page.locator('.rd-entry').click();
+   await page.getByText(summary.review.note).waitFor();
+   await page.getByText(summary.question).waitFor();
+   await page.getByText(summary.record.answer).waitFor();
+   if(width>=1100)await panel.waitFor();
+   const next=page.locator('.rd-case nav a[href="?case=03"]');
+   const box=await next.boundingBox(), control=await toggle.boundingBox();
+   assert.ok(box.x+box.width<=control.x,`Navigation overlaps at ${width}px in ${lang}`);
+   await next.click({trial:true,timeout:3500});
+   assert.equal(await page.locator('.rd-case nav select').inputValue(),'02');
+   assert.equal(await page.locator('.rd-case').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+   assert.equal(await page.locator('.rd-case nav').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+   await page.locator('.rd-case>details>summary').click();
+   await page.getByText(/withdraw_steps/).waitFor();
+   await page.locator('.rd-case nav a[href="?case=01"]').click({trial:true,timeout:3500});
+  }
+ }
+ assert.deepEqual(writes,[]);
+ console.log('PASS study reader presents original answers and withdrawals with unobstructed read-only navigation');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}

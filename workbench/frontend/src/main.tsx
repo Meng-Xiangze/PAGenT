@@ -327,7 +327,7 @@ function App(){
    </div>{!attachedDrawing&&(readSavedDrawing('pagent-drawing-draft-new')?.atoms?.length||readSavedDrawing('pagent-attached-drawing')?.atoms?.length)>0&&<button type="button" className="draft-resume" title={lang==='zh'?'继续上次保存的绘图':'Resume the last saved drawing'} onClick={()=>openDrawing(true)}>{lang==='zh'?'继续草稿':'Resume draft'}</button>}{!input&&localStorage.getItem('pagen-new-draft')&&<button type="button" className="text-draft-resume" title={lang==='zh'?'恢复上次保存的研究需求':'Restore the saved research request'} onClick={()=>setInput(localStorage.getItem('pagen-new-draft')||'')}>{lang==='zh'?'恢复文字':'Restore text'}</button>}
   </div></main>}
   {(page==='history'||page==='archive')&&<main className="history-page">
-   {page==='history'&&<div className="page-heading"><h1>{t.history}</h1>{library?.studies&&<a className="rd-link" href="?case=01">{here?'公开盲测记录':'Published studies'}</a>}<button onClick={()=>file.current?.click()}><Upload size={14}/>{t.import}</button></div>}
+   {page==='history'&&<div className="page-heading"><h1>{t.history}</h1>{library?.studies&&<a className="rd-link" href="?case=all">{here?'公开盲测记录':'Published studies'}</a>}<button onClick={()=>file.current?.click()}><Upload size={14}/>{t.import}</button></div>}
    <div className="archive-tools"><input aria-label={t.searchChats} placeholder={t.searchChats} value={chatQuery} onChange={e=>setChatQuery(e.target.value)}/></div>
    <ul className="history-list">{chatRows.map(a=>{
     const archived=page==='archive',date=chatListDate(archived?(a.archived_at??a.created):a.created,lang);

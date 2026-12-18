@@ -9,7 +9,7 @@ export type RecordItem={id:string,template:string,question:string,progress?:Prog
 type Queue={worker_error?:string,records:RecordItem[],available:boolean,working:boolean,auto:boolean,cores:number,memory_mb:number}
 type Props={lang:Language,api:Service}
 type Point={xyz_angstrom:number[][],frequencies_cm1:number[],energy_Eh:number}
-const labels:Record<string,string[]>={queued:['等待计算','Queued'],running:['计算中','Running'],computed:['已算完','Computed'],failed:['计算失败','Failed']}
+export const labels:Record<string,string[]>={queued:['等待计算','Queued'],running:['计算中','Running'],computed:['已算完','Computed'],failed:['计算失败','Failed']}
 const Molecule3D=React.lazy(()=>import('./Molecule3D'))
 const colors:Record<string,string>={C:'#375262',H:'#ffffff',N:'#5475cf',O:'#db6556',F:'#8fcf80',Cl:'#63b96b',S:'#edb12f',P:'#e78d44',Si:'#a797cd'}
 const distance=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]))
