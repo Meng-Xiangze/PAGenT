@@ -39,7 +39,7 @@ def endpoint_schema():
     motif = {'anyOf': [text, ring]}
     product = {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'smiles'],
                'properties': {
-                   'quote': {**text, 'description': 'Exact phrase asking for this product in the original question. Include the release or final-state wording.'},
+                   'quote': {'type': 'string', 'minLength': 1, 'description': 'Exact phrase asking for this product in the original question. Include the release or final-state wording.'},
                    'smiles': {**text, 'description': 'One complete free molecule.'}}}
     def patterns(description, items=text):
         return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}

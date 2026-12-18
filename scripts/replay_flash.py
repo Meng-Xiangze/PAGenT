@@ -107,7 +107,9 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
     """Only the retained operations are inputs. Never reset to an archived intermediate."""
     journal = archive['journal']
     operations = []
-    state = {'language': archive['language'], 'messages': [], 'journal': {}, 'enabled_added_rule_ids': []}
+    source = prompt or archive['last_user_text']
+    state = {'language': archive['language'], 'messages': [], 'journal': {}, 'enabled_added_rule_ids': [],
+             'last_user_text': source}
 
     def call(name, args, cid, expected='accepted'):
         if name != 'withdraw_steps':
@@ -124,7 +126,12 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         require(name in ('define_structure', 'supplement_pool', 'expand_chain'), 'unexpected operation')
         args = entry['arguments']
         if name == 'define_structure':
-            args = dict(args, endpoint=target)
+            # Archived fixtures have no phrase spans. Use their complete question as
+            # provenance; replay only tests the protocol and predefined graph goals.
+            goal = target
+            if target and target.get('free'):
+                goal = dict(target, free=[dict(quote=source, smiles=p) for p in target['free']])
+            args = dict(args, endpoint=goal)
         if '*' in args.get('mapped_smiles', '') and 'repeat_units' not in args:
             args = dict(args, repeat_units=[])  # No declared periodicity in legacy calls.
         if repeats and (name == 'define_structure' or args.get('kind') == 'another_chain'):
