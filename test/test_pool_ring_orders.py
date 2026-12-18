@@ -11,7 +11,8 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 from polymer_mechanism_agent.pool_step import check_written_step
 from polymer_mechanism_agent.pathway import caption
-from flash_targets import graph, hits, targets
+from polymer_mechanism_agent.endpoints import graph, hits
+from flash_targets import targets
 
 
 def orders(view):

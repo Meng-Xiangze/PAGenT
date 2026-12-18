@@ -11,7 +11,7 @@ npx --no-install playwright-core install chromium
 npm test
 ```
 
-测试涵盖拓扑编辑、序列和端口、立体映射、取样与撤回、终点和首答、资料查询、队列、预算与离线导出。`fixtures` 只提供小型离线输入。`flash_targets.json` 与 `flash_repeats.smi` 用于研究结束后独立审查。评估目标可能比原题窄，命中或缺失都要结合原题核对。它们不进入工作台、批跑或模型上下文。
+测试涵盖拓扑编辑、序列和端口、立体映射、取样与撤回、终点和首答、资料查询、队列、预算与离线导出。`fixtures` 只提供小型离线输入。`flash_targets.json` 只在离线测试和研究结束后的独立复核中使用。评估目标可能比原题窄，命中或缺失都要结合原题核对。它们不进入工作台、批跑或模型上下文。
 
 用 `python test/assess_cases.py --details` 离线复核[已发布的首答](../cases/README.md)。程序验证执行快照并报告声明目标与离线条件的命中情况。保留完整 Git 历史，以便使用最初执行的程序。
 
