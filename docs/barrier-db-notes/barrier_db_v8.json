@@ -1472,8 +1472,8 @@
   },
   {
    "id": "cage_R_HOO_recomb",
-   "template": "烷基 R• + HOO• 复合 → ROOH",
-   "template_example": "³O₂ 夺 H 后笼内 R• + HOO• 复合",
+   "template": "烷基 R• + HOO• 的竞争通道",
+   "template_example": "乙基与氢过氧自由基的复合、回传氢与歧化",
    "status": "verified",
    "v3_status": "qualitative",
    "competitor_only": false,
@@ -1498,56 +1498,15 @@
    "findings": [
     {
      "template_scope": {
-      "scope": "烷基自由基 + HOO• 复合（原文以烷烃为模型）；按官能团类比到烷基 R• + HOO•；不含烯丙/苄位自由基",
-      "basis": "按官能团类比"
+      "scope": "气相乙基自由基与氢过氧自由基，C–O 复合",
+      "basis": "原文支持"
      },
-     "system": "烷基自由基 + HOO• 复合",
+     "system": "C₂H₅• + HOO• → C₂H₅OOH（富能 IM1）",
      "barrier": {
-      "qty": "无能垒（定性）",
-      "reference_point": "—",
-      "value": "—",
-      "kJ_mol": "—"
-     },
-     "method": {
-      "string": "B3LYP/6-311++G(df,p)（v3 期记录）",
-      "reference_type": "单参考"
-     },
-     "temperature": null,
-     "phase_solvent": "未注明",
-     "spin": {
-      "required": true,
-      "value": "未注明"
-     },
-     "reference": {
-      "authors": "Butlerov Commun. 作者组",
-      "year": "2019",
-      "journal": "Butlerov Communications",
-      "doi": "10.37952/roi-jbc-01/19-60-11-114"
-     },
-     "optional": {
-      "reaction_energy": "放热量（类型本轮未重开核对）：−29.3 ~ −30.8 kcal/mol（−122.6 ~ −128.9 kJ/mol）",
-      "zpe_scale": "未注明",
-      "ts_verification": "未注明",
-      "standard_state": null,
-      "uncertainty": "未注明"
-     },
-     "source_read": "本轮未重开（v3 期记录）",
-     "note": "",
-     "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
-     "pressure": null
-    },
-    {
-     "template_scope": {
-      "scope": "伯烷基自由基 C₂H₅• + HOO• 在单重态势能面上复合生成 C₂H₅OOH，无能垒；按官能团类比到烷基 R• + HOO• 复合；不含烯丙/苄位自由基",
-      "basis": "按官能团类比"
-     },
-     "system": "C₂H₅• + HO₂• → C₂H₅OOH（O 原子加到 C 上）",
-     "barrier": {
-      "qty": "无能垒加成（原文 barrierless addition）；势阱深度为 ΔE+ZPE",
-      "reference_point": "分离反应物",
-      "value": "无能垒；C₂H₅OOH 势阱 −68.7 kcal/mol",
-      "kJ_mol": "势阱 −287.4"
+      "qty": "原文报告无入口垒",
+      "reference_point": "分离自由基",
+      "value": "无入口垒",
+      "kJ_mol": null
      },
      "method": {
       "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
@@ -1557,26 +1516,213 @@
      "phase_solvent": "气相",
      "spin": {
       "required": true,
-      "value": "单重态势能面（两个双重态自由基）"
+      "value": "单重态势能面"
      },
      "reference": {
-      "authors": "Wu N.-N., Zhang M.-Z., Li L. 等",
+      "authors": "Wu N.-N., Zhang M.-Z., Ou-Yang S.-L., Li L.",
       "year": "2018",
       "journal": "Molecules 23(8), 1919",
       "doi": "10.3390/molecules23081919",
-      "url": "PMC6222642"
+      "url": "https://www.mdpi.com/1420-3049/23/8/1919/pdf#page=6"
      },
      "optional": {
-      "reaction_energy": "未注明",
+      "reaction_energy": "IM1 −68.7 kcal/mol（−287.4 kJ/mol）",
       "zpe_scale": "未注明",
-      "ts_verification": "IRC",
+      "ts_verification": null,
       "standard_state": null,
       "uncertainty": "未注明"
      },
-     "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增",
+     "source_read": "原文 §§2, 3.1.1–2，图 2",
+     "note": "",
      "energies": [],
-     "conditions_evidence": "沿用原摘录的定性判断，缺少足以复核该通道上界的扫描点或路径细节。",
+     "conditions_evidence": "图 2a 与 §3.1.1。IM1 势阱 −68.7 kcal/mol，未指认入口鞍点。无入口垒不保证碰撞稳定化。",
+     "pressure": null,
+     "relative_E_ZPE_kcal_mol": {
+      "R": 0,
+      "IM1": -68.7
+     }
+    },
+    {
+     "template_scope": {
+      "scope": "气相乙基自由基与氢过氧自由基，回传氢",
+      "basis": "原文支持"
+     },
+     "system": "C₂H₅• + HOO• → C₂H₆ + ³O₂",
+     "barrier": {
+      "qty": "ΔE‡ + ΔZPE",
+      "reference_point": "氢键复合物 ³IM1",
+      "value": "0.7 kcal/mol",
+      "kJ_mol": "2.9"
+     },
+     "method": {
+      "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
+      "reference_type": "单参考"
+     },
+     "temperature": null,
+     "phase_solvent": "气相",
+     "spin": {
+      "required": true,
+      "value": "三重态势能面"
+     },
+     "reference": {
+      "authors": "Wu N.-N., Zhang M.-Z., Ou-Yang S.-L., Li L.",
+      "year": "2018",
+      "journal": "Molecules 23(8), 1919",
+      "doi": "10.3390/molecules23081919",
+      "url": "https://www.mdpi.com/1420-3049/23/8/1919/pdf#page=6"
+     },
+     "optional": {
+      "reaction_energy": "图 2b 的 P16 相对分离自由基 −52.6 kcal/mol（−220.1 kJ/mol）",
+      "zpe_scale": "未注明",
+      "ts_verification": "IRC（方法节）",
+      "standard_state": null,
+      "uncertainty": "未注明"
+     },
+     "source_read": "原文 §§2, 3.1.1–2，图 2",
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "图 2b，相对分离自由基 ³IM1 为 −3.8、³TS1 为 −3.1 kcal/mol（−13.0 kJ/mol）。局部垒 0.7 kcal/mol。图中 P16 为 −52.6，§3.1.2 正文为 −22.4，存在冲突，未据此推算逆垒。",
+     "pressure": null,
+     "relative_E_ZPE_kcal_mol": {
+      "R": 0,
+      "³IM1": -3.8,
+      "³TS1": -3.1
+     }
+    },
+    {
+     "template_scope": {
+      "scope": "气相乙基自由基与氢过氧自由基，回传氢",
+      "basis": "原文支持"
+     },
+     "system": "C₂H₅• + HOO• → C₂H₆ + ¹O₂",
+     "barrier": {
+      "qty": "ΔE‡ + ΔZPE",
+      "reference_point": "分离自由基",
+      "value": "11.7 kcal/mol",
+      "kJ_mol": "49.0"
+     },
+     "method": {
+      "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
+      "reference_type": "单参考"
+     },
+     "temperature": null,
+     "phase_solvent": "气相",
+     "spin": {
+      "required": true,
+      "value": "单重态势能面"
+     },
+     "reference": {
+      "authors": "Wu N.-N., Zhang M.-Z., Ou-Yang S.-L., Li L.",
+      "year": "2018",
+      "journal": "Molecules 23(8), 1919",
+      "doi": "10.3390/molecules23081919",
+      "url": "https://www.mdpi.com/1420-3049/23/8/1919/pdf#page=6"
+     },
+     "optional": {
+      "reaction_energy": "−22.4 kcal/mol（−93.7 kJ/mol）",
+      "zpe_scale": "未注明",
+      "ts_verification": "IRC（方法节）",
+      "standard_state": null,
+      "uncertainty": "未注明"
+     },
+     "source_read": "原文 §§2, 3.1.1–2，图 2",
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "图 2b，TS14 → P3。",
+     "pressure": null,
+     "relative_E_ZPE_kcal_mol": {
+      "R": 0,
+      "TS14": 11.7,
+      "P3": -22.4
+     }
+    },
+    {
+     "template_scope": {
+      "scope": "气相乙基自由基与氢过氧自由基，夺 β-H",
+      "basis": "原文支持"
+     },
+     "system": "C₂H₅• + HOO• → C₂H₄ + H₂O₂",
+     "barrier": {
+      "qty": "ΔE‡ + ΔZPE",
+      "reference_point": "分离自由基",
+      "value": "15.3 kcal/mol",
+      "kJ_mol": "64.0"
+     },
+     "method": {
+      "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
+      "reference_type": "单参考"
+     },
+     "temperature": null,
+     "phase_solvent": "气相",
+     "spin": {
+      "required": true,
+      "value": "单重态势能面"
+     },
+     "reference": {
+      "authors": "Wu N.-N., Zhang M.-Z., Ou-Yang S.-L., Li L.",
+      "year": "2018",
+      "journal": "Molecules 23(8), 1919",
+      "doi": "10.3390/molecules23081919",
+      "url": "https://www.mdpi.com/1420-3049/23/8/1919/pdf#page=6"
+     },
+     "optional": {
+      "reaction_energy": "−50.1 kcal/mol（−209.6 kJ/mol）",
+      "zpe_scale": "未注明",
+      "ts_verification": "IRC（方法节）",
+      "standard_state": null,
+      "uncertainty": "未注明"
+     },
+     "source_read": "原文 §§2, 3.1.1–2，图 2",
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "图 2b，TS15 → P4。",
+     "pressure": null,
+     "relative_E_ZPE_kcal_mol": {
+      "R": 0,
+      "TS15": 15.3,
+      "P4": -50.1
+     }
+    },
+    {
+     "template_scope": {
+      "scope": "烷烃模型的三重态复合产物，限原文摘要",
+      "basis": "原文支持"
+     },
+     "system": "R• + HOO• → 三重态 ROOH 样结构",
+     "barrier": {
+      "qty": "未核实入口垒",
+      "reference_point": null,
+      "value": null,
+      "kJ_mol": null
+     },
+     "method": {
+      "string": "DFT（原有 B3LYP/6-311++G(df,p) 记录待全文复核）",
+      "reference_type": "单参考"
+     },
+     "temperature": null,
+     "phase_solvent": "未注明",
+     "spin": {
+      "required": true,
+      "value": "三重态"
+     },
+     "reference": {
+      "authors": "Курдюков А. И. 等",
+      "year": "2019",
+      "journal": "Butlerov Communications",
+      "doi": "10.37952/roi-jbc-01/19-60-11-114",
+      "url": "https://butlerov.com/files/reports/2019/vol60/11/114/19-60-11-114-.pdf"
+     },
+     "optional": {
+      "reaction_energy": "原摘要 ΔΔH = −29.25 至 −30.77 kcal/mol（−122.4 至 −128.7 kJ/mol），详细参照待核",
+      "zpe_scale": "未注明",
+      "ts_verification": "未注明",
+      "standard_state": null,
+      "uncertainty": "未注明"
+     },
+     "source_read": "仅核到摘要，第 114 页",
+     "note": "",
+     "energies": [],
+     "conditions_evidence": "摘要报告放热及 O···O 距离 2.20–2.23 Å。仅限三重态结构，闭壳层产物、入口垒及跨面概率均未据此确定。",
      "pressure": null
     }
    ],
@@ -2830,52 +2976,10 @@
      "energies": [],
      "conditions_evidence": "仅有扩散限制的动力学证据，未核实势能面上界。",
      "pressure": null
-    },
-    {
-     "template_scope": {
-      "scope": "HOO• 从伯烷基自由基 C₂H₅• 夺 β-H → C₂H₄ + H₂O₂，即 R• 与 HOO• 之间的歧化；不是两个烷基自由基之间的歧化，作为最接近的计算类似物",
-      "basis": "按官能团类比"
-     },
-     "system": "C₂H₅• + HO₂• → C₂H₄ + H₂O₂（单重态）",
-     "barrier": {
-      "qty": "ΔE+ZPE",
-      "reference_point": "分离反应物",
-      "value": "15.3 kcal/mol",
-      "kJ_mol": "64.0"
-     },
-     "method": {
-      "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
-      "reference_type": "单参考"
-     },
-     "temperature": null,
-     "phase_solvent": "气相",
-     "spin": {
-      "required": true,
-      "value": "单重态势能面"
-     },
-     "reference": {
-      "authors": "Wu N.-N., Zhang M.-Z., Li L. 等",
-      "year": "2018",
-      "journal": "Molecules 23(8), 1919",
-      "doi": "10.3390/molecules23081919",
-      "url": "PMC6222642"
-     },
-     "optional": {
-      "reaction_energy": "−50.1 kcal/mol（−209.6 kJ/mol）",
-      "zpe_scale": "未注明",
-      "ts_verification": "IRC",
-      "standard_state": null,
-      "uncertainty": "未注明"
-     },
-     "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增；两个烷基自由基之间歧化的计算能垒仍未找到已打开的来源",
-     "energies": [],
-     "conditions_evidence": "",
-     "pressure": null
     }
    ],
    "v3_note": "",
-   "v6_missing_note": "两个烷基自由基之间歧化的计算能垒仍未找到已打开来源；已录入 C₂H₅• + HOO• 歧化 15.3 kcal/mol 作为最接近类似物。"
+   "v6_missing_note": "两个烷基自由基的歧化仍缺直接计算数据。HOO• 夺 β-H 另见 cage_R_HOO_recomb。"
   },
   {
    "id": "dehydration_4center",
@@ -4504,52 +4608,10 @@
      "energies": [],
      "conditions_evidence": "",
      "pressure": null
-    },
-    {
-     "template_scope": {
-      "scope": "伯烷基自由基 C₂H₅• 夺 HOO• 的 O–H → C₂H₆ + O₂；单重态 11.7、三重态 0.7 kcal/mol；底物是 HOO• 而不是烷基 ROOH，作为 R• + ROO–H 的最接近计算类似物；按官能团类比时注意 ROOH 与 HOOH/HOO• 的差别",
-      "basis": "按官能团类比"
-     },
-     "system": "C₂H₅• + HO₂• → C₂H₆ + O₂",
-     "barrier": {
-      "qty": "ΔE+ZPE",
-      "reference_point": "分离反应物（三重态先形成氢键复合物 ³IM1，−3.8 kcal/mol）",
-      "value": "单重态 11.7 kcal/mol（生成 ¹O₂）；三重态 0.7 kcal/mol（生成 ³O₂）",
-      "kJ_mol": "49.0；2.9"
-     },
-     "method": {
-      "string": "CCSD(T)/6-311+G(3df,2p)//MP2/6-311++G(d,p) + MP2 ZPE；色散：无",
-      "reference_type": "单参考"
-     },
-     "temperature": null,
-     "phase_solvent": "气相",
-     "spin": {
-      "required": true,
-      "value": "单重态与三重态势能面"
-     },
-     "reference": {
-      "authors": "Wu N.-N., Zhang M.-Z., Li L. 等",
-      "year": "2018",
-      "journal": "Molecules 23(8), 1919",
-      "doi": "10.3390/molecules23081919",
-      "url": "PMC6222642"
-     },
-     "optional": {
-      "reaction_energy": "−22.4 kcal/mol（−93.7 kJ/mol）",
-      "zpe_scale": "未注明",
-      "ts_verification": "IRC",
-      "standard_state": null,
-      "uncertainty": "未注明"
-     },
-     "source_read": "v6 本轮打开 PMC 全文",
-     "note": "v6 新增；类似物，不是 ROOH 本身",
-     "energies": [],
-     "conditions_evidence": "",
-     "pressure": null
     }
    ],
    "v3_note": "Warkentin 实验和 GRI-Mech 拟合值已删",
-   "v6_missing_note": "R• + 烷基 ROOH 夺 O–H 本身仍缺；已录入 C₂H₅• 夺 HOO• 的 O–H（单重态 11.7、三重态 0.7 kcal/mol）作为最接近类似物。"
+   "v6_missing_note": "烷基 ROOH 的 O–H 夺氢仍缺计算数据。HOO• 底物另见 cage_R_HOO_recomb。"
   },
   {
    "id": "R_ROOH_CH_tert",

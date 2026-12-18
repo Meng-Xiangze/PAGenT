@@ -1,10 +1,12 @@
-"""A single bounded, closed-shell gas-phase calculation. Run only in the worker child."""
+"""A single bounded gas-phase calculation. Run only in the worker child."""
 import json
 import math
 import sys
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
 PROTOCOL = 'stationary-v1'
+OPEN_PROTOCOL = 'uks-minimum-v1'
+OPEN_METHOD = 'UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3'
 IRC_METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
 IRC_PROTOCOL = 'reaction-irc-v2'
 
@@ -54,30 +56,32 @@ def compute(spec, threads, memory_mb):
 
     lib.num_threads(threads)
     reaction = 'reactants' in spec
-    if reaction:
+    mult = spec.get('multiplicity', 1)
+    if mult not in (1, 2, 3) or (mult > 1 and set(spec) != {'smiles', 'multiplicity'}):
+        raise ValueError('Open-shell calculations require one SMILES minimum')
+    if reaction or mult > 1:
         from dftd3.pyscf import d3_energy
+    if reaction:
         from reaction import guess, follow, fragments
         atoms, charge = guess(spec), 0
     else:
         atoms, charge = initial(spec)
     saddle = reaction or 'geometry' in spec
-    mol = gto.M(atom=atoms, charge=charge, spin=0, unit='Angstrom', basis='def2-svp',
+    mol = gto.M(atom=atoms, charge=charge, spin=mult-1, unit='Angstrom', basis='def2-svp',
                 verbose=0, max_memory=memory_mb)
 
-    def rks(molecule):
-        mf = dft.RKS(molecule)
+    def kohn_sham(molecule):
+        mf = dft.UKS(molecule) if molecule.spin else dft.RKS(molecule)
         mf.xc = 'b3lyp'
-        if reaction:
-            mf.grids.level = 2
-            mf.conv_tol = 1e-9
+        mf.grids.level = 2 if reaction else 3
+        mf.conv_tol = 1e-9 if reaction else 1e-10
+        if reaction or mult > 1:
             return d3_energy(mf, method='b3lyp', version='d3bj', atm=False)
-        mf.grids.level = 3
-        mf.conv_tol = 1e-10
         return mf
 
     def solve(start, ts, tight):
         opts = {'transition': True, 'hessian': True} if ts else {}
-        mf = rks(start)
+        mf = kohn_sham(start)
         if tight:
             mf.conv_tol = 1e-11
             opts['convergence_set'] = 'GAU_TIGHT'
@@ -106,6 +110,8 @@ def compute(spec, threads, memory_mb):
         negative = int((freq < 0).sum())
         point = dict(energy_Eh=energy, max_gradient_Eh_per_bohr=gradient,
                      frequencies_cm1=freq.tolist(), xyz_angstrom=opt.atom_coords(unit='Angstrom').tolist())
+        if mult > 1:
+            point['s2'] = float(mf.spin_square()[0])
         if negative == 1:
             point['imaginary_mode'] = vib['norm_mode'][freq.argmin()].tolist()
         return point, opt, hess
@@ -139,19 +145,23 @@ def compute(spec, threads, memory_mb):
         return chosen
 
     point, opt, hess = stationary(mol, saddle)
-    data = dict(source='自算', method=METHOD, protocol=PROTOCOL, spin=0, charge=charge,
+    data = dict(source='自算', method=METHOD, protocol=PROTOCOL, spin=mult-1, charge=charge,
                 versions={p: version(p) for p in ('pyscf', 'geometric', 'rdkit')},
                 threads=lib.num_threads(), memory_mb=memory_mb,
                 start_angstrom=atoms, stationary=point, kind='saddle' if saddle else 'minimum')
     if reaction:
         data.update(protocol=IRC_PROTOCOL, method=IRC_METHOD, kind='reaction',
-                    endpoints=follow(opt, hess, rks, endpoint))
+                    endpoints=follow(opt, hess, kohn_sham, endpoint))
         data['fragments'] = []
         for indices, atoms in fragments(spec):
             fragment = gto.M(atom=atoms, charge=0, spin=0, unit='Angstrom', basis='def2-svp',
                              verbose=0, max_memory=memory_mb)
             minimum, _, _ = stationary(fragment)
             data['fragments'].append(dict(indices=indices, **minimum))
+        data['versions']['dftd3'] = version('dftd3')
+    elif mult > 1:
+        data.update(protocol=OPEN_PROTOCOL, method=OPEN_METHOD, multiplicity=mult,
+                    scope='One UKS minimum at specified multiplicity. No ground-state ordering, excited state, barrier or crossing inferred.')
         data['versions']['dftd3'] = version('dftd3')
     elif saddle:
         # Follow both signs of the mode. Neither the reaction identity nor the direction is assumed.
@@ -178,6 +188,8 @@ def main():
     job = json.loads(Path('job.json').read_text(encoding='utf-8'))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     expected = (IRC_PROTOCOL, IRC_METHOD) if 'reactants' in job['calculation'] else (PROTOCOL, METHOD)
+    if 'multiplicity' in job['calculation']:
+        expected = OPEN_PROTOCOL, OPEN_METHOD
     if (job['protocol'], job['method']) != expected:
         raise ValueError('Unexpected calculation protocol')
     result = compute(job['calculation'], int(sys.argv[1]), int(sys.argv[2]))

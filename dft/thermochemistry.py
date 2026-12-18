@@ -19,7 +19,7 @@ SYMMETRY_TOLERANCE = 0.01
 AU_HZ = math.sqrt(nist.HARTREE2J / (nist.ATOMIC_MASS * nist.BOHR_SI**2)) / (2 * math.pi)
 
 
-def totals(point, elements, charge, saddle):
+def totals(point, elements, charge, saddle, spin=0):
     xyz = np.asarray(point['xyz_angstrom'], dtype=float)
     modes = np.asarray(point['frequencies_cm1'], dtype=float)
     energy = point['energy_Eh']
@@ -27,7 +27,7 @@ def totals(point, elements, charge, saddle):
             or not math.isfinite(energy) or modes.ndim != 1 or not np.isfinite(modes).all()
             or (modes == 0).any() or (modes < 0).sum() != int(saddle)):
         raise ValueError('Invalid geometry, energy or vibrational modes for RRHO')
-    mol = gto.M(atom=list(zip(elements, xyz)), unit='Angstrom', charge=charge, spin=0,
+    mol = gto.M(atom=list(zip(elements, xyz)), unit='Angstrom', charge=charge, spin=spin,
                 basis='def2-svp', verbose=0)
     real = modes[modes > 0]
     freq_au = real * (nist.LIGHT_SPEED_SI * 100 / AU_HZ)
@@ -48,17 +48,24 @@ def totals(point, elements, charge, saddle):
 
 def apply(result):
     """Only the accepted points enter the table. Keep descent diagnostics untouched."""
-    if result['spin'] != 0 or result['kind'] not in ('minimum', 'saddle', 'reaction'):
-        raise ValueError('Expected a closed-shell stationary point or reaction')
+    spin = result['spin']
+    if spin:
+        if (result['kind'] != 'minimum' or spin not in (1, 2) or result.get('multiplicity') != spin + 1
+                or result.get('protocol') != 'uks-minimum-v1'):
+            raise ValueError('Invalid open-shell minimum for RRHO')
+    elif result['kind'] not in ('minimum', 'saddle', 'reaction'):
+        raise ValueError('Invalid stationary point for RRHO')
     elements = [atom for atom, _ in result['start_angstrom']]
     for p in [result['stationary'], *result.get('endpoints', []), *result.get('displaced_minima', [])]:
         p['thermal'] = totals(p, elements, result['charge'],
-                              p is result['stationary'] and result['kind'] != 'minimum')
+                              p is result['stationary'] and result['kind'] != 'minimum', spin)
     for p in result.get('fragments', []):
         p['thermal'] = totals(p, [elements[i] for i in p['indices']], 0, False)
     result['thermochemistry'] = dict(model='RRHO', temperature_K=TEMPERATURE_K, pressure_Pa=PRESSURE_PA,
                                     standard_state='ideal gas', pyscf=pyscf_version,
                                     symmetry_tolerance=SYMMETRY_TOLERANCE)
+    if spin:
+        result['thermochemistry']['electronic_degeneracy'] = spin + 1
     return result
 
 

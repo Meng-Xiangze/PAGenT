@@ -45,11 +45,11 @@ def tool(schema):
         'Record gap plus question, or paper plus question and theory (computational source only, unverified). '
         'For papers include reported T, pressure, standard state and verification in system_conditions. '
         'Only enter sourced absolute stationary-point energies in Eh (SPE, U, H, G, ZPE, corrected) '
-        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
+        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute queues a small gas-phase model (3–18 atoms including H). Barriers and saddles require closed-shell singlets. '
         'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
         'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
         'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. Neutral, one side connected. '
-        'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
+        'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only. '
         'Use returned forward/reverse activation and reaction differences for the named reference.'), {
@@ -70,6 +70,7 @@ def tool(schema):
         'step': {'type': 'integer', 'minimum': 1}, 'mapped_smiles': text(240), 'rule_id': text(100),
         'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {
             'anyOf': [{'type': 'integer', 'minimum': 1}, {'type': 'string', 'pattern': '^H@[0-9]+$'}]}},
+        'multiplicity': {'type': 'integer', 'enum': [1, 2, 3]},
         'smiles': text(160), 'charge': {'type': 'integer', 'minimum': -1, 'maximum': 1},
         'geometry': {'type': 'array', 'minItems': 3, 'maxItems': 18, 'items': point},
     }, required=('action',))
@@ -168,6 +169,8 @@ def _public(row):
     if row['state'] == 'computed':
         result = describe(row)['result']
         item.update(energies=result['energies'], conditions=result['conditions'])
+        if 'spin_check' in result:
+            item.update(spin_check=result['spin_check'], smiles=json.loads(row['request'])['calculation']['smiles'])
         if 'thermochemistry' in result:
             item['thermochemistry'] = result['thermochemistry']
         if 'entry' in result:

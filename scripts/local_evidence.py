@@ -109,6 +109,8 @@ def work(args):
                 result['entry'] = verify(inputs['calculation'], result)
             if not result.get('thermochemistry'):
                 raise ValueError('DFT worker did not return thermal totals')
+            if inputs['protocol'] == calculations.OPEN_PROTOCOL:
+                calculations.check_open_minimum(inputs['calculation'], result)
             calculations.annotate(result)
             state = 'computed'
         except Exception as exc:

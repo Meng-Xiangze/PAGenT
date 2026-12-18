@@ -35,14 +35,14 @@ const titles:Record<string,string[]>={
  base_hydrolysis_ester:['酯的碱性水解','Alkaline ester hydrolysis'],
  acid_hydrolysis_amide:['酰胺的酸催化水解','Acidic amide hydrolysis'],
  R_O2_addition:['烷基自由基加氧','Alkyl radical capture of oxygen'],
- cage_R_HOO_recomb:['自由基对复合','Radical pair recombination'],
+ cage_R_HOO_recomb:['烷基与 HOO• 的竞争通道','Alkyl radical + HOO• channels'],
  acyl_O2:['酰基自由基加氧','Acyl radical addition to oxygen'],
  SET_O2:['向氧气转移电子','Electron transfer to oxygen'],
  ROOH_OO_homolysis:['氢过氧化物均裂','Hydroperoxide homolysis'],
  'intramolecular proton transfer from carboxylic acid to nitrile':['羧酸与腈的分子内质子转移','Intramolecular acid–nitrile proton transfer']
 }
 function nameOf(card:Card,lang:Language){return titles[card.template]?.[lang==='zh'?0:1]||card.template}
-type Finding={energies?:EnergyRow[],energy_source?:string,conditions_evidence?:string,temperature?:string|null,pressure?:string|null,spin?:{value:string},optional?:{zpe_scale:string,standard_state:string|null,ts_verification:string,uncertainty:string},template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
+type Finding={energies?:EnergyRow[],energy_source?:string,conditions_evidence?:string,temperature?:string|null,pressure?:string|null,spin?:{value:string},optional?:{reaction_energy?:string,zpe_scale:string,standard_state:string|null,ts_verification:string,uncertainty:string},template_scope?:{scope?:string},system?:string,phase_solvent?:string,method?:{string?:string},barrier?:{qty:string,value:string,reference_point:string},reference?:{authors:string,year:string,doi:string,journal:string}}
 type Entry={id:string,template:string,template_example:string,group:string,findings:Finding[]}
 function FullEntry({row,lang}:{row:Entry,lang:Language}){
  const zh=lang==='zh'
@@ -50,7 +50,7 @@ function FullEntry({row,lang}:{row:Entry,lang:Language}){
  {!row.findings?.length&&<p>{zh?'这类反应暂缺可用计算资料。':'No calculation available for this reaction yet.'}</p>}
  {row.findings?.map((f,i)=><section className="rd-finding" key={i}><h4>{zh?'来源 ':'Source '}{i+1}</h4>
  <p>{f.reference?.authors} · {f.reference?.journal} {f.reference?.year}</p><DOI value={f.reference?.doi}/>
- <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'计算方法':'Method',f.method?.string],[zh?'零点校正因子':'ZPE factor',f.optional?.zpe_scale],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'&&value!=='未注明'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
+ <dl>{[[zh?'计算体系':'System',f.system],[zh?'物理量':'Quantity',f.barrier?.qty],[zh?'原值':'Value',f.barrier?.value],[zh?'参照':'Reference',f.barrier?.reference_point],[zh?'反应能':'Reaction energy',f.optional?.reaction_energy],[zh?'计算方法':'Method',f.method?.string],[zh?'零点校正因子':'ZPE factor',f.optional?.zpe_scale],[zh?'适用范围':'Scope',f.template_scope?.scope]].map(([label,value])=>value&&value!=='—'&&value!=='未注明'?<div key={label}><dt>{label}</dt><dd>{value}</dd></div>:null)}</dl>
  <EnergyTable rows={f.energies} zh={zh} conditions={{temperature:f.temperature,pressure:f.pressure,state:f.optional?.standard_state}}/>
  <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
   <p>{[f.phase_solvent,f.spin?.value].filter(x=>x&&x!=='未注明').join(' · ')||'—'}</p>

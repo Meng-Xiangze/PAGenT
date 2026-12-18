@@ -344,7 +344,7 @@ class ReactionEvidence(unittest.TestCase):
 
     def test_literature_energy_provenance(self):
         findings = [f for e in ui.catalog() for f in e['findings']]
-        self.assertEqual(len(findings), 74)
+        self.assertEqual(len(findings), 75)  # Separate singlet and triplet H-transfer references.
         for f in findings:
             self.assertIn('zpe_scale', f['optional'])
             self.assertIn('conditions_evidence', f)

@@ -173,10 +173,12 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
   {freqs.length>0&&<dl><div><dt>{zh?'虚频个数':'Imaginary modes'}</dt><dd>{freqs.filter(f=>f<0).length}</dd></div><div><dt>{zh?'最低频率':'Lowest mode'}</dt><dd>{Math.min(...freqs).toFixed(1)} cm⁻¹</dd></div>
    <div><dt>{zh?'电子能':'Electronic energy'}</dt><dd>{p.energy_Eh.toFixed(8)} Eh</dd></div></dl>}
   <p className="rd-muted">{r.method}</p>
+  {r.spin_check&&<p>{zh?'多重度 ':'Multiplicity '}{r.spin_check.multiplicity} · ⟨S²⟩ {r.spin_check.s2.toFixed(5)}
+   {zh?'，理论值 ':' · expected '}{r.spin_check.expected_s2} · {zh?'筛查容差':'tolerance'} ±{r.spin_check.tolerance}</p>}
   <EnergyTable rows={r.energies} zh={zh} local conditions={conditions}/>
   {!r.entry&&softMode}
   <details className="rd-basis"><summary>{zh?'条件与依据':'Conditions and evidence'}</summary>
-   <p>{t&&zh?'气相单重态。单点能与优化同级。RRHO 按理想气体标准态计算，排除虚频，未截断低频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
+   <p>{t&&zh?(r.spin_check?'气相开壳层，电子简并度按多重度计。':'气相单重态。')+'单点能与优化同级。RRHO 按理想气体标准态计算，排除虚频，未截断低频。U、H、G 均含未缩放的零点能。':zh?'本记录尚未进行热化学后处理。':r.conditions}</p>
    {t&&<p>{'PySCF '+t.pyscf+' · '+t.model+' · '+t.pressure_Pa+' Pa'}<br/>{zh?'按表中顺序，旋转对称数为 ':'Rotational symmetry numbers in table order '}{accepted.map(p=>p.thermal.symmetry_number).join(' / ')}</p>}
    {r.entry&&<p>{zh?'已核对唯一虚频、双向 IRC、两端极小点与逐原子键图。':r.entry.protocol}</p>}
   </details>
@@ -199,7 +201,10 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
    data.rule_id=v('rule_id')
    try{data.atom_roles=JSON.parse(v('atom_roles'))}catch{report(zh?'请用 JSON 对象填写原子角色。':'Enter atom roles as a JSON object.');return}
   }
-  if(kind==='minimum')data.smiles=v('smiles')
+  if(kind==='minimum'){
+   data.smiles=v('smiles')
+   data.multiplicity=Number(v('multiplicity'))
+  }
   if(kind==='saddle'){
    data.charge=Number(v('charge'))
    data.geometry=v('xyz').split(/\r?\n/).map(l=>{const [element,...xyz]=l.trim().split(/\s+/);return {element,xyz:xyz.map(Number)}})
@@ -220,7 +225,9 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
    // Expose only known validation messages. Keep server and provider details private.
    const reasons:Record<string,string>={
     'Expected one connected molecule':'请输入一个连通的小分子的 SMILES。',
-    'Unsupported element, isotope or open shell':'模型含不支持的元素、同位素或开壳层。请检查元素及电子态。',
+    'Unsupported element or isotope':'模型含不支持的元素或同位素。',
+    'Multiplicity must match the explicit radical count plus one':'多重度须等于 SMILES 标出的未配对电子数加一。仅限闭壳层单重态或高自旋模型。',
+    'Model must contain 2–18 atoms including H, total charge -1, 0 or 1':'开壳层模型含氢共需 2–18 个原子，总电荷只能是 −1、0 或 +1。',
     'Model must contain 3–18 atoms including H, total charge -1, 0 or 1':'含氢共需 3–18 个原子，总电荷只能是 −1、0 或 +1。',
     'A saddle needs 3–18 explicit atoms and total charge -1, 0 or 1':'请给出包括氢在内的 3–18 个原子和总电荷。',
     'An even electron count is required':'闭壳层模型需要偶数个电子。',
@@ -235,12 +242,18 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   <div className="rd-tabs">{(compute?['minimum','saddle','reaction']:['gap','paper']).map((k,i)=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{set(k);report('')}}>{(compute?(zh?['极小点','鞍点','反应能垒']:['Minimum','Saddle','Barrier']):(zh?['待查问题','理论计算文献']:['Open question','Computed literature']))[i]}</button>)}</div>
   {field('template',zh?'官能团反应':'Functional reaction',120)}
   {field('question',zh?'想核对的问题':'Research question',400)}
-  {compute&&<p className="rd-muted">{zh?'本机 CPU · 气相闭壳层 · 含氢共 3–18 个原子。选能回答问题的最小模型，优先不超过 12 个。超过时请在问题中写明再缩小会丢失什么。':'Local CPU · Closed-shell gas model · 3–18 atoms including H. Use the smallest adequate model, preferably up to 12 atoms. For larger models, explain in the question what would be lost by shrinking it.'}</p>}
+  {compute&&<p className="rd-muted">{zh?'本机 CPU · 气相 · 闭壳层 3–18 个原子，开壳层仅限单物种极小点，2–18 个原子。选能回答问题的最小模型，优先不超过 12 个。超过时请在问题中写明再缩小会丢失什么。':'Local CPU · Gas phase · 3–18 atoms including H for closed shells. Open shells only for one minimum, 2–18 atoms. Use the smallest adequate model, preferably up to 12 atoms. For larger models, explain in the question what would be lost by shrinking it.'}</p>}
   {kind==='reaction'&&<><p className="rd-muted">{zh?'沿用基元核验的编号和角色。各原子须中性，至少一端连通。':'Use the atom numbers and roles from the primitive check. Neutral atoms and one connected side required.'}</p>
    {field('mapped_smiles',zh?'反应物的带编号 SMILES':'Mapped reactant SMILES',240)}
    {field('rule_id',zh?'基元 ID':'Primitive ID',100)}
    {field('atom_roles',zh?'原子角色 JSON':'Atom roles JSON',400)}</>}
-  {kind==='minimum'&&field('smiles',zh?'小模型 SMILES':'Model SMILES',160)}
+  {kind==='minimum'&&<>{field('smiles',zh?'小模型 SMILES':'Model SMILES',160)}
+   <label>{zh?'自旋多重度':'Spin multiplicity'}<select name="multiplicity" defaultValue="1">
+    <option value="1">{zh?'1 · 闭壳层单重态':'1 · Closed-shell singlet'}</option>
+    <option value="2">{zh?'2 · 双重态':'2 · Doublet'}</option>
+    <option value="3">{zh?'3 · 三重态':'3 · Triplet'}</option>
+   </select></label>
+   <p className="rd-muted">{zh?'在 SMILES 中标明未配对电子。指定多重度不代表已确定基态或激发态。':'Mark unpaired electrons in SMILES. Multiplicity alone does not identify an electronic state.'}</p></>}
   {kind==='saddle'&&<><label>{zh?'近鞍点坐标，含氢，每行元素 x y z（Å）':'Near-saddle guess including H, element x y z in Å'}<textarea rows={5} required name="xyz" maxLength={1800}/></label><label>{zh?'总电荷':'Total charge'}<select name="charge"><option>0</option><option>-1</option><option>1</option></select></label></>}
   {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}<label>{zh?'条件与依据 · 温度、压力、标准态、介质和验证过程':'Conditions · T, p, standard state, medium and verification'}<textarea name="system_conditions" required rows={3} maxLength={800}/></label>
   <PaperEnergies zh={zh}/>{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}

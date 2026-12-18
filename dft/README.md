@@ -48,6 +48,20 @@ python scripts/local_evidence.py postprocess
 2. 队列管理程序在临时目录生成 `job.json`，只传入 `protocol`、`method` 和 `calculation`。启动 `stationary.py 线程数 内存MiB`，分别限制运行时长、进程内存和 PySCF 内存预算。
 3. 求解器向同一目录写 `result.json`，失败以非零状态退出。管理程序核对协议和方法后保存结果。计算失败、完成或暂时不可用都不会改变已确认的机理。
 
+### 开壳层极小点
+
+`uks-minimum-v1` 对单个连通物种使用气相 UKS B3LYP-D3(BJ)/def2-SVP，格点级别 3，D3 不含三体项。含氢共 2–18 个原子，总电荷 0 或 ±1。多重度须显式指定为 2 或 3，且等于 SMILES 标出的未配对电子数加一。只支持这个高自旋假设。多重度进入缓存键。闭壳层单重态省略多重度或填 1 都保持原缓存。
+
+```json
+{"action":"compute","template":"氢过氧自由基","question":"气相双重态有无局部极小点？","smiles":"[O]O","multiplicity":2}
+```
+
+入库要求 SCF 与几何优化收敛、残余梯度合格、振动模式完整且均为正、几何推断的原子邻接不变、目标多重度与电荷一致。邻接核对不能确定键级或自旋密度分布。记录 ⟨S²⟩、目标 S(S+1) 和允许的绝对偏差上限 0.10。该阈值用于数值筛查，不能证明基态、波函数稳定性或单参考方法充分。RRHO 采用 298.15 K、1 bar 理想气体标准态，电子熵由 [PySCF](https://pyscf.org/_modules/pyscf/hessian/thermo.html) 按 R ln(多重度) 计一次。
+
+[HOO• 自算原始记录](../docs/barrier-db-notes/self-computed/65f8c050aa557c7cd193.json) 是单物种局部极小点。它不提供复合能垒、系间窜越概率或分支比。开壳层反应路径、破缺对称单重态、特定激发态和交叉点均未接入。缺少这些证据时用 `gap` 保留问题。
+
+### 闭壳层驻点
+
 `stationary-v1` 限气相闭壳层单重态、含氢 3 到 18 个原子、总电荷 0 或 ±1。方法为 RKS B3LYP/def2-SVP，积分格点级别 3。SMILES 对应一次构象的极小点检查。近鞍点坐标需显式给出氢和电荷，收敛后还需核对唯一虚频、振动方向和两侧极小点。两侧电子能差本身不能证明对应某条反应。结果标记为“自算”，不自动发布到文献短表。
 
 [证据工具、输入格式和适用范围](../docs/barrier-db-notes/flash-evidence.md#本地入口)

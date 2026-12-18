@@ -30,9 +30,9 @@
   "A5": {
     "template": "cage_R_HOO_recomb",
     "doi": "10.3390/molecules23081919",
-    "location": "§2, singlet surface, IM1",
-    "zh": "先例｜仅从已有 C₂H₅• 和 HOO• 自由基对出发，单重态面复合未见入口势垒。未覆盖上游夺氢。",
-    "en": "Precedent | From an existing C₂H₅• and HOO• pair, association has no entrance barrier on the singlet surface. Upstream H abstraction is outside this profile."
+    "location": "Fig. 2a–b, §§3.1.1–2",
+    "zh": "竞争｜气相 C₂H₅• + HOO•，CCSD(T) + ZPE，kcal/mol，相对分离自由基。单重态：C–O 复合无入口垒，富能 C₂H₅OOH 势阱 −68.7；回传 H 生成 C₂H₆ + ¹O₂ 的 TS +11.7；夺 β-H 生成 C₂H₄ + H₂O₂ 的 TS +15.3。三重态：回传 H 生成 C₂H₆ + ³O₂，复合物 −3.8，TS −3.1，局部垒 0.7。未确定自旋转换概率或笼内分支比。",
+    "en": "Competition | Gas-phase C₂H₅• + HOO•, CCSD(T) + ZPE, kcal/mol relative to separated radicals. Singlet: barrierless C–O association to energized C₂H₅OOH (well −68.7), H transfer to C₂H₆ + ¹O₂ (TS +11.7), β-H transfer to C₂H₄ + H₂O₂ (TS +15.3). Triplet: H transfer to C₂H₆ + ³O₂ (complex −3.8, TS −3.1, local barrier 0.7). Spin conversion probability and cage branching undetermined."
   },
   "A6": {
     "template": "acyl_O2",

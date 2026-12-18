@@ -8,6 +8,8 @@ import sys
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
 PROTOCOL = 'stationary-v1'
+OPEN_PROTOCOL = 'uks-minimum-v1'
+OPEN_METHOD = 'UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3'
 WORKER = Path(__file__).resolve().parents[2] / 'dft' / 'stationary.py'
 
 
@@ -38,7 +40,7 @@ def available():
 ELEMENTS = {'H': 1, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Si': 14, 'P': 15, 'S': 16, 'Cl': 17}
 
 
-def model(smiles):
+def model(smiles, multiplicity=1):
     """An explicit, capped model of an intermediate, not an open polymer."""
     from rdkit import Chem
     params = Chem.SmilesParserParams()
@@ -47,11 +49,15 @@ def model(smiles):
     if not mol or len(Chem.GetMolFrags(mol)) != 1:
         raise ValueError('Expected one connected molecule')
     mol = Chem.AddHs(mol)
-    if not 3 <= mol.GetNumAtoms() <= 18 or abs(Chem.GetFormalCharge(mol)) > 1:
-        raise ValueError('Model must contain 3–18 atoms including H, total charge -1, 0 or 1')
+    minimum = 2 if multiplicity > 1 else 3
+    if not minimum <= mol.GetNumAtoms() <= 18 or abs(Chem.GetFormalCharge(mol)) > 1:
+        raise ValueError(f'Model must contain {minimum}–18 atoms including H, total charge -1, 0 or 1')
+    unpaired = sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms())
+    if type(multiplicity) is not int or multiplicity not in (1, 2, 3) or unpaired != multiplicity - 1:
+        raise ValueError('Multiplicity must match the explicit radical count plus one')
     for atom in mol.GetAtoms():
-        if atom.GetSymbol() not in ELEMENTS or atom.GetNumRadicalElectrons() or atom.GetIsotope():
-            raise ValueError('Unsupported element, isotope or open shell')
+        if atom.GetSymbol() not in ELEMENTS or atom.GetIsotope():
+            raise ValueError('Unsupported element or isotope')
         atom.SetAtomMapNum(0)
     return mol
 
@@ -62,8 +68,12 @@ def calculation(args):
         from rdkit import Chem
         if 'geometry' in args or 'charge' in args:
             raise ValueError('A minimum takes only smiles')
-        mol = model(args['smiles'])
-        return {'smiles': Chem.MolToSmiles(Chem.RemoveHs(mol))}
+        mult = args.get('multiplicity', 1)
+        mol = model(args['smiles'], mult)
+        spec = {'smiles': Chem.MolToSmiles(Chem.RemoveHs(mol))}
+        if mult > 1:
+            spec['multiplicity'] = mult
+        return spec
     geom = args.get('geometry', [])
     charge = args.get('charge')
     if not 3 <= len(geom) <= 18 or type(charge) is not int or abs(charge) > 1:
@@ -85,10 +95,12 @@ def calculation(args):
 def job(args, session):
     """Exactly one input form. Resolve step references before crossing the worker boundary."""
     fields = set(args) - {'action', 'template', 'question'}
-    if fields in ({'smiles'}, {'geometry', 'charge'}):
+    if fields in ({'smiles'}, {'smiles', 'multiplicity'}, {'geometry', 'charge'}):
         if not {'template', 'question'} <= set(args):
             raise ValueError('Include template and question for a standalone stationary point')
-        return dict(calculation=calculation(args), method=METHOD, protocol=PROTOCOL,
+        spec = calculation(args)
+        method, protocol = (OPEN_METHOD, OPEN_PROTOCOL) if 'multiplicity' in spec else (METHOD, PROTOCOL)
+        return dict(calculation=spec, method=method, protocol=protocol,
                     template=args['template'].strip())
     from . import reaction_model
     if fields == {'step'}:
@@ -104,6 +116,39 @@ def job(args, session):
     return dict(calculation=reaction_model.model(step), method=reaction_model.METHOD,
                 protocol=reaction_model.PROTOCOL,
                 template=args.get('template', '').strip() or reaction_model.label(step))
+
+
+def check_open_minimum(spec, result):
+    """Check the requested high-spin determinant and the local minimum before indexing."""
+    from rdkit import Chem
+    from rdkit.Chem import rdDetermineBonds
+    from .reaction_model import _energy
+    mult = spec['multiplicity']
+    mol = model(spec['smiles'], mult)
+    elements = [a.GetSymbol() for a in mol.GetAtoms()]
+    if (result['kind'] != 'minimum' or result['spin'] != mult - 1 or result['multiplicity'] != mult
+            or result['charge'] != Chem.GetFormalCharge(mol)
+            or [a for a, _ in result['start_angstrom']] != elements
+            or result['thermochemistry']['electronic_degeneracy'] != mult):
+        raise ValueError('Inconsistent open-shell minimum')
+    point = result['stationary']
+    _energy(point, elements)
+    s2 = point['s2']
+    target = (mult**2 - 1) / 4
+    if not math.isfinite(s2) or abs(s2 - target) > 0.10:
+        raise ValueError(f'Spin contamination: S^2={s2}, expected {target} within 0.10')
+    # Infer adjacency only. Bond orders and spin localization cannot be read from XYZ.
+    def pairs(m):
+        return {frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in m.GetBonds()}
+    coords = Chem.Conformer(len(elements))
+    for i, xyz in enumerate(point['xyz_angstrom']):
+        coords.SetAtomPosition(i, xyz)
+    expected = pairs(mol)
+    mol.AddConformer(coords)
+    rdDetermineBonds.DetermineConnectivity(mol, useVdw=True, covFactor=1.25)
+    if pairs(mol) != expected:
+        raise ValueError('Open-shell minimum changed connectivity')
+    result['spin_check'] = dict(multiplicity=mult, s2=s2, expected_s2=target, tolerance=0.10)
 
 
 def energy_table(result):
@@ -127,7 +172,8 @@ def energy_table(result):
 def annotate(result):
     """Record derived columns on new calculations and expose them on legacy records."""
     result['energies'] = energy_table(result)
-    conditions = ('Gas, singlet. SPE at the optimized geometry, same method. '
+    term = f"multiplicity {result['multiplicity']}" if result.get('spin') else 'singlet'
+    conditions = (f'Gas, {term}. SPE at the optimized geometry, same method. '
                   'Unscaled harmonic ZPE from real modes only. ')
     t = result.get('thermochemistry')
     if t:

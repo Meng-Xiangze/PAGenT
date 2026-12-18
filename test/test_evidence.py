@@ -89,6 +89,61 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn('孤立分子', item['phase_solvent'])
         self.assertEqual(item['barrier']['value'], '2.09 eV')
 
+    def test_comparison_keeps_spin_and_energy_references_separate(self):
+        data = json.loads((ROOT / 'docs/barrier-db-notes/barrier_db_v8.json').read_text(encoding='utf8'))
+        card = self.call(action='read', id='A5')['card']
+        entry, = [row for row in data['entries'] if row['id'] == card['template']]
+        wu = [f for f in entry['findings'] if f['reference']['doi'] == card['doi']]
+        self.assertEqual(len(wu), 4)
+        triplet, = [f for f in wu if f['spin']['value'] == '三重态势能面']
+        levels = triplet['relative_E_ZPE_kcal_mol']
+        self.assertAlmostEqual(levels['³TS1'] - levels['³IM1'], 0.7)
+        self.assertNotIn('P16', levels)
+        self.assertIn('³IM1', triplet['barrier']['reference_point'])
+        self.assertTrue(all(not f['energies'] for f in wu))
+        for lang in ('zh', 'en'):
+            for val in ('−3.8', '−3.1', '0.7', '11.7', '15.3', '−68.7'):
+                self.assertIn(val, card[lang])
+        abstract, = [f for f in entry['findings'] if f['reference']['year'] == '2019']
+        self.assertIsNone(abstract['barrier']['value'])
+        self.assertEqual(abstract['spin']['value'], '三重态')
+
+    def test_open_shell_contract_and_cache(self):
+        job = dict(self.job, smiles='O[O]', multiplicity=2)
+        for sm, mult in [('O', 2), ('O[O]', 3), ('[CH2]', 1), ('O.[O]', 3), ('[O][O]', 2)]:
+            self.assertEqual(self.call(**dict(job, smiles=sm, multiplicity=mult))['status'], 'rejected')
+        self.assertEqual(self.call(action='compute', step=1, multiplicity=2)['status'], 'rejected')
+        self.assertEqual(self.call(**self.job), self.call(**dict(self.job, multiplicity=1)))
+        self.assertEqual(self.call(**job), self.call(**dict(job, smiles='[O]O')))
+        self.assertEqual(self.call(**dict(job, smiles='[O][O]', multiplicity=3))['state'], 'queued')
+        self.assertEqual(self.call(**dict(job, smiles='[CH3]'))['state'], 'queued')
+
+    def test_uks_minimum_verification_and_agent_readback(self):
+        from polymer_mechanism_agent import calculations
+        from copy import deepcopy
+        record = json.loads((ROOT / 'docs/barrier-db-notes/self-computed/65f8c050aa557c7cd193.json').read_text(encoding='utf8'))
+        spec, result = record['calculation'], record['result']
+        job = self.call(**dict(self.job, **spec))
+        self.assertEqual(job['id'], record['id'])
+        for field, value in [('s2', 1.5), ('s2', float('nan')), ('frequencies_cm1', [-1., 2., 3.]),
+                             ('xyz_angstrom', [[0.,0.,0.], [3.,0.,0.], [0.,3.,0.]])]:
+            bad = deepcopy(result)
+            bad['stationary'][field] = value
+            with self.assertRaises(ValueError):
+                calculations.check_open_minimum(spec, bad)
+        with patch.object(calculations, 'available', return_value=True), \
+                patch.object(local_evidence, 'capacity', return_value=(1,1024)), \
+                patch.object(local_evidence, 'run_child', return_value=deepcopy(result)):
+            local_evidence.work(SimpleNamespace(threads=1, memory=1024, seconds=10, watch=False))
+        row, = self.call(action='read', id=job['id'])['records']
+        self.assertEqual(row['state'], 'computed')
+        self.assertEqual(row['spin_check']['expected_s2'], 0.75)
+        self.assertIn('multiplicity 2', row['conditions'])
+        self.assertEqual(row['thermochemistry']['electronic_degeneracy'], 2)
+        self.assertNotIn('entry', row)
+        self.assertNotIn('xyz_angstrom', str(row))
+        self.assertTrue(all(math.isfinite(v) for k,v in row['energies'][0].items() if k!='point'))
+
     def test_staging_does_not_publish_or_commit(self):
         fields = dict(template='ester hydrolysis', question='unknown comparison')
         gap = self.call(action='gap', **fields)
