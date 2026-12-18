@@ -26,7 +26,7 @@ NET = dict(units=[dict(A, ratio=3), dict(B, ratio=2, junction=J)], sample_size=1
 
 
 def setup(recipe, goal=GOAL, **kw):
-    return ('define_structure', dict(name='Sample', endpoint=dict(chain=[goal]), statistical=recipe,
+    return ('define_structure', dict(name='Sample', endpoint=dict(chain=[goal]), statistical=recipe, repeat_units=None,
                                      assumptions=['Seeded finite sample of the incorporated residues.'], **kw))
 
 

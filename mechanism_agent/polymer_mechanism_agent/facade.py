@@ -55,7 +55,8 @@ def endpoint_schema():
 
 
 OPEN_SITES = {'if': {'required': ['mapped_smiles'], 'properties': {'mapped_smiles': {'pattern': '[*]'}}},
-              'then': {'required': ['repeat_units']}}
+              'then': {'required': ['repeat_units'], 'properties': {'repeat_units': {'type': 'array'}}},
+              'else': {'properties': {'repeat_units': {'type': 'null'}}}}
 
 
 def repeat_schema():
@@ -64,9 +65,10 @@ def repeat_schema():
                            'b': {'type': 'string', 'pattern': '^s[1-9][0-9]*$'},
                            'offset': {'type': 'array', 'minItems': 3, 'maxItems': 3,
                                       'items': {'type': 'integer'}}}}
-    return {'type': 'array', 'description': (
-            'Required for any input containing *. Declare each known periodic component. '
-            'Use [] when none are periodic or the continuation is unknown. Component numbers start at 1. '
+    return {'type': ['array', 'null'], 'description': (
+            'Choose boundaries from the original material before drawing. Use null for complete finite molecules or a statistical sample. '
+            'For a polymer window retain * at every continuation and declare each known periodic component. '
+            'Use [] if the window has ports but no known repeat. Component numbers start at 1. '
             'For a linear polymer specify the intended junction at the cut of the bulk repeat. If the input is not one full neutral closed-shell period, also supply the two-port '
             'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
@@ -157,7 +159,7 @@ def define_structure_schema():
                                        'Omit when the user did not state the term: written O=O is triplet 3O2. '
                                        'a1Delta_g or b1Sigma_g+ only when the user wrote that state. unknown only when the user said the term is not known. '
                                        'Do not set this when the structure contains no written O2. Ozone is not O2.'}},
-        required=('name', 'assumptions', 'endpoint'), extra=OPEN_SITES)
+        required=('name', 'assumptions', 'endpoint', 'repeat_units'), extra=OPEN_SITES)
 
 
 def check_steps_schema():

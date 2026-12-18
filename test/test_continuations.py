@@ -81,6 +81,15 @@ class ContinuationTests(unittest.TestCase):
         self.assertFalse(pathway.last_check(known)['across_units'])
         self.assertNotIn('repeat_units', known['material_pool'])
 
+    def test_explicit_boundary_choice_matches_the_input(self):
+        for i, (smiles, choice) in enumerate([('CC', []), ('*CC*', None), ('CC', 'omitted')]):
+            args = dict(START[1], mapped_smiles=smiles, repeat_units=choice)
+            if choice == 'omitted':
+                del args['repeat_units']
+            _, state, _ = simulate(self.root / f'extent{i}', [('define_structure', args)])
+            self.assertNotIn('endpoint_source', state)
+            self.assertIn('repeat_units', str(state['journal']))
+
     def test_junction_checks_the_parent_cut_without_blacklisting_any_element_pair(self):
         for i, (window, intended, actual) in enumerate([
                 ('*OCCO*', 'C-O', 'O-O'), ('*NCCN*', 'C-N', 'N-N'), ('*CSC*', 'S-C', 'C-C')]):

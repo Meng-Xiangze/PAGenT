@@ -31,7 +31,7 @@ class ReactionEvidence(unittest.TestCase):
         self.addCleanup(env.stop)
 
     def test_one_job_from_pool_and_independent_model(self):
-        start = dict(name='Model', mapped_smiles=PROTOTYPE['mapped_smiles'], endpoint=None,
+        start = dict(name='Model', mapped_smiles=PROTOTYPE['mapped_smiles'], endpoint=None, repeat_units=None,
                      assumptions=['Gas phase'])
         _, s, _ = simulate(self.root / 'check', [
             ('define_structure', start),

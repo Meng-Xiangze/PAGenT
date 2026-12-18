@@ -10,7 +10,8 @@ from polymer_mechanism_agent import endpoints, pathway, session
 
 
 def start(smiles, **target):
-    return START[0], dict(START[1], name='Input', mapped_smiles=smiles, endpoint=target or None)
+    return START[0], dict(START[1], name='Input', mapped_smiles=smiles, repeat_units=[] if '*' in smiles else None,
+                          endpoint=target or None)
 
 
 def relay():

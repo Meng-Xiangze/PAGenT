@@ -85,7 +85,7 @@ class SessionTests(unittest.TestCase):
 
     def test_no_alternative_rule_in_real_failure(self):
         _, _, calls = simulate(self.root / 'advice', [
-            (START[0], dict(START[1], mapped_smiles='[CH3].CO')),
+            (START[0], dict(START[1], mapped_smiles='[CH3].CO', repeat_units=None)),
             ('check_steps', dict(rule_id='primitive.polar_3center_relay', atom_roles=dict(a=1, b=2, c=3)))])
         receipt = json.loads(calls[-1][-2]['content'])
         self.assertFalse(receipt['ok'])
@@ -105,7 +105,7 @@ class SessionTests(unittest.TestCase):
                          ['status'], 'not_achievable')
 
     def test_energy_transfer_changes_the_oxygen_term(self):
-        start = ('define_structure', dict(START[1], mapped_smiles='[CH2][CH2].O=O',
+        start = ('define_structure', dict(START[1], mapped_smiles='[CH2][CH2].O=O', repeat_units=None,
                                          endpoint=dict(formed=['C=C'])))
         energy = ('check_steps', dict(rule_id='primitive.energy_transfer',
                                       atom_roles=dict(d1=1, d2=2, a1=3, a2=4)))

@@ -20,7 +20,7 @@ def check():
         if any(not Path(m.__file__).resolve().is_relative_to(root) for m in (worker, session)):
             raise RuntimeError('Smoke test must run against the staged payload')
         operations = iter([
-            ('define_structure', dict(name='ethane', mapped_smiles='CC', photons=0,
+            ('define_structure', dict(name='ethane', mapped_smiles='CC', photons=0, repeat_units=None,
                                       assumptions=['Offline fixture'],
                                       endpoint={'cleaved': [dict(quote='断开乙烷的碳碳键', pattern='[C:1]-[C:2]')]})),
             ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=1, b=2))),

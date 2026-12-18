@@ -128,7 +128,8 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         if name == 'define_structure':
             # Archived fixtures have no phrase spans. Use their complete question as
             # provenance; replay only tests the protocol and predefined graph goals.
-            args = dict(args, endpoint=quoted_target(target, source))
+            args = dict(args, endpoint=quoted_target(target, source),
+                        repeat_units=[] if '*' in args.get('mapped_smiles', '') else None)
         if '*' in args.get('mapped_smiles', '') and 'repeat_units' not in args:
             args = dict(args, repeat_units=[])  # No declared periodicity in legacy calls.
         if repeats and (name == 'define_structure' or args.get('kind') == 'another_chain'):
