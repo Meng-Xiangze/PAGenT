@@ -73,7 +73,7 @@ so a second thioether-containing polymer chain was added to the pool as a collis
    \]
    Neither sulfur–carbon backbone bond nor either adjacent methylene is changed.
 
-The endpoint check matched the required repeat-chain motif **[CH2][SX3](=[O])[CH2]**. The run used **2 accepted elementary steps, 1 supply addition (the second chain), 0 expansions, 0 withdrawals, and 0 rejected step checks**.
+The endpoint check matched the required repeat-chain motif **[CH2][SX3]\(=[O])[CH2]**. The run used **2 accepted elementary steps, 1 supply addition (the second chain), 0 expansions, 0 withdrawals, and 0 rejected step checks**.
 
 ### Limitations and assumptions
 

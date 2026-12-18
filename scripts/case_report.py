@@ -62,6 +62,15 @@ def computation(r):
     return ', '.join(f"[{d['state']}{' · late' if d['late'] else ''}]({d['file']})" for d in r['dft'])
 
 
+# A bracket atom and its branch can be parsed as a Markdown link, hiding
+# the substituent. Escape the opening parenthesis only in ordinary prose.
+_BRANCH = re.compile(r'(`+).*?\1|(\[[A-Za-z0-9@#*;:&!+,\-]+\])\((?=[-=#~]?(?:\[[^\[\]\s]+\]|[A-Z][a-z]?|[bcnops*])\))', re.S)
+
+
+def chemical_prose(text):
+    return _BRANCH.sub(lambda m: m.group() if m[1] else m[2] + r'\(', text)
+
+
 def report(r,q,live):
     files = {}
     prefix = '' if live else 'Offline rehearsal · '
@@ -76,7 +85,7 @@ def report(r,q,live):
         smiles = row.get('smiles') or 'Unavailable'
         parts.append(f"`{smiles}`"+(' · '+row['term'] if row.get('term') else ''))
     if r['start'].get('assumptions'):
-        parts += ['### Modelling assumptions', *map(str,r['start']['assumptions'])]
+        parts += ['### Modelling assumptions', *(chemical_prose(str(a)) for a in r['start']['assumptions'])]
     p=r['path']
     if p['steps']:
         files['path.svg']=diagram(p['steps'])
@@ -95,7 +104,7 @@ def report(r,q,live):
     if r['error']:
         parts.append('**Run ended** · '+r['error'])
     parts += ['## First answer' if r['answer'] else '## Unconfirmed response',
-              r['answer'] or r.get('unconfirmed_text') or 'No final text was returned.']
+              chemical_prose(r['answer'] or r.get('unconfirmed_text') or 'No final text was returned.')]
     # Markdown hard breaks can be expressed with a backslash. Keep verbatim text in record.json.
     lines = '\n\n'.join(parts).split('\n')
     files['README.md'] = '\n'.join(line.rstrip() + ('\\' if line.endswith('  ') and line.strip() else '')

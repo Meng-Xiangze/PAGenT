@@ -25,6 +25,16 @@ try{
  const dollar=render(String.raw`$\ce{H2O}$ and $$x^2$$`);
  assert.equal((dollar.match(/class="katex"/g)||[]).length,2);
  assert.doesNotMatch(dollar,/katex-error/);
+ const branch='[C@H](F)[CH2][P](=[O])([O])[O]';
+ for(const mechanism of [true,false]){
+  const fragment=renderToStaticMarkup(React.createElement(Markdown,{text:'**'+branch+'** [ref](https://example.org)',mechanism}));
+  assert.ok(fragment.includes(branch),fragment);
+  assert.equal((fragment.match(/<a /g)||[]).length,1);
+  assert.ok(fragment.includes('https://example.org'));
+ }
+ assert.equal(prepareMarkdown('`[C:1](=O)[O:2]`'),'`[C:1](=O)[O:2]`');
+ const longFragment='[C@H](F)CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC';
+ assert.ok(render(longFragment).includes(longFragment));
  const mixed=String.raw`**Step 1.** Breaks to $$\ce{...-CH2^{\bullet} + ^{\bullet}CH(Ph)}$$ and SMILES \`C=Cc1ccccc1\`.`;
  const prose=mechanismProse(mixed);
  assert.doesNotMatch(prose,/\$|\\ce|`/);

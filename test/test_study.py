@@ -15,7 +15,7 @@ from polymer_mechanism_agent import evidence, jobs
 from benchmark import Budget, case, Exchange, Halt, rehearsal, RESERVE
 from archive import export_case
 from assess_cases import evidence_use
-from case_report import report
+from case_report import report, chemical_prose
 from verify_archive import replay
 
 
@@ -62,6 +62,10 @@ class Study(TestCase):
         self.exposure = Counter()
         replay(dest,read(dest/'record.json'),self.q,self.config,exposure=self.exposure)
         return record
+
+    def test_bracket_atom_branches_remain_visible_in_markdown(self):
+        text = 'A [CX3](=O)[N] and **[Si]([F])[Cl]** or `[N](C)` [source](https://example.org)'
+        self.assertEqual(chemical_prose(text), text.replace('](', r']\(', 2))
 
     def test_first_answer_and_replay(self):
         self.run_case([START, CHECK, ('withdraw_steps',dict(k=1)), CHECK, DECIDE, CONFIRM])

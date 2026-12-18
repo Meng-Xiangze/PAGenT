@@ -21,6 +21,11 @@ export function sanitizeTex(src:string){
  if((s.match(/\{/g)||[]).length!==(s.match(/\}/g)||[]).length)return null;
  return s;
 }
+// A bracketed atom immediately before a branch otherwise becomes a link.
+function protectBranches(text:string){
+ return text.replace(/(`+)[\s\S]*?\1|(\[[A-Za-z0-9@#*;:&!+,\-]+\])\((?=[-=#~]?(?:\[[^\[\]\s]+\]|[A-Z][a-z]?|[bcnops*])\))/g,(all,code,atom)=>code?all:atom+'\\(');
+}
+
 function prepareProse(text:string){
  // Dollar-delimited inputs stay on the existing path. Other delimiters become
  // the same remark-math tokens, including standalone display math blocks.
@@ -33,7 +38,7 @@ function prepareProse(text:string){
    plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*(?:→|->)\s*([πσn])\s*\*/g,(_,lead,a,b)=>`${lead}$${orbital(a)} \\to ${orbital(b)}^{\\ast}$`);
    plain=plain.replace(/(^|[^\w$\\])([nπσ])\s*\^\s*\*/g,(_,lead,a)=>`${lead}$${orbital(a)}^{\\ast}$`);
    plain=plain.replace(/(^|[\s,;])([A-Za-z0-9@+\-\[\]()=#$:\\/%.]{28,})(?=$|[\s,;])/g,(all,lead,token)=>lead+'`'+token+'`');
-   return plain;
+   return protectBranches(plain);
   }
   const latex=part.startsWith('\\');
   const block=part.startsWith('$$')||part.startsWith('\\[');
@@ -64,7 +69,7 @@ export function mechanismProse(text:string){
  out=out.replace(/\$([^$\n]+?)\$/g,(_,body)=>chem(body)).replace(/(?<!\\)\\\([^\n]*?(?<!\\)\\\)/g,span=>chem(span.slice(2,-2)));
  out=out.replace(/```[a-zA-Z0-9]*\n([\s\S]*?)```/g,(all,body)=>body.trim().includes('\n')?all:body.trim());
  out=out.replace(/`([^`\n]+)`/g,(all,token)=>/\s/.test(token)?all:token);
- return out;
+ return protectBranches(out);
 }
 export function prepareMarkdown(text:string){
  // Let a CommonMark parser identify code spans/blocks, including escaped

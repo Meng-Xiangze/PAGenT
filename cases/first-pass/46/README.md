@@ -20,7 +20,7 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Isotactic polypropylene is represented by one stereochemical repeat period, [*:1]C[C@H](C)[*:2], with continuation through the C–C junction between units.
+Isotactic polypropylene is represented by one stereochemical repeat period, [*:1]C[C@H]\(C)[*:2], with continuation through the C–C junction between units.
 
 Air is modeled by triplet molecular oxygen, O=O.
 

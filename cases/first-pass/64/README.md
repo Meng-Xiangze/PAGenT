@@ -68,7 +68,7 @@ The engine accepted and confirmed the pathway (`path_id` 71dfd8525ea1): 6 steps,
 5. **Radical 3-centre relay** — O16• takes a C–H hydrogen from C2 of the ethylene glycol fragment: O16–H31 forms, C2–H breaks. Product: the acyl hydroperoxide (peracid) C5(=O6)–O15–O16–H, radical transferred to C2.
 6. **4-centre cyclic concerted step (peracid + aldehyde)** — O16 bonds to the aldehyde carbon C13, the formyl H32 migrates to O15 while O15–O16 breaks. Net: C13–O16 formed, C13–H broken, O15–H formed, O15–O16 broken, no charge or radical change. Result: free terephthalic acid, C5(=O6)(O15–H) and C13(=O14)(O16–H), closed shell (mol_12).
 
-**Endpoint matches reported by confirm_path:** `cleaved` [C:1](=O)(c)[O:2] matched with broken bond 4–5; `free` O=C(O)c1ccc(C(=O)O)cc1 absent before and present (1 copy) after.
+**Endpoint matches reported by confirm_path:** `cleaved` [C:1]\(=O)(c)[O:2] matched with broken bond 4–5; `free` O=C(O)c1ccc(C(=O)O)cc1 absent before and present (1 copy) after.
 
 ## What this is and is not
 

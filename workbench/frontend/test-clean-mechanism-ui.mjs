@@ -33,10 +33,10 @@ try{
   assert.match(panel(),/Target not met/);
   task.research_sources={confirmed:true,endpoint_verified:true,endpoint:{chain:['C=O']},
     endpoint_quotes:{chain:['form a carbonyl']},assumptions:['One representative site.'],
-    across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*',junction:'C-C'}]};
+    across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*',junction:'C-C',element_counts:{C:2,H:4}}]};
   assert.match(panel(),/form a carbonyl.*Outside the target check.*One representative site/);
   assert.match(panel(),/Inter-unit bond.*C-C/);
-  assert.match(panel(),/Linear repeat/);
+  assert.match(panel(),/Repeat unit 1.*Composition.*C<sub>2<\/sub>H<sub>4<\/sub>/);
   task.research_sources.endpoint.present=['O'];
   assert.match(panel(),/Present at end/);
   assert.match(renderToStaticMarkup(React.createElement(Panel,{task,lang:'zh'})),/终池存在 · 不要求净增/);
