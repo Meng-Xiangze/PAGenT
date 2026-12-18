@@ -328,7 +328,7 @@ def _charges(st, part):
             atoms.append('%s rad %d->%d chg %+d->%+d' % (st.name(n), st.rad_b.get(n, 0), st.rad_a.get(n, 0), st.chg_b.get(n, 0), st.chg_a.get(n, 0)))
     mols = sorted({st.mol[n] for n in part if st.mol.get(n)})
     kind = 'intramolecular (1 molecule)' if len(mols) <= 1 else 'intermolecular (%d molecules: %s)' % (len(mols), ', '.join(mols))
-    text = 'unpaired electrons %d -> %d (net %+d); sum |formal charge| %d -> %d (net %+d)%s; %s; molecules %d -> %d' % (
+    text = 'Lewis unpaired electrons %d -> %d (net %+d); sum |formal charge| %d -> %d (net %+d)%s; %s; molecules %d -> %d' % (
         rb, ra, ra - rb, cb, ca, ca - cb, (' [' + '; '.join(atoms) + ']') if atoms else '', kind, st.n_before, st.n_after)
     return {'radicals': [rb, ra], 'sum_abs_formal_charge': [cb, ca], 'participating_molecules': len(mols),
             'molecules': [st.n_before, st.n_after]}, text
@@ -382,4 +382,18 @@ def step_facts(before, after, atom_roles, rule=None):
     if dist_line:
         lines.append(dist_line)
     lines += [coord_line, charge_line, _context(st, part)]
+    # Local radical counts do not specify a coupled spin state.
+    for side, view in (('before', before), ('after', after)):
+        terms = []
+        radicals = []
+        for mol in view['molecules']:
+            if mol.get('electronic_state'):
+                terms.append(f"{mol['mol_id']}={mol['electronic_state']}")
+            else:
+                radicals.extend(str(a['number']) for a in mol['atoms']
+                                for _ in range(a.get('unpaired_electrons', 0)))
+        if len(radicals) > 1:
+            terms.append('spin coupling on ' + ','.join(radicals) + ' unassigned')
+        if terms:
+            lines.append('electronic state ' + side + ': ' + ', '.join(terms))
     return {'lines': lines, 'ts': topo, 'rings': rings, 'bonds': bonds, 'coordination': coord, 'charges': charge}

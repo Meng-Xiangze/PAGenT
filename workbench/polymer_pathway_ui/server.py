@@ -468,7 +468,7 @@ def draw_species(smiles:str,boundaries:str='',term:str=''):
    not isinstance(item,list) or len(item)!=2 or type(item[0]) is not int or not 1<=item[0]<=200
    or item[1] not in ('finite','infinite') for item in flags):raise ValueError('Invalid boundary map')
   if len({i for i,_ in flags})!=len(flags):raise ValueError('Duplicate boundary map')
-  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '')
+  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('unknown','X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '')
  except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
 

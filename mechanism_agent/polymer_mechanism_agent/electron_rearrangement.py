@@ -164,6 +164,23 @@ def _outer(element):
     return Chem.GetPeriodicTable().GetNOuterElecs(Chem.GetPeriodicTable().GetAtomicNumber(element))
 
 
+def _canonical_drawings(molecules, bonds, atoms):
+    """Strip exact alternate drawings of free O2. Never assign a spin term by redrawing."""
+    from disk_backend.src.material_pool import _is_neutral_o2
+    drawings = []
+    for mol in molecules:
+        if not _is_neutral_o2(mol) or mol.get('electronic_state') not in ('unknown', 'triplet', 'X3Sigma_g-'):
+            continue
+        pair = tuple(sorted(a['number'] for a in mol['atoms']))
+        if bonds.get(pair) == 1 and all(atoms.get(n, {}).get('unpaired_electrons') == 1
+                                        and not atoms[n].get('formal_charge') for n in pair):
+            del bonds[pair]
+            for n in pair:
+                del atoms[n]
+            drawings.append(dict(atoms=list(pair), electronic_state=mol['electronic_state']))
+    return drawings
+
+
 def check(raw_pool, raw_replaced, value):
     """Check the rearrangement against the rule product.
 
@@ -211,6 +228,7 @@ def check(raw_pool, raw_replaced, value):
     def bond_sum(n, orders):
         return sum(v for (a, b), v in orders.items() if n in (a, b))
 
+    drawings = _canonical_drawings(molecules.values(), bonds_req, atoms_req)
     new_order = dict(order)
     new_order.update(bonds_req)
     changed_bonds = [pair for pair, v in bonds_req.items() if order[pair] != v]
@@ -221,7 +239,7 @@ def check(raw_pool, raw_replaced, value):
             changed_atoms.add(n)
     for pair in changed_bonds:
         changed_atoms.update(pair)
-    if not changed_bonds and not any(
+    if not drawings and not changed_bonds and not any(
             int(atom_of[n].get(k) or 0) != v for n, p in atoms_req.items() for k, v in p.items()):
         problems.append(_problem('rearrangement_changes_nothing', '', value,
                                  'at least one bond order, unpaired electron or charge different from the rule product',
@@ -285,6 +303,7 @@ def check(raw_pool, raw_replaced, value):
     changes = {
         'bonds': [{'atoms': list(pair), 'order': [order[pair], bonds_req[pair]]} for pair in sorted(changed_bonds)],
         'atoms': rows,
+        **({'notation_only': drawings} if drawings else {}),
     }
     return [], {pair: bonds_req[pair] for pair in changed_bonds}, atoms_req, changes
 

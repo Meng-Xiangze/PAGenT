@@ -51,7 +51,7 @@ def apply(result):
     spin = result['spin']
     if spin:
         if (result['kind'] != 'minimum' or spin not in (1, 2) or result.get('multiplicity') != spin + 1
-                or result.get('protocol') != 'uks-minimum-v1'):
+                or result.get('protocol') not in ('uks-minimum-v1', 'uks-minimum-v2')):
             raise ValueError('Invalid open-shell minimum for RRHO')
     elif result['kind'] not in ('minimum', 'saddle', 'reaction'):
         raise ValueError('Invalid stationary point for RRHO')

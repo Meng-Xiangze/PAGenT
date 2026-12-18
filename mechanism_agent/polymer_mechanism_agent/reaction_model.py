@@ -3,7 +3,7 @@ from rdkit import Chem
 
 from .calculations import ELEMENTS
 
-PROTOCOL = 'reaction-irc-v2'
+PROTOCOL = 'reaction-irc-v3'
 METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
 
 
@@ -39,8 +39,11 @@ def label(step):
 
 
 def _side(view):
+    from disk_backend.src.material_pool import _is_neutral_o2
     elements, bonds = {}, {}
     for m in view['molecules']:
+        if m.get('electronic_state') or _is_neutral_o2(m):
+            raise ValueError('Electronic terms cannot be projected onto a closed-shell reaction')
         if m.get('open_sites'):
             raise ValueError('Use a capped model')
         for a in m['atoms']:
@@ -163,7 +166,7 @@ def verify(spec, result):
     import numpy as np
     elements = spec['elements']
     legacy = result['protocol'] == 'reaction-irc-v1'
-    if ((not legacy and result['protocol'] != PROTOCOL)
+    if ((not legacy and result['protocol'] not in ('reaction-irc-v2', PROTOCOL))
             or result['method'] != METHOD or result['source'] != '自算'
             or result['kind'] != 'reaction' or result['spin'] != 0 or result['charge'] != 0
             or [el for el, _ in result['start_angstrom']] != elements):

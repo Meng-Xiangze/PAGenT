@@ -88,6 +88,9 @@ class ReactionEvidence(unittest.TestCase):
         self.assertLess(expected['products_minus_reactants_kJ_mol'], 0)
         self.assertEqual(len(expected['forward_edits_local_ids']['formed']), 2)
         raw['endpoints'].reverse()
+        # Mock the new admission check separately from legacy energy validation.
+        for point in [raw['stationary'], *raw['endpoints']]:
+            point['stability'] = dict(internal=True, rks_to_uks=True, restarts=0)
         args = SimpleNamespace(threads=1, memory=1024, seconds=1, watch=False)
         with patch.object(local_evidence.calculations, 'available', return_value=True), \
                 patch.object(local_evidence, 'capacity', return_value=(1, 1024)), \

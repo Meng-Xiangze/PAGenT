@@ -664,6 +664,10 @@ def written_to_pool_species(mol, oxygen_term=None, assign_unlabeled_sites=True):
             # Expand: an unmarked * is numbered by the pool on that molecule.
             sites.extend(pending)
         item = {'atoms': atoms, 'bonds': bonds, 'open_sites': sites}
+        if _is_neutral_o2(item, diradical=True):
+            bonds[0]['order'] = 2
+            for atom in atoms:
+                atom['unpaired_electrons'] = 0
         if _is_neutral_o2(item):
             if oxygen_term in (None, 'X3Sigma_g-'):
                 item['electronic_state'] = 'triplet'

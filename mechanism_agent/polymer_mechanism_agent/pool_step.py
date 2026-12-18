@@ -42,7 +42,7 @@ def _oxygen_term(mol):
     if not _is_written_o2(mol):
         return None
     state = mol.get('electronic_state')
-    if state in (None, 'triplet'):
+    if state == 'triplet':
         return 'X3Sigma_g-'
     if isinstance(state, str) and state:
         return state
@@ -53,8 +53,7 @@ def _o2_state_changes(molecules, after_states, products=()):
     """O2 terms the rule set. after_states is what execute_rule returned.
 
     An O2 already in the pool changes only when the rule changed its term. An O2
-    the rule forms (one of products) takes the term the rule gave it; with no
-    term it stays the triplet default.
+    the rule forms takes the rule's term. A drawing alone leaves it unassigned.
     """
     changes = []
     known = set()
@@ -80,8 +79,8 @@ def _o2_state_changes(molecules, after_states, products=()):
             continue
         term = next((after_states[n]['oxygen_term'] for n in numbers
                      if (after_states.get(n) or {}).get('oxygen_term')), None)
-        if term and term != 'X3Sigma_g-':
-            changes.append({'atom': numbers[0], 'electronic_state': term})
+        changes.append({'atom': numbers[0],
+                        'electronic_state': 'triplet' if term == 'X3Sigma_g-' else term or 'unknown'})
     return changes
 
 
@@ -148,21 +147,18 @@ def _touched_side(view, mol_ids):
 
 
 def _o2_diradicals(mols):
-    """Neutral two-oxygen pieces drawn as •O–O• (how the rule engine sees triplet O2).
-    Returns the atom-map pairs, and rewrites each as O=O in place."""
-    found = []
+    """Canonicalize free •O–O• connectivity without inferring spin coupling."""
     for m in mols:
         for bond in m.GetBonds():
             x, y = bond.GetBeginAtom(), bond.GetEndAtom()
             if (x.GetSymbol() == y.GetSymbol() == 'O' and x.GetDegree() == y.GetDegree() == 1
                     and bond.GetBondTypeAsDouble() == 1
                     and x.GetNumRadicalElectrons() == y.GetNumRadicalElectrons() == 1
-                    and not x.GetFormalCharge() and not y.GetFormalCharge()):
+                    and not x.GetFormalCharge() and not y.GetFormalCharge()
+                    and not x.GetTotalNumHs() and not y.GetTotalNumHs()):
                 bond.SetBondType(Chem.BondType.DOUBLE)
                 x.SetNumRadicalElectrons(0)
                 y.SetNumRadicalElectrons(0)
-                found.append((x.GetAtomMapNum(), y.GetAtomMapNum()))
-    return found
 
 
 def rule_graph(mol):
@@ -595,10 +591,7 @@ def check_written_step(session, proposal):
     before_mols = [Chem.Mol(m) for m in mols]
     _o2_diradicals(before_mols)
     after_mols = [Chem.Mol(m) for m in result.get('mols') or []]
-    for pair in _o2_diradicals(after_mols):
-        # A free •O–O• after the rule is triplet O2, stored as O=O with the triplet term.
-        for n in pair:
-            result.setdefault('states', {})[n] = {'oxygen_term': 'X3Sigma_g-'}
+    _o2_diradicals(after_mols)
     result['mols'] = after_mols
     edits, found = _edits_from_execution(pool, before_mols, after_mols)
     if found:

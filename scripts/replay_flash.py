@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / part) for part in ('mechanism', 'mechanism_agent', 'workbench')]
 from polymer_mechanism_agent import facade, session
 from rdkit import Chem
-from disk_backend.src.material_pool import pool_on
+from disk_backend.src.material_pool import pool_on, _is_neutral_o2
 from flash_targets import targets, repeat_inputs, quoted_target
 from polymer_mechanism_agent.endpoints import assess, graph
 
@@ -50,6 +50,17 @@ def physical(view):
             site.pop('boundary', None)
             site.pop('stereo_slot', None)
     return bare
+
+
+def archived(view):
+    """Upgrade absent free-O2 terms on the reference side. Keep every assigned term exact."""
+    if not view:
+        return view
+    out = deepcopy(view)
+    for mol in out['molecules']:
+        if _is_neutral_o2(mol):
+            mol.setdefault('electronic_state', 'unknown')
+    return out
 
 
 def check_stereo(smiles, molecules):
@@ -156,7 +167,7 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         state['journal'][cid] = {'result': result}
         if name == 'define_structure' and '@' in args.get('mapped_smiles', ''):
             check_stereo(args['mapped_smiles'], result['pool']['molecules'])
-        require(physical(result['pool']) == entry['result']['pool'], f'{name} pool differs')
+        require(physical(result['pool']) == archived(entry['result']['pool']), f'{name} pool differs')
 
     definitions = [k for k, v in journal.items() if v.get('model_tool') == 'define_structure'
                    and v['result'].get('status') == 'accepted']
@@ -169,7 +180,7 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
             restore(cid)
             continue
         n = op['step']
-        require(state['n'] == n and physical(state['material_pool']) == op['pool_before'], f'input at step {n}')
+        require(state['n'] == n and physical(state['material_pool']) == archived(op['pool_before']), f'input at step {n}')
         before = pool_on(state).complete()
         call('check_steps', {k: op[k] for k in ('rule_id', 'atom_roles')}, cid + '-check',
              'waiting_for_rearrangement_decision')
@@ -179,7 +190,7 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         args['check_id'] = cid + '-check'
         result = call('decide_rearrangement', args, cid)
         require('expert_notes_review' not in result and result.get('step_facts'), f'receipt at {n}')
-        require(physical(result['after']) == journal[cid]['result']['after'], f'product at {n}')
+        require(physical(result['after']) == archived(journal[cid]['result']['after']), f'product at {n}')
         require(state['n'] == n + 1 and not state.get('pending_step'), f'commit at {n}')
         committed = state
         state = deepcopy(state)
@@ -187,7 +198,7 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         require(pool_on(state).complete() == before and state['n'] == n, f'withdraw at {n}')
         state = committed
         count += 1
-    require(physical(state.get('material_pool')) == archive.get('material_pool'), 'final pool differs')
+    require(physical(state.get('material_pool')) == archived(archive.get('material_pool')), 'final pool differs')
     if archive['status'] == 'not_achievable':
         refusals = [v for v in journal.values() if v.get('model_tool') == 'report_infeasible'
                     and v['result'].get('status') == 'not_achievable']

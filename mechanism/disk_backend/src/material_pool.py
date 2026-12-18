@@ -868,12 +868,14 @@ class MaterialPool:
         return [], self.complete(), replaced
 
 
-def _is_neutral_o2(mol):
+def _is_neutral_o2(mol, *, diradical=False):
     atoms = mol.get('atoms') or []
     bonds = mol.get('bonds') or []
     return (len(atoms) == 2 and all(a.get('element') == 'O' and not a.get('formal_charge')
-                                    and not a.get('unpaired_electrons') and not a.get('hydrogen') for a in atoms)
-            and len(bonds) == 1 and bonds[0].get('order') == 2 and not mol.get('open_sites'))
+                                    and a.get('unpaired_electrons', 0) == int(diradical)
+                                    and not a.get('hydrogen') for a in atoms)
+            and len(bonds) == 1 and bonds[0].get('order') == (1 if diradical else 2)
+            and not mol.get('open_sites'))
 
 
 def pool_from_complete(view):

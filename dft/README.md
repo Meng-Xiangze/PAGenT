@@ -21,7 +21,7 @@ $env:PAGENT_DFT_PYTHON = (Resolve-Path .\.venv-dft\Scripts\python.exe).Path
 & $env:PAGENT_DFT_PYTHON -I -B dft/stationary.py --probe
 ```
 
-探测可发现所需模块时输出 `stationary-v1`。Linux 和 macOS 使用虚拟环境下的 `bin/python`。设置好环境变量后再启动工作台。已有独立环境可直接指定其 Python 路径。没有指定时默认用主程序解释器。
+探测可发现所需模块时输出 `stationary-v2`。Linux 和 macOS 使用虚拟环境下的 `bin/python`。设置好环境变量后再启动工作台。已有独立环境可直接指定其 Python 路径。没有指定时默认用主程序解释器。
 
 工作台的“本地计算”和[命令行](../scripts/local_evidence.py)使用同一个队列。主环境运行 `python scripts/local_evidence.py work` 领取下一项。加 `--watch` 持续等待。默认一次一项，按空闲 CPU 和可用内存分配资源。可再设 `--threads`、`--memory`（MiB）和 `--seconds`。未启用自动运行时，模型可以自主提交并按编号查询，计算会等待手动启动。
 
@@ -48,9 +48,18 @@ python scripts/local_evidence.py postprocess
 2. 队列管理程序在临时目录生成 `job.json`，只传入 `protocol`、`method` 和 `calculation`。启动 `stationary.py 线程数 内存MiB`，分别限制运行时长、进程内存和 PySCF 内存预算。
 3. 求解器向同一目录写 `result.json`，失败以非零状态退出。管理程序核对协议和方法后保存结果。计算失败、完成或暂时不可用都不会改变已确认的机理。
 
+### 轨道稳定性
+
+每个拟入库驻点都在几何优化收敛后、最终频率计算前进行 [PySCF 轨道稳定性分析](https://pyscf.org/user/scf.html#stability-analysis)。单物种、鞍点、两端极小点及分离分子采用同一入口。检查的对象是固定核坐标下的轨道旋转。振动频率另行检查核坐标方向。
+
+- RKS 和 UKS 都检查内部稳定性。RKS 另查放宽到 UKS 的不稳定性。UKS 没有检查广义自旋轨道方向，记录中的 `rks_to_uks=null` 表示不适用。
+- 独立单物种极小点若内部不稳定，沿失稳轨道重建密度，在固定核坐标、电荷与自旋投影下重算一次。只有收敛且电子能降低才重新优化几何、复查稳定性和频率。记录同一几何下的降能 `restart_drop_Eh`。再次失败则停止。
+- RKS 对 UKS 不稳定，或路径中的驻点内部不稳定，均停止并保留失败原因。路径使用固定闭壳层模型，不逐点切换自旋面。驻点检查不能验证 IRC 每个采样点的电子态连续性，也不提供全局基态、系间窜越或激发态证据。
+- 本地库逐点保存 `stability`，查询和工作台读到 `scf_stability` 摘要。新协议使用独立缓存键。旧记录仍可按原编号读回，未做的检查留空，热化学后处理不会补写稳定性。
+
 ### 开壳层极小点
 
-`uks-minimum-v1` 对单个连通物种使用气相 UKS B3LYP-D3(BJ)/def2-SVP，格点级别 3，D3 不含三体项。含氢共 2–18 个原子，总电荷 0 或 ±1。多重度须显式指定为 2 或 3，且等于 SMILES 标出的未配对电子数加一。只支持这个高自旋假设。多重度进入缓存键。闭壳层单重态省略多重度或填 1 都保持原缓存。
+`uks-minimum-v2` 对单个连通物种使用气相 UKS B3LYP-D3(BJ)/def2-SVP，格点级别 3，D3 不含三体项。含氢共 2–18 个原子，总电荷 0 或 ±1。多重度须显式指定为 2 或 3，且等于 SMILES 标出的未配对电子数加一。游离三重态氧可用 `O=O` 或 `[O][O]` 配合多重度 3，两种写法归一到同一任务。只支持这个高自旋假设。多重度进入缓存键。闭壳层单重态省略多重度或填 1 都共用同一新协议缓存。
 
 ```json
 {"action":"compute","template":"氢过氧自由基","question":"气相双重态有无局部极小点？","smiles":"[O]O","multiplicity":2}
@@ -62,13 +71,13 @@ python scripts/local_evidence.py postprocess
 
 ### 闭壳层驻点
 
-`stationary-v1` 限气相闭壳层单重态、含氢 3 到 18 个原子、总电荷 0 或 ±1。方法为 RKS B3LYP/def2-SVP，积分格点级别 3。SMILES 对应一次构象的极小点检查。近鞍点坐标需显式给出氢和电荷，收敛后还需核对唯一虚频、振动方向和两侧极小点。两侧电子能差本身不能证明对应某条反应。结果标记为“自算”，不自动发布到文献短表。
+`stationary-v2` 限气相闭壳层单重态、含氢 3 到 18 个原子、总电荷 0 或 ±1。方法为 RKS B3LYP/def2-SVP，积分格点级别 3。SMILES 对应一次构象的极小点检查。近鞍点坐标需显式给出氢和电荷，收敛后还需核对唯一虚频、振动方向和两侧极小点。两侧电子能差本身不能证明对应某条反应。结果标记为“自算”，不自动发布到文献短表。
 
 [证据工具、输入格式和适用范围](../docs/barrier-db-notes/flash-evidence.md#本地入口)
 
 ## 从基元反应自动补算
 
-`reaction-irc-v2` 使用气相闭壳层单重态 RKS B3LYP-D3(BJ)/def2-SVP，PySCF 格点级别 2，D3 不含三体项。几何优化、梯度、频率和双向 IRC 使用同一方法。工作台开启“自动计算”或者命令行运行 `work --watch` 后，模型只需要决定是否提交，算完由本机程序核验和入库。关闭自动计算时仍可提交并手动运行。计算不会重新唤醒模型、消耗额外 API 请求或修改机理。
+`reaction-irc-v3` 使用气相闭壳层单重态 RKS B3LYP-D3(BJ)/def2-SVP，PySCF 格点级别 2，D3 不含三体项。几何优化、梯度、频率和双向 IRC 使用同一方法。工作台开启“自动计算”或者命令行运行 `work --watch` 后，模型只需要决定是否提交，算完由本机程序核验和入库。关闭自动计算时仍可提交并手动运行。计算不会重新唤醒模型、消耗额外 API 请求或修改机理。
 
 查询时使用 `{"action":"read","rule_id":"primitive.cyclic_4center"}`。返回本机最近 12 条通过检查的同基元反应。按任务 ID 可单独查回。这里的 `template` 和 `question` 只作附注。基元只表示拓扑类别，比较仍取决于反应物、反应方向、电子态、介质和参照。
 

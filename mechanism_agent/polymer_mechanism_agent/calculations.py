@@ -7,8 +7,8 @@ import sys
 
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
-PROTOCOL = 'stationary-v1'
-OPEN_PROTOCOL = 'uks-minimum-v1'
+PROTOCOL = 'stationary-v2'
+OPEN_PROTOCOL = 'uks-minimum-v2'
 OPEN_METHOD = 'UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3'
 WORKER = Path(__file__).resolve().parents[2] / 'dft' / 'stationary.py'
 
@@ -48,6 +48,11 @@ def model(smiles, multiplicity=1):
     mol = Chem.MolFromSmiles(smiles, params)
     if not mol or len(Chem.GetMolFrags(mol)) != 1:
         raise ValueError('Expected one connected molecule')
+    for atom in mol.GetAtoms():
+        atom.SetAtomMapNum(0)
+    # A specified triplet has the same input identity in either O2 notation.
+    if multiplicity == 3 and Chem.MolToSmiles(mol) == 'O=O':
+        mol = Chem.MolFromSmiles('[O][O]')
     mol = Chem.AddHs(mol)
     minimum = 2 if multiplicity > 1 else 3
     if not minimum <= mol.GetNumAtoms() <= 18 or abs(Chem.GetFormalCharge(mol)) > 1:
@@ -58,7 +63,6 @@ def model(smiles, multiplicity=1):
     for atom in mol.GetAtoms():
         if atom.GetSymbol() not in ELEMENTS or atom.GetIsotope():
             raise ValueError('Unsupported element or isotope')
-        atom.SetAtomMapNum(0)
     return mol
 
 
@@ -149,6 +153,27 @@ def check_open_minimum(spec, result):
     if pairs(mol) != expected:
         raise ValueError('Open-shell minimum changed connectivity')
     result['spin_check'] = dict(multiplicity=mult, s2=s2, expected_s2=target, tolerance=0.10)
+
+
+def check_stability(result):
+    """Require the audit on every reported point, including isolated references."""
+    restricted = result['spin'] == 0
+    external = True if restricted else None
+    points = [result['stationary'], *result.get('endpoints', []),
+              *result.get('displaced_minima', []), *result.get('fragments', [])]
+    for point in points:
+        check = point.get('stability') or {}
+        if (check.get('internal') is not True
+                or check.get('rks_to_uks') is not external
+                or type(check.get('restarts')) is not int
+                or check.get('restarts') not in (0, 1)):
+            raise ValueError('Missing or failed SCF stability check')
+        if check['restarts']:
+            drop = check.get('restart_drop_Eh', 0)
+            if result['kind'] != 'minimum' or not math.isfinite(drop) or drop <= 0:
+                raise ValueError('Invalid SCF restart')
+    result['scf_stability'] = dict(internal=True, rks_to_uks=external, points=len(points),
+                                   restarts=sum(p['stability']['restarts'] for p in points))
 
 
 def energy_table(result):

@@ -4,11 +4,11 @@ import math
 import sys
 
 METHOD = 'RKS B3LYP/def2-SVP, gas, singlet, grid 3'
-PROTOCOL = 'stationary-v1'
-OPEN_PROTOCOL = 'uks-minimum-v1'
+PROTOCOL = 'stationary-v2'
+OPEN_PROTOCOL = 'uks-minimum-v2'
 OPEN_METHOD = 'UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3'
 IRC_METHOD = 'RKS B3LYP-D3(BJ)/def2-SVP, gas, singlet, grid 2'
-IRC_PROTOCOL = 'reaction-irc-v2'
+IRC_PROTOCOL = 'reaction-irc-v3'
 
 
 def initial(spec):
@@ -45,6 +45,35 @@ def checked_point(solve, start, ts=False, *, endpoint=False):
             raise RuntimeError(f'{stage}: {len(modes)} imaginary modes (cm-1), {strong} at or below -50, '
                                f'tight={tight}, {modes}')
         previous, start = negative, geometry
+
+
+def stable_solution(optimize, start, *, restricted, allow_restart):
+    """Test orbital curvature at the optimized geometry before paying for a Hessian."""
+    drop = None
+    for attempt in range(2):
+        scanner, opt = optimize(start)
+        mf = scanner.base
+        orbitals, _, internal, external = mf.stability(
+            internal=True, external=restricted, return_status=True)
+        if internal:
+            if restricted and not external:
+                raise RuntimeError('RKS unstable towards UKS. Spin surface unresolved')
+            audit = dict(internal=True, rks_to_uks=True if restricted else None,
+                         restarts=attempt)
+            if drop is not None:
+                audit['restart_drop_Eh'] = drop
+            return scanner, opt, audit
+        if attempt or not allow_restart:
+            raise RuntimeError('SCF internally unstable. Cannot certify this stationary point')
+        # Follow the orbital mode at fixed nuclei and fixed N_alpha, N_beta.
+        # Only independent minima may restart. Never switch a path to a new root.
+        energy = float(mf.e_tot)
+        density = mf.make_rdm1(orbitals, mf.mo_occ)
+        mf.kernel(dm0=density)
+        drop = energy - float(mf.e_tot)
+        if not mf.converged or not math.isfinite(drop) or drop <= 0:
+            raise RuntimeError('Orbital restart failed to lower the SCF energy')
+        start = mf
 
 
 def compute(spec, threads, memory_mb):
@@ -90,17 +119,23 @@ def compute(spec, threads, memory_mb):
             if not mf.converged:
                 raise RuntimeError('Initial SCF failed')
             opts['frequency'] = False
-        # The optimizer already evaluated energy and gradient at its final geometry.
-        scanner = mf.nuc_grad_method().as_scanner()
-        ok, opt = kernel(scanner, maxsteps=45, **opts)
-        if not ok:
-            raise RuntimeError('Geometry optimization failed')
+
+        def optimize(guess):
+            scanner = guess.nuc_grad_method().as_scanner()
+            ok, opt = kernel(scanner, maxsteps=45, **opts)
+            if not ok:
+                raise RuntimeError('Geometry optimization failed')
+            final = scanner.base
+            if not np.array_equal(final.mol.atom_coords(), opt.atom_coords()):
+                raise RuntimeError('Final SCF geometry differs from optimizer result')
+            if not final.converged or not math.isfinite(final.e_tot):
+                raise RuntimeError('SCF failed')
+            return scanner, opt
+
+        scanner, opt, stability = stable_solution(
+            optimize, mf, restricted=not start.spin, allow_restart=not saddle)
         mf = scanner.base
-        if not np.array_equal(mf.mol.atom_coords(), opt.atom_coords()):
-            raise RuntimeError('Final SCF geometry differs from optimizer result')
         energy = float(mf.e_tot)
-        if not mf.converged or not math.isfinite(energy):
-            raise RuntimeError('SCF failed')
         gradient = float(np.abs(scanner.de).max())
         if not math.isfinite(gradient) or gradient > 0.00045:
             raise RuntimeError('Residual gradient too large')
@@ -108,7 +143,7 @@ def compute(spec, threads, memory_mb):
         vib = harmonic_analysis(opt, hess, imaginary_freq=False)
         freq = np.asarray(vib['freq_wavenumber'])
         negative = int((freq < 0).sum())
-        point = dict(energy_Eh=energy, max_gradient_Eh_per_bohr=gradient,
+        point = dict(energy_Eh=energy, stability=stability, max_gradient_Eh_per_bohr=gradient,
                      frequencies_cm1=freq.tolist(), xyz_angstrom=opt.atom_coords(unit='Angstrom').tolist())
         if mult > 1:
             point['s2'] = float(mf.spin_square()[0])

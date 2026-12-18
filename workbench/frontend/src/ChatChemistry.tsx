@@ -14,7 +14,7 @@ export function speciesURL(smiles:string, drawing?:BoundaryDrawing|null, term?:s
  return '/api/structures/species.svg?'+query+boundaries+(term?'&term='+encodeURIComponent(term):'');
 }
 
-const O2_LABELS:Record<string,string>={'X3Sigma_g-':'³O₂',triplet:'³O₂','a1Delta_g':'¹O₂','b1Sigma_g+':'¹O₂ (b¹Σg⁺)'};
+const O2_LABELS:Record<string,string>={unknown:'O₂ (?)','X3Sigma_g-':'³O₂',triplet:'³O₂','a1Delta_g':'¹O₂','b1Sigma_g+':'¹O₂ (b¹Σg⁺)'};
 export function isO2Smiles(smiles:string){
  const plain=smiles.replace(/:\d+/g,'');
  return plain==='O=O'||plain==='[O][O]'||plain==='[O]=[O]';

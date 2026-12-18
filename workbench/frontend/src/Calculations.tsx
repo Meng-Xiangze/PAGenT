@@ -173,6 +173,10 @@ export function LocalResult({item,lang}:{item:RecordItem,lang:Language}){
   {freqs.length>0&&<dl><div><dt>{zh?'虚频个数':'Imaginary modes'}</dt><dd>{freqs.filter(f=>f<0).length}</dd></div><div><dt>{zh?'最低频率':'Lowest mode'}</dt><dd>{Math.min(...freqs).toFixed(1)} cm⁻¹</dd></div>
    <div><dt>{zh?'电子能':'Electronic energy'}</dt><dd>{p.energy_Eh.toFixed(8)} Eh</dd></div></dl>}
   <p className="rd-muted">{r.method}</p>
+  <p className="rd-muted">{!r.scf_stability
+   ? (zh?'未记录轨道稳定性检查':'Orbital stability not recorded')
+   : (zh?'SCF 内部稳定':'SCF internally stable')+(r.scf_stability.rks_to_uks?(zh?' · RKS → UKS 稳定':' · stable against RKS → UKS'):'')
+   +(zh?' · 驻点数 ':' · points ')+r.scf_stability.points+(zh?' · 轨道重启 ':' · orbital restarts ')+r.scf_stability.restarts}</p>
   {r.spin_check&&<p>{zh?'多重度 ':'Multiplicity '}{r.spin_check.multiplicity} · ⟨S²⟩ {r.spin_check.s2.toFixed(5)}
    {zh?'，理论值 ':' · expected '}{r.spin_check.expected_s2} · {zh?'筛查容差':'tolerance'} ±{r.spin_check.tolerance}</p>}
   <EnergyTable rows={r.energies} zh={zh} local conditions={conditions}/>
@@ -253,7 +257,7 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
     <option value="2">{zh?'2 · 双重态':'2 · Doublet'}</option>
     <option value="3">{zh?'3 · 三重态':'3 · Triplet'}</option>
    </select></label>
-   <p className="rd-muted">{zh?'在 SMILES 中标明未配对电子。指定多重度不代表已确定基态或激发态。':'Mark unpaired electrons in SMILES. Multiplicity alone does not identify an electronic state.'}</p></>}
+   <p className="rd-muted">{zh?'在 SMILES 中标明未配对电子。三重态氧可写 O=O 并选多重度 3。指定多重度不代表已确定基态或激发态。':'Mark unpaired electrons in SMILES. Triplet O₂ accepts O=O with multiplicity 3. Multiplicity alone does not identify an electronic state.'}</p></>}
   {kind==='saddle'&&<><label>{zh?'近鞍点坐标，含氢，每行元素 x y z（Å）':'Near-saddle guess including H, element x y z in Å'}<textarea rows={5} required name="xyz" maxLength={1800}/></label><label>{zh?'总电荷':'Total charge'}<select name="charge"><option>0</option><option>-1</option><option>1</option></select></label></>}
   {kind==='paper'&&<>{field('doi','DOI',160,'10.…')}{field('location',zh?'图表或页码':'Figure, table or page',120)}{field('method',zh?'计算方法':'Method',240)}<label>{zh?'条件与依据 · 温度、压力、标准态、介质和验证过程':'Conditions · T, p, standard state, medium and verification'}<textarea name="system_conditions" required rows={3} maxLength={800}/></label>
   <PaperEnergies zh={zh}/>{field('finding_and_reference',zh?'计算发现、物理量与参照':'Finding, quantity and reference',600)}</>}

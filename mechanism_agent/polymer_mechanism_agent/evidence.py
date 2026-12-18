@@ -49,7 +49,7 @@ def tool(schema):
         'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
         'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
         'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. Neutral, one side connected. '
-        'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
+        'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). Triplet O2 accepts O=O with multiplicity 3. SCF stability is local to the tested orbital space. No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only. '
         'Use returned forward/reverse activation and reaction differences for the named reference.'), {
@@ -169,6 +169,7 @@ def _public(row):
     if row['state'] == 'computed':
         result = describe(row)['result']
         item.update(energies=result['energies'], conditions=result['conditions'])
+        item['scf_stability'] = result.get('scf_stability')
         if 'spin_check' in result:
             item.update(spin_check=result['spin_check'], smiles=json.loads(row['request'])['calculation']['smiles'])
         if 'thermochemistry' in result:

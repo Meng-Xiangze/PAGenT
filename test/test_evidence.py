@@ -124,7 +124,11 @@ class EvidenceTests(unittest.TestCase):
         record = json.loads((ROOT / 'docs/barrier-db-notes/self-computed/65f8c050aa557c7cd193.json').read_text(encoding='utf8'))
         spec, result = record['calculation'], record['result']
         job = self.call(**dict(self.job, **spec))
-        self.assertEqual(job['id'], record['id'])
+        self.assertNotEqual(job['id'], record['id'])
+        self.assertNotIn('stability', result['stationary'])
+        # Simulate a current worker on the archived geometry. Never change the archive.
+        result['protocol'] = calculations.OPEN_PROTOCOL
+        result['stationary']['stability'] = dict(internal=True, rks_to_uks=None, restarts=0)
         for field, value in [('s2', 1.5), ('s2', float('nan')), ('frequencies_cm1', [-1., 2., 3.]),
                              ('xyz_angstrom', [[0.,0.,0.], [3.,0.,0.], [0.,3.,0.]])]:
             bad = deepcopy(result)
@@ -137,6 +141,7 @@ class EvidenceTests(unittest.TestCase):
             local_evidence.work(SimpleNamespace(threads=1, memory=1024, seconds=10, watch=False))
         row, = self.call(action='read', id=job['id'])['records']
         self.assertEqual(row['state'], 'computed')
+        self.assertTrue(row['scf_stability']['internal'])
         self.assertEqual(row['spin_check']['expected_s2'], 0.75)
         self.assertIn('multiplicity 2', row['conditions'])
         self.assertEqual(row['thermochemistry']['electronic_degeneracy'], 2)
