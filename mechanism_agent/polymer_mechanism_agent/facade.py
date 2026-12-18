@@ -37,20 +37,21 @@ def endpoint_schema():
                   'ring_size': {'type': 'integer', 'minimum': 3, 'maximum': 128},
                   'path': {**text, 'description': 'Shortest required unbranched SMARTS path along the perimeter. No substituents, closure digits or guessed vertices. Use * if only size matters.'}}}
     motif = {'anyOf': [text, ring]}
-    product = {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'smiles'],
-               'properties': {
-                   'quote': {'type': 'string', 'minLength': 1, 'description': 'Exact phrase asking for this product in the original question. Include the release or final-state wording.'},
-                   'smiles': {**text, 'description': 'One complete free molecule.'}}}
-    def patterns(description, items=text):
-        return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}
+    quote = {'type': 'string', 'minLength': 1,
+             'description': 'Verbatim phrase requesting this outcome. Include what must happen, not just a species name.'}
+
+    def patterns(description, value=text, key='pattern'):
+        item = {'type': 'object', 'additionalProperties': False, 'required': ['quote', key],
+                'properties': {'quote': quote, key: value}}
+        return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
             'description': 'Record only the requested final structures, not proposed edits. For a specified complete free product use free with its SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Use null for open questions.',
             'properties': {
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
-                'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', product),
-                'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
+                'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', text, 'smiles'),
+                'same': {**quote, 'description': 'Exact phrase requiring restoration of the original species and counts.'}}}
 
 
 OPEN_SITES = {'if': {'required': ['mapped_smiles'], 'properties': {'mapped_smiles': {'pattern': '[*]'}}},
@@ -66,13 +67,16 @@ def repeat_schema():
     return {'type': 'array', 'description': (
             'Required for any input containing *. Declare each known periodic component. '
             'Use [] when none are periodic or the continuation is unknown. Component numbers start at 1. '
-            'For a full neutral closed-shell linear repeat use just component. Otherwise supply the two-port '
+            'For a linear polymer specify the intended junction at the cut of the bulk repeat. If the input is not one full neutral closed-shell period, also supply the two-port '
             'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
             'For a periodic network write the full cell and pair every site sN once with its partner '
             'and nonzero integer cell offset [x,y,z]. No implied periodicity for random chains or unknown links.'),
             'items': {'type': 'object', 'additionalProperties': False, 'required': ['component'],
-                      'properties': {'component': {'type': 'integer', 'minimum': 1},
+                      'oneOf': [{'required': ['junction']}, {'required': ['connections']}],
+                      'properties': {'junction': {'type': 'string', 'pattern': '^[A-Z][a-z]?-[A-Z][a-z]?$',
+                                                  'description': 'Single bond between copies of the parent period. Give its two element symbols in either order, e.g. C-N. Determine it from the material before drawing the cut.'},
+                                     'component': {'type': 'integer', 'minimum': 1},
                                      'smiles': {'type': 'string', 'minLength': 1},
                                      'connections': {'type': 'array', 'minItems': 1, 'items': link}}}}
 
@@ -414,17 +418,22 @@ def translate(s, name, args):
         raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
                              'expected': 'no pending step',
                              'message': f'Step {pending.get("n")} is still pending. Nothing was changed.'}])
-    if name == 'define_structure' and (args.get('endpoint') or {}).get('free'):
-        products = args['endpoint']['free']
-        source = s.get('last_user_text', '') if s.get('exploration_handed_back') else s.get('endpoint_source', s.get('last_user_text', ''))
-        for item in products:
-            quote = item['quote'].strip()
-            if not quote or quote not in source:
-                raise ToolProblems([{'code': 'product_quote_missing', 'field': 'endpoint.free',
-                                     'actual': quote, 'expected': 'verbatim product requirement',
-                                     'message': 'Product requirement is absent from the original question.'}])
-        args['endpoint'] = dict(args['endpoint'], free=[item['smiles'] for item in products])
-        return name, args, {'product_requirements': products}
+    if name == 'define_structure' and args.get('endpoint'):
+        source = s.get('last_user_text', '')
+        if not s.get('exploration_handed_back'):
+            source = s.get('endpoint_source', source)
+        target, quotes = {}, {}
+        for field, items in args['endpoint'].items():
+            phrases = [items] if field == 'same' else [item['quote'] for item in items]
+            for phrase in phrases:
+                if not phrase.strip() or phrase.strip() not in source:
+                    raise ToolProblems([{'code': 'requirement_quote_missing', 'field': 'endpoint.' + field,
+                                         'actual': phrase, 'expected': 'verbatim requirement',
+                                         'message': 'Requirement is absent from the original question.'}])
+            quotes[field] = phrases
+            key = 'smiles' if field == 'free' else 'pattern'
+            target[field] = True if field == 'same' else [item[key] for item in items]
+        return name, dict(args, endpoint=target), {'endpoint_quotes': quotes}
     if name == 'check_steps':
         return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
     if name == 'decide_rearrangement':

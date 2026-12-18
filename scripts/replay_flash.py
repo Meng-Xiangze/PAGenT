@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / part) for part in ('mechanism', 'mechanism_agent', 'workbench')]
 from polymer_mechanism_agent import facade, session
 from disk_backend.src.material_pool import pool_on
-from flash_targets import targets, repeat_inputs
+from flash_targets import targets, repeat_inputs, quoted_target
 from polymer_mechanism_agent.endpoints import assess
 
 LIVE = ROOT / 'cases' / 'live-cases'
@@ -128,10 +128,7 @@ def replay(archive, folder, prompt=None, target=None, repeats=False):
         if name == 'define_structure':
             # Archived fixtures have no phrase spans. Use their complete question as
             # provenance; replay only tests the protocol and predefined graph goals.
-            goal = target
-            if target and target.get('free'):
-                goal = dict(target, free=[dict(quote=source, smiles=p) for p in target['free']])
-            args = dict(args, endpoint=goal)
+            args = dict(args, endpoint=quoted_target(target, source))
         if '*' in args.get('mapped_smiles', '') and 'repeat_units' not in args:
             args = dict(args, repeat_units=[])  # No declared periodicity in legacy calls.
         if repeats and (name == 'define_structure' or args.get('kind') == 'another_chain'):

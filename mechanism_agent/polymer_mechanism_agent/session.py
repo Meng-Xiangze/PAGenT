@@ -591,9 +591,10 @@ def execute(root,s,name,a,call_id,*,batch=None):
   from disk_backend.src.material_pool import pool_on
   previous=pool_on(s).copy()
   from .endpoints import validate
-  previous_target=None if s.get('exploration_handed_back') else s.get('endpoint')
+  previous_target=s.get('endpoint')
+  locked=not s.get('exploration_handed_back') and ('endpoint_source' in s or previous_target is not None)
   target=a['endpoint']
-  if previous_target and target!=previous_target:
+  if locked and target!=previous_target:
    return {'status':'rejected','reason_code':'endpoint_changed','endpoint':previous_target}
   if target:validate(target)
   previous_conditions=dict(s.get('model_conditions') or {})
@@ -607,8 +608,9 @@ def execute(root,s,name,a,call_id,*,batch=None):
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
-  if not previous_target:
+  if not locked:
    s['endpoint_source']=s.get('last_user_text','')
+   s['endpoint_quotes']=s.get('journal',{}).get(call_id,{}).get('model_notes',{}).get('endpoint_quotes',{})
    s.pop('endpoint_refinement',None)
   s['endpoint']=target
   s.pop('path_confirmation',None)

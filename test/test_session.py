@@ -15,6 +15,7 @@ from polymer_mechanism_agent import evidence, expert_notes, session, step_facts
 from polymer_mechanism_agent.pool_step import check_written_step, rules_for_verification
 from polymer_pathway_ui import research_library as ui
 import local_evidence
+from flash_targets import quoted_target
 
 START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', repeat_units=[], photons=0,
                                   assumptions=['Inert atmosphere.']))
@@ -28,7 +29,7 @@ def snapshot(messages):
     return json.loads(text[text.index('{'):])
 
 
-def simulate(root, operations, **options):
+def simulate(root, operations, *, raw_targets=False, **options):
     """Complete one turn using only scripted tool calls and a final text response."""
     calls, seq = [], iter(operations)
     def invoke(client, config, messages, tools):
@@ -37,6 +38,8 @@ def simulate(root, operations, **options):
         if op is None:
             return {'role': 'assistant', 'content': 'Done.'}, {}
         name, args = op
+        if name == 'define_structure' and args.get('endpoint') and not raw_targets:
+            args = dict(args, endpoint=quoted_target(args['endpoint'], 'Test'))
         if name == 'decide_rearrangement' and 'check_id' not in args:
             args = dict(args, check_id=snapshot(messages)['check_id'] or 'absent')
         if name == 'confirm_path' and 'path_id' not in args:

@@ -6,7 +6,7 @@ from pathlib import Path
 from rdkit import Chem
 
 from polymer_mechanism_agent.endpoints import graph, hits, missing
-from polymer_mechanism_agent.continuations import _align
+from polymer_mechanism_agent.continuations import _align, junction_bond
 
 
 def targets():
@@ -37,6 +37,13 @@ def _repeat_for(smiles):
     return matches[0] if len(matches) == 1 else None
 
 
+def quoted_target(target, source):
+    """Scripted fixtures use the complete question. They do not test intent parsing."""
+    return {field: source if field == 'same' else [
+        {'quote': source, ('smiles' if field == 'free' else 'pattern'): value} for value in items]
+        for field, items in target.items()} if target else None
+
+
 def repeat_inputs(molecules):
     declarations = []
     for i, mol in enumerate(molecules, 1):
@@ -44,5 +51,5 @@ def repeat_inputs(molecules):
             continue
         repeat = _repeat_for(Chem.MolToSmiles(graph(mol, labelled=True)))
         if repeat:
-            declarations.append({'component': i, 'smiles': repeat})
+            declarations.append({'component': i, 'smiles': repeat, 'junction': junction_bond(Chem.MolFromSmiles(repeat))})
     return declarations

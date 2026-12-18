@@ -10,8 +10,6 @@ from polymer_mechanism_agent import endpoints, pathway, session
 
 
 def start(smiles, **target):
-    if 'free' in target:
-        target['free'] = [dict(quote='Test', smiles=p) for p in target['free']]
     return START[0], dict(START[1], name='Input', mapped_smiles=smiles, endpoint=target or None)
 
 
@@ -147,12 +145,27 @@ class PathTests(unittest.TestCase):
     def test_free_products_each_need_an_original_phrase_before_locking(self):
         for i, item in enumerate(['N', dict(quote=' ', smiles='N'), dict(quote='absent', smiles='N')]):
             goal = dict(free=[dict(quote='Test', smiles='O'), item])
-            _, s, _ = simulate(self.root / f'quote{i}', [(START[0], dict(START[1], endpoint=goal))])
+            _, s, _ = simulate(self.root / f'quote{i}', [(START[0], dict(START[1], endpoint=goal))], raw_targets=True)
             self.assertFalse(s.get('endpoint'))
             self.assertFalse(s.get('material_pool', {}).get('established'))
 
+    def test_inference_is_not_a_locked_requirement(self):
+        args = dict(START[1], assumptions=['An optional product may form.'])
+        _, state, _ = simulate(self.root / 'open', [
+            ('define_structure', args), ('withdraw_steps', dict(k=0)), start('CC', formed=['O'])])
+        self.assertIsNone(state['endpoint'])
+        self.assertEqual(state['journal']['open3']['result']['reason_code'], 'endpoint_changed')
+
+    def test_every_motif_requires_original_wording(self):
+        for field in ('chain', 'formed', 'cleaved', 'same'):
+            value = 'absent' if field == 'same' else [dict(quote='absent', pattern='CC')]
+            args = dict(START[1], endpoint={field: value})
+            _, state, _ = simulate(self.root / field, [('define_structure', args)], raw_targets=True)
+            self.assertNotIn('endpoint_source', state)
+            self.assertIn('requirement_quote_missing', str(state['journal']))
+
     def test_endpoint_must_be_explicit_and_cannot_be_erased(self):
-        for i, goal in enumerate(({}, {'cleaved': ['CO']}, {'free': [dict(quote='Test', smiles='C.O')]})):
+        for i, goal in enumerate(({}, {'cleaved': ['CO']}, {'free': ['C.O']})):
             result, state, _ = simulate(self.root / str(i), [(START[0], dict(START[1], endpoint=goal))])
             self.assertEqual(result['status'], 'needs_attention')
             self.assertNotIn('report', state)
@@ -172,7 +185,7 @@ class PathTests(unittest.TestCase):
         ops = [start('O.O', formed=['O'], free=['[OH-]']), relay(), DECIDE]
         result, state, _ = simulate(self.root / 'correct', [*ops, fix, CONFIRM, fix])
         journal = state['journal']
-        self.assertEqual(journal['correct1']['model_notes']['product_requirements'], [dict(quote='Test', smiles='[OH-]')])
+        self.assertEqual(state['endpoint_quotes'], {'formed': ['Test'], 'free': ['Test']})
         self.assertEqual(journal['correct4']['result']['reason_code'], 'no_unmet_endpoint')
         rejected = journal['correct5']['result']
         self.assertEqual(rejected['missing'], ['formed O'])

@@ -36,7 +36,10 @@ def session_info(state):
     check = pathway.last_check(state)
     units = [{k: v for k, v in u.items() if k != 'tails'}
              for u in (state.get('material_pool') or {}).get('repeat_units', [])]
+    setup = next((e['result'] for e in reversed(state.get('journal', {}).values())
+                  if e.get('tool') == 'define_structure' and e.get('result', {}).get('status') == 'accepted'), {})
     return dict(confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
+                endpoint_quotes=state.get('endpoint_quotes', {}), assumptions=setup.get('assumptions', []),
                 refinement=state.get('endpoint_refinement'),
                 endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
                 sample=(state.get('material_pool') or {}).get('sample'),

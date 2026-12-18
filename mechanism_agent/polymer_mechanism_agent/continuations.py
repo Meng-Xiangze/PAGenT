@@ -25,6 +25,13 @@ def _site(port):
     return 's' + str(port.GetAtomMapNum())
 
 
+def junction_bond(unit):
+    """The inter-copy edge joins the two port owners, without merging any atoms."""
+    if unit is None or len(_ports(unit)) != 2 or any(p.GetDegree() != 1 for p in _ports(unit)):
+        raise ValueError('Expected a repeat with two terminal ports')
+    return '-'.join(p.GetNeighbors()[0].GetSymbol() for p in _ports(unit))
+
+
 def _oriented(unit, left):
     """Save an outward-facing repeat with entry 1 and exit 2."""
     mol = Chem.Mol(unit)
@@ -226,6 +233,13 @@ def register(pool, declarations):
                 raise ValueError('A network cell needs explicit reciprocal port connections')
             if 'smiles' not in spec and any(_electronic_site(a) for a in cell.GetAtoms()):
                 raise ValueError('A charged or open-shell window needs an explicit reference repeat SMILES')
+            # A window may include both sides of a shared linker. Check the
+            # chosen parent cut, never the two ends of such a window.
+            bond = junction_bond(Chem.MolFromSmiles(spec['smiles']) if 'smiles' in spec else cell)
+            expected = spec.get('junction')
+            if expected not in (bond, '-'.join(reversed(bond.split('-')))):
+                raise ValueError(f'The repeat joins copies by {bond}, declared junction {expected}')
+            unit['junction'] = bond
             tails = (_align(cell, spec['smiles'], declared=True) if 'smiles' in spec else
                      [_oriented(cell, p.GetIdx()) for p in reversed(ports)])
             unit['tails'] = {_site(p): tail for p, tail in zip(ports, tails)}

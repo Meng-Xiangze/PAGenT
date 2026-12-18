@@ -32,7 +32,10 @@ try{
   task.research_sources={...task.research_sources,confirmed:false,unresolved:[],missing:['chain X']};
   assert.match(panel(),/Target not met/);
   task.research_sources={confirmed:true,endpoint_verified:true,endpoint:{chain:['C=O']},
-    across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*'}]};
+    endpoint_quotes:{chain:['form a carbonyl']},assumptions:['One representative site.'],
+    across_units:['chain C=O'],repeat_units:[{id:'1',smiles:'*CC*',junction:'C-C'}]};
+  assert.match(panel(),/form a carbonyl.*Outside the target check.*One representative site/);
+  assert.match(panel(),/Inter-unit bond.*C-C/);
   assert.match(panel(),/Linear repeat/);
   assert.match(panel(),/Checked across declared repeat boundaries/);
   task.research_sources.endpoint.chain.push({ring_size:5,path:'N-O',from_groups:['N','C=O']});

@@ -88,7 +88,7 @@ function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,endpoint_quotes={},assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
@@ -131,22 +131,28 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    {!!across_units.length&&<p className="rd-caption">{sample
     ?(zh?'已沿已知连接核对跨单元结构。':'Checked across known material connections.')
     :(zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.')}</p>}
-   {endpoint&&<details className="mechanism-endpoint">
-    <summary>{zh?'模型登记的结构终点':'Structural target declared by the model'}</summary>
-    {Object.entries(endpoint).map(([key,value])=><div key={key}>
+   {(endpoint||repeat_units.length>0||assumptions.length>0)&&<details className="mechanism-endpoint">
+    <summary>{zh?'终点依据与建模假设':'Requirements and assumptions'}</summary>
+    {!endpoint&&<div>{zh?'开放题，未锁定结构终点':'Open question · No structural target'}</div>}
+    {Object.entries(endpoint??{}).map(([key,value])=><div key={key}>
      {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',same:'恢复原物种和数量'} as Record<string,string>)[key]:key}
-     {Array.isArray(value)&&value.map((p,i)=>typeof p==='string'?<code key={i}>{p}</code>:<div key={i}>
-      <code>{p.ring_size?(zh?`${p.ring_size} 元环 · 环内 ${p.path}`:`${p.ring_size}-membered ring · on ring ${p.path}`):p.path}</code>
-      {!!p.from_groups?.length&&<code>{zh?'原子来源':'Atoms from'}　{p.from_groups.join(' + ')}</code>}
+     {(Array.isArray(value)?value:[value]).map((p,i)=><div key={i}>
+      {endpoint_quotes[key]?.[i]&&<q>{endpoint_quotes[key][i]}</q>}
+      {typeof p==='string'?<code>{p}</code>:p?.ring_size&&<code>{zh?`${p.ring_size} 元环 · 环内 ${p.path}`:`${p.ring_size}-membered ring · on ring ${p.path}`}</code>}
+      {!!p?.from_groups?.length&&<code>{zh?'原子来源':'Atoms from'}　{p.from_groups.join(' + ')}</code>}
      </div>)}
     </div>)}
     {refinement&&<div>
      {zh?'终点补充限定前':'Before refinement'}<code>{refinement.pattern}</code>
      {zh?'原题依据':'Question excerpt'} “{refinement.quote}”
     </div>}
+    {assumptions.length>0&&<div>{zh?'建模假设 · 不作为终点条件':'Assumptions · Outside the target check'}
+     {assumptions.map((a:string,i:number)=><div key={i}>{a}</div>)}
+    </div>}
     {repeat_units.map((u:any)=><div key={u.id}>
      {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
      {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}
+     {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
      <code>{u.smiles}</code>
      {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
     </div>)}

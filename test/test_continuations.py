@@ -21,7 +21,11 @@ LINKS = [dict(a='s1', b='s2', offset=[1, 0, 0]), dict(a='s3', b='s4', offset=[1,
 def start(smiles='*OCC*', goal=GOAL, repeat=True):
     args = dict(START[1], name='Input', mapped_smiles=smiles, endpoint={'chain': [goal]})
     if repeat:
-        args['repeat_units'] = [dict(component=1, **({} if repeat is True else repeat))]
+        spec = dict(component=1, **({} if repeat is True else repeat))
+        if 'connections' not in spec and 'junction' not in spec:
+            unit = Chem.MolFromSmiles(spec.get('smiles', smiles))
+            spec['junction'] = ct.junction_bond(unit) if len(ct._ports(unit)) == 2 else 'C-C'
+        args['repeat_units'] = [spec]
     return START[0], args
 
 
@@ -76,6 +80,33 @@ class ContinuationTests(unittest.TestCase):
         self.assertTrue(pathway.confirmed(known))
         self.assertFalse(pathway.last_check(known)['across_units'])
         self.assertNotIn('repeat_units', known['material_pool'])
+
+    def test_junction_checks_the_parent_cut_without_blacklisting_any_element_pair(self):
+        for i, (window, intended, actual) in enumerate([
+                ('*OCCO*', 'C-O', 'O-O'), ('*NCCN*', 'C-N', 'N-N'), ('*CSC*', 'S-C', 'C-C')]):
+            with self.subTest(window=window):
+                wrong = start(window, repeat=dict(junction=intended))
+                right = start(window, repeat=dict(junction=actual))
+                _, s, _ = simulate(self.root / f'bond{i}', [wrong, right, ('expand_chain', dict(at='s1'))])
+                first, second, grow = [e['result'] for e in s['journal'].values()]
+                self.assertEqual(first['reason_code'], 'repeat_invalid')
+                self.assertIn(actual, first['message'])
+                self.assertEqual(second['status'], 'accepted')
+                self.assertEqual(grow['status'], 'accepted')
+                mol, = s['material_pool']['molecules']
+                symbols = {a['number']: a['element'] for a in mol['atoms']}
+                new = set(grow['added']['atoms'])
+                joins = [sorted([symbols[i], symbols[j]]) for b in mol['bonds']
+                         for i, j in [b['atoms']] if (i in new) != (j in new)]
+                self.assertEqual(joins, [sorted(actual.split('-'))])
+
+    def test_linker_overlap_keeps_both_window_atoms_but_never_joins_them(self):
+        seed = start('*OCCO*', repeat=dict(smiles='*OCC*', junction='C-O'))
+        _, s, _ = simulate(self.root / 'overlap', [seed, ('expand_chain', dict(at='s1')),
+                                                    ('expand_chain', dict(at='s2'))])
+        mol, = s['material_pool']['molecules']
+        self.assertEqual(len(mol['atoms']), 10)
+        self.assertFalse(endpoints.graph(mol).HasSubstructMatch(Chem.MolFromSmarts('O-O')))
 
     def test_period_cut_at_a_different_phase_does_not_join_the_written_ends(self):
         state = self.run_path('phase', start('*OCCO*', repeat=dict(smiles='*OCC*')))
@@ -165,7 +196,7 @@ class ContinuationTests(unittest.TestCase):
 
     def test_expand_moves_only_the_correct_boundary_and_withdraw_restores_it(self):
         add = ('supplement_pool', dict(kind='another_chain', mapped_smiles='*CN*',
-                                        repeat_units=[dict(component=1)]))
+                                        repeat_units=[dict(component=1, junction='C-N')]))
         state = self.run_path('expand', start(), expand('OCC*'), expand('C*'), add)
         before = state['exploration_log'][0]['pool_before']
         self.assertEqual(state['journal']['expand4']['result']['reason_code'], 'repeat_invalid')
