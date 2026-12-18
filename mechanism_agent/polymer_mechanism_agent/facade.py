@@ -37,6 +37,10 @@ def endpoint_schema():
                   'ring_size': {'type': 'integer', 'minimum': 3, 'maximum': 128},
                   'path': {**text, 'description': 'Shortest required unbranched SMARTS path along the perimeter. No substituents, closure digits or guessed vertices. Use * if only size matters.'}}}
     motif = {'anyOf': [text, ring]}
+    product = {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'smiles'],
+               'properties': {
+                   'quote': {**text, 'description': 'Exact phrase asking for this product in the original question. Include the release or final-state wording.'},
+                   'smiles': {**text, 'description': 'One complete free molecule.'}}}
     def patterns(description, items=text):
         return {'type': 'array', 'minItems': 1, 'items': items, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
@@ -45,7 +49,7 @@ def endpoint_schema():
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
-                'free': patterns('Complete SMILES of free species required in net excess over inputs.'),
+                'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', product),
                 'same': {'const': True, 'type': 'boolean', 'description': 'Restore the original species and counts.'}}}
 
 
@@ -410,6 +414,17 @@ def translate(s, name, args):
         raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
                              'expected': 'no pending step',
                              'message': f'Step {pending.get("n")} is still pending. Nothing was changed.'}])
+    if name == 'define_structure' and (args.get('endpoint') or {}).get('free'):
+        products = args['endpoint']['free']
+        source = s.get('last_user_text', '') if s.get('exploration_handed_back') else s.get('endpoint_source', s.get('last_user_text', ''))
+        for item in products:
+            quote = item['quote'].strip()
+            if not quote or quote not in source:
+                raise ToolProblems([{'code': 'product_quote_missing', 'field': 'endpoint.free',
+                                     'actual': quote, 'expected': 'verbatim product requirement',
+                                     'message': 'Product requirement is absent from the original question.'}])
+        args['endpoint'] = dict(args['endpoint'], free=[item['smiles'] for item in products])
+        return name, args, {'product_requirements': products}
     if name == 'check_steps':
         return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
     if name == 'decide_rearrangement':

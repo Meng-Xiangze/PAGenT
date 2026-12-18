@@ -10,6 +10,8 @@ from polymer_mechanism_agent import endpoints, pathway, session
 
 
 def start(smiles, **target):
+    if 'free' in target:
+        target['free'] = [dict(quote='Test', smiles=p) for p in target['free']]
     return START[0], dict(START[1], name='Input', mapped_smiles=smiles, endpoint=target or None)
 
 
@@ -142,8 +144,15 @@ class PathTests(unittest.TestCase):
         self.assertEqual(state['journal']['extra5']['result']['status'], 'accepted')
         self.assertCountEqual(state['journal']['extra6']['result']['missing'], ['formed C=C', 'net release O'])
 
+    def test_free_products_each_need_an_original_phrase_before_locking(self):
+        for i, item in enumerate(['N', dict(quote=' ', smiles='N'), dict(quote='absent', smiles='N')]):
+            goal = dict(free=[dict(quote='Test', smiles='O'), item])
+            _, s, _ = simulate(self.root / f'quote{i}', [(START[0], dict(START[1], endpoint=goal))])
+            self.assertFalse(s.get('endpoint'))
+            self.assertFalse(s.get('material_pool', {}).get('established'))
+
     def test_endpoint_must_be_explicit_and_cannot_be_erased(self):
-        for i, goal in enumerate(({}, {'cleaved': ['CO']}, {'free': ['C.O']})):
+        for i, goal in enumerate(({}, {'cleaved': ['CO']}, {'free': [dict(quote='Test', smiles='C.O')]})):
             result, state, _ = simulate(self.root / str(i), [(START[0], dict(START[1], endpoint=goal))])
             self.assertEqual(result['status'], 'needs_attention')
             self.assertNotIn('report', state)
@@ -163,6 +172,7 @@ class PathTests(unittest.TestCase):
         ops = [start('O.O', formed=['O'], free=['[OH-]']), relay(), DECIDE]
         result, state, _ = simulate(self.root / 'correct', [*ops, fix, CONFIRM, fix])
         journal = state['journal']
+        self.assertEqual(journal['correct1']['model_notes']['product_requirements'], [dict(quote='Test', smiles='[OH-]')])
         self.assertEqual(journal['correct4']['result']['reason_code'], 'no_unmet_endpoint')
         rejected = journal['correct5']['result']
         self.assertEqual(rejected['missing'], ['formed O'])
