@@ -29,7 +29,7 @@ def snapshot(messages):
     return json.loads(text[text.index('{'):])
 
 
-def simulate(root, operations, *, raw_targets=False, **options):
+def simulate(root, operations, *, raw_targets=False, question='Test', **options):
     """Complete one turn using only scripted tool calls and a final text response."""
     calls, seq = [], iter(operations)
     def invoke(client, config, messages, tools):
@@ -39,7 +39,7 @@ def simulate(root, operations, *, raw_targets=False, **options):
             return {'role': 'assistant', 'content': 'Done.'}, {}
         name, args = op
         if name == 'define_structure' and args.get('endpoint') and not raw_targets:
-            args = dict(args, endpoint=quoted_target(args['endpoint'], 'Test'))
+            args = dict(args, endpoint=quoted_target(args['endpoint'], question))
         if name == 'decide_rearrangement' and 'check_id' not in args:
             args = dict(args, check_id=snapshot(messages)['check_id'] or 'absent')
         if name == 'confirm_path' and 'path_id' not in args:
@@ -52,7 +52,7 @@ def simulate(root, operations, *, raw_targets=False, **options):
     with patch('openai.OpenAI'), patch('polymer_mechanism_agent.connection.api_settings',
                                       return_value=(settings, 'offline')), \
             patch('polymer_mechanism_agent.provider.invoke', side_effect=invoke):
-        result = session.ask('Test', root, language='en', origin='research',
+        result = session.ask(question, root, language='en', origin='research',
                              stop_requested=lambda: len(calls) > len(operations) + 1, **options)
     return result, json.loads((root / 'session.json').read_text(encoding='utf-8')), calls
 

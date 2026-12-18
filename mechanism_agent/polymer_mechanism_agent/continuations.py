@@ -123,15 +123,45 @@ def _contains_parent(window, chain, cuts):
     return False
 
 
+def _terminal_tail(window, unit):
+    """Anchor one complete parent period at the sole cut, leaving the cap unconstrained."""
+    # The exposed edge can be out of phase with the written repeat. Inspect
+    # equivalent cuts of one parent period, never the unknown terminal cap.
+    width = unit.GetNumAtoms() - 2
+    chain = _tile(Chem.MolToSmiles(unit), 5)
+    owner = window.GetAtomWithIdx(_anchor(_ports(window)[0]))
+    choices = set()
+    for i in range(2 * width, 3 * width):
+        atom = chain.GetAtomWithIdx(i)
+        if atom.GetAtomicNum() != owner.GetAtomicNum():
+            continue
+        for bond in atom.GetBonds():
+            if bond.IsInRing() or bond.GetBondTypeAsDouble() != 1:
+                continue
+            j = bond.GetOtherAtomIdx(i)
+            inward = _next_unit(chain, j, i, width)
+            if inward:
+                probe = Chem.RWMol(Chem.MolFromSmiles(inward))
+                probe.RemoveAtom(next(p.GetIdx() for p in _ports(probe) if _site(p) == 's2'))
+                if window.HasSubstructMatch(probe):
+                    choices.add(_next_unit(chain, i, j, width))
+    if len(choices) != 1 or None in choices:
+        raise ValueError('A terminal window needs a unique parent period aligned at its open cut')
+    return (choices.pop(),)
+
+
 def _align(window, repeat, entry=None, *, declared=False):
     """Match only the input structure, never the requested product or a reaction rule."""
     unit = Chem.MolFromSmiles(repeat)
     if (not unit or len(Chem.GetMolFrags(unit)) != 1 or len(_ports(unit)) != 2
-            or unit.GetNumAtoms() < 3 or any(p.GetDegree() != 1 for p in _ports(unit))):
+            or unit.GetNumAtoms() < 3 or any(p.GetDegree() != 1 or p.GetBonds()[0].GetBondTypeAsDouble() != 1
+                                               for p in _ports(unit))):
         raise ValueError('Expected one linear repeat with two ports')
     for a in unit.GetAtoms():
         if a.GetAtomicNum():
             a.SetAtomMapNum(0)
+    if declared and len(_ports(window)) == 1:
+        return _terminal_tail(window, unit)
     repeat = Chem.MolToSmiles(unit, canonical=False)
     width = unit.GetNumAtoms() - 2
     # Only an explicit parent can differ from the active window. Inference and
@@ -229,7 +259,9 @@ def register(pool, declarations):
             for p in sites:
                 p['cell'] = list(ORIGIN)
         else:
-            if len(ports) != 2:
+            if len(ports) == 1 and 'smiles' not in spec:
+                raise ValueError('A terminal window needs the two-port parent repeat SMILES')
+            if len(ports) > 2:
                 raise ValueError('A network cell needs explicit reciprocal port connections')
             if 'smiles' not in spec and any(_electronic_site(a) for a in cell.GetAtoms()):
                 raise ValueError('A charged or open-shell window needs an explicit reference repeat SMILES')

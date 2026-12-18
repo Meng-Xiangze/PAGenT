@@ -245,11 +245,26 @@ def _site_label(at):
  return None
 
 
+def _input_committed(s):
+ """Persist across undo. Older sessions may have a live path before this flag existed."""
+ return s.get('input_committed') or any(op['kind']=='step' for op in s.get('exploration_log',()))
+
+
 def _withdraw_root(s,call_id,log):
- """Undo the initial pool and the conditions recorded with it. Same exploration."""
- from disk_backend.src.material_pool import MaterialPool, pool_to_store
+ """Reset the working pool without reopening an input already used in chemistry."""
+ from disk_backend.src.material_pool import MaterialPool, pool_to_store, pool_from_complete
  from .structure_definition import task_condition_receipt
  journal=s.get('journal') or {}
+ frozen=bool(_input_committed(s))
+ if frozen:
+  initial=next((e['result']['pool'] for e in reversed(journal.values())
+                if e.get('tool')=='define_structure' and e.get('result',{}).get('status')=='accepted'),None)
+  if initial is None:return {'status':'rejected','reason_code':'initial_pool_unavailable'}
+  restored=pool_from_complete(initial)
+  s['input_committed']=True
+ else:
+  restored=MaterialPool()
+  s['model_conditions']={}
  for row in log:
   entry=journal.get(row.get('call_id'))
   if isinstance(entry,dict):
@@ -259,23 +274,19 @@ def _withdraw_root(s,call_id,log):
   entry=journal.get(pending.get('call_id'))
   if isinstance(entry,dict):
    entry['withdrawn']={'by_call_id':call_id,'k':0}
- s['material_pool']=pool_to_store(MaterialPool())
- s['model_conditions']={}
+ s['material_pool']=pool_to_store(restored)
  s['n']=1
  s['exploration_log']=[]
  s.pop('path_confirmation',None)
  s.pop('exploration_handed_back',None)
- view=MaterialPool().complete()
+ view=restored.complete()
  withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
             for row in log if row.get('kind')=='step']
  changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in log if row.get('kind')!='step']
- receipt={'status':'accepted','k':0,'n':1,'root_withdrawn':True,'withdrawn_steps':withdrawn,
+ receipt={'status':'accepted','k':0,'n':1,'root_withdrawn':not frozen,'withdrawn_steps':withdrawn,
           'undone_pool_changes':changes,
-          'restored':'before the initial material pool was established',
-          'pool':view,'pool_established':False,'not_a_chemical_step':True,'same_exploration':True,
-          'reason':('The initial pool establishment and the conditions recorded there were withdrawn, '
-                    'together with every accepted step. The pool is not established. n is 1. '
-                    'This is the same exploration.')}
+          'restored':'initial pool' if frozen else 'before the initial material pool was established',
+          'pool':view,'pool_established':frozen,'not_a_chemical_step':True,'same_exploration':True}
  receipt.update(task_condition_receipt(s))
  return receipt
 
@@ -286,9 +297,7 @@ def _withdraw_steps(s,a,call_id):
  k from 1 to n - 1 restores the pool recorded just before step k. n = k.
  The conditions stay as recorded.
 
- k = 0 undoes the initial pool establishment and the conditions recorded there,
- and every accepted step. The pool is not established. n = 1. The same exploration
- continues, and a later define_structure records the conditions again.
+ k = 0 clears a draft or restores the committed input before any expansions.
 
  The model names k. This only executes the restore and reports what it restored.
  It does not judge whether the withdrawal is warranted.
@@ -318,7 +327,7 @@ def _withdraw_steps(s,a,call_id):
  elif not 1<=k<n:
   problems.append(_problem('k_out_of_range','k',k,f'0, or an integer from 1 to {n-1}' if n>1 else '0',
                            f'k is 0 to withdraw from the root, or the step number of an accepted step, from 1 to n - 1. n is {n}.'
-                           if n>1 else 'No reaction step has been accepted. k = 0 withdraws from the root and undoes the initial pool and the recorded conditions.'))
+                           if n>1 else 'No committed step is currently retained. k = 0 returns to the root of this exploration.'))
  index=None
  if type(k) is int and 1<=k<n:
   index=next((i for i,row in enumerate(log) if row.get('kind')=='step' and row.get('step')==k),None)
@@ -334,6 +343,7 @@ def _withdraw_steps(s,a,call_id):
           'pool_established':view['established'],'not_a_chemical_step':True}
  if k==0:
   return _withdraw_root(s,call_id,log)
+ s['input_committed']=True
  undone=log[index:]
  restored=pool_from_store(undone[0]['pool_before'])
  s['material_pool']=pool_to_store(restored)
@@ -596,6 +606,8 @@ def execute(root,s,name,a,call_id,*,batch=None):
   target=a['endpoint']
   if locked and target!=previous_target:
    return {'status':'rejected','reason_code':'endpoint_changed','endpoint':previous_target}
+  if not s.get('exploration_handed_back') and _input_committed(s):
+   return {'status':'rejected','reason_code':'initial_pool_locked','n':_current_n(s)}
   if target:validate(target)
   previous_conditions=dict(s.get('model_conditions') or {})
   previous_log=list(s.get('exploration_log') or [])
@@ -612,6 +624,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    s['endpoint_source']=s.get('last_user_text','')
    s['endpoint_quotes']=s.get('journal',{}).get(call_id,{}).get('model_notes',{}).get('endpoint_quotes',{})
    s.pop('endpoint_refinement',None)
+   s.pop('input_committed',None)
   s['endpoint']=target
   s.pop('path_confirmation',None)
   out={'status':'accepted',**built}
@@ -671,6 +684,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
        **({'reason':a.get('reason')} if decision=='none_needed' else {}),
        'pool_before':pool_before})
+   s['input_committed']=True
    outcome['accepted_step']=step
    s['material_pool']=store
    s.pop('path_confirmation',None)
@@ -720,7 +734,9 @@ def model_state(s):
   try:current['verified_description']=inspect_structure(s,'atoms',[])['reply']
   except ValueError:pass
  from disk_backend.src.material_pool import pool_on
+ from .pool_step import rule_graph
  pool=pool_on(s).complete()
+ pool['molecules']=[rule_graph(m) for m in pool['molecules']]
  for unit in pool.get('repeat_units',[]):unit.pop('tails',None)
  recent=[]
  for cid,entry in sorted(((cid,e) for cid,e in (s.get('journal') or {}).items() if e.get('status')=='complete'),

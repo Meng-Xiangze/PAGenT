@@ -37,6 +37,9 @@ try{
   assert.match(panel(),/form a carbonyl.*Outside the target check.*One representative site/);
   assert.match(panel(),/Inter-unit bond.*C-C/);
   assert.match(panel(),/Linear repeat/);
+  task.research_sources.endpoint.present=['O'];
+  assert.match(panel(),/Present at end/);
+  assert.match(renderToStaticMarkup(React.createElement(Panel,{task,lang:'zh'})),/结束时仍在场/);
   assert.match(panel(),/Checked across declared repeat boundaries/);
   task.research_sources.endpoint.chain.push({ring_size:5,path:'N-O',from_groups:['N','C=O']});
   assert.match(panel(),/5-membered ring · on ring N-O/);

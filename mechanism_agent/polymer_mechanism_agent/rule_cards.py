@@ -74,8 +74,12 @@ def rule_card(rule, language='zh', *, custom=False):
     authored = _localized(rule.get('model_description'), lang)
     if not authored:
         return None
-    row = {'rule_id': rid, 'atom_roles': roles, 'model_description': authored}
-    if (rule.get('structural_edits') or {}).get('reversible') is True:
+    edits = rule.get('structural_edits') or {}
+    row = {'rule_id': rid, 'atom_roles': roles}
+    if edits.get('bonds'):
+        row['bond_deltas'] = {'-'.join(b['roles']): b['delta'] for b in edits['bonds']}
+    row['model_description'] = authored
+    if edits.get('reversible') is True:
         row['reversible'] = True
     return row
 

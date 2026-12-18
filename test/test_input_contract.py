@@ -1,0 +1,153 @@
+"""Regression tests for input identity, query transcription and rule views. No case key."""
+from copy import deepcopy
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from rdkit import Chem
+from test_session import START, DECIDE, CONFIRM, simulate
+from polymer_mechanism_agent import continuations, endpoints, pathway, pool_step, session
+from polymer_mechanism_agent.rule_cards import rule_card
+from disk_backend.src.rule_object import find_rule
+
+
+def setup(smiles, repeat=None, **goal):
+    return 'define_structure', dict(START[1], mapped_smiles=smiles, endpoint=goal or None,
+                                    repeat_units=repeat if '*' in smiles else None)
+
+
+def pair(a, b):
+    return 'check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=a, b=b))
+
+
+class InputContract(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        env = patch.dict(os.environ, dict(POLYMER_UI_DATA=tmp.name,
+                                         POLYMER_MECHANISM_CONNECTION=str(self.root / 'offline.json')))
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_draft_correction_then_no_replacement_even_after_withdrawal(self):
+        parent = [dict(component=1, junction='C-C')]
+        first = setup('*[C]C*', parent)
+        correct = setup('*CC*', parent)
+        different = setup('*C(C)C*', [])
+        _, state, _ = simulate(self.root / 'lock', [
+            first, correct, ('expand_chain', dict(at='s2')), pair(1, 2), DECIDE,
+            different, ('withdraw_steps', dict(k=1)), different,
+            ('withdraw_steps', dict(k=0)), different, ('expand_chain', dict(at='s2'))])
+        results = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(results[1]['status'], 'accepted')
+        self.assertEqual(results[4]['status'], 'accepted')
+        for index in (5, 7, 9):
+            self.assertEqual(results[index]['reason_code'], 'initial_pool_locked')
+        self.assertEqual(results[8]['pool'], results[1]['pool'])
+        self.assertEqual(results[10]['pool'], results[2]['pool'])
+        state['exploration_handed_back'] = True
+        self.assertEqual(session.execute(self.root, state, *different, 'fresh')['status'], 'accepted')
+        self.assertFalse(state.get('input_committed'))
+
+    def test_terminal_alignment_and_real_expansion(self):
+        parent = [dict(component=1, junction='C-O', smiles='*OCC*')]
+        for k, window in enumerate(('NCCO*', '*OCCN', 'NCOC*')):
+            init = setup(window, parent)
+            _, state, _ = simulate(self.root / str(k), [init, ('expand_chain', dict(at='s1'))])
+            initial, grown = [e['result'] for e in state['journal'].values()]
+            self.assertEqual(initial['status'], 'accepted', initial)
+            self.assertEqual(grown['status'], 'accepted', grown)
+            mol, = grown['pool']['molecules']
+            self.assertEqual(len(mol['open_sites']), 1)
+            g = endpoints.graph(mol)
+            self.assertEqual(sum(a.GetSymbol() == 'N' for a in g.GetAtoms()), 1)
+            self.assertFalse(g.HasSubstructMatch(Chem.MolFromSmarts('OO')))
+            self.assertEqual(g.GetNumHeavyAtoms(), 7)
+        for window in ('*NCCCl', '*OC'):
+            with self.assertRaises(ValueError):
+                continuations._align(Chem.MolFromSmiles(window), '*OCC*', declared=True)
+
+    def test_rule_graph_matches_execution_without_rewriting_storage(self):
+        start = setup('[CH3].O=O')
+        _, state, _ = simulate(self.root / 'triplet', [start, pair(1, 2), DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(state))
+        pool = state['journal']['triplet1']['result']['pool']
+        stored = deepcopy(pool)
+        view = session.model_state(dict(language='en', material_pool=pool))['Complete pool']
+        oxygen = view['molecules'][1]
+        self.assertEqual(oxygen['bonds'][0]['order'], 1)
+        self.assertEqual([a['unpaired_electrons'] for a in oxygen['atoms']], [1, 1])
+        self.assertEqual(pool, stored)
+        singlet = dict(pool['molecules'][1], electronic_state='a1Delta_g')
+        self.assertEqual(pool_step.rule_graph(singlet)['bonds'][0]['order'], 2)
+        m, = state['material_pool']['molecules']
+        self.assertEqual(Chem.MolToSmiles(endpoints.graph(m)), 'CO[O]')
+        for rule, edits in [('homolysis_recombination', {'a-b': -1}),
+                            ('radical_3center_relay', {'a-b': 1, 'b-c': -1})]:
+            self.assertEqual(rule_card(find_rule('primitive.' + rule))['bond_deltas'], edits)
+
+    def test_presence_and_net_production_are_different(self):
+        _, state, _ = simulate(self.root / 'ions', [
+            setup('CC.[Cl-]', present=['[Cl-]']), pair(1, 2), DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(state))
+        self.assertEqual(endpoints.missing(state, dict(free=['[Cl-]'])), ['net release [Cl-]'])
+        self.assertEqual(endpoints.missing(state, dict(present=['[Na+]'])), ['present [Na+]'])
+        self.assertTrue(endpoints.missing(state, dict(same=True)))
+        with self.assertRaises(ValueError):
+            endpoints.validate(dict(present=['O.C']))
+
+    def test_ordinary_query_hydrogen_and_atom_identity(self):
+        q = endpoints._query('[H]C([H])=C')
+        self.assertTrue(Chem.MolFromSmiles('C=C').HasSubstructMatch(q))
+        self.assertFalse(Chem.MolFromSmiles('CC=CC').HasSubstructMatch(q))
+        self.assertEqual(endpoints._query('[2H]O').GetNumAtoms(), 2)
+        self.assertEqual(endpoints._query('[H:1][N:2]').GetNumAtoms(), 2)
+
+    def test_literal_correction_is_atomic_and_bound_to_a_failed_path(self):
+        quote = 'Produce –CH2–CH(NH2)–CH2–'
+        pattern = 'CC(NN)C'
+        fix = 'confirm_path', dict(refinement=dict(property='quoted_chain', field='chain',
+                                                   pattern=pattern, quote=quote))
+        for name, other in [('ok', {}), ('incomplete', dict(free=['O']))]:
+            start = setup('*C[CH]C*.[NH2]', [], chain=[pattern], **other)
+            _, state, _ = simulate(self.root / name, [start, pair(2, 4), DECIDE, fix, CONFIRM, fix],
+                                   question=quote)
+            results = [e['result'] for e in state['journal'].values()]
+            self.assertEqual(results[3]['reason_code'], 'no_unmet_endpoint')
+            self.assertEqual(results[4]['reason_code'], 'endpoint_not_met')
+            self.assertEqual(results[2]['pool'], results[5]['pool'])
+            self.assertEqual(pathway.confirmed(state), not other)
+            if other:
+                self.assertEqual(results[5]['missing'], ['net release O'])
+                self.assertEqual(state['endpoint'], start[1]['endpoint'])
+                self.assertNotIn('endpoint_refinement', state)
+            else:
+                self.assertNotEqual(results[4]['path_id'], results[5]['path_id'])
+                self.assertEqual(state['endpoint_refinement'], fix[1]['refinement'])
+
+    def test_retranscribe_only_from_bound_clause_and_recheck_other_requirements(self):
+        # Changing the transcription must not let the caller supply a replacement graph.
+        clause = '保留 –CH₂–CH(NH₂)–CH₂–'
+        pattern = 'CC(NN)C'
+        edit = dict(field='chain', pattern=pattern, property='quoted_chain', quote=clause)
+        goal = dict(chain=[pattern], free=['N'])
+        source = clause + '，另一处为 –CH₂–CH₂–'
+        missing = ['chain ' + pattern]
+        quotes = dict(chain=[clause])
+        fixed = endpoints.refine(goal, edit, source, missing, quotes)
+        self.assertEqual(fixed['free'], ['N'])
+        self.assertEqual(goal['chain'], [pattern])
+        q = endpoints._query(fixed['chain'][0])
+        self.assertTrue(Chem.MolFromSmiles('*CC(N)C*').HasSubstructMatch(q))
+        self.assertFalse(Chem.MolFromSmiles('*CC([NH3+])C*').HasSubstructMatch(q))
+        for wrong in ('–CH₂–CH₂–', source, '保留', ''):
+            with self.assertRaises(ValueError):
+                endpoints.refine(goal, dict(edit, quote=wrong), source, missing, quotes)
+        for bad in (source, 'no formula', '–CH₂–N–', '–CH₂–C(R)–'):
+            with self.assertRaises(ValueError):
+                endpoints._quoted_chain(bad, pattern)
+        with self.assertRaises(ValueError):
+            session._resolve_call({}, 'confirm_path', dict(path_id='x', refinement=dict(edit, replacement='N')))

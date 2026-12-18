@@ -135,7 +135,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     <summary>{zh?'终点依据与建模假设':'Requirements and assumptions'}</summary>
     {!endpoint&&<div>{zh?'开放题，未锁定结构终点':'Open question · No structural target'}</div>}
     {Object.entries(endpoint??{}).map(([key,value])=><div key={key}>
-     {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',same:'恢复原物种和数量'} as Record<string,string>)[key]:key}
+     {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',present:'结束时仍在场',same:'恢复原物种和数量'} as Record<string,string>)[key]:(key==='present'?'Present at end':key)}
      {(Array.isArray(value)?value:[value]).map((p,i)=><div key={i}>
       {endpoint_quotes[key]?.[i]&&<q>{endpoint_quotes[key][i]}</q>}
       {typeof p==='string'?<code>{p}</code>:p?.ring_size&&<code>{zh?`${p.ring_size} 元环 · 环内 ${p.path}`:`${p.ring_size}-membered ring · on ring ${p.path}`}</code>}
@@ -143,7 +143,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
      </div>)}
     </div>)}
     {refinement&&<div>
-     {zh?'终点补充限定前':'Before refinement'}<code>{refinement.pattern}</code>
+     {zh?'纠正前的终点表达':'Before refinement'}<code>{refinement.pattern}</code>
      {zh?'原题依据':'Question excerpt'} “{refinement.quote}”
     </div>}
     {assumptions.length>0&&<div>{zh?'建模假设 · 不作为终点条件':'Assumptions · Outside the target check'}

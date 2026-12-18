@@ -1,16 +1,21 @@
 """Check structural endpoints against persistent pool atom numbers. No case catalog here."""
 from collections import Counter
 import json
+import re
 from copy import deepcopy
 from rdkit import Chem
 
 
-def _query(pattern):
+def _query(pattern, *, merge_hs=True):
     if isinstance(pattern, dict):
         return _ring(pattern['path'], pattern['ring_size'])
     query = Chem.MolFromSmarts(pattern)
     if query is None or not query.GetNumAtoms() or len(Chem.GetMolFrags(query)) != 1:
         raise ValueError(f'Invalid endpoint SMARTS {pattern}')
+    # Stored graphs collapse ordinary bound hydrogens. Merge only unlabelled
+    # query hydrogens too, preserving mapped cleavage sites and isotopes.
+    if merge_hs and query.GetNumAtoms() > 1 and any(a.GetAtomicNum() == 1 for a in query.GetAtoms()):
+        query = Chem.MergeQueryHs(query, mergeUnmappedOnly=True, mergeIsotopes=False)
     return query
 
 
@@ -51,11 +56,11 @@ def validate(target):
                     _query(source)
             if key == 'cleaved':
                 _mapped_edges(query)
-    for text in target.get('free', []):
+    for text in [*target.get('free', []), *target.get('present', [])]:
         mol = Chem.MolFromSmiles(text)
         if mol is None or not mol.GetNumAtoms() or len(Chem.GetMolFrags(mol)) != 1 or any(
                 a.GetAtomicNum() == 0 for a in mol.GetAtoms()):
-            raise ValueError(f'Expected one complete molecule in free, got {text}')
+            raise ValueError(f'Expected one complete molecule, got {text}')
 
 
 def graph(molecule, *, labelled=False, keep_hs=False):
@@ -230,14 +235,49 @@ def _views(original, products, displayed):
     return [[(graph(m), on_chain(m)) for m in group] for group in (original, products)]
 
 
-def refine(target, change, source, missing):
-    """Conjoin a local predicate to one unmet motif. The caller cannot replace its graph."""
+def _quoted_chain(quote, pattern):
+    """Read one fully written neutral fragment. Never infer a product from the pool."""
+    # Both cuts and every hydrogen must be explicit. No abbreviations, ring
+    # digits, unspecified valence, mixtures or choice between multiple formulae.
+    text = quote.translate(str.maketrans('–—−₀₁₂₃₄', '---01234'))
+    parts = re.findall(r'(?<![A-Za-z0-9)])-([A-Z][A-Za-z0-9()=#-]*)-(?![A-Za-z0-9(])', text)
+    atom = r'((?!H(?![a-z]))[A-Z][a-z]?)(H[1-4]?)?'
+    if len(parts) != 1 or not re.fullmatch(r'(?:' + atom + r'|[()=#-])+', parts[0]):
+        raise ValueError('Expected one complete chain fragment between two explicit cuts')
+    literal = re.sub(atom, r'[\1\2]', parts[0])
+    mol = Chem.MolFromSmiles('*' + literal + '*')
+    if not mol or mol.GetNumAtoms() < 3 or any(a.GetNumRadicalElectrons() for a in mol.GetAtoms()):
+        raise ValueError('Incomplete valence in the quoted chain')
+    # Only ordinary neutral motifs can be transcribed this way. No loss of
+    # charge, ring, stereochemical, wildcard or logical SMARTS constraints.
+    if not re.fullmatch(r'(?:[A-Z][a-z]?|\[[A-Z][a-z]?(?:H[0-4]?)?\]|[()=#-])+', pattern):
+        raise ValueError('The original motif has additional constraints')
+    old = _query(pattern)
+    if {a.GetAtomicNum() for a in old.GetAtoms()} != {a.GetAtomicNum() for a in mol.GetAtoms() if a.GetAtomicNum()}:
+        raise ValueError('Different elements in the original motif')
+    return re.sub(r'\[([A-Z][a-z]?)(H[1-4]?)?\]',
+                  lambda m: '[' + m[1] + ';' + (m[2] or 'H0') + ';+0]', literal)
+
+
+def refine(target, change, source, missing, quotes=None):
+    """Recompile an input literal or add a local constraint. Never accept a replacement SMARTS."""
     from rdkit.Chem import rdqueries
     field, pattern, quote = change['field'], change['pattern'], change['quote'].strip()
     if (not quote or quote not in source or field not in ('chain', 'formed')
             or pattern not in target.get(field, []) or f'{field} {pattern}' not in missing):
         raise ValueError('Expected a quoted requirement and an unmet motif of this path')
-    query = _query(pattern)
+    index = target[field].index(pattern)
+    bound = (quotes or {}).get(field, [])
+    clause = bound[index].strip() if index < len(bound) else ''
+    if clause and not (quote in clause or clause in quote):
+        raise ValueError('The quote belongs to a different requirement')
+    result = deepcopy(target)
+    if change['property'] == 'quoted_chain':
+        if field != 'chain' or quote != clause or not clause:
+            raise ValueError('Expected the exact original clause for this chain motif')
+        result[field][index] = _quoted_chain(clause, pattern)
+        return result
+    query = _query(pattern, merge_hs=False)
     i = change['atom'] - 1
     if not 0 <= i < query.GetNumAtoms() or not query.GetAtomWithIdx(i).GetAtomicNum():
         raise ValueError('Expected the position of an element in the original SMARTS')
@@ -246,8 +286,7 @@ def refine(target, change, source, missing):
     predicate = {'hydrogens': rdqueries.HCountEqualsQueryAtom,
                  'charge': rdqueries.FormalChargeEqualsQueryAtom}[change['property']]
     query.GetAtomWithIdx(i).ExpandQuery(predicate(change['value']))
-    result = deepcopy(target)
-    result[field][result[field].index(pattern)] = Chem.MolToSmarts(query)
+    result[field][index] = Chem.MolToSmarts(query)
     return result
 
 
@@ -305,12 +344,16 @@ def assess(state, target):
             except ContextLimit:
                 limited.append(label)
                 unknown.append(label)
-    free = [Chem.MolFromSmiles(text) for text in target.get('free', [])]
-    if free:
-        sizes = {m.GetNumAtoms() for m in free}
+    species = {key: [Chem.MolFromSmiles(text) for text in target.get(key, [])]
+               for key in ('free', 'present')}
+    if any(species.values()):
+        sizes = {m.GetNumAtoms() for group in species.values() for m in group}
         counts = [Counter(Chem.MolToSmiles(m) for m, _ in pool if m.GetNumAtoms() in sizes)
                   for pool in (before, after)]
-        for name in map(Chem.MolToSmiles, free):
+        for name in map(Chem.MolToSmiles, species['present']):
+            if not counts[1][name]:
+                failures.append(f'present {name}')
+        for name in map(Chem.MolToSmiles, species['free']):
             if counts[1][name] <= counts[0][name]:
                 failures.append(f'net release {name}')
     if target.get('same'):

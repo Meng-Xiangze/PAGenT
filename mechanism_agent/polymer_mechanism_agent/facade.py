@@ -45,11 +45,12 @@ def endpoint_schema():
                 'properties': {'quote': quote, key: value}}
         return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
     return {'type': ['object', 'null'], 'additionalProperties': False, 'minProperties': 1,
-            'description': 'Record only the requested final structures, not proposed edits. For a specified complete free product use free with its SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Use null for open questions.',
+            'description': 'Record only the requested final structures, not proposed edits. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Use null for open questions.',
             'properties': {
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
                 'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
+                'present': patterns('An intact species required in the final pool, including a retained or regenerated catalyst. No net gain required.', text, 'smiles'),
                 'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', text, 'smiles'),
                 'same': {**quote, 'description': 'Exact phrase requiring restoration of the original species and counts.'}}}
 
@@ -69,7 +70,7 @@ def repeat_schema():
             'Choose boundaries from the original material before drawing. Use null for complete finite molecules or a statistical sample. '
             'For a polymer window retain * at every continuation and declare each known periodic component. '
             'Use [] if the window has ports but no known repeat. Component numbers start at 1. '
-            'For a linear polymer specify the intended junction at the cut of the bulk repeat. If the input is not one full neutral closed-shell period, also supply the two-port '
+            'For a linear polymer specify the intended junction at the cut of the bulk repeat. A real terminal group leaves just one open port. For that window or any other partial or modified period, supply the two-port '
             'repeat smiles of the unreacted material. Keep isolated side groups, charges and radicals in the window only, '
             'unless the user explicitly specifies it periodically. Do not add connections for a linear chain. '
             'For a periodic network write the full cell and pair every site sN once with its partner '
@@ -122,7 +123,7 @@ def statistical_schema():
 def define_structure_schema():
     return _schema('define_structure', (
         'Establish the material pool from the starting structure you write. This is not a chemical step. n is 1. '
-        'If, after the pool is established or after any later receipt, you find the pool was written wrong, call this again in the same exploration: the whole pool is replaced, every accepted step and any step waiting for decide_rearrangement is dropped, n is 1, and the question and conditions stay as they are. You judge whether the pool is wrong; this tool does not. '
+        'Correct a transcription before the first committed reaction. That reaction locks the input, conditions and continuations throughout this exploration, including after withdrawal. '
         'After the task is complete, or after you stopped the exploration and handed the dialog back, if the human asks again, judge from that new question whether the material pool must be established again. If it must, call this tool. That replaces the pool. n is 1. The conditions are those of this call, not the previous exploration. If the new question still uses the current material, do not call this tool. Do not use supplement_pool to put a new starting material into the previous exploration. '
         'Do not pass attach. To lengthen the current chain at an open site, call expand_chain at any time. '
         'To add another polymer chain, or another molecule of an already-allowed supply, call supplement_pool. '
@@ -139,7 +140,7 @@ def define_structure_schema():
         'Unspecified oxygen, or a drawn O=O, is triplet 3O2. Write it as its own dot-separated molecule O=O. '
         '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
-        'withdraw_steps with k = 0 withdraws from the root and undoes the conditions recorded here. If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
+        'If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
         'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
         'When the user specifies a structural result, record it in endpoint. Keep it unchanged in this exploration. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
@@ -170,7 +171,7 @@ def check_steps_schema():
         'For a neutral proton relay across a bond change, assign donor D, centre B, acceptor A and carrier X-H from the pool. '
         'primitive.cyclic_6center roles in order are D, B, A, H@X, X, H@D. D-B gains a bond order, B-A loses one. '
         'This exchanges two hydrogens and regenerates X-H. The unassisted four-centre order is D, B, A, H@D. '
-        'Triplet O2 behaves as a diradical, singlet as O=O. Only energy_transfer converts one term to the other. '
+        'Use bond orders and unpaired electrons from the numbered pool. Triplet O2 is •O–O• in this view, singlet is O=O. Only energy_transfer converts one term to the other. '
         'An accepted check is provisional. Read the raw product in after before decide_rearrangement. '
         'step_facts records TS topology (' + BRIDGE_DEFINITION + '), charge, radical and bond changes. '
         'The engine neither proves feasibility nor rules out untried steps.'
@@ -279,9 +280,14 @@ def confirm_path_schema():
                            'atom': {'type': 'integer', 'minimum': 1},
                            'property': {'type': 'string', 'enum': ['hydrogens', 'charge']},
                            'value': {'type': 'integer', 'minimum': -8, 'maximum': 8}, 'quote': text}}
+    literal = {'type': 'object', 'additionalProperties': False,
+               'description': 'After an unmet chain check, re-read the single complete neutral chain fragment between two dashes in its original quote. Copy the exact stored pattern and quote. The program derives the graph from the quote alone.',
+               'required': ['field', 'pattern', 'quote', 'property'],
+               'properties': {'field': {'const': 'chain', 'type': 'string'}, 'pattern': text,
+                              'quote': text, 'property': {'const': 'quoted_chain', 'type': 'string'}}}
     return _schema('confirm_path',
-                   'Check this path against the question and the declared endpoint. An optional refinement preserves every existing constraint and requires a full recheck.',
-                   {'path_id': {'type': 'string', 'minLength': 1}, 'refinement': edit}, required=('path_id',))
+                   'Check this path against the question and the declared endpoint. Refinement must preserve the original requirement and pass a full recheck.',
+                   {'path_id': {'type': 'string', 'minLength': 1}, 'refinement': {'oneOf': [edit, literal]}}, required=('path_id',))
 
 
 def expand_chain_schema():
@@ -334,14 +340,14 @@ def withdraw_steps_schema():
     return _schema('withdraw_steps', (
         'When step n is pending, k=n discards just the uncommitted proposal without changing the pool. '
         'Withdraw in this same exploration. You decide whether to withdraw and which k. This tool does not judge whether a withdrawal is warranted, does not rank, and does not judge whether the question is answered. '
-        'k = 0 withdraws from the root. The initial material-pool establishment and the conditions recorded there, including light, photons and the oxygen term, are undone, and every accepted step is withdrawn with them. The pool is not established. n is 1. A later define_structure records the pool and the conditions again. '
+        'k = 0 resets to n = 1. Before any committed reaction this clears the draft. After the first committed reaction it restores the original pool and conditions, including after other withdrawals. '
         'k from 1 to n - 1 withdraws accepted step k and every accepted step after it. The accepted_step field of each accepted check_steps receipt gives that number. '
         'On that success the complete pool is restored to the pool exactly as it was just before step k was accepted: '
         'every structure change of step k and of every later accepted step is undone, and every expand_chain and supplement_pool made after that point is undone too. '
         'An expand_chain or supplement_pool made before step k stays. n becomes k. The conditions stay as recorded. '
-        'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. k = 0 leaves the pool not established, so the next define_structure records it. '
+        'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. '
         'Atom numbers and open-site numbers after k from 1 to n - 1 are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
-        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool). For k = 0 the pool is not established and the recorded conditions are cleared. '
+        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool). '
         'A sampled material keeps its identity and assigned neighbours through withdrawal, including k=0. '
         'A withdrawn step is no longer an accepted step of this exploration. Do not summarize it and do not explain it as part of the pathway. Its summary, if any, is dropped with it. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
@@ -433,7 +439,7 @@ def translate(s, name, args):
                                          'actual': phrase, 'expected': 'verbatim requirement',
                                          'message': 'Requirement is absent from the original question.'}])
             quotes[field] = phrases
-            key = 'smiles' if field == 'free' else 'pattern'
+            key = 'smiles' if field in ('free', 'present') else 'pattern'
             target[field] = True if field == 'same' else [item[key] for item in items]
         return name, dict(args, endpoint=target), {'endpoint_quotes': quotes}
     if name == 'check_steps':

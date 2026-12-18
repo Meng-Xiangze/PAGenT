@@ -165,6 +165,14 @@ def _o2_diradicals(mols):
     return found
 
 
+def rule_graph(mol):
+    """The bond orders and unpaired electrons seen by both proposer and verifier."""
+    if _oxygen_term(mol) != 'X3Sigma_g-':
+        return mol
+    return dict(mol, atoms=[dict(a, unpaired_electrons=1) for a in mol['atoms']],
+                bonds=[dict(b, order=1) for b in mol['bonds']])
+
+
 def _pool_mol_to_rdkit(mol):
     """Real atoms keep their pool numbers. Hydrogen info on an atom is unmapped H.
 
@@ -172,6 +180,7 @@ def _pool_mol_to_rdkit(mol):
     is that atom's hydrogen info for scheme B; the rule moves it, and the tool
     numbers it only when it must become a written [H].
     """
+    mol = rule_graph(mol)
     rw = Chem.RWMol()
     index = {}
     problems = []
@@ -225,7 +234,6 @@ def _pool_mol_to_rdkit(mol):
     saved = {int(atom['number']): (int(atom.get('formal_charge') or 0),
                                    int(atom.get('unpaired_electrons') or 0))
              for atom in mol['atoms']}
-    triplet_o2 = _oxygen_term(mol) == 'X3Sigma_g-'
     try:
         # The pool already supplies explicit integer bond orders. Reperceiving
         # aromaticity can shift the double bonds before a rule applies its delta.
@@ -250,13 +258,6 @@ def _pool_mol_to_rdkit(mol):
             atom.SetNoImplicit(True)
             atom.SetNumExplicitHs(0)
             atom.SetNumRadicalElectrons(0)
-    if triplet_o2:
-        # Ground-state O2 is a triplet diradical; the rule engine sees its real valence picture •O–O•.
-        out = Chem.RWMol(out)
-        out.GetBondWithIdx(0).SetBondType(Chem.BondType.SINGLE)
-        for atom in out.GetAtoms():
-            atom.SetNumRadicalElectrons(1)
-        out = out.GetMol()
     return out, []
 
 

@@ -80,7 +80,8 @@ def snapshot(state):
             result = state['journal'][op['call_id']]['result']
             rows.append({'step': op['step'], **caption(result, state.get('language', 'zh'))})
     return {'path_id': path_id(state) if rows else None, 'steps': rows,
-            'endpoint': state.get('endpoint'), 'confirmed': confirmed(state)}
+            'endpoint': state.get('endpoint'), 'quotes': state.get('endpoint_quotes', {}),
+            'confirmed': confirmed(state)}
 
 
 def confirm(state, reference, refinement=None):
@@ -95,7 +96,8 @@ def confirm(state, reference, refinement=None):
         if previous.get('reason_code') != 'endpoint_not_met':
             return {'status': 'rejected', 'confirmed': False, 'reason_code': 'no_unmet_endpoint'}
         try:
-            target = refine(target, refinement, state.get('endpoint_source', state.get('last_user_text', '')), previous['missing'])
+            target = refine(target, refinement, state.get('endpoint_source', state.get('last_user_text', '')), previous['missing'],
+                            state.get('endpoint_quotes'))
         except ValueError as exc:
             return {'status': 'rejected', 'confirmed': False, 'reason_code': 'invalid_refinement',
                     'message': str(exc)}
