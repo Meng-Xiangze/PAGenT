@@ -552,12 +552,26 @@ def check_written_step(session, proposal):
 
     conditions = (session.get('model_conditions') or {})
     photons = int((rule.get('structural_edits') or {}).get('photons') or 0)
-    dark = conditions.get('light') == 'dark' or conditions.get('max_photons') == 0
+    declared = proposal.get('absorbed_photons')
+    if declared is not None:
+        if type(declared) is not int or declared < 1 or (photons and declared != photons):
+            return reject([_problem('invalid_photon_count', 'absorbed_photons', declared,
+                                    photons or 'positive integer', 'Invalid absorption count for this rule.')])
+        photons = declared
+    limit = conditions.get('max_photons')
+    dark = conditions.get('light') == 'dark' or limit == 0
     if photons and dark:
         return reject([_problem(
             'light_forbidden', 'rule_id', rule_id,
             'a thermal rule, or a recorded light condition that is not dark',
             f'The recorded light condition is dark, so {rule_id} is forbidden.')])
+
+    if photons and limit is not None:
+        from .pathway import photon_count
+        used = photon_count(session)
+        if used + photons > limit:
+            return reject([_problem('photon_limit', 'absorbed_photons', used + photons, limit,
+                                    'Recorded absorptions exceed the stated photon cap.')])
 
     participating, seen = [], set()
     for number in roles.values():
@@ -674,6 +688,7 @@ def check_written_step(session, proposal):
         facts = step_facts.step_facts(before_view, after_view, roles, rule)['lines']
     return {
         'step_facts': facts,
+        **({'absorbed_photons': photons} if photons else {}),
         'status': 'accepted', 'before': before_view, 'after': after_view, 'pool': after, 'n': step_n,
         'element_counts': {
             'before': _element_counts(before_view['molecules']),

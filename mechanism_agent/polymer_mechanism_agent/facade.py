@@ -42,21 +42,22 @@ def endpoint_schema():
 
     def patterns(description, value=text, key='pattern'):
         item = {'type': 'object', 'additionalProperties': False, 'required': ['quote', key],
-                'properties': {'quote': quote, key: value}}
+                'properties': {'quote': {'oneOf': [quote, {'type': 'array', 'minItems': 1,
+                                                          'items': quote, 'uniqueItems': True}]}, key: value}}
         return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
     return {'type': 'object', 'additionalProperties': False, 'minProperties': 1,
             'if': {'required': ['open']}, 'then': {'maxProperties': 1},
-            'description': 'Record each required change or final structure, including loss of a bond even without a named product. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
+            'description': 'Record each required change AND each final structure independently. A product motif does not check the loss of an original bond. Preserve location in each quote. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
             'properties': {
                 'open': {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'reason'],
                          'properties': {'quote': {**quote, 'description': 'Verbatim request for the exploration.'},
                                         'reason': {**text, 'pattern': r'\S', 'description': 'Why no change or final structure can be tested.'}}},
                 'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
-                'chain': patterns('New motifs retained in the polymer. Specify a ring path or complete connected SMARTS for each.', motif),
+                'chain': patterns('New motifs on a polymer or its chain ends. Use even when the request says forms rather than retains. Specify a ring path or complete connected SMARTS for each.', motif),
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
                 'present': patterns('An intact species required in the final pool, including a retained or regenerated catalyst. No net gain required.', text, 'smiles'),
                 'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', text, 'smiles'),
-                'same': {**quote, 'description': 'Exact phrase requiring restoration of the original species and counts.'}}}
+                'same': {**quote, 'description': 'Exact phrase requiring restoration of molecular graphs and counts. No electronic terms or excitation history are checked by same.'}}}
 
 
 OPEN_SITES = {'if': {'required': ['mapped_smiles'], 'properties': {'mapped_smiles': {'pattern': '[*]'}}},
@@ -182,6 +183,8 @@ def check_steps_schema():
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
+        'absorbed_photons': {'type': 'integer', 'minimum': 1,
+                             'description': 'Only for a proposed absorption event in this step. Count photons once at absorption. This records a hypothesis for dose accounting, without verifying excitation.'},
         'atom_roles': {'type': 'object', 'minProperties': 1,
                        'additionalProperties': {'anyOf': [{'type': 'integer', 'minimum': 1},
                                                           {'type': 'string', 'pattern': '^H@[0-9]+$'}]},
@@ -289,9 +292,15 @@ def confirm_path_schema():
                'required': ['field', 'pattern', 'quote', 'property'],
                'properties': {'field': {'const': 'chain', 'type': 'string'}, 'pattern': text,
                               'quote': text, 'property': {'const': 'quoted_chain', 'type': 'string'}}}
+    for item in (edit, literal):
+        item['properties']['index'] = {'type': 'integer', 'minimum': 1,
+                                       'description': '1-based item within field. Use to distinguish repeated patterns with separate requirements.'}
+    refinement = {'oneOf': [edit, literal]}
     return _schema('confirm_path',
-                   'Check this path against the question and the declared endpoint. Refinement must preserve the original requirement and pass a full recheck.',
-                   {'path_id': {'type': 'string', 'minLength': 1}, 'refinement': {'oneOf': [edit, literal]}}, required=('path_id',))
+                   'Check the declared structural endpoint only. For multiple corrections submit one array against the original patterns. All changes must pass together.',
+                   {'path_id': {'type': 'string', 'minLength': 1},
+                    'refinement': {'oneOf': [edit, literal, {'type': 'array', 'minItems': 1, 'items': refinement}]}},
+                   required=('path_id',))
 
 
 def expand_chain_schema():
@@ -438,7 +447,7 @@ def translate(s, name, args):
         for field, items in args['endpoint'].items():
             rows = [items] if field == 'open' else items
             phrases = [items] if field == 'same' else [item['quote'] for item in rows]
-            for phrase in phrases:
+            for phrase in (p for group in phrases for p in (group if isinstance(group, list) else [group])):
                 if not phrase.strip() or phrase.strip() not in source:
                     raise ToolProblems([{'code': 'requirement_quote_missing', 'field': 'endpoint.' + field,
                                          'actual': phrase, 'expected': 'verbatim requirement',
@@ -450,7 +459,7 @@ def translate(s, name, args):
             target[field] = True if field == 'same' else [item[key] for item in items]
         return name, dict(args, endpoint=target), {'endpoint_quotes': quotes}
     if name == 'check_steps':
-        return 'verify_step', {'rule_id': args.get('rule_id'), 'atom_roles': args.get('atom_roles')}, {}
+        return 'verify_step', args, {}
     if name == 'decide_rearrangement':
         problems = []
         if not pending:

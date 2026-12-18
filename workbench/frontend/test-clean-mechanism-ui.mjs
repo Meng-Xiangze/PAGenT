@@ -39,7 +39,7 @@ try{
   assert.match(panel(),/Linear repeat/);
   task.research_sources.endpoint.present=['O'];
   assert.match(panel(),/Present at end/);
-  assert.match(renderToStaticMarkup(React.createElement(Panel,{task,lang:'zh'})),/结束时仍在场/);
+  assert.match(renderToStaticMarkup(React.createElement(Panel,{task,lang:'zh'})),/终池存在 · 不要求净增/);
   assert.match(panel(),/Checked across declared repeat boundaries/);
   task.research_sources.endpoint.chain.push({ring_size:5,path:'N-O',from_groups:['N','C=O']});
   assert.match(panel(),/5-membered ring · on ring N-O/);
@@ -66,6 +66,14 @@ try{
   assert.match(panel(),/Paired edges<\/dt><dd>105/);
   assert.match(panel(),/10%/);
   assert.match(toolSummary('expand_chain',{}, {added:{sample_id:'example',residue:'A',node:1}},true),/展开样本单元 A #1/);
+  task.research_sources={confirmed:true,endpoint_verified:true,endpoint:{chain:['C=O'],same:true},
+   operations:{steps:2,expansions:1,supplies:0,withdrawals:1,rejected_step_checks:0},
+   checks:[{field:'chain',index:1,matched:true,atoms:[2,3]}],light:{cap:2,recorded:1},
+   endpoint_quotes:{chain:[['product','on chain']]},refinement:[{pattern:'C',quote:'product'},{pattern:'O',quote:'on chain'}]};
+  assert.match(panel(),/2 reaction steps.*1 expansions.*1 withdrawals.*0 rejected step checks/);
+  assert.match(panel(),/Recorded photon count 1 of at most 2.*electronic evolution are unverified/);
+  assert.match(panel(),/product.*on chain.*Pool atoms 2, 3/);
+  assert.equal((panel().match(/Before refinement/g)||[]).length,2);
   task.research_sources={confirmed:true,endpoint_verified:null};
   assert.match(panel(),/No structural target/);
   task.mechanism_steps=[];

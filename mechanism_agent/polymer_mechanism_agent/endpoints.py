@@ -155,19 +155,22 @@ def _cleavage(before, products, query):
             if i in mapping and j in mapping:
                 pair = frozenset((mapping[i], mapping[j]))
                 if pair <= atoms and pair not in bonds:
-                    return True
+                    return sorted(pair)
         return False
 
-    result = 'missing'
+    across = None
     for mol, _ in before:
         for match in _matches(mol, query, unique=False):
-            if broken(dict(enumerate(match))):
+            pair = broken(dict(enumerate(match)))
+            if pair:
                 if min(match) > 0:
-                    return 'local'
-                result = 'across_units'
-    if result == 'missing' and any(broken(dict(zip(ids, match))) for ids, match in _partial_hits(before, query)):
-        return 'unresolved'
-    return result
+                    return 'local', pair
+                across = pair
+    if across:
+        return 'across_units', across
+    if any(broken(dict(zip(ids, match))) for ids, match in _partial_hits(before, query)):
+        return 'unresolved', None
+    return 'missing', None
 
 
 def _inputs(state):
@@ -282,24 +285,42 @@ def _quoted_chain(quote, pattern):
                   lambda m: '[' + m[1] + ';' + (m[2] or 'H0') + ';+0]', literal)
 
 
-def refine(target, change, source, missing, quotes=None):
-    """Recompile an input literal or add a local constraint. Never accept a replacement SMARTS."""
-    from rdkit.Chem import rdqueries
-    field, pattern, quote = change['field'], change['pattern'], change['quote'].strip()
-    if (not quote or quote not in source or field not in ('chain', 'formed')
-            or pattern not in target.get(field, []) or f'{field} {pattern}' not in missing):
-        raise ValueError('Expected a quoted requirement and an unmet motif of this path')
-    index = target[field].index(pattern)
-    bound = (quotes or {}).get(field, [])
-    clause = bound[index].strip() if index < len(bound) else ''
-    if clause and not (quote in clause or clause in quote):
-        raise ValueError('The quote belongs to a different requirement')
+def refine(target, changes, source, missing, quotes=None):
+    """Resolve edits against the original clauses, then edit only a private copy."""
     result = deepcopy(target)
-    if change['property'] == 'quoted_chain':
-        if field != 'chain' or quote != clause or not clause:
-            raise ValueError('Expected the exact original clause for this chain motif')
-        result[field][index] = _quoted_chain(clause, pattern)
-        return result
+    edits = changes if isinstance(changes, list) else [changes]
+    seen = set()
+    for change in edits:
+        field, pattern, quote = change['field'], change['pattern'], change['quote'].strip()
+        if (not quote or quote not in source or field not in ('chain', 'formed')
+                or f'{field} {pattern}' not in missing):
+            raise ValueError('Expected a quoted requirement and an unmet motif of this path')
+        bound = (quotes or {}).get(field, [])
+        indices = [i for i, p in enumerate(target.get(field, [])) if p == pattern
+                   and change.get('index', i+1) == i+1]
+        if not indices:
+            raise ValueError('Pattern does not match the original requirement at this index')
+        for i in indices:
+            group = bound[i] if i < len(bound) else ''
+            clauses = [s.strip() for s in (group if isinstance(group, list) else [group])]
+            if not any(quote in s or s in quote for s in clauses):
+                raise ValueError('Quote does not match this requirement. Specify the field index.')
+            literal = change['property'] == 'quoted_chain'
+            key = (field, i, change.get('atom'), change['property'])
+            if key in seen or any(k[:2] == key[:2] and (literal or k[3] == 'quoted_chain') for k in seen):
+                raise ValueError('Conflicting edits on one requirement')
+            seen.add(key)
+            if literal:
+                if field != 'chain' or quote not in clauses:
+                    raise ValueError('Expected the exact original clause for this chain motif')
+                result[field][i] = _quoted_chain(quote, pattern)
+            else:
+                result[field][i] = _constrain(result[field][i], change)
+    return result
+
+
+def _constrain(pattern, change):
+    from rdkit.Chem import rdqueries
     query = _query(pattern, merge_hs=False)
     i = change['atom'] - 1
     if not 0 <= i < query.GetNumAtoms() or not query.GetAtomWithIdx(i).GetAtomicNum():
@@ -309,8 +330,7 @@ def refine(target, change, source, missing, quotes=None):
     predicate = {'hydrogens': rdqueries.HCountEqualsQueryAtom,
                  'charge': rdqueries.FormalChargeEqualsQueryAtom}[change['property']]
     query.GetAtomWithIdx(i).ExpandQuery(predicate(change['value']))
-    result[field][index] = Chem.MolToSmarts(query)
-    return result
+    return Chem.MolToSmarts(query)
 
 
 def _species(mol):
@@ -339,8 +359,11 @@ def assess(state, target):
     before, after = _views(original, products, displayed)
     views = {}
     failures, unknown, across, limited = [], [], [], []
+    checks = []
     for key in ('cleaved', 'formed', 'chain'):
-        for pattern in target.get(key, []):
+        for index, pattern in enumerate(target.get(key, []), 1):
+            row = dict(field=key, index=index, matched=False)
+            checks.append(row)
             sources = pattern['from_groups'] if isinstance(pattern, dict) else []
             label = (f"{key} ring({pattern['ring_size']}) {pattern['path']}"
                      if isinstance(pattern, dict) else f'{key} {pattern}')
@@ -353,17 +376,22 @@ def assess(state, target):
                     views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
                 prior, final = views[size]
                 if key == 'cleaved':
-                    result = _cleavage(prior, products, query)
+                    result, pair = _cleavage(prior, products, query)
+                    if pair:
+                        row.update(matched=True, broken_bond=pair, across_units=result == 'across_units')
                     if result != 'local':
                         {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
                     continue
                 chain = key == 'chain'
                 delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
                 delta = _with_origins(delta, prior, sources)
-                if any(min(row) > 0 for row in delta):
-                    continue
-                if any(max(row) > 0 for row in delta):
-                    across.append(label)
+                # One deterministic witness. Virtual neighbours have no pool atom ID.
+                witness = min((m for m in delta if max(m) > 0), key=lambda m: (min(m) <= 0, m), default=None)
+                if witness:
+                    row.update(matched=True, atoms=[n for n in witness if n > 0])
+                    if min(witness) <= 0:
+                        row['across_units'] = True
+                        across.append(label)
                 elif _partial_hits(final, query) - _partial_hits(prior, query):
                     unknown.append(label)
                 else:
@@ -377,17 +405,20 @@ def assess(state, target):
         sizes = {m.GetNumAtoms() for group in species.values() for m in group}
         counts = [Counter(Chem.MolToSmiles(m) for m, _ in pool if m.GetNumAtoms() in sizes)
                   for pool in (before, after)]
-        for name in map(Chem.MolToSmiles, species['present']):
-            if not counts[1][name]:
-                failures.append(f'present {name}')
-        for name in map(Chem.MolToSmiles, species['free']):
-            if counts[1][name] <= counts[0][name]:
-                failures.append(f'net release {name}')
+        for key, group in species.items():
+            for index, name in enumerate(map(Chem.MolToSmiles, group), 1):
+                start, end = (c[name] for c in counts)
+                ok = end > start if key == 'free' else end > 0
+                checks.append(dict(field=key, index=index, matched=ok, species=name, before=start, after=end))
+                if not ok:
+                    failures.append(('net release ' if key == 'free' else 'present ') + name)
     if target.get('same'):
         initial, final = (Counter(_species(m) for m, _ in pool) for pool in (before, after))
+        checks.append(dict(field='same', index=1, matched=initial == final,
+                           before=initial.total(), after=final.total()))
         if initial != final:
             failures.append('initial species restored')
-    result = {'missing': failures, 'unresolved': unknown, 'across_units': across}
+    result = {'missing': failures, 'unresolved': unknown, 'across_units': across, 'checks': checks}
     if limited:
         result['limited'] = limited
     return result

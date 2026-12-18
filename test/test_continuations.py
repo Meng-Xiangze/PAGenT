@@ -195,8 +195,9 @@ class ContinuationTests(unittest.TestCase):
             self.assertEqual(result['status'], 'accepted', result)
             state['journal'][cid] = dict(result=result)
             self.assertEqual(len(result['added']['atoms']), 3)
-        self.assertEqual(endpoints.assess(state, state['endpoint']),
-                         dict(missing=[], unresolved=[], across_units=[]))
+        assessed = endpoints.assess(state, state['endpoint'])
+        self.assertEqual([assessed[k] for k in ('missing', 'unresolved', 'across_units')], [[], [], []])
+        self.assertTrue(all(row['matched'] for row in assessed['checks']))
         self.assertEqual(state['material_pool']['max_assigned_atom_number'], 10)
         self.assertFalse(pathway.confirmed(state))
         session.execute(self.root, state, 'withdraw_steps', dict(k=1), 'undo')

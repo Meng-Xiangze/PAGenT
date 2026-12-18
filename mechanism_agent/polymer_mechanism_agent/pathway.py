@@ -73,15 +73,45 @@ def last_check(state):
                  (entry.get('result') or {}).get('path_id') == current), {})
 
 
+def photon_count(state):
+    return sum(op.get('absorbed_photons', 0) for op in state.get('exploration_log', []) if op['kind'] == 'step')
+
+
+def record(state):
+    """Retained chemistry and exploration actions have different denominators."""
+    from collections import Counter
+    retained = Counter(op['kind'] for op in state.get('exploration_log', []))
+    counts = dict(steps=retained['step'], expansions=retained['expand_chain'],
+                  supplies=retained['supplement_pool'], withdrawals=0, rejected_step_checks=0)
+    for entry in reversed(state.get('journal', {}).values()):
+        status = (entry.get('result') or {}).get('status')
+        tool = entry.get('tool')
+        if tool == 'define_structure' and status == 'accepted':
+            break
+        if tool == 'verify_step' and status == 'rejected':
+            counts['rejected_step_checks'] += 1
+        if tool == 'withdraw_steps' and status == 'accepted':
+            counts['withdrawals'] += 1
+    facts = dict(operations=counts, scope='declared_structures_only' if state.get('endpoint') else 'path_only')
+    conditions = state.get('model_conditions') or {}
+    recorded = photon_count(state)
+    if recorded or ('max_photons' in conditions and conditions['max_photons'] != 0):
+        facts['light'] = dict(cap=conditions.get('max_photons'), recorded=recorded,
+                              absorption_verified=False, electronic_evolution_verified=False)
+    return facts
+
+
 def snapshot(state):
     rows = []
     for op in state.get('exploration_log', []):
         if op['kind'] == 'step':
             result = state['journal'][op['call_id']]['result']
             rows.append({'step': op['step'], **caption(result, state.get('language', 'zh'))})
+            if op.get('absorbed_photons'):
+                rows[-1]['absorbed_photons'] = op['absorbed_photons']
     return {'path_id': path_id(state) if rows else None, 'steps': rows,
             'endpoint': state.get('endpoint'), 'quotes': state.get('endpoint_quotes', {}),
-            'confirmed': confirmed(state)}
+            'confirmed': confirmed(state), **record(state)}
 
 
 def confirm(state, reference, refinement=None):
@@ -113,7 +143,8 @@ def confirm(state, reference, refinement=None):
         state['endpoint_refinement'] = refinement
         reference = path_id(state)
     state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None,
-                                  'across_units': check['across_units'] if target else []}
+                                  'across_units': check['across_units'] if target else [],
+                                  'checks': check['checks'] if target else [], **record(state)}
     if refinement is not None:
         state['path_confirmation'].update(refinement=refinement, endpoint=target)
     sample = state['material_pool'].get('sample')

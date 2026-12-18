@@ -85,10 +85,22 @@ function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
  </details>;
 }
 
+function CheckDetail({check,zh}:{check?:{matched:boolean;broken_bond?:number[];atoms?:number[];before?:number;after?:number;across_units?:boolean};zh:boolean}){
+ if(!check)return null;
+ const {matched,broken_bond,atoms,before,after,across_units}=check;
+ return <div className="rd-caption">
+  {matched?(zh?'已命中':'Matched'):(zh?'未核实':'Unverified')}
+  {broken_bond&&' · '+(zh?'原键 ':'Original bond ')+broken_bond.join('–')}
+  {atoms&&' · '+(zh?'池内原子 ':'Pool atoms ')+atoms.join(', ')}
+  {before!=null&&` · ${before} → ${after}`}
+  {across_units&&(zh?' · 跨单元':' · Across units')}
+ </div>;
+}
+
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {operations,light,checks=[],confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
@@ -131,23 +143,34 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    {!!across_units.length&&<p className="rd-caption">{sample
     ?(zh?'已沿已知连接核对跨单元结构。':'Checked across known material connections.')
     :(zh?'已按声明的重复单元跨边界核对结构。':'Checked across declared repeat boundaries.')}</p>}
-   {(endpoint||repeat_units.length>0||assumptions.length>0)&&<details className="mechanism-endpoint">
+   {operations&&operations.steps>0&&<div className="rd-caption">
+    {zh?`保留 ${operations.steps} 步反应 · 扩链 ${operations.expansions} 次 · 补料 ${operations.supplies} 次`
+        :`${operations.steps} reaction steps · ${operations.expansions} expansions · ${operations.supplies} supplies`}
+    <div>{zh?`探索中撤回 ${operations.withdrawals} 次 · 反应核验拒绝 ${operations.rejected_step_checks} 次`
+             :`${operations.withdrawals} withdrawals · ${operations.rejected_step_checks} rejected step checks`}</div>
+   </div>}
+   {light&&<p className="rd-caption">{zh
+     ?`记录吸光 ${light.recorded} 个光子${light.cap==null?'':'，上限 '+light.cap}。实际吸光与电子态演化未经验证。`
+     :`Recorded photon count ${light.recorded}${light.cap==null?'':' of at most '+light.cap}. Absorption and electronic evolution are unverified.`}</p>}
+   {(endpoint||open_question||repeat_units.length>0||assumptions.length>0)&&<details className="mechanism-endpoint">
     <summary>{zh?'终点依据与建模假设':'Requirements and assumptions'}</summary>
     {!endpoint&&<div>{zh?'未锁定结构终点':'No structural target'}
       {open_question&&<><q>{open_question.quote}</q><div>{open_question.reason}</div></>}
     </div>}
     {Object.entries(endpoint??{}).map(([key,value])=><div key={key}>
-     {zh?({cleaved:'断开原键',formed:'新生结构',chain:'链上新生结构',free:'净释放',present:'结束时仍在场',same:'恢复原物种和数量'} as Record<string,string>)[key]:(key==='present'?'Present at end':key)}
+     {(zh?{cleaved:'指定原键已断开',formed:'新生结构 · 位置不限',chain:'链上新生结构',free:'游离物种净增',present:'终池存在 · 不要求净增',same:'恢复原结构与数量 · 不核对电子态'}
+        :{cleaved:'Original bond cleavage',formed:'New motif anywhere',chain:'New motif retained on chain',free:'Net increase in free species',present:'Present at end · no net gain required',same:'Graphs and counts restored · electronic terms excluded'} as Record<string,string>)[key]}
      {(Array.isArray(value)?value:[value]).map((p,i)=><div key={i}>
-      {endpoint_quotes[key]?.[i]&&<q>{endpoint_quotes[key][i]}</q>}
+      {[endpoint_quotes[key]?.[i]].flat().filter(Boolean).map((quote:string,j:number)=><q key={j}>{quote}</q>)}
+      <CheckDetail check={checks.find((c:any)=>c.field===key&&c.index===i+1)} zh={zh}/>
       {typeof p==='string'?<code>{p}</code>:p?.ring_size&&<code>{zh?`${p.ring_size} 元环 · 环内 ${p.path}`:`${p.ring_size}-membered ring · on ring ${p.path}`}</code>}
       {!!p?.from_groups?.length&&<code>{zh?'原子来源':'Atoms from'}　{p.from_groups.join(' + ')}</code>}
      </div>)}
     </div>)}
-    {refinement&&<div>
-     {zh?'纠正前的终点表达':'Before refinement'}<code>{refinement.pattern}</code>
-     {zh?'原题依据':'Question excerpt'} “{refinement.quote}”
-    </div>}
+    {refinement&&[refinement].flat().map((edit,i)=><div key={i}>
+     {zh?'纠正前的终点表达':'Before refinement'}<code>{edit.pattern}</code>
+     {zh?'原题依据':'Question excerpt'} “{edit.quote}”
+    </div>)}
     {assumptions.length>0&&<div>{zh?'建模假设 · 不作为终点条件':'Assumptions · Outside the target check'}
      {assumptions.map((a:string,i:number)=><div key={i}>{a}</div>)}
     </div>}

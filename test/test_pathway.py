@@ -220,6 +220,66 @@ class PathTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             session._resolve_call(state, 'confirm_path', dict(path_id=original, refinement=dict(edit, endpoint=None)))
 
+    def test_atomic_corrections_keep_clause_identity_and_original_pool(self):
+        quotes = [['Test', 'donor'], 'acceptor']
+        target = {'formed': [dict(pattern='O', quote=q) for q in quotes]}
+        setup = start('O.O', **target)
+        edit = dict(field='formed', pattern='O', atom=1, property='charge', value=-1,
+                    index=1, quote='donor')
+        second = dict(edit, index=2, value=1, quote='acceptor')
+        def fix(*changes):
+            return 'confirm_path', dict(refinement=list(changes))
+        result, state, _ = simulate(self.root / 'group', [setup, relay(), DECIDE, CONFIRM,
+            fix(edit, dict(second, quote='donor')), fix(edit, dict(second, value=2)),
+            fix(edit, second)], raw_targets=True, question='Test donor and acceptor')
+        journal = state['journal']
+        self.assertEqual(journal['group5']['result']['reason_code'], 'invalid_refinement')
+        self.assertEqual(journal['group6']['result']['path_id'], journal['group4']['result']['path_id'])
+        self.assertTrue(result['endpoint_verified'])
+        self.assertEqual(state['endpoint_quotes']['formed'], quotes)
+        checks = ui.session_info(state)['checks']
+        self.assertEqual([row['index'] for row in checks], [1, 2])
+        self.assertNotEqual(checks[0]['atoms'], checks[1]['atoms'])
+        self.assertEqual(state['endpoint_refinement'], [edit, second])
+        self.assertEqual(pathway.record(state)['operations']['steps'], 1)
+
+    def test_duplicate_clauses_and_two_constraints_on_one_pattern(self):
+        edit = dict(field='formed', pattern='O', atom=1, property='charge', value=1, quote='Test')
+        fix = 'confirm_path', dict(refinement=[edit, dict(edit, property='hydrogens', value=3)])
+        _, state, _ = simulate(self.root / 'paired', [start('O.O', formed=['O', 'O']),
+                                                       relay(), DECIDE, CONFIRM, fix])
+        self.assertTrue(pathway.confirmed(state))
+        first, second = state['endpoint']['formed']
+        self.assertEqual(first, second)
+        self.assertIn('H3', first)
+        self.assertIn('+', first)
+
+    def test_absorption_budget_follows_committed_steps_only(self):
+        light = (START[0], dict(START[1], photons=1))
+        photon = CHECK[0], dict(CHECK[1], absorbed_photons=1)
+        _, state, _ = simulate(self.root / 'light', [light, photon, DECIDE, photon,
+            ('withdraw_steps', dict(k=1)), photon, DECIDE, CONFIRM])
+        self.assertEqual(state['journal']['light4']['result']['reason_code'], 'photon_limit')
+        facts = ui.session_info(state)
+        self.assertEqual(facts['operations'], dict(steps=1, withdrawals=1, rejected_step_checks=1,
+                                                  expansions=0, supplies=0))
+        self.assertEqual(facts['light']['recorded'], 1)
+        self.assertFalse(facts['light']['absorption_verified'])
+        self.assertFalse(facts['light']['electronic_evolution_verified'])
+        _, state, _ = simulate(self.root / 'dark', [START, photon])
+        self.assertEqual(state['journal']['dark2']['result']['reason_code'], 'light_forbidden')
+        _, state, _ = simulate(self.root / 'plain', [light, CHECK, DECIDE, CONFIRM])
+        self.assertEqual(ui.session_info(state)['light']['recorded'], 0)
+
+    def test_counterexample_free_product_cannot_witness_a_chain_requirement(self):
+        _, state, _ = simulate(self.root / 'location', [
+            start('O.O.*CC*', formed=['[O-]'], free=['[OH-]']), relay(), DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(state))
+        checks = state['path_confirmation']['checks']
+        self.assertEqual(checks[0]['atoms'], [2])
+        self.assertEqual((checks[1]['before'], checks[1]['after']), (0, 1))
+        self.assertEqual(endpoints.missing(state, {'chain': ['[O-]']}), ['chain [O-]'])
+
     def test_old_decision_cannot_commit_another_pending_step(self):
         stale = DECIDE[0], dict(DECIDE[1], check_id='bind2')
         result, state, _ = simulate(self.root / 'bind', [
