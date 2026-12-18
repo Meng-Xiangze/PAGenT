@@ -65,7 +65,7 @@ def evidence_use(r):
                 returned_new=sorted(returned & jobs), returned_baseline=sorted(returned - jobs))
 
 
-def observations(r, state, goal):
+def observations(r, state, goal, exposure):
     from polymer_mechanism_agent.endpoints import assess
     path = r['path']
     structural = {k:v for k,v in goal.items() if k not in ('cases','control')}
@@ -84,7 +84,9 @@ def observations(r, state, goal):
                 accepted_setups=setups.count('accepted'),
                 confirmed=path['confirmed'], declared=r['verification'].get('endpoint_verified'),
                 reference=reference, across_units=bool(r['verification'].get('across_units')),
-                requests=len(r['turns']), **path['operations'], **evidence_use(r))
+                requests=len(r['turns']), evidence_turns=exposure['evidence_turns'],
+                compute_turns=exposure['compute_turns'], comparison_turns=exposure['comparison_turns'],
+                **path['operations'], **evidence_use(r))
 
 
 def main():
@@ -100,8 +102,8 @@ def main():
         from flash_targets import targets
         goals, results = targets(), []
 
-        def inspect(n, r, state):
-            results.append(observations(r, state, goals[int(n)]))
+        def inspect(n, r, state, exposure):
+            results.append(observations(r, state, goals[int(n)], exposure))
 
         verify(folder, on_record=inspect)
     # Keep post-study judgements out of the raw records and machine counts.
@@ -124,6 +126,8 @@ def main():
         if review.exists():
             for k in ('material','goal','assessment'):
                 print('Post-study',k,dict(Counter(r['review'][k] for r in group)))
+        for k in ('evidence_turns','compute_turns','comparison_turns'):
+            print(k,sum(r[k] for r in group),'in',sum(r[k]>0 for r in group),'cases')
         for k in ('requests','steps','setup_rejected','setup_errors','withdrawals','rejected_step_checks','attempts','computed','failed',
                   'late','waits','wait_s','compute_s'):
             print(k, round(sum(r[k] for r in group),4))

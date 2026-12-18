@@ -1,4 +1,5 @@
 """Exercise the benchmark and public export without a provider, account, or solver."""
+from collections import Counter
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -58,7 +59,8 @@ class Study(TestCase):
         text=(dest/'record.json').read_text(encoding='utf8')
         self.assertNotIn('Private placeholder',text)
         self.assertNotIn(str(self.work),text)
-        replay(dest,read(dest/'record.json'),self.q,self.config)
+        self.exposure = Counter()
+        replay(dest,read(dest/'record.json'),self.q,self.config,exposure=self.exposure)
         return record
 
     def test_first_answer_and_replay(self):
@@ -68,6 +70,9 @@ class Study(TestCase):
         self.assertEqual(len(record['path']['steps']),1)
         self.assertTrue(record['path']['confirmed'])
         self.assertEqual(record['answer'],'My first answer.')
+        self.assertEqual(self.exposure['compute_turns'], len(record['turns']))
+        self.assertEqual(self.exposure['comparison_turns'], len(record['turns']) - 1)
+        self.assertFalse(evidence_use(record)['queries'])
         self.assertTrue(report(record,self.q,False)['path.svg'].startswith('<svg'))
         self.run_case([])
         self.assertEqual(self.budget.calls,7)

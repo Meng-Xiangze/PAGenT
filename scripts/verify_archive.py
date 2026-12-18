@@ -1,4 +1,5 @@
 """Replay visible tool exchanges locally. No provider client, network, or DFT jobs."""
+from collections import Counter
 from copy import deepcopy
 from decimal import Decimal
 import argparse
@@ -91,7 +92,7 @@ def evidence_results(folder, record):
     return public
 
 
-def replay(folder, r, question, config):
+def replay(folder, r, question, config, *, exposure=None):
     require(r['question_hash']==digest(question) and r['id']==folder.name and r['schema']==SCHEMA,'Question mismatch')
     calls={c['id']:c for t in r['turns'] for c in t['calls']}
     current=0
@@ -100,6 +101,15 @@ def replay(folder, r, question, config):
         nonlocal current
         t=r['turns'][current]
         current+=1
+        if exposure is not None:
+            functions = [tool['function'] for tool in tools]
+            for f in functions:
+                if f['name'] == 'evidence':
+                    exposure['evidence_turns'] += 1
+                    if 'compute' in f['parameters']['properties']['action']['enum']:
+                        exposure['compute_turns'] += 1
+            if cards and cards in messages[0]['content']:
+                exposure['comparison_turns'] += 1
         if public_input(messages,tools,question)!=t['input_hash']:
             errors.append(f'Visible input at call {current}')
         msg=dict(role='assistant',content=t['text'] if t['calls'] else r['answer'] or r['unconfirmed_text'] or '')
@@ -133,6 +143,7 @@ def replay(folder, r, question, config):
     with TemporaryDirectory() as temp, isolated(Path(temp)):
         require(seed()==config['snapshot']['evidence'],'Wrong baseline')
         public=evidence_results(folder,r)
+        cards=evidence.render(evidence.snapshot(), config['language'])
         with patch.object(session,'execute',replay_tool),patch.object(jobs,'register'), \
                 patch.object(jobs,'launch',side_effect=AssertionError('No launch in offline replay')):
             session.ask(question,Path(temp)/'session',language=config['language'],origin='research',
@@ -168,9 +179,10 @@ def verify(folder, on_record=None):
             if path.suffix!='.gz':
                 checked(path.read_bytes())
         r=records[n]=read(case/'record.json')
-        state=replay(case,r,q,config)
+        exposure=Counter()
+        state=replay(case,r,q,config,exposure=exposure)
         if on_record is not None:
-            on_record(n, r, state)
+            on_record(n, r, state, exposure)
         for name,content in report(r,q,config['live']).items():
             if name.endswith('.svg'):
                 XML.fromstring(content)
