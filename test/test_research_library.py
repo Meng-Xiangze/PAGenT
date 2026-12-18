@@ -62,6 +62,12 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(evidence.handle(job)['id'], key)
         self.assertEqual(len(lib.records()), 1)
         self.assertEqual(lib.record(key)['state'], 'queued')
+        self.assertEqual(lib._next_id(), key)
+        with patch.object(lib, 'records', side_effect=AssertionError('Full queue scan')), \
+                patch.object(lib.subprocess, 'run') as worker:
+            worker.return_value.returncode = 0
+            lib._consume(single=True)
+            worker.assert_called_once()
         self.assertFalse(lib._automatic.is_set())
         self.assertFalse(lib._worker)
         with self.assertRaises(HTTPException):

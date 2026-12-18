@@ -23,6 +23,10 @@ try{
   assert.doesNotMatch(html,/Old annotation/);
   task.research_sources={...task.research_sources,confirmed:false,unresolved:['chain X']};
   assert.match(panel(),/Unknown neighbours/);
+  task.research_sources={...task.research_sources,limited:['chain X']};
+  assert.match(panel(),/Verification limit reached/);
+  assert.doesNotMatch(panel(),/Unknown neighbours/);
+  assert.match(toolSummary('confirm_path',{},task.research_sources,true),/超出核对上限 chain X/);
   task.research_sources={...task.research_sources,confirmed:false,unresolved:[],missing:['chain X']};
   assert.match(panel(),/Target not met/);
   task.research_sources={confirmed:true,endpoint_verified:true,endpoint:{chain:['C=O']},

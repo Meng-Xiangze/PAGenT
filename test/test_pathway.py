@@ -39,6 +39,35 @@ class PathTests(unittest.TestCase):
         self.assertEqual(state['journal']['wrong4']['result']['missing'], ['cleaved [C:1](=O)[O:2]'])
         self.assertEqual(endpoints.missing(state, {'cleaved': ['C(=O)[O:1][C:2]']}), [])
 
+    def test_long_chain_reordering_and_terminal_scission(self):
+        # More matches than RDKit returns by default. No benchmark inputs or step labels.
+        n = 4200
+        atoms = [dict(number=i, element='C', hydrogen=3 if i in (1, n) else 2) for i in range(1, n + 1)]
+        bonds = [dict(atoms=[i, i+1], order=1) for i in range(1, n)]
+        before = dict(molecules=[dict(atoms=atoms, bonds=bonds)])
+        after = dict(molecules=[dict(atoms=atoms[::-1], bonds=bonds[::-1])])
+        state = dict(exploration_log=[dict(kind='step', pool_before=before)], material_pool=after)
+        cut = '[C:1]-[C:2]'
+        check = endpoints.assess(state, dict(formed=['CC'], cleaved=[cut], same=True, free=['C']))
+        self.assertEqual(check['missing'], ['cleaved ' + cut, 'formed CC', 'net release C'])
+        self.assertEqual(check['unresolved'], [])
+        after['molecules'] = [dict(atoms=atoms[:-1], bonds=bonds[:-1]), dict(atoms=atoms[-1:], bonds=[])]
+        self.assertEqual(endpoints.missing(state, dict(cleaved=[cut], free=['[CH3]'])), [])
+        self.assertEqual(endpoints.missing(state, dict(same=True)), ['initial species restored'])
+
+    def test_excessive_embeddings_do_not_certify_a_partial_result(self):
+        # Each internal branch point contributes more directed paths than directed bonds.
+        atoms = [dict(number=i, element='C') for i in range(1, 22)]
+        bonds = [dict(atoms=[i, i + 1], order=1) for i in range(1, 7)]
+        bonds.extend(dict(atoms=[i, j], order=1) for i in range(1, 8) for j in (6+2*i, 7+2*i))
+        pool = dict(molecules=[dict(atoms=atoms, bonds=bonds)])
+        state = dict(exploration_log=[dict(kind='step', pool_before=pool)], material_pool=pool)
+        with patch('polymer_mechanism_agent.continuations.MAX_CONTEXT_ATOMS', 32):
+            result = endpoints.assess(state, dict(cleaved=['[C:1]-[C:2]-C']))
+        self.assertEqual(result['limited'], result['unresolved'])
+        self.assertTrue(result['limited'])
+        self.assertEqual(result['missing'], [])
+
     def test_change_in_order_or_charge_is_not_cleavage(self):
         def pool(order, charge):
             atoms = [dict(number=n, element='C', formal_charge=charge) for n in (1, 2)]

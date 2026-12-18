@@ -18,6 +18,7 @@ python packaging/check_payload.py
 - [统计材料](test_sampling.py)覆盖无规共聚物和交联网络、等价配比、改变规模、多主链、闭环和稀疏交联。对同一批单元比较不同访问顺序下的原子、键、开放端口和撤回重建后的整图。历史回放未使用这个输入字段。
 - [发行包验证](../packaging/check_workbench.py)由 `check_payload.py` 从隔离目录运行，移走整个求解器目录，用脚本驱动实际工作台，验证首轮研究与规则编辑，检查没有导入量化后端或旧搜索器。
 - [单模型与证据工具](test_evidence.py)检查会话快照、工具边界、排队、去重与脚本化会话。
+- [驻点复核](test_stationary.py)用可控频谱核对弱虚频复核次数、高阶鞍点拒收和 IRC 端点两侧下坡入口。实际 PySCF 性能须另测。长链终点回归检查原子和键次序、末端断键及匹配超限。超限返回未核实，禁止用截断的匹配集判断新增或消失。
 - [环内显式键级](test_pool_ring_orders.py)检查输入结构、重排及后续反应的原子和键级。
 - [工作台资料与队列](test_research_library.py)检查新配置和已保存配置、短表与完整库、手动执行、旧摘要与撤回。
 - [回放脚本](../scripts/replay_flash.py)按两组历史保留动作重建状态和检查撤回。`--protocol` 进一步用预存动作驱动真实会话接口。对照[原题目标](flash_targets.json)的结果见[离线报告](../docs/barrier-db-notes/flash-evidence.md#89-例离线验证)。回放不能评估新模型的自主选路能力。

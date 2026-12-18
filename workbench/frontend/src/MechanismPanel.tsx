@@ -88,12 +88,13 @@ function MaterialSample({sample,zh}:{sample:Sample;zh:boolean}){
 export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const zh=lang==='zh',id=String(task?.id||'');
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {confirmed,endpoint,endpoint_verified,sample,unresolved=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {confirmed,endpoint,endpoint_verified,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
     : (zh?'路径已确认 · 未指定结构终点':'Path confirmed · No structural target')
   : missing.length?(zh?'终点未满足':'Target not met')
+  : limited.length?(zh?'超出核对上限':'Verification limit reached')
   : unresolved.length?(zh?'邻接信息不足':'Unknown neighbours')
   : task?.live?(zh?'进行中':'In progress'):(zh?'路径未确认':'Path unconfirmed');
  const ready=mechanismReady(task,steps);
@@ -145,7 +146,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
      <code>{u.smiles}</code>
      {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
     </div>)}
-    {[[zh?'跨单元核实':'Across units',across_units],[zh?'信息不足':'Unresolved',unresolved],[zh?'未满足':'Unmet',missing]].map(([label,items])=>
+    {[[zh?'跨单元核实':'Across units',across_units],[zh?'超出核对上限':'Verification limit',limited],[zh?'信息不足':'Unresolved',unresolved.filter((item:string)=>!limited.includes(item))],[zh?'未满足':'Unmet',missing]].map(([label,items])=>
      items.length>0&&<div key={label}>{label}{items.map((item:string)=><code key={item}>{item}</code>)}</div>)}
    </details>}
    {!!steps.length&&<p className="rd-caption">{zh?'图注来自引擎记录的实际结构变化。对话中的机理解释由模型撰写。':'Captions show recorded structural changes. The model explains the mechanism in chat.'}</p>}

@@ -89,8 +89,19 @@ def graph(molecule, *, labelled=False, keep_hs=False):
     return m.GetMol() if keep_hs else Chem.RemoveHs(m)
 
 
+def _indices(mol, query, *, unique=True):
+    # RDKit silently returns a prefix by default. Partial sets cannot establish a net change.
+    from .continuations import ContextLimit, MAX_CONTEXT_ATOMS
+    # Allow at least one match per oriented bond, even on long explicit chains.
+    limit = max(MAX_CONTEXT_ATOMS, 2 * mol.GetNumBonds())
+    matches = mol.GetSubstructMatches(query, uniquify=unique, maxMatches=limit + 1)
+    if len(matches) > limit:
+        raise ContextLimit
+    return matches
+
+
 def _matches(mol, query, *, unique=True):
-    for match in mol.GetSubstructMatches(query, uniquify=unique):
+    for match in _indices(mol, query, unique=unique):
         atoms = [mol.GetAtomWithIdx(i) for i in match]
         # A chain continuation marker cannot satisfy a wildcard in a goal.
         if all(a.GetAtomicNum() for a in atoms):
@@ -198,7 +209,7 @@ def _partial_hits(pool, query):
             for mol, sites in pool:
                 if not sites:
                     continue
-                for match in mol.GetSubstructMatches(probe):
+                for match in _indices(mol, probe):
                     atoms = [mol.GetAtomWithIdx(k) for k in match[:-1]]
                     if all(a.GetAtomicNum() for a in atoms):
                         numbers = tuple(a.GetIntProp('number') for a in atoms)
@@ -219,6 +230,16 @@ def _views(original, products, displayed):
     return [[(graph(m), on_chain(m)) for m in group] for group in (original, products)]
 
 
+def _species(mol):
+    """Canonical pool graph without a recursive SMILES traversal of a long chain."""
+    ranks = Chem.CanonicalRankAtoms(mol)
+    atoms = sorted((ranks[a.GetIdx()], a.GetAtomicNum(), a.GetFormalCharge(), a.GetNumRadicalElectrons(),
+                    a.GetTotalNumHs(), a.GetIsAromatic()) for a in mol.GetAtoms())
+    bonds = sorted((*sorted((ranks[b.GetBeginAtomIdx()], ranks[b.GetEndAtomIdx()])), b.GetBondType())
+                   for b in mol.GetBonds())
+    return tuple(atoms), tuple(bonds)
+
+
 def assess(state, target):
     """Keep material balance and bond identity in the real pool. Extend only the local view."""
     from .continuations import ContextLimit, contextual
@@ -230,7 +251,7 @@ def assess(state, target):
     displayed = state['material_pool'].get('sample', {}).get('nodes', [])
     before, after = _views(original, products, displayed)
     views = {}
-    failures, unknown, across = [], [], []
+    failures, unknown, across, limited = [], [], [], []
     for key in ('cleaved', 'formed', 'chain'):
         for pattern in target.get(key, []):
             sources = pattern['from_groups'] if isinstance(pattern, dict) else []
@@ -240,37 +261,45 @@ def assess(state, target):
                 label += ' from ' + ', '.join(sources)
             query = _query(pattern)
             size = max([query.GetNumAtoms()] + [_query(src).GetNumAtoms() for src in sources])
-            if size not in views:
-                try:
+            try:
+                if size not in views:
                     views[size] = tuple(contextual(side, units, size, sample, displayed) for side in (before, after))
-                except ContextLimit:
-                    unknown.append(label)
+                prior, final = views[size]
+                if key == 'cleaved':
+                    result = _cleavage(prior, products, query)
+                    if result != 'local':
+                        {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
                     continue
-            prior, final = views[size]
-            if key == 'cleaved':
-                result = _cleavage(prior, products, query)
-                if result != 'local':
-                    {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
-                continue
-            chain = key == 'chain'
-            delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
-            delta = _with_origins(delta, prior, sources)
-            if any(min(row) > 0 for row in delta):
-                continue
-            if any(max(row) > 0 for row in delta):
-                across.append(label)
-            elif _partial_hits(final, query) - _partial_hits(prior, query):
+                chain = key == 'chain'
+                delta = hits(final, pattern, chain) - hits(prior, pattern, chain)
+                delta = _with_origins(delta, prior, sources)
+                if any(min(row) > 0 for row in delta):
+                    continue
+                if any(max(row) > 0 for row in delta):
+                    across.append(label)
+                elif _partial_hits(final, query) - _partial_hits(prior, query):
+                    unknown.append(label)
+                else:
+                    failures.append(label)
+            except ContextLimit:
+                limited.append(label)
                 unknown.append(label)
-            else:
-                failures.append(label)
-    smiles = [Counter(Chem.MolToSmiles(m) for m, _ in pool) for pool in (before, after)]
-    for expected in target.get('free', []):
-        name = Chem.CanonSmiles(expected)
-        if smiles[1][name] <= smiles[0][name]:
-            failures.append(f'net release {name}')
-    if target.get('same') and smiles[1] != smiles[0]:
-        failures.append('initial species restored')
-    return {'missing': failures, 'unresolved': unknown, 'across_units': across}
+    free = [Chem.MolFromSmiles(text) for text in target.get('free', [])]
+    if free:
+        sizes = {m.GetNumAtoms() for m in free}
+        counts = [Counter(Chem.MolToSmiles(m) for m, _ in pool if m.GetNumAtoms() in sizes)
+                  for pool in (before, after)]
+        for name in map(Chem.MolToSmiles, free):
+            if counts[1][name] <= counts[0][name]:
+                failures.append(f'net release {name}')
+    if target.get('same'):
+        initial, final = (Counter(_species(m) for m, _ in pool) for pool in (before, after))
+        if initial != final:
+            failures.append('initial species restored')
+    result = {'missing': failures, 'unresolved': unknown, 'across_units': across}
+    if limited:
+        result['limited'] = limited
+    return result
 
 
 def missing(state, target):

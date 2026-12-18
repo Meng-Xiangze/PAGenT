@@ -235,7 +235,7 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   <div className="rd-tabs">{(compute?['minimum','saddle','reaction']:['gap','paper']).map((k,i)=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>{set(k);report('')}}>{(compute?(zh?['极小点','鞍点','反应能垒']:['Minimum','Saddle','Barrier']):(zh?['待查问题','理论计算文献']:['Open question','Computed literature']))[i]}</button>)}</div>
   {field('template',zh?'官能团反应':'Functional reaction',120)}
   {field('question',zh?'想核对的问题':'Research question',400)}
-  {compute&&<p className="rd-muted">{zh?'使用本机 CPU，限气相闭壳层小模型，含氢共 3–18 个原子。开启自动计算后，排队的任务将依次运行。':'Local CPU, closed-shell gas models with 3–18 atoms including H. Jobs run in order when automatic processing is on.'}</p>}
+  {compute&&<p className="rd-muted">{zh?'本机 CPU · 气相闭壳层 · 含氢共 3–18 个原子。选能回答问题的最小模型，优先不超过 12 个。超过时请在问题中写明再缩小会丢失什么。':'Local CPU · Closed-shell gas model · 3–18 atoms including H. Use the smallest adequate model, preferably up to 12 atoms. For larger models, explain in the question what would be lost by shrinking it.'}</p>}
   {kind==='reaction'&&<><p className="rd-muted">{zh?'沿用基元核验的编号和角色。各原子须中性，至少一端连通。':'Use the atom numbers and roles from the primitive check. Neutral atoms and one connected side required.'}</p>
    {field('mapped_smiles',zh?'反应物的带编号 SMILES':'Mapped reactant SMILES',240)}
    {field('rule_id',zh?'基元 ID':'Primitive ID',100)}

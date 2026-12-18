@@ -56,6 +56,16 @@ class ReactionEvidence(unittest.TestCase):
         self.assertNotIn('private question', json.dumps(evidence.handle(
             dict(action='read', id=job['id']), session={})))
 
+    def test_larger_model_needs_context_only_for_new_work(self):
+        request = dict(PROTOTYPE, action='compute', mapped_smiles='[CH3:4][C:1]([CH3:5])=[O:2].[OH2:3]')
+        refusal = evidence.handle(request)
+        self.assertIn('13 atoms', refusal['reason'])
+        self.assertEqual(ui.records(), [])
+        job = evidence.handle(dict(request, question='Does substitution on both sides of the ketone matter?'))
+        self.assertEqual(job['state'], 'queued')
+        self.assertEqual(evidence.handle(request), job)
+        self.assertEqual(len(ui.records()), 1)
+
     def test_no_invalid_jobs(self):
         for change in (dict(smiles='O'), dict(step=1), dict(rule_id='invalid'),
                        dict(mapped_smiles='[CH2:1]=[O:2].[OH2:3].C'), dict(atom_roles={'v1': 1})):

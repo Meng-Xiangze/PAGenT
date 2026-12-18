@@ -113,6 +113,21 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(sum(x is not None for x in claims), 1)
         self.assertEqual(self.call(action='read', id=job['id'])['records'][0]['state'], 'running')
 
+    def test_interrupted_worker_visible_to_agent_without_opening_gui(self):
+        job = self.call(**self.job)
+        local_evidence.claim(100)
+        other = self.call(**dict(self.job, smiles='O'))
+        # Same PID, different creation time. A reused PID cannot own this job.
+        with evidence.inbox() as db:
+            self.assertIsNone(evidence.next_job(db))
+            db.execute("UPDATE evidence SET result=? WHERE id=?",
+                       (json.dumps(dict(owners=[[os.getpid(), 0]])), job['id']))
+        record, = self.call(action='read', id=job['id'])['records']
+        self.assertEqual(record['state'], 'failed')
+        self.assertIn('interrupted', record['result']['error'])
+        self.assertEqual(self.call(**self.job)['state'], 'failed')
+        self.assertEqual(local_evidence.claim(101)['id'], other['id'])
+
     def test_optional_solver_does_not_block_submission_or_consume_the_job(self):
         with patch.object(local_evidence.calculations, 'WORKER', self.root / 'absent.py'):
             job = self.call(**self.job)

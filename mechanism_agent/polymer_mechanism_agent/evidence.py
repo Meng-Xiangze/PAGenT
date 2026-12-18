@@ -46,8 +46,9 @@ def tool(schema):
         'For papers include reported T, pressure, standard state and verification in system_conditions. '
         'Only enter sourced absolute stationary-point energies in Eh (SPE, U, H, G, ZPE, corrected) '
         'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute queues a small gas-phase singlet model (3–18 atoms including H) for a separate local worker. '
-        'For a barrier use step (active committed step number), or mapped_smiles, rule_id and atom_roles '
-        'for a capped prototype with the same check_steps convention. Template and question optional for reactions. Neutral, one side connected. '
+        'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
+        'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
+        'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. Neutral, one side connected. '
         'Use smiles for a minimum, geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Continue without waiting. Read needs only rule_id for local IRC evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only. '
@@ -130,6 +131,14 @@ def recover_interrupted(db):
                        (json.dumps({'error':'Local worker interrupted'}), row['id'], row['result']))
 
 
+def next_job(db):
+    """The GUI may peek. Only the worker claims, under BEGIN IMMEDIATE."""
+    recover_interrupted(db)
+    return db.execute("""SELECT * FROM evidence WHERE state='queued'
+                         AND NOT EXISTS (SELECT 1 FROM evidence WHERE state='running')
+                         ORDER BY rowid LIMIT 1""").fetchone()
+
+
 def prepare_read(result):
     """Project a fresh decode for the GUI, CLI and model. Never rewrite the stored job."""
     if 'thermochemistry' not in result:
@@ -193,6 +202,7 @@ def handle(args, cards=None, *, session=None):
             matches = {k: r for k, r in (cards or {}).get('rows', {}).items()
                        if r['template'] == template}
             with inbox() as db:
+                recover_interrupted(db)
                 rows = db.execute('''SELECT * FROM evidence WHERE id=? OR template=? OR
                                      id IN (SELECT id FROM related_requests WHERE template=?)
                                      ORDER BY updated DESC, rowid DESC LIMIT 3''',
@@ -215,6 +225,12 @@ def handle(args, cards=None, *, session=None):
             key = digest(payload)
         state = {'gap': 'open', 'paper': 'unverified_theory', 'compute': 'queued'}[action]
         with inbox() as db:
+            if action == 'compute':
+                recover_interrupted(db)
+                size = len(payload['calculation'].get('elements', []))
+                if size > 12 and not payload['question'] and not db.execute(
+                        'SELECT 1 FROM evidence WHERE id=?', (key,)).fetchone():
+                    raise ValueError(f'{size} atoms including H. For 13–18 atoms include the question and why a smaller model would change the test.')
             db.execute('INSERT OR IGNORE INTO evidence VALUES (?,?,?,?,NULL,strftime("%s","now"))',
                        (key, payload['template'], json.dumps(payload, allow_nan=False), state))
             row = db.execute('SELECT * FROM evidence WHERE id=?', (key,)).fetchone()

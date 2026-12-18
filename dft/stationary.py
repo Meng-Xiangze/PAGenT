@@ -21,6 +21,30 @@ def initial(spec):
     return [[atom.GetSymbol(), r] for atom, r in zip(mol.GetAtoms(), xyz)], Chem.GetFormalCharge(mol)
 
 
+def checked_point(solve, start, ts=False, *, endpoint=False):
+    """At most one tighter solve. An IRC end with one mode still requires both descents."""
+    stage = 'saddle' if ts else 'IRC endpoint' if endpoint else 'minimum'
+    allowed = int(ts or endpoint)
+    previous = None
+    for tight in (False, True):
+        point, geometry, hess = solve(start, ts, tight)
+        freq = point['frequencies_cm1']
+        if not all(math.isfinite(f) and f != 0 for f in freq):
+            raise RuntimeError(f'{stage}: invalid or zero frequency')
+        negative = sorted(f for f in freq if f < 0)
+        strong = sum(f <= -50 for f in negative)
+        if int(ts) <= len(negative) <= allowed and (not ts or strong == 1):
+            if tight:
+                point['refinement'] = dict(initial_negative_cm1=previous, convergence='GAU_TIGHT',
+                                           scf_tolerance=1e-11)
+            return point, geometry, hess
+        if tight or strong > allowed or not negative:
+            modes = [round(f, 2) for f in negative]
+            raise RuntimeError(f'{stage}: {len(modes)} imaginary modes (cm-1), {strong} at or below -50, '
+                               f'tight={tight}, {modes}')
+        previous, start = negative, geometry
+
+
 def compute(spec, threads, memory_mb):
     import numpy as np
     from pyscf import dft, gto, lib
@@ -51,36 +75,43 @@ def compute(spec, threads, memory_mb):
         mf.conv_tol = 1e-10
         return mf
 
-    def stationary(start, ts=False, *, endpoint=False):
+    def solve(start, ts, tight):
         opts = {'transition': True, 'hessian': True} if ts else {}
         mf = rks(start)
+        if tight:
+            mf.conv_tol = 1e-11
+            opts['convergence_set'] = 'GAU_TIGHT'
         if ts:
             mf.kernel()
             if not mf.converged:
                 raise RuntimeError('Initial SCF failed')
             opts['frequency'] = False
-        ok, opt = kernel(mf, maxsteps=45, **opts)
+        # The optimizer already evaluated energy and gradient at its final geometry.
+        scanner = mf.nuc_grad_method().as_scanner()
+        ok, opt = kernel(scanner, maxsteps=45, **opts)
         if not ok:
             raise RuntimeError('Geometry optimization failed')
-        mf = rks(opt)
-        energy = float(mf.kernel())
+        mf = scanner.base
+        if not np.array_equal(mf.mol.atom_coords(), opt.atom_coords()):
+            raise RuntimeError('Final SCF geometry differs from optimizer result')
+        energy = float(mf.e_tot)
         if not mf.converged or not math.isfinite(energy):
             raise RuntimeError('SCF failed')
-        gradient = float(np.abs(mf.nuc_grad_method().kernel()).max())
+        gradient = float(np.abs(scanner.de).max())
         if not math.isfinite(gradient) or gradient > 0.00045:
             raise RuntimeError('Residual gradient too large')
         hess = mf.Hessian().kernel()
         vib = harmonic_analysis(opt, hess, imaginary_freq=False)
         freq = np.asarray(vib['freq_wavenumber'])
         negative = int((freq < 0).sum())
-        if (not np.isfinite(freq).all() or (freq == 0).any() or
-                not int(ts) <= negative <= int(ts or endpoint) or (ts and freq.min() > -50)):
-            raise RuntimeError('Unexpected vibrational modes (cm-1) ' + str(freq.round(1).tolist()))
         point = dict(energy_Eh=energy, max_gradient_Eh_per_bohr=gradient,
                      frequencies_cm1=freq.tolist(), xyz_angstrom=opt.atom_coords(unit='Angstrom').tolist())
-        if negative:
+        if negative == 1:
             point['imaginary_mode'] = vib['norm_mode'][freq.argmin()].tolist()
         return point, opt, hess
+
+    def stationary(start, ts=False, *, endpoint=False):
+        return checked_point(solve, start, ts, endpoint=endpoint)
 
     def descend(point, geometry):
         """Both signs must terminate at lower, independently verified minima."""

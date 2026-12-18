@@ -75,10 +75,7 @@ def run_child(job, threads, memory, seconds, job_id):
 def claim(now):
     with evidence.inbox() as db:
         db.execute('BEGIN IMMEDIATE')
-        evidence.recover_interrupted(db)
-        if db.execute("SELECT 1 FROM evidence WHERE state='running'").fetchone():
-            return None
-        row = db.execute("SELECT * FROM evidence WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
+        row = evidence.next_job(db)
         if row:
             import psutil
             owner = json.dumps({'owners': [(os.getpid(), psutil.Process().create_time())]})
@@ -110,7 +107,7 @@ def work(args):
             if 'reactants' in inputs['calculation']:
                 from polymer_mechanism_agent.reaction_model import verify
                 result['entry'] = verify(inputs['calculation'], result)
-            if 'thermochemistry' not in result:
+            if not result.get('thermochemistry'):
                 raise ValueError('DFT worker did not return thermal totals')
             calculations.annotate(result)
             state = 'computed'

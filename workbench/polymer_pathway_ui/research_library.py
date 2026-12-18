@@ -40,7 +40,7 @@ def session_info(state):
                 endpoint_verified=check.get('endpoint_verified'), repeat_units=units,
                 sample=(state.get('material_pool') or {}).get('sample'),
                 across_units=check.get('across_units', []), unresolved=check.get('unresolved', []),
-                missing=check.get('missing', []),
+                missing=check.get('missing', []), limited=check.get('limited', []),
                 supplies=supplies, cards=snap.get('rows', {}), notes=notes.get('text'), requests=list(dict.fromkeys(actions)),
                 steps=sum(op.get('kind') == 'step' for op in state.get('exploration_log', [])),
                 pending=bool(state.get('pending_step')))
@@ -136,6 +136,7 @@ def queue():
 @router.get('/calculations/{key}')
 def record(key: str):
     with evidence.inbox() as db:
+        evidence.recover_interrupted(db)
         row = db.execute('SELECT * FROM evidence WHERE id=?', (key,)).fetchone()
         if not row:
             raise HTTPException(404, 'Unknown record')
@@ -163,13 +164,19 @@ def retry(key: str):
     return dict(id=key, state='queued')
 
 
+def _next_id():
+    with evidence.inbox() as db:
+        row = evidence.next_job(db)
+        return row['id'] if row else None
+
+
 def _consume(single):
     from polymer_mechanism_agent import calculations
     global _worker_error
     # Same atomic claim as the CLI. Disabling automation lets the current job finish.
     while not _shutdown.is_set() and (single or _automatic.is_set()):
-        jobs = records()
-        if any(r['state'] == 'queued' for r in jobs) and not any(r['state'] == 'running' for r in jobs):
+        job = _next_id()
+        if job:
             try:
                 env = dict(calculations.environment(), POLYMER_UI_DATA=str(common.DATA),
                            PAGENT_DFT_PYTHON=os.getenv('PAGENT_DFT_PYTHON', sys.executable))
@@ -177,7 +184,7 @@ def _consume(single):
                                       cwd=common.ROOT, env=env,
                                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 # A failed calculation already has a diagnostic on its own record.
-                if proc.returncode and jobs == records():
+                if proc.returncode and job == _next_id():
                     raise RuntimeError(f'Worker exit code {proc.returncode}')
             except (OSError, RuntimeError) as exc:
                 _worker_error = str(exc)

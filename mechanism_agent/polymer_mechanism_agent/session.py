@@ -1023,6 +1023,8 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
       message['internal']=True
       s.pop('exploration_handed_back',None)
       verdict=pathway.last_check(s)
+      if verdict.get('limited'):
+       return needs_attention('局部结构或匹配数量超出核对上限，结构终点尚未核实。','Local structure or match count exceeded the verification limit. The endpoint remains unverified.')
       if verdict.get('reason_code')=='endpoint_context_unknown':
        return needs_attention('缺少链边界的邻接信息，无法核实结构终点。','Unknown neighbours at a chain boundary prevent verification.')
       return needs_attention('当前路径尚未确认，或没有满足声明的终点。','The path is unconfirmed or the declared endpoint is unmet.')
