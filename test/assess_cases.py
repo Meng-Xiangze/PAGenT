@@ -24,8 +24,7 @@ def frozen_runtime(folder, dest):
         raise ValueError('The execution commit must be in the local branch history. Use a full clone.')
     paths = ['mechanism', 'mechanism_agent/polymer_mechanism_agent', 'dft', 'evidence',
              'docs/rule-standard.md', 'cases/questions.jsonl', 'requirements.txt',
-             'scripts/study.py', 'scripts/benchmark.py', 'scripts/local_evidence.py',
-             'workbench/polymer_pathway_ui']
+             'scripts/study.py', 'scripts/benchmark.py', 'scripts/local_evidence.py']
     src = subprocess.check_output([*git, 'archive', '--format=zip', rev, '--', *paths])
     with ZipFile(BytesIO(src)) as files:
         files.extractall(dest)

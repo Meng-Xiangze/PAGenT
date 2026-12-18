@@ -28,13 +28,14 @@
 .mechanism-panel-side { flex: 1 1 0; min-width:0; }
 .mechanism-panel-side small { display: block; color: #777; font-size: 11px; margin-bottom: 2px; }
 .mechanism-panel-species { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.mechanism-panel-species button.mechanism-panel-structure { max-width: 100%; flex: 0 1 auto }
+.mechanism-species-part { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:100% }
+.mechanism-panel-species button.mechanism-panel-structure { min-width:0; max-width:100%; flex:0 1 auto }
 @container (max-width: 420px) {
   .mechanism-panel-reaction:not(.mechanism-panel-scheme) { align-items: stretch; flex-direction: column; gap: 0 }
   .mechanism-panel-reaction .mechanism-panel-arrow { transform: rotate(90deg); margin: 0 auto; }
   .mechanism-panel-reaction .mechanism-panel-side { flex-basis:auto; }
 }
-.mechanism-panel-species img { display: block; height: 76px; width: auto; max-width: 100%; object-fit: contain; }
+.mechanism-panel-species img { display: block; height: auto; max-height:128px; width: auto; max-width: 100%; object-fit: contain; }
 .mechanism-panel-species button.mechanism-panel-structure {
   padding: 0; border: 0; background: transparent; border-radius: 6px; line-height: 0; cursor: pointer;
 }

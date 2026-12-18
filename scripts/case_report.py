@@ -3,8 +3,8 @@ from html import escape
 import re
 import sys
 
-from study import ROOT
-sys.path.insert(0, str(ROOT/'workbench'))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'workbench'))
 from polymer_pathway_ui.species_svg import species_svg
 
 
@@ -36,7 +36,7 @@ def diagram(steps):
             drawings = [structure(s,t) for s,t in zip(view[side],terms,strict=True)]
             space = 488
             total = sum(d[0] for d in drawings)+22*(len(drawings)-1)
-            scale = min(1.05,space/max(1,total))
+            scale = min(1.05, space/max(1,total), 144/max((d[1] for d in drawings), default=1))
             x = left+(space-scale*total)/2
             for j,(w,h,box,content) in enumerate(drawings):
                 if j:
@@ -70,6 +70,8 @@ def report(r,q,live):
            '## Original question',q,'## Starting pool']
     if not r['start']['pool']:
         parts.append('No accepted starting structure.')
+    if written := r['start'].get('written_smiles'):
+        parts += [f'Submitted SMILES · `{written}`', 'Mapped structures in the initial material pool']
     for row in r['start']['species']:
         smiles = row.get('smiles') or 'Unavailable'
         parts.append(f"`{smiles}`"+(' · '+row['term'] if row.get('term') else ''))
@@ -81,6 +83,8 @@ def report(r,q,live):
         parts += ['## Retained pathway','![Retained steps](path.svg)',
                   'Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.']
         parts += [f"{step['step']}. **{step['title']}** · {step['summary']}" for step in p['steps']]
+    else:
+        parts.append('No reaction steps retained.')
     if p.get('endpoint'):
         parts += ['### Declared endpoint','\n'.join(f"- {kind} · `{item}`" for kind,items in p['endpoint'].items() for item in (items if isinstance(items,list) else [items]))]
     parts += ['## Computation',computation(r)]

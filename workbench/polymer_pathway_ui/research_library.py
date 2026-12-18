@@ -41,7 +41,8 @@ def session_info(state):
                   if e.get('tool') == 'define_structure' and e.get('result', {}).get('status') == 'accepted'), {})
     from polymer_mechanism_agent.chemistry_drawing import pool_species
     original = setup.get('pool') or {}
-    start = dict(name=setup.get('name'), species=pool_species(original),
+    start = dict(name=setup.get('name'), written_smiles=setup.get('written_smiles'),
+                 species=pool_species(original),
                  repeats=original.get('repeat_units', [])) if original.get('established') else None
     return dict(start=start, confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
                 checks=check.get('checks', []), **pathway.record(state),

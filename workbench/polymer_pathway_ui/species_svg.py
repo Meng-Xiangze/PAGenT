@@ -684,13 +684,14 @@ def species_svg(smiles, boundaries=(), term=''):
     for atom in mol.GetAtoms():
         atom.SetAtomMapNum(0)
     depict_coordinates(mol)
-    width = min(780, max(120, 25 * mol.GetNumAtoms() + 72))
-    drawer = mol_svg_drawer(width, 130)
+    # Size from the actual drawing so a compact ring and an extended chain
+    # with the same atom count do not reserve the same horizontal space.
+    drawer = mol_svg_drawer(-1, -1)
     options = prepare_draw_options(drawer)
     options.clearBackground = False
-    options.padding = .12
+    options.padding = .05
     options.bondLineWidth = 2
-    options.fixedBondLength = 26
+    options.scalingFactor = 24
     options.maxFontSize = 21
     options.minFontSize = 12
     apply_short_carbon_labels(mol, drawer)
@@ -703,11 +704,11 @@ def species_svg(smiles, boundaries=(), term=''):
     svg, radical_points = mark_unpaired_electrons(svg, mol, drawer)
     svg, star_points = enlarge_dummy_asterisks(svg, mol, drawer)
     points = list(points)+radical_points+star_points
-    if points:
-        x0 = min([0.] + [x - 8 for x, _ in points]); y0 = min([0.] + [y - 8 for _, y in points])
-        x1 = max([float(width)] + [x + 8 for x, _ in points]); y1 = max([130.] + [y + 8 for _, y in points])
-        svg = re.sub(r"viewBox=['\"][^'\"]+['\"]", f'viewBox="{x0:.2f} {y0:.2f} {x1-x0:.2f} {y1-y0:.2f}"', svg, count=1)
-    return svg
+    left, top, right, bottom = _bbox([(0, 0), (drawer.Width(), drawer.Height()), *points])
+    width, height = max(68, right-left+16), max(96, bottom-top+16)
+    x, y = (left+right-width)/2, (top+bottom-height)/2
+    size = f'width="{width*.72:.2f}px" height="{height*.72:.2f}px" viewBox="{x:.2f} {y:.2f} {width:.2f} {height:.2f}"'
+    return re.sub(r"""width=['"][^'"]+['"]\s+height=['"][^'"]+['"]\s+viewBox=['"][^'"]+['"]""", size, svg, count=1)
 
 
 def _parse_species(smiles):

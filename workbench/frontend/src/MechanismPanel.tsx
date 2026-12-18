@@ -35,8 +35,29 @@ export function mechanismReady(task:any,steps:PanelStep[]){
 
 function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;terms?:Array<string|null>;onOpen:(smiles:string)=>void;openLabel:string}){
  return <div className="mechanism-panel-side"><small>{label}</small><div className="mechanism-panel-species">
-  {items.map((smiles,i)=>{const text=o2TermLabel(terms?.[i],smiles);const name=label+' '+(i+1);return <React.Fragment key={i+':'+smiles}>{i>0&&<span aria-hidden="true">+</span>}{text?<span className="o2-species">{text}</span>:<button type="button" className="mechanism-panel-structure" aria-label={openLabel+': '+smiles} onClick={()=>onOpen(smiles)}><img src={speciesURL(smiles)} alt={name+': '+smiles} loading="lazy" decoding="async"/></button>}</React.Fragment>})}
+  {items.map((smiles,i)=>{
+   const text=o2TermLabel(terms?.[i],smiles);
+   return <span className="mechanism-species-part" key={i+':'+smiles}>
+    {i>0&&<span aria-hidden="true">+</span>}
+    {text?<span className="o2-species">{text}</span>:<button type="button" className="mechanism-panel-structure"
+     aria-label={openLabel+': '+smiles} onClick={()=>onOpen(smiles)}>
+     <img src={speciesURL(smiles)} alt={label+' '+(i+1)+': '+smiles} loading="lazy" decoding="async"/>
+    </button>}
+   </span>
+  })}
  </div></div>;
+}
+
+function Repeat({unit:u,zh}:{unit:any,zh:boolean}){
+ return <div>
+  {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'重复单元':'Repeat unit')} {u.id}
+  {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}
+  {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
+  {u.element_counts&&<span> · {zh?'组成':'Composition'} {Object.entries(u.element_counts).map(([element,n])=>
+   <React.Fragment key={element}>{element}{Number(n)!==1&&<sub>{String(n)}</sub>}</React.Fragment>)}</span>}
+  <code>{u.smiles}</code>
+  {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
+ </div>
 }
 
 type Sample={
@@ -147,12 +168,8 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     <summary>{zh?'起始结构':'Starting structures'}<span>{start.name} · {species.length} {zh?'个组分':'components'}</span></summary>
     <Side items={species.map((s:any)=>s.smiles)} terms={species.map((s:any)=>s.term)}
       label={zh?'建池时的实际结构':'Initial material pool'} onOpen={openStructure} openLabel={zh?'查看起始结构':'View starting structure'}/>
-    {start.repeats.map((u:any)=><div key={u.id}>
-     {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'重复单元':'Repeat unit')}
-     {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
-     <code>{u.smiles}</code>
-     {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
-    </div>)}
+    {start.written_smiles&&<div className="rd-caption">{zh?'建池时提交的 SMILES':'Submitted SMILES'}<code>{start.written_smiles}</code></div>}
+    {start.repeats.map((u:any)=><Repeat key={u.id} unit={u} zh={zh}/>)}
    </details>}
    {sample&&<MaterialSample sample={sample} zh={zh}/>}
    {!!across_units.length&&<p className="rd-caption">{sample
@@ -189,13 +206,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     {assumptions.length>0&&<div>{zh?'建模假设 · 不作为终点条件':'Assumptions · Outside the target check'}
      {assumptions.map((a:string,i:number)=><div key={i}>{a}</div>)}
     </div>}
-    {!start?.repeats?.length&&repeat_units.map((u:any)=><div key={u.id}>
-     {u.connections?(zh?'周期网络单元':'Periodic network cell'):(zh?'线性重复单元':'Linear repeat')} {u.id}
-     {u.cells?.length>0&&(zh?` · 池内共 ${u.cells.length} 个单元`:` · ${u.cells.length} ${u.cells.length===1?'cell':'cells'} in pool`)}
-     {u.junction&&<span> · {zh?'单元间键':'Inter-unit bond'} {u.junction}</span>}
-     <code>{u.smiles}</code>
-     {u.connections?.map((c:any)=><code key={c.a}>{c.a} → {c.b} [{c.offset.join(', ')}]</code>)}
-    </div>)}
+    {!start?.repeats?.length&&repeat_units.map((u:any)=><Repeat key={u.id} unit={u} zh={zh}/>)}
     {[[zh?'跨单元核实':'Across units',across_units],[zh?'超出核对上限':'Verification limit',limited],[zh?'信息不足':'Unresolved',unresolved.filter((item:string)=>!limited.includes(item))],[zh?'未满足':'Unmet',missing]].map(([label,items])=>
      items.length>0&&<div key={label}>{label}{items.map((item:string)=><code key={item}>{item}</code>)}</div>)}
    </details>}
