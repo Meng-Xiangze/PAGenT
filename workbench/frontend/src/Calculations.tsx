@@ -237,9 +237,9 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
     'Expected one connected molecule':'请输入一个连通的小分子的 SMILES。',
     'Unsupported element or isotope':'模型含不支持的元素或同位素。',
     'Multiplicity must match the explicit radical count plus one':'多重度须等于 SMILES 标出的未配对电子数加一。仅限闭壳层单重态或高自旋模型。',
-    'Model must contain 2–18 atoms including H, total charge -1, 0 or 1':'开壳层模型含氢共需 2–18 个原子，总电荷只能是 −1、0 或 +1。',
-    'Model must contain 3–18 atoms including H, total charge -1, 0 or 1':'含氢共需 3–18 个原子，总电荷只能是 −1、0 或 +1。',
-    'A saddle needs 3–18 explicit atoms and total charge -1, 0 or 1':'请给出包括氢在内的 3–18 个原子和总电荷。',
+    'Model needs at least 2 atoms including H, total charge -1, 0 or 1':'开壳层模型含氢需至少 2 个原子，总电荷只能是 −1、0 或 +1。',
+    'Model needs at least 3 atoms including H, total charge -1, 0 or 1':'含氢需至少 3 个原子，总电荷只能是 −1、0 或 +1。',
+    'A saddle needs at least 3 explicit atoms and total charge -1, 0 or 1':'请给出至少 3 个原子（含氢）的坐标和总电荷。',
     'An even electron count is required':'闭壳层模型需要偶数个电子。',
     'Overlapping atoms':'存在重叠的原子，请核对坐标。'
    }
@@ -253,7 +253,7 @@ export function RequestDialog({lang,api,compute,close,saved}:Props&{compute:bool
   {field('template',zh?'官能团反应':'Functional reaction',120)}
   {field('question',zh?'想核对的问题':'Research question',400)}
   {compute&&<><label>{zh?'计算介质':'Medium'}<select name="medium"><option value="gas">{zh?'气相':'Gas'}</option><option value="water">{zh?'水溶液 · 全程 C-PCM':'Aqueous · C-PCM throughout'}</option></select></label>
-   <p className="rd-muted">{zh?'选足以区分假设的最小原型，含氢优先不超过 12 个原子，最多 18 个。参与反应的水分子须显式写入。':'Use the smallest discriminating model, preferably ≤12 atoms, at most 18 including H. Include reacting water explicitly.'}</p></>}
+   <p className="rd-muted">{zh?'从反应中心出发，选能回答问题的最小原型。请说明继续缩小会丢掉什么。参与反应的水需显式写入。':'Start at the reaction centre. Use the smallest model that answers your question and say what further trimming would lose. Include reacting water explicitly.'}</p></>}
   {kind==='reaction'&&<><label>{zh?'研究方式':'Method'}<select name="mode"><option value="path">{zh?'过渡态与双向 IRC':'Saddle and IRC'}</option><option value="scan">{zh?'单一连接键的松弛扫描':'Relaxed interfragment distance scan'}</option></select></label>
    <p className="rd-muted">{zh?'沿用基元核验的编号和角色。支持中性双重态、闭壳层单重态（总电荷 0 或 ±1）。':'Use the same maps and roles as a primitive. Neutral doublet or closed-shell singlet (charge 0 or ±1).'}</p>
    {field('mapped_smiles',zh?'反应物的带编号 SMILES':'Mapped reactant SMILES',240)}

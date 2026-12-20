@@ -35,7 +35,7 @@ Trace processes required by the original question into its products through actu
 
 TOOL_ZH = {
  'inspect':'只读。motif 用 pattern 预览终点连接。geometry 用 pair 指定同一分子内两个原子编号，默认当前池，可给 step 查已提交步的反应前结构。开放或过大的分子自动截取并补氢，keep 可指定保留的重原子。返回构象和距离（Å）。structure 只读画板，receipt 查历史回执。',
- 'evidence':'查证与可选本机 DFT。只传 action=preview 可预览当前候选，也可指定 check_id 或已提交的 step。预览不计算。检查两侧编号图和封端，keep 可增列须保留的重原子编号。compute 给预览 id 和 question（什么结果会改变取舍）。需等待时附 wait=true，自动返回。read 按任务 id（可等）、rule_id（自算路径）或精确 template 查。含氢优先 ≤12 个原子，13–18 个说明理由。路径限同一闭壳层单重态（总电荷 0 或 ±1）或中性双重态。参与反应的水显式写出。scan=true 仅采样一根分子间连接键。鞍点失败不证明无垒。不计算激发态和跨态。另建模型用 model。gap 或 paper 给 template 和 question，理论文献另附 theory。',
+ 'evidence':'查证与可选本机 DFT。只传 action=preview 可预览当前候选，也可指定 check_id 或已提交的 step。预览不计算。检查两侧编号图和封端，keep 可增列须保留的重原子编号。compute 给预览 id 和 question（什么结果会改变取舍，再缩小会丢掉什么）。需等待时附 wait=true，自动返回。read 按任务 id（可等）、rule_id（自算路径）或精确 template 查。原型尽可能小，保留影响判断的化学环境。换用类比物时说明能检验什么。路径限同一闭壳层单重态（总电荷 0 或 ±1）或中性双重态。参与反应的水显式写出。scan=true 仅采样一根分子间连接键。鞍点失败不证明无垒。不计算激发态和跨态。另建模型用 model。gap 或 paper 给 template 和 question，理论文献另附 theory。',
  'web_search':'按需查询公开名称、同义词、论文题名或 DOI。仅发必要的公开检索词。摘要仅用于定位，不是读过原文。',
  'read_source':'读取公开 URL 的正文。focus 可给中间体编号、图号等，或填 null。回执区分未取得正文和正文内未找到证据，文字不能证明看过图。',
  'report_infeasible':'当你判断目标不合理、或该机理问题按所述无法继续时，向人类说明原因并结束本次探索。reason 是给人类的说明。说明之后把对话框交还给人类，等人类再问，不要自己再开一轮。不要把某一步验证失败当成任务完成。',

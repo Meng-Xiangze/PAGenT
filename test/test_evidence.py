@@ -251,13 +251,31 @@ class EvidenceTests(unittest.TestCase):
     def test_compute_boundaries(self):
         with self.assertRaises(facade.ToolProblems):
             self.call(**dict(self.job, command='untrusted command'))
-        for smiles in ('[CH3]', '*CC*', 'O.O', 'C' * 30, '[Fe]', '[18OH2]', 'C=O arbitrary'):
+        for smiles in ('[CH3]', '*CC*', 'O.O', '[Fe]', '[18OH2]', 'C=O arbitrary'):
             with self.subTest(smiles=smiles):
                 self.assertEqual(self.call(**dict(self.job, smiles=smiles))['status'], 'rejected')
         geom = [{'element': 'H', 'xyz': [i, 0, 0]} for i in range(3)]
         self.assertEqual(self.call(action='compute', template='test', question='odd electron count',
                                    geometry=geom, charge=0)['status'], 'rejected')
         self.assertFalse((self.root / 'evidence.sqlite3').exists())
+
+    def test_stationary_models_preserve_the_input_above_the_old_cutoff(self):
+        calc = local_evidence.calculations
+        smiles = 'C1CCCCCCC1'
+        minimum = self.call(**dict(self.job, smiles=smiles, question='Preserve the full ring to study strain.'))
+        self.assertEqual(minimum['state'], 'queued')
+        mol = calc.model(smiles)
+        self.assertEqual(mol.GetNumAtoms(), 24)
+        from rdkit.Chem import AllChem
+        self.assertEqual(AllChem.EmbedMolecule(mol, randomSeed=1), 0)
+        xyz = [dict(element=a.GetSymbol(), xyz=point.tolist())
+               for a,point in zip(mol.GetAtoms(), mol.GetConformer().GetPositions())]
+        saddle = self.call(action='compute', template='Ring inversion', question='Retain the ring.',
+                           model=dict(geometry=xyz, charge=0))
+        self.assertEqual(saddle.get('state'), 'queued', saddle)
+        with evidence.inbox() as db:
+            row = db.execute('SELECT request FROM evidence WHERE id=?', (saddle['id'],)).fetchone()
+            self.assertEqual(len(json.loads(row['request'])['calculation']['geometry']), 24)
 
     def test_session_entry_with_scripted_provider(self):
         operations = [self.job, {'action': 'read', 'template': self.job['template']}]

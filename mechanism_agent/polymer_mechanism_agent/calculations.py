@@ -55,8 +55,8 @@ def model(smiles, multiplicity=1):
         mol = Chem.MolFromSmiles('[O][O]')
     mol = Chem.AddHs(mol)
     minimum = 2 if multiplicity > 1 else 3
-    if not minimum <= mol.GetNumAtoms() <= 18 or abs(Chem.GetFormalCharge(mol)) > 1:
-        raise ValueError(f'Model must contain {minimum}–18 atoms including H, total charge -1, 0 or 1')
+    if mol.GetNumAtoms() < minimum or abs(Chem.GetFormalCharge(mol)) > 1:
+        raise ValueError(f'Model needs at least {minimum} atoms including H, total charge -1, 0 or 1')
     unpaired = sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms())
     if type(multiplicity) is not int or multiplicity not in (1, 2, 3) or unpaired != multiplicity - 1:
         raise ValueError('Multiplicity must match the explicit radical count plus one')
@@ -80,8 +80,8 @@ def calculation(args):
         return spec
     geom = args.get('geometry', [])
     charge = args.get('charge')
-    if not 3 <= len(geom) <= 18 or type(charge) is not int or abs(charge) > 1:
-        raise ValueError('A saddle needs 3–18 explicit atoms and total charge -1, 0 or 1')
+    if len(geom) < 3 or type(charge) is not int or abs(charge) > 1:
+        raise ValueError('A saddle needs at least 3 explicit atoms and total charge -1, 0 or 1')
     points = []
     for atom in geom:
         el, xyz = atom['element'], atom['xyz']
@@ -138,6 +138,9 @@ def job(args, session):
         result['prototype'] = dict(**views, **reference, caps=caps, atom_order=order, atom_count=len(order),
                                    keep=keep, local_neighbour_atoms=neighbours, medium=medium, charge=spec.get('charge', 0),
                                    multiplicity=spec.get('multiplicity', 1), scan=bool(args.get('scan')), source=source)
+        if medium == 'water' and not spec.get('scan'):
+            # solvent_hessian evaluates two displaced gradients per Cartesian coordinate.
+            result['prototype']['gradients_per_solvent_hessian'] = 6 * len(order)
         return result
     if fields == {'step'}:
         from .fragments import committed

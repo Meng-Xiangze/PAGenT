@@ -26,13 +26,13 @@ def render(snapshot, language):
     if not snapshot:
         return ''
     heading = ('按反应物、成断键、电子态和介质核对计算资料。只在同一对照内排序，类比需说明差异，不移植数值。'
-               '选择路线时，先想什么观测会让你改变选择。若现有资料不足，判断一个保真的小原型能否区分这些解释。'
+               '选择路线时，先想什么观测会让你改变选择。若需补算，从反应中心出发，只保留能影响这一判断的结构与环境。'
                '可在提交步骤前用 evidence 预览，自行决定是否做本机 DFT、是否等待。把未解决的疑点保留为假设。'
                if language == 'zh' else
                'Match reactants, bond changes, state and medium. Rank only within a comparison. '
                'For analogies name the difference and omit numbers. When choosing a route, consider what '
-               'observation would change your choice. If evidence is insufficient, could a faithful small '
-               'model distinguish the alternatives? You may preview with evidence before committing. '
+               'observation would change your choice. For a calculation, start at the reaction centre and keep '
+               'only what could affect that decision. You may preview with evidence before committing. '
                'Decide whether to run local DFT and whether to wait. Qualify unresolved assumptions.')
     return '\n\n' + heading + ''.join('\n' + k + ' ' + v[language] for k, v in snapshot['rows'].items())
 
@@ -49,9 +49,11 @@ def tool(schema):
     return schema('evidence', (
         'Local evidence and optional DFT. preview alone shows the pending check (or specify check_id or a committed step). '
         'No job. Check both mapped sides and H caps. keep adds heavy atom numbers to preserve. '
-        'compute with preview id and question (what would change your choice). wait=true returns the result without polling. '
+        'compute with preview id and question (what would change your choice, what further trimming loses). '
+        'wait=true returns the result without polling. '
         'read by job id (optional wait), rule_id for local paths, or exact template. '
-        'Use the smallest faithful model, prefer ≤12 atoms with H, explain 13–18. Paths require one conserved closed-shell singlet '
+        'Minimize without changing the chemistry. State what a different analogue can test. '
+        'Paths require one conserved closed-shell singlet '
         '(charge 0 or ±1) or neutral doublet. Include reacting water explicitly. scan=true samples a single interfragment bond. '
         'A failed saddle leaves the barrier unresolved. No excited states or crossings. '
         'For an independent calculation use model. For gap or paper give template and question, plus theory for a computational paper.'), {
@@ -77,7 +79,7 @@ def tool(schema):
             'anyOf': [{'type': 'integer', 'minimum': 1}, {'type': 'string', 'pattern': '^H@[0-9]+$'}]}},
         'multiplicity': {'type': 'integer', 'enum': [1, 2, 3]},
         'smiles': text(160), 'charge': {'type': 'integer', 'minimum': -1, 'maximum': 1},
-        'geometry': {'type': 'array', 'minItems': 3, 'maxItems': 18, 'items': point},
+        'geometry': {'type': 'array', 'minItems': 3, 'items': point},
     }, required=('action',))
 
 
@@ -275,10 +277,9 @@ def handle(args, cards=None, *, session=None):
         with inbox() as db:
             if action == 'compute':
                 recover_interrupted(db)
-                size = len(payload['calculation'].get('elements', []))
-                if size > 12 and not payload['question'] and not db.execute(
+                if not payload['question'] and not db.execute(
                         'SELECT 1 FROM evidence WHERE id=?', (key,)).fetchone():
-                    raise ValueError(f'{size} atoms including H. For 13–18 atoms include the question and why a smaller model would change the test.')
+                    raise ValueError('For a new calculation include the question and what further trimming would lose.')
             db.execute('INSERT OR IGNORE INTO evidence VALUES (?,?,?,?,NULL,strftime("%s","now"))',
                        (key, payload['template'], json.dumps(payload, allow_nan=False), state))
             row = db.execute('SELECT * FROM evidence WHERE id=?', (key,)).fetchone()

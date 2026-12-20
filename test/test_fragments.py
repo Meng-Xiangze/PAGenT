@@ -147,7 +147,13 @@ class Fragments(unittest.TestCase):
         self.assertEqual(log['tail5']['result']['status'], 'accepted')
         self.assertEqual(len(state['exploration_log']), 1)
         _, finite, _ = simulate(self.root/'finite', [start('CCCCCCCC=O.CCO'), addition, preview])
-        self.assertIn('atoms including H', finite['journal']['finite3']['result']['reason'])
+        whole = finite['journal']['finite3']['result']['prototype']
+        self.assertEqual(whole['atom_count'], 34)
+        self.assertEqual(whole['caps'], [])
+        self.assertEqual(whole['keep'], list(range(1, 13)))
+        wet = evidence.handle(dict(action='preview', medium='water'), session=finite)['prototype']
+        self.assertEqual(wet['gradients_per_solvent_hessian'], 6 * whole['atom_count'])
+        self.assertNotIn('gradients_per_solvent_hessian', whole)
         self.assertFalse((self.root/'evidence.sqlite3').exists())
 
     def test_no_hydrogen_cap_on_the_reacting_atom_or_projection_of_a_photon(self):

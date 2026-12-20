@@ -111,8 +111,8 @@ def model(step, *, atom_order=None):
     elements, left, lstate, lframes = _side(step['before'])
     other, right, rstate, rframes = _side(step['after'])
     right, rstate, rframes = _align_hydrogen(elements, other, right, rstate, rframes)
-    if not 3 <= len(elements) <= 18:
-        raise ValueError(f'{len(elements)} atoms including H. Reaction models require 3–18.')
+    if len(elements) < 3:
+        raise ValueError('A reaction path needs at least 3 atoms including H')
     if left == right:
         raise ValueError('Reaction models require distinct mapped bonds')
     if not step['rule_id'].startswith('primitive.'):
