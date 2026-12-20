@@ -262,7 +262,7 @@ def inspect_schema():
     return _schema('inspect', (
         'Read-only. motif: inspect pattern connectivity before locking a target. '
         'geometry: pair of pool atom numbers in one molecule now or just before committed step. '
-        'For a local fragment give keep (heavy atom numbers, H caps at cuts and ports). '
+        'Pair alone suffices. Open or large molecules are cropped and H-capped automatically. Optional keep overrides the retained heavy atoms. '
         'Returns sampled conformers and distances in angstrom, no barrier. '
         'Do not call this tool to read the material pool. The current state contains the complete pool. Errors are in the receipts. '
         'This tool does not list legal events, does not list pathways, and does not search. '

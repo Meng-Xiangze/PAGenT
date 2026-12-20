@@ -108,11 +108,33 @@ def prototype(step, keep):
     return dict(rule_id=step['rule_id'], before=dict(molecules=before), after=dict(molecules=after)), caps
 
 
-def sample(mol, first, second):
-    """One deterministic conformer ensemble, shared with the offline distance audit."""
-    from rdkit.Chem import AllChem, rdMolTransforms
+def _local_atoms(molecule, numbers):
+    """Keep the connecting paths and two shells. Never truncate rings or conjugation."""
+    mol = graph(molecule, keep_hs=True)
+    ids = {a.GetIntProp('number'): a.GetIdx() for a in mol.GetAtoms() if a.HasProp('number')}
+    anchors = {ids[n] for n in numbers}
+    anchors.update(a.GetIdx() for a in mol.GetAtoms() if a.GetFormalCharge() or a.GetNumRadicalElectrons())
+    start = min(anchors)
+    selected = {start}
+    for end in anchors - {start}:
+        selected.update(Chem.GetShortestPath(mol, start, end))
+    for _ in range(2):
+        selected |= {a.GetIdx() for i in selected for a in mol.GetAtomWithIdx(i).GetNeighbors()}
+    stack = list(selected)
+    while stack:
+        i = stack.pop()
+        for edge in mol.GetAtomWithIdx(i).GetBonds():
+            j = edge.GetOtherAtomIdx(i)
+            if j not in selected and (edge.IsInRing() or edge.GetIsConjugated() or edge.GetBondType() != Chem.BondType.SINGLE):
+                selected.add(j)
+                stack.append(j)
+    return sorted(n for n, i in ids.items() if i in selected and mol.GetAtomWithIdx(i).GetAtomicNum() > 1)
+
+
+def _ensemble(mol):
+    from rdkit.Chem import AllChem
     from dft.protocol import matches_geometry
-    if first == second or len(Chem.GetMolFrags(mol)) != 1 or any(not a.GetAtomicNum() for a in mol.GetAtoms()):
+    if len(Chem.GetMolFrags(mol)) != 1 or any(not a.GetAtomicNum() for a in mol.GetAtoms()):
         raise ValueError('Choose distinct atoms on one finite fragment')
     if mol.GetNumAtoms(onlyExplicit=False) > 128:
         raise ValueError('Geometry sampling supports up to 128 atoms including H')
@@ -126,25 +148,37 @@ def sample(mol, first, second):
     if not len(conformers):
         raise ValueError('No conformers embedded')
     fits = AllChem.MMFFOptimizeMoleculeConfs(mol, numThreads=1, maxIters=500, mmffVariant='MMFF94s')
-    values = [(rdMolTransforms.GetBondLength(mol.GetConformer(i), first, second), i)
-              for i, (flag, _) in zip(conformers, fits, strict=True)
-              if flag == 0 and matches_geometry(mol, mol.GetConformer(i))]
-    if not values:
+    valid = [i for i, (flag, _) in zip(conformers, fits, strict=True)
+             if flag == 0 and matches_geometry(mol, mol.GetConformer(i))]
+    if not valid:
         raise ValueError('No converged MMFF94s conformer retaining declared stereochemistry')
-    return mol, values
+    return mol, valid
 
 
-def geometry(session, pair, step=None, keep=None):
+def _distances(mol, valid, first, second):
+    from rdkit.Chem import rdMolTransforms
+    if first == second:
+        raise ValueError('Choose distinct atoms')
+    return [(rdMolTransforms.GetBondLength(mol.GetConformer(i), first, second), i) for i in valid]
+
+
+def sample(mol, first, second):
+    """Offline audits use the same sampler as live observations."""
+    mol, valid = _ensemble(mol)
+    return mol, _distances(mol, valid, first, second)
+
+
+def _measure(pool, numbers, keep=None):
     from .chemistry_drawing import depiction_smiles
-    pool = committed(session, step)[1]['before'] if step is not None else session.get('material_pool', {})
-    molecule = next((m for m in pool.get('molecules', []) if set(pair) <= {a['number'] for a in m['atoms']}), None)
+    molecule = next((m for m in pool.get('molecules', []) if numbers <= {a['number'] for a in m['atoms']}), None)
     if molecule is None:
         raise ValueError('Both numbered atoms must belong to one molecule in this view')
     caps = []
+    size = sum(1 + (a.get('hydrogen') or 0) for a in molecule['atoms'])
+    if keep is None and (molecule.get('open_sites') or size > 128):
+        keep = _local_atoms(molecule, numbers)
     if keep is not None:
         ((molecule,),), caps = project([[molecule]], keep, pool['max_assigned_atom_number'])
-    if molecule.get('open_sites'):
-        raise ValueError('A polymer fragment requires explicit keep for hydrogen capping')
     # Canonical mapped order makes the offline and live sampling seeds comparable.
     smiles = depiction_smiles(molecule)
     if not smiles:
@@ -155,9 +189,16 @@ def geometry(session, pair, step=None, keep=None):
     if reactant is None:
         raise ValueError('Cannot parse the selected molecule')
     ids = {a.GetAtomMapNum(): a.GetIdx() for a in reactant.GetAtoms()}
-    if not set(pair) <= ids.keys():
+    if not numbers <= ids.keys():
         raise ValueError('Both measured atoms must be retained')
-    mol, values = sample(reactant, *(ids[n] for n in pair))
+    mol, valid = _ensemble(reactant)
+    return mol, valid, ids, smiles, caps
+
+
+def geometry(session, pair, step=None, keep=None):
+    pool = committed(session, step)[1]['before'] if step is not None else session.get('material_pool', {})
+    mol, valid, ids, smiles, caps = _measure(pool, set(pair), keep)
+    values = _distances(mol, valid, *(ids[n] for n in pair))
     distances = [d for d, i in values]
     xyz = mol.GetConformer(min(values)[1]).GetPositions()
     return dict(status='returned', pair=pair, before_step=step, mapped_smiles=smiles,
@@ -166,3 +207,26 @@ def geometry(session, pair, step=None, keep=None):
                                                        max=round(max(distances), 4)),
                 closest_xyz_A={str(n): xyz[i].round(4).tolist() for n, i in ids.items()},
                 scope='Sampled force-field geometries only. No TS, barrier or electronic-state inference.')
+
+
+def contact_facts(pool, pairs):
+    """One reactant ensemble per molecule, never a condition for accepting an edit."""
+    lines = []
+    for molecule in pool['molecules']:
+        atoms = {a['number'] for a in molecule['atoms']}
+        local = sorted(pair for pair in pairs if set(pair) <= atoms)
+        if not local:
+            continue
+        try:
+            mol, valid, ids, _, caps = _measure(pool, set().union(*local))
+            labels = {n: mol.GetAtomWithIdx(i).GetSymbol() + str(n) for n, i in ids.items()}
+            rows = []
+            for i, j in local:
+                ds = [d for d, _ in _distances(mol, valid, ids[i], ids[j])]
+                rows.append(f'{labels[i]}···{labels[j]} {min(ds):.2f}/{median(ds):.2f}')
+            scope = 'H-capped fragment' if caps else 'molecule'
+            lines.append(f'Reactant {scope}, MMFF94s {len(valid)}/32, sampled heavy-atom min/median Å '
+                         '(H transfer: donor–acceptor; not TS): ' + '; '.join(rows))
+        except (ValueError, RuntimeError) as exc:
+            lines.append(f'Reactant distances unavailable for {local}: {exc}')
+    return lines

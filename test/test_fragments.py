@@ -124,12 +124,51 @@ class Fragments(unittest.TestCase):
     def test_conformer_scope_and_stereo(self):
         for smiles in ('*C[C@H](F)Cl','*C/C=C/Cl'):
             s = self.pool(smiles)
-            with self.assertRaises(ValueError):
-                fragments.geometry(s,[1,4])
-            view = fragments.geometry(s,[1,4],keep=[1,2,3,4])
+            view = fragments.geometry(s,[1,4])
+            self.assertEqual(view, fragments.geometry(s,[1,4],keep=[1,2,3,4]))
             self.assertRegex(view['mapped_smiles'], r'[@/\\]')
             self.assertEqual(view['caps'][0]['host'], 1)
         with self.assertRaises(ValueError):
             fragments.geometry(self.pool('C.C'), [1,2])
         simple = self.pool('CCO')
         self.assertEqual(fragments.geometry(simple,[1,3]), fragments.geometry(simple,[1,3]))
+
+    def test_auto_fragment_and_manual_override(self):
+        s = self.pool('*CCCCCCCCCC*')
+        original = deepcopy(s)
+        auto = fragments.geometry(s, [4,6])
+        self.assertEqual(auto, fragments.geometry(s, [4,6], keep=list(range(2,9))))
+        self.assertEqual(auto['distance_A'], fragments.geometry(s, [6,4])['distance_A'])
+        self.assertNotEqual(auto['caps'], fragments.geometry(s, [4,6], keep=[4,5,6])['caps'])
+        self.assertEqual(s, original)
+        self.assertTrue(fragments.geometry(self.pool('C'*55), [20,22])['caps'])
+        with self.assertRaisesRegex(ValueError, 'stereo'):
+            fragments.geometry(self.pool('*C/C=C/*'), [1,2])
+
+    def test_keep_whole_rings_and_remote_charge(self):
+        s = self.pool('*CCCc1ccccc1CCCC[NH3+]')
+        m = s['material_pool']['molecules'][0]
+        self.assertEqual(fragments._local_atoms(m, {1,2}), list(range(1,15)))
+        model = Chem.MolFromSmiles(fragments.geometry(s, [1,2])['mapped_smiles'])
+        self.assertEqual(Chem.GetFormalCharge(model), 1)
+
+    def test_shared_measurement_before_commit_including_implicit_h(self):
+        move = ('check_steps', dict(rule_id='primitive.cyclic_4center',
+                                     atom_roles=dict(v1=1, v2=5, v3=6, v4='H@1')))
+        ops = [start('OCCCC=O'), move, DECIDE]
+        with patch.object(fragments, '_ensemble', wraps=fragments._ensemble) as sampler:
+            _, state, turns = simulate(self.root/'intra', ops)
+            sampler.assert_called_once()
+        facts = json.loads(turns[2][-2]['content'])['result']['step_facts']
+        distances = next(line for line in facts if 'MMFF94s' in line)
+        self.assertIn('O1···C5', distances)
+        self.assertIn('O1···O6', distances)
+        self.assertEqual(state['journal']['intra3']['result']['status'], 'accepted')
+        self.assertFalse((self.root/'evidence.sqlite3').exists())
+        with patch.object(fragments, '_ensemble', side_effect=ValueError('Missing parameters')):
+            _, state, _ = simulate(self.root/'missing', ops)
+            r = state['journal']['missing3']['result']
+            self.assertIn('unavailable', str(r['step_facts']))
+            self.assertEqual(r['status'], 'accepted')
+        with patch.object(fragments, '_ensemble', side_effect=AssertionError('Intermolecular')):
+            simulate(self.root/'inter', [start('*CCC=O.O'), ADD, DECIDE])

@@ -1,4 +1,4 @@
-"""Objective facts of one checked step, computed from the graphs only.
+"""Objective facts of one checked step, with optional reactant distance observations.
 
 step_facts(before, after, atom_roles, rule) reads the step's before/after pool views (pool atom
 numbers are kept across the step), the role atoms and the rule card's bond edits (only to place
@@ -279,9 +279,9 @@ def _ring_changes(st):
     return {'formed': [len(r) for r in formed], 'opened': [len(r) for r in opened]}, ('rings: ' + '; '.join(parts) if parts else 'rings: none formed or opened')
 
 
-def _bonds(st):
+def _bonds(st, before):
     rows, cnt = [], {'broken_sigma': 0, 'broken_pi': 0, 'formed_sigma': 0, 'formed_pi': 0}
-    g, dist = st.adj(st.bb), []
+    g, dist, contacts = st.adj(st.bb), [], set()
     for k, (b, a) in sorted(st.changed.items(), key=lambda kv: sorted(map(str, kv[0]))):
         x, y = sorted(k, key=lambda n: (st.el[n] == 'H', str(n)))
         rows.append('%s-%s %d->%d' % (st.name(x), st.name(y), b, a))
@@ -291,10 +291,18 @@ def _bonds(st):
         if b == 0:
             x, y = sorted(k, key=str)
             p = _path(g, x, y)
+            # A transferred H can be implicit. Measure donor to acceptor in either representation.
+            heavy = [n for n in p or () if st.el[n] != 'H']
+            if len(heavy) >= 2:
+                contacts.add(tuple(sorted((heavy[0], heavy[-1]))))
             dist.append('%s···%s %s' % (st.name(x), st.name(y), 'intermolecular' if p is None else '1,%d' % len(p)))
     text = 'bond changes: %s | broken %d sigma, %d pi; formed %d sigma, %d pi' % (
         '; '.join(rows), cnt['broken_sigma'], cnt['broken_pi'], cnt['formed_sigma'], cnt['formed_pi'])
-    return {'changes': rows, **cnt, 'new_bond_distance': dist}, text, ('new-bond atoms before the step: ' + '; '.join(dist)) if dist else None
+    lines = ['new-bond atoms before the step: ' + '; '.join(dist)] if dist else []
+    if contacts:
+        from .fragments import contact_facts
+        lines.extend(contact_facts(before, contacts))
+    return {'changes': rows, **cnt, 'new_bond_distance': dist}, text, lines
 
 
 def _coordination(st, part):
@@ -373,12 +381,11 @@ def step_facts(before, after, atom_roles, rule=None):
     part = {n for k in st.changed for n in k}
     topo, topo_lines = _topology(st)
     rings, ring_line = _ring_changes(st)
-    bonds, bond_line, dist_line = _bonds(st)
+    bonds, bond_line, distances = _bonds(st, before)
     coord, coord_line = _coordination(st, part)
     charge, charge_line = _charges(st, part)
     lines = ['TS: ' + ('; '.join(topo_lines) if topo_lines else 'no bond changes'), ring_line, bond_line]
-    if dist_line:
-        lines.append(dist_line)
+    lines.extend(distances)
     lines += [coord_line, charge_line, _context(st, part)]
     # Local radical counts do not specify a coupled spin state.
     for side, view in (('before', before), ('after', after)):
