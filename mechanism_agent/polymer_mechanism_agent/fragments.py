@@ -17,6 +17,19 @@ def committed(session, number):
     raise ValueError('No active committed step with this number')
 
 
+def preview_source(session, args):
+    """A number refers to a committed step. An unnumbered preview uses the live check."""
+    if 'step' in args:
+        if 'check_id' in args:
+            raise ValueError('Choose a pending check or a committed step')
+        return committed(session, args['step'])
+    pending = session.get('pending_step') or {}
+    key = pending.get('call_id')
+    if not key or args.get('check_id', key) != key:
+        raise ValueError('No matching pending check')
+    return key, session['journal'][key]['result']
+
+
 def _fragment(molecule, keep, caps):
     """Replace a severed ligand in its original stereo slot. Never split one partner."""
     from pagent_engine.material_pool import fill_port
@@ -96,37 +109,89 @@ def project(sides, keep, last_number):
     return result, details
 
 
-def prototype(step, keep):
+def _reaction_sides(step):
+    """Reveal one declared linear neighbour on copies, with the same IDs on both sides."""
+    from pagent_engine.material_pool import pool_from_complete
+    from .continuations import expand_periodic
+
+    views = [step['before'], step['after']]
+    last = max(v['max_assigned_atom_number'] for v in views)
+    # A tail is already oriented. A network port cannot be treated as a free linear tail.
+    tails = {u['id'] + ':' + label: u for u in step.get('pool', {}).get('repeat_units', ())
+             for label in u.get('tails', {})}
+    if not tails:
+        return [v['molecules'] for v in views]
+    sides = []
+    for view in views:
+        pool = pool_from_complete(dict(deepcopy(view), max_assigned_atom_number=last))
+        ports = {p['boundary']: (m['mol_id'], p) for m in pool.molecules for p in m['open_sites']
+                 if p.get('boundary') in tails}
+        for key in sorted(ports):
+            expand_periodic(pool, *ports[key], tails[key])
+        sides.append(pool.complete()['molecules'])
+    return sides
+
+
+def prototype(step, keep=None):
+    """A cut is shared by both sides and never changes the numbered pool."""
     roles = {int(n[2:]) if isinstance(n, str) else n for n in step['atom_roles'].values()}
-    sides = [step[k]['molecules'] for k in ('before', 'after')]
+    sides = _reaction_sides(step)
     # A committed electronic rearrangement may also edit bonds outside the primitive roles.
     left, right = ({(frozenset(b['atoms']), b['order']) for m in side for b in m['bonds']} for side in sides)
     changed = roles | {n for pair, _ in left ^ right for n in pair}
-    needed = {a['number'] for m in sides[0] for a in m['atoms'] if a['element'] != 'H'} & changed
-    if not needed <= set(keep):
-        raise ValueError(f'Missing reaction atoms {sorted(needed-set(keep))}')
-    (before, after), caps = project(sides, keep, step['after']['max_assigned_atom_number'])
-    return dict(rule_id=step['rule_id'], before=dict(molecules=before), after=dict(molecules=after)), caps
+    # Extra sites enlarge the same connected region, never remove a participant.
+    extra = set(keep or ())
+    retained = set()
+    for m in sides[0]:
+        if not m.get('open_sites'):
+            retained.update(a['number'] for a in m['atoms'] if a['element'] != 'H')
+            continue
+        anchors = changed.intersection(a['number'] for a in m['atoms'])
+        retained.update(_local_atoms(m, anchors, reaction=True, extra=extra))
+    if not extra <= retained:
+        raise ValueError('keep must name participating heavy atoms')
+    (before, after), caps = project(sides, retained, step['after']['max_assigned_atom_number'])
+    model = dict(rule_id=step['rule_id'], before=dict(molecules=before), after=dict(molecules=after),
+                 absorbed_photons=step.get('absorbed_photons'))
+    return model, caps, sorted(retained)
 
 
-def _local_atoms(molecule, numbers):
-    """Keep the connecting paths and two shells. Never truncate rings or conjugation."""
+def _local_atoms(molecule, numbers, *, reaction=False, extra=()):
+    """Keep connected anchors. Geometry uses two shells, DFT cuts only at alkyl boundaries."""
     mol = graph(molecule, keep_hs=True)
     ids = {a.GetIntProp('number'): a.GetIdx() for a in mol.GetAtoms() if a.HasProp('number')}
     anchors = {ids[n] for n in numbers}
     anchors.update(a.GetIdx() for a in mol.GetAtoms() if a.GetFormalCharge() or a.GetNumRadicalElectrons())
+    if not anchors:
+        raise ValueError('No reaction centre in participating chain')
     start = min(anchors)
     selected = {start}
     for end in anchors - {start}:
         selected.update(Chem.GetShortestPath(mol, start, end))
-    for _ in range(2):
+    for _ in range(1 if reaction else 2):
         selected |= {a.GetIdx() for i in selected for a in mol.GetAtomWithIdx(i).GetNeighbors()}
+    for end in {ids[n] for n in extra if n in ids} - selected:
+        selected.update(Chem.GetShortestPath(mol, start, end))
     stack = list(selected)
     while stack:
         i = stack.pop()
-        for edge in mol.GetAtomWithIdx(i).GetBonds():
+        host = mol.GetAtomWithIdx(i)
+        # An H cap may turn a remote methylene into a methyl end. Never put
+        # that cap on a reaction atom, heteroatom, branch or conjugated site.
+        can_cap = (reaction and i not in anchors and host.GetAtomicNum() == 6 and not host.IsInRing()
+                   and host.GetHybridization() == Chem.HybridizationType.SP3
+                   and host.GetTotalNumHs(includeNeighbors=True) == 2)
+        for edge in host.GetBonds():
             j = edge.GetOtherAtomIdx(i)
-            if j not in selected and (edge.IsInRing() or edge.GetIsConjugated() or edge.GetBondType() != Chem.BondType.SINGLE):
+            other = mol.GetAtomWithIdx(j)
+            if not other.GetAtomicNum():
+                if reaction and not can_cap:
+                    raise ValueError(f"Open port at atom {host.GetIntProp('number')} would change the local substitution")
+                continue
+            cuttable = (can_cap and other.GetAtomicNum() == 6 and not other.IsInRing()
+                        and other.GetHybridization() == Chem.HybridizationType.SP3)
+            if j not in selected and (edge.IsInRing() or edge.GetIsConjugated() or edge.GetBondType() != Chem.BondType.SINGLE
+                                      or (reaction and not cuttable)):
                 selected.add(j)
                 stack.append(j)
     return sorted(n for n, i in ids.items() if i in selected and mol.GetAtomWithIdx(i).GetAtomicNum() > 1)

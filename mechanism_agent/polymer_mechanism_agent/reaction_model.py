@@ -106,6 +106,8 @@ def _double_bonds(molecules, bonds, index):
 
 def model(step, *, atom_order=None):
     """Canonicalize the joint graph, retaining each side's charge, radicals and parity."""
+    if step.get('absorbed_photons'):
+        raise ValueError('A ground-state path cannot model photon absorption')
     elements, left, lstate, lframes = _side(step['before'])
     other, right, rstate, rframes = _side(step['after'])
     right, rstate, rframes = _align_hydrogen(elements, other, right, rstate, rframes)

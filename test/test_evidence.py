@@ -54,6 +54,21 @@ class EvidenceTests(unittest.TestCase):
         self.assertNotIn('next_action', json.dumps(receipt))
         self.assertEqual(receipt['result']['step_facts'], ['fact'])
 
+    def test_optional_preview_and_independent_model_share_one_input_contract(self):
+        spec = next(t['function'] for t in session.tool_definitions(self.s) if t['function']['name']=='evidence')
+        params = spec['parameters']
+        self.assertEqual(params['required'], ['action'])
+        self.assertNotIn('geometry', params['properties'])
+        self.assertFalse(facade.schema_problems(dict(action='preview'), params))
+        request = dict(action='compute', question='Minimum?', template='carbonyl hydration', model=dict(smiles='C=O'))
+        self.assertFalse(facade.schema_problems(request, params))
+        self.assertEqual(self.call(**request), self.call(**self.job))
+        with self.assertRaises(ValueError):
+            self.call(**request, smiles='O')
+        with self.assertRaises(ValueError):
+            self.call(action='preview', model=dict(smiles='O'))
+        self.assertEqual(self.call(action='preview')['status'], 'rejected')
+
     def test_notes_and_cards_separate(self):
         (self.root / 'expert_notes.json').write_text('{"enabled":false}', encoding='utf-8')
         self.assertIsNone(expert_notes.snapshot())

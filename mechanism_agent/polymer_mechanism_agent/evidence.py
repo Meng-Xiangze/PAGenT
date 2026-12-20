@@ -25,11 +25,15 @@ def snapshot():
 def render(snapshot, language):
     if not snapshot:
         return ''
-    heading = ('计算资料。按参与官能团、成断键方向、电子态和介质匹配。只在一行对照内排序。'
-               '类比时说明差异，不移植数值。无匹配时可继续提出假说。' if language == 'zh' else
-               'Calculations. Match partners, functional groups, bond changes, state and medium. '
-               'Rank only within one comparison. For analogies name the difference and omit numbers. '
-               'Unmatched steps can be hypotheses.')
+    heading = ('按反应物、成断键、电子态和介质核对计算资料。只在同一对照内排序，类比需说明差异，不移植数值。'
+               '选择路线时，先想什么观测会让你改变选择。若现有资料不足，判断一个保真的小原型能否区分这些解释。'
+               '可在提交步骤前用 evidence 预览，自行决定是否做本机 DFT、是否等待。把未解决的疑点保留为假设。'
+               if language == 'zh' else
+               'Match reactants, bond changes, state and medium. Rank only within a comparison. '
+               'For analogies name the difference and omit numbers. When choosing a route, consider what '
+               'observation would change your choice. If evidence is insufficient, could a faithful small '
+               'model distinguish the alternatives? You may preview with evidence before committing. '
+               'Decide whether to run local DFT and whether to wait. Qualify unresolved assumptions.')
     return '\n\n' + heading + ''.join('\n' + k + ' ' + v[language] for k, v in snapshot['rows'].items())
 
 
@@ -43,29 +47,20 @@ def tool(schema):
              'properties': {'element': text(2), 'xyz': {'type': 'array', 'minItems': 3, 'maxItems': 3,
                              'items': {'type': 'number', 'minimum': -20, 'maximum': 20}}}}
     return schema('evidence', (
-        'Optional, only for a consequential evidence gap. Use a functional reaction as template. '
-        'Record gap plus question, or paper plus question and theory (computational source only, unverified). '
-        'For papers include reported T, pressure, standard state and verification in system_conditions. '
-        'Only enter sourced absolute stationary-point energies in Eh (SPE, U, H, G, ZPE, corrected) '
-        'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute a small prototype (3–18 atoms including H). '
-        'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
-        'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
-        'Preview a committed step with action=preview and step. Optionally select keep (pool heavy-atom numbers across all partners, default all). '
-        'H follows retained hosts. Check the mapped H-capped model. No run until compute with its id and question. '
-        'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. One conserved closed-shell singlet (charge 0 or ±1) or neutral doublet. '
-        'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). Triplet O2 accepts O=O with multiplicity 3. SCF stability is local to the tested orbital space. No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
-        'Only when a finite profile would resolve a doubt, set scan=true for one relaxed interfragment distance '
-        'instead of a saddle search. Requires a single joining bond. Treat as a sampled electronic profile. '
-        'The recorded medium applies. Set medium=water for aqueous solution. Include reacting water explicitly. '
-        'Choose whether the answer needs this calculation. Use wait=true on compute or read by id to '
-        'receive the result without polling. Otherwise continue. A failed saddle leaves the barrier '
-        'unresolved. A limited observation can justify a qualified conclusion. Read needs only rule_id for local path evidence, id for one record, '
-        'or template for an exact label. With rule_id or id, template and question are metadata only. '
-        'Use returned forward/reverse activation and reaction differences for the named reference.'), {
-        'action': {'type': 'string', 'enum': ['gap', 'paper', 'preview', 'compute', 'read']},
-        'scan': {'type': 'boolean'}, 'medium': {'type': 'string', 'enum': ['gas', 'water']}, 'wait': {'type': 'boolean'},
-        'template': text(120), 'question': text(400), 'id': text(20),
-        'theory': {'type': 'object', 'properties': {
+        'Local evidence and optional DFT. preview alone shows the pending check (or specify check_id or a committed step). '
+        'No job. Check both mapped sides and H caps. keep adds heavy atom numbers to preserve. '
+        'compute with preview id and question (what would change your choice). wait=true returns the result without polling. '
+        'read by job id (optional wait), rule_id for local paths, or exact template. '
+        'Use the smallest faithful model, prefer ≤12 atoms with H, explain 13–18. Paths require one conserved closed-shell singlet '
+        '(charge 0 or ±1) or neutral doublet. Include reacting water explicitly. scan=true samples a single interfragment bond. '
+        'A failed saddle leaves the barrier unresolved. No excited states or crossings. '
+        'For an independent calculation use model. For gap or paper give template and question, plus theory for a computational paper.'), {
+        'action': {'type': 'string', 'enum': ['preview', 'compute', 'read', 'gap', 'paper']},
+        'id': text(20), 'question': text(400), 'wait': {'type': 'boolean'},
+        'check_id': text(200), 'step': {'type': 'integer', 'minimum': 1}, 'keep': ATOM_NUMBERS,
+        'scan': {'type': 'boolean'}, 'medium': {'type': 'string', 'enum': ['gas', 'water']},
+        'rule_id': text(100), 'template': text(120),
+        'theory': {'type': 'object', 'description': 'Reported conditions and verification. Only sourced absolute energies (Eh) and dimensionless ZPE scale. Omit unknowns.', 'properties': {
             'doi': {**text(160), 'pattern': r'^10\.\d{4,9}/\S+$'}, 'location': text(120),
             'method': text(240), 'system_conditions': text(800), 'finding_and_reference': text(600),
             'energies': {'type': 'array', 'minItems': 1, 'maxItems': 24, 'items': {
@@ -77,7 +72,7 @@ def tool(schema):
                                'corrected_Eh': {'type': 'number'}}}}},
             'required': ['doi', 'location', 'method', 'system_conditions', 'finding_and_reference'],
             'additionalProperties': False},
-        'step': {'type': 'integer', 'minimum': 1}, 'keep': ATOM_NUMBERS, 'mapped_smiles': text(240), 'rule_id': text(100),
+        'mapped_smiles': text(240),
         'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {
             'anyOf': [{'type': 'integer', 'minimum': 1}, {'type': 'string', 'pattern': '^H@[0-9]+$'}]}},
         'multiplicity': {'type': 'integer', 'enum': [1, 2, 3]},
@@ -246,8 +241,8 @@ def handle(args, cards=None, *, session=None):
             from .calculations import job
             request = args
             if action == 'preview':
-                if 'step' not in args or args.keys() - {'step', 'keep', 'scan', 'medium', 'action'}:
-                    raise ValueError('Preview needs step, with optional keep, scan and medium')
+                if args.keys() - {'check_id', 'step', 'keep', 'scan', 'medium', 'action'}:
+                    raise ValueError('Preview a pending check or committed step with optional keep, scan and medium')
             elif 'id' in args:
                 if args.keys() - {'action', 'id', 'question'} or not args.get('question', '').strip():
                     raise ValueError('Compute a preview with id and question only, optionally wait')

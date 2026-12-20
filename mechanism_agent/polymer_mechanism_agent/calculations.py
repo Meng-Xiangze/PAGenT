@@ -121,26 +121,27 @@ def job(args, session):
         spec = calculation(args)
         return payload(spec, args['template'].strip())
     from . import reaction_model
-    if fields in ({'step'}, {'step', 'keep'}):
-        from .fragments import committed, prototype
-        source, step = committed(session, args['step'])
-        if args.get('action') == 'preview':
-            from .chemistry_drawing import depiction_smiles
-            keep = args.get('keep')
-            if keep is None:
-                keep = [a['number'] for m in step['before']['molecules'] for a in m['atoms'] if a['element'] != 'H']
-            step, caps = prototype(step, keep)
-            order = []
-            spec = reaction_model.model(step, atom_order=order)
-            views = {k: [depiction_smiles(m) for m in step[k]['molecules']] for k in ('before', 'after')}
-            if not all(s for side in views.values() for s in side):
-                raise ValueError('Cannot display the mapped prototype')
-            result = payload(spec, reaction_model.label(step))
-            result['prototype'] = dict(**views, caps=caps, atom_order=order, atom_count=len(order),
-                                       step=args['step'], keep=sorted(keep), medium=medium,
-                                       charge=spec.get('charge', 0), multiplicity=spec.get('multiplicity', 1),
-                                       scan=bool(args.get('scan')), source=source)
-            return result
+    if args.get('action') == 'preview':
+        from .chemistry_drawing import depiction_smiles
+        from .fragments import preview_source, prototype
+        source, original = preview_source(session, args)
+        step, caps, keep = prototype(original, args.get('keep'))
+        order = []
+        spec = reaction_model.model(step, atom_order=order)
+        views = {k: [depiction_smiles(m) for m in step[k]['molecules']] for k in ('before', 'after')}
+        if not all(s for side in views.values() for s in side):
+            raise ValueError('Cannot display the mapped prototype')
+        result = payload(spec, reaction_model.label(step))
+        reference = dict(step=args['step']) if 'step' in args else dict(check_id=source)
+        last = max(original[side]['max_assigned_atom_number'] for side in ('before', 'after'))
+        neighbours = sorted({n for n in order if isinstance(n, int) and n > last} - {c['cap_H'] for c in caps})
+        result['prototype'] = dict(**views, **reference, caps=caps, atom_order=order, atom_count=len(order),
+                                   keep=keep, local_neighbour_atoms=neighbours, medium=medium, charge=spec.get('charge', 0),
+                                   multiplicity=spec.get('multiplicity', 1), scan=bool(args.get('scan')), source=source)
+        return result
+    if fields == {'step'}:
+        from .fragments import committed
+        _, step = committed(session, args['step'])
     elif fields == {'mapped_smiles', 'rule_id', 'atom_roles'}:
         step = reaction_model.proposed(args)
     else:

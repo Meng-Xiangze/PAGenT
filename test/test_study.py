@@ -110,6 +110,26 @@ class Study(TestCase):
         self.assertNotIn('state',calls[5]['result'])
         self.assertEqual(calls[6]['result']['state'],'queued')
 
+    def test_pending_preview_submission_and_commit_replay(self):
+        self.q='Form a geminal diol at the aldehyde chain end.'
+        first=('define_structure',dict(START[1],name='Aldehyde and water',mapped_smiles='*CCC=O.O',
+                                       endpoint=dict(chain=['[CH]([OH])[OH]'])))
+        step=('check_steps',dict(rule_id='primitive.cyclic_4center',
+                                atom_roles=dict(v1=5,v2=3,v3=4,v4='H@5')))
+
+        def submit(messages):
+            last=json.loads(next(m['content'] for m in reversed(messages) if m['role']=='tool'))
+            self.assertEqual(last['result']['prototype']['check_id'],snapshot(messages)['check_id'])
+            return dict(action='compute',id=last['result']['id'],question='Accessibility of concerted addition?')
+
+        with patch.object(jobs,'launch',return_value=None) as launch:
+            self.run_case([first,step,('evidence',dict(action='preview')),('evidence',submit),DECIDE,CONFIRM])
+        launch.assert_called_once()
+        record=self.publish()
+        self.assertEqual(evidence_use(record)['queries'],{'preview':1,'compute':1})
+        self.assertTrue(record['verification']['endpoint_verified'])
+        self.assertEqual(len(record['path']['steps']),1)
+
     def test_late_failure(self):
         with patch.object(jobs,'launch',return_value=Mock()):
             self.run_case([('evidence',dict(action='compute',question='Channel?',wait=False,**PROBES['doublet']))])

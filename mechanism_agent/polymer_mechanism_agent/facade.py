@@ -405,7 +405,19 @@ def model_tool_definitions(s, shared, *, validate=False):
                       commit_step_schema(), withdraw_steps_schema(), confirm_path_schema()])
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
-        tools.append(tool(_schema))
+        entry = tool(_schema)
+        # Keep hand-built inputs together. The GUI, journal and worker use the flat schema.
+        fields = entry['function']['parameters']['properties']
+        manual = ('mapped_smiles', 'atom_roles', 'smiles', 'multiplicity', 'geometry', 'charge')
+        fields['model'] = dict(type='object', minProperties=1, additionalProperties=False,
+                               properties={k: fields[k] for k in (*manual, 'rule_id')},
+                               description='Independent compute only. Path: mapped_smiles, rule_id, atom_roles. '
+                               'Minimum: smiles and high-spin multiplicity for radicals (2 or 3). '
+                               'Known saddle guess: geometry and charge. For stationary points include template and question outside model.')
+        if not validate:
+            for key in manual:
+                del fields[key]
+        tools.append(entry)
     return tools
 
 
@@ -453,6 +465,11 @@ def _unused(args, allowed, selector, value):
 def translate(s, name, args):
     """Return (internal_name, internal_arguments, notes). Raises ToolProblems listing every problem."""
     args = dict(args or {})
+    if name == 'evidence' and 'model' in args:
+        model = args.pop('model')
+        if args.get('action') != 'compute' or args.keys() & model.keys():
+            raise ValueError('Use model only for independent compute, without duplicate fields')
+        args.update(model)
     pending = s.get('pending_step') if isinstance(s, dict) else None
     if pending and (name in ('define_structure', 'check_steps', 'expand_chain', 'supplement_pool',
                              'confirm_path', 'report_infeasible') or
