@@ -9,7 +9,7 @@ flowchart TD
   Q["原题、条件和可选的结构"] --> M["同一个模型"]
   Q -. "用户主动指导画图" .-> D["画布与可修改的草稿"]
   D --> M
-  M --> I["define_structure 建立物料池、声明目标与假设"]
+  M --> I["define_structure 建池，按原话锁定原子连接或 SMARTS 目标"]
   I --> P["读取实际编号、键、电子和端口"]
   P --> A{"模型选择下一步"}
   A -->|"尝试反应"| C["check_steps 核对一个基元"]
@@ -59,6 +59,9 @@ flowchart LR
 flowchart TD
   S["建会话时固定的短表、专家笔记与十条基元"] --> A["Flash low"]
   A -->|"查资料或登记缺口"| Q["evidence"]
+  A -->|"选择保留原子"| P["只读片段与封端"]
+  P -->|"inspect 构象与距离"| A
+  P -->|"evidence 预览两侧原型"| A
   A -->|"决定是否有必要补算"| K["小原型与方法形成任务标识"]
   K --> Q
   Q --> B[("本题独立 SQLite")]

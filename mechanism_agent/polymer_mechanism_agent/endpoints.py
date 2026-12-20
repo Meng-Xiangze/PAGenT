@@ -19,6 +19,41 @@ def _query(pattern, *, merge_hs=True):
     return query
 
 
+def compile_pattern(pattern):
+    """Compile 1-based local vertices once, before locking the ordinary SMARTS."""
+    if not isinstance(pattern, dict) or 'atoms' not in pattern:
+        return pattern
+    q = Chem.RWMol()
+    for token in pattern['atoms']:
+        atom = Chem.AtomFromSmarts(token)
+        if atom is None or '@' in token or '$' in token or any(c.isspace() for c in token):
+            raise ValueError('Use one atom SMARTS per vertex. Use a SMARTS string for stereo or recursion.')
+        q.AddAtom(atom)
+    for edge in sorted(pattern['bonds']):
+        match = re.fullmatch(r'([1-9]\d*)([-=#:~])([1-9]\d*)', edge)
+        if not match:
+            raise ValueError(f'Invalid edge {edge}')
+        u, v = int(match[1])-1, int(match[3])-1
+        if max(u, v) >= q.GetNumAtoms() or u == v or q.GetBondBetweenAtoms(u, v):
+            raise ValueError(f'Unknown, repeated or self edge {edge}')
+        index = q.AddBond(u, v, Chem.BondType.SINGLE)
+        q.ReplaceBond(index-1, Chem.BondFromSmarts(match[2]))
+    if len(Chem.GetMolFrags(q)) != 1:
+        raise ValueError('Use one connected motif')
+    return Chem.MolToSmarts(q)
+
+
+def inspect_pattern(pattern):
+    """Positions refer to the serialized query, including its branches."""
+    text = compile_pattern(pattern)
+    query = _query(text, merge_hs=False)
+    _check_atom_counts(query)
+    return dict(status='returned', pattern=text,
+                atoms=[a.GetSmarts() for a in query.GetAtoms()],
+                bonds=[[b.GetBeginAtomIdx()+1, b.GetSmarts(), b.GetEndAtomIdx()+1]
+                       for b in query.GetBonds()])
+
+
 def _ring(path, size):
     """Close a required path with unconstrained edges. All atoms must share this cycle."""
     q = Chem.MolFromSmarts(path)

@@ -104,13 +104,15 @@ def _double_bonds(molecules, bonds, index):
     return sorted(frames)
 
 
-def model(step):
+def model(step, *, atom_order=None):
     """Canonicalize the joint graph, retaining each side's charge, radicals and parity."""
     elements, left, lstate, lframes = _side(step['before'])
     other, right, rstate, rframes = _side(step['after'])
     right, rstate, rframes = _align_hydrogen(elements, other, right, rstate, rframes)
-    if not 3 <= len(elements) <= 18 or left == right:
-        raise ValueError('Need 3–18 atoms and distinct mapped bonds')
+    if not 3 <= len(elements) <= 18:
+        raise ValueError(f'{len(elements)} atoms including H. Reaction models require 3–18.')
+    if left == right:
+        raise ValueError('Reaction models require distinct mapped bonds')
     if not step['rule_id'].startswith('primitive.'):
         raise ValueError('Use a primitive rule')
     def surface(state):
@@ -137,6 +139,12 @@ def model(step):
     g.UpdatePropertyCache(strict=False)
     rank = Chem.CanonicalRankAtoms(g)
     ordered = sorted(ids, key=lambda n: rank[ids[n]])
+    if atom_order is not None:
+        # A counted H can acquire its first pool number on transfer.
+        added = next(iter(other.keys() - elements.keys()), None)
+        for n in ordered:
+            label = added if n not in other and isinstance(added, int) else n
+            atom_order.append(label if isinstance(label, int) else f'H@{label[0]}.{label[1]+1}')
     index = {n: i for i, n in enumerate(ordered)}
     spec = dict(rule_id=step['rule_id'], elements=[elements[n] for n in ordered])
     states = {}

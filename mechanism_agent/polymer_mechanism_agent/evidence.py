@@ -34,6 +34,8 @@ def render(snapshot, language):
 
 
 def tool(schema):
+    from .facade import ATOM_NUMBERS
+
     def text(limit):
         return {'type': 'string', 'minLength': 1, 'maxLength': limit, 'pattern': r'\S'}
 
@@ -48,6 +50,8 @@ def tool(schema):
         'and dimensionless ZPE scale. Omit unknowns and keep barriers out of these columns. Compute a small prototype (3–18 atoms including H). '
         'Choose the smallest model that resolves the question. Prefer ≤12 atoms including H. For 13–18 use question to state why smaller would change the test. '
         'Retain the reaction center and any essential ring, relay or electronic environment. Cap remote chains. Record a gap if no valid proxy fits. '
+        'Preview a committed step with action=preview and step. Optionally select keep (pool heavy-atom numbers across all partners, default all). '
+        'H follows retained hosts. Check the mapped H-capped model. No run until compute with its id and question. '
         'For a barrier use mapped_smiles, rule_id and atom_roles as in check_steps, or step for an already minimal committed step. One conserved closed-shell singlet (charge 0 or ±1) or neutral doublet. '
         'Use smiles for one minimum. Open-shell minima require explicit radical SMILES and multiplicity 2 or 3 (high spin, 2–18 atoms). Triplet O2 accepts O=O with multiplicity 3. SCF stability is local to the tested orbital space. No excited-state or crossing calculations. Use geometry and charge only for a known saddle guess. Do not invent coordinates. '
         'Only when a finite profile would resolve a doubt, set scan=true for one relaxed interfragment distance '
@@ -58,7 +62,7 @@ def tool(schema):
         'unresolved. A limited observation can justify a qualified conclusion. Read needs only rule_id for local path evidence, id for one record, '
         'or template for an exact label. With rule_id or id, template and question are metadata only. '
         'Use returned forward/reverse activation and reaction differences for the named reference.'), {
-        'action': {'type': 'string', 'enum': ['gap', 'paper', 'compute', 'read']},
+        'action': {'type': 'string', 'enum': ['gap', 'paper', 'preview', 'compute', 'read']},
         'scan': {'type': 'boolean'}, 'medium': {'type': 'string', 'enum': ['gas', 'water']}, 'wait': {'type': 'boolean'},
         'template': text(120), 'question': text(400), 'id': text(20),
         'theory': {'type': 'object', 'properties': {
@@ -73,7 +77,7 @@ def tool(schema):
                                'corrected_Eh': {'type': 'number'}}}}},
             'required': ['doi', 'location', 'method', 'system_conditions', 'finding_and_reference'],
             'additionalProperties': False},
-        'step': {'type': 'integer', 'minimum': 1}, 'mapped_smiles': text(240), 'rule_id': text(100),
+        'step': {'type': 'integer', 'minimum': 1}, 'keep': ATOM_NUMBERS, 'mapped_smiles': text(240), 'rule_id': text(100),
         'atom_roles': {'type': 'object', 'minProperties': 1, 'additionalProperties': {
             'anyOf': [{'type': 'integer', 'minimum': 1}, {'type': 'string', 'pattern': '^H@[0-9]+$'}]}},
         'multiplicity': {'type': 'integer', 'enum': [1, 2, 3]},
@@ -238,9 +242,30 @@ def handle(args, cards=None, *, session=None):
                 records = [_public(row) if session is not None else describe(row, db, template) for row in rows]
                 return {'status': 'returned', 'records': records, 'cards': matches}
         base = {'action', 'template', 'question'}
-        if action == 'compute':
+        if action in ('compute', 'preview'):
             from .calculations import job
-            payload = job(args, session or {})
+            request = args
+            if action == 'preview':
+                if 'step' not in args or args.keys() - {'step', 'keep', 'scan', 'medium', 'action'}:
+                    raise ValueError('Preview needs step, with optional keep, scan and medium')
+            elif 'id' in args:
+                if args.keys() - {'action', 'id', 'question'} or not args.get('question', '').strip():
+                    raise ValueError('Compute a preview with id and question only, optionally wait')
+                request = next((e['arguments'] for e in (session or {}).get('journal', {}).values()
+                                if e.get('tool') == 'evidence' and e.get('arguments', {}).get('action') == 'preview'
+                                and e.get('result', {}).get('id') == args['id']), None)
+                if not request:
+                    raise ValueError('Unknown prototype preview in this session')
+            elif 'keep' in args:
+                raise ValueError('keep is a preview selection')
+            payload = job(request, session or {})
+            if 'prototype' in payload:
+                preview = payload.pop('prototype')
+                token = digest([preview, payload])
+                if action == 'preview':
+                    return dict(status='returned', id=token, prototype=preview, method=payload['method'])
+                if args['id'] != token:
+                    raise ValueError('The active step or prototype has changed')
             payload.update(action=action, question=args.get('question', '').strip())
             key = digest([payload[k] for k in ('protocol', 'method', 'calculation')])
         else:

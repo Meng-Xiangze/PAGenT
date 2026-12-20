@@ -27,6 +27,16 @@ def _schema(name, description, properties, required=(), extra=None):
     return {'type': 'function', 'function': {'name': name, 'description': description, 'parameters': params}}
 
 
+ATOM_NUMBERS = {'type': 'array', 'items': {'type': 'integer', 'minimum': 1},
+                'minItems': 1, 'maxItems': 128, 'uniqueItems': True}
+MOTIF = {'type': 'object', 'additionalProperties': False, 'required': ['atoms', 'bonds'],
+         'description': 'Connected motif. One atom SMARTS per position, e.g. C or [OH]. Number from 1 locally. List every edge once, e.g. 1-2, 1-3, 1=4. Use : for aromatic or ~ for any bond. Use full SMARTS for stereo.',
+         'properties': {'atoms': {'type': 'array', 'minItems': 1, 'maxItems': 128,
+                                  'items': {'type': 'string', 'minLength': 1, 'maxLength': 80}},
+                        'bonds': {'type': 'array', 'maxItems': 256,
+                                  'items': {'type': 'string', 'pattern': r'^[1-9]\d{0,2}[-=#:~][1-9]\d{0,2}$'}}}}
+
+
 def endpoint_schema():
     text = {'type': 'string', 'minLength': 1, 'maxLength': 400}
     ring = {'type': 'object', 'required': ['ring_size', 'path', 'from_groups'], 'additionalProperties': False,
@@ -36,7 +46,7 @@ def endpoint_schema():
                                   'description': 'Separate input SMARTS of the groups the question asks to cyclize together. Each must contribute an atom to this same ring perimeter. Exclude catalysts and guessed atom sources. Use [] for unspecified origin.'},
                   'ring_size': {'type': 'integer', 'minimum': 3, 'maximum': 128},
                   'path': {**text, 'description': 'Shortest required unbranched SMARTS path along the perimeter. No substituents, closure digits or guessed vertices. Use * if only size matters.'}}}
-    motif = {'anyOf': [text, ring]}
+    motif = {'anyOf': [text, MOTIF, ring]}
     quote = {'type': 'string', 'minLength': 1,
              'description': 'Verbatim phrase requesting this outcome. Include what must happen, not just a species name.'}
 
@@ -47,14 +57,14 @@ def endpoint_schema():
         return {'type': 'array', 'minItems': 1, 'items': item, 'description': description}
     return {'type': 'object', 'additionalProperties': False, 'minProperties': 1,
             'if': {'required': ['open']}, 'then': {'maxProperties': 1},
-            'description': 'Record each required change AND each final structure independently. Repeating one requirement asks for distinct occurrences. For several phrases about a single occurrence use one item with a list of quotes. A product motif does not check the loss of an original bond. Preserve location in each quote. Use free only for net production and present for final presence. Both take a complete SMILES. For partial motifs use SMARTS with attached H counts (ordinary H atoms are implicit). The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
+            'description': 'Record each required change AND each final structure independently. Repeating one requirement asks for distinct occurrences. For several phrases about a single occurrence use one item with a list of quotes. A product motif does not check the loss of an original bond. Preserve location in each quote. Use free only for net production and present for final presence. Both take a complete SMILES. Partial motifs accept atom and bond lists or SMARTS with attached H counts. The graph and all requirements stay locked. Include explicit H counts and charges where these distinguish products from inputs. Only use open by itself when the question leaves all structural outcomes open.',
             'properties': {
                 'open': {'type': 'object', 'additionalProperties': False, 'required': ['quote', 'reason'],
                          'properties': {'quote': {**quote, 'description': 'Verbatim request for the exploration.'},
                                         'reason': {**text, 'pattern': r'\S', 'description': 'Why no change or final structure can be tested.'}}},
-                'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.'),
-                'chain': patterns('New motifs on a polymer or its chain ends. Use even when the request says forms rather than retains. Specify a ring path or complete connected SMARTS for each.', motif),
-                'formed': patterns('New motifs anywhere, only if location is unrestricted. Ring path or SMARTS.', motif),
+                'cleaved': patterns('Only for required loss of connectivity. In each input SMARTS mark adjacent atoms with maps. At least one marked pair must end with no bond at all. Lowering bond order does not count.', {'anyOf': [text, MOTIF]}),
+                'chain': patterns('New motifs on a polymer or its chain ends. Use even when the request says forms rather than retains. Use atoms and bonds, a SMARTS string or a ring path.', motif),
+                'formed': patterns('New motifs anywhere, only if location is unrestricted. Use atoms and bonds, a SMARTS string or a ring path.', motif),
                 'present': patterns('An intact species required in the final pool, including a retained or regenerated catalyst. No net gain required.', text, 'smiles'),
                 'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', text, 'smiles'),
                 'same': {**quote, 'description': 'Exact phrase requiring restoration of molecular graphs and counts. No electronic terms or excitation history are checked by same.'}}}
@@ -243,18 +253,26 @@ def decide_rearrangement_schema():
 INSPECT_FIELDS = {
     'structure': ('source', 'view', 'atom_ids'),
     'receipt': ('call_id', 'tool'),
+    'motif': ('pattern',),
+    'geometry': ('pair', 'step', 'keep'),
 }
 
 
 def inspect_schema():
     return _schema('inspect', (
-        'Read a recorded fact. It does not change the pool and n does not change. '
+        'Read-only. motif: inspect pattern connectivity before locking a target. '
+        'geometry: pair of pool atom numbers in one molecule now or just before committed step. '
+        'For a local fragment give keep (heavy atom numbers, H caps at cuts and ports). '
+        'Returns sampled conformers and distances in angstrom, no barrier. '
         'Do not call this tool to read the material pool. The current state contains the complete pool. Errors are in the receipts. '
         'This tool does not list legal events, does not list pathways, and does not search. '
         'what="structure": graph facts of the canvas (source="drawing"). This is not the current pool. '
         'what="receipt": earlier tool receipts of this conversation; call_id for one call, tool to filter by tool name, neither for the 5 most recent. '
         'A field that the chosen what does not use is reported as a problem. '), {
-        'what': {'type': 'string', 'enum': ['structure', 'receipt']},
+        'what': {'type': 'string', 'enum': list(INSPECT_FIELDS)},
+        'pattern': {'anyOf': [S, MOTIF]},
+        'pair': {**ATOM_NUMBERS, 'minItems': 2, 'maxItems': 2},
+        'step': {'type': 'integer', 'minimum': 1}, 'keep': ATOM_NUMBERS,
         'source': {'type': 'string', 'enum': ['drawing']},
         'view': {'type': 'string', 'enum': ['summary', 'atoms', 'changes']},
         'atom_ids': {'type': 'array', 'items': S},
@@ -452,6 +470,7 @@ def translate(s, name, args):
         source = s.get('last_user_text', '')
         if not s.get('exploration_handed_back'):
             source = s.get('endpoint_source', source)
+        from .endpoints import compile_pattern
         target, quotes = {}, {}
         for field, items in args['endpoint'].items():
             rows = [items] if field == 'open' else items
@@ -465,7 +484,7 @@ def translate(s, name, args):
                 return name, dict(args, endpoint=None), {'open_question': items}
             quotes[field] = phrases
             key = 'smiles' if field in ('free', 'present') else 'pattern'
-            target[field] = True if field == 'same' else [item[key] for item in items]
+            target[field] = True if field == 'same' else [compile_pattern(item[key]) for item in items]
         return name, dict(args, endpoint=target), {'endpoint_quotes': quotes}
     if name == 'check_steps':
         return 'verify_step', args, {}
@@ -502,6 +521,11 @@ def translate(s, name, args):
         if problems:
             raise ToolProblems(problems)
         rest = {k: v for k, v in args.items() if k != 'what'}
+        if what in ('geometry', 'motif'):
+            needed = 'pair' if what == 'geometry' else 'pattern'
+            if needed not in rest:
+                raise ValueError(f'{what} requires {needed}')
+            return 'inspect_' + what, rest, {}
         if what == 'structure':
             return 'inspect_structure', {'focus': rest.get('view', 'summary'), 'atom_ids': rest.get('atom_ids', []),
                                          'source': rest.get('source', 'drawing')}, {}
@@ -553,6 +577,7 @@ def problems_from(result):
 PUBLIC_NAMES = {
     'verify_step': 'check_steps',
     'inspect_current_mixture': 'inspect (what=mixture)', 'inspect_structure': 'inspect (what=structure)',
+    'inspect_geometry': 'inspect (what=geometry)', 'inspect_motif': 'inspect (what=motif)',
     'inspect_paths': 'inspect (what=paths)', 'inspect_tool_receipt': 'inspect (what=receipt)',
     'propose_drawing_edit': 'draw', 'resolve_drawn_structure': 'draw', 'define_material': 'define_structure',
     'define_explicit_context': 'define_structure',

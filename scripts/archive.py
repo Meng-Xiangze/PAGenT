@@ -74,6 +74,8 @@ def receipt(e):
                          'endpoint_verified','withdrawn_steps','undone_pool_changes','withdrawn_proposal'))
     if e.get('withdrawn'):
         item['withdrawn'] = True
+    if e['tool'] in ('inspect_motif','inspect_geometry'):
+        item['result'] = {k:v for k,v in res.items() if k != 'pool'}
     if e['tool']=='evidence':
         item['result'] = res
         if e.get('submitted'):

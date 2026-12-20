@@ -534,6 +534,12 @@ def execute(root,s,name,a,call_id,*,batch=None):
   return search_public_web(a['query']) if name=='web_search' else read_public_source(a['url'],a.get('focus'))
  if name=='propose_added_rule':
   return _propose_added_rule(s,a)
+ if name=='inspect_motif':
+  from .endpoints import inspect_pattern
+  return inspect_pattern(a['pattern'])
+ if name=='inspect_geometry':
+  from .fragments import geometry
+  return geometry(s,**a)
  if name=='inspect_tool_receipt':
   rows=[]
   for cid,entry in reversed(list(s.get('journal',{}).items())):

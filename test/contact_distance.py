@@ -1,11 +1,14 @@
 """Reproduce a same-fragment distance check in a published reactant. No mechanism or DFT calls."""
 import argparse
 import json
+import sys
 from pathlib import Path
 from statistics import median
 
 from rdkit import Chem, rdBase
-from rdkit.Chem import AllChem, rdMolTransforms
+root = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(root), str(root/'mechanism_agent')]
+from polymer_mechanism_agent.fragments import sample
 
 
 def distances(reactants, first, second):
@@ -23,22 +26,8 @@ def distances(reactants, first, second):
             break
     else:
         raise ValueError('Both atoms must be mapped in one reactant before this step')
-    if len(Chem.GetMolFrags(mol)) != 1 or any(not a.GetAtomicNum() for a in mol.GetAtoms()):
-        raise ValueError('Only one finite species can be measured without choosing a cap')
-    mol = Chem.AddHs(mol)
-    if not AllChem.MMFFHasAllMoleculeParams(mol):
-        raise ValueError('Missing MMFF parameters')
-    options = AllChem.ETKDGv3()
-    options.randomSeed, options.numThreads = 1234, 1
-    conformers = AllChem.EmbedMultipleConfs(mol, 32, options)
-    if not len(conformers):
-        raise ValueError('No conformers embedded')
-    fits = AllChem.MMFFOptimizeMoleculeConfs(mol, numThreads=1, maxIters=500, mmffVariant='MMFF94s')
-    values = [rdMolTransforms.GetBondLength(mol.GetConformer(i), ids[first], ids[second])
-              for i, (flag, _) in zip(conformers, fits, strict=True) if flag == 0]
-    if not values:
-        raise ValueError('No converged MMFF94s conformers')
-    return len(conformers), values
+    ensemble, values = sample(mol, ids[first], ids[second])
+    return ensemble.GetNumConformers(), [distance for distance, _ in values]
 
 
 if __name__ == '__main__':

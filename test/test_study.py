@@ -40,6 +40,8 @@ class Study(TestCase):
             msg=dict(role='assistant',content='My first answer.',reasoning_content='Private placeholder')
             if item:
                 number,(name,arguments)=item
+                if callable(arguments):
+                    arguments=arguments(messages)
                 if name=='define_structure':
                     arguments=dict(arguments,endpoint=quoted_target(arguments['endpoint'],self.q))
                 if name=='decide_rearrangement':
@@ -81,6 +83,32 @@ class Study(TestCase):
         self.assertTrue(report(record,self.q,False)['path.svg'].startswith('<svg'))
         self.run_case([])
         self.assertEqual(self.budget.calls,7)
+
+    def test_local_observations_and_preview_replay_without_launch(self):
+        self.q='Form a geminal diol at the aldehyde chain end.'
+        motif=dict(atoms=['[CH]', 'C', '[OH]', '[OH]'], bonds=['1-2', '1-3', '1-4'])
+        first=('define_structure',dict(START[1],name='Aldehyde and water',mapped_smiles='*CCC=O.O',endpoint=dict(chain=[motif])))
+        step=('check_steps',dict(rule_id='primitive.cyclic_4center',
+                                atom_roles=dict(v1=5,v2=3,v3=4,v4='H@5')))
+
+        def submit(messages):
+            last=json.loads(next(m['content'] for m in reversed(messages) if m['role']=='tool'))
+            return dict(action='compute',id=last['result']['id'],question='Retain the carbonyl and water.')
+
+        with patch.object(jobs,'launch',return_value=None) as launch:
+            self.run_case([('inspect',dict(what='motif',pattern=motif)),first,step,DECIDE,
+                           ('inspect',dict(what='geometry',pair=[2,4],step=1,keep=[2,3,4])),
+                           ('evidence',dict(action='preview',step=1,keep=[3,4,5])),
+                           ('evidence',submit),CONFIRM])
+        launch.assert_called_once()
+        record=self.publish()
+        self.assertTrue(record['verification']['endpoint_verified'])
+        self.assertEqual(evidence_use(record)['queries'],{'preview':1,'compute':1})
+        calls=[c['receipt'] for turn in record['turns'] for c in turn['calls']]
+        self.assertIn('distance_A',calls[4]['result'])
+        self.assertNotIn('pool',calls[4]['result'])
+        self.assertNotIn('state',calls[5]['result'])
+        self.assertEqual(calls[6]['result']['state'],'queued')
 
     def test_late_failure(self):
         with patch.object(jobs,'launch',return_value=Mock()):
