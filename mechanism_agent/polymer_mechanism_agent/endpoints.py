@@ -224,24 +224,24 @@ def _cleavage(before, products, query, claimed):
     def broken(mapping):
         for i, j in edges:
             if i in mapping and j in mapping:
-                pair = frozenset((mapping[i], mapping[j]))
-                if pair <= atoms and pair not in bonds and pair not in claimed:
-                    return sorted(pair)
-        return False
+                pair = tuple(sorted((mapping[i], mapping[j])))
+                if atoms.issuperset(pair) and frozenset(pair) not in bonds:
+                    yield pair
 
-    across = None
+    # Keep alternative real witnesses: symmetry or multiple cuts can put the
+    # first embedding on a different branch from the requested product.
+    options = {}
     for mol, _ in before:
         for match in _matches(mol, query, unique=False):
-            pair = broken(dict(enumerate(match)))
-            if pair:
-                if min(match) > 0:
-                    return 'local', pair
-                across = pair
-    if across:
-        return 'across_units', across
-    if any(broken(dict(zip(ids, match))) for ids, match in _partial_hits(before, query)):
-        return 'unresolved', None
-    return 'missing', None
+            for pair in broken(dict(enumerate(match))):
+                options[pair] = options.get(pair, False) or min(match) > 0
+    for pair in sorted(options, key=lambda p: not options[p]):
+        if pair not in claimed:
+            return ('local' if options[pair] else 'across_units'), list(pair), options
+    if any(pair not in claimed for ids, match in _partial_hits(before, query)
+           for pair in broken(dict(zip(ids, match)))):
+        return 'unresolved', None, {}
+    return 'missing', None, {}
 
 
 def _inputs(state):
@@ -437,7 +437,7 @@ def _species(mol):
     return tuple(atoms), tuple(bonds), tuple(frames)
 
 
-def assess(state, target):
+def assess(state, target, *, witnesses=None):
     """Keep material balance and bond identity in the real pool. Extend only the local view."""
     from .continuations import ContextLimit, contextual
     validate(target)
@@ -477,9 +477,11 @@ def assess(state, target):
                                                 for side in pools[with_h])
                 prior, final = views[size, with_h]
                 if key == 'cleaved':
-                    result, pair = _cleavage(prior, products, query, used)
+                    result, pair, options = _cleavage(prior, products, query, used)
                     if pair:
-                        used.add(frozenset(pair))
+                        used.add(tuple(pair))
+                        if witnesses is not None:
+                            witnesses['cuts'].append((row, pattern, options, label))
                         row.update(matched=True, broken_bond=pair, across_units=result == 'across_units')
                     if result != 'local':
                         {'missing': failures, 'unresolved': unknown, 'across_units': across}[result].append(label)
@@ -491,6 +493,8 @@ def assess(state, target):
                 witness = min((m for m in delta if max(m) > 0 and m not in used), key=lambda m: (min(m) <= 0, m), default=None)
                 if witness:
                     used.add(witness)
+                    if witnesses is not None:
+                        witnesses['products'].update(n for match in delta for n in match if n > 0)
                     row.update(matched=True, atoms=[n for n in witness if n > 0])
                     if min(witness) <= 0:
                         row['across_units'] = True
@@ -506,15 +510,27 @@ def assess(state, target):
                for key in ('free', 'present')}
     if any(species.values()):
         sizes = {m.GetNumAtoms() for group in species.values() for m in group}
-        counts = [Counter(Chem.MolToSmiles(m) for m, _ in pool if m.GetNumAtoms() in sizes)
-                  for pool in (before, after)]
+        def instances(pool):
+            found = {}
+            for m, _ in pool:
+                if m.GetNumAtoms() in sizes:
+                    ids = tuple(sorted(a.GetIntProp('number') for a in m.GetAtoms() if a.HasProp('number')))
+                    found.setdefault(Chem.MolToSmiles(m), set()).add(ids)
+            return found
+        initial, final = instances(before), instances(after)
         for key, group in species.items():
             needed = Counter()
             for index, name in enumerate(map(Chem.MolToSmiles, group), 1):
-                start, end = (c[name] for c in counts)
+                prior, current = initial.get(name, set()), final.get(name, set())
+                start, end = len(prior), len(current)
                 needed[name] += 1
                 ok = end - (start if key == 'free' else 0) >= needed[name]
                 checks.append(dict(field=key, index=index, matched=ok, species=name, before=start, after=end))
+                if ok and key == 'free':
+                    new = sorted(current - prior)
+                    checks[-1]['atoms'] = list(new[needed[name]-1])
+                    if witnesses is not None:
+                        witnesses['products'].update(n for ids in new for n in ids)
                 if not ok:
                     failures.append(('net release ' if key == 'free' else 'present ') + name)
     if target.get('same'):

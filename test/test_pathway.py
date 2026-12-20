@@ -356,6 +356,57 @@ class PathTests(unittest.TestCase):
         self.assertIn('H3', first)
         self.assertIn('+', first)
 
+    @staticmethod
+    def split(a, b, photons=0):
+        move = dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=a, b=b))
+        if photons:
+            move['absorbed_photons'] = photons
+        return 'check_steps', move
+
+    def test_same_chain_does_not_connect_independent_edits(self):
+        # Opposite ends of a single molecule, with a common, unchanged backbone.
+        goal = start('ClCCCCBr', cleaved=['[Cl:1]-[C:2]'], free=['[Br]'])
+        goal = goal[0], dict(goal[1], photons=1)
+        ops = [goal, self.split(1, 2, 1), DECIDE, self.split(5, 6), DECIDE, CONFIRM]
+        _, state, _ = simulate(self.root/'ends', ops)
+        verdict = pathway.last_check(state)
+        self.assertTrue(verdict['endpoint_verified'])
+        self.assertFalse(pathway.confirmed(state))
+        self.assertEqual(verdict['reason_code'], 'unlinked_process')
+        self.assertEqual(verdict['product_steps'], [2])
+        self.assertEqual(verdict['unlinked_cleavages'], [1])
+        self.assertEqual(verdict['unlinked_photon_steps'], [1])
+        self.assertEqual(state['endpoint']['cleaved'], ['[Cl:1]-[C:2]'])
+
+    def test_transferred_radical_connects_photon_to_another_molecule(self):
+        goal = start('ClCl.C.[OH]', cleaved=['[Cl:1]-[Cl:2]'], free=['CO'])
+        goal = goal[0], dict(goal[1], photons=1)
+        transfer = 'check_steps', dict(rule_id='primitive.radical_3center_relay',
+                                      atom_roles=dict(a=1, b='H@3', c=3))
+        ops = [goal, self.split(1, 2, 1), DECIDE, transfer, DECIDE, self.split(3, 4), DECIDE, CONFIRM]
+        _, state, _ = simulate(self.root/'carrier', ops)
+        self.assertTrue(pathway.confirmed(state))
+        self.assertEqual(pathway.last_check(state)['product_steps'], [1, 2, 3])
+
+    def test_late_side_reaction_cannot_link_an_earlier_product(self):
+        # Recombining the two leftover chain radicals happens after bromine release.
+        goal = start('CCl.CBr', cleaved=['[Cl:1]-[C:2]'], free=['[Br]'])
+        ops = [goal, self.split(3, 4), DECIDE, self.split(1, 2), DECIDE, self.split(1, 3), DECIDE]
+        _, state, _ = simulate(self.root/'late', ops+[CONFIRM])
+        self.assertEqual(pathway.last_check(state)['product_steps'], [1])
+        self.assertEqual(pathway.last_check(state)['reason_code'], 'unlinked_process')
+
+    def test_choose_a_productive_cut_without_counting_it_twice(self):
+        cut = '[Cl:1]-[C:2]'
+        for count in (1, 2):
+            ops = [start('CCl.CCCl', cleaved=[cut]*count, free=['C[CH2]']),
+                   self.split(1, 2), DECIDE, self.split(4, 5), DECIDE, CONFIRM]
+            _, state, _ = simulate(self.root/f'choice{count}', ops)
+            verdict = pathway.last_check(state)
+            self.assertEqual(verdict['checks'][0]['broken_bond'], [4, 5])
+            self.assertEqual(verdict['unlinked_cleavages'], [] if count==1 else [2])
+            self.assertEqual(pathway.confirmed(state), count==1)
+
     def test_absorption_budget_follows_committed_steps_only(self):
         light = (START[0], dict(START[1], photons=1))
         photon = CHECK[0], dict(CHECK[1], absorbed_photons=1)

@@ -324,7 +324,7 @@ def confirm_path_schema():
                                        'description': '1-based item within field. Use to distinguish repeated patterns with separate requirements.'}
     refinement = {'oneOf': [edit, literal]}
     return _schema('confirm_path',
-                   'Check the declared structural endpoint only. For multiple corrections submit one array against the original patterns. All changes must pass together.',
+                   'Check structural targets and trace new products back through shared edited atoms. Required cleavages and photon steps must feed the products. product_steps lists linked steps. unlinked_cleavages lists 1-based target indices. This checks structural links, not kinetics. For multiple corrections submit one array against the original patterns. All changes must pass together.',
                    {'path_id': {'type': 'string', 'minLength': 1},
                     'refinement': {'oneOf': [edit, literal, {'type': 'array', 'minItems': 1, 'items': refinement}]}},
                    required=('path_id',))

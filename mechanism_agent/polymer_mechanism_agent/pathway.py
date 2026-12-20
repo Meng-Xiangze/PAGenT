@@ -114,6 +114,61 @@ def snapshot(state):
             'confirmed': confirmed(state), **record(state)}
 
 
+def _edits(receipt):
+    """Only atoms whose local state changed, never all atoms of a touched chain."""
+    old, left, terms = _side(receipt['before'])
+    new, right, final = _side(receipt['after'])
+    # Carbon-bound H can first acquire its permanent number on transfer.
+    for mol in receipt['after']['molecules']:
+        for key, origin in mol.get('atom_origin', {}).items():
+            if 'hydrogen_on' in origin and int(key) not in old:
+                left[tuple(sorted((origin['hydrogen_on'], int(key))))] = 1
+    atoms = {n for pair in left.keys() | right.keys() if left.get(pair) != right.get(pair) for n in pair}
+    for n in old.keys() & new.keys():
+        if any(old[n].get(k, 0) != new[n].get(k, 0)
+               for k in ('hydrogen', 'formal_charge', 'unpaired_electrons')):
+            atoms.add(n)
+    for ids in terms.keys() | final.keys():
+        if terms.get(ids) != final.get(ids):
+            atoms.update(ids)
+    return atoms, left.keys() - right.keys()
+
+
+def _trace(state, witnesses, check):
+    """Walk backwards once. A shared edit is necessary evidence, not kinetic proof."""
+    needed = witnesses['products']
+    cuts = witnesses['cuts']
+    if not needed:
+        return {}
+    contributing, photons, broken = [], [], {}
+    for op in reversed(state['exploration_log']):
+        if op['kind'] != 'step':
+            continue
+        step = op['step']
+        atoms, losses = _edits(state['journal'][op['call_id']]['result'])
+        for pair in losses:
+            broken.setdefault(pair, step)
+        if not atoms.isdisjoint(needed):
+            contributing.append(step)
+            needed.update(atoms)
+        elif op.get('absorbed_photons'):
+            photons.append(step)
+    linked = set(contributing)
+    unused, claimed = [], {}
+    for row, pattern, choices, label in cuts:
+        used = claimed.setdefault(pattern, set())
+        pair = min(choices.keys() - used, key=lambda p: (broken.get(p) not in linked, not choices[p], p))
+        used.add(pair)
+        if row['across_units']:
+            check['across_units'].remove(label)
+        row.update(broken_bond=list(pair), across_units=not choices[pair], step=broken.get(pair))
+        if row['across_units']:
+            check['across_units'].append(label)
+        if row['step'] not in linked:
+            unused.append(row['index'])
+    return dict(product_steps=contributing[::-1], unlinked_cleavages=unused, unlinked_photon_steps=photons[::-1])
+
+
 def confirm(state, reference, refinement=None):
     from .endpoints import assess, refine
     if state.get('pending_step') or not any(op['kind'] == 'step' for op in state.get('exploration_log', [])):
@@ -121,6 +176,7 @@ def confirm(state, reference, refinement=None):
     if reference != path_id(state):
         return {'status': 'rejected', 'reason_code': 'stale_path', 'confirmed': False}
     target = state.get('endpoint')
+    trace = {}
     if refinement is not None:
         previous = last_check(state)
         if previous.get('reason_code') != 'endpoint_not_met':
@@ -132,19 +188,24 @@ def confirm(state, reference, refinement=None):
             return {'status': 'rejected', 'confirmed': False, 'reason_code': 'invalid_refinement',
                     'message': str(exc)}
     if target:
-        check = assess(state, target)
+        witnesses = dict(products=set(), cuts=[])
+        check = assess(state, target, witnesses=witnesses)
         if check['missing'] or check['unresolved']:
             failed = bool(check['missing'])
             return {'status': 'rejected', 'confirmed': False, 'path_id': reference, **check,
                     'reason_code': 'endpoint_not_met' if failed else 'endpoint_context_unknown',
                     'endpoint_verified': False if failed else None}
+        trace = _trace(state, witnesses, check)
+        if trace.get('unlinked_cleavages') or trace.get('unlinked_photon_steps'):
+            return dict(status='rejected', confirmed=False, path_id=reference, endpoint_verified=True,
+                        reason_code='unlinked_process', **check, **trace)
     if refinement is not None:
         state['endpoint'] = target
         state['endpoint_refinement'] = refinement
         reference = path_id(state)
     state['path_confirmation'] = {'path_id': reference, 'endpoint_verified': True if target else None,
                                   'across_units': check['across_units'] if target else [],
-                                  'checks': check['checks'] if target else [], **record(state)}
+                                  'checks': check['checks'] if target else [], **record(state), **trace}
     if refinement is not None:
         state['path_confirmation'].update(refinement=refinement, endpoint=target)
     sample = state['material_pool'].get('sample')
