@@ -3,7 +3,7 @@
 The notes model only proposes changes; the page shows a draft and writes it
 after the user confirms. Tools: web_search, web_fetch, list_sessions,
 read_session, write_draft, and the main-dialogue define_structure,
-check_steps and decide_rearrangement (trial only: in-memory pool, never
+check_steps, commit_step and withdraw_steps (trial only: in-memory pool, never
 written to a saved case, the saved notes, or the working draft). A
 literature item is checked against Crossref and its quote against the text
 of pages fetched in the same turn.
@@ -39,17 +39,18 @@ RETURN_CHARS = 12000      # what the model sees per call
 KEEP_CHARS = 600000       # what the server keeps for quote verification
 SESSION_CHARS = 24000
 
-MECH_TOOL_NAMES = frozenset({'define_structure', 'check_steps', 'decide_rearrangement'})
+MECH_TOOL_NAMES = frozenset({'define_structure', 'check_steps', 'commit_step', 'withdraw_steps'})
 
 
 def _mech_schemas():
     from polymer_mechanism_agent.facade import (
-        check_steps_schema, decide_rearrangement_schema, define_structure_schema,
+        check_steps_schema, commit_step_schema, define_structure_schema, withdraw_steps_schema,
     )
     return [
         define_structure_schema(),
         check_steps_schema(),
-        decide_rearrangement_schema(),
+        commit_step_schema(),
+        withdraw_steps_schema(),
     ]
 
 
@@ -72,7 +73,7 @@ def _empty_trial(language='zh'):
 
 
 def run_mech_tool(trial, name, args, call_id, *, batch=None):
-    """Same define_structure / check_steps / decide_rearrangement path as the main dialogue.
+    """Same define_structure / check_steps / commit_step path as the main dialogue.
 
     Mutates only the in-memory trial session. Does not touch saved case sessions,
     saved notes, or the working draft.
@@ -751,8 +752,9 @@ def read_session(sid, start=0):
             line = '%d. %s' % (k, name)
             if name == 'check_steps':
                 line += '  rule_id=%s  atom_roles=%s' % (args.get('rule_id'), json.dumps(args.get('atom_roles'), ensure_ascii=False))
-            elif name == 'decide_rearrangement':
-                line += '  decision=%s' % args.get('decision')
+            elif name in ('commit_step', 'decide_rearrangement'):
+                if args.get('decision'):
+                    line += '  decision=%s' % args['decision']
                 if args.get('electron_rearrangement'):
                     line += '  electron_rearrangement=%s' % json.dumps(args['electron_rearrangement'], ensure_ascii=False)
                 if args.get('reason'):
@@ -776,7 +778,7 @@ def read_session(sid, start=0):
                 line += '  reason=%s' % str(reason)[:500]
             if r.get('problems') and st not in ('accepted', 'drawn'):
                 line += '  problems=%s' % json.dumps(r['problems'], ensure_ascii=False)[:500]
-            if name in ('check_steps', 'decide_rearrangement') and isinstance(r.get('after'), dict):
+            if name in ('check_steps', 'commit_step', 'decide_rearrangement') and isinstance(r.get('after'), dict):
                 sp = _species(r['after'])
                 if sp:
                     line += '\n   product species: ' + ' | '.join(sp)

@@ -19,6 +19,10 @@ export function formatEventDuration(seconds:number){
  const total=Math.round(value),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
  return `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
 }
+// A pending proposal can survive an upgrade of the workspace.
+export function pendingStep(status?:string){
+ return status==='waiting_for_commit'||status==='waiting_for_rearrangement_decision';
+}
 const toolLabels:Record<string,[string,string]>={
  define_material:['定义材料','Define material'],
  define_explicit_context:['定义结构','Define structure'],
@@ -32,6 +36,7 @@ const toolLabels:Record<string,[string,string]>={
  expand_chain:['展开链段','Expand the chain'],
  supplement_pool:['补充物料','Supplement the pool'],
  check_steps:['核验步骤','Check a step'],
+ commit_step:['提交反应步骤','Commit step'],
  decide_rearrangement:['电子重排决定','Decide rearrangement'],
  withdraw_steps:['撤回步骤','Withdraw steps'],
  verify_step:['核验步骤','Check a step'],
@@ -95,12 +100,12 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   return zh?`单元 [${position}] · 新增 ${atoms} 个原子，接通 ${ports} 个已有端口`
     :`Cell [${position}] · Added ${atoms} ${atoms===1?'atom':'atoms'}, joined ${ports} existing ${ports===1?'port':'ports'}`;
  }
- if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'||tool==='decide_rearrangement'){
+ if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'||tool==='commit_step'||tool==='decide_rearrangement'){
   if(r.pool){
    const n=r.n, st=r.status;
-   const bit=r.step_withdrawn?(zh?'已撤回':'withdrawn'):st==='waiting_for_rearrangement_decision'?(zh?'待重排决定':'awaiting rearrangement decision'):st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
+   const bit=r.step_withdrawn?(zh?'已撤回':'withdrawn'):pendingStep(st)?(zh?'待提交':'pending commit'):st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
    const mols=typeof r.pool?.molecule_count==='number'?(zh?`${r.pool.molecule_count} 个分子`:`${r.pool.molecule_count} molecules`):'';
-   const decision=r.rearrangement_decision==='none_needed'?(zh?'不需要重排':'none needed'):r.rearrangement_decision==='rearrange'?(zh?'已重排':'rearranged'):'';
+   const decision=r.rearrangement_decision==='none_needed'?(zh?'不需要重排':'none needed'):(r.electron_rearrangement||r.rearrangement_decision==='rearrange')?(zh?'已重排':'rearranged'):'';
    return [bit, decision, typeof n==='number'?`n=${n}`:'', mols].filter(Boolean).join(' ');
   }
  }

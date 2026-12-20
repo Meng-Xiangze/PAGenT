@@ -19,7 +19,7 @@ from flash_targets import quoted_target
 START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', repeat_units=[], photons=0,
                                   assumptions=['Inert atmosphere.']))
 CHECK = ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=3, b=4)))
-DECIDE = ('decide_rearrangement', dict(decision='none_needed', reason='Two radical fragments.'))
+DECIDE = ('commit_step', dict(reason='Two radical fragments.'))
 CONFIRM = ('confirm_path', {})
 
 
@@ -39,7 +39,7 @@ def simulate(root, operations, *, raw_targets=False, question='Test', **options)
         name, args = op
         if name == 'define_structure' and 'endpoint' in args and not raw_targets:
             args = dict(args, endpoint=quoted_target(args['endpoint'], question))
-        if name == 'decide_rearrangement' and 'check_id' not in args:
+        if name == 'commit_step' and 'check_id' not in args:
             args = dict(args, check_id=snapshot(messages)['check_id'] or 'absent')
         if name == 'confirm_path' and 'path_id' not in args:
             args = dict(args, path_id=snapshot(messages)['path']['path_id'] or 'absent')
@@ -215,7 +215,39 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             session._resolve_call(state, 'propose_added_rule', {})
 
-    def test_rearrangement_decision_must_follow_an_observed_product(self):
+    def test_commit_requires_a_basis_for_the_whole_step(self):
+        _, state, _ = simulate(self.root / 'basis', [START, CHECK])
+        pending = state['pending_step']['call_id']
+        tools = {t['function']['name']: t['function'] for t in session.tool_definitions(state)}
+        self.assertNotIn('decide_rearrangement', tools)
+        params = tools['commit_step']['parameters']
+        self.assertEqual(set(params['required']), {'check_id', 'reason'})
+        self.assertEqual(set(params['properties']), {'check_id', 'reason', 'electron_rearrangement'})
+        for bad in ({}, {'reason': '  '}, {'reason': 'ok', 'decision': 'none_needed'}):
+            with self.assertRaises(ValueError):
+                session._resolve_call(state, 'commit_step', dict(check_id=pending, **bad))
+        self.assertEqual(state['pending_step']['call_id'], pending)
+        self.assertFalse(state['exploration_log'])
+
+    def test_failed_optional_edit_preserves_proposal_for_plain_commit(self):
+        bad = ('commit_step', dict(reason='Test an edit outside the affected atoms.',
+                                   electron_rearrangement=dict(atoms=[dict(atom=999, formal_charge=1)])))
+        keep = ('commit_step', dict(reason='  Homolysis gives the two unpaired chain ends.  '))
+        _, state, _ = simulate(self.root / 'retry', [START, CHECK, bad, keep])
+        before, failed, done = (state['journal'][f'retry{i}']['result'] for i in (2, 3, 4))
+        self.assertTrue(failed['step_still_waiting'])
+        self.assertEqual(failed['pool'], before['pool'])
+        self.assertNotIn('commit_reason', failed)
+        self.assertEqual(done['rule_checked_call_id'], 'retry2')
+        self.assertEqual(done['commit_reason'], keep[1]['reason'].strip())
+        self.assertNotIn('electron_rearrangement', done)
+        self.assertNotIn('rearrangement_decision', done)
+        self.assertNotIn('pending_step', state)
+        self.assertEqual(state['n'], 2)
+        step, = state['exploration_log']
+        self.assertEqual(step['reason'], done['commit_reason'])
+
+    def test_commit_must_follow_an_observed_product(self):
         result, state, _ = simulate(self.root / 'unpaired', [START, DECIDE])
         self.assertEqual(result['status'], 'needs_attention')
         self.assertEqual(state['n'], 1)

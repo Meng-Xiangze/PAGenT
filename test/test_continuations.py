@@ -88,7 +88,7 @@ class ContinuationTests(unittest.TestCase):
             initial, *grow, CUT, DECIDE, ('withdraw_steps', dict(k=0)), *grow])
         results = [e['result'] for e in state['journal'].values()]
         self.assertEqual([e.get('status') for e in results], [
-            'accepted', 'accepted', 'accepted', 'waiting_for_rearrangement_decision',
+            'accepted', 'accepted', 'accepted', 'waiting_for_commit',
             'accepted', 'accepted', 'accepted', 'accepted'])
         self.assertEqual(results[0]['pool'], results[5]['pool'])
         self.assertEqual(results[2]['pool'], results[7]['pool'])

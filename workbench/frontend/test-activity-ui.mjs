@@ -162,6 +162,19 @@ try{
   {kind:'tool_end',time:120,tool:'verify_step',call_id:'legacy',result:{status:'accepted',event:{products:['legacy accepted product']}}},
   {kind:'tool_start',time:121,tool:'verify_step',call_id:'stopped',arguments:{products:['C']}},
  ];
+ const {default:VerifyStepActivity}=await vite.ssrLoadModule('/src/VerifyStepActivity.tsx');
+ const poolCard=(result,zh=true)=>renderToStaticMarkup(React.createElement(VerifyStepActivity,{
+  row:{type:'tool',tool:'verify_step',result:{pool:{},n:3,...result}},zh,duration:'1s',connectionLost:false,
+ }));
+ assert.match(poolCard({status:'waiting_for_commit'}),/第 3 步.*待提交/s);
+ assert.match(poolCard({status:'waiting_for_rearrangement_decision'},false),/Pending commit/);
+ const committed=poolCard({status:'accepted',accepted_step:2,commit_reason:'Proximity is uncertain.'});
+ assert.match(committed,/第 2 步.*保留依据.*Proximity is uncertain/s);
+ assert.doesNotMatch(committed,/不需要重排|待提交/);
+ const edited=poolCard({status:'accepted',accepted_step:2,commit_reason:'Charge is stabilized.',
+  electron_rearrangement:{requested:{bonds:[{atoms:[1,2],order:2}]}}},false);
+ assert.match(edited,/Rationale.*Charge is stabilized.*Electronic rearrangement.*#1–#2 → 2/s);
+ assert.match(poolCard({status:'accepted',rearrangement_decision:'none_needed',reason_no_rearrangement:'Old reason'},false),/Old reason/);
  const verificationTask={...task,started:110,turn_started:110,model_events:attemptEvents};
  for(const [lang,words] of [['zh',/已通过.*规则未匹配.*当前规则和状态下没有枚举到这一步.*待选定位点.*匹配 2 个候选反应.*验证前混合物.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*No rule match.*No event matched.*Site selection needed.*2 event matches.*Mixture before check.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
   const markup=renderToStaticMarkup(React.createElement(ModelActivity,{task:verificationTask,lang,clock:now}));

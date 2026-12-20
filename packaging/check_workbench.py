@@ -24,7 +24,7 @@ def check():
                                       assumptions=['Offline fixture'],
                                       endpoint={'cleaved': [dict(quote='断开乙烷的碳碳键', pattern='[C:1]-[C:2]')]})),
             ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=1, b=2))),
-            ('decide_rearrangement', dict(decision='none_needed', reason='Retain both radicals.')),
+            ('commit_step', dict(reason='Retain both radicals.')),
             ('confirm_path', {}),
         ])
 
@@ -40,7 +40,7 @@ def check():
             name, args = op
             snap = messages[-1]['content']
             current = json.loads(snap[snap.index('{'):])
-            if name == 'decide_rearrangement':
+            if name == 'commit_step':
                 args = dict(args, check_id=current['check_id'])
             if name == 'confirm_path':
                 args = dict(path_id=current['path']['path_id'])

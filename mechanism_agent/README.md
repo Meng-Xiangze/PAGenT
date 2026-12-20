@@ -3,7 +3,7 @@
 [session.py](polymer_mechanism_agent/session.py) 管理会话、工具回执与状态提交。[facade.py](polymer_mechanism_agent/facade.py) 提供当前阶段可用的工具。GUI、串行盲测和离线回放共用该入口。
 
 1. 模型把原题中的材料、目标和环境分开写入 `define_structure`。未明确的选择放在建模假设里。明确为水溶液时声明 `medium=water`，后续计算继承这个条件。
-2. 读取建池后实际的结构和编号。模型通过 `check_steps` 提议一个拓扑基元，读到暂定产物后用 `decide_rearrangement` 决定电子重排。两步按同一反应记账。
+2. 读取建池后实际的结构和编号。模型通过 `check_steps` 提议一个拓扑基元，结合反应物、步骤事实、条件和暂定产物决定是否保留整步。`commit_step(check_id, reason)` 说明整步依据和不确定性。若需电子重排，在同一调用中附上 `electron_rearrangement`。通过后物料池只更新一次。`withdraw_steps(k=n)` 丢弃待提交提案。
 3. 出错可撤回。已提交反应会锁住原始输入。实际结构变化由引擎回执生成，保留步骤与所有尝试分开统计。
 4. `confirm_path` 绑定路径标识、当前物料和声明的目标。只有确实写成结构条件的要求会接受图匹配。模型未声明的意图无法靠通过核验来补证。无法完成可用 `report_infeasible` 说明限制。
 

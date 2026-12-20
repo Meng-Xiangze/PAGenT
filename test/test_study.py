@@ -44,7 +44,7 @@ class Study(TestCase):
                     arguments=arguments(messages)
                 if name=='define_structure':
                     arguments=dict(arguments,endpoint=quoted_target(arguments['endpoint'],self.q))
-                if name=='decide_rearrangement':
+                if name=='commit_step':
                     arguments=dict(arguments,check_id=snapshot(messages)['check_id'])
                 if name=='confirm_path':
                     arguments=dict(arguments,path_id=snapshot(messages)['path']['path_id'])

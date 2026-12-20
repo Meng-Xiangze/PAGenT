@@ -238,12 +238,20 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(self.ask(text='')[0]['report'], result['report'])
         self.assertEqual(len(self.requests), 1)
 
+    def test_notes_trial_can_discard_a_pending_step(self):
+        from polymer_pathway_ui import expert_notes
+        self.replies = [chat(('a', START)), chat(('b', CHECK)),
+                        chat(('c', ('withdraw_steps', {'k': 1}))), chat(('d', CHECK)), chat(('e', decision('d'))), chat()]
+        _, _, trace, *_ = expert_notes.run_tools([], [], [], language='en', question='Test')
+        self.assertEqual([r['status'] for r in trace],
+                         ['accepted', 'waiting_for_commit', 'accepted', 'waiting_for_commit', 'accepted'])
+
     def test_notes_trials_share_the_batch_boundary_and_request_limit(self):
         from polymer_pathway_ui import expert_notes
         self.replies = [chat(('a', START)), chat(('b', CHECK), ('c', decision('b'))), chat(('d', decision('b'))), chat()]
         _, _, trace, *_ = expert_notes.run_tools([], [], [], language='en', question='Test')
         self.assertEqual([row['status'] for row in trace],
-                         ['accepted', 'waiting_for_rearrangement_decision', 'deferred', 'accepted'])
+                         ['accepted', 'waiting_for_commit', 'deferred', 'accepted'])
         self.replies = [chat(('e', START))]
         with self.assertRaisesRegex(RuntimeError, 'limit'):
             expert_notes.run_tools([], [], [], language='en', max_calls=1, question='Test')

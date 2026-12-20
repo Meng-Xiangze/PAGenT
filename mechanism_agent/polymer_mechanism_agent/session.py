@@ -642,29 +642,26 @@ def execute(root,s,name,a,call_id,*,batch=None):
   from .pool_step import check_written_step
   from pagent_engine.material_pool import pool_on as _pool_on, pool_to_store as _pool_to_store
   pool_before=_pool_to_store(_pool_on(s))
-  decision=a.get('rearrangement_decision')
   pending=s.get('pending_step')
-  if decision is None:
-   # check_steps: a step whose rule passes waits for the rearrangement decision; nothing is committed yet.
+  if 'check_id' not in a:
+   # check_steps records a proposal. Only commit_step can change the pool.
    outcome=check_written_step(s,a)
    outcome.pop('pool_store',None)
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
                        'absorbed_photons':a.get('absorbed_photons')}
     outcome['check_id']=call_id
-    outcome['status']='waiting_for_rearrangement_decision'
+    outcome['status']='waiting_for_commit'
     outcome['pool']=_pool_on(s).complete()
    return outcome
   if not pending or a.get('check_id')!=pending['call_id']:
    return {'status':'rejected','reason_code':'stale_check'}
   proposal={'rule_id':pending['rule_id'],'atom_roles':pending['atom_roles'],'committed':True,
             'absorbed_photons':pending.get('absorbed_photons')}
-  if decision=='rearrange':proposal['electron_rearrangement']=a.get('electron_rearrangement')
+  if 'electron_rearrangement' in a:proposal['electron_rearrangement']=a['electron_rearrangement']
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
-  outcome['rearrangement_decision']=decision
-  if decision=='none_needed':outcome['reason_no_rearrangement']=a.get('reason')
-  if pending:outcome['rule_checked_call_id']=pending.get('call_id')
+  outcome['rule_checked_call_id']=pending['call_id']
   if outcome.get('status')!='accepted':
    outcome['step_still_waiting']=True
   if outcome.get('status')=='accepted' and store is not None:
@@ -672,13 +669,13 @@ def execute(root,s,name,a,call_id,*,batch=None):
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
        'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
-       'rearrangement_decision':decision,
+       'reason':a['reason'],
        **({'absorbed_photons':outcome['absorbed_photons']} if outcome.get('absorbed_photons') else {}),
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
-       **({'reason':a.get('reason')} if decision=='none_needed' else {}),
        'pool_before':pool_before})
    s['input_committed']=True
    outcome['accepted_step']=step
+   outcome['commit_reason']=a['reason']
    s['material_pool']=store
    s.pop('path_confirmation',None)
    s['n']=(outcome.get('n') or 1)+1

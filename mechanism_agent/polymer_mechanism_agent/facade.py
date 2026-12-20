@@ -196,7 +196,7 @@ def check_steps_schema():
         'primitive.cyclic_6center roles in order are D, B, A, H@X, X, H@D. D-B gains a bond order, B-A loses one. '
         'This exchanges two hydrogens and regenerates X-H. The unassisted four-centre order is D, B, A, H@D. '
         'Use bond orders and unpaired electrons from the numbered pool. Triplet O2 is •O–O• in this view, singlet is O=O. Only energy_transfer converts one term to the other. '
-        'An accepted check is provisional. Read the raw product in after before decide_rearrangement. '
+        'The check is provisional. Read step_facts and the proposed product in after before committing. '
         'step_facts records TS topology (' + BRIDGE_DEFINITION + '), charge, radical and bond changes. '
         'The engine neither proves feasibility nor rules out untried steps.'
        ), {
@@ -226,28 +226,22 @@ REARRANGEMENT = {
                   'required': ['atom']}}}}
 
 
-def decide_rearrangement_schema():
-    return _schema('decide_rearrangement', (
-        'Use check_id from the pending check_steps receipt. '
-        'Commit a pending step after check_steps passes. To discard that proposal use withdraw_steps(k=n). '
-        'Check the Lewis structure. Redrawing bonds cannot assign spin or establish a surface crossing. '
-        'decision="rearrange": give electron_rearrangement. It acts on this step\'s product molecules, including atoms that were already on those molecules before the reaction, on the rule\'s original product: '
-        'new orders of bonds that already exist, and new unpaired electrons and formal charges on atoms. '
-        'For example, pairing adjacent unpaired electrons into a π bond, or moving an oxygen or nitrogen lone pair into a π bond onto an adjacent cation (R–C+(OH)2 written as R–C(=OH+)–OH, or a carbocation and a carbanion on one molecule closing a C=C): this raises the order of an existing bond; it does not form a new σ bond. '
-        'The tool only checks the rearrangement you wrote: no σ bond formed or broken, no hydrogen change, existing bonds only, '
-        'charge and unpaired electrons conserved, and every atom conserved. It does not choose for you. '
-        'decision="none_needed": say why in reason. '
-        'If the rule itself is meant to produce that electronic state (for example an excited state), leave it. '
-        'If the check fails, problems lists every reason, the pool and n are unchanged, and the step is still waiting: revise the decision or withdraw the pending step. '
-        'When the rearrangement passes, or you declare none_needed, the step is accepted: the pool is updated and n increases by 1. '
-        'The rearrangement is part of this step, not a separate step. accepted_step is the step number of this accepted step; use it as k if you later withdraw it. '
-       ), {
+def commit_step_schema():
+    return _schema('commit_step', (
+        'Keep the whole elementary step proposed by check_steps, using its pending check_id. '
+        'Judge the step from the reactants, step_facts, conditions and proposed products. '
+        'To discard the proposal use withdraw_steps(k=n). '
+        'Optional electron_rearrangement edits the Lewis structure of the products in after. '
+        'Only change existing bond orders, unpaired electrons and formal charges. '
+        'No sigma bonds or hydrogens can be added or removed by this edit. Redrawing cannot assign spin or establish a surface crossing. '
+        'Omit the edit to keep the proposed products unchanged. The step and any edit update the pool together once. '
+        'If validation fails the proposal stays pending.'
+    ), {
         'check_id': {'type': 'string', 'minLength': 1, 'description': 'The pending check_steps call_id.'},
-        'decision': {'type': 'string', 'enum': ['rearrange', 'none_needed']},
+        'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000, 'pattern': r'\S',
+                   'description': 'Why keep this elementary step under the stated conditions? Give the basis and any material uncertainty.'},
         'electron_rearrangement': REARRANGEMENT,
-        'reason': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
-                   'description': 'Why no rearrangement is needed. Required for none_needed.'}},
-        required=('check_id', 'decision'))
+    }, required=('check_id', 'reason'))
 
 
 INSPECT_FIELDS = {
@@ -408,14 +402,14 @@ def model_tool_definitions(s, shared, *, validate=False):
         # An archived explicit segment still has to pass the engine's alignment checks.
         pool = None if validate else s.get('material_pool')
         tools.extend([expand_chain_schema(pool), supplement_pool_schema(), check_steps_schema(),
-                      decide_rearrangement_schema(), withdraw_steps_schema(), confirm_path_schema()])
+                      commit_step_schema(), withdraw_steps_schema(), confirm_path_schema()])
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool
         tools.append(tool(_schema))
     return tools
 
 
-PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'decide_rearrangement', 'withdraw_steps', 'inspect', 'confirm_path', 'draw',
+PUBLIC = ('define_structure', 'expand_chain', 'supplement_pool', 'check_steps', 'commit_step', 'withdraw_steps', 'inspect', 'confirm_path', 'draw',
           'request_user_decision', 'report_infeasible', 'web_search', 'read_source', 'propose_added_rule', 'evidence', conversation_title.TOOL)
 
 
@@ -463,7 +457,7 @@ def translate(s, name, args):
     if pending and (name in ('define_structure', 'check_steps', 'expand_chain', 'supplement_pool',
                              'confirm_path', 'report_infeasible') or
                     (name == 'withdraw_steps' and args.get('k') != pending['n'])):
-        raise ToolProblems([{'code': 'step_waiting_for_rearrangement_decision', 'field': None, 'actual': name,
+        raise ToolProblems([{'code': 'step_waiting_for_commit', 'field': None, 'actual': name,
                              'expected': 'no pending step',
                              'message': f'Step {pending.get("n")} is still pending. Nothing was changed.'}])
     if name == 'define_structure' and args.get('endpoint'):
@@ -488,33 +482,18 @@ def translate(s, name, args):
         return name, dict(args, endpoint=target), {'endpoint_quotes': quotes}
     if name == 'check_steps':
         return 'verify_step', args, {}
-    if name == 'decide_rearrangement':
+    if name == 'commit_step':
         problems = []
         if not pending:
             problems.append({'code': 'no_step_waiting', 'field': None, 'actual': None, 'expected': 'a step that passed check_steps',
-                             'message': 'No step is waiting for a rearrangement decision.'})
+                             'message': 'No step is pending.'})
         elif args.get('check_id') != pending['call_id']:
             problems.append({'code': 'stale_check', 'field': 'check_id', 'actual': args.get('check_id'),
-                             'expected': pending['call_id'], 'message': 'The decision refers to a different product.'})
-        decision = args.get('decision')
-        if decision == 'rearrange' and not args.get('electron_rearrangement'):
-            problems.append({'code': 'electron_rearrangement_missing', 'field': 'electron_rearrangement', 'actual': None,
-                             'expected': 'bonds and/or atoms', 'message': 'decision=rearrange needs electron_rearrangement.'})
-        if decision == 'none_needed' and args.get('electron_rearrangement'):
-            problems.append({'code': 'electron_rearrangement_not_used', 'field': 'electron_rearrangement',
-                             'actual': args.get('electron_rearrangement'), 'expected': 'omitted',
-                             'message': 'decision=none_needed takes no electron_rearrangement.'})
-        if decision == 'none_needed' and not (isinstance(args.get('reason'), str) and args['reason'].strip()):
-            problems.append({'code': 'reason_missing', 'field': 'reason', 'actual': None, 'expected': 'one or more sentences',
-                             'message': 'decision=none_needed needs reason.'})
+                             'expected': pending['call_id'], 'message': 'The check_id refers to a different step.'})
         if problems:
             raise ToolProblems(problems)
-        internal = {'check_id': args['check_id'], 'rearrangement_decision': decision}
-        if decision == 'rearrange':
-            internal['electron_rearrangement'] = args['electron_rearrangement']
-        else:
-            internal['reason'] = args['reason'].strip()
-        return 'verify_step', internal, {}
+        args['reason'] = args['reason'].strip()
+        return 'verify_step', args, {}
     if name == 'inspect':
         what = args.get('what')
         problems = _unused(args, INSPECT_FIELDS.get(what, ()), 'what', what)

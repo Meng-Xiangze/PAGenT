@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {AlertCircle,ArrowRight,Check,HelpCircle,LoaderCircle,Minus,X} from 'lucide-react';
-import type {ActivityRecord} from './activity';
+import {pendingStep,type ActivityRecord} from './activity';
 import './verifyStepActivity.css';
 import {o2TermLabel,speciesURL,type BoundaryDrawing} from './ChatChemistry';
 
@@ -36,7 +36,7 @@ function statusOf(row:ActivityRecord,state:string|undefined,connectionLost:boole
  if(state==='interrupted')return 'interrupted';
  if(state==='running')return connectionLost?'offline':'running';
  if(row.result?.step_withdrawn)return 'withdrawn';
- if(row.result?.status==='waiting_for_rearrangement_decision')return 'awaiting-rearrangement';
+ if(pendingStep(row.result?.status))return 'awaiting-commit';
  if(row.result?.status==='accepted')return 'accepted';
  if(row.result?.status==='rejected'){
   if(row.result?.continuation_required)return 'needs-context';
@@ -51,18 +51,18 @@ const labels={
  unmatched:['规则未匹配','No rule match'],'needs-context':['待展开链段','Chain expansion needed'],ambiguous:['待选定位点','Site selection needed'],
  'tool-error':['工具错误','Tool error'],interrupted:['已中断','Interrupted'],running:['验证中','Checking'],
  offline:['状态待更新','Status unavailable'],deferred:['未执行','Not run'],unknown:['暂无验证结论','No verification outcome'],
- 'awaiting-rearrangement':['待重排决定','Awaiting rearrangement decision'],withdrawn:['已撤回','Withdrawn'],
+ 'awaiting-commit':['待提交','Pending commit'],withdrawn:['已撤回','Withdrawn'],
 };
 function outcomeNote(r:any,status:string,zh:boolean){
  const n=`n = ${r.n}`;
  if(status==='withdrawn')return zh?`${n}，已撤回。`:`${n}, withdrawn.`;
- if(status==='awaiting-rearrangement')return zh?`${n}，规则已通过，等待电子重排决定。物料池未更新，n 不变。`:`${n}, the rule passed; awaiting a rearrangement decision. The pool is not updated and n is unchanged.`;
- if(status==='accepted')return zh?`${n}，已接受，物料池已更新。接受不是任务完成。`:`${n}, accepted. The pool is updated. Acceptance is not the task being complete.`;
+ if(status==='awaiting-commit')return zh?'候选步骤通过规则核验，物料池尚未更新。':'The proposed step passed the rule check. The pool is unchanged.';
+ if(status==='accepted')return zh?'步骤已提交，物料池已更新。':'Step committed. The pool has been updated.';
  return zh?`${n}，未通过。物料池不变，n 不变。`:`${n}, not accepted. The pool is unchanged and n is unchanged.`;
 }
 function rearrangementNote(r:any,a:any,zh:boolean){
  const decision=r.rearrangement_decision||a.rearrangement_decision;
- if(!decision)return '';
+ if(!decision&&!r.electron_rearrangement&&!a.electron_rearrangement)return '';
  if(decision==='none_needed'){
   const reason=r.reason_no_rearrangement||a.reason||'';
   return zh?`电子重排：不需要。${reason?`理由：${reason}`:''}`:`Electronic rearrangement: none needed.${reason?` Reason: ${reason}`:''}`;
@@ -111,14 +111,15 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
  const problems=(Array.isArray(r.problems)?r.problems:[]).filter((p:any)=>p?.code!=='expert_notes_review');
  const change=r.verified_change||{};
  const replaced=r.replaced||{};
- const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:status==='awaiting-rearrangement'?HelpCircle:Minus;
- const title=zh?'核验第 n 步':'Check step n';
+ const Icon=status==='accepted'?Check:status==='rejected'?X:status==='running'?LoaderCircle:status==='awaiting-commit'?HelpCircle:Minus;
+ const step=r.accepted_step??r.n;
+ const title=step==null?(zh?'反应步骤':'Reaction step'):(zh?'第 '+step+' 步':'Step '+step);
  // The accepted step's own consumed and created pool molecules, as the server's reaction view gives them.
  const view=r.reaction_view;
  const before=strings(view?.before),after=strings(view?.after);
- const showEquation=(status==='accepted'||status==='awaiting-rearrangement'||status==='withdrawn')&&(before.length>0||after.length>0);
+ const showEquation=(status==='accepted'||status==='awaiting-commit'||status==='withdrawn')&&(before.length>0||after.length>0);
  const rearr=rearrangementNote(r,a,zh);
- return <article className="verify-step-card" data-verify-outcome={status} aria-label="check_steps">
+ return <article className="verify-step-card" data-verify-outcome={status} aria-label={a.check_id||r.rule_checked_call_id?'commit_step':'check_steps'}>
   <div className="verify-step-head">
    {attempt!==undefined&&<span className="verify-attempt">{String(attempt).padStart(2,'0')}</span>}
    <strong>{title}</strong>
@@ -128,9 +129,10 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
   {showEquation&&<div className="verify-equation">
    <div><small>{zh?'反应前':'Reactants'}</small><Species zh={zh} values={before} depictions={view?.before_depictions} terms={view?.before_terms} fallback={zh?'未记录反应物':'Reactants not recorded'}/></div>
    <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
-   <div><small>{zh?'反应后':'Verified products'}</small><Species zh={zh} values={after} depictions={view?.after_depictions} terms={view?.after_terms} fallback={zh?'未记录产物':'Products not recorded'}/></div>
+   <div><small>{status==='awaiting-commit'?(zh?'暂定产物':'Proposed products'):(zh?'反应后':'Verified products')}</small><Species zh={zh} values={after} depictions={view?.after_depictions} terms={view?.after_terms} fallback={zh?'未记录产物':'Products not recorded'}/></div>
   </div>}
   <p className="verify-outcome-note">{outcomeNote(r,status,zh)}</p>
+  {r.commit_reason&&<p className="verify-outcome-note" dir="auto"><strong>{zh?'保留依据':'Rationale'}</strong>　{r.commit_reason}</p>}
   {rearr?<p className="verify-outcome-note">{rearr}</p>:null}
   {typeof r.expert_notes_review==='string'&&<p className="verify-outcome-note" style={{whiteSpace:'pre-wrap'}}>{r.expert_notes_review}</p>}
   {status==='accepted'&&change.bond_changes&&<p className="verify-edits"><strong>{zh?'已验证的键变化：':'Verified bond changes: '}</strong>

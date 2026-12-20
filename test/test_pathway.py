@@ -448,7 +448,7 @@ class PathTests(unittest.TestCase):
         self.assertIsNone(result['endpoint_verified'])
         self.assertIn('O1 charge 0→1', pathway.snapshot(state)['steps'][0]['summary'])
         _, state, _ = simulate(self.root / 'ions', [start('[OH3+].O'), relay(), DECIDE])
-        self.assertEqual(state['journal']['ions2']['result']['status'], 'waiting_for_rearrangement_decision')
+        self.assertEqual(state['journal']['ions2']['result']['status'], 'waiting_for_commit')
         step = state['journal']['ions3']['result']
         self.assertEqual(step['reason_code'], 'product_coordination_out_of_range')
         self.assertEqual(step['problems'][0]['actual']['after'], 4)

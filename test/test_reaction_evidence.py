@@ -67,7 +67,7 @@ class ReactionEvidence(unittest.TestCase):
         _, s, _ = simulate(self.root / 'check', [
             ('define_structure', start),
             ('check_steps', dict(rule_id=RULE, atom_roles=PROTOTYPE['atom_roles'])),
-            ('decide_rearrangement', dict(decision='none_needed', reason='Closed shell.')),
+            ('commit_step', dict(reason='Closed shell.')),
             ('evidence', dict(action='compute', step=1, question=BASE['question'])),
             ('evidence', dict(BASE, **PROTOTYPE)),
             ('withdraw_steps', dict(k=1)),

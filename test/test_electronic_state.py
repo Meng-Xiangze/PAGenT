@@ -29,7 +29,7 @@ class ElectronicStateTests(unittest.TestCase):
         start = ('define_structure', dict(START[1], mapped_smiles='[CH3].O[O]', repeat_units=None))
         relay = ('check_steps', dict(rule_id='primitive.radical_3center_relay',
                                      atom_roles=dict(a=1, b='H@2', c=2)))
-        redraw = ('decide_rearrangement', dict(decision='rearrange', electron_rearrangement=dict(
+        redraw = ('commit_step', dict(reason='Keep the same oxygen state under a different notation.', electron_rearrangement=dict(
             bonds=[dict(atoms=[3, 2], order=1)],
             atoms=[dict(atom=n, unpaired_electrons=1) for n in (3, 2)])))
         _, plain, _ = simulate(self.root/'plain', [start, relay, DECIDE])
@@ -37,6 +37,9 @@ class ElectronicStateTests(unittest.TestCase):
         self.assertEqual(plain['material_pool'], drawn['material_pool'])
         r = drawn['journal']['drawn3']['result']
         self.assertEqual(r['status'], 'accepted', r.get('message'))
+        self.assertEqual(r['commit_reason'], redraw[1]['reason'])
+        self.assertEqual(drawn['exploration_log'][-1]['electron_rearrangement'], redraw[1]['electron_rearrangement'])
+        self.assertEqual(drawn['n'], 2)
         self.assertEqual(r['electron_rearrangement']['changes']['notation_only'],
                          [dict(atoms=[2, 3], electronic_state='unknown')])
         mol, = [m for m in r['after']['molecules'] if m.get('electronic_state')]
