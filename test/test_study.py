@@ -20,6 +20,15 @@ from verify_archive import replay
 
 
 class Study(TestCase):
+    def test_source_version_matches_citation_and_workbench(self):
+        from study import ROOT, __version__
+        front = ROOT/'workbench/frontend'
+        self.assertIn('version: '+__version__, (ROOT/'CITATION.cff').read_text(encoding='utf8').splitlines())
+        self.assertEqual(read(front/'package.json')['version'], __version__)
+        lock = read(front/'package-lock.json')
+        self.assertEqual(lock['version'], __version__)
+        self.assertEqual(lock['packages']['']['version'], __version__)
+
     def setUp(self):
         root=TemporaryDirectory()
         self.addCleanup(root.cleanup)
@@ -173,18 +182,24 @@ class Study(TestCase):
         name = 'record.json'
         checks = {self.n: {name: sha(batch/self.n/name)}}
         write(batch/'manifest.json', dict(live=True, commit='exec', files=checks,
-                                         snapshot=dict(questions=digest({self.n:self.q}))))
+                                         snapshot=dict(version=self.config['snapshot']['version'],
+                                                       questions=digest({self.n:self.q}))))
         inputs = self.work/'questions.jsonl'
         inputs.write_text(json.dumps(dict(id=self.n, question=self.q))+'\n', encoding='utf8')
         with patch.object(ui, 'STUDIES', batch):
             self.assertIsNone(ui.published(self.n)['review'])
             review = self.work/'review.csv'
-            review.write_text('number,topic,material,goal,assessment,note\n01,A,B,C,D,Afterwards\n', encoding='utf8')
+            review.write_text('number,topic,material,goal,assessment,note,record_sha256\n'
+                              f"01,A,B,C,D,Afterwards,{checks[self.n][name]}\n", encoding='utf8')
             self.assertEqual(ui.study_index()['items'][0]['review']['note'], 'Afterwards')
             self.assertEqual(ui.published(self.n)['record'], read(batch/self.n/name))
             self.assertNotIn('Afterwards', json.dumps(record))
             with self.assertRaises(ui.HTTPException):
                 ui.published('../01')
+            review.write_text('number,record_sha256\n01,stale\n', encoding='utf8')
+            with self.assertRaises(ui.HTTPException):
+                ui.study_index()
+            review.unlink()
             inputs.write_text(json.dumps(dict(id=self.n, question='Different')), encoding='utf8')
             with self.assertRaises(ui.HTTPException):
                 ui.study_index()

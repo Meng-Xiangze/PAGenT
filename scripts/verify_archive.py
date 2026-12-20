@@ -169,13 +169,15 @@ def replay(folder, r, question, config, *, exposure=None):
 
 def verify(folder, on_record=None):
     config=read(folder/'manifest.json')
-    require(config['schema']==SCHEMA and config['files'].keys()==questions().keys(),'Batch identity')
+    require(config['schema']==SCHEMA and list(config['files'])==list(questions()),'Batch identity')
     with TemporaryDirectory() as temp, isolated(Path(temp)):
-        require(initial_snapshot()==config['snapshot'],'Source or baseline drift. Use the frozen code revision.')
+        require(initial_snapshot()==config['snapshot'],'Source or baseline drift. Use the matching PAGenT source and data.')
     files={'manifest.json','README.md'}
     records={}
+    previous_end = 0
     for n,q in questions().items():
         case=folder/n
+        require({'record.json','README.md'} <= config['files'][n].keys(),f'Incomplete record {n}')
         for name,expected in config['files'][n].items():
             path=case/name
             require(path.resolve().is_relative_to(case.resolve()) and sha(path)==expected,f'Invalid attachment {n}/{name}')
@@ -183,11 +185,31 @@ def verify(folder, on_record=None):
             if path.suffix!='.gz':
                 checked(path.read_bytes())
         r=records[n]=read(case/'record.json')
+        require(r['offset_s'] >= previous_end - .0002 and r['elapsed_s'] >= 0, f'Overlapping sessions at {n}')
+        previous_end = r['offset_s'] + r['elapsed_s']
+        require(previous_end <= config['finished']-config['started']+.0002, f'Invalid duration at {n}')
+        require(0 < len(r['turns']) <= config['max_calls'], f'Request count at {n}')
+        require(all(0 <= t['at_s'] <= t['received_s'] <= r['elapsed_s'] for t in r['turns']), f'Turn timing at {n}')
+        require(all(a['received_s'] <= b['at_s'] for a,b in zip(r['turns'],r['turns'][1:])), f'Overlapping requests at {n}')
+        for t in r['turns']:
+            tokens=t['tokens']
+            require(set(tokens)=={'input','output','cached'} and
+                    all(type(v) is int and v>=0 for v in tokens.values()) and tokens['cached']<=tokens['input'],
+                    f'Invalid token counts at {n}')
+        rendered=report(r,q,config['live'])
+        listed={'record.json',*rendered}
+        for i,item in enumerate(r['dft'],1):
+            require(item['file']==f'dft/{i:02d}.json',f'Unexpected computation file at {n}')
+            listed.add(item['file'])
+            if item.get('trace'):
+                require(item['trace']==f'dft/{i:02d}.path.jsonl.gz',f'Unexpected trajectory at {n}')
+                listed.add(item['trace'])
+        require(listed==set(config['files'][n]),f'Attachment set mismatch {n}')
         exposure=Counter()
         state=replay(case,r,q,config,exposure=exposure)
         if on_record is not None:
             on_record(n, r, state, exposure)
-        for name,content in report(r,q,config['live']).items():
+        for name,content in rendered.items():
             if name.endswith('.svg'):
                 XML.fromstring(content)
             require(content==(case/name).read_text(encoding='utf8'),f'Presentation mismatch {n}/{name}')
@@ -199,7 +221,7 @@ def verify(folder, on_record=None):
     turns=[t for r in records.values() for t in r['turns']]
     require(len(turns)==config['requests'],'Accounting mismatch')
     print('Verified',len(records),'cases,',len(turns),'requests,',sum(len(r['dft']) for r in records.values()),
-          'calculations, peak CNY',sum((peak_cost(t['tokens']) for t in turns),Decimal(0)))
+          'calculations, peak-rate estimate CNY',sum((peak_cost(t['tokens']) for t in turns),Decimal(0)))
 
 
 def use_recorded_seed(folder):

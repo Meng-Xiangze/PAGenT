@@ -11,7 +11,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from study import ROOT, digest, questions, read, rows
+from study import ROOT, digest, fingerprint, questions, read, rows
 from polymer_mechanism_agent import pathway
 from polymer_mechanism_agent.chemistry_drawing import pool_species, page_reaction_view
 from pagent_engine.material_pool import pool_on
@@ -135,7 +135,7 @@ def attachments(source, dest, start, finish):
     return items
 
 
-def export_case(source, dest, q, ledger):
+def export_case(source, dest, q, ledger, *, batch_start=None):
     s, done = read(source/'session/session.json'), read(source/'done.json')
     if done['question_hash']!=digest(q) or done['session_hash']!=digest(s):
         raise ValueError('Session changed after the first answer')
@@ -152,6 +152,8 @@ def export_case(source, dest, q, ledger):
     dft = attachments(source,dest,start,start+last)
     record = dict(schema=SCHEMA, id=source.name, question_hash=digest(q), elapsed_s=elapsed(start,done['finished']),
                   turns=history, dft=dft, **outcome(s))
+    if batch_start is not None:
+        record['offset_s'] = elapsed(batch_start, start)
     save(dest/'record.json',record)
     return record
 
@@ -171,13 +173,19 @@ def build(work, dest):
     config, total = read(work/'batch.json'), read(work/'complete.json')
     if not config['live'] and dest.is_relative_to(ROOT):
         raise ValueError('Rehearsals must remain outside the repository')
-    if config['snapshot']['questions']!=digest(questions()):
-        raise ValueError('Original input set has changed')
+    if config['snapshot']['questions']!=digest(questions()) or config['snapshot']['files']!=fingerprint():
+        raise ValueError('Study source or input set has changed')
     log = rows(work/'ledger.jsonl')
     records, hashes = {}, {}
+    previous_end = config['started']
     for n,q in questions().items():
         folder = dest/n
-        record = export_case(work/n,folder,q,[e for e in log if e.get('case')==n])
+        done = read(work/n/'done.json')
+        if not previous_end <= done['started'] <= done['finished'] <= total['finished']:
+            raise ValueError(f'Non-serial case timing at {n}')
+        previous_end = done['finished']
+        record = export_case(work/n, folder, q, [e for e in log if e.get('case')==n],
+                             batch_start=config['started'])
         records[n] = record
         for name,data in report(record,q,config['live']).items():
             save(folder/name,data)

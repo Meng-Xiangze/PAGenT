@@ -3,9 +3,8 @@
 按[启动说明](../README.md#启动)安装主程序并构建界面。以下测试不消耗模型额度。SciPy 用于额外的几何测试。指定 `PAGENT_DFT_PYTHON` 后，还能和独立环境核对热力学总量。
 
 ```powershell
-python -m pip install scipy
+python -m pip install scipy==1.18.0
 python -m unittest discover -s test -v
-python packaging/check_payload.py
 cd workbench/frontend
 npx --no-install playwright-core install chromium
 npm test
@@ -13,7 +12,7 @@ npm test
 
 测试涵盖拓扑编辑、序列和端口、立体映射、取样与撤回、终点和首答、资料查询、队列、预算与离线导出。`fixtures` 只提供小型离线输入。`flash_targets.json` 只在离线测试和研究结束后的独立复核中使用。评估目标可能比原题窄，命中或缺失都要结合原题核对。它们不进入工作台、批跑或模型上下文。
 
-用 `python test/assess_cases.py --details` 离线复核[已发布的首答](../cases/README.md)。程序验证执行快照并报告声明目标与离线条件的命中情况。保留完整 Git 历史，以便使用最初执行的程序。
+用 `python test/assess_cases.py --details` 离线复核[已发布的首答](../cases/README.md)。程序验证执行快照并报告声明目标与离线条件的命中情况。可在同一份源码和数据上直接执行，无需取回其他版本。
 
 `test_fragments.py` 使用临时工作区核对分支终点、片段连接、立体关系、氢迁移、构象测距和预览撤回。`test_study.py` 还检查预览、选择提交、导出与离线回放。它们不启动 DFT 求解器。
 
@@ -21,10 +20,12 @@ npm test
 
 ## 独立数值核验
 
-先按 [DFT 安装](../dft/README.md) 指定解释器。在根目录运行，输出选新的仓库外目录。真实 CPU 计算可能耗时较长。无 PySCF 时仍可运行一般回归和已发布记录的离线复核。
+复核仓库内的原始计算只需 `python test/validate_dft.py --verify`。要重新做全套数值计算，先按 [DFT 设置](../dft/README.md#保存与执行) 指定解释器。在根目录运行，输出选新的仓库外目录。真实 CPU 计算可能耗时较长。无 PySCF 时仍可运行一般回归和已发布记录的离线复核。
 
 ```powershell
-python test/validate_dft.py ../numeric minimum radical cis trans singlet doublet ion bicarbonate addition hydration
+python test/validate_dft.py ../numeric
+python test/validate_dft.py ../numeric --export ../numeric-public
+python test/validate_dft.py ../numeric-public --verify
 ```
 
 | 名称 | 核查内容 |

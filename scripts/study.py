@@ -10,7 +10,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / part) for part in ('', 'mechanism', 'mechanism_agent')]
-from polymer_mechanism_agent import evidence, expert_notes
+from polymer_mechanism_agent import __version__, evidence, expert_notes
 from polymer_mechanism_agent.store import digest, read, write
 
 QUESTIONS = ROOT / 'cases/questions.jsonl'
@@ -29,15 +29,29 @@ def questions():
 
 
 def fingerprint():
-    """Hash the actual imported source and its data, independent of checkout location."""
-    files = [QUESTIONS, ROOT/'docs/rule-standard.md', ROOT/'requirements.txt']
-    files += [ROOT/'scripts'/name for name in ('benchmark.py','study.py','local_evidence.py')]
+    """Bind a study to the source tree, independent of Git and generated assets."""
+    files = [QUESTIONS, ROOT/'docs/rule-standard.md', ROOT/'requirements.txt',
+             ROOT/'PAGenT.py', ROOT/'CITATION.cff']
+    files += list((ROOT/'scripts').glob('*.py'))
+    # Seal evaluation inputs as bytes. Neither their contents nor the evaluator
+    # enter the model request, and no assessment code runs in a study.
+    files += [ROOT/'test'/name for name in ('flash_targets.json', 'flash_targets.py',
+                                            'assess_cases.py', 'validate_dft.py')]
     for name in ('mechanism', 'mechanism_agent/polymer_mechanism_agent', 'dft', 'evidence'):
         files += [p for p in (ROOT/name).rglob('*') if p.is_file() and p.suffix in ('.py','.json','.txt')]
+    ui = ROOT/'workbench'
+    files += list((ui/'polymer_pathway_ui').glob('*.py')) + [ui/'polymer_pathway_ui/expert_notes_prompt.md']
+    web = ui/'frontend'
+    files += [web/f for f in ('index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json')]
+    files += [p for p in (web/'src').rglob('*') if p.is_file() and p.suffix in ('.ts','.tsx','.css','.json')]
+    files += [p for p in (web/'public').rglob('*') if p.is_file()]
     hashes = {}
     for p in sorted(files):
         key = p.relative_to(ROOT).as_posix()
-        hashes[key] = hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+        payload = p.read_bytes()
+        if p.suffix not in ('.woff2', '.ico'):
+            payload = payload.replace(b'\r\n',b'\n')
+        hashes[key] = hashlib.sha256(payload).hexdigest()
     return hashes
 
 
@@ -88,7 +102,8 @@ def database_hash(db):
 
 def initial_snapshot():
     from pagent_engine.rule_object import load_library
-    return dict(model=MODEL, effort=EFFORT, api_format='chat', thinking='enabled', questions=digest(questions()), rules=digest(load_library()),
+    return dict(version=__version__, model=MODEL, effort=EFFORT, api_format='chat', thinking='enabled',
+                questions=digest(questions()), rules=digest(load_library()),
                 notes=digest(expert_notes.snapshot()), cards=digest(evidence.snapshot()),
                 evidence=digest(list(baseline())), files=fingerprint())
 

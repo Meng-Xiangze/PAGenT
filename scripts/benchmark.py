@@ -58,7 +58,7 @@ def freeze(work, live, cap):
     work.mkdir(exist_ok=True,parents=True)
     if live and (git('status','--porcelain') or not calculations.available()):
         raise Halt('Use a clean frozen checkout and a working DFT environment')
-    version = git('rev-parse','HEAD')
+    version = git('rev-parse','HEAD') if live else 'offline'
     with isolated(work):
         config = dict(commit=version, live=live, limit=str(cap), snapshot=initial_snapshot(),
                       language='en', max_calls=provider.DEFAULT_MAX_CALLS)

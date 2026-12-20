@@ -89,7 +89,10 @@ STUDIES = common.ROOT / 'cases' / 'first-pass'
 
 def _questions(batch):
     """Editorial notes stay outside the measured records and research prompts."""
+    from polymer_mechanism_agent import __version__
     from polymer_mechanism_agent.store import digest
+    if batch['snapshot'].get('version') != __version__:
+        raise HTTPException(409, 'Study and workbench versions do not match')
     questions = (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8')
     texts = {row['id']: row['question'] for row in map(json.loads, questions.splitlines())}
     if digest(texts) != batch['snapshot']['questions']:
@@ -99,7 +102,8 @@ def _questions(batch):
     if source.exists():
         with source.open(newline='', encoding='utf-8-sig') as stream:
             rows = list(csv.DictReader(stream))
-        if [row['number'] for row in rows] != sorted(batch['files']):
+        if ([row['number'] for row in rows] != sorted(batch['files']) or
+                any(row.get('record_sha256') != batch['files'][row['number']]['record.json'] for row in rows)):
             raise HTTPException(409, 'Inconsistent review index')
         reviews = {row['number']: row for row in rows}
     return {n: dict(number=n, question=texts[n], review=reviews.get(n)) for n in sorted(batch['files'])}
@@ -110,7 +114,8 @@ def study_index():
     batch = common.read(STUDIES / 'manifest.json', {})
     if not batch.get('live'):
         raise HTTPException(404, 'Study not installed')
-    return dict(commit=batch['commit'], items=list(_questions(batch).values()))
+    items = list(_questions(batch).values())
+    return dict(commit=batch['commit'], version=batch['snapshot']['version'], items=items)
 
 
 @router.get('/studies/{number}')
@@ -144,7 +149,7 @@ def published(number: str):
         if item['state'] == 'computed':
             evidence.prepare_read(item['result'])
         results.append(dict(**item, id=item['job']))
-    return dict(commit=batch['commit'], numbers=sorted(batch['files']), **article,
+    return dict(commit=batch['commit'], version=batch['snapshot']['version'], numbers=sorted(batch['files']), **article,
                 record=case, calculations=results)
 
 

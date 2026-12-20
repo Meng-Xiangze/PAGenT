@@ -24,9 +24,12 @@ mechanism_agent_private/
 polymer_ui/
 local_run/
 
-# Release packaging output. Never commit a built zip or wheelhouse.
-/dist/
-/PAGenT/
+# Local research state and replies
+/workspace/
+*.sqlite3*
+last-reply.json
+ledger.jsonl
+unreconciled.json
 session.json
 model_events.jsonl
 **/tasks/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/

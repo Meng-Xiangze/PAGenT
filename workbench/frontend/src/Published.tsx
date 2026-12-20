@@ -13,7 +13,7 @@ function clock(seconds:number){
 
 type Entry={number:string,question:string,review?:{topic:string,material:string,goal:string,assessment:string,note:string}}
 
-function Index({items,zh}:{items:Entry[],zh:boolean}){
+function Index({items,zh,version}:{items:Entry[],zh:boolean,version:string}){
  const [query,search]=useState('')
  const [kind,filter]=useState('')
  const kinds=[...new Set(items.flatMap(x=>x.review?[x.review.assessment]:[]))]
@@ -26,6 +26,7 @@ function Index({items,zh}:{items:Entry[],zh:boolean}){
  const prompt=zh?'搜索编号、材料、问题或复核意见':'Search number, material, question or review'
  return <div className="desk rd-record"><main className="rd-case rd-index">
   <nav><a href="?view=history"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a></nav>
+  <p className="rd-muted">PAGenT {version} · DeepSeek Flash low</p>
   <h1>{zh?'公开盲测记录':'Published studies'}</h1>
   <p className="rd-caption">{zh?'Flash low 在各题使用同一套带示例的基元说明，未见旧答案和评分目标。以下复核意见在作答后单独撰写。':'Flash low saw shared examples of rule use. Prior answers and evaluation targets were withheld. Reviews in Chinese were added after the run.'}</p>
   <div className="rd-find">
@@ -58,7 +59,7 @@ export default function Published({api,number}:{api:Service,number:string}){
  },[number,lang,api,index])
  const home=<a href="?view=history" aria-label={zh?'任务历史':'History'} className="rd-link"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a>
  if(!data)return <main className="rd-case">{home}<p role="status">{error||(zh?'读取记录…':'Loading…')}</p></main>
- if(index)return <Index items={data.items} zh={zh}/>
+ if(index)return <Index items={data.items} zh={zh} version={data.version}/>
  const {record:r,numbers,commit,calculations,question,review}=data
  const p=r.path,i=numbers.indexOf(number)
  const states:Record<string,string[]>={reported:['已作答','Answered'],needs_attention:['未完成','Incomplete'],not_achievable:['模型判断不可达','Deemed infeasible by the model']}
@@ -89,7 +90,7 @@ export default function Published({api,number}:{api:Service,number:string}){
     </select>
     {i+1<numbers.length&&<a href={'?case='+numbers[i+1]} aria-label={zh?'下一题':'Next'}><ChevronRight size={16}/></a>}
    </nav>
-   <p className="rd-muted">{zh?'公开盲测 · 含通用示例 · 只读':'Published study · Shared examples · Read-only'} &nbsp; / &nbsp; Flash low &nbsp; / &nbsp; {commit.slice(0,8)}</p>
+   <p className="rd-muted">PAGenT {data.version} · Flash low · {zh?'首答 · 只读':'First answer · Read-only'} · {commit.slice(0,8)}</p>
    <h1>{question}</h1>
    <p className="rd-caption">{states[r.status]?.[zh?0:1]??r.status} · {r.turns.length} {zh?'次请求':'requests'} · {p.steps.length} {zh?'步反应':'steps'} · {clock(r.elapsed_s)}</p>
    {review&&<aside className="rd-review">

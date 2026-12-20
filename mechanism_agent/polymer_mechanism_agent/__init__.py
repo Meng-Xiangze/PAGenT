@@ -1,4 +1,5 @@
 """The evidence queue and offline tools can be used without importing the agent loop."""
+__version__ = '0.8.0'
 __all__ = ['ask']
 
 

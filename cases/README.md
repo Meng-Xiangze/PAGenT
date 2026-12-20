@@ -1,26 +1,50 @@
-# 89 道原题与首答协议
+# 89 题单次会话研究
 
-[全部首答与路径](first-pass/README.md) · [逐题复核表](review.csv) · [结果与提示范围](review.md) · [复核清单](first-pass/manifest.json)
+[原始问题](questions.jsonl) · [离线结构查询](../test/flash_targets.json) · [执行程序](../scripts/benchmark.py) · [复核程序](../test/assess_cases.py)
 
-[原题 JSONL](questions.jsonl) 只含编号和用户原文。按编号串行，每题从独立会话和独立 SQLite 库开始，使用同一份文献、已发布的小原型、笔记与规则。传入模型的是原文。对照标记、离线目标、历史回答与其余题目的增量均不可见。本次基元说明含固定的常规反应示例，适用范围见[模型看到了什么](review.md#模型看到了什么)。普通研究不等待人类确认。模型自主选择是否补算、等待，或在证据有限时给出首答。
+## 研究设计
 
-## 怎么读
+按编号 01–89 串行。每题使用 DeepSeek Flash low、全新会话和独立计算库。起始时载入同一份基元、专家笔记、文献卡和[小原型计算](../evidence/self-computed)。模型看到原题和共用的基元说明及常规示例，拿不到历史答案、离线目标、对照标记或其他题的增量。联网检索、请求用户决定和添加规则均关闭。
 
-冻结版首答单独存入 `first-pass/`。批次首页列出全部题目和状态，每题目录保存首答、可复核的动作和实际发生的计算。未确认、拒答、可疑和未完成路径也保留。`review.csv` 保存独立的事后复核，`review.md` 解释整体表现与后续改动，均位于原始批次目录之外。工作台的 **任务历史 → 公开盲测记录** 支持检索题号、材料、原题和事后意见。它以只读方式打开，不会写入个人资料库。
+每题记录首次会话的全部尝试。模型可以在会话内纠正结构、撤回步骤、查阅资料、提交计算、决定是否等待。最多 64 次模型请求。保留未确认、未完成、拒答和带有保留意见的原答。迟到的计算与原题一起归档，不续写回答。独立数值测试使用另一组空库。
 
-| 文件 | 记录 |
+## 如何读结果
+
+84 道目标题以结构为观测单位。记录程序是否确认路径，声明终点是否通过，以及终池是否匹配预先写好的离线查询。**同时满足**要求路径已确认、声明终点通过且离线查询命中。分母包括没有可用步骤的题。命中仍可能伴随起始材料转录偏差或不利的反应步骤。
+
+06、40、41、42、43 为阴性对照，单列模型明确判断目标不可达的次数。运行状态 `reported`、`not_achievable`、`needs_attention` 分别表示提交回答、明确判为不可达、需要进一步处理。记录中原答和实际图编辑分开保存。
+
+逐题笔记按起始材料、题意和机理依据复核。它们不改变运行状态或结构统计。查看计算使用情况时，区分模型看到计算入口、提出请求、真正启动求解、首答前收到结果这四件事。
+
+## 文件组织
+
+| 路径 | 内容 |
 | --- | --- |
-| `manifest.json` | 冻结代码提交、模型配置、时间、请求数、原题与资料摘要、各题附件 SHA-256 |
-| `NN/README.md`、可选 `path.svg` | 原题、模型首答、从实际保留步骤生成的路径，含错误或限制 |
-| `NN/record.json` | 调用时序、可见输入摘要、原始工具参数、回执摘要、撤回、起始与终池、核验、模型原文与用量 |
-| `NN/dft/NN.json` | 一次真实尝试。含原型、计算协议、介质、阶段与资源、原始结果或失败诊断 |
-| `NN/dft/NN.path.jsonl.gz` | 有轨迹时保存数值观测，包括坐标、SCF、振型、IRC 或扫描点。该数据只用于复核 |
+| `questions.jsonl` | 唯一的编号与原题输入 |
+| `first-pass/manifest.json` | 源码提交、环境、配置、输入摘要、请求数及每题文件校验值 |
+| `first-pass/NN/README.md` | 原题、首答、保留的操作和由实际变键生成的路径图（如有） |
+| `first-pass/NN/record.json` | 工具调用、可见输入与回执摘要、撤回、起终物料、核验和模型用量 |
+| `first-pass/NN/dft/` | 仅在有新计算时出现，按尝试保留原型、条件、结果或失败诊断及已有轨迹 |
+| `metrics.csv`、`results.md` | 从全批重放得到的逐题指标和统计 |
+| `review.csv` | 与每份原记录的 SHA-256 对应的事后笔记 |
+| `numerical/` | 单独的十项求解器测试、原始观测、压缩轨迹及校验值 |
 
-`reported` 是模型提交了回答，`not_achievable` 是模型明确声明无法实现，`needs_attention` 是未完成或未确认。路径通过程序核验仅说明满足已声明约束。起点、题意与化学可信度需分别核实。时间均以秒计，题内时间相对该题启动。提交、完成、答前读回和首答引用分开审查。迟到的结果作为附件保留。
+工作台的 **任务历史 → 公开盲测记录** 可以按题号、材料、原题和复核意见检索。研究者的私人任务、连接信息和个人数据库留在本机。
 
-## 离线演练与复核
+## 离线复核
 
-在仓库根目录运行。固定 Python 哈希种子，以便逐字复现同一步中多条键的回执顺序。以下命令不调用外部模型或求解器。演练只用合成的资料缺口与文本响应，不参与科学结果。
+按[启动说明](../README.md#启动)准备 Python 依赖。以下命令不调用模型或求解器，无需构建前端。可直接在当前源码树运行。
+
+```sh
+python test/assess_cases.py
+python test/validate_dft.py --verify
+```
+
+第一条命令核对源码与输入指纹，按顺序重放工具，检查可见请求、回执、物料池、输出、路径图和计算附件。逐题结束后才执行离线查询，重算汇总并逐字比较。加 `--details` 可输出逐题统计。第二条命令复建独立计算的输入，复核原始记录、轨迹及能量差。
+
+## 从空目录重做
+
+下列 PowerShell 命令从根目录执行。先用模拟请求演练归档，不产生模型费用。
 
 ```powershell
 $env:PYTHONHASHSEED = '0'
@@ -29,26 +53,18 @@ python scripts/archive.py ../rehearsal-private ../rehearsal-public
 python scripts/verify_archive.py ../rehearsal-public
 ```
 
-**复核公开的首答**　使用包含执行提交的完整 Git 克隆，按[启动说明](../README.md#启动)安装 Python 依赖。无需构建前端、安装 PySCF 或配置模型。运行以下任一命令。
-
-```sh
-python test/assess_cases.py
-python test/assess_cases.py --details
-```
-
-程序从本地 Git 历史提取清单指定的执行版本到临时目录，按原顺序执行工具、比对输入摘要、回执、物料池、首答、报告与所有附件。有驻点数据时还会从原始能量独立相减。当前分支的后续修改不会改写历史结论。离线目标只在每题重放结束后使用。加上 `--details` 可查看逐题统计。未发布的新研究在原执行版本用 `scripts/verify_archive.py` 校验。
-
-复核不会重建模型内部推理或证明真实动力学。记录不含鉴权信息、本机路径或私人会话。
-
-## 新开付费研究
-
-工作区必须在 Git 目录外。运行、续跑和导出使用同一解释器、依赖和哈希种子。清单保存导出环境，离线复核会自动采用所记录的哈希种子。使用干净检出、可用的[本机计算环境](../dft/README.md)和已配置的官方 DeepSeek Flash low 连接。`python scripts/benchmark.py balance` 只读余额。`run` 会产生实际费用，必须用 `--budget` 指定整批人民币上限。
+实际重做会消耗 API 额度，结果会随采样和服务端更新变化。使用干净 Git 检出、相同 Python 环境、[本机计算环境](../dft/README.md#保存与执行)和官方 DeepSeek Flash low 连接。将 `<CNY>` 替换为整批预算上限。使用仓库外的新目录。
 
 ```powershell
 $env:PYTHONHASHSEED = '0'
-python scripts/benchmark.py run ../private-study --budget <批准额度>
-python scripts/archive.py ../private-study ../new-export
-python scripts/verify_archive.py ../new-export
+python scripts/benchmark.py balance
+python scripts/benchmark.py run ../private-study --budget <CNY>
+python scripts/archive.py ../private-study ../new-study/first-pass
+python test/assess_cases.py ../new-study/first-pass --write
 ```
 
-同一命令会检查并恢复原目录。写入空文件 `../private-study/pause` 可在下次请求前暂停。确认恢复后移除该文件。已保存的答复不会重复购买。已发送但未留存结果的请求需先核账。代码、输入或经费上限变化时暂停。已完成批次不能用新答案覆盖。导出器只接受空目录，合成演练禁止导入仓库。
+在私有目录创建空文件 `pause` 可于下次请求前暂停。移除它并用原命令恢复。执行程序核对已保存答复、输入指纹和预算，遇到已发送而无回执的请求会停下。新的导出使用空目录。`--write` 生成统计表，逐题笔记需按照新记录单独撰写。
+
+## Study design
+
+Each question receives one serial session with a new database. The model can revise its proposals and request calculations. Evaluation queries run offline after replay. For the 84 target prompts, the joint endpoint measure requires a confirmed path, verification of the declared endpoint and a match to the offline structural query. Explicit declines are counted separately for the five controls. The two verification commands above work without model credentials or a quantum chemistry environment.

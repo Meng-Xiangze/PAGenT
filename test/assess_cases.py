@@ -2,36 +2,15 @@
 import argparse
 from collections import Counter
 import csv
-from io import BytesIO
+from io import StringIO
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
-from tempfile import TemporaryDirectory
-from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def frozen_runtime(folder, dest):
-    """Run the original engine with the current independent report reader."""
-    manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf8'))
-    rev = manifest['commit']
-    if not manifest['live'] or not re.fullmatch('[0-9a-f]{40}', rev):
-        raise ValueError('Expected a formal batch with its full execution commit')
-    git = ['git', '-C', str(ROOT)]
-    if subprocess.run([*git, 'merge-base', '--is-ancestor', rev, 'HEAD']).returncode:
-        raise ValueError('The execution commit must be in the local branch history. Use a full clone.')
-    paths = ['mechanism', 'mechanism_agent/polymer_mechanism_agent', 'dft', 'evidence',
-             'docs/rule-standard.md', 'cases/questions.jsonl', 'requirements.txt',
-             'scripts/study.py', 'scripts/benchmark.py', 'scripts/local_evidence.py']
-    src = subprocess.check_output([*git, 'archive', '--format=zip', rev, '--', *paths])
-    with ZipFile(BytesIO(src)) as files:
-        files.extractall(dest)
-    questions = Path('cases/questions.jsonl')
-    if (dest/questions).read_text(encoding='utf8') != (ROOT/questions).read_text(encoding='utf8'):
-        raise ValueError('Question set has changed since the first pass')
-    sys.path[:0] = [str(dest/'scripts'), str(ROOT/'scripts')]
+sys.path.insert(0, str(ROOT/'scripts'))
 
 
 def evidence_use(r):
@@ -84,56 +63,112 @@ def observations(r, state, goal, exposure):
                 accepted_setups=setups.count('accepted'),
                 confirmed=path['confirmed'], declared=r['verification'].get('endpoint_verified'),
                 reference=reference, across_units=bool(r['verification'].get('across_units')),
-                requests=len(r['turns']), primitive_turns=exposure['primitive_turns'],
+                requests=len(r['turns']), elapsed_s=r['elapsed_s'],
+                **{f'tokens_{k}':sum(t['tokens'][k] for t in r['turns']) for k in ('input','cached','output')},
+                primitive_turns=exposure['primitive_turns'],
                 evidence_turns=exposure['evidence_turns'],
                 compute_turns=exposure['compute_turns'], comparison_turns=exposure['comparison_turns'],
                 **path['operations'], **evidence_use(r))
+
+
+def metrics(results):
+    """One row per session, derived before joining any review notes."""
+    table = StringIO(newline='')
+    flat = [{k:json.dumps(v, sort_keys=True, separators=(',', ':')) if isinstance(v, (dict,list))
+             else v for k,v in item.items()} for item in results]
+    writer = csv.DictWriter(table, list(flat[0]), lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(flat)
+    return table.getvalue()
+
+
+def summary(results, config):
+    positives = [r for r in results if not r['control']]
+    controls = [r for r in results if r['control']]
+    def count(group, **filters):
+        return sum(all(r[k] == v for k,v in filters.items()) for r in group)
+    def total(key):
+        return sum(r[key] for r in results)
+    blocks = [f"# PAGenT {config['snapshot']['version']} · first-session results", '',
+              '[Protocol](README.md) · [All first answers](first-pass/README.md) · [Per-case measurements](metrics.csv) · [Review notes](review.csv)', '',
+              'Each prompt contributes one session, including unsuccessful attempts. The endpoint test uses the target declared in that session. The offline query uses a separately specified graph pattern. Neither checks the full chemical mechanism.', '',
+              '| Outcome | Target prompts | Negative controls |',
+              '| --- | ---: | ---: |']
+    for title, key in [('Sessions',{}), ('Reported answers',dict(status='reported')),
+                       ('Model declined the requested mechanism',dict(status='not_achievable')),
+                       ('Incomplete',dict(status='needs_attention')),
+                       ('Path confirmed',dict(confirmed=True)),
+                       ('Declared endpoint verified',dict(confirmed=True,declared=True))]:
+        blocks.append(f'| {title} | {count(positives,**key)} | {count(controls,**key)} |')
+    blocks += ['', '## Structural checks on target prompts', '',
+               '| Post hoc query | Sessions |', '| --- | ---: |']
+    for status in ('matched','missing','unresolved','no steps'):
+        blocks.append(f'| {status} | {count(positives,reference=status)} |')
+    both=count(positives, confirmed=True, declared=True, reference='matched')
+    blocks += ['',f'{both} of {len(positives)} target prompts satisfied both their declared endpoint and the offline query. A match can occur on an incorrectly transcribed starting structure.', '',
+               '## Use of evidence', '',
+               '| Observation | Count |','| --- | ---: |',
+               f"| Model requests | {total('requests')} |",
+               f"| Requests exposing the compute action | {total('compute_turns')} |",
+               f"| Requests containing the comparison cards | {total('comparison_turns')} |",
+               f"| Requests containing primitive descriptions | {total('primitive_turns')} |",
+               f"| Sessions invoking any evidence action | {sum(bool(r['queries']) for r in results)} |"]
+    for action in ('read','preview','compute','gap','paper','rejected'):
+        blocks.append(f"| {action} calls | {sum(r['queries'].get(action,0) for r in results)} |")
+    for label,k in [('New numerical attempts','attempts'), ('Completed','computed'), ('Failed','failed'),
+                    ('Finished after the answer','late'), ('Explicit waits','waits')]:
+        blocks.append(f'| {label} | {total(k)} |')
+    blocks += [f"| Sessions receiving a new computed record before a subsequent model request | {sum(bool(r['returned_new']) for r in results)} |",'',
+               'Exposure counts measure what was provided. A returned record may or may not have influenced the answer. Independent solver checks are excluded.', '',
+               '## Work performed', '', f"{total('steps')} retained steps, {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
+               'Recompute these tables from the repository root with `python test/assess_cases.py`.']
+    return '\n'.join(blocks)+'\n'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', nargs='?', type=Path, default=ROOT/'cases/first-pass')
     parser.add_argument('--details', action='store_true')
-    batch = parser.parse_args()
-    folder = batch.folder.resolve()
-    with TemporaryDirectory() as temp:
-        frozen_runtime(folder, Path(temp))
-        from verify_archive import use_recorded_seed, verify
-        use_recorded_seed(folder)
-        from flash_targets import targets
-        goals, results = targets(), []
+    parser.add_argument('--write', action='store_true', help='Regenerate derived tables next to the raw study.')
+    args = parser.parse_args()
+    folder = args.folder.resolve()
+    from verify_archive import use_recorded_seed, verify
+    use_recorded_seed(folder)
+    from flash_targets import targets
+    from study import read
+    config = read(folder/'manifest.json')
+    if not config['live'] or not re.fullmatch('[0-9a-f]{40}',config['commit']):
+        raise ValueError('A real run and its execution commit are required')
+    goals, results = targets(), []
 
-        def inspect(n, r, state, exposure):
-            results.append(observations(r, state, goals[int(n)], exposure))
+    def inspect(n, r, state, exposure):
+        results.append(observations(r, state, goals[int(n)], exposure))
 
-        verify(folder, on_record=inspect)
-    # Keep post-study judgements out of the raw records and machine counts.
+    verify(folder, on_record=inspect)
+    for filename, text in [('metrics.csv',metrics(results)), ('results.md',summary(results,config))]:
+        path = folder.parent/filename
+        if args.write:
+            path.write_text(text, encoding='utf8', newline='\n')
+        elif path.read_bytes() != text.encode('utf8'):
+            raise ValueError(f'Derived data differ from {filename}')
     review = folder.parent/'review.csv'
-    if review.exists():
+    if review.exists() or not args.write:
         with review.open(encoding='utf-8-sig', newline='') as stream:
             notes = list(csv.DictReader(stream))
-        if [r['id'] for r in results] != [n['number'] for n in notes]:
-            raise ValueError('Review rows do not cover these cases in order')
+        if list(config['files']) != [n['number'] for n in notes]:
+            raise ValueError('Review rows must cover all sessions in order')
         for row, note in zip(results, notes, strict=True):
-            row['review'] = {k:note[k] for k in ('material','goal','assessment')}
-    if batch.details:
+            if (note['record_sha256'] != config['files'][row['id']]['record.json'] or
+                    not all(note[k].strip() for k in ('topic','material','goal','assessment','note'))):
+                raise ValueError('Missing or stale review for '+row['id'])
+    if args.details:
         for row in results:
             print(json.dumps(row, ensure_ascii=False))
-    for flag in (False, True):
-        group = [r for r in results if r['control']==flag]
-        print('Controls' if flag else 'Positive questions',len(group))
-        for k in ('status','answer','starting_pool','confirmed','declared','reference','across_units'):
-            print(k,dict(Counter(r[k] for r in group)))
-        if review.exists():
-            for k in ('material','goal','assessment'):
-                print('Post-study',k,dict(Counter(r['review'][k] for r in group)))
-        for k in ('primitive_turns','evidence_turns','compute_turns','comparison_turns'):
-            print(k,sum(r[k] for r in group),'in',sum(r[k]>0 for r in group),'cases')
-        for k in ('requests','steps','setup_rejected','setup_errors','withdrawals','rejected_step_checks','attempts','computed','failed',
-                  'late','waits','wait_s','compute_s'):
-            print(k, round(sum(r[k] for r in group),4))
-        for k in ('queries','requested_ids','returned_new','returned_baseline'):
-            print(k, [r['id'] for r in group if r[k]])
+    for control in (False,True):
+        group = [r for r in results if r['control']==control]
+        print('Controls' if control else 'Target prompts',len(group))
+        for key in ('status','declared','reference'):
+            print(key,dict(Counter(r[key] for r in group)))
 
 
 if __name__=='__main__':

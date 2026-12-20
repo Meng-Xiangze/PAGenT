@@ -76,7 +76,7 @@ def report(r,q,live):
     prefix = '' if live else 'Offline rehearsal · '
     parts=[f"# {prefix}Case {r['id']}", '[All questions](../README.md) · [Operation record](record.json)',
            f"**{r['status']}** · {checked(r)} · {len(r['turns'])} requests",
-           '## Original question',q,'## Starting pool']
+           '## Original question',chemical_prose(q),'## Starting pool']
     if not r['start']['pool']:
         parts.append('No accepted starting structure.')
     if written := r['start'].get('written_smiles'):
@@ -114,8 +114,9 @@ def report(r,q,live):
 
 def index(config, records, questions):
     label = 'Flash low · First answers' if config['live'] else 'Offline rehearsal'
-    parts=[f'# {label}', '',f"Execution commit `{config['commit']}` · [Reproducibility manifest](manifest.json)",'',
-           'All questions were run in order with separate databases. The model had shared examples of how to use the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. A matching graph does not establish chemical plausibility. An unconfirmed response remains unconfirmed.','',
+    parts=[f"# PAGenT {config['snapshot']['version']} · {label}", '',
+           f"Execution commit `{config['commit']}` · [Reproducibility manifest](manifest.json)",'',
+           'One session per question, run in order with separate databases. The model saw shared illustrations of the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. Chemical plausibility requires separate assessment.','',
            '| Case | Original question | Outcome | Retained steps | Endpoint | DFT attempts |',
            '| --- | --- | --- | ---: | --- | ---: |']
     for n,r in records.items():
