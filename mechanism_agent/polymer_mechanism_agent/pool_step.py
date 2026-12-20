@@ -1,6 +1,6 @@
 """Check one submitted step n on the current material pool.
 
-The model submits only the rule_id and the pool atom number of each role.
+The model names the rule, the pool atom for each role and, if needed, the direction.
 This tool reads that one rule, looks only at those atoms, and executes the
 rule's defined structural change, including hydrogen scheme B. It does not
 take a bond-change table, after-structures, or an event id. It does not
@@ -445,7 +445,7 @@ def check_written_step(session, proposal):
         if proposal.get(key) not in (None, False):
             problems.append(_problem(
                 'not_the_step', key, proposal.get(key),
-                'omitted; submit rule_id and atom_roles only',
+                'omitted; use rule_id, atom_roles and optionally direction or absorbed_photons',
                 f'{key} is not how a step is submitted. Submit the rule_id and the pool atom number of each role. '
                 'Do not submit a bond-change table, after-structures, or an event id.'))
     from . import electron_rearrangement as rearrangement
@@ -559,8 +559,12 @@ def check_written_step(session, proposal):
     if build_problems:
         return reject(build_problems)
 
-    result = execute_rule(rule_id, mols, roles, states=states, rule=rule)
+    direction = proposal.get('direction')
+    result = execute_rule(rule_id, mols, roles, states=states, rule=rule, direction=direction)
     if not result.get('ok'):
+        if 'directions' in result:
+            return reject([_problem(result['reason_code'], 'direction', direction,
+                                    result['directions'], result['errors'][0])])
         rows = []
         for err in result.get('errors') or []:
             text = err if isinstance(err, str) else str(err)
@@ -652,7 +656,7 @@ def check_written_step(session, proposal):
     prior = (session.get('journal', {}).get(pending.get('call_id')) or {}).get('result', {})
     facts = prior.get('step_facts') if (prior.get('before') == before_view and
             prior.get('after') == after_view and prior.get('rule_id') == rule_id and
-            prior.get('atom_roles') == roles) else None
+            prior.get('atom_roles') == roles and prior.get('direction') == result['direction']) else None
     if not facts:
         facts = step_facts.step_facts(before_view, after_view, roles, rule)['lines']
     return {
@@ -667,6 +671,7 @@ def check_written_step(session, proposal):
         'pool_established': True,
         'replaced': replaced,
         'rule_id': rule_id,
+        'direction': result['direction'],
         'atom_roles': roles,
         **({'electron_rearrangement': rearranged} if rearranged else {}),
     }

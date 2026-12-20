@@ -1,6 +1,6 @@
 # PAGenT
 
-**Polymer Ageing Genome / Generation Toolkits** · 0.8.0 · [引用](CITATION.cff) · [Apache 2.0](LICENSE) · [English](#english)
+**Polymer Ageing Genome / Generation Toolkits** · 0.8.1 · [引用](CITATION.cff) · [Apache 2.0](LICENSE) · [English](#english)
 
 给出材料、环境和待解释的现象，PAGenT 让一个 AI Agent 从起始结构开始，逐步提出聚合物老化与降解机理。模型选择反应位点、扩链、补料和撤回。引擎用十条拓扑基元检查每次成断键、电子与物料变化。研究者可以从产物追溯到具体原子，也可以查看模型中途放弃的步骤。
 

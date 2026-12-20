@@ -23,7 +23,7 @@ def proposed(args):
     if problems:
         raise ValueError(problems[0]['message'])
     step = check_written_step(state, dict(rule_id=args['rule_id'], atom_roles=args['atom_roles'],
-                                          committed=True))
+                                          direction=args.get('direction'), committed=True))
     if step['status'] != 'accepted':
         raise ValueError(step.get('message') or step.get('reason_code', 'Invalid elementary step'))
     if len(step['before']['molecules']) != len(state['material_pool']['molecules']):

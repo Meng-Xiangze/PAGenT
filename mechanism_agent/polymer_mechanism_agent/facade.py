@@ -10,6 +10,8 @@ from . import conversation_title
 from .step_facts import BRIDGE_DEFINITION
 
 S = {'type': 'string'}
+DIRECTION = {'type': 'string', 'enum': ['forward', 'reverse'],
+             'description': 'Forward applies the listed edits. Reverse inverts them on the same roles for reversible rules. Omit only when the direction is unambiguous.'}
 RECEIPT_SCHEMA = 'pagent.tool-receipt.v2'
 
 STAR = ('About *: to extend the written segment, use *. A * is the place where you '
@@ -202,6 +204,7 @@ def check_steps_schema():
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
                     'description': 'Exact rule_id of one rule in the rule library.'},
+        'direction': DIRECTION,
         'absorbed_photons': {'type': 'integer', 'minimum': 1,
                              'description': 'Only for a proposed absorption event in this step. Count photons once at absorption. This records a hypothesis for dose accounting, without verifying excitation.'},
         'atom_roles': {'type': 'object', 'minProperties': 1,
@@ -379,7 +382,7 @@ def withdraw_steps_schema():
         'An expand_chain or supplement_pool made before step k stays. n becomes k. The conditions stay as recorded. '
         'Both stay in the same exploration. Neither starts a new conversation. k from 1 to n - 1 does not establish the pool again. '
         'Atom numbers and open-site numbers after k from 1 to n - 1 are those of the restored pool. A number that only a withdrawn step or a later expansion or supplement created is free again and may be assigned again. '
-        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool). '
+        'The receipt returns k, n, withdrawn_steps (step, call_id, rule_id, direction, atom_roles of each withdrawn step), undone_pool_changes (call_id and tool of each undone expand_chain or supplement_pool). '
         'A sampled material keeps its identity and assigned neighbours through withdrawal, including k=0. '
         'A withdrawn step is no longer an accepted step of this exploration. Do not summarize it and do not explain it as part of the pathway. Its summary, if any, is dropped with it. '
         'On failure nothing changes: the pool is unchanged, n is unchanged, and problems lists every reason. '
@@ -408,7 +411,8 @@ def model_tool_definitions(s, shared, *, validate=False):
         entry = tool(_schema)
         # Keep hand-built inputs together. The GUI, journal and worker use the flat schema.
         fields = entry['function']['parameters']['properties']
-        manual = ('mapped_smiles', 'atom_roles', 'smiles', 'multiplicity', 'geometry', 'charge')
+        fields['direction'] = DIRECTION
+        manual = ('mapped_smiles', 'atom_roles', 'direction', 'smiles', 'multiplicity', 'geometry', 'charge')
         fields['model'] = dict(type='object', minProperties=1, additionalProperties=False,
                                properties={k: fields[k] for k in (*manual, 'rule_id')},
                                description='Independent compute only. Path: mapped_smiles, rule_id, atom_roles. '

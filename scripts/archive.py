@@ -70,7 +70,7 @@ def outcome(s):
 def receipt(e):
     res = e['result']
     item = dict(tool=e['tool'], hash=digest(res),
-                **select(res, 'status','reason_code','reason','error','n','accepted_step','confirmed',
+                **select(res, 'status','reason_code','reason','error','n','direction','accepted_step','confirmed',
                          'endpoint_verified','withdrawn_steps','undone_pool_changes','withdrawn_proposal'))
     if e.get('withdrawn'):
         item['withdrawn'] = True

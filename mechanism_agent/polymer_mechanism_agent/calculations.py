@@ -145,7 +145,7 @@ def job(args, session):
     if fields == {'step'}:
         from .fragments import committed
         _, step = committed(session, args['step'])
-    elif fields == {'mapped_smiles', 'rule_id', 'atom_roles'}:
+    elif fields - {'direction'} == {'mapped_smiles', 'rule_id', 'atom_roles'}:
         step = reaction_model.proposed(args)
     else:
         raise ValueError('Use step, mapped_smiles + rule_id + atom_roles, smiles, or geometry + charge')

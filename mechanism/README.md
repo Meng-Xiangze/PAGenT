@@ -4,6 +4,8 @@
 
 模型写局部提议。[rule_object.py](pagent_engine/rule_object.py) 与 [graph_edits.py](pagent_engine/graph_edits.py) 按原子角色处理拓扑和电子变化。核验覆盖原子、价态、形式电荷、未配对电子、连通性等约束。反应物属于什么官能团、能垒高低、是否占优，由研究者依据实际条件判断。旧网络文件的读取与新会话的逐步执行分开。
 
+对可逆基元，`check_steps` 使用同一组原子角色。`direction="forward"` 按列出的改动执行，`direction="reverse"` 执行逆向改动。只有一个方向匹配时可省略方向。两者都匹配时，工具返回 `ambiguous_direction`，不创建待提交步骤。模型选定方向后，`commit_step` 沿用核验时的方向。
+
 | 材料描述 | 起点和续链 |
 | --- | --- |
 | 有限分子 | 显式原子和键，未声明端口处没有可推断的邻居 |

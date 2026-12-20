@@ -188,7 +188,7 @@ def _template_errors(mol, rule, role_idx):
     return errors
 
 
-def execute_rule(rule_id, mols, roles, states=None, rule=None):
+def execute_rule(rule_id, mols, roles, states=None, rule=None, *, direction=None):
     """Apply the rule's defined change.
 
     mols: mapped RDKit molecules (explicit H from parse_molecule is fine).
@@ -196,6 +196,8 @@ def execute_rule(rule_id, mols, roles, states=None, rule=None):
            (hydrogen is an ordinary vertex of every primitive).
     states: atom map -> {'oxygen_term': ..., 'excited_state': ...} for the
             component that contains that atom.
+    direction: 'forward' uses the declared edits, 'reverse' their inverse.
+               Omission is valid only when a single direction matches.
 
     On failure the input molecules are unchanged and every error is returned.
     On success returns product fragment molecules and any oxygen-term change
@@ -206,19 +208,30 @@ def execute_rule(rule_id, mols, roles, states=None, rule=None):
         return {'ok': False, 'errors': ['unknown rule_id %s' % rule_id],
                 'mols': [Chem.Mol(m) for m in mols]}
     _validate_fields(rule)
+    allowed = ('forward', 'reverse') if rule['structural_edits'].get('reversible') else ('forward',)
+    if direction is not None and direction not in allowed:
+        return {'ok': False, 'reason_code': 'invalid_direction', 'directions': list(allowed),
+                'errors': ['Allowed direction for this rule: ' + ' or '.join(allowed)],
+                'mols': [Chem.Mol(m) for m in mols], 'rule_id': rule_id}
     mols, roles, temp, errors = _hydrogen_vertices(mols, roles)
     if not errors:
         errors = _distinct_roles(roles)
     if errors:
         return {'ok': False, 'errors': errors, 'mols': _strip(mols, temp), 'rule_id': rule.get('rule_id')}
-    result = _execute_concrete(rule, mols, roles, states)
-    if not result.get('ok') and rule['structural_edits'].get('reversible'):
-        back = _execute_concrete(_reversed(rule), mols, roles, states)
-        if back.get('ok'):
-            result = back
-        else:
-            result['errors'] = (['forward: %s' % e for e in result.get('errors') or []]
-                                + ['reverse: %s' % e for e in back.get('errors') or []])
+    trials = {d: _execute_concrete(rule if d == 'forward' else _reversed(rule), mols, roles, states)
+              for d in (allowed if direction is None else (direction,))}
+    matches = [d for d, trial in trials.items() if trial['ok']]
+    if len(matches) > 1:
+        return {'ok': False, 'reason_code': 'ambiguous_direction', 'directions': matches,
+                'errors': ['Both directions match these atoms. Forward uses the listed edits, reverse inverts them.'],
+                'mols': _strip(mols, temp), 'rule_id': rule_id}
+    if matches:
+        result = trials[matches[0]]
+        result['direction'] = matches[0]
+    else:
+        result = next(iter(trials.values()))
+        if len(trials) > 1:
+            result['errors'] = [f'{d}: {e}' for d, trial in trials.items() for e in trial['errors']]
     result['mols'] = _strip(result.get('mols') or [], temp)
     return result
 

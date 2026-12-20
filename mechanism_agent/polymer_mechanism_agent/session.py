@@ -259,7 +259,7 @@ def _withdraw_root(s,call_id,log):
  s.pop('path_confirmation',None)
  s.pop('exploration_handed_back',None)
  view=restored.complete()
- withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
+ withdrawn=[{key:row[key] for key in ('step','call_id','rule_id','direction','atom_roles') if key in row}
             for row in log if row.get('kind')=='step']
  changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in log if row.get('kind')!='step']
  receipt={'status':'accepted','k':0,'n':1,'root_withdrawn':not frozen,'withdrawn_steps':withdrawn,
@@ -336,7 +336,7 @@ def _withdraw_steps(s,a,call_id):
   if isinstance(entry,dict):
    entry['withdrawn']={'by_call_id':call_id,'k':k}
  view=restored.complete()
- withdrawn=[{'step':row['step'],'call_id':row.get('call_id'),'rule_id':row.get('rule_id'),'atom_roles':row.get('atom_roles')}
+ withdrawn=[{key:row[key] for key in ('step','call_id','rule_id','direction','atom_roles') if key in row}
             for row in undone if row.get('kind')=='step']
  changes=[{'call_id':row.get('call_id'),'tool':row.get('kind')} for row in undone if row.get('kind')!='step']
  return {'status':'accepted','k':k,'n':k,'withdrawn_steps':withdrawn,'undone_pool_changes':changes,
@@ -649,7 +649,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    outcome.pop('pool_store',None)
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
-                       'absorbed_photons':a.get('absorbed_photons')}
+                       'direction':outcome['direction'],'absorbed_photons':a.get('absorbed_photons')}
     outcome['check_id']=call_id
     outcome['status']='waiting_for_commit'
     outcome['pool']=_pool_on(s).complete()
@@ -657,7 +657,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
   if not pending or a.get('check_id')!=pending['call_id']:
    return {'status':'rejected','reason_code':'stale_check'}
   proposal={'rule_id':pending['rule_id'],'atom_roles':pending['atom_roles'],'committed':True,
-            'absorbed_photons':pending.get('absorbed_photons')}
+            'direction':pending.get('direction'),'absorbed_photons':pending.get('absorbed_photons')}
   if 'electron_rearrangement' in a:proposal['electron_rearrangement']=a['electron_rearrangement']
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
@@ -668,7 +668,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    s.pop('pending_step',None)
    step=outcome.get('n') or 1
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
-       'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
+       'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),'direction':outcome['direction'],
        'reason':a['reason'],
        **({'absorbed_photons':outcome['absorbed_photons']} if outcome.get('absorbed_photons') else {}),
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),

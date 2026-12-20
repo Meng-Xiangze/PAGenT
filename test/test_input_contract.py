@@ -32,6 +32,45 @@ class InputContract(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_two_legal_directions_require_a_choice_and_commit_exactly_that_choice(self):
+        check, args = pair(1, 2)
+        start = setup('[CH2][CH2]')
+        for direction, order in [('forward', 0), ('reverse', 2)]:
+            with self.subTest(direction=direction):
+                _, state, _ = simulate(self.root / direction, [
+                    start, (check, args), (check, dict(args, direction=direction)), DECIDE, CONFIRM])
+                initial, conflict, preview, commit, _ = [e['result'] for e in state['journal'].values()]
+                self.assertEqual(conflict['reason_code'], 'ambiguous_direction')
+                self.assertEqual(conflict['problems'][0]['expected'], ['forward', 'reverse'])
+                self.assertEqual(initial['pool'], conflict['pool'])
+                self.assertNotIn('check_id', conflict)
+                self.assertEqual(preview['direction'], direction)
+                self.assertEqual(commit['direction'], direction)
+                self.assertEqual(preview['after'], commit['after'])
+                self.assertEqual(state['exploration_log'][-1]['direction'], direction)
+                bonds = [b['order'] for m in commit['after']['molecules'] for b in m['bonds']]
+                self.assertEqual(bonds, [order] if order else [])
+
+    def test_direction_is_inferred_only_when_omitted(self):
+        check, args = pair(1, 2)
+        _, state, _ = simulate(self.root / 'inferred', [
+            setup('[CH3].[CH3]'), (check, dict(args, direction='forward')), (check, args), DECIDE,
+            ('withdraw_steps', {'k': 1}), (check, dict(args, direction='reverse')), DECIDE, CONFIRM])
+        results = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(results[1]['reason_code'], 'rule_not_applicable')
+        self.assertEqual(results[2]['direction'], 'reverse')
+        self.assertEqual(results[4]['withdrawn_steps'][0]['direction'], 'reverse')
+        self.assertEqual(results[3]['after'], results[6]['after'])
+
+    def test_irreversible_rule_cannot_run_backwards(self):
+        rule = dict(rule_id='primitive.single_electron_transfer',
+                    atom_roles={'donor': 1, 'acceptor': 2}, direction='reverse')
+        _, state, _ = simulate(self.root / 'oneway', [setup('N.O'), ('check_steps', rule)])
+        result = state['journal']['oneway2']['result']
+        self.assertEqual(result['reason_code'], 'invalid_direction')
+        self.assertEqual(result['problems'][0]['expected'], ['forward'])
+        self.assertNotIn('pending_step', state)
+
     def test_builtin_cards_follow_edits_only(self):
         from pagent_engine.rule_object import load_library
         entries = load_library()['entries']

@@ -31,6 +31,17 @@ class ReactionEvidence(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_independent_model_respects_the_supplied_rule_direction(self):
+        from polymer_mechanism_agent import calculations, session
+        state = {'evidence': evidence.snapshot()}
+        def job(direction):
+            _, args, _ = session._resolve_call(state, 'evidence', dict(
+                BASE, model=dict(PROTOTYPE, direction=direction)))
+            return calculations.job(args, state)
+        self.assertEqual(job('forward'), calculations.job({**BASE, **PROTOTYPE}, state))
+        with self.assertRaises(ValueError):
+            job('reverse')
+
     def test_double_bond_stereo_survives_mapping_and_is_checked_against_xyz(self):
         from rdkit import Chem
         from rdkit.Chem import AllChem
