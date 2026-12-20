@@ -2,6 +2,19 @@
 
 [工作台](../workbench/README.md) · [物料池](../mechanism/README.md) · [会话](../mechanism_agent/README.md) · [数值方法](../dft/README.md) · [复核](../cases/README.md)
 
+## 从一次模型调用追到反应图
+
+| 阶段 | 入口与作用 |
+| --- | --- |
+| 模型决定下一步 | [session.ask](../mechanism_agent/polymer_mechanism_agent/session.py) 发送当前上下文，记录模型选择和工具回执。[facade](../mechanism_agent/polymer_mechanism_agent/facade.py) 提供操作接口 |
+| 建池与续链 | [structure_definition](../mechanism_agent/polymer_mechanism_agent/structure_definition.py) 解析结构。[MaterialPool](../mechanism/pagent_engine/material_pool.py) 维护原子编号、物种和端口 |
+| 检查候选 | [check_written_step](../mechanism_agent/polymer_mechanism_agent/pool_step.py) 取得模型指定的原子角色，调用 [execute_rule](../mechanism/pagent_engine/rule_object.py) 执行基元。[step_facts](../mechanism_agent/polymer_mechanism_agent/step_facts.py) 产生变键、配位和构象信息 |
+| 确认与回放 | [endpoints](../mechanism_agent/polymer_mechanism_agent/endpoints.py) 核对声明目标。[verify_archive](../scripts/verify_archive.py) 按记录重放同一组操作。离线查询在此后运行 |
+
+十条基元描述允许的图编辑。价态、立体化学、氧的电子态和端口约束另由结构层处理。手动画图的结构校验还使用 [chemical_state](../mechanism/pagent_engine/chemical_state.py) 中的 Lewis 表示处理，历史网络由 [mechanism_io](../mechanism/pagent_engine/mechanism_io.py) 读取。新会话的逐步搜索使用上表中的物料池接口。
+
+下图描述可用操作。实际使用次数见 [89 题的决策记录](../cases/agent.md)。
+
 ## 一次研究
 
 ```mermaid

@@ -18,4 +18,25 @@
 - 论文明确给出零时保留原值和论证范围。有限扫描未见峰、局部有峰、无鞍点证据、候选失败和已验证过渡态分别表述。不能由驻点搜索失败推导出零。
 - 模型提交的文献线索先保存在个人收件箱，待人工核实来源。已完成的自算结果按方法和模型身份查回。每个案例新增的结果只留在该题的独立库和计算附件里。
 
-[原始 v8 资料和早期整理过程](https://github.com/Meng-Xiangze/PAGenT/tree/8ba6558df14bf38eaad39a83e1ad9ba012e77b02/docs/barrier-db-notes)可用于追溯。当前目录移除了题号、历史命中次数、旧提示草稿及重复导出。
+## 模型看到的资料
+
+短表中的 A1–A7 和 R1 可以按模板与 DOI 在目录中定位。L1 对应[氰基羧酸模型](self-computed/8f0e8b7716b5bc391211.json)。H1、H2 使用两篇单独的水解文献，与目录中的同名反应共享分类。下表列出两张卡的直接来源。
+
+| 卡片 | 可复核的结论 | 来源 |
+| --- | --- | --- |
+| H1 | 比较乙酸甲酯碱水解中四面体中间体的分解。显式水参与质子转移可降低这一步的计算能垒 | [Zhan、Landry 和 Ornstein，JACS 122, 2621–2627 (2000)](https://doi.org/10.1021/ja9937932)，[摘要](https://scholars.uky.edu/en/publications/reaction-pathways-and-energy-barriers-for-alkaline-hydrolysis-of-/) |
+| H2 | N-甲基乙酰胺的酸水解模拟中，水进攻时向溶剂移交质子，随后发生氮质子化和 C–N 断裂 | [Zahn，J. Phys. Chem. B 107, 12303–12306 (2003)，摘要](https://pubs.acs.org/doi/abs/10.1021/jp034175h) |
+
+## 目录的补充书目信息
+
+下表补全原摘录中缺少的定位信息。案例回放使用计算当时的原始目录。书目补录不改变数值、参考态或模型输入。
+
+| 条目 | 原文或报告 |
+| --- | --- |
+| `ROOH_OO_homolysis` | [Bach、Ayala 和 Schlegel，1996](https://doi.org/10.1021/ja961838i) |
+| `radical_radical_recombination`、`disproportionation` | [Knyazev，NIST GCR 09-923](https://doi.org/10.6028/NIST.GCR.09-923) |
+| `HX_4center_elimination` | [Burgess 和 Manion，NIST 原稿](https://www.nist.gov/publications/ab-initio-calculations-and-rrkmmaster-equation-modeling-chloroalkanes-alkenes-hcl) · [期刊论文](https://doi.org/10.1002/kin.20565) |
+| `acid_hydrolysis_amide` | [Caglieri 和 Pagnan，2013](https://doi.org/10.4067/S0718-07642013000300005) |
+| `hemiacetal_fragmentation` | [Zhang 和 Kim，2008](https://doi.org/10.5012/bkcs.2008.29.12.2528) |
+| `ozonolysis` | [Olzmann 等，1997](https://doi.org/10.1021/jp971663e)。目录中的 MP4 数值来自文内转引，见原文参考文献 35、43 |
+| `HCl_six_center_H_transfer` | [Янборисов 和 Борисевич，2006](https://cyberleninka.ru/article/n/kvantovo-himicheskoe-issledovanie-mehanizma-degidrohlorirovaniya-hloralkenov)，沿用原文链接 |

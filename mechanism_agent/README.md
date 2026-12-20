@@ -23,4 +23,13 @@
 
 **输入隔离**　盲测禁用外部搜索和自定义规则。正常研究与绘图助手使用不同的工具集合。只有绘图助手可以暂停等待人工决定。固定的专家笔记与短表在会话开始时快照。它们不会随每次回执重复插入或以审查员身份否决步骤。
 
-**命令行**　按[根目录说明](../README.md)安装依赖。若希望使用命令名，另运行 `python -m pip install -e ./mechanism_agent`。`polymer-mechanism-agent setup` 配置服务，`ask` 提交研究，`resume` 从已有 `--session` 继续。请求模型会产生供应商费用。私有会话含完整工具记录，应留在个人工作区。
+## 命令行
+
+按[根目录说明](../README.md#启动)准备 Python 环境。在仓库根目录打开 PowerShell，设置源码路径并查看命令帮助。
+
+```powershell
+$env:PYTHONPATH = "$(Resolve-Path .);$(Resolve-Path mechanism);$(Resolve-Path mechanism_agent)"
+python -m polymer_mechanism_agent --help
+```
+
+`setup` 用于配置连接，`ask` 提交问题，`resume` 从指定的 `--session` 继续。请求模型会产生费用。会话记录保存在本机，建议用仓库外的目录。
