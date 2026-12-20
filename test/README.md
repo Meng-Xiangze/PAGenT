@@ -15,7 +15,9 @@ npm test
 
 用 `python test/assess_cases.py --details` 离线复核[已发布的首答](../cases/README.md)。程序验证执行快照并报告声明目标与离线条件的命中情况。保留完整 Git 历史，以便使用最初执行的程序。
 
-`test_fragments.py` 使用临时工作区核对分支终点、片段连接、立体关系、氢迁移、构象测距和预览撤回。`test_study.py` 还检查预览、选择提交、导出与离线回放。它们不启动数值求解器。
+`test_fragments.py` 使用临时工作区核对分支终点、片段连接、立体关系、氢迁移、构象测距和预览撤回。`test_study.py` 还检查预览、选择提交、导出与离线回放。它们不启动 DFT 求解器。
+
+用 `python test/contact_distance.py <record.json> <步号> <原子编号1> <原子编号2>` 可复核归档路径中同一有限反应物的距离。命令与工作台共用采样代码，打印实际方法和样本数。归档图若有开放端口，需在原会话用 `inspect` 保留完整的端口和封端信息。参见[测距证据边界](../dft/README.md#怎样读距离)。
 
 ## 独立数值核验
 

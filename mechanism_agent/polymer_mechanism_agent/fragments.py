@@ -1,6 +1,7 @@
 """Read-only projections of the numbered pool for geometry and reaction prototypes."""
 from collections import defaultdict
 from copy import deepcopy
+from dataclasses import dataclass
 from itertools import count
 from statistics import median
 
@@ -131,7 +132,37 @@ def _local_atoms(molecule, numbers):
     return sorted(n for n, i in ids.items() if i in selected and mol.GetAtomWithIdx(i).GetAtomicNum() > 1)
 
 
-def _ensemble(mol):
+ATTEMPTS = 32
+SEED = 1234
+SCOPE = ('Sampled reactant geometry only. No population, transition state, barrier, '
+         'electronic-state or feasibility inference.')
+
+
+@dataclass(frozen=True)
+class Conformers:
+    mol: Chem.Mol
+    valid: list[int]
+    force_field: str | None
+    converged: int | None
+
+    @property
+    def method(self):
+        if self.force_field == 'MMFF94s':
+            return 'ETKDGv3 / MMFF94s'
+        if self.force_field == 'UFF':
+            return 'ETKDGv3 / UFF (incomplete MMFF94s parameters)'
+        return 'ETKDGv3 only (incomplete MMFF94s and UFF parameters, no force-field optimization)'
+
+    def distances(self, first, second):
+        from rdkit.Chem import rdMolTransforms
+        if first == second:
+            raise ValueError('Choose distinct atoms')
+        return [(rdMolTransforms.GetBondLength(self.mol.GetConformer(i), first, second), i) for i in self.valid]
+
+
+def sample(mol):
+    """Embed once and select at most one optimizer by complete parameter coverage."""
+    import numpy as np
     from rdkit.Chem import AllChem
     from dft.protocol import matches_geometry
     if len(Chem.GetMolFrags(mol)) != 1 or any(not a.GetAtomicNum() for a in mol.GetAtoms()):
@@ -139,33 +170,34 @@ def _ensemble(mol):
     if mol.GetNumAtoms(onlyExplicit=False) > 128:
         raise ValueError('Geometry sampling supports up to 128 atoms including H')
     mol = Chem.AddHs(mol)
-    if not AllChem.MMFFHasAllMoleculeParams(mol):
-        raise ValueError('Missing MMFF parameters')
     options = AllChem.ETKDGv3()
-    options.randomSeed, options.numThreads = 1234, 1
+    options.randomSeed, options.numThreads = SEED, 1
     options.maxIterations = 50
-    conformers = AllChem.EmbedMultipleConfs(mol, 32, options)
-    if not len(conformers):
+    ids = list(AllChem.EmbedMultipleConfs(mol, ATTEMPTS, options))
+    if not ids:
         raise ValueError('No conformers embedded')
-    fits = AllChem.MMFFOptimizeMoleculeConfs(mol, numThreads=1, maxIters=500, mmffVariant='MMFF94s')
-    valid = [i for i, (flag, _) in zip(conformers, fits, strict=True)
-             if flag == 0 and matches_geometry(mol, mol.GetConformer(i))]
+
+    field = fits = None
+    if AllChem.MMFFHasAllMoleculeParams(mol):
+        field = 'MMFF94s'
+        fits = AllChem.MMFFOptimizeMoleculeConfs(mol, numThreads=1, maxIters=500, mmffVariant=field)
+    elif AllChem.UFFHasAllMoleculeParams(mol):
+        field = 'UFF'
+        fits = AllChem.UFFOptimizeMoleculeConfs(mol, numThreads=1, maxIters=500)
+
+    # Missing coverage leaves the original embeddings untouched. Never report
+    # failed or partially optimized coordinates as raw ETKDGv3 observations.
+    converged = None
+    if fits is not None:
+        ids = [i for i, (flag, energy) in zip(ids, fits, strict=True) if flag == 0 and np.isfinite(energy)]
+        converged = len(ids)
+        if not converged:
+            raise ValueError(f'No converged {field} conformer with finite energy')
+    valid = [i for i in ids if np.isfinite(mol.GetConformer(i).GetPositions()).all()
+             and matches_geometry(mol, mol.GetConformer(i))]
     if not valid:
-        raise ValueError('No converged MMFF94s conformer retaining declared stereochemistry')
-    return mol, valid
-
-
-def _distances(mol, valid, first, second):
-    from rdkit.Chem import rdMolTransforms
-    if first == second:
-        raise ValueError('Choose distinct atoms')
-    return [(rdMolTransforms.GetBondLength(mol.GetConformer(i), first, second), i) for i in valid]
-
-
-def sample(mol, first, second):
-    """Offline audits use the same sampler as live observations."""
-    mol, valid = _ensemble(mol)
-    return mol, _distances(mol, valid, first, second)
+        raise ValueError(f'No finite {field or "ETKDGv3"} conformer retaining declared stereochemistry')
+    return Conformers(mol, valid, field, converged)
 
 
 def _measure(pool, numbers, keep=None):
@@ -191,22 +223,22 @@ def _measure(pool, numbers, keep=None):
     ids = {a.GetAtomMapNum(): a.GetIdx() for a in reactant.GetAtoms()}
     if not numbers <= ids.keys():
         raise ValueError('Both measured atoms must be retained')
-    mol, valid = _ensemble(reactant)
-    return mol, valid, ids, smiles, caps
+    return sample(reactant), ids, smiles, caps
 
 
 def geometry(session, pair, step=None, keep=None):
     pool = committed(session, step)[1]['before'] if step is not None else session.get('material_pool', {})
-    mol, valid, ids, smiles, caps = _measure(pool, set(pair), keep)
-    values = _distances(mol, valid, *(ids[n] for n in pair))
+    ensemble, ids, smiles, caps = _measure(pool, set(pair), keep)
+    values = ensemble.distances(*(ids[n] for n in pair))
     distances = [d for d, i in values]
-    xyz = mol.GetConformer(min(values)[1]).GetPositions()
+    xyz = ensemble.mol.GetConformer(min(values)[1]).GetPositions()
     return dict(status='returned', pair=pair, before_step=step, mapped_smiles=smiles,
-                caps=caps, method='ETKDGv3 / MMFF94s, seed 1234, 32 attempts', embedded=mol.GetNumConformers(),
-                converged=len(values), distance_A=dict(min=round(min(distances), 4), median=round(median(distances), 4),
-                                                       max=round(max(distances), 4)),
-                closest_xyz_A={str(n): xyz[i].round(4).tolist() for n, i in ids.items()},
-                scope='Sampled force-field geometries only. No TS, barrier or electronic-state inference.')
+                caps=caps, method=ensemble.method, force_field=ensemble.force_field,
+                seed=SEED, attempted=ATTEMPTS, embedded=ensemble.mol.GetNumConformers(),
+                converged=ensemble.converged, usable=len(values),
+                distance_A=dict(min=round(min(distances), 4), median=round(median(distances), 4),
+                                max=round(max(distances), 4)),
+                closest_xyz_A={str(n): xyz[i].round(4).tolist() for n, i in ids.items()}, scope=SCOPE)
 
 
 def contact_facts(pool, pairs):
@@ -218,15 +250,15 @@ def contact_facts(pool, pairs):
         if not local:
             continue
         try:
-            mol, valid, ids, _, caps = _measure(pool, set().union(*local))
-            labels = {n: mol.GetAtomWithIdx(i).GetSymbol() + str(n) for n, i in ids.items()}
+            ensemble, ids, _, caps = _measure(pool, set().union(*local))
+            labels = {n: ensemble.mol.GetAtomWithIdx(i).GetSymbol() + str(n) for n, i in ids.items()}
             rows = []
             for i, j in local:
-                ds = [d for d, _ in _distances(mol, valid, ids[i], ids[j])]
+                ds = [d for d, _ in ensemble.distances(ids[i], ids[j])]
                 rows.append(f'{labels[i]}···{labels[j]} {min(ds):.2f}/{median(ds):.2f}')
             scope = 'H-capped fragment' if caps else 'molecule'
-            lines.append(f'Reactant {scope}, MMFF94s {len(valid)}/32, sampled heavy-atom min/median Å '
-                         '(H transfer: donor–acceptor; not TS): ' + '; '.join(rows))
+            lines.append(f'Reactant {scope}, {ensemble.method}, {len(ensemble.valid)}/{ATTEMPTS} usable, '
+                         'sampled heavy-atom min/median Å (H transfer: donor–acceptor; geometry only, no TS or barrier): ' + '; '.join(rows))
         except (ValueError, RuntimeError) as exc:
             lines.append(f'Reactant distances unavailable for {local}: {exc}')
     return lines

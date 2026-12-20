@@ -8,11 +8,11 @@ from statistics import median
 from rdkit import Chem, rdBase
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root/'mechanism_agent')]
-from polymer_mechanism_agent.fragments import sample
+from polymer_mechanism_agent.fragments import ATTEMPTS, SEED, SCOPE, sample
 
 
 def distances(reactants, first, second):
-    """Measure converged conformers without guessing caps for open polymer ports."""
+    """Measure the usable conformers without guessing caps for open polymer ports."""
     if first < 1 or second < 1 or first == second:
         raise ValueError('Select two distinct positive atom numbers')
     params = Chem.SmilesParserParams()
@@ -26,8 +26,8 @@ def distances(reactants, first, second):
             break
     else:
         raise ValueError('Both atoms must be mapped in one reactant before this step')
-    ensemble, values = sample(mol, ids[first], ids[second])
-    return ensemble.GetNumConformers(), [distance for distance, _ in values]
+    ensemble = sample(mol)
+    return ensemble, [d for d, _ in ensemble.distances(ids[first], ids[second])]
 
 
 if __name__ == '__main__':
@@ -40,8 +40,10 @@ if __name__ == '__main__':
     step = next((s for s in record['path']['steps'] if s['step'] == args.step), None)
     if not step or not step.get('view'):
         parser.error('Missing step or starting structures')
-    embedded, values = distances(step['view']['before'], *args.atoms)
-    print('RDKit', rdBase.rdkitVersion, 'ETKDGv3 seed 1234', embedded, 'of 32 embedded')
-    print('MMFF94s', len(values), 'converged. Min, median, max in angstrom',
+    ensemble, values = distances(step['view']['before'], *args.atoms)
+    print('RDKit', rdBase.rdkitVersion, ensemble.method, 'seed', SEED)
+    print(ensemble.mol.GetNumConformers(), 'of', ATTEMPTS, 'embedded.',
+          f'{ensemble.converged} converged.' if ensemble.force_field else 'No force-field convergence evaluated.')
+    print(len(values), 'usable. Min, median, max in angstrom',
           *(round(n, 4) for n in (min(values), median(values), max(values))))
-    print('Sampled reactant geometries only. No transition state or energy barrier evaluated.')
+    print(SCOPE)

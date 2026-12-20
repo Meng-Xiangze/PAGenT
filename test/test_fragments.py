@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from rdkit import Chem
+from rdkit.Chem import AllChem
 
 from test_session import CONFIRM, DECIDE, simulate, session, evidence
 from test_pathway import start
@@ -65,7 +66,9 @@ class Fragments(unittest.TestCase):
         for side in ('before','after'):
             self.assertIn('[H:8]', ''.join(model[side]))
         geom = json.loads(turns[5][-2]['content'])['result']
-        self.assertGreater(geom['converged'], 0)
+        self.assertEqual(geom['force_field'], 'MMFF94s')
+        self.assertGreaterEqual(geom['converged'], geom['usable'])
+        self.assertGreater(geom['usable'], 0)
         self.assertLessEqual(geom['distance_A']['min'], geom['distance_A']['max'])
         self.assertNotIn('5', geom['closest_xyz_A'])  # oxygen of the separate water molecule
         before = deepcopy(state)
@@ -152,11 +155,64 @@ class Fragments(unittest.TestCase):
         model = Chem.MolFromSmiles(fragments.geometry(s, [1,2])['mapped_smiles'])
         self.assertEqual(Chem.GetFormalCharge(model), 1)
 
+    def test_uff_before_commit_and_on_readback(self):
+        move = ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=1, b=6)))
+        read = ('inspect', dict(what='geometry', pair=[1,6], step=1))
+        with patch.object(AllChem, 'MMFFOptimizeMoleculeConfs', side_effect=AssertionError('No partial FF')):
+            _, state, turns = simulate(self.root/'uff', [start('[CH2]CCCO[O]'), move, DECIDE, read])
+        facts = json.loads(turns[2][-2]['content'])['result']['step_facts']
+        self.assertEqual(state['journal']['uff3']['result']['status'], 'accepted')
+        result = state['journal']['uff4']['result']
+        self.assertEqual(result['force_field'], 'UFF')
+        self.assertIn('incomplete MMFF94s', result['method'])
+        self.assertIn(result['method'], str(facts))
+        self.assertIn(f"C1···O6 {result['distance_A']['min']:.2f}/", str(facts))
+        self.assertGreater(result['usable'], 0)
+        self.assertFalse((self.root/'evidence.sqlite3').exists())
+
+    def test_no_parameters_is_embedding_only(self):
+        s = self.pool('C[C@@H](F)O[O]')
+        old = deepcopy(s)
+        with patch.object(AllChem, 'UFFHasAllMoleculeParams', return_value=False), \
+                patch.object(AllChem, 'UFFOptimizeMoleculeConfs', side_effect=AssertionError('No partial FF')):
+            result = fragments.geometry(s, [1,5])
+            lines = fragments.contact_facts(s['material_pool'], {(1,5)})
+        self.assertIsNone(result['force_field'])
+        self.assertIsNone(result['converged'])
+        self.assertIn('no force-field optimization', result['method'])
+        self.assertIn(result['method'], str(lines))
+        self.assertGreater(result['usable'], 0)
+        self.assertLessEqual(result['usable'], result['embedded'])
+        self.assertIn('@', result['mapped_smiles'])
+        self.assertIn('1', result['closest_xyz_A'])
+        self.assertEqual(s, old)
+
+    def test_failed_optimization_is_not_an_embedding(self):
+        s = self.pool('CCO[O]')
+        with patch.object(AllChem, 'UFFOptimizeMoleculeConfs',
+                          side_effect=lambda mol, **kw: [(1, 0.)] * mol.GetNumConformers()):
+            with self.assertRaisesRegex(ValueError, 'No converged UFF'):
+                fragments.geometry(s, [1,4])
+            self.assertIn('unavailable', str(fragments.contact_facts(s['material_pool'], {(1,4)})))
+        with patch.object(AllChem, 'EmbedMultipleConfs', return_value=[]):
+            with self.assertRaisesRegex(ValueError, 'No conformers embedded'):
+                fragments.geometry(s, [1,4])
+
+    def test_stereo_check_applies_even_without_optimization(self):
+        s = self.pool('C/C=C/B(O)O')
+        self.assertEqual(fragments.geometry(s, [1,4])['force_field'], 'UFF')
+        with patch('dft.protocol.matches_geometry', return_value=False):
+            with self.assertRaisesRegex(ValueError, 'stereochemistry'):
+                fragments.geometry(s, [1,4])
+            with patch.object(AllChem, 'UFFHasAllMoleculeParams', return_value=False):
+                with self.assertRaisesRegex(ValueError, 'stereochemistry'):
+                    fragments.geometry(s, [1,4])
+
     def test_shared_measurement_before_commit_including_implicit_h(self):
         move = ('check_steps', dict(rule_id='primitive.cyclic_4center',
                                      atom_roles=dict(v1=1, v2=5, v3=6, v4='H@1')))
         ops = [start('OCCCC=O'), move, DECIDE]
-        with patch.object(fragments, '_ensemble', wraps=fragments._ensemble) as sampler:
+        with patch.object(fragments, 'sample', wraps=fragments.sample) as sampler:
             _, state, turns = simulate(self.root/'intra', ops)
             sampler.assert_called_once()
         facts = json.loads(turns[2][-2]['content'])['result']['step_facts']
@@ -165,10 +221,10 @@ class Fragments(unittest.TestCase):
         self.assertIn('O1···O6', distances)
         self.assertEqual(state['journal']['intra3']['result']['status'], 'accepted')
         self.assertFalse((self.root/'evidence.sqlite3').exists())
-        with patch.object(fragments, '_ensemble', side_effect=ValueError('Missing parameters')):
+        with patch.object(fragments, 'sample', side_effect=ValueError('Missing parameters')):
             _, state, _ = simulate(self.root/'missing', ops)
             r = state['journal']['missing3']['result']
             self.assertIn('unavailable', str(r['step_facts']))
             self.assertEqual(r['status'], 'accepted')
-        with patch.object(fragments, '_ensemble', side_effect=AssertionError('Intermolecular')):
+        with patch.object(fragments, 'sample', side_effect=AssertionError('Intermolecular')):
             simulate(self.root/'inter', [start('*CCC=O.O'), ADD, DECIDE])
