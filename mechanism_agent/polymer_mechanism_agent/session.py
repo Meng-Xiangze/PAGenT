@@ -27,7 +27,7 @@ def omit_optional_nulls(value, schema):
  """Treat JSON null as omitted on an optional field whose schema rejects null.
 
  A required null is left in place so validation can reject it. A null the schema
- already accepts stays, because it is a chosen value (for example photons).
+ already accepts is a chosen value.
  """
  if isinstance(value, list):
   item=schema.get('items') if isinstance(schema, dict) else None
@@ -653,7 +653,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    outcome.pop('pool_store',None)
    if outcome.get('status')=='accepted':
     s['pending_step']={'n':outcome.get('n') or 1,'call_id':call_id,'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),
-                       'direction':outcome['direction'],'absorbed_photons':a.get('absorbed_photons')}
+                       'direction':outcome['direction'],**({'transition':a['transition']} if 'transition' in a else {})}
     outcome['check_id']=call_id
     outcome['status']='waiting_for_commit'
     outcome['pool']=_pool_on(s).complete()
@@ -661,7 +661,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
   if not pending or a.get('check_id')!=pending['call_id']:
    return {'status':'rejected','reason_code':'stale_check'}
   proposal={'rule_id':pending['rule_id'],'atom_roles':pending['atom_roles'],'committed':True,
-            'direction':pending.get('direction'),'absorbed_photons':pending.get('absorbed_photons')}
+            'direction':pending['direction'],**({'transition':pending['transition']} if 'transition' in pending else {})}
   if 'electron_rearrangement' in a:proposal['electron_rearrangement']=a['electron_rearrangement']
   outcome=check_written_step(s,proposal)
   store=outcome.pop('pool_store',None)
@@ -674,6 +674,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
        'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),'direction':outcome['direction'],
        'reason':a['reason'],
+       **({'photo':outcome['photo']} if 'photo' in outcome else {}),
        **({'absorbed_photons':outcome['absorbed_photons']} if outcome.get('absorbed_photons') else {}),
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
        'pool_before':pool_before})
@@ -821,6 +822,8 @@ def provider_messages(s):
  from .pool_step import rules_for_verification
  cards='' if setup else prompt_rule_cards(language,rules_for_verification(s))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
+ if not setup and (s.get('model_conditions') or {}).get('max_photons',0)!=0:
+  rules='\n\n'+instruction('photophysics',language)+rules
  if s.get('rule_intake'):
   editor=('这次对话只用来写一条反应规则。按规则标准调用 propose_added_rule。不要建立搜索任务。用平常的话说明检查结果。用户在界面确认或放弃之前，不要说规则已经保存。如果工具说用户已停用这条规则，不要换一个编号再提交同一条反应。'
                  if language=='zh' else

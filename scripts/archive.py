@@ -187,12 +187,12 @@ def build(work, dest):
         record = export_case(work/n, folder, q, [e for e in log if e.get('case')==n],
                              batch_start=config['started'])
         records[n] = record
-        for name,data in report(record,q,config['live']).items():
+        for name,data in report(record,q,config['live'],read(work/n/'session/session.json')).items():
             save(folder/name,data)
         hashes[n] = {p.relative_to(folder).as_posix(): sha(p) for p in sorted(folder.rglob('*')) if p.is_file()}
     if sum(len(r['turns']) for r in records.values())!=total['requests']:
         raise ValueError('Total requests disagree')
-    save(dest/'README.md',index(config,records,questions()))
+    save(dest/'README.md',index(config,records))
     save(dest/'manifest.json',dict(schema=SCHEMA, runtime=runtime(), **select(config,'commit','live','started','snapshot','language','max_calls'),
                                    **select(total,'finished','requests'), files=hashes,
                                    index_hash=sha(dest/'README.md')))

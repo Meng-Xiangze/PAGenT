@@ -5,9 +5,11 @@ an atom: it becomes an open site on the real atom it is bonded to. This call
 establishes the material pool once and returns the complete pool. Expansion of
 the chain at an open site is expand_chain, not this tool.
 """
+import re
 from copy import deepcopy
 
 from .store import digest
+from .reporting import illumination_label
 from .tool_feedback import molecule_facts
 
 TOOL = 'define_structure'
@@ -210,18 +212,37 @@ def written_pool_inputs(name, smiles, reserved_maps=(), oxygen_term=None, separa
             'ports': ports}
 
 
-def _light_label(conditions):
-    """Plain-language light condition for a receipt."""
-    if not conditions:
-        return 'unspecified'
-    if conditions.get('light') == 'dark':
-        return 'dark'
-    limit = conditions.get('max_photons', 0)
-    if limit is None:
-        return 'open illumination'
-    if type(limit) is int and limit > 0:
-        return 'cap ' + str(limit)
-    return 'unspecified'
+def illumination(text):
+    """Use the original exposure statement. A size in nm alone is not a wavelength."""
+    dark = re.search(
+        r'\b(?:in the dark|darkness|(?:no|without|not|absence of)\s+(?:any\s+)?(?:expos(?:ure|ed) to\s+)?'
+        r'(?:(?:uv|ultraviolet|visible)\s+)?(?:sunlight|daylight|light|illumination|irradiat(?:ed|ion)|photons?))\b|'
+        r'避光|暗处|无光|黑暗|不照光|(?:无|没有|未|不)(?:任何)?(?:光照|照光|光源|照射)', text, re.I)
+    if dark:
+        return dict(max_photons=0)
+    wave = r'(?<![\d.>≥–-])(?:1\d\d(?:\.\d+)?|200(?:\.0+)?)\s*(?:nm\b|纳米)'
+    short = re.search(
+        r'\b(?:vacuum[- ]?(?:UV|ultraviolet)|VUV)\b|真空紫外|'
+        r'(?:\b(?:irradiat(?:ed|ion)|illuminat(?:ed|ion)|light|laser|wavelength)(?:\s+(?:at|of|with))?|'
+        rf'λ\s*=?|波长[为是]?)\s*{wave}|{wave}(?=\s*(?:UV\b|light\b|laser\b|辐照|照射|光))', text, re.I)
+    if short and re.search(r'\b(?:no|not|without|excluding|above|over|longer than)\s*$|(?:无|排除|不含|非|不使用|大于|[>≥])\s*$',
+                           text[:short.start()], re.I):
+        short = None
+    dose = re.search(r'\b(\d+|one|two|three|single|a)\s+photons?\b|(\d+|[一二两三])\s*个光子', text, re.I)
+    if not (short or dose or re.search(
+            r'\b(?:sunlight|daylight|irradiated|irradiation|illuminated|illumination|photochemical|photolysis|photo[- ]?oxidation|'
+            r'(?:under|to|in|with|by)\s+(?:uv|ultraviolet|(?:bright |visible |solar )?light)|'
+            r'(?:uv|ultraviolet|visible)\s+(?:light|radiation)|light exposure)\b|'
+            r'光照|照光|(?:紫外线?|UV|可见光)(?:照射|辐照|老化|敏化)|日晒|阳光|日光|光氧化|光解|光激发|光降解', text, re.I)):
+        return {}
+    result = {'max_photons': None}
+    if dose:
+        count = (dose[1] or dose[2]).lower()
+        words = {'a':1, 'one':1, 'single':1, 'two':2, 'three':3, '一':1, '两':2, '二':2, '三':3}
+        result['max_photons'] = int(count) if count.isdigit() else words[count]
+    if short:
+        result['shortwave_source'] = short.group()
+    return result
 
 
 def task_condition_problems(a):
@@ -235,21 +256,6 @@ def task_condition_problems(a):
     if 'targets' in a:
         problems.append(_problem('unknown_field', 'targets', a.get('targets'), 'omitted',
                                  'targets is not a field of define_structure.'))
-    if 'photons' in a:
-        value = a.get('photons')
-        if value is None:
-            patch['max_photons'] = None
-            patch['light'] = None
-        elif type(value) is int and value == 0:
-            patch['max_photons'] = 0
-            patch['light'] = 'dark'
-        elif type(value) is int and value > 0:
-            patch['max_photons'] = value
-            patch['light'] = None
-        else:
-            problems.append(_problem('photons_invalid', 'photons', value,
-                                     '0 (dark), null (open illumination), a positive cap, or omitted',
-                                     'photons is 0 for dark, null for open illumination, a positive integer for a finite cap, or omitted when the user said nothing about light.'))
     if 'oxygen_term' in a:
         value = a.get('oxygen_term')
         if value is None:
@@ -275,13 +281,6 @@ def apply_task_conditions(s, patch):
     """Merge a define_structure condition patch into the session and return the stored conditions."""
     stored = dict(s.get('model_conditions') or {})
     stored.pop('targets', None)
-    if 'max_photons' in patch or 'light' in patch:
-        if patch.get('light') == 'dark':
-            stored['light'] = 'dark'
-            stored['max_photons'] = 0
-        elif 'max_photons' in patch:
-            stored.pop('light', None)
-            stored['max_photons'] = patch['max_photons']
     if 'medium' in patch:
         stored['medium'] = patch['medium']
     if 'oxygen_term' in patch:
@@ -297,12 +296,8 @@ def apply_task_conditions(s, patch):
 def task_condition_receipt(s):
     """Return the recorded light, medium and oxygen conditions."""
     stored = s.get('model_conditions') or {}
-    receipt = {'light': _light_label(stored)}
-    if stored.get('light') == 'dark':
-        receipt['photons'] = 0
-    elif 'max_photons' in stored:
-        receipt['photons'] = stored['max_photons']
-    for key in ('medium','oxygen_term'):
+    receipt = {'light': illumination_label(stored).lower()}
+    for key in ('shortwave_source', 'medium', 'oxygen_term'):
         if key in stored:
             receipt[key] = stored[key]
     return receipt
@@ -794,8 +789,6 @@ def define_structure(s, a):
     problems += found
     stored_before = {} if replacing else s.get('model_conditions') or {}
     if stored_before and not found:
-        # Only fill omissions. In particular, a recorded open photon budget
-        # (None) and an omitted photon budget have different meanings.
         current = apply_task_conditions({'model_conditions': stored_before}, {})
         proposed = apply_task_conditions({'model_conditions': current}, patch)
         if not current.items() <= proposed.items():
@@ -851,6 +844,8 @@ def define_structure(s, a):
     if replacing:
         s['model_conditions'] = {}
     apply_task_conditions(s, patch)
+    if not re_establishing:
+        s['model_conditions'].update(illumination(s.get('last_user_text') or ''))
     if recipe:
         s['material_sample'] = sample
     elif replacing:

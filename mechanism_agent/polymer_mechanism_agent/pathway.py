@@ -1,4 +1,5 @@
 """One graph-derived caption per retained step. No model text is a reaction fact."""
+from pagent_engine import photophysics as optical
 from .store import digest
 
 
@@ -11,12 +12,27 @@ def _side(view):
     return atoms, bonds, terms
 
 
+def electronic_caption(photo, zh=False):
+    state = photo['before'] or photo['after']
+    event = photo['event']
+    title = {optical.ABSORB: ('吸光', 'Absorption'), optical.ISC: ('系间窜越', 'Intersystem crossing'),
+             optical.RELAX: ('退激', 'Relaxation')}[event][not zh]
+    def spin(s):
+        return {'singlet': 'S*', 'triplet': 'T*', 'unassigned': '*'}[s['spin']] if s else ('基态' if zh else 'ground')
+    symbol = 'hν · ' if event == optical.ABSORB else ''
+    sites = ', '.join(map(str, state['sites']))
+    return {'title': symbol + title + ' · ' + optical.LABELS[state['transition']],
+            'summary': f"{spin(photo['before'])} → {spin(photo['after'])} · {sites}"}
+
+
 def caption(receipt, language='zh'):
     """Use the actual post-rearrangement products, including explicit and implicit H."""
     from pagent_engine.rule_object import find_rule
     if not receipt.get('before') or not receipt.get('after'):
         return {'title': '', 'summary': ''}
     rid = receipt.get('rule_id', '')
+    if rid in optical.EVENTS and receipt.get('photo'):
+        return electronic_caption(receipt['photo'], language == 'zh')
     rule = find_rule(rid) or {}
     title = rule.get('display', {}).get(language, {}).get('name') or rid
     old, left, terms = _side(receipt['before'])
@@ -26,6 +42,9 @@ def caption(receipt, language='zh'):
         return f"{atoms[n]['element']}{n}"
     zh = language == 'zh'
     changes = []
+    if receipt.get('photo'):
+        origin = receipt['photo']['before']['origin']
+        changes.append(('承接激发步骤 ' if zh else 'Excitation from step ') + str(origin))
     for pair in sorted(left.keys() | right.keys()):
         a, b = left.get(pair, 0), right.get(pair, 0)
         if a == b:
@@ -51,8 +70,8 @@ def caption(receipt, language='zh'):
 
 def path_id(state):
     """Bind confirmation to this sequence, pool and endpoint, including supply and expansion."""
-    return digest([[op['call_id'] for op in state.get('exploration_log', [])],
-                   state.get('material_pool'), state.get('endpoint')])[:12]
+    return digest([[(op['call_id'], op.get('photo')) for op in state.get('exploration_log', [])],
+                   state.get('material_pool'), state.get('endpoint'), state.get('model_conditions')])[:12]
 
 
 def confirmed(state):
@@ -65,12 +84,16 @@ def last_check(state):
         return {}
     if confirmed(state):
         return state['path_confirmation']
-    if not state.get('endpoint'):
-        return {}
     current = path_id(state)
     return next((entry['result'] for entry in state.get('journal', {}).values()
                  if entry.get('tool') == 'confirm_path' and
                  (entry.get('result') or {}).get('path_id') == current), {})
+
+
+def active_excitation(state):
+    """The retained prefix is the only state history, including after withdrawals."""
+    return next((op['photo']['after'] for op in reversed(state.get('exploration_log', []))
+                 if op.get('photo')), None)
 
 
 def photon_count(state):
@@ -107,11 +130,14 @@ def snapshot(state):
         if op['kind'] == 'step':
             result = state['journal'][op['call_id']]['result']
             rows.append({'step': op['step'], **caption(result, state.get('language', 'zh'))})
+            if op.get('photo'):
+                rows[-1]['photo'] = op['photo']
             if op.get('absorbed_photons'):
                 rows[-1]['absorbed_photons'] = op['absorbed_photons']
     return {'path_id': path_id(state) if rows else None, 'steps': rows,
             'endpoint': state.get('endpoint'), 'quotes': state.get('endpoint_quotes', {}),
-            'confirmed': confirmed(state), **record(state)}
+            'confirmed': confirmed(state), **record(state),
+            **({'active_excitation': active} if (active := active_excitation(state)) else {})}
 
 
 def _edits(receipt):
@@ -136,23 +162,33 @@ def _edits(receipt):
 
 def _trace(state, witnesses, check):
     """Walk backwards once. A shared edit is necessary evidence, not kinetic proof."""
-    needed = witnesses['products']
     cuts = witnesses['cuts']
+    needed = set(witnesses['products']) or {n for row, *_ in cuts for n in row['broken_bond']}
     if not needed:
         return {}
     contributing, photons, broken = [], [], {}
+    linked_origins = set()
     for op in reversed(state['exploration_log']):
         if op['kind'] != 'step':
             continue
         step = op['step']
+        photo = op.get('photo')
+        if op['rule_id'] in optical.EVENTS:
+            # A reversible Lewis projection must never count as a productive edit.
+            if step in linked_origins or (photo and photo['before'] and photo['before']['origin'] in linked_origins):
+                contributing.append(step)
+            elif op['rule_id'] == optical.ABSORB:
+                photons.append(step)
+            continue
         atoms, losses = _edits(state['journal'][op['call_id']]['result'])
         for pair in losses:
             broken.setdefault(pair, step)
         if not atoms.isdisjoint(needed):
             contributing.append(step)
             needed.update(atoms)
-        elif op.get('absorbed_photons'):
-            photons.append(step)
+            if photo:
+                linked_origins.add(photo['before']['origin'])
+                needed.update(optical.host(n) for n in photo['before']['sites'])
     linked = set(contributing)
     unused, claimed = [], {}
     for row, pattern, choices, label in cuts:
@@ -175,6 +211,12 @@ def confirm(state, reference, refinement=None):
         return {'status': 'rejected', 'reason_code': 'incomplete_path', 'confirmed': False}
     if reference != path_id(state):
         return {'status': 'rejected', 'reason_code': 'stale_path', 'confirmed': False}
+    if active_excitation(state):
+        return dict(status='rejected', confirmed=False, path_id=reference, reason_code='excitation_active',
+                    active_excitation=active_excitation(state))
+    if (state.get('model_conditions') or {}).get('max_photons', 0) != 0 and not photon_count(state):
+        return dict(status='rejected', confirmed=False, path_id=reference, reason_code='missing_absorption',
+                    message='No retained absorption for the declared light-driven path.')
     target = state.get('endpoint')
     trace = {}
     if refinement is not None:

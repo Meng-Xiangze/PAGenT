@@ -14,13 +14,20 @@ from polymer_mechanism_agent import evidence, expert_notes, session, step_facts
 from polymer_mechanism_agent.pool_step import check_written_step, rules_for_verification
 from polymer_pathway_ui import research_library as ui
 import local_evidence
-from flash_targets import quoted_target
 
-START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', repeat_units=[], photons=0,
+
+START = ('define_structure', dict(name='PEO', endpoint=None, mapped_smiles='[*]CCOCCOCCO[*]', repeat_units=[],
                                   assumptions=['Inert atmosphere.']))
 CHECK = ('check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=3, b=4)))
 DECIDE = ('commit_step', dict(reason='Two radical fragments.'))
 CONFIRM = ('confirm_path', {})
+
+
+def quoted_target(target, source):
+    """Scripted fixtures use the complete question. They do not test intent parsing."""
+    return {field: source if field == 'same' else [
+        {'quote': source, ('smiles' if field in ('free', 'present') else 'pattern'): value} for value in items]
+        for field, items in target.items()} if target is not None else {'open': dict(quote=source, reason='No fixture target.')}
 
 
 def snapshot(messages):

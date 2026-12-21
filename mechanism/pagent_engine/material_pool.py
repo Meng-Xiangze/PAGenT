@@ -58,11 +58,12 @@ def fill_port(atom, slot, neighbour):
 def double_frames(molecule):
     """Yield both endpoints, their reference ligands, and their relative side."""
     frames = {a['number']:a['double_stereo'] for a in molecule['atoms'] if 'double_stereo' in a}
+    doubles = {frozenset(b['atoms']) for b in molecule['bonds'] if b['order'] == 2}
     for i, a in frames.items():
         j = a['other']
         if j not in frames or frames[j]['other'] != i:
             raise ValueError('Incomplete double-bond stereo frame')
-        if i < j:
+        if i < j and frozenset((i, j)) in doubles:
             b = frames[j]
             yield i, j, a['ligand'], b['ligand'], a['side'] == b['side']
 
@@ -613,7 +614,7 @@ class MaterialPool:
             added['merged_mol_ids'] = merged
         return [], self.complete(), added
 
-    def apply_reaction(self, bond_changes=None, atom_changes=None, new_atoms=None, state_changes=None):
+    def apply_reaction(self, bond_changes=None, atom_changes=None, new_atoms=None, state_changes=None, *, vertical=False):
         """Apply accepted chemical edits. Atom numbers of existing atoms never change.
 
         state_changes is the one electronic-state channel, and it is only for O2:
@@ -813,7 +814,9 @@ class MaterialPool:
             origins.update(mol.get('atom_origin') or {})
         # The primitives specify no stereochemical outcome at a reacting centre.
         # Keep every unaffected local frame, including those on split fragments.
-        for n in touched:
+        # The vertical Lewis projection keeps the original nuclear frame.
+        # A suspended E/Z assignment is only read while the bond is double.
+        for n in (() if vertical else touched):
             atoms_by_number[n].pop('tetrahedral', None)
             frame = atoms_by_number[n].pop('double_stereo', None)
             if frame:

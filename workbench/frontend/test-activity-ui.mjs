@@ -9,7 +9,9 @@ try{
  const {default:ModelActivity}=await vite.ssrLoadModule('/src/ModelActivity.tsx');
  const {activityRecords,activityTimeline,activityKey,formatEventDuration,toolName}=await vite.ssrLoadModule('/src/activity.ts');
  const {friendlyError,disconnectedMessage}=await vite.ssrLoadModule('/src/errors.ts');
- const {presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
+ const {lightLabel,presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
+ assert.deepEqual([undefined,0,null,1,2].map(n=>lightLabel(n,'en')),['Unspecified','Dark','Open illumination','Up to 1 photon','Up to 2 photons']);
+ assert.deepEqual([undefined,0,null,2].map(n=>lightLabel(n,'zh')),['未指定光照','无光','光照','最多 2 个光子']);
  const now=100;
  const events=[
   {kind:'model_start',turn:'first',time:1,thinking:false},

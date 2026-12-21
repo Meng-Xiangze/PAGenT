@@ -227,15 +227,15 @@ class PathTests(unittest.TestCase):
             return START[0], dict(dict(START[1], medium='water', endpoint=goal), **kw)
         _, state, _ = simulate(self.root / 'fill', [draft,
             update(endpoint=dict(formed=[dict(quote='not requested', pattern='C=C')])),
-            update(photons=1), update(), ('withdraw_steps', dict(k=0)),
+            update(), ('withdraw_steps', dict(k=0)),
             update(medium='gas'), draft, update(), CHECK, DECIDE, CONFIRM],
             raw_targets=True, question=question)
         results = [e['result'] for e in state['journal'].values()]
         self.assertIn('requirement_quote_missing', str(results[1]))
-        self.assertEqual(results[2]['reason_code'], 'conditions_unchanged')
-        self.assertEqual(results[3]['status'], 'accepted')
-        self.assertEqual(results[5]['reason_code'], 'conditions_unchanged')
-        self.assertEqual(results[6]['reason_code'], 'endpoint_changed')
+        self.assertEqual(results[2]['status'], 'accepted')
+        self.assertEqual(results[4]['reason_code'], 'conditions_unchanged')
+        self.assertEqual(results[5]['reason_code'], 'endpoint_changed')
+        self.assertEqual(state['model_conditions']['max_photons'], 0)
         self.assertEqual(state['endpoint_quotes'], {'cleaved':['Break a bond']})
         self.assertEqual(state['endpoint_source'], question)
         self.assertFalse(state['open_question'])
@@ -357,36 +357,35 @@ class PathTests(unittest.TestCase):
         self.assertIn('+', first)
 
     @staticmethod
-    def split(a, b, photons=0):
-        move = dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=a, b=b))
-        if photons:
-            move['absorbed_photons'] = photons
-        return 'check_steps', move
+    def split(a, b):
+        return 'check_steps', dict(rule_id='primitive.homolysis_recombination', atom_roles=dict(a=a, b=b))
+
+    @staticmethod
+    def excite(a, b):
+        return 'check_steps', dict(rule_id='photo.absorb', transition='n_sigma', atom_roles=dict(a=a, b=b))
 
     def test_same_chain_does_not_connect_independent_edits(self):
         # Opposite ends of a single molecule, with a common, unchanged backbone.
         goal = start('ClCCCCBr', cleaved=['[Cl:1]-[C:2]'], free=['[Br]'])
-        goal = goal[0], dict(goal[1], photons=1)
-        ops = [goal, self.split(1, 2, 1), DECIDE, self.split(5, 6), DECIDE, CONFIRM]
-        _, state, _ = simulate(self.root/'ends', ops)
+        ops = [goal, self.excite(1, 2), DECIDE, self.split(1, 2), DECIDE, self.split(5, 6), DECIDE, CONFIRM]
+        _, state, _ = simulate(self.root/'ends', ops, question='Absorb one photon.')
         verdict = pathway.last_check(state)
         self.assertTrue(verdict['endpoint_verified'])
         self.assertFalse(pathway.confirmed(state))
         self.assertEqual(verdict['reason_code'], 'unlinked_process')
-        self.assertEqual(verdict['product_steps'], [2])
+        self.assertEqual(verdict['product_steps'], [3])
         self.assertEqual(verdict['unlinked_cleavages'], [1])
         self.assertEqual(verdict['unlinked_photon_steps'], [1])
         self.assertEqual(state['endpoint']['cleaved'], ['[Cl:1]-[C:2]'])
 
     def test_transferred_radical_connects_photon_to_another_molecule(self):
         goal = start('ClCl.C.[OH]', cleaved=['[Cl:1]-[Cl:2]'], free=['CO'])
-        goal = goal[0], dict(goal[1], photons=1)
         transfer = 'check_steps', dict(rule_id='primitive.radical_3center_relay',
                                       atom_roles=dict(a=1, b='H@3', c=3))
-        ops = [goal, self.split(1, 2, 1), DECIDE, transfer, DECIDE, self.split(3, 4), DECIDE, CONFIRM]
-        _, state, _ = simulate(self.root/'carrier', ops)
+        ops = [goal, self.excite(1, 2), DECIDE, self.split(1, 2), DECIDE, transfer, DECIDE, self.split(3, 4), DECIDE, CONFIRM]
+        _, state, _ = simulate(self.root/'carrier', ops, question='Absorb one photon.')
         self.assertTrue(pathway.confirmed(state))
-        self.assertEqual(pathway.last_check(state)['product_steps'], [1, 2, 3])
+        self.assertEqual(pathway.last_check(state)['product_steps'], [1, 2, 3, 4])
 
     def test_late_side_reaction_cannot_link_an_earlier_product(self):
         # Recombining the two leftover chain radicals happens after bromine release.
@@ -408,21 +407,22 @@ class PathTests(unittest.TestCase):
             self.assertEqual(pathway.confirmed(state), count==1)
 
     def test_absorption_budget_follows_committed_steps_only(self):
-        light = (START[0], dict(START[1], photons=1))
-        photon = CHECK[0], dict(CHECK[1], absorbed_photons=1)
-        _, state, _ = simulate(self.root / 'light', [light, photon, DECIDE, photon,
-            ('withdraw_steps', dict(k=1)), photon, DECIDE, CONFIRM])
+        question = 'Absorb one photon.'
+        photon = self.excite(3, 4)
+        _, state, _ = simulate(self.root / 'light', [START, photon, DECIDE, photon,
+            ('withdraw_steps', dict(k=1)), photon, DECIDE, CHECK, DECIDE, CONFIRM], question=question)
         self.assertEqual(state['journal']['light4']['result']['reason_code'], 'photon_limit')
         facts = ui.session_info(state)
-        self.assertEqual(facts['operations'], dict(steps=1, withdrawals=1, rejected_step_checks=1,
+        self.assertEqual(facts['operations'], dict(steps=2, withdrawals=1, rejected_step_checks=1,
                                                   expansions=0, supplies=0))
         self.assertEqual(facts['light']['recorded'], 1)
         self.assertFalse(facts['light']['absorption_verified'])
         self.assertFalse(facts['light']['electronic_evolution_verified'])
         _, state, _ = simulate(self.root / 'dark', [START, photon])
         self.assertEqual(state['journal']['dark2']['result']['reason_code'], 'light_forbidden')
-        _, state, _ = simulate(self.root / 'plain', [light, CHECK, DECIDE, CONFIRM])
+        _, state, _ = simulate(self.root / 'plain', [START, CHECK, DECIDE, CONFIRM], question=question)
         self.assertEqual(ui.session_info(state)['light']['recorded'], 0)
+        self.assertEqual(state['journal']['plain2']['result']['reason_code'], 'excitation_required')
 
     def test_counterexample_free_product_cannot_witness_a_chain_requirement(self):
         _, state, _ = simulate(self.root / 'location', [

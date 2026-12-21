@@ -382,13 +382,14 @@ def _report_header(title, settings, lede=''):
          +(f'<p class="report-lede">{html.escape(lede)}</p>' if lede else '')+'</header>')
 
 def report(v,verification,language,settings,*,fragment=False):
+ from polymer_mechanism_agent.reporting import illumination_label
  l=LABELS[language];job=v['job'];zh=language=='zh';conditions=job.get('conditions',{});limits=job.get('search',{})
  target=job.get('target',{});reagents=job.get('reactants',[]);constraints=job.get('constraints',{})
  material=job.get('polymer_definition',job.get('polymer')) or {}
  fields=[(('目标产物' if zh else 'Target product'),target.get('smiles') or target.get('smarts') or (('无目标网络展开' if zh else 'Untargeted network expansion') if job.get('mode')=='network' else ('目标条件见任务数据' if zh else 'See task data for the target condition'))),
          (('结构范围' if zh else 'Target scope'),('网络探索' if zh else 'Network exploration') if job.get('mode')=='network' else ('游离分子' if zh else 'Released molecule') if target.get('scope')=='molecule' else ('任意组分中的局部结构' if zh else 'Local motif in any component') if target.get('scope')=='fragment' else ('高分子局部结构' if zh else 'Polymer motif')),
          (('热反应' if zh else 'Thermal reactions'),('允许' if zh else 'Allowed') if conditions.get('allow_thermal') else ('不启用' if zh else 'Disabled')),
-         (('光照条件' if zh else 'Illumination'),('光照' if zh else 'Light') if conditions.get('max_photons',0)!=0 else ('无光' if zh else 'Dark')),
+         (('光照条件' if zh else 'Illumination'),illumination_label(conditions,language)),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
          (('氧气来源' if zh else 'Oxygen source'),('外部氧气储库' if zh else 'External dioxygen reservoir') if conditions.get('oxygen_reservoir') else ('无外部氧气供给' if zh else 'No external oxygen supply')),
          (('显式试剂' if zh else 'Explicit reagents'),' ; '.join((display_formula(r.get('smiles',''))+' × '+str(r.get('count',1))) if isinstance(r,dict) else display_formula(r)+' × 1' for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),

@@ -1,20 +1,30 @@
-# 图核验与物料池
+# Molecular graph and material pool
 
-[架构图](../docs/architecture.md) · [十条内置基元](pagent_engine/rule_library.json) · [物料池实现](pagent_engine/material_pool.py)
+[Architecture](../docs/architecture.md) · [Ten chemical primitives](pagent_engine/rule_library.json) · [Material pool](pagent_engine/material_pool.py)
 
-模型写局部提议。[rule_object.py](pagent_engine/rule_object.py) 与 [graph_edits.py](pagent_engine/graph_edits.py) 按原子角色处理拓扑和电子变化。核验覆盖原子、价态、形式电荷、未配对电子、连通性等约束。反应物属于什么官能团、能垒高低、是否占优，由研究者依据实际条件判断。旧网络文件的读取与新会话的逐步执行分开。
+The agent names atoms and proposes an event. The [rule interpreter](pagent_engine/rule_object.py) and [graph editor](pagent_engine/graph_edits.py) check the local changes to connectivity, valence, formal charge and unpaired electrons. A legal graph edit makes no prediction about the dominant pathway or the barrier.
 
-对可逆基元，`check_steps` 使用同一组原子角色。`direction="forward"` 按列出的改动执行，`direction="reverse"` 执行逆向改动。只有一个方向匹配时可省略方向。两者都匹配时，工具返回 `ambiguous_direction`，不创建待提交步骤。模型选定方向后，`commit_step` 沿用核验时的方向。
+## Event direction
 
-| 材料描述 | 起点和续链 |
+For a reversible primitive, the atom roles stay fixed. `direction="forward"` applies the listed changes and `direction="reverse"` inverts them. When only one direction matches, the agent can omit the direction. If both match, `check_steps` returns `ambiguous_direction` and leaves no pending proposal. The agent chooses a direction and `commit_step` uses that choice.
+
+[Electronic events](pagent_engine/photophysics.py) share the proposal, commit and withdrawal operations with chemical events. The study counts absorption, intersystem crossing and relaxation separately. The [electronic state conventions](../docs/architecture.md#electronic-events) specify how a subsequent chemical event uses the excitation.
+
+## Representing the material
+
+| Material | What fixes the next neighbour |
 | --- | --- |
-| 有限分子 | 显式原子和键，未声明端口处没有可推断的邻居 |
-| 规则长链 | 一个完整周期、两个端口和单元间的键。局部改性或真实链端可给出单独的母链周期 |
-| 多端周期网络 | 每个端口有配对和单元位移。展开单元时一并维护其他邻接关系，已存在的单元复用原子 |
-| 无规共聚物或交联网络 | 先固定有限样本。组成比例和样本量分开，主链端口与交联端口分开。给定相同配方和种子，展开顺序不影响网络 |
+| Finite molecule | Explicit atoms and bonds. Without a declared port, the structure ends. |
+| Regular linear polymer | One complete repeat, two ports and an inter-unit bond. A local modification or a true chain end can have a separate parent repeat. |
+| Periodic network | Each port has a partner and a cell displacement. Expansion updates all adjacent ports and reuses atoms in cells already present. |
+| Statistical copolymer or crosslinked network | A seeded finite sample. Composition and sample size are separate inputs. Backbone links and crosslinks are constructed separately. Exposing ports in a different order reveals the same graph. |
 
-`*` 表示真实原子上的续链位置。原子编号和端口编号属于不同空间。显式补料、扩链和反应分别记账。撤回保留原始样本。对于仅有组成和交联度的数据，一个样本不能代表整个材料的连通分布。
+A `*` marks a continuation on an actual atom. Port and atom numbers have separate namespaces. The pool records reagent addition, chain expansion and reaction as different operations. Withdrawal preserves the [sampled graph](../mechanism_agent/polymer_mechanism_agent/sample_graph.py), including loops and finite components. A single sample from a composition and crosslink density cannot resolve the material's connectivity distribution.
 
-母链和正在反应的局部结构分别存放。只有明确给出母链时，才允许匹配窗口内部非环主链的局部键级改变。若非周期的插入段两侧都能各自定位完整的母链周期，可分别从两端延伸，插入段只保留一份。两端接法和显式构型仍要核对。扩链、分片、换号和撤回保留未受反应影响的四面体构型与双键两侧关系。同时替换两个端口时，根据原子身份更新双键两侧的邻居，绘图拼接也沿用这一做法。改变立体中心时去除已经失效的局部约束，新构型未指定就保持未知。
+## Local modification and stereochemistry
 
-抽样见 [sample_graph.py](../mechanism_agent/polymer_mechanism_agent/sample_graph.py)，跨周期匹配见 [continuations.py](../mechanism_agent/polymer_mechanism_agent/continuations.py)。结果渲染与结构匹配使用同一分子图。无法确定边界、原子来源或立体关系时不据此宣称目标已满足。
+The parent repeat and the reacting neighbourhood have distinct identities. A local bond-order difference inside a noncyclic backbone window is allowed only with an explicit parent. If both sides of an irregular segment can each be aligned to a complete parent repeat, the chain can grow from both ends while retaining a single copy of the irregular segment.
+
+Expansion, fragmentation, renumbering and withdrawal preserve unaffected tetrahedral configurations and double-bond relationships. Replacing two ports at once updates the neighbours on both sides by atom identity. The drawing editor uses the same convention. A reaction that invalidates a local stereochemical constraint removes that constraint. Unspecified new stereochemistry remains unknown.
+
+Rendering and [matching across repeats](../mechanism_agent/polymer_mechanism_agent/continuations.py) use the same molecular graph. Ambiguous boundaries, atom origins or stereochemistry leave the corresponding requirement unresolved.

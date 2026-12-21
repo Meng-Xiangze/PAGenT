@@ -14,6 +14,7 @@ from collections import Counter
 
 from rdkit import Chem
 
+from pagent_engine import photophysics as optical
 from pagent_engine.material_pool import pool_on, pool_to_store
 from . import step_facts
 
@@ -445,7 +446,7 @@ def check_written_step(session, proposal):
         if proposal.get(key) not in (None, False):
             problems.append(_problem(
                 'not_the_step', key, proposal.get(key),
-                'omitted; use rule_id, atom_roles and optionally direction or absorbed_photons',
+                'omitted; use rule_id, atom_roles and optionally direction or transition',
                 f'{key} is not how a step is submitted. Submit the rule_id and the pool atom number of each role. '
                 'Do not submit a bond-change table, after-structures, or an event id.'))
     from . import electron_rearrangement as rearrangement
@@ -462,7 +463,7 @@ def check_written_step(session, proposal):
     else:
         rule_id = rule_id.strip()
         rule = find_rule(rule_id) or _added_rule(session, rule_id)
-        if not rule:
+        if not rule and rule_id not in optical.EVENTS:
             problems.append(_problem(
                 'unknown_rule', 'rule_id', rule_id,
                 'a rule_id in the rule library',
@@ -519,28 +520,46 @@ def check_written_step(session, proposal):
     if problems:
         return reject(problems)
 
-    conditions = (session.get('model_conditions') or {})
-    photons = int((rule.get('structural_edits') or {}).get('photons') or 0)
-    declared = proposal.get('absorbed_photons')
-    if declared is not None:
-        if type(declared) is not int or declared < 1 or (photons and declared != photons):
-            return reject([_problem('invalid_photon_count', 'absorbed_photons', declared,
-                                    photons or 'positive integer', 'Invalid absorption count for this rule.')])
-        photons = declared
-    limit = conditions.get('max_photons')
-    dark = conditions.get('light') == 'dark' or limit == 0
-    if photons and dark:
-        return reject([_problem(
-            'light_forbidden', 'rule_id', rule_id,
-            'a thermal rule, or a recorded light condition that is not dark',
-            f'The recorded light condition is dark, so {rule_id} is forbidden.')])
-
-    if photons and limit is not None:
-        from .pathway import photon_count
-        used = photon_count(session)
-        if used + photons > limit:
-            return reject([_problem('photon_limit', 'absorbed_photons', used + photons, limit,
-                                    'Recorded absorptions exceed the stated photon cap.')])
+    from .pathway import active_excitation, photon_count
+    active = active_excitation(session)
+    if 'absorbed_photons' in proposal or (rule and (rule.get('structural_edits') or {}).get('photons')):
+        return reject([_problem('photon_on_rule', 'rule_id', rule_id, optical.ABSORB,
+                                'Only a separate vertical absorption takes in photons.')])
+    if 'transition' in proposal and rule_id != optical.ABSORB:
+        return reject([_problem('unexpected_transition', 'transition', proposal['transition'], None,
+                                'Only absorption chooses a transition.')])
+    photo = None
+    if rule_id in optical.EVENTS:
+        if rearrange or proposal.get('direction') == 'reverse':
+            return reject([_problem('optical_edit', 'rule_id', rule_id, None,
+                                    'Electronic events have fixed edits and no reverse direction.')])
+        conditions = session.get('model_conditions') or {}
+        limit = conditions.get('max_photons', 0)
+        if rule_id == optical.ABSORB and limit is not None and photon_count(session) >= limit:
+            return reject([_problem('photon_limit' if limit else 'light_forbidden', 'photons',
+                                    photon_count(session) + 1, limit,
+                                    'No further absorption is available under the declared conditions.')])
+        try:
+            photo, bonds, atoms = optical.event(index, rule_id, roles, proposal.get('transition'),
+                                               active, step_n, bool(conditions.get('shortwave_source')))
+        except optical.Invalid as exc:
+            return reject([_problem(exc.code, exc.field, proposal.get(exc.field), None, str(exc))])
+        trial = pool.copy()
+        ids = [index[optical.host(n)][0]['mol_id'] for n in roles.values()]
+        if bonds:
+            applied, after, replaced = trial.apply_reaction(bonds, atoms, vertical=True)
+            if applied:
+                return reject(applied)
+            invalid = _product_problems(pool, trial, replaced)
+            if invalid or _inventory(pool) != _inventory(trial):
+                return reject(invalid or [_problem('atom_conservation', 'rule_id', rule_id, None,
+                                                   'Excitation must conserve matter and charge.')])
+            produced = [m['mol_id'] for m in replaced['new_molecules']]
+        else:
+            after, replaced, produced = view, {}, ids
+        return _accepted(trial, _touched_side(view, ids), _touched_side(after, produced), after, replaced,
+                         step_n, rule_id, roles, 'forward', photo,
+                         ['Electronic event. Sigma connectivity is unchanged. No nuclear TS.'])
 
     participating, seen = [], set()
     for number in roles.values():
@@ -575,6 +594,11 @@ def check_written_step(session, proposal):
                                  f'{rule_id} did not execute on these atoms.'))
         return reject(rows)
 
+    if (rule_id == 'primitive.homolysis_recombination' and result['direction'] == 'forward'
+            and (session.get('model_conditions') or {}).get('max_photons', 0) != 0 and not photon_count(session)):
+        return reject([_problem('excitation_required', 'rule_id', rule_id, optical.ABSORB,
+                                'An isolated initial homolysis cannot serve as the absorption in a light-driven path.')])
+
     before_mols = [Chem.Mol(m) for m in mols]
     _o2_diradicals(before_mols)
     after_mols = [Chem.Mol(m) for m in result.get('mols') or []]
@@ -585,10 +609,15 @@ def check_written_step(session, proposal):
         return reject(found)
     edits['state_changes'] = _o2_state_changes(participating, result.get('states') or {},
                                                result.get('mols') or [])
+    if active:
+        try:
+            photo = optical.primary(active, index, rule_id, roles, result['direction'], edits)
+        except optical.Invalid as exc:
+            return reject([_problem(exc.code, exc.field, roles, active, str(exc))])
     trial = pool.copy()
     applied, after, replaced = trial.apply_reaction(
         edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None,
-        state_changes=edits['state_changes'] or None)
+        state_changes=edits['state_changes'] or None, vertical=rule_id == 'primitive.energy_transfer')
     if applied:
         return reject(applied)
     rearranged = None
@@ -601,6 +630,11 @@ def check_written_step(session, proposal):
         raw_ids = [row['mol_id'] for row in replaced.get('new_molecules') or []]
         raw_product = [row for row in after['molecules'] if row['mol_id'] in raw_ids]
         edits = rearrangement.merge(edits, bond_orders, atom_patches)
+        if active:
+            try:
+                optical.primary(active, index, rule_id, roles, result['direction'], edits)
+            except optical.Invalid as exc:
+                return reject([_problem(exc.code, 'electron_rearrangement', rearrange, active, str(exc))])
         trial = pool.copy()
         applied, after, replaced = trial.apply_reaction(
             edits['bond_changes'], edits['atom_changes'], new_atoms=edits['new_atoms'] or None,
@@ -659,9 +693,18 @@ def check_written_step(session, proposal):
             prior.get('atom_roles') == roles and prior.get('direction') == result['direction']) else None
     if not facts:
         facts = step_facts.step_facts(before_view, after_view, roles, rule)['lines']
+    accepted = _accepted(trial, before_view, after_view, after, replaced, step_n, rule_id, roles,
+                         result['direction'], photo, facts)
+    if rearranged:
+        accepted['electron_rearrangement'] = rearranged
+    return accepted
+
+
+def _accepted(trial, before_view, after_view, after, replaced, step_n, rule_id, roles, direction, photo, facts):
     return {
         'step_facts': facts,
-        **({'absorbed_photons': photons} if photons else {}),
+        **({'photo': photo} if photo else {}),
+        **({'absorbed_photons': 1} if rule_id == optical.ABSORB else {}),
         'status': 'accepted', 'before': before_view, 'after': after_view, 'pool': after, 'n': step_n,
         'element_counts': {
             'before': _element_counts(before_view['molecules']),
@@ -671,7 +714,6 @@ def check_written_step(session, proposal):
         'pool_established': True,
         'replaced': replaced,
         'rule_id': rule_id,
-        'direction': result['direction'],
+        'direction': direction,
         'atom_roles': roles,
-        **({'electron_rearrangement': rearranged} if rearranged else {}),
     }

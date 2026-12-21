@@ -1,37 +1,43 @@
-# 会话边界
+# Agent and session
 
-[session.py](polymer_mechanism_agent/session.py) 管理会话、工具回执与状态提交。[facade.py](polymer_mechanism_agent/facade.py) 提供当前阶段可用的工具。GUI、串行盲测和离线回放共用该入口。
+[Session state](polymer_mechanism_agent/session.py) · [Tool interface](polymer_mechanism_agent/facade.py) · [Endpoint evaluation](polymer_mechanism_agent/endpoints.py) · [Architecture](../docs/architecture.md)
 
-1. 模型把原题中的材料、目标和环境分开写入 `define_structure`。未明确的选择放在建模假设里。明确为水溶液时声明 `medium=water`，后续计算继承这个条件。
-2. 读取建池后实际的结构和编号。模型通过 `check_steps` 提议一个拓扑基元，结合反应物、步骤事实、条件和暂定产物决定是否保留整步。`commit_step(check_id, reason)` 说明整步依据和不确定性。若需电子重排，在同一调用中附上 `electron_rearrangement`。通过后物料池只更新一次。`withdraw_steps(k=n)` 丢弃待提交提案。
-3. 出错可撤回。已提交反应会锁住原始输入。实际结构变化由引擎回执生成，保留步骤与所有尝试分开统计。
-4. `confirm_path` 绑定路径标识、当前物料和声明的目标。只有确实写成结构条件的要求会接受图匹配。模型未声明的意图无法靠通过核验来补证。无法完成可用 `report_infeasible` 说明限制。
+The interactive workbench, the serial study and offline replay use the same session operations. The agent chooses the pathway. The engine supplies the structures and facts resulting from each operation.
 
-**结构核对**　用点分隔物料，分隔点前后可留空白。整个输入必须能解析，不能附带分子名称。建池返回母链一个周期的元素计数。若能从原题独立读出数量，可给 `repeat_units` 的条目填写 `expected_counts`，例如 `{"C": 6}`。计数排除端口、局部取代和外部补料。数字与写出的结构不符时可在反应前纠正。缺少独立信息时，不会根据材料名猜出分子式。元素计数也不能确认位置或构型。
+## One decision at a time
 
-**起始断键**　建池时，每项 `cleaved` 都要能在输入中找到对应结构。检查使用只读的邻单元和氢，保持原子编号和取样不变。确认缺失时，`input_bond_missing` 指出具体字段。模型可重写起始结构或修正失配项，其余要求和引文保留。未声明的续链、尚未看到的无规邻居和超出检查范围的部分保留待核状态。后续扩链、补料、撤回都按原料重新核对。额外份数可稍后补充，终点检查仍要求不同的真实断键。
+1. **Define.** `define_structure` separates materials, conditions and endpoint requirements from modelling assumptions. A declared aqueous medium carries through to subsequent calculations.
+2. **Inspect.** The agent reads the actual numbered pool. `check_steps` tests a single chemical primitive or electronic event and displays the provisional product and site observations.
+3. **Commit or withdraw.** `commit_step(check_id, reason)` records a decision and its limitations. An optional `electron_rearrangement` belongs to this same operation. A successful commit updates the pool once. `withdraw_steps` can discard a pending proposal or restore an earlier retained state. The first chemical or electronic commit locks the original input.
+4. **Finish.** `confirm_path` binds the path identifier, actual pool and declared structural requirements. The engine can check only the intentions represented in the declaration. The agent can also use `report_infeasible` to explain why it could not complete the task.
 
-**目标核对**　首次提交反应之前，可以补录遗漏的条件，也可把未定目标的草稿改为带原题引文的结构要求。已写明的条件和目标即使回到起点也保留。提交反应后再撤回，不能借重建物料池另换目标。对于简单的 SMARTS 合取，先检查显式邻居数、氢数与键级是否自相矛盾。相同字段中完全相同的要求重复出现时，需要不同的结构实例。例如两次断键要有两对不同的原子。两个不同性质仍可由同一处结构证明。程序不会为达到终点自行换目标。
+The engine reads the original question for illumination. The setup receipt distinguishes unspecified exposure, explicit darkness, open illumination and a photon limit. A model cannot create a light source by filling in an optional setup field.
 
-**分支目标**　`chain`、`formed` 和 `cleaved` 的 `pattern` 可直接给 SMARTS，或用单原子 SMARTS 加局部连接。例如 `{"atoms":["C","O","N","C"],"bonds":["1=2","1-3","1-4"]}` 将三个取代位置都连到第一个碳。数字按列表从 1 起算，与池内编号无关。断键的两个端点照常写原子映射。立体查询与递归查询使用完整 SMARTS。可先调用 `inspect(what="motif", pattern=...)` 查看编译后的顺序。两种输入共用原来的引文、目标锁定和验证逻辑。
+Under illumination, `photo.absorb` names the absorbing sites and transition. The agent commits crossing, relaxation and primary chemistry separately. Direct hydrocarbon σ→σ* excitation requires explicit vacuum UV in the [supported model](../docs/architecture.md#electronic-events).
 
-**氢的身份**　普通官能团查询按附着氢计数。显式映射的氢保留原子编号，可区分原键断开、氢转到另一个同类原子、同一个氢又回到原位。原来仅计数的碳上氢在第一次离开时获得编号，并记录原属碳。还原起始图只在查询副本中进行。
+## From a question to a graph
 
-**空间关系**　`inspect(what="geometry", pair=[i,j])` 读取当前池内同一分子的两个原子。给出 `step` 时查看该保留步骤的反应物。开放或过大的分子自动截取片段并补氢，`keep` 可手动指定重原子。物料池保持不变。分子内新成键在提交前自动显示反应物的采样距离，转氢时量供受体间距。返回实际采用的方法、可用样本数、距离范围、中位数及最近构象的编号坐标。按完整参数覆盖优先选 MMFF94s，其次 UFF。两者都缺参数时只报未做力场优化的 ETKDGv3 几何样本。计算边界见[原型与构象](../dft/README.md#原型与构象)。
+- **Input.** Components are separated by dots with optional surrounding whitespace. The parser consumes the entire structure, with no trailing molecule names. A repeat can include an independently known `expected_counts` such as `{"C": 6}`. Counts exclude ports, local substitutions and external supplies. They can reveal a transcription error before chemistry begins. They do not determine position or configuration.
+- **Original bonds.** Each `cleaved` pattern refers to input material. A read-only view can include neighbouring units and hydrogen atoms. A proven absence returns `input_bond_missing` with the field. The agent can correct the input or that requirement while retaining the other requirements and quotations. Undeclared continuations, unseen sampled neighbours and checks beyond the available window can remain unresolved. Expansion, supply and withdrawal preserve the original reference. Repeated cleavages require distinct broken bonds.
+- **Requirements.** Before commitment the agent may supply omitted conditions and bind an open draft to quoted text from the question. Existing requirements survive withdrawal. A failed endpoint permits only [limited refinements](polymer_mechanism_agent/endpoints.py) tied to its original text. The engine checks simple conjunctions for contradictory neighbour, hydrogen and bond counts. Identical repeated items in one field require separate instances. Distinct properties may be established at one site.
+- **Branching and rings.** A `chain`, `formed` or `cleaved` pattern can use SMARTS or a graph of single-atom queries. In `{"atoms":["C","O","N","C"],"bonds":["1=2","1-3","1-4"]}` the indices start at one and refer to list positions, independently of pool numbers. Cleavage endpoints still need atom maps. Use full SMARTS for recursive or stereochemical queries. `inspect(what="motif", pattern=...)` shows the compiled order.
+- **Hydrogen identity.** Ordinary functional queries count attached hydrogens. Mapped hydrogens retain their numbers through transfer. A counted hydrogen leaving carbon acquires an identity and a record of its original host. Reconstructing the starting graph for a query leaves the pool unchanged.
 
-**补算**　模型可在保留或撤回步骤前用 `evidence(action="preview")` 检查当前候选的[小原型与封端](../dft/README.md#原型与构象)。预览不计算。模型根据要区分的解释选尽可能小的原型，用 `question` 说明什么会改变判断，以及再缩小会丢掉什么。只有模型提交 `compute` 后，[jobs.py](polymer_mechanism_agent/jobs.py) 才派发任务。模型决定是否等待，等待时由本机返回结果或失败，无需模型轮询。主动停止后的会话保留进度。计算完成本身不会重启对话。
+## Evidence and autonomy
 
-**基元怎样交给模型**　[规则卡](polymer_mechanism_agent/rule_cards.py)直接取内置基元的原子角色、键级变化、电荷变化、单电子变化和可逆性。随电子状态变化的三类操作在公共说明中给出。说明共用两组抽象例子，展示氢转移的角色顺序与四中心环的正逆方向。人读的规则说明、示意图和材料应用举例不进入这些数据行。用户主动启用的自定义规则单独处理。
+`inspect(what="geometry", pair=[i,j])` measures atoms on one molecule. With `step`, it uses the reactant of a retained step. Open chains and large structures use [capped fragments](../dft/README.md#reaction-models-and-conformers). An intramolecular bond proposal also receives sampled distance observations before commitment.
 
-**输入隔离**　盲测禁用外部搜索和自定义规则。正常研究与绘图助手使用不同的工具集合。只有绘图助手可以暂停等待人工决定。固定的专家笔记与短表在会话开始时快照。它们不会随每次回执重复插入或以审查员身份否决步骤。
+`evidence(action="preview")` builds a small model for a pending or retained event. The agent can preserve more context with `keep`. It decides whether to submit a calculation, what result could change the decision and whether to wait. [Jobs](polymer_mechanism_agent/jobs.py) run in a separate process. A late result cannot reopen a completed answer.
 
-## 命令行
+The [primitive cards](polymer_mechanism_agent/rule_cards.py) describe atom roles, bond order, charge, single electrons and reversibility. Shared examples illustrate hydrogen transfer and the two directions of a four-centre reaction. Application figures and material-specific explanations belong to the reader documentation. The session snapshots the mechanistic notes and [evidence cards](../evidence/README.md) at the start. The study disables web search, custom rules and human intervention. Interactive drawing assistance can ask for guidance.
 
-按[根目录说明](../README.md#启动)准备 Python 环境。在仓库根目录打开 PowerShell，设置源码路径并查看命令帮助。
+## Command line
+
+Prepare the [Python environment](../README.md#run-the-workbench). In PowerShell, from the repository root, run
 
 ```powershell
 $env:PYTHONPATH = "$(Resolve-Path .);$(Resolve-Path mechanism);$(Resolve-Path mechanism_agent)"
 python -m polymer_mechanism_agent --help
 ```
 
-`setup` 用于配置连接，`ask` 提交问题，`resume` 从指定的 `--session` 继续。请求模型会产生费用。会话记录保存在本机，建议用仓库外的目录。
+Use `setup` to configure a connection, `ask` for a new question and `resume` with an existing `--session`. Live requests may incur charges. Keep personal sessions outside the repository.

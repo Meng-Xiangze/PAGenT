@@ -6,6 +6,7 @@ operation name so the workbench, replay and verified-prefix logic stay the same.
 """
 from copy import deepcopy
 
+from pagent_engine import photophysics
 from . import conversation_title
 from .step_facts import BRIDGE_DEFINITION
 
@@ -69,7 +70,7 @@ def endpoint_schema():
                 'formed': patterns('New motifs anywhere, only if location is unrestricted. Use atoms and bonds, a SMARTS string or a ring path.', motif),
                 'present': patterns('An intact species required in the final pool, including a retained or regenerated catalyst. No net gain required.', text, 'smiles'),
                 'free': patterns('Only requested net products. Exclude supplies, conditions and inferred byproducts.', text, 'smiles'),
-                'same': {**quote, 'description': 'Exact phrase requiring restoration of molecular graphs and counts. No electronic terms or excitation history are checked by same.'}}}
+                'same': {**quote, 'description': 'Exact phrase requiring restoration of molecular graphs, counts and recorded O2 terms. No active excitation may remain.'}}}
 
 
 OPEN_SITES = {'if': {'required': ['mapped_smiles'], 'properties': {'mapped_smiles': {'pattern': '[*]'}}},
@@ -164,8 +165,7 @@ def define_structure_schema():
         'Input O2 defaults to triplet. A product O2 without an assigned term stays unknown. Write it as its own dot-separated molecule O=O. '
         '1O2 and O3 only if the user wrote them. Do not rewrite a three-oxygen drawing. '
         'Write O=O in the structure when the user wrote oxygen or air or drew it. Whether another molecule of an already-allowed supply may be added later is your judgment from the conditions and supply already set. This tool does not record a supply flag. '
-        'If this call replaces the pool after a new human question, the conditions are only what this call states. If the user stated dark or light, '
-        'or the O2 electronic term of a written O2, fill photons and oxygen_term from what they said. Do not add a condition they did not state. Do not pass oxygen_reservoir. '
+        'Illumination comes from the original question. Set oxygen_term only for an explicitly specified O2 state. '
         'Record a requested structural result in endpoint. Before committing any reaction you may complete omitted conditions or replace an open draft with quoted requirements. Keep explicit conditions and goals unchanged. '
         'On success the result is the complete pool: every molecule, every atom number, element, charge, unpaired electrons and hydrogen, every bond and its integer order, every open site, and the electronic state of O2. n is 1. '
         'On failure the pool is unchanged, n is 1, and problems lists every reason. '), {
@@ -178,8 +178,6 @@ def define_structure_schema():
                         'description': 'Each structural or condition choice the user did not state, one sentence each. May be empty.'},
         'medium': {'type':'string', 'enum':['water','gas'],
                    'description':'Use water for explicit aqueous solution, gas for a stated gas phase. Omit if unstated. Humidity or one water reactant alone does not specify a bulk solution. Inherited by local calculations.'},
-        'photons': {'type': ['integer', 'null'], 'minimum': 0,
-                    'description': 'User-stated light condition. 0 if the user said dark, no light, or thermal / thermo-oxidative work without illumination. null if the user stated illumination without a finite dose. A positive integer if the user stated a finite photon cap. Omit only when the user said nothing about light.'},
         'oxygen_term': {'type': ['string', 'null'],
                         'enum': ['X3Sigma_g-', 'a1Delta_g', 'b1Sigma_g+', 'unknown', None],
                         'description': 'Electronic term of neutral O2 written as its own molecule. '
@@ -193,7 +191,9 @@ def check_steps_schema():
     return _schema('check_steps', (
         'Execute one elementary step on the current numbered pool. No automatic search, ranking or acceptance. '
         'The engine checks atom roles, connectivity, atom and charge balance, electronic state and recorded light limits. '
-        'Each role is a different atom on one connected path or ring. Use H@n for a hydrogen on atom n or its explicit number. '
+        'For light use photo.absorb (a,b plus transition), photo.isc or photo.relax (same a,b). '
+        'Only absorption counts a photon. A primary chemical step uses the active excitation. '
+        'Use distinct role atoms. Use H@n for a hydrogen on atom n or its explicit number. '
         'For a neutral proton relay across a bond change, assign donor D, centre B, acceptor A and carrier X-H from the pool. '
         'primitive.cyclic_6center roles in order are D, B, A, H@X, X, H@D. D-B gains a bond order, B-A loses one. '
         'This exchanges two hydrogens and regenerates X-H. The unassisted four-centre order is D, B, A, H@D. '
@@ -203,10 +203,10 @@ def check_steps_schema():
         'The engine neither proves feasibility nor rules out untried steps.'
        ), {
         'rule_id': {'type': 'string', 'minLength': 1, 'maxLength': 120,
-                    'description': 'Exact rule_id of one rule in the rule library.'},
+                    'description': 'One chemical primitive or photo.absorb, photo.isc, photo.relax.'},
         'direction': DIRECTION,
-        'absorbed_photons': {'type': 'integer', 'minimum': 1,
-                             'description': 'Only for a proposed absorption event in this step. Count photons once at absorption. This records a hypothesis for dose accounting, without verifying excitation.'},
+        'transition': {'type': 'string', 'enum': list(photophysics.LABELS),
+                       'description': 'Required only for photo.absorb. Local bond a,b or CT donor a and acceptor b.'},
         'atom_roles': {'type': 'object', 'minProperties': 1,
                        'additionalProperties': {'anyOf': [{'type': 'integer', 'minimum': 1},
                                                           {'type': 'string', 'pattern': '^H@[0-9]+$'}]},

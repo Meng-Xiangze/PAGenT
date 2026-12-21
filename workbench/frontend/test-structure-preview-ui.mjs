@@ -15,7 +15,7 @@ const start={name:'PEO',species:[{smiles:'*CCO*'}],repeats:[{id:1,smiles:'*CCO*'
 const task={id,title:'Materials stay visible',status:'running',live:true,started:now,turn_started:now,phase_since:now,
  messages:[],model_events:[],research_sources:{start,steps:0,waiting_for:[],calculations:[]}};
 const summary={
- review:{topic:'Polymer',material:'相符',goal:'达到',assessment:'候选',note:'Panel review'},
+ metrics:{title:'Polymer',reference:'matched',chemical_steps:'1',absorptions:'1',attempts:'0'},
  number:'02', numbers:['01','02','03'], question:'Which structure?', calculations:[],commit:'abc12345',
  record:{status:'reported',elapsed_s:73,answer:'A retained product.',turns:[
    {calls:[{id:'x',name:'withdraw_steps',arguments:'{"k":1}',finished_s:51,receipt:{withdrawn:true}}]},
@@ -25,7 +25,7 @@ const summary={
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value))};
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/api/studies')return json(res,200,{items:[{number:'01',question:'Blank',review:{topic:'Second',assessment:'对照',note:'Other'}},summary]});
+ if(path==='/api/studies')return json(res,200,{items:[{number:'01',question:'Blank',metrics:{title:'Second',reference:'control'}},summary]});
  if(path==='/api/studies/02')return json(res,200,summary);
  if(path==='/api/tasks')return json(res,200,[{id,title:task.title,live:task.live,status:task.status}]);
  if(path===`/api/tasks/${id}`)return json(res,200,task);
@@ -94,11 +94,11 @@ try{
    await page.locator('.rd-find input').fill('02 structure');
    assert.equal(await page.locator('.rd-entry').count(),1);
    await page.locator('.rd-find input').clear();
-   await page.locator('.rd-find select').selectOption({label:'候选'});
+   await page.locator('.rd-find select').selectOption({value:'matched'});
    assert.equal(await page.locator('.rd-entry').count(),1);
    assert.equal(await page.locator('.rd-index').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
    await page.locator('.rd-entry').click();
-   await page.getByText(summary.review.note).waitFor();
+   await page.locator('.rd-review').getByText(summary.metrics.title).waitFor();
    await page.getByText(summary.question).waitFor();
    await page.getByText(summary.record.answer).waitFor();
    if(width>=1100)await panel.waitFor();

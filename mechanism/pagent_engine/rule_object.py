@@ -373,12 +373,16 @@ def _execute_concrete(rule, mols, roles, states):
     elif kind == 'energy_transfer':
         if _same_molecule(mols, roles['d1'], roles['a1']):
             return fail('donor and acceptor are in one molecule; energy_transfer is between two molecules')
-        _, x = _atom_by_map(mols, roles['a1'])
-        _, y = _atom_by_map(mols, roles['a2'])
-        if x is None or y is None:
-            return fail('missing acceptor atom')
-        paired = x.GetNumRadicalElectrons() >= 1 and y.GetNumRadicalElectrons() >= 1
-        step = 1 if paired else -1  # spin flips: a triplet acceptor pairs up, a singlet acceptor unpairs
+        mol, x = _atom_by_map(mols, roles['a1'])
+        other, y = _atom_by_map(mols, roles['a2'])
+        if x is None or y is None or mol is not other:
+            return fail('expected two bonded acceptor atoms')
+        # A vertical transfer may change pi occupancy or pair two radicals.
+        occupation = x.GetNumRadicalElectrons(), y.GetNumRadicalElectrons()
+        paired = occupation == (1, 1)
+        if not paired and (occupation != (0, 0) or _order(mol, x.GetIdx(), y.GetIdx()) < 2):
+            return fail('energy transfer requires a pi bond or two singly occupied sites and preserves sigma connectivity')
+        step = 1 if paired else -1
         edits['bonds'].append({'roles': ['a1', 'a2'], 'delta': step})
         edits['radicals'] += [{'role': 'a1', 'shift': -step}, {'role': 'a2', 'shift': -step}]
         if paired and x.GetSymbol() == 'O' and y.GetSymbol() == 'O':

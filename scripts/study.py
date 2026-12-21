@@ -35,8 +35,7 @@ def fingerprint():
     files += list((ROOT/'scripts').glob('*.py'))
     # Seal evaluation inputs as bytes. Neither their contents nor the evaluator
     # enter the model request, and no assessment code runs in a study.
-    files += [ROOT/'test'/name for name in ('flash_targets.json', 'flash_targets.py',
-                                            'assess_cases.py', 'validate_dft.py')]
+    files += [ROOT/'cases'/name for name in ('criteria.json', 'assess.py', 'decisions.py')]
     for name in ('mechanism', 'mechanism_agent/polymer_mechanism_agent', 'dft', 'evidence'):
         files += [p for p in (ROOT/name).rglob('*') if p.is_file() and p.suffix in ('.py','.json','.txt')]
     ui = ROOT/'workbench'

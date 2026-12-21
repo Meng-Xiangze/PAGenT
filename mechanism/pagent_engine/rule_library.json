@@ -1878,7 +1878,7 @@
       "caption": "³O₂ 作受体时得 ¹O₂"
      },
      "notes": "三线态敏化；唯一产生 ¹O₂ 的途径。",
-     "summary": "分子间转移。d1–d2 键级 +1，两端各少一个单电子。另一分子的 a1、a2 若各有单电子，则两者配对，键级 +1，否则键级 −1，两端各多一个单电子。三线态 O₂ 受体配对后记为 a1Delta_g。"
+     "summary": "分子间转移。d1–d2 键级 +1，两端各少一个单电子。另一分子的 a1、a2 若各有单电子，则两者配对，键级 +1，或在闭壳层多重键上将键级 −1，两端各多一个单电子。能量转移保持 σ 骨架。三线态 O₂ 受体配对后记为 a1Delta_g。"
     },
     "en": {
      "name": "Energy transfer (spin flip)",
@@ -1888,7 +1888,7 @@
       "caption": "³O₂ acceptor gives ¹O₂"
      },
      "notes": "Triplet sensitization; the only route to ¹O₂.",
-     "summary": "Intermolecular transfer. The d1–d2 bond gains one order and each end loses one unpaired electron. On the other molecule, if both a1 and a2 have an unpaired electron they pair and their bond order increases by one. Otherwise it decreases by one and each gains one unpaired electron. A paired triplet O₂ acceptor is recorded as a1Delta_g."
+     "summary": "Intermolecular transfer. The d1–d2 bond gains one order and each end loses one unpaired electron. On the other molecule, if both a1 and a2 have an unpaired electron they pair and their bond order increases by one. A closed-shell multiple bond can instead lose one bond order and gain one unpaired electron at each end. The σ framework is conserved. A paired triplet O₂ acceptor is recorded as a1Delta_g."
     }
    }
   },

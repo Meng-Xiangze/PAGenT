@@ -77,7 +77,7 @@ def archived_steps(state):
         view = page_reaction_view(receipt) or {}
         result.append(dict(n=number, callId=key, time=entry.get('completed_at', 0),
                            title=summary.get('title', ''), summary=summary.get('summary', ''),
-                           scheme=accepted_step_scheme(receipt) or '',
+                           scheme=accepted_step_scheme(receipt) or '', photo=receipt.get('photo'),
                            verified=dict(reactants=view.get('before', []), products=view.get('after', []),
                                          reactantTerms=view.get('before_terms'), productTerms=view.get('after_terms'))
                            if view else None))
@@ -88,7 +88,7 @@ STUDIES = common.ROOT / 'cases' / 'first-pass'
 
 
 def _questions(batch):
-    """Editorial notes stay outside the measured records and research prompts."""
+    """Post hoc measurements never enter the recorded conversation."""
     from polymer_mechanism_agent.store import digest
     # A reader consumes the archive format. Exact source equality belongs to replay.
     if batch.get('schema') != 'pagent-first-answer/1' or not batch['snapshot'].get('version'):
@@ -97,16 +97,17 @@ def _questions(batch):
     texts = {row['id']: row['question'] for row in map(json.loads, questions.splitlines())}
     if digest(texts) != batch['snapshot']['questions']:
         raise HTTPException(409, 'Changed question set')
-    source = STUDIES.parent / 'review.csv'
-    reviews = {}
+    source = STUDIES.parent / 'metrics.csv'
+    metrics = {}
     if source.exists():
         with source.open(newline='', encoding='utf-8-sig') as stream:
             rows = list(csv.DictReader(stream))
-        if ([row['number'] for row in rows] != sorted(batch['files']) or
-                any(row.get('record_sha256') != batch['files'][row['number']]['record.json'] for row in rows)):
-            raise HTTPException(409, 'Inconsistent review index')
-        reviews = {row['number']: row for row in rows}
-    return {n: dict(number=n, question=texts[n], review=reviews.get(n)) for n in sorted(batch['files'])}
+        if ([row.get('id') for row in rows] != sorted(batch['files']) or
+                any(row.get('record_sha256') != batch['files'][row['id']]['record.json'] for row in rows)):
+            raise HTTPException(409, 'Inconsistent study measurements')
+        metrics = {row['id']: {k: row.get(k) for k in ('title', 'reference', 'chemical_steps', 'absorptions', 'attempts')}
+                   for row in rows}
+    return {n: dict(number=n, question=texts[n], metrics=metrics.get(n)) for n in sorted(batch['files'])}
 
 
 @router.get('/studies')
@@ -131,18 +132,24 @@ def published(number: str):
         raise HTTPException(404, 'Study not installed')
 
     def load(name):
-        if name not in hashes or not re.fullmatch(r'record\.json|dft/\d+\.json', name):
+        if name not in hashes or not re.fullmatch(r'record\.json|path\.svg|dft/\d+\.json', name):
             raise HTTPException(404, 'Unknown record')
         data = (STUDIES / number / name).read_bytes()
         if hashlib.sha256(data).hexdigest() != hashes[name]:
             raise HTTPException(409, 'Changed study file')
-        return json.loads(data)
+        return data if name == 'path.svg' else json.loads(data)
 
     from polymer_mechanism_agent.store import digest
     article = _questions(batch)[number]
     case = load('record.json')
     if case.get('schema') != batch['schema'] or case.get('id') != number or digest(article['question']) != case['question_hash']:
         raise HTTPException(409, 'Inconsistent study record')
+    schemes = {}
+    if 'path.svg' in hashes:
+        from xml.etree import ElementTree as svg
+        svg.register_namespace('', 'http://www.w3.org/2000/svg')
+        for node in svg.fromstring(load('path.svg')).iterfind('.//*[@data-ts]'):
+            schemes[node.attrib['data-ts']] = svg.tostring(node, encoding='unicode')
     results = []
     for attempt in case['dft']:
         item = load(attempt['file'])
@@ -150,7 +157,7 @@ def published(number: str):
             evidence.prepare_read(item['result'])
         results.append(dict(**item, id=item['job']))
     return dict(commit=batch['commit'], version=batch['snapshot']['version'], numbers=sorted(batch['files']), **article,
-                record=case, calculations=results)
+                record=case, calculations=results, schemes=schemes)
 
 
 @router.get('/research-library')

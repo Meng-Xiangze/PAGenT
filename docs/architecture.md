@@ -1,114 +1,101 @@
-# 系统如何得到一条候选机理
+# Architecture
 
-[工作台](../workbench/README.md) · [物料池](../mechanism/README.md) · [会话](../mechanism_agent/README.md) · [数值方法](../dft/README.md) · [复核](../cases/README.md)
+[Agent](../mechanism_agent/README.md) · [Molecular graph](../mechanism/README.md) · [Evidence](../evidence/README.md) · [Calculations](../dft/README.md) · [Study protocol](../cases/README.md)
 
-## 从一次模型调用追到反应图
+## One agent, one retained path
 
-| 阶段 | 入口与作用 |
-| --- | --- |
-| 模型决定下一步 | [session.ask](../mechanism_agent/polymer_mechanism_agent/session.py) 发送当前上下文，记录模型选择和工具回执。[facade](../mechanism_agent/polymer_mechanism_agent/facade.py) 提供操作接口 |
-| 建池与续链 | [structure_definition](../mechanism_agent/polymer_mechanism_agent/structure_definition.py) 解析结构。[MaterialPool](../mechanism/pagent_engine/material_pool.py) 维护原子编号、物种和端口 |
-| 检查候选 | [check_written_step](../mechanism_agent/polymer_mechanism_agent/pool_step.py) 取得模型指定的原子角色，调用 [execute_rule](../mechanism/pagent_engine/rule_object.py) 执行基元。[step_facts](../mechanism_agent/polymer_mechanism_agent/step_facts.py) 产生变键、配位和构象信息 |
-| 确认与回放 | [endpoints](../mechanism_agent/polymer_mechanism_agent/endpoints.py) 核对声明目标。[verify_archive](../scripts/verify_archive.py) 按记录重放同一组操作。离线查询在此后运行 |
-
-十条基元描述允许的图编辑。价态、立体化学、氧的电子态和端口约束另由结构层处理。手动画图的结构校验还使用 [chemical_state](../mechanism/pagent_engine/chemical_state.py) 中的 Lewis 表示处理，历史网络由 [mechanism_io](../mechanism/pagent_engine/mechanism_io.py) 读取。新会话的逐步搜索使用上表中的物料池接口。
-
-下图描述可用操作。实际使用次数见 [89 题的决策记录](../cases/agent.md)。
-
-## 一次研究
+The agent chooses a reaction hypothesis and the engine executes the specified graph edits. The engine has no list of preferred answers. Its decisions concern the supplied material pool, the current proposal and the endpoint declared by the agent.
 
 ```mermaid
 flowchart TD
-  Q["原题、条件和可选的结构"] --> M["同一个模型"]
-  Q -. "用户主动指导画图" .-> D["画布与可修改的草稿"]
-  D --> M
-  M --> I["define_structure 声明各组分、续链关系与目标"]
-  I --> B{"完整解析物料并核对原始断键"}
-  B -->|"转录错误或确定缺键，返回失配项"| M
-  B -->|"通过或邻域待核"| P["读取实际编号、键、电子和端口"]
-  P --> A{"模型选择下一步"}
-  A -->|"尝试反应"| C["check_steps 核对一个基元"]
-  C -->|"拒绝或信息不足"| P
-  C -->|"暂存产物与步骤事实"| K{"模型是否保留整步？"}
-  K -->|"可选，预览当前候选"| T["只读小原型"]
-  T -->|"核对截断与适用范围"| K
-  T -->|"模型决定补算"| E
-  E -->|"候选仍在，可据结果改选"| K
-  K -->|"撤回提案"| P
-  K -->|"说明依据，可附电子重排"| R["commit_step 核对并提交整步"]
-  R -->|"通过后更新物料池一次"| P
-  R -->|"未通过，提案仍在"| K
-  A -->|"续链、补料、撤回"| P
-  A -->|"查询或补算"| E["本次证据与计算记录"]
-  E --> P
-  A -->|"提交当前路径"| V{"confirm_path 核对结构终点与步骤联系"}
-  V -->|"未满足或信息不足"| P
-  V -->|"通过"| F["模型写首答"]
-  A -->|"说明无法完成"| U["保留已做工作与原因"]
-  R -.-> J["保存操作和回执"]
-  V -.-> J
-  J --> G["根据保留步骤绘制路径和变键说明"]
+    Q["Question and optional drawing"] --> A["Agent"]
+    A --> I["Define materials, conditions and endpoint"]
+    I --> P["Numbered pool and retained path"]
+    P --> A
+    A --> C["Check a chemical or electronic event"]
+    C -->|Rejected| A
+    C -->|Provisional| D{"Agent decision"}
+    D -->|Withdraw| P
+    D -->|Commit| R["Recheck edits and advance the pool once"]
+    R --> P
+    A --> M["Expand a chain, add an allowed supply or undo"]
+    M --> P
+    A <--> E["Inspect structure, evidence or calculations"]
+    A --> V{"Confirm the retained path"}
+    V -->|Mismatch| A
+    V -->|Confirmed| F["First answer and record"]
+    A -->|Cannot complete| F
 ```
 
-基元从同一份可执行图编辑生成。模型在十行数据前看到通用的三中心和四中心角色示范。工作台的材料举例和完整路线不随规则发送。通用原型的计算对照和专家笔记是单独的化学信息，随会话冻结。
+[The session](../mechanism_agent/polymer_mechanism_agent/session.py) owns the operation log. [The tool interface](../mechanism_agent/polymer_mechanism_agent/facade.py) exposes only the actions available at each stage. Drawing assistance can pause for human guidance. A research session can build its own starting structure.
 
-建池时逐个解析点分隔的物料组分。模型声明某种原始键必须断开时，引擎用起始结构、只读的相邻单元和氢核对该键。若能确定缺键，模型可纠正结构或被指出的失配项，其余目标及引文保留。续链信息不足或邻域超出核对范围时，保留待核状态。终点仍需按实际断键逐项核对。[建池和目标约定](../mechanism_agent/README.md)
+1. `define_structure` parses every component. Explicit requirements retain quotes from the question. Assumptions are separate. A required original bond must exist in the input or its declared continuation. Limited context remains unresolved.
+2. [`check_steps`](../mechanism_agent/polymer_mechanism_agent/pool_step.py) uses named atoms and a direction. The ten [chemical primitives](../mechanism/pagent_engine/rule_library.json) act on graph topology. If both directions match, the model chooses one. Site geometry and coordination facts accompany the provisional product.
+3. `commit_step` rechecks the proposal with any permitted electron rearrangement. The first commit locks the original input. Withdrawing a pending check leaves the pool untouched. Withdrawing committed steps restores the corresponding prefix.
+4. [`confirm_path`](../mechanism_agent/polymer_mechanism_agent/pathway.py) binds the sequence, conditions, pool and [declared endpoint](../mechanism_agent/polymer_mechanism_agent/endpoints.py). A failed declaration can be refined only under its original requirements. Open questions have no product match to certify.
 
-首次提交反应后，原始材料、条件与续链关系固定。撤回改变探索状态，同时保留历史。终点检查读取原题、已声明目标、当前物料及保留步骤的实际变化。明确目标和建模假设分开。修订绑定先前失败的声明及路径，不能删除未满足的要求。开放问题只确认路径。普通研究无需人工放行。主动进入绘图协作时可以等待用户。
+## Electronic events
 
-### 过程如何连到产物
-
-对净释放分子和新增结构，程序从实际匹配的原子编号沿保留步骤逆序追踪。遇到改变这些原子的步骤，就纳入该步的其他变键原子及氢数、电荷、未配对电子或电子态变化涉及的原子。中间体可以通过转氢或自由基接力传递影响。仅仅共处同一条链或在产物生成后处理副产物，不能建立这条联系。
-
-有上述产物时，明确要求消失的原始键和记录的吸光步骤须在追踪范围内。同一种键有多个断点时优先匹配有关的实际断点，重复要求仍需不同断点。结构已匹配而过程脱节时，回执保留结构结果，返回未关联的断键条目和吸光步号。模型可以撤回重做，不能据此改目标。没有新增结构的开放问题、仅要求某物存在或只要求断键时，不凭空指定产物。通过这项检查只说明存在按先后相连的原子变化，不能证明动力学因果关系。
-
-## 同一物料的不同视图
+A photon prepares a proposed state of a molecule or complex. The [electronic event layer](../mechanism/pagent_engine/photophysics.py) separates a vertical transition at fixed nuclear geometry from subsequent chemistry. See the IUPAC definitions of the [Franck–Condon principle](https://goldbook.iupac.org/terms/view/F02510), [charge-transfer transitions](https://goldbook.iupac.org/terms/view/C01008) and [intersystem crossing](https://goldbook.iupac.org/terms/view/I03123).
 
 ```mermaid
 flowchart LR
-  L["显式结构或完整周期"] --> P["真实原子与端口"]
-  S["配方、规模、交联度和种子"] --> T["确定样本的主链和交联配对"]
-  T --> P
-  P --> B["按单元身份复用已建原子"]
-  B --> X["按端口展开真实相邻单元"]
-  X --> P
-  P --> R["原子编辑与物料守恒"]
-  P --> W["终点需要的局部邻域"]
-  W --> Y["按映射核对新生、断裂、位置及立体关系"]
-  R --> G["逐步回执"]
-  Y --> G
+    G["Ground configuration"] -->|"photo.absorb · one photon"| E["Addressed excitation"]
+    E -->|"photo.isc"| S["Changed spin"]
+    S -->|"photo.isc"| E
+    E -->|"photo.relax"| G
+    S -->|"photo.relax"| G
+    E --> P["Primary chemical event"]
+    S --> P
+    P --> R["Products or sensitized acceptor"]
 ```
 
-工作台可以同时查看提交的 SMILES 和建池后的结构。元素计数按母链周期给出。换号和端口替换沿用未受反应影响的四面体与双键构型。相同目标的数量按不同命中位置核对。
+| Event | Recorded change |
+| --- | --- |
+| `photo.absorb` | One photon and two sites. Local transitions use `n_pi`, `pi_pi`, `n_sigma` or `sigma_sigma`. A `ct` complex names donor then acceptor. |
+| `photo.isc` | Change the proposed singlet or triplet assignment on the same ordered sites. An unassigned open-shell complex has no such assignment. |
+| `photo.relax` | Return to the unexcited representation without a chemical step. |
+| Primary chemistry | A primitive uses the excited electron pair, cleaves the selected σ bond, transfers the electron from the CT donor to its acceptor, or transfers energy. The proposed channel for [triplet oxygen sensitization](https://pmc.ncbi.nlm.nih.gov/articles/PMC8124681/) uses a triplet donor. |
 
-规则链使用一个周期和端口配对。多端周期网络通过单元坐标识别已存在的邻居。无规材料先确定一份可重现样本，配比和规模分别表示。扩链只展开这份样本。闭环和有限分量允许出现。检查跨单元目标时，虚拟邻域不会给实际物料池补原子，也不会把已有匹配计作新生结构。
+A local π excitation lowers the displayed bond order by one and places one unpaired electron at each site. This localized Lewis representation is a way to express follow-up edits. The stored spin is separate. A σ or CT excitation leaves connectivity and formal charges unchanged. The engine carries one addressed excitation at a time. The electronic term of molecular oxygen belongs to the molecule. Supply, chain expansion and withdrawal preserve the identity of the addressed sites.
 
-## 证据、计算和成稿
+At setup the engine reads [illumination](../mechanism_agent/polymer_mechanism_agent/structure_definition.py) from the user's question. It recognises explicit English and Chinese light sources, dark conditions and photon counts. The source is fixed for that problem. Ambiguous or mixed wording may require interpretation. If exposure is unspecified, there is no photon supply and no absorption requirement. A transfer can change the occupation of a multiple bond or pair two singly occupied sites while preserving the acceptor's σ connectivity.
+
+The supported light-driven protocol requires a separate absorption before isolated initiating homolysis. Direct hydrocarbon σ→σ* excitation requires explicit [vacuum UV](https://goldbook.iupac.org/terms/view/UT07492) in the source question. This conservative domain choice does not define a universal wavelength threshold. Intensity alone does not specify photon energy. The engine cannot establish spectral overlap, quantum yield, lifetimes or state ordering. Ground-state DFT cannot verify the excited-state path.
+
+## Material identity and causality
 
 ```mermaid
-flowchart TD
-  S["建会话时固定的短表、专家笔记与十条基元"] --> A["Flash low"]
-  A -->|"查资料或登记缺口"| Q["evidence"]
-  A -->|"inspect 两个原子或指定选区"| P["只读片段与封端"]
-  A -->|"步骤检查中的分子内新键"| P
-  P -->|"反应物构象"| G["ETKDGv3 采样"]
-  G -->|"参数完整才优化，注明方法与距离"| A
-  A -->|"evidence 预览待定或已提交的步骤"| P
-  P -->|"两侧原型、封端与计算规模"| A
-  A -->|"选能回答疑点的最小原型，按需计算"| K["小原型与方法形成任务标识"]
-  K --> Q
-  Q --> B[("本题独立 SQLite")]
-  B -->|"仅执行已提交任务"| W["本机单计算槽"]
-  W --> D["独立数值进程"]
-  D -->|"驻点、轨迹、资源、诊断"| V["协议复核与证据分级"]
-  V --> B
-  B -->|"查回或本地等待后返回"| A
-  A --> R["首答与当时可见的回执"]
-  B --> L["实际运算附件，标明是否晚到"]
-  R --> X["只读案例和离线回放"]
-  L --> X
+flowchart LR
+    P["Periodic cell and paired ports"] --> G["Identified units and atoms"]
+    N["Composition, sample size, crosslinks and seed"] --> S["Sampled backbone and crosslink map"]
+    S --> G
+    G --> X["Reveal a neighbour and reuse existing atoms"]
+    X --> G
+    G --> R["Commit local edits"]
+    G --> V["Read-only context across boundaries"]
+    R --> T["Endpoint and atom trace"]
+    V --> T
 ```
 
-模型决定是否等待。等待由本机完成，无需额外发模型请求轮询。数值进程读取计算模型，不接收会话、题号、答案或模型凭据。计算是否成功、是否在首答前返回、模型是否引用各自记录。只有事后复核接触检查用的目标。公开阅读界面从文件取数，不导回研究收件箱。
+For periodic materials, unit coordinates identify the same neighbour from different ports. For disordered materials, [the fixed sample](../mechanism_agent/polymer_mechanism_agent/sample_graph.py) retains loops and finite components. Local modification leaves the parent continuation intact. Stereochemical frames follow atom renumbering and port replacement. The read-only neighbourhood used for matching adds no material.
 
-接口定义见 [facade.py](../mechanism_agent/polymer_mechanism_agent/facade.py)，持久化边界见 [session.py](../mechanism_agent/polymer_mechanism_agent/session.py)，归档见 [archive.py](../scripts/archive.py)。
+The trace starts from actual product atoms or requested broken bonds. It walks backwards through changes in bonds, hydrogen counts, charge, unpaired electrons and oxygen terms. The originating absorption follows its productive primary event. Mere membership in the same chain is insufficient. An excitation followed by simple relaxation can describe a return to the original material, but it cannot account for a separate product. This trace checks structural linkage, leaving kinetic interpretation to the researcher.
+
+## Evidence and computation
+
+```mermaid
+flowchart LR
+    A["Agent"] <--> L["Reference data and local records"]
+    A --> P["Preview a capped reaction core"]
+    P --> A
+    A -->|"Submit if useful"| Q["Per-session queue"]
+    Q --> W["Independent PySCF process"]
+    W --> V["Validate and retain calculation evidence"]
+    V --> L
+    A --> B["First answer"]
+    B --> X["Read-only case archive"]
+    V --> X
+```
+
+The preview preserves the reaction centre on both sides and identifies added caps. The agent chooses whether to compute, to wait and to use a result. The worker sees a numerical request without the conversation, model credentials or evaluation queries. A completed job, a retrieved result and a change of route are distinct observations. [Archive export](../scripts/archive.py) and [offline replay](../scripts/verify_archive.py) keep these distinctions visible.

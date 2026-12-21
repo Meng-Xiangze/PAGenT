@@ -42,6 +42,7 @@
 .mechanism-panel-species button.mechanism-panel-structure:hover {
   background: transparent; border-color: transparent;
 }
+.mechanism-event { display: grid; justify-items: center; gap: 2px; color: #333; font-size: 13px; font-weight: 550; }
 .mechanism-panel-arrow { flex: 0 0 auto; color: #444; }
 .mechanism-panel-empty { color: #777; font-size: 13px; }
 body.mechanism-panel-open .workspace { margin-right: var(--mechanism-panel-width); width: calc(100% - var(--sidebar-width) - var(--mechanism-panel-width)); }

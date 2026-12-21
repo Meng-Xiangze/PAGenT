@@ -6,7 +6,7 @@ import {createServer} from 'vite';
 const vite=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'error',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
  const {default:Markdown,prepareMarkdown,mechanismProse}=await vite.ssrLoadModule('/src/Markdown.tsx');
- // The exact delimiters and formulas from the saved Case 02 report.
+ // Preserve delimiters and chemical formulas in both display and inline math.
  const block=String.raw`\[
 \ce{CH2-C(OOH)(CH3)-CH2 ->[\Delta] CH2-C(O^\bullet)(CH3)-CH2 + ^\bullet OH}
 \]`;
@@ -42,5 +42,5 @@ try{
  assert.match(prose,/C=Cc1ccccc1/);
  const shown=renderToStaticMarkup(React.createElement(Markdown,{text:mixed,mechanism:true}));
  assert.doesNotMatch(shown,/class="katex|katex-error|<code>/);
- console.log('PASS actual Case 02 chemical math, existing dollars and verbatim code.');
+ console.log('PASS chemical math, existing dollars and verbatim code.');
 }finally{await vite.close()}

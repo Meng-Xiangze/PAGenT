@@ -25,7 +25,7 @@ class ViewerBoundary extends React.Component<{smiles:string;zh:boolean;onClose:(
 }
 
 type Shown={reactants:string[];products:string[];reactantTerms?:Array<string|null>;productTerms?:Array<string|null>};
-export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string;scheme:string};
+export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string;scheme:string;photo?:{event:string}};
 
 const unfinished=new Set(['paused','interrupted','error','needs_attention','api_limit_reached','running']);
 export function mechanismReady(task:any,steps:PanelStep[]){
@@ -190,8 +190,8 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
       {open_question&&<><q>{open_question.quote}</q><div>{open_question.reason}</div></>}
     </div>}
     {Object.entries(endpoint??{}).map(([key,value])=><div key={key}>
-     {(zh?{cleaved:'指定原键已断开',formed:'新生结构 · 位置不限',chain:'链上新生结构',free:'游离物种净增',present:'终池存在 · 不要求净增',same:'恢复原结构与数量 · 不核对电子态'}
-        :{cleaved:'Original bond cleavage',formed:'New motif anywhere',chain:'New motif retained on chain',free:'Net increase in free species',present:'Present at end · no net gain required',same:'Graphs and counts restored · electronic terms excluded'} as Record<string,string>)[key]}
+     {(zh?{cleaved:'指定原键已断开',formed:'新生结构 · 位置不限',chain:'链上新生结构',free:'游离物种净增',present:'终池存在 · 不要求净增',same:'恢复原结构、数量与已记录的氧气电子态'}
+        :{cleaved:'Original bond cleavage',formed:'New motif anywhere',chain:'New motif retained on chain',free:'Net increase in free species',present:'Present at end · no net gain required',same:'Restore graphs, counts and recorded oxygen terms'} as Record<string,string>)[key]}
      {(Array.isArray(value)?value:[value]).map((p,i)=><div key={i}>
       {[endpoint_quotes[key]?.[i]].flat().filter(Boolean).map((quote:string,j:number)=><q key={j}>{quote}</q>)}
       <CheckDetail check={checks.find((c:any)=>c.field===key&&c.index===i+1)} zh={zh}/>
@@ -214,11 +214,13 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    {!steps.length&&<p className="mechanism-panel-empty">{zh?'这次探索还没有已接受的步骤。':'No accepted step in this exploration yet.'}</p>}
    <ol>{steps.map(step=>{
     const shown=step.verified;
+    const event=step.photo?.event;
+    const symbol=event&&({'photo.absorb':'hν','photo.isc':'ISC','photo.relax':zh?'退激':'relax'} as Record<string,string>)[event];
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}</h3>
      {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
       <Side items={shown.reactants} terms={shown.reactantTerms} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
-      <ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/>
+      <span className="mechanism-event">{symbol&&<span>{symbol}</span>}<ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/></span>
       <Side items={shown.products} terms={shown.productTerms} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
      </div>:<p className="mechanism-panel-empty">{zh?'这一步的结构未记录。':'Structures for this step were not recorded.'}</p>}
      {step.summary&&<p className="mechanism-panel-summary" dir="auto">{step.summary}</p>}

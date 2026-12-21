@@ -1,4 +1,4 @@
-"""Regression for the explicitly drawn ring pi bond in Flash-low case 70."""
+"""Check local aromatic bond orders and electron pairing in a ring."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -7,12 +7,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'mechanism'), str(ROOT / 'mechanism_agent')]
-sys.path.insert(0, str(ROOT / 'scripts'))
 
 from polymer_mechanism_agent.pool_step import check_written_step
 from polymer_mechanism_agent.pathway import caption
 from polymer_mechanism_agent.endpoints import graph, hits
-from flash_targets import targets
 
 
 def orders(view):
@@ -54,7 +52,7 @@ class RingBondOrders(unittest.TestCase):
         self.assertEqual(result['status'], 'accepted', result.get('reason'))
         after = orders(result['pool'])
         self.assertEqual((after[16, 24], after[18, 19], after[19, 24]), (1, 1, 2))
-        target, = targets()[70]['chain']
+        target = '[OH]c:cC(=O)Oc'
         for pool, expected in ((self.state['material_pool'], False), (result['pool'], True)):
             products = [(graph(m), bool(m['open_sites'])) for m in pool['molecules']]
             self.assertEqual(bool(hits(products, target, True)), expected)

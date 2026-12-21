@@ -146,6 +146,19 @@ def pathway_report(result, ranks, language='zh', *, assessment=''):
  if assessment.strip():lines.extend(['','**解读**' if zh else '**Interpretation**','',assessment.strip()])
  return '\n'.join(lines)
 
+def illumination_label(conditions, language='en'):
+ """Describe the exposure. A missing condition is distinct from darkness."""
+ zh=language=='zh'
+ if 'max_photons' not in conditions:
+  return '未指定光照' if zh else 'Unspecified'
+ limit=conditions['max_photons']
+ if limit is None:
+  return '光照' if zh else 'Open illumination'
+ if limit==0:
+  return '无光' if zh else 'Dark'
+ return f'最多 {limit} 个光子' if zh else f'Up to {limit} photon'+('s' if limit!=1 else '')
+
+
 def task_report(job,language='zh'):
  from rdkit import Chem
  zh=language!='en';c=job['conditions'];search=job['search'];constraints=job.get('constraints',{})
@@ -156,8 +169,6 @@ def task_report(job,language='zh'):
   smiles=Chem.MolToSmiles(Chem.RemoveHs(mol));term=({'a1Delta_g':'¹O₂ (a¹Δg)','X3Sigma_g-':'³O₂ (X³Σg⁻)','b1Sigma_g+':'¹O₂ (b¹Σg⁺)','unknown':('O₂，电子态待定' if zh else 'O₂, state unassigned')}.get(r.get('oxygen_term')) if neutral_o2 else None)
   return term or '`'+smiles+'`'
  target=job.get('target') or {}
- def light_label(n):
-  return ('无光' if zh else 'Dark') if n==0 else ('光照' if zh else 'Light')
  def one_target(spec):
   name=spec.get('name') or spec.get('formula') or spec.get('smiles') or spec.get('smarts') or ''
   if spec.get('mode')=='formed':
@@ -172,7 +183,7 @@ def task_report(job,language='zh'):
  lines=[('研究任务已准备，尚未搜索。' if zh else 'The research task is prepared; search has not started.'),'',
   ('目标：' if zh else 'Target: ')+str(named),
   ('普通热反应：' if zh else 'Thermal channels: ')+(('允许' if zh else 'allowed') if c.get('allow_thermal') else ('关闭' if zh else 'disabled')),
-  ('光照：' if zh else 'Light: ')+light_label(c.get('max_photons',0)),
+  ('光照：' if zh else 'Light: ')+illumination_label(c,language),
   ('搜索深度上限：' if zh else 'Search depth limit: ')+str(search['depth']),
   ('搜索时间上限：' if zh else 'Search time limit: ')+(str(search['time_budget_seconds'])+' s' if search.get('time_budget_seconds') is not None else ('未设置' if zh else 'None')) ]
  if c.get('oxygen_reservoir'):

@@ -1,65 +1,68 @@
-# 独立计算与记录规范
+# Local calculations
 
-计算只回答一个局部问题。先判断证据是否足以改变路径选择或结论的可信度。若已有资料足够，模型可以不算。猜测失败不自动增加任务。模型可据有限证据说明一种解释较可信，同时交代条件和未排除的可能。
+[Agent interface](../mechanism_agent/README.md#evidence-and-autonomy) · [Numerical protocols](protocol.py) · [Evidence catalogue](../evidence/README.md) · [Session archive](../cases/README.md)
 
-## 原型与构象
+Each calculation addresses a specific uncertainty. The agent decides what result would change its interpretation and how small the molecular model can be while preserving that distinction. It can decline a calculation or stop after an inconclusive attempt.
 
-在 `check_steps` 和 `commit_step` 之间，`evidence(action="preview")` 只读预览当前候选。也可显式传 `check_id`。用 `step=n` 查看已提交的活动步骤。候选预览只涵盖当时的变键和电子态，后加的电子重排需要按提交后的步骤重新核对。
+## Reaction models and conformers
 
-有限反应物整分子保留。线性重复单元已声明方向时，程序在反应两侧的副本上各接出同一层邻居。预览里的 `local_neighbour_atoms` 只在原型中有效，不消耗物料池编号。网络端口不按线性链猜接。
-
-对开放链，取基元角色、变键原子、电荷、自由基及其连接路径和直接邻居，沿选区补全环、多重键和共轭。只从非反应位点的饱和亚甲基截断外侧脂肪族碳链，或在这类亚甲基的续链端口补氢。氢随宿主保留，转移氢和封端氢在两侧使用一致编号。`keep` 只增列要保留的重原子，不能删掉试剂或反应中心。遇到未展开的反应位点、立体关系丢失等情况，预览说明限制并停止。程序不会为了减少原子数继续删掉反应伙伴。
-
-预览给出两侧编号图、封端位置、原子顺序、介质、电荷和多重度。封端氢只在原型内有效。远端取代、溶剂或链约束仍可能影响结论。模型自行核对原型能否回答疑问，可在预览时选择 `medium` 或 `scan`。预览不改物料池，也不建任务。
-
-需要计算时用 `evidence(action="compute", id=预览编号, question=疑点)`，可附 `wait=true`。提交会重建并比对原型。候选已撤回、已提交或被替换时，旧候选预览失效。无需等待时可继续推演，之后用 `evidence(action="read", id=计算编号)` 查回。同一原型的任务按实际反应图和计算方法去重。独立建模可通过 `compute` 的 `model` 提供映射反应、单物种或已知鞍点初猜。
-
-`inspect` 的构象观测与 DFT 共用[片段选择和封端](../mechanism_agent/polymer_mechanism_agent/fragments.py)。只给一对编号即可量距。开放或超过采样上限的分子，保留连接测量原子、电荷与自由基的路径和外围两层邻居，补全环、多重键与共轭部分，切口补氢。可用 `keep` 覆盖选区。分子内新成键在步骤检查时共享同一反应物的构象样本，转氢测供受体。各对最小距离可来自不同构象。封端破坏立体关系时停止测量。此选区不改变 DFT 原型。
-
-### 怎样读距离
-
-对不超过 128 个原子（含氢）的单一片段，用 ETKDGv3 和固定种子 1234 尝试生成 32 个构象。每次只生成一批，按整个片段的参数覆盖情况选择一种处理方式。
-
-| 参数覆盖 | 返回的距离来自哪里 | 可用样本 |
-| --- | --- | --- |
-| MMFF94s 完整 | MMFF94s 优化后的构象 | 仅优化收敛且能量有限的构象 |
-| MMFF94s 不完整，UFF 完整 | UFF 优化后的构象 | 同一收敛要求。对自由基等特殊电子结构，只作粗略几何参考 |
-| 两种力场都不完整 | ETKDGv3 生成的原始坐标 | 未做力场优化，`force_field` 和 `converged` 为空，不能视作局部能量极小点 |
-
-两种力场的优化上限均为 500 轮。所有层级都要求坐标有限并保留已声明的立体关系。生成数 `embedded`、力场收敛数 `converged` 和最终计入距离的样本数 `usable` 分开记录。已开始优化但没有合格结果时，报告无法测量及原因，不把失败的坐标混入原始样本。
-
-距离单位为 Å。步骤检查显示样本最小值和中位数，主动查询还给出最大值与最近构象坐标。样本最小值只表示这批构象中曾经达到的距离。未见近接不能排除其他构象，出现近接也不能证明反应会发生。不同分子没有固定的相对位置。这些观测不代表构象布居、过渡态、能垒、速率或电子态可达性，不否决步骤，不启动 DFT，也不写入能垒库。
-
-## 方法与范围
-
-从要区分的解释出发，选能回答这个问题的最小原型。先保留变键中心及参与反应的分子，再核对取代、构型、环、质子接力、电荷、电子态和介质。若继续截短会改变要比较的效应，就保留相应结构。投影只提供一个保守的起点。模型可以用 `keep` 加回约束，也可另建更小的类比物，在 `question` 里交代外推范围。类比物的结果只归到实际计算的反应。
-
-每项新计算用同一个 `question` 说明什么结果会改变选择，继续缩小会丢掉什么。程序只检查这个字段有内容，理由由模型判断。反应路径、鞍点和闭壳层极小点至少三个原子，开壳层极小点至少两个。没有统一的原子数上限。保真代价过大时可不算。
-
-原子总数包括氢、封端和显式水。水相路径预览中的 `gradients_per_solvent_hessian` 是对含 N 个原子的完整体系求一次溶剂化 Hessian 所需的 6N 次位移梯度。单键扫描不显示此项。该数值不含几何优化、其他驻点、分离组分或额外收紧的工作量，不能换算为实际用时。执行时沿用本机单任务队列和内存保护。
-
-| 输入 | 数值范围 |
+| Action | Effect |
 | --- | --- |
-| 带映射反应或已提交的小步骤 | 闭壳层单重态，总电荷 0 或 ±1。或中性双重态。B3LYP-D3(BJ)/def2-SVP，网格 2。反应两端都可包含多个分子 |
-| 单分子极小点 | 闭壳层用 RKS B3LYP/def2-SVP。开壳层用 UKS B3LYP-D3(BJ)/def2-SVP，高自旋双重态或三重态。网格 3 |
-| 自备近鞍点坐标 | 闭壳层驻点与振型两侧下降。缺少原子映射和双向 IRC 时不标为已核实反应能垒 |
-| 单一连接距离扫描 | 一端为两个组分、另一端相连且只有一条跨组分连接键。一次请求处理一个朝向和有限距离范围 |
+| `evidence(action="preview")` | Build a proposed model for the pending check. An explicit `check_id` identifies a proposal. A retained `step` selects a committed event. No job starts. |
+| `evidence(action="compute", id=…, question=…)` | Rebuild the model, check its identity and submit the numerical request. The agent can set `wait=true` or continue research. |
+| `evidence(action="read", id=…)` | Retrieve a record and its verification status. |
+| `inspect(what="geometry", pair=[i,j])` | Measure a distance in conformers of one reactant. The material pool stays unchanged. |
 
-显式水相声明随物料池传递。水相全程使用 C-PCM，水介电常数 78.3553，Lebedev 阶数 29。反应接力水需显式给出。每个分离组分继承相同介质，使用自己的电荷和自旋。标准温度 298.15 K、压力 100000 Pa。保留全部实频的 RRHO 值，排除虚频。气相按 1 bar，溶液 G 按每个独立粒子加 `RT ln(c°RT/p°)` 换至 1 mol/L。U、H、G 已含零点能。低频、构象、溶剂模型和标准态均会影响比较。
+A pending preview contains the edits already specified. A subsequent electron rearrangement requires a new check of the committed step. Committing, replacing or withdrawing a proposal invalidates its pending preview. A stand-alone `model` can also specify a mapped reaction, a single species or a supplied saddle guess.
 
-## 证据层级
+The [model builder](../mechanism_agent/polymer_mechanism_agent/reaction_model.py) retains finite reactants intact. For a linear chain with a specified direction, it copies one layer of neighbours on both sides of the reaction. Preview-only neighbours consume no pool atom numbers. A network requires known port pairings.
 
-1. 检查电子数、几何、SCF 收敛和驻点的内部稳定性。RKS 另查向 UKS 的不稳定性。独立极小点只允许一次降低能量的内部重启。开壳层检查 ⟨S²⟩，相对目标偏差上限 0.10。IRC 上相邻占据子空间最小重叠低于 0.5 时停止。通过仅说明测试过的波函数可用，不能断定全局基态、激发态或自旋交叉。
-2. 鞍点要求一个不高于 −50 cm⁻¹ 的虚频，振型投影与预期变键相符。多余软虚频最多做一次收紧优化。保留真实负频率，高阶鞍点不能冒充一阶鞍点。水相频率由 ±0.003 bohr 的成对 C-PCM 梯度差分求得，并检查矩阵对称性。
-3. 双向 IRC 后优化两端，核对实际原子身份、立体关系、连接和电子态。若端点仍有单一不稳定振型，沿正负方向分别下降并核对两个极小点，保留两个结果及选择依据。分离参照逐物种求解。
-4. 仅在已核实路径上计算两套参照的正逆向 ΔE‡、ΔE₀‡、ΔU‡、ΔH‡、ΔG‡ 及反应量。复合物参照采用优化端点。分离参照把各侧独立组分总能分别相加。以每套参照的正向减逆向复核反应量。同侧分离值缺失则不填。
-5. 显式选择扫描时，从相连端弛豫结构向外走 8 个 0.30 Å 间隔，共 9 个点。记录实际坐标、电子能和两端连通性。可表述为“在这一朝向和网格内未见高于两端的峰”。局部峰值不等同于一阶鞍点或自由能垒。原文明确报告为零可据实保留。未收敛、端点不符或不能稳定波函数时保留诊断，不据此判定无垒。
+For open chains, the [fragment selector](../mechanism_agent/polymer_mechanism_agent/fragments.py) includes reaction roles, changing bonds, charges, radical sites, connecting paths and immediate neighbours. It completes rings, multiple bonds and conjugated regions. Hydrogen caps replace outer aliphatic chain segments or continuation ports at nonreacting saturated methylene sites. Transferring and capping hydrogens retain consistent identities across the two sides. The agent may add heavy atoms with `keep`. An unresolved reaction site or a lost stereochemical relationship prevents the preview.
 
-## 保存与执行
+The preview identifies the two mapped structures, atom order, caps, medium, charge and multiplicity. The agent should preserve any substituent, stereochemical constraint, ring, relay or solvent molecule essential to its question. A smaller analogue is recorded under the actual reaction calculated. The `question` field is required. Its chemical justification remains the agent's responsibility. There is no fixed upper atom count. Paths, saddles and closed-shell minima require at least three atoms. Open-shell minima require at least two.
 
-每个模型用计算协议、方法和标准化输入标识。相同请求复用当前库中的结果。换介质、电子态或立体构型会改变身份。每个实际尝试保存原始结果、版本、线程、峰值内存、起止时间和状态。形成轨迹的计算另存压缩 JSONL，包含驻点、IRC 或扫描点和必要诊断。SPE、U、H、G、ZPE 与校正总能用 Eh，ZPE 因子无量纲，差值用 kJ/mol。参见 [数值复核](audit.py) 与 [归档规范](../cases/README.md)。
+### Distance observations
 
-工作台、脚本和正式批次共用当前系统用户的一个计算槽。按可用内存和空闲物理核心估算上限，默认不设置固定时长。只在命令行需要限制时提供 `--seconds`、`--threads` 或 `--memory`。数值进程隔离运行，不接收模型密钥。主程序无需安装 PySCF。
+An open or oversized structure uses a separate capped fragment spanning the pair, charges and radicals, with two surrounding layers and completed rings and conjugated groups. The agent may add context with `keep`. A `step` selects the reactant of that retained event. Intramolecular bond proposals use the same conformer sample for pairs on one reactant. Hydrogen transfers use donor–acceptor distances. Different pair minima may come from different conformers.
+
+For one fragment of at most 128 atoms including hydrogen, RDKit attempts 32 ETKDGv3 embeddings with seed 1234. Parameter coverage for the whole fragment determines one treatment.
+
+| Coverage | Coordinates used |
+| --- | --- |
+| Complete MMFF94s | Converged MMFF94s conformers with finite energies |
+| Incomplete MMFF94s and complete UFF | Converged UFF conformers with finite energies. Interpret radical geometries cautiously. |
+| Both incomplete | Raw ETKDGv3 embeddings. Force field and optimization convergence are unspecified. |
+
+Each force field has a 500-iteration limit. The record separates embedded, converged and usable counts. All coordinates must be finite and retain the specified stereochemistry. If optimization starts and yields no usable conformer, the measurement reports that limitation.
+
+The step check shows the minimum and median in Å. A direct query also returns the maximum and the closest sampled coordinates. This sample cannot establish a conformer population, transition state, barrier, rate or accessible electronic state. Separate molecules have no fixed relative position. The observations inform the agent without vetoing a proposal, launching DFT or entering the barrier database.
+
+## Electronic structure and thermochemistry
+
+| Calculation | Supported model |
+| --- | --- |
+| [Mapped reaction](reaction.py) | Closed-shell singlet with charge 0 or ±1, or neutral doublet. B3LYP-D3(BJ)/def2-SVP, grid 2. Either endpoint may contain multiple molecules. |
+| [Single-species minimum](stationary.py) | Closed-shell RKS B3LYP/def2-SVP or high-spin doublet or triplet UKS B3LYP-D3(BJ)/def2-SVP, grid 3. |
+| Supplied near-saddle geometry | Closed-shell stationary point and descents along the mode. A verified reaction barrier additionally requires atom mapping and a bidirectional intrinsic reaction coordinate (IRC). |
+| [Relaxed distance scan](scan.py) | Two fragments on one side, one connected structure on the other and a unique bond between fragments. One orientation and a finite distance interval per request. |
+
+Aqueous calculations use C-PCM water throughout (dielectric constant 78.3553, Lebedev order 29). A water molecule participating in a relay must be explicit. Each separated species uses the same medium and its own charge and spin. One solvent Hessian uses 6N displaced gradients for N atoms, including caps and explicit water. This count excludes optimization, additional stationary points, fragments and tighter convergence passes.
+
+[Thermochemistry](thermochemistry.py) uses 298.15 K and 100,000 Pa. The rigid-rotor harmonic-oscillator treatment includes all real modes and excludes imaginary modes. The gas reference is 1 bar. The aqueous Gibbs energy uses a per-species correction of RT ln(c°RT/p°) for 1 mol/L. U, H and G include zero-point energy. Low modes, conformer choice, solvent treatment and standard state can all affect comparisons.
+
+## Interpreting a calculation
+
+1. **Wavefunction.** Check electron count, geometry, SCF convergence and internal stability at stationary points. RKS also tests instability toward UKS. A stand-alone minimum permits one energy-lowering internal restart. The tolerance for open-shell ⟨S²⟩ is 0.10 from the target. The IRC stops if the smallest overlap between successive occupied subspaces falls below 0.5. These checks test the chosen electronic solution. They leave global state ordering, excited states and crossings unresolved.
+2. **Saddle.** Require one imaginary frequency at or below −50 cm⁻¹ and a mode consistent with the proposed bond changes. Extra soft imaginary modes permit at most one tighter optimization. Retain the negative frequencies and reject higher-order saddles. Aqueous Hessians use C-PCM gradient differences at ±0.003 bohr with a symmetry check.
+3. **Connectivity.** Optimize both IRC endpoints and test atom identity, stereochemistry, connectivity and electronic state. If an endpoint has one unstable mode, follow both signs and check the resulting minima. Retain both outcomes and the selection basis. Calculate the separated species individually.
+4. **Reference energies.** For verified paths, compare forward and reverse ΔE‡, ΔE₀‡, ΔU‡, ΔH‡ and ΔG‡ and the corresponding reaction quantities. The complex reference uses optimized endpoints. The separated reference sums the species on each side. In each convention, forward minus reverse activation quantities must recover the reaction quantities. Missing separated-species data leave the affected values blank.
+5. **Finite scan.** Starting at the relaxed connected structure, take eight outward steps of 0.30 Å. Record nine geometries, electronic energies and endpoint connectivity. A supported conclusion can be “no peak above both endpoints was observed for this orientation and grid.” An interior maximum still needs stationary-point testing. A failed search, a mismatched endpoint or an unstable wavefunction leaves the barrier undetermined. A literature value reported as zero retains its original scope.
+
+## Execution and records
+
+The calculation key includes the protocol, method and normalized input. A change of medium, electronic state or stereochemistry changes the identity. The current database can reuse identical requests. Each attempt preserves its result or failure, versions, threads, peak memory, time and status. Compressed JSONL files record the available trajectory, stationary points, scan points and relevant diagnostics. SPE, U, H, G, ZPE and corrected totals use Eh. The ZPE scale is dimensionless. Differences use kJ/mol. See [numerical checks](audit.py) and the [archive protocol](../cases/README.md).
+
+The workbench, scripts and study share one calculation slot per local account. Memory availability and idle physical cores determine resource limits. The command line accepts `--seconds`, `--threads` and `--memory`. The default has no time limit. A separate process runs PySCF without model credentials.
 
 ```powershell
 python -m venv .dft
@@ -69,4 +72,4 @@ $env:PAGENT_DFT_PYTHON = (Resolve-Path .dft\Scripts\python.exe).Path
 python PAGenT.py
 ```
 
-用 `python scripts/local_evidence.py --help` 查看单独提交和管理任务的命令。已保存而缺少热力学校正的记录可用 `postprocess` 后处理，写入前备份。不会为缺少原始数据的文献补猜数值。
+Use `python scripts/local_evidence.py --help` for local job management. The `postprocess` command can add missing thermal corrections to saved numerical records with adequate raw data. Back up personal records before writing. Unreported literature values remain blank.

@@ -14,7 +14,7 @@ from study import initial_snapshot, isolated, read, rows, write
 from polymer_mechanism_agent import evidence, jobs
 from benchmark import Budget, case, Exchange, Halt, rehearsal, RESERVE
 from archive import export_case
-from assess_cases import evidence_use
+from cases.assess import evidence_use
 from case_report import report, chemical_prose
 from verify_archive import replay
 
@@ -71,8 +71,21 @@ class Study(TestCase):
         self.assertNotIn('Private placeholder',text)
         self.assertNotIn(str(self.work),text)
         self.exposure = Counter()
-        replay(dest,read(dest/'record.json'),self.q,self.config,exposure=self.exposure)
+        self.replayed = replay(dest,read(dest/'record.json'),self.q,self.config,exposure=self.exposure)
         return record
+
+    def test_electronic_and_chemical_events_share_one_replayable_figure(self):
+        from xml.etree import ElementTree as svg
+        self.q = 'Show fragmentation of an irradiated ketone.'
+        setup = START[0], dict(START[1], mapped_smiles='CC(=O)C', repeat_units=None)
+        photon = 'check_steps', dict(rule_id='photo.absorb', transition='n_pi', atom_roles=dict(a=2, b=3))
+        relay = 'check_steps', dict(rule_id='primitive.radical_3center_relay', atom_roles=dict(a=3, b=2, c=4))
+        self.run_case([setup, photon, DECIDE, relay, DECIDE, CONFIRM])
+        record = self.publish()
+        self.assertTrue(record['path']['confirmed'])
+        figure = report(record, self.q, False, self.replayed)['path.svg']
+        self.assertIn('hν', figure)
+        self.assertEqual([n.attrib['data-ts'] for n in svg.fromstring(figure).iterfind('.//*[@data-ts]')], ['2'])
 
     def test_bracket_atom_branches_remain_visible_in_markdown(self):
         text = 'A [CX3](=O)[N] and **[Si]([F])[Cl]** or `[N](C)` [source](https://example.org)'
@@ -171,7 +184,7 @@ class Study(TestCase):
         # No following model call consumed the final receipt.
         self.assertFalse(evidence_use(dict(turns=[wait],dft=[one]))['returned_new'])
 
-    def test_reader_separates_review_from_original_answer(self):
+    def test_reader_separates_measurements_from_original_answer(self):
         from archive import sha
         from polymer_pathway_ui import research_library as ui
         from study import digest
@@ -191,19 +204,19 @@ class Study(TestCase):
                 ui.study_index()
             write(batch/'manifest.json', manifest)
             self.assertEqual(ui.study_index()['version'], 'earlier')
-            self.assertIsNone(ui.published(self.n)['review'])
-            review = self.work/'review.csv'
-            review.write_text('number,topic,material,goal,assessment,note,record_sha256\n'
-                              f"01,A,B,C,D,Afterwards,{checks[self.n][name]}\n", encoding='utf8')
-            self.assertEqual(ui.study_index()['items'][0]['review']['note'], 'Afterwards')
+            self.assertIsNone(ui.published(self.n)['metrics'])
+            metrics = self.work/'metrics.csv'
+            metrics.write_text('id,title,record_sha256\n'
+                              f"01,Afterwards,{checks[self.n][name]}\n", encoding='utf8')
+            self.assertEqual(ui.study_index()['items'][0]['metrics']['title'], 'Afterwards')
             self.assertEqual(ui.published(self.n)['record'], read(batch/self.n/name))
             self.assertNotIn('Afterwards', json.dumps(record))
             with self.assertRaises(ui.HTTPException):
                 ui.published('../01')
-            review.write_text('number,record_sha256\n01,stale\n', encoding='utf8')
+            metrics.write_text('id,record_sha256\n01,stale\n', encoding='utf8')
             with self.assertRaises(ui.HTTPException):
                 ui.study_index()
-            review.unlink()
+            metrics.unlink()
             inputs.write_text(json.dumps(dict(id=self.n, question='Different')), encoding='utf8')
             with self.assertRaises(ui.HTTPException):
                 ui.study_index()

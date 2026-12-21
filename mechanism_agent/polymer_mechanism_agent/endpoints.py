@@ -615,7 +615,9 @@ def assess(state, target, *, witnesses=None):
                 if not ok:
                     failures.append(('net release ' if key == 'free' else 'present ') + name)
     if target.get('same'):
-        initial, final = (Counter(_species(m) for m, _ in pool) for pool in (before, after))
+        initial, final = (Counter((_species(m), raw.get('electronic_state'))
+                                  for (m, _), raw in zip(pool, records, strict=True))
+                          for pool, records in ((before, original), (after, products)))
         checks.append(dict(field='same', index=1, matched=initial == final,
                            before=initial.total(), after=final.total()))
         if initial != final:

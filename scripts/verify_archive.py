@@ -196,8 +196,9 @@ def verify(folder, on_record=None):
             require(set(tokens)=={'input','output','cached'} and
                     all(type(v) is int and v>=0 for v in tokens.values()) and tokens['cached']<=tokens['input'],
                     f'Invalid token counts at {n}')
-        rendered=report(r,q,config['live'])
-        listed={'record.json',*rendered}
+        listed={'record.json','README.md'}
+        if r['path']['steps']:
+            listed.add('path.svg')
         for i,item in enumerate(r['dft'],1):
             require(item['file']==f'dft/{i:02d}.json',f'Unexpected computation file at {n}')
             listed.add(item['file'])
@@ -209,14 +210,14 @@ def verify(folder, on_record=None):
         state=replay(case,r,q,config,exposure=exposure)
         if on_record is not None:
             on_record(n, r, state, exposure)
-        for name,content in rendered.items():
+        for name,content in report(r,q,config['live'],state).items():
             if name.endswith('.svg'):
                 XML.fromstring(content)
             require(content==(case/name).read_text(encoding='utf8'),f'Presentation mismatch {n}/{name}')
         if int(n)%10==0:
             print(n,'replayed',flush=True)
     require(sha(folder/'README.md')==config['index_hash'] and
-            (folder/'README.md').read_text(encoding='utf8')==index(config,records,questions()),'Index mismatch')
+            (folder/'README.md').read_text(encoding='utf8')==index(config,records),'Index mismatch')
     require(files=={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()},'Unlisted files')
     turns=[t for r in records.values() for t in r['turns']]
     require(len(turns)==config['requests'],'Accounting mismatch')
