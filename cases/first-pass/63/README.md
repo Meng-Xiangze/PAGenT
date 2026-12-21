@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 31 requests
+**reported** · declared target matched · 25 requests
 
 ## Original question
 
@@ -10,21 +10,23 @@ Consider poly(ethylene terephthalate) (PET) exposed to light in air. Propose a p
 
 ## Starting pool
 
-Submitted SMILES · `*OCCOC(=O)c1ccc(C(=O)*)cc1.O=O`
+Submitted SMILES · `*OCCOC(=O)c1ccc(cc1)C(=O)*.O=O`
 
 Mapped structures in the initial material pool
 
-`*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:11](*)=[O:12])[cH:13][cH:14]1`
+`*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:13](*)=[O:14])[cH:11][cH:12]1`
 
 `[O:15]=[O:16]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-PET is modeled as the regular linear repeat [-OCH2CH2OC(=O)-C6H4-C(=O)-].
+Ambient air is represented by triplet dioxygen, O=O.
 
-Air is represented only as triplet O2; ambient moisture/hydrolysis is treated as an inferred mechanistic supply if needed.
+The light wavelength, dose and temperature are unspecified; illumination is treated as photo-oxidative stress rather than a specified photon dose.
 
-Illumination is stated without a finite photon dose.
+The pathway is illustrative and is not claimed to be the unique photodegradation route.
+
+The polymer is represented by its regular para-linked ethylene terephthalate repeat with open continuation sites.
 
 ## Retained pathway
 
@@ -34,32 +36,29 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **Homolysis ↔ recombination** · Break O4–C5 · O4 unpaired e⁻ 0→1 · C5 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form O4–H31 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
+2. **Homolysis ↔ recombination** · Form C5–O15 · O15–O16 2→1 · C5 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1 · O15–O16 triplet→∅
 
-3. **Homolysis ↔ recombination** · Form C2–O15 · O15–O16 2→1 · C2 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1 · O15–O16 triplet→∅
+3. **Radical 3-centre relay** · Form O16–H33 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O16 unpaired e⁻ 1→0
 
-4. **Radical 3-centre relay** · Form O16–H32 · C3 implicit H 2→1 · C3 unpaired e⁻ 0→1 · O16 unpaired e⁻ 1→0
+4. **Homolysis ↔ recombination** · Break O15–O16 · O15 unpaired e⁻ 0→1 · O16 unpaired e⁻ 0→1
 
-5. **Homolysis ↔ recombination** · Break O15–O16 · O15 unpaired e⁻ 0→1 · O16 unpaired e⁻ 0→1
+5. **Radical 3-centre relay** · Form O15–H34 · O15 unpaired e⁻ 1→0 · C21 implicit H 2→1 · C21 unpaired e⁻ 0→1
 
-6. **Homolysis ↔ recombination** · Form C5–O16 · C5 unpaired e⁻ 1→0 · O16 unpaired e⁻ 1→0
+6. **Homolysis ↔ recombination** · Break C13–O22 · C13 unpaired e⁻ 0→1 · O22 unpaired e⁻ 0→1
 
-7. **Homolysis ↔ recombination** · Break C11–O22 · C11 unpaired e⁻ 0→1 · O22 unpaired e⁻ 0→1
+7. **Homolysis ↔ recombination** · Form C13–O31 · O31–O32 2→1 · C13 unpaired e⁻ 1→0 · O32 unpaired e⁻ 0→1 · O31–O32 triplet→∅
 
-8. **Radical 3-centre relay** · Form O22–H35 · C20 implicit H 2→1 · C20 unpaired e⁻ 0→1 · O22 unpaired e⁻ 1→0
+8. **Radical 3-centre relay** · Form O32–H35 · C3 implicit H 2→1 · C3 unpaired e⁻ 0→1 · O32 unpaired e⁻ 1→0
 
-9. **Homolysis ↔ recombination** · Form C20–O33 · O33–O34 2→1 · C20 unpaired e⁻ 1→0 · O34 unpaired e⁻ 0→1 · O33–O34 triplet→∅
+9. **Homolysis ↔ recombination** · Break O31–O32 · O31 unpaired e⁻ 0→1 · O32 unpaired e⁻ 0→1
 
-10. **Radical 3-centre relay** · Form O34–H36 · C21 implicit H 2→1 · C21 unpaired e⁻ 0→1 · O34 unpaired e⁻ 1→0
-
-11. **Homolysis ↔ recombination** · Break O33–O34 · O33 unpaired e⁻ 0→1 · O34 unpaired e⁻ 0→1
-
-12. **Homolysis ↔ recombination** · Form C11–O34 · C11 unpaired e⁻ 1→0 · O34 unpaired e⁻ 1→0
+10. **Radical 3-centre relay** · Form O31–H36 · C20 implicit H 2→1 · C20 unpaired e⁻ 0→1 · O31 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- cleaved · `[O:1]=[C:2]([O:3])c1ccc([C:4](=[O])[O:5])cc1`
-- free · `OC(=O)c1ccc(C(=O)O)cc1`
+- cleaved · `[C:1](=[O])[O:2]`
+- cleaved · `[C:1](=[O])[O:2]`
+- free · `OC(=O)c1ccc(cc1)C(=O)O`
 
 ## Computation
 
@@ -67,49 +66,40 @@ no new calculation
 
 ## First answer
 
-A plausible photo-oxidative route was constructed and verified in the engine. It reaches free terephthalic acid, `O=C(O)c1ccc(C(=O)O)cc1`, through Norrish-type I ester cleavage plus O₂-derived hydroxyl radicals.
+A plausible photo-oxidative route is a Norrish-I-type scission of both ester bonds, followed by O₂ trapping and hydroperoxide decomposition to carboxylic acids.
 
-## Mechanism (verified steps)
+## Verified pathway
 
-1. **Photoinitiation at the first ester carbonyl.**\
-   A photon is recorded and the terephthalate ester C5–O4 bond undergoes homolysis (Norrish-type I), giving an acyl radical at C5 and an alkoxy radical at O4. This cleaves the polymer chain at that ester bond.
+Using the numbered PET fragment:
 
-2. **Radical relay on the glycol chain.**\
-   O4• abstracts a β-H from the adjacent methylene C2, giving an alcohol at O4 and a carbon radical at C2.
+1. **First ester cleavage (step 1):** absorption of a photon cleaves the ester bond **C5–O4**, giving an acyl radical at C5 and an alkoxy radical at O4.
+2. **First O₂ capture (step 2):** triplet O₂ (O15–O16) adds to the C5 acyl radical, giving the acylperoxy radical **C5–O15–O16•**.
+3. **Hydroperoxide formation (step 3):** O16 abstracts hydrogen H33 from C2, giving **C5–O15–O16–H33** and a carbon radical at C2.
+4. **O–O homolysis (step 4):** the hydroperoxide O15–O16 bond breaks into the acyloxy radical at O15 and hydroxyl radical **•O16–H33**.
+5. **First carboxylic acid formation (step 5):** O15 abstracts H34 from C21, producing **C5–O15–H34**.
+6. **Second ester cleavage (step 6):** a second photon-promoted acyl–O homolysis cleaves **C13–O22**, producing the second acyl radical at C13 and an alkoxy radical at O22.
+7. **Second O₂ capture (step 7):** triplet O₂ (O31–O32) adds to C13, giving **C13–O31–O32•**.
+8. **Second hydroperoxide formation (step 8):** O32 abstracts H35 from C3.
+9. **Second O–O homolysis (step 9):** O31–O32 breaks into the acyloxy radical at O31 and hydroxyl radical **•O32–H35**.
+10. **Second carboxylic acid formation (step 10):** O31 abstracts H36 from C20, producing **C13–O31–H36**.
 
-3. **O₂ capture.**\
-   C2• combines with triplet O₂ at O15 to give the peroxyl radical C2–O15–O16•.
+The resulting closed-shell molecule is terephthalic acid, containing atoms **[5–14, 15, 31, 34, 36]**, detected as `O=C(O)c1ccc(C(=O)O)cc1`.
 
-4. **Hydroperoxide formation.**\
-   O16• abstracts H from the neighbouring C3, giving the hydroperoxide C2–O15–O16–H and a C3 radical.
+## What was confirmed
 
-5. **O–O homolysis.**\
-   The hydroperoxide O15–O16 bond cleaves, releasing the alkoxy radical C2–O15• and a free hydroxyl radical •O16–H.
+- Both required ester-bond losses were verified:
+  - **[4,5]** broken in step 1.
+  - **[13,22]** broken in step 6.
+- A free terephthalic acid molecule was present after the pathway.
+- Operations recorded: **10 accepted steps, 1 chain expansion, 1 additional O₂ supply, 0 withdrawals, 0 rejected checks**.
+- The endpoint check confirmed the declared cleavage patterns and product, and linked every product step to the verified pathway.
+- Two photon events were recorded, with no stated photon cap.
 
-6. **First carboxylic acid.**\
-   •OH recombines with the acyl radical at C5, forming the first –COOH group of terephthalic acid.
+## Limitations and unresolved points
 
-7. **Second ester cleavage.**\
-   The remaining ester bond C11–O22 undergoes the same photoinduced Norrish-type I homolysis, giving an acyl radical at C11 and an alkoxy radical at O22 on the next repeat unit.
-
-8. **Second glycol-chain relay and O₂ capture.**\
-   O22• abstracts a β-H from C20; the resulting C20 radical captures a second O₂ molecule at O33 to form C20–O33–O34•.
-
-9. **Second hydroperoxide and O–O cleavage.**\
-   O34• abstracts H from C21 to form the second hydroperoxide; O33–O34 homolysis releases •O34–H.
-
-10. **Second carboxylic acid.**\
-    •OH recombines with the acyl radical at C11, forming the second –COOH group and completing free terephthalic acid.
-
-## What the engine confirmed
-
-- `confirm_path` returned **confirmed: true**, **endpoint_verified: true**.
-- The required cleavage of the terephthalate ester was matched at the original bond **O4–C5** (step 1).
-- Free terephthalic acid was matched with atoms 5, 6, 7–14, 16, 34; it is present once in the final pool and has no open sites.
-- Operations: **12 accepted steps, 1 chain expansion, 1 supplemental O₂ supply, 1 withdrawal, 0 rejected step checks**.
-- Four photon absorptions were recorded (two Norrish-type I ester cleavages and two hydroperoxide O–O homolyses).
-- The single withdrawal was an uncommitted α-H selection at O22; it was replaced by the β-H abstraction from C20 before any step was accepted. It is a withdrawal, not an engine rejection.
-
-## Qualifications
-
-The engine checked connectivity, bond and electron bookkeeping, and the endpoint, but **did not verify light absorption, excited-state accessibility, radical-pair spin, or kinetic barriers**. The route is therefore a chemically plausible proposal, not a kinetic proof. The final pool also contains radical-bearing oxidized glycol fragments; their termination products were not specified.
+- The engine verifies connectivity and electron bookkeeping, not barriers, excited-state accessibility, quantum yield, radical-pair spin, or cage recombination.
+- The initial C–O cleavages are proposed as Norrish-I-like photolysis; the engine did not establish that the excited state is accessible.
+- O–O homolysis of the hydroperoxides is plausible, but its barrier and possible photo-assistance were not calculated.
+- The pathway deliberately avoids ionic proton transfers in the gas-phase model; the acid hydrogens are supplied by H-atom abstraction from polymer C–H bonds.
+- Radical fragments remain at the endpoint: hydroxyl radicals and carbon/oxygen radicals on the truncated glycol-derived fragments. In real air these would terminate or propagate through further O₂/H-abstraction chemistry; that termination sequence was not modeled.
+- This is one plausible route, not a claim that it is the only or dominant photodegradation pathway.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–C
 
 ## Starting pool
 
-Submitted SMILES · `*CC(OO)C*.c1ccccc1OP(Oc2ccccc2)Oc3ccccc3`
+Submitted SMILES · `[*:1][CH2:1][CH:2]([O:4][OH:5])[CH2:3][*:2].c1ccccc1OP(Oc1ccccc1)Oc1ccccc1`
 
 Mapped structures in the initial material pool
 
@@ -20,13 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polyethylene chain continues beyond the written * ports.
+The written three-carbon segment is the smallest local window around the modified site of the polyethylene chain; its two * marks preserve the unspecified continuations.
 
-Triphenyl phosphite is present in unlimited supply, as stated.
+One triphenyl phosphite molecule is included in the pool to represent the stated unlimited supply.
 
-No oxygen is present and the reaction is conducted in the dark.
-
-The local polyethylene window *CC(OO)C* represents one secondary hydroperoxide site flanked by methylene units.
+No water or oxygen-containing cosolvent is included beyond the stated hydroperoxide and phosphite; the dark condition means zero photons.
 
 ## Retained pathway
 
@@ -40,7 +38,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[OH1:1]-[O:2]`
+- cleaved · `C-[O:1]-[O&H1:2]`
 - chain · `[C&H2]-[C&H1](-[C&H2])-[O&H1]`
 - free · `O=P(Oc1ccccc1)(Oc2ccccc2)Oc3ccccc3`
 
@@ -50,22 +48,33 @@ no new calculation
 
 ## First answer
 
-A plausible dark, oxygen-free pathway is a polar, two-step oxygen transfer from the hydroperoxide to triphenyl phosphite. It was verified in the numbered pool.
+## Proposed pathway
 
-1. **Nucleophilic attack by phosphorus and O–O cleavage.**\
-   The phosphorus atom P13 of triphenyl phosphite attacks the terminal peroxide oxygen O4, while the O3–O4 bond breaks:
+The verified route uses one triphenyl phosphite molecule and the chain hydroperoxide in two elementary steps; no photon or O₂ is involved.
+
+1. **Nucleophilic attack at the terminal peroxide oxygen and O–O cleavage.**\
+   The phosphorus lone pair of triphenyl phosphite, P13, attacks the terminal hydroperoxide oxygen O4 while the peroxide bond O3–O4 breaks. This converts the hydroperoxide into a polymer alkoxide at O3 and a protonated phosphite oxygen at O4, represented as the ion pair\
    \[
-   \ce{>CH-O3-O4H + P(OPh)3 -> >CH-O3^- + ^+P(OPh)3-O4H}
+   \ce{polymer-CH2-CH(O^-)-CH2- + Ph3P^+-OH}
    \]
-   Atom changes: P13–O4 formed; O3–O4 broken; O3 becomes anionic and P13 becomes cationic. The two ions are treated as a contacting ion pair.
+   The engine records one broken σ bond, O3–O4, and one formed σ bond, P13–O4.
 
-2. **Proton transfer and collapse to P=O.**\
-   The chain alkoxide O3 abstracts H28 from O4. At the same time, the existing P13–O4 single bond becomes a P=O double bond, neutralizing both centers:
+2. **Proton transfer to the alkoxide with P=O formation.**\
+   The alkoxide O3 takes the proton H28 from O4. This gives the secondary alcohol\
    \[
-   \ce{>CH-O3^- + ^+P(OPh)3-O4H -> >CH-O3H + O=P(OPh)3}
+   \ce{-CH2-CH(OH)-CH2-}
    \]
-   Atom changes: O3–H28 formed; O4–H28 broken; P13–O4 bond order raised from 1 to 2. This gives the secondary polyethylene alcohol, –CH2–CH(OH)–CH2–, and triphenyl phosphate.
+   and leaves \(\ce{Ph3P^+-O^-}\), whose Lewis structure is neutralized by raising P13–O4 from single to double bond order. That gives neutral triphenyl phosphate, \(\ce{O=P(OPh)3}\). The engine recorded formation of O3–H28, cleavage of O4–H28, and P13–O4 order \(1\to2\).
 
-The confirmed endpoint records 2 accepted elementary steps, 0 supply additions, 0 withdrawals and no rejected step checks. The engine verified the O–O cleavage, chain retention, alcohol motif and free triphenyl phosphate; the cleavage feeds the product through the edited oxygen atom. No photons or O2 are involved, consistent with the dark, oxygen-free conditions.
+## Checked outcome
 
-This is a connectivity and electron-bookkeeping pathway, not a kinetic proof. In particular, the stability of the contacting ion pair depends on the polymer/medium polarity, and the calculated barrier and whether any part of the second step is better represented as pre-associated proton transfer remain unchecked. The engine does not establish that alternative pathways are inaccessible.
+The final path was confirmed:
+
+- O3–O4 is absent, satisfying loss of the peroxide linkage.
+- The polymer segment contains the required secondary alcohol motif.
+- Free triphenyl phosphate is present.
+- Two steps were accepted, with zero expansions, supplies, withdrawals, or rejected checks; the overall composition remains \(\ce{C21H21O5P}\).
+
+## Limitations
+
+The engine verifies atom and electron bookkeeping and the stated endpoint; it does **not** establish barrier heights. In particular, the first step gives a charge-separated ion pair, and under the recorded gas-phase condition such separation would be energetically costly without stabilization or ion pairing in a condensed polymer environment. A concerted proton-relay route was not tested, and the engine result does not exclude alternatives. No DFT calculation was run.

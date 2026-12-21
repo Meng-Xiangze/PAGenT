@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 9 requests
+**reported** · declared target matched · 10 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Consider poly(methyl methacrylate) (PMMA) irradiated in the absence of oxygen. P
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(C)(C(=O)OC)[*:2]`
+Submitted SMILES · `[*]CC([*])(C)C(=O)OC`
 
 Mapped structures in the initial material pool
 
@@ -18,11 +18,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The PMMA is treated as a generic linear head-to-tail polymer with the regular repeat -CH2-C(CH3)(CO2Me)- and unspecified chain length/end groups.
+Tacticity and chain length of the PMMA are unspecified; a regular linear PMMA repeat is used.
 
-“Irradiated” is taken as illumination with an unspecified dose/wavelength; no oxygen participates, so the medium is anaerobic and no O2 is supplied.
+The irradiation energy and dose are unspecified; irradiation is treated as energy input capable of homolytic backbone scission.
 
-The elementary sequence is radical-mediated: backbone homolysis followed by β-scission chain unzipping at a chain-end radical.
+No oxygen is present, so no O2 or oxygenated medium is included.
+
+The detaching unit is assumed to be released as neutral MMA after radical beta-scission.
 
 ## Retained pathway
 
@@ -37,7 +39,7 @@ Each row shows the participating species. The engine checked these edits against
 ### Declared endpoint
 
 - free · `CC(=C)C(=O)OC`
-- cleaved · `[CH2:1][C:2](C)(C(=O)OC)`
+- cleaved · `[C&X4:1]-[C&H2:2]-[C&X4:3]`
 
 ## Computation
 
@@ -45,29 +47,21 @@ no new calculation
 
 ## First answer
 
-## Proposed sequence: two elementary steps releasing neutral MMA
+A plausible oxygen-free pathway is **backbone homolysis followed by radical β-scission (unzipping)**:
 
-**Initial state (numbered pool):** a head-to-tail PMMA segment in which the designated repeat unit is C1 (CH₂) bonded to C2 (quaternary C bearing CH₃ C3 and ester C4(=O5)–O6–CH₃ C7); expansion provided its left neighbour C12 and right neighbour C21.
+1. **Backbone C–C homolysis.**\
+   Irradiation breaks the bond between the backbone CH₂ carbon C1 and the neighboring quaternary carbon C12:
+   C1–C12 single bond → no bond, with one unpaired electron on C1 and one on C12.\
+   The bond order, formal charges, and all H counts are otherwise unchanged.
 
-### Step 1 — Backbone C–C homolysis
-```
-C1–C12  (order 1 → 0)
-C1:  unpaired 0 → 1
-C12: unpaired 0 → 1
-```
-This is the bond-scission event expected from anaerobic irradiation: **C1–C12** breaks homolytically, producing a radical at the chain carbon **C12** and a radical at the repeat-unit methylene **C1**. The engine accepts this as an open-chain two-centre homolysis; atoms and charge are exactly conserved.
+2. **Radical β-scission releasing MMA.**\
+   The C1 radical attacks the adjacent C1–C2 bond electronically: C1–C2 becomes a double bond while the C2–C21 bond breaks:
+   - C1–C2: single → double
+   - C2–C21: single → no bond
+   - C1 radical is consumed; C21 becomes the new chain-end radical.
 
-### Step 2 — β-Scission (three-centre radical relay) releasing MMA
-```
-C1–C2   (order 1 → 2)   forms the alkene π bond
-C2–C21  (order 1 → 0)   breaks the right backbone bond
-C1:  unpaired 1 → 0
-C21: unpaired 0 → 1
-```
-The **C1** radical forms the double bond to **C2** while the **C2–C21** backbone bond is cleaved homolytically, transferring the radical to **C21**. Because the left bond **C1–C12** is already gone and **C2–C21** is now gone, the unit **C1–C7** separates as a free, neutral molecule: CH₂=C(CH₃)–C(=O)OCH₃, i.e. **methyl methacrylate**. Both resulting fragments (C8–C14 and C15–C21) remain as neutral carbon radicals; no charged species are created.
+   This detaches atoms C1–C7 as neutral, closed-shell **methyl methacrylate**, `C=C(C)C(=O)OC`. The remaining chain fragment retains a radical at C21, so unzipping could continue.
 
-### Verification and limitations
-- `confirm_path` returned **confirmed**, path `209971b7d666`; both endpoint requirements matched: the release from the chain (broken bond **1–12**, step 1) and one net free molecule `C=C(C)C(=O)OC` (atoms 1–7).
-- Operation counts: **2 committed steps, 2 chain expansions, 0 supplies, 0 withdrawals, 0 rejected checks**. No proposal was withdrawn or rejected.
-- The engine checked bond orders, atom/charge balance, radical bookkeeping and the declared targets. It does **not** verify the rate, barrier, cage escape, or spin coupling of the two radicals, and no absorption/photon step was recorded (the light dose is unspecified). Step 1 is a proposed initiation step, not an established quantum yield; alternative radical-generation routes were not tested.
-- The same β-scission motif is the standard propagating event of PMMA unzipping, so this sequence is mechanistically plausible for **oxygen-free** irradiation; the released fragments are radicals, and oxygen was deliberately excluded.
+The engine confirmed the two-step path. The required cleavage was matched by loss of the C1–C12 bond, and the free MMA product matched atoms 1–7. Recorded operations were **2 committed steps, 2 chain expansions, 0 supplements, 0 withdrawals, and 0 rejected step proposals**. The second step is the one that directly forms free MMA.
+
+This is a bookkeeping-verified structural mechanism, not a kinetic proof: the irradiation dose/absorption history was not specified or verified, spin evolution of the initial radical pair was left unassigned, and no barrier or rate is established. It also does not exclude other oxygen-free fragmentation routes.

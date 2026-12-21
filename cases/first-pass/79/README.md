@@ -10,23 +10,25 @@ A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing h
 
 ## Starting pool
 
-Submitted SMILES · `OC[C@@H]1[C@H](O[*:2])[C@@H](O)[C@H](O)[C@@H]([*:1])O1.[OH].O=O`
+Submitted SMILES · `OC[C@H]1O[C@@H](*)[C@H](O)[C@@H](O)[C@@H]1O*.O=O.[OH]`
 
 Mapped structures in the initial material pool
 
-`*[O:5][C@H:4]1[C@@H:3]([CH2:2][O:1][H:15])[O:11][C@H:10](*)[C@@H:8]([O:9][H:17])[C@@H:6]1[O:7][H:16]`
+`*[C@@H:5]1[O:4][C@H:3]([CH2:2][O:1][H:15])[C@@H:10]([O:11]*)[C@H:8]([O:9][H:17])[C@H:6]1[O:7][H:16]`
 
-`[O:12][H:18]`
+`[O:12]=[O:13]` · X3Sigma_g-
 
-`[O:13]=[O:14]` · X3Sigma_g-
+`[O:14][H:18]`
 
 ### Modelling assumptions
 
-The drawn window is one anhydroglucose residue of a regular beta-1,4-linked cellulose chain; the two open sites are the C1-side and O4-side polymer continuations.
+Air is modeled as O2 (triplet); no bulk water is assumed.
 
-The hydroxyl radical is represented as neutral [OH] and is assumed to be available repeatedly, as stated by unlimited supply.
+Hydroxyl radicals HO• are supplied unlimitedly and are represented as [OH].
 
-Air is represented by triplet O2 (O=O); no water, light, or other coreactant was stated.
+The cellulose repeat is written as one anhydroglucose residue with C1 and O4 open ports; the hydroperoxide position is unrestricted among sugar ring carbons.
+
+Other radical steps and byproducts are inferred freely and are not locked.
 
 ## Retained pathway
 
@@ -34,15 +36,15 @@ Air is represented by triplet O2 (O=O); no water, light, or other coreactant was
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O12–H19 · C6 implicit H 1→0 · C6 unpaired e⁻ 0→1 · O12 unpaired e⁻ 1→0
+1. **Radical 3-centre relay** · Form O14–H19 · C3 implicit H 1→0 · C3 unpaired e⁻ 0→1 · O14 unpaired e⁻ 1→0
 
-2. **Homolysis ↔ recombination** · Form C6–O13 · O13–O14 2→1 · C6 unpaired e⁻ 1→0 · O14 unpaired e⁻ 0→1 · O13–O14 triplet→∅
+2. **Homolysis ↔ recombination** · Form C3–O12 · O12–O13 2→1 · C3 unpaired e⁻ 1→0 · O13 unpaired e⁻ 0→1 · O12–O13 triplet→∅
 
-3. **Radical 3-centre relay** · Form O14–H20 · C8 implicit H 1→0 · C8 unpaired e⁻ 0→1 · O14 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Form O13–H20 · C8 implicit H 1→0 · C8 unpaired e⁻ 0→1 · O13 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&R]-[O&H0]-[O&H1]`
+- chain · `[C&R]-[O&X2]-[O&H1]`
 
 ## Computation
 
@@ -50,14 +52,35 @@ no new calculation
 
 ## First answer
 
-A verified three-step radical pathway is:
+**Confirmed pathway** (`path_id: 0938d11901f4`, endpoint verified). The engine accepted 3 elementary steps, with 0 expansions, 0 pool supplements, 0 withdrawals and 0 rejected step checks.
 
-1. **Initiation by HO•.** The hydroxyl radical O12–H18 abstracts a ring C–H hydrogen from atom 6 of the glucopyranosyl residue. This forms water O12(H18)(H19) and a ring-carbon radical at C6. No glycosidic or ring bond is broken.
+### Mechanism
 
-2. **O₂ capture.** Triplet O₂ (O13=O14, represented as •O–O• in the radical bookkeeping) adds at the C6 radical. A C6–O13 bond forms, the O13–O14 bond becomes single, and an O14 peroxyl radical is produced: cellulose–C6–O13–O14•.
+Starting pool: one β-1,4-linked anhydroglucose residue (C1 and O4 open ports), triplet O₂, and HO•. The hydroperoxide position was unrestricted, so a ring C–H was chosen as the representative site.
 
-3. **Hydroperoxide formation by H transfer.** The peroxyl radical O14 abstracts a hydrogen from a second ring C–H, at C8. This forms O14–H20, giving the cellulose-bound hydroperoxide C6–O13–O14–H, and leaves a new carbon radical at C8.
+1. **Initiation — H-atom abstraction by HO•**\
+   HO• (O14, bearing H18) abstracts H19 from ring carbon C3 through an open three-centre radical relay:
+   - O14–H19 formed; C3–H19 broken
+   - O14 radical quenched; C3 becomes a carbon-centred radical
+   - Product: water (O14H18H19) plus a C3 radical on the intact cellulose ring.
 
-The final product therefore contains a hydroperoxide attached to a ring carbon of the same cellulose residue: **C6–OOH**. Both polymer continuation sites remain present, so the hydroperoxide remains on the cellulose chain. The endpoint check matched atoms **[6, 13, 14]** to `[C&R]-[O&H0]-[O&H1]`.
+2. **O₂ capture — formation of the chain-bound peroxyl radical**\
+   The C3 radical combines with one oxygen of triplet O₂ (O12–O13). In the engine this is the reverse of homolytic cleavage:
+   - C3–O12 formed
+   - O12–O13 bond order 2 → 1
+   - C3 radical quenched; radical moves to terminal O13
+   - Product: cellulose–C3–O12–O13•, still attached to the chain.
 
-The pathway was confirmed with **3 accepted elementary steps, 0 expansions, 0 supplements and 0 withdrawals**; all three steps are linked to the verified product. The engine checked connectivity, atom balance and radical/charge bookkeeping. It did not calculate activation barriers, spin-crossing probabilities, or competing reactions—for example, further O₂ capture or quenching of the residual C8 radical—so the relative importance of this route remains unquantified.
+3. **Hydroperoxide formation — H-atom transfer from a neighbouring C–H**\
+   The terminal peroxyl radical O13• abstracts H20 from the neighbouring ring carbon C8:
+   - O13–H20 formed; C8–H20 broken
+   - O13 radical quenched; C8 becomes a radical
+   - Product: cellulose–C3–O12–O13–H20, i.e. a C–OOH hydroperoxide on ring carbon C3.
+
+### Verified endpoint
+
+The final chain motif `[C&R]-[O&X2]-[O&H1]` matched atoms **3 (ring C), 12 (O), 13 (O)**. Atom 3 remains part of the glucopyranose ring and connected through the open ports s1/s2, so the hydroperoxide is still on the cellulose chain. The pool retains the C8 radical on the chain and a separate water molecule; no ring opening or depolymerization was introduced.
+
+### Basis and limits
+
+The pathway uses the chemically standard sequence for aerobic radical oxidation: HO• abstraction → carbon radical → O₂ addition → peroxyl H-atom abstraction. The O₂ capture step follows the general precedent that alkyl radicals add to O₂ without a significant entrance barrier; that precedent comes from gas-phase/small-radical systems, whereas this is a condensed-phase carbohydrate environment. The H donor in step 3 was chosen as an adjacent sugar C–H; other donors or radical–radical quenching routes were not tested and are not excluded. No barriers, spin-crossing probabilities, cage effects, or reaction yields were calculated; the engine verified bond/electron bookkeeping and the declared structural endpoint only. The C8 radical’s later fate is unresolved and not required for the hydroperoxide endpoint.

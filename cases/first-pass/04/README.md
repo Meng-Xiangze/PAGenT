@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 15 requests
+**reported** · declared target matched · 5 requests
 
 ## Original question
 
@@ -10,25 +10,21 @@ Consider a PVC chain whose backbone contains the segment –CH=CH–CH=CH–CHCl
 
 ## Starting pool
 
-Submitted SMILES · `*CC=CC=CC(Cl)CC(Cl)*.[H]Cl`
+Submitted SMILES · `[*]C=CC=CC(Cl)CC(Cl)[*].Cl`
 
 Mapped structures in the initial material pool
 
-`*[CH2:1][CH:2]=[CH:3][CH:4]=[CH:5][CH:6]([Cl:7])[CH2:8][CH:9](*)[Cl:10]`
+`*[CH:1]=[CH:2][CH:3]=[CH:4][CH:5]([Cl:6])[CH2:7][CH:8](*)[Cl:9]`
 
-`[H:11][Cl:12]`
+`[Cl:10][H:11]`
 
 ### Modelling assumptions
 
-The quoted segment is treated as a local window in a PVC backbone; both continuations are represented by open * sites and no chain-end structure is assumed.
+The written heptacarbon sequence is a finite local window of a longer PVC chain; the two * marks represent unspecified backbone continuations.
 
-The two chlorinated carbons are taken to arise from an otherwise regular PVC sequence, so one normal -CH2- neighbor is included at the left boundary; the right boundary is the shown CHCl carbon and continues into PVC.
+The two ends are retained as open polymer continuations and the irregular degraded sequence is not forced into a regular PVC repeat.
 
-HCl is the only stated reagent; no oxygen is present and photochemical initiation is excluded.
-
-Any base required for deprotonation is not an added species; it is represented by reversible proton transfer/ion-pair collapse involving the HCl-derived chloride.
-
-Only the local conversion of the shown diene/chloride segment is considered; remote polymer structure is unchanged.
+No solvent, catalyst other than HCl, oxygen, or photochemical excitation is introduced.
 
 ## Retained pathway
 
@@ -36,12 +32,13 @@ Only the local conversion of the shown diene/chloride segment is considered; rem
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **6-centre cyclic concerted** · Break C6–Cl7 · C6–C8 1→2 · Form Cl7–H11 · Break H11–Cl12 · Form Cl12–H13 · C8 implicit H 2→1
+1. **6-centre cyclic concerted** · Break C5–Cl6 · C5–C7 1→2 · Form Cl6–H11 · Break Cl10–H11 · Form Cl10–H12 · C7 implicit H 2→1
 
 ### Declared endpoint
 
+- cleaved · `[CH:1]-[Cl:2]`
 - chain · `C=C-C=C-C=C`
-- free · `[H]Cl`
+- free · `Cl`
 
 ## Computation
 
@@ -49,24 +46,32 @@ no new calculation
 
 ## First answer
 
-A plausible route is a single concerted six-centre proton/chloride relay, requiring no radicals, light or oxygen.
+## Plausible pathway: HCl-catalysed six-centre dehydrochlorination
 
-In the numbered pool, the added HCl is H11–Cl12. The reacting part of the chain is C6–Cl7, with C8 as the adjacent CH2 (one hydrogen is H13), attached to C9–Cl10. The verified step uses the cyclic six-centre order
+The verified elementary step is a **single concerted six-membered cyclic relay**, involving the added HCl and the allylic chloride segment:
 
-\[
-\mathrm{C8,\ C6,\ Cl7,\ H11,\ Cl12,\ H@C8}.
-\]
+- **C5–Cl6** is broken.
+- **C5–C7** increases from single to double.
+- The original HCl bond **Cl10–H11** is broken.
+- **H11 forms a bond to Cl6**, producing one HCl molecule.
+- A hydrogen **H12 on C7** is transferred to **Cl10**, regenerating HCl.
 
-In one elementary step:
+In the cyclic transition state the six centres are
 
-- H11–Cl12 breaks and Cl7–H11 forms;
-- the C8–H13 bond breaks and Cl12–H13 forms;
-- C6–Cl7 breaks while C6–C8 changes from single to double.
+**Cl10–H11–Cl6–C5–C7–H12**,
 
-Thus one HCl molecule, H11Cl, is formed from the departing polymeric chlorine Cl7 and the hydrogen of the added HCl, while a second HCl molecule, Cl12H13, is formed from the added chloride and the β-hydrogen removed from C8. Since there was one HCl before the step and two afterward, there is a net release of one additional HCl.
+so the initial HCl acts as a regenerating proton shuttle. No free carbocation or chloride ion is required. The C5–C7 double bond extends the original diene into the conjugated triene:
 
-The original diene bonds C2=C3–C4=C5 remain intact, and the new C6=C8 bond gives the conjugated triene C2=C3–C4=C5–C6=C8. The other chlorine, C9–Cl10, and the polymer continuations remain. The confirmed chain match was on atoms 2, 3, 4, 5, 6 and 8; the free-HCl count changed from 1 to 2.
+**C1=C2–C3=C4–C5=C7**.
 
-This concerted relay is attractive in the stated dark, oxygen-free PVC setting because it avoids a discrete allylic carbocation/chloride ion pair, a tight four-centre elimination, or a chlorine atom with two bonds. The engine verified connectivity, atom balance, charge and radical bookkeeping. It did not verify a barrier or exclude untested ionic, stepwise or radical alternatives; no electronic-structure calculation was run.
+Two HCl molecules remain after the step: **Cl10–H12** is the regenerated HCl catalyst, while **Cl6–H11** is the additional HCl released.
 
-Operationally, the confirmed path used 1 elementary step, 0 chain expansions and 0 extra supplies. Two uncommitted proposals were withdrawn, and two check attempts were rejected before the successful call: one for an unsupported two-coordinate chlorine and one for incorrect role naming in the six-centre call. Those did not enter the accepted path.
+### Verification and scope
+
+The engine accepted **1 elementary step**, with **0 chain expansions, 0 supplement operations, 0 withdrawals and 0 rejected step checks**. `confirm_path` confirmed:
+
+- cleavage of **C5–Cl6**;
+- the chain **C=C–C=C–C=C**;
+- an increase in free HCl from **1 to 2 molecules**.
+
+The step changes no formal charges or radical counts and requires no light, consistent with the stated dark, oxygen-free conditions. No barrier or rate was computed, so this establishes a structurally and electronically valid concerted pathway, not its absolute kinetic accessibility relative to unexamined stepwise alternatives.

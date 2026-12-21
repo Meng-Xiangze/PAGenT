@@ -10,7 +10,7 @@ Consider a polyethylene chain carrying one secondary hydroperoxide group, –CH2
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(OO)CC[*:2].O=O.O`
+Submitted SMILES · `[*]CC(OO)CC[*].O=O.O`
 
 Mapped structures in the initial material pool
 
@@ -22,11 +22,15 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The written window *-CH2-CH(OOH)-CH2-CH2-* is a finite local fragment of the polyethylene chain; * marks continuation of the unmodified polymer backbone.
+The polyethylene segment is represented by one local window, with both continuations retained as open sites.
 
-Air supplies triplet molecular oxygen, and the stated humid condition supplies water; the polymer is heated without illumination.
+The secondary hydroperoxide is written as the neutral –CH(OOH)– group within –CH2–CH(OOH)–CH2–.
 
-The carboxylic acid formed is a chain-bound -C(=O)OH motif; its precise position along the chain is unspecified by the request.
+Air supplies molecular oxygen and humid air supplies water; neither supplies a carbon-containing species.
+
+Heating supplies thermal energy but the user specified no temperature or finite photon dose; darkness means no photochemical step.
+
+The requested carboxylic acid is assumed to arise through oxidative cleavage of the hydroperoxide-bearing backbone site, so a chain-end carboxylic acid is allowed as an interpretation; this cleavage is not independently locked because the request only specifies formation of the acid group.
 
 ## Retained pathway
 
@@ -36,21 +40,21 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **Homolysis ↔ recombination** · Break O3–O4 · O3 unpaired e⁻ 0→1 · O4 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Break C1–C2 · C2–O3 1→2 · C1 unpaired e⁻ 0→1 · O3 unpaired e⁻ 1→0
+2. **Homolysis ↔ recombination** · C2–O3 1→2 · Break C2–C5 · O3 unpaired e⁻ 1→0 · C5 unpaired e⁻ 0→1
 
-3. **Radical 3-centre relay** · Form O4–H16 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Form O4–H13 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
 
 4. **Homolysis ↔ recombination** · Form C2–O7 · O7–O8 2→1 · C2 unpaired e⁻ 1→0 · O8 unpaired e⁻ 0→1 · O7–O8 triplet→∅
 
-5. **Radical 3-centre relay** · Form O8–H17 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1 · O8 unpaired e⁻ 1→0
+5. **Radical 3-centre relay** · Form O8–H14 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O8 unpaired e⁻ 1→0
 
-6. **6-centre cyclic concerted** · C2–O3 2→1 · Form C2–O9 · Form O3–H14 · Break O9–H11 · Form H11–O13 · Break O13–H14
+6. **6-centre cyclic concerted** · C2–O3 2→1 · Form C2–O9 · Form O3–H10 · Break O4–H10 · Form O4–H11 · Break O9–H11
 
-7. **6-centre cyclic concerted** · C2–O3 1→2 · Break C2–O7 · Break O3–H14 · Form O7–H11 · Break H11–O13 · Form O13–H14
+7. **6-centre cyclic concerted** · C2–O3 1→2 · Break C2–O7 · Break O3–H10 · Form O4–H10 · Break O4–H11 · Form O7–H11
 
 ### Declared endpoint
 
-- formed · `[C&X3](=O)-[O&H1]`
+- chain · `C-[C&H0](=O)-[O&H1]`
 
 ## Computation
 
@@ -58,34 +62,22 @@ no new calculation
 
 ## First answer
 
-A plausible thermal, dark-air route is a hydroperoxide homolysis/β-scission sequence followed by acyl-radical oxidation and water-assisted peracid hydrolysis. The engine confirmed the resulting chain-bound carboxylic acid motif at atoms C2(=O3)–O9H12, with C2 still bonded to the polyethylene fragment through C5–C6. It recorded 7 committed elementary steps, 1 added water supply, 0 withdrawn steps and 0 rejected checks.
+The path was verified and confirmed for the requested chain motif, **–C–C(=O)–OH**, at the former hydroperoxide carbon. The seven accepted steps are:
 
-### Proposed sequence
+1. **Thermal O–O homolysis.** The hydroperoxide bond O3–O4 breaks, giving the chain alkoxy radical at O3 and a hydroxyl radical at O4. This is the thermal initiation consistent with heating in the dark; no photon step is used.
+2. **β-Scission of the alkoxy radical.** The C2–C5 backbone bond breaks. Pairing the C2 and O3 radical electrons forms C2=O3, giving an aldehyde terminus on the retained chain; C5 becomes a carbon radical on the detached fragment.
+3. **Aldehyde H abstraction.** The released •OH abstracts the aldehydic hydrogen from C2, forming water and an acyl radical at C2.
+4. **O₂ capture.** Triplet O2 adds to the acyl radical through C2–O7, producing the acylperoxy radical with the remaining radical on O8.
+5. **Peracid formation.** O8 abstracts a hydrogen intramolecularly from adjacent chain carbon C1, giving the peracid and leaving a carbon radical at C1.
+6. **Water addition/proton relay.** Water O9 adds to the peracid carbonyl carbon C2, while a second water bridges proton transfer to O3. This produces a neutral tetrahedral intermediate without requiring separated ions.
+7. **Elimination and H₂O₂ release.** Collapse reforms C2=O3 and cleaves C2–O7. A water-mediated proton relay converts the departing peroxy fragment into neutral H2O2 and regenerates the water.
 
-1. **O–O homolysis.**\
-   Break O3–O4 of –CH(O–OH)–, giving the macromolecular alkoxy radical C2–O3• and HO• (O4–H10). This is thermal initiation; spin coupling in the radical pair is not assigned.
+Key verified atom changes in the final retained chain are:
 
-2. **β-Scission of the alkoxy radical.**\
-   C1–C2 breaks while C2–O3 becomes a double bond. Because C2 retains its hydrogen, this produces a chain-bound aldehyde C2(=O3)H and a carbon radical on the severed C1 backbone fragment. Thus a backbone C–C bond is cleaved, but the aldehyde remains attached to the C5–C6 chain fragment.
+- **C1–C2** remains intact, so the acid group stays on the chain.
+- **C2=O3** is the carboxylic acid carbonyl.
+- **C2–O9–H12** is the carboxylic acid O–H; O9 came from water.
+- The former peroxy O7–O8 leaves as **H2O2**.
+- A carbon radical remains at C1 and another radical-bearing fragment remains at C5–C6; their further fate is outside the requested acid-formation endpoint.
 
-3. **Aldehydic H abstraction.**\
-   HO• abstracts the aldehydic hydrogen from C2, forming water O4–H10,H16 and the acyl radical C2•=O3.
-
-4. **O₂ trapping.**\
-   Triplet O2 adds at C2, giving the acylperoxyl radical C2(=O3)–O7–O8•. The engine tracks the Lewis connectivity; it does not establish spin evolution or barrier.
-
-5. **Hydrogen transfer to the peroxyl terminus.**\
-   O8• abstracts a hydrogen from the adjacent α-carbon C5, producing the peracid C2(=O3)–O7–O8H17 and a C5 radical. The sampled C5···O8 separation was 3.74 Å; this is a geometric check only, not a barrier.
-
-6. **Water addition to the peracid carbonyl through a six-center relay.**\
-   Water O9 adds to C2 while a second water O13 relays a proton to carbonyl O3. C2–O3 goes from double to single, C2–O9 forms, O3–H14 forms, and O13 is regenerated. This gives a neutral tetrahedral intermediate without requiring a naked zwitterion.
-
-7. **Tetrahedral collapse and proton relay.**\
-   C2–O3 reforms the carbonyl and C2–O7 breaks. The O3 hydrogen is relayed through O13 to the departing peroxide oxygen O7, giving O7–H11. The products are the chain-bound carboxylic acid C2(=O3)–O9H12 and neutral H2O2 (O7–O8H11,H17); the relay water O13 is regenerated.
-
-### Outcome and limitations
-
-- Verified acid motif: **C2(=O3)–O9H12**, attached through C2–C5–C6 to the polyethylene continuation.
-- Coproducts in the modeled pool include H₂O₂, water from OH abstraction, and the regenerated relay water.
-- Carbon radicals at C1 and C5 remain in the modeled endpoint. In real air they would be trapped further, most obviously by O₂, but those downstream reactions are not needed for the acid motif and were not included.
-- The engine verified atom and electron bookkeeping and the structural target. It did **not** verify activation barriers, radical-pair spin, cage escape, temperature-dependent rates, or whether water addition/hydrolysis outcompetes other peracid reactions. The relay is motivated by the H1/H2 precedents rather than by a calculation here. This is a plausible pathway, not a claim that the engine excluded alternatives.
+Operation counts from confirmation: **7 accepted steps, 0 chain expansions, 0 additional supplies, 0 withdrawals, 0 rejected checks**. I assumed oxidative cleavage at the hydroperoxide-bearing site and therefore a chain-end carboxylic acid; the explicit waters model humid air, without a bulk-solvent continuum. The engine verifies connectivity, atom/electron bookkeeping and the acid target, but it does not establish barrier heights or rule out alternative mechanisms; no local DFT calculation was performed.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 12 requests
 
 ## Original question
 
@@ -18,11 +18,15 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is represented by its regular oxyethylene repeat; the nitrogen atmosphere is inert and is not incorporated into products.
+The PEO is modeled as the regular linear repeat -CH2CH2O- with open continuation at both ports.
 
-No oxygen, water, catalyst, initiator, or irradiation participates unless generated internally by the polymer itself.
+Nitrogen is treated only as an inert atmosphere and is not a reactant.
 
-Pyrolysis is thermal, so light exposure is zero.
+Thermal initiation is assumed to occur by homolysis generating trace radicals that abstract a backbone hydrogen.
+
+The required aldehyde chain end is taken as the PEO-bound -O-CH2-CHO end generated from an alpha-alkoxy backbone carbon radical.
+
+The partner carbon radical is assumed to terminate by hydrogen abstraction or disproportionation without altering the locked aldehyde endpoint.
 
 ## Retained pathway
 
@@ -30,12 +34,16 @@ Pyrolysis is thermal, so light exposure is zero.
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **4-centre cyclic concerted** · C1–O6 1→2 · Break C4–O6 · Form C4–H7 · C1 implicit H 2→1
+1. **Homolysis ↔ recombination** · Break C4–O6 · C4 unpaired e⁻ 0→1 · O6 unpaired e⁻ 0→1
+
+2. **Radical 3-centre relay** · Form C4–H7 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · C4 unpaired e⁻ 1→0
+
+3. **Homolysis ↔ recombination** · C1–O6 1→2 · C1 unpaired e⁻ 1→0 · O6 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&H1](=O)-[C&H2]`
-- cleaved · `[CH2:1]-[O:2]`
+- cleaved · `[C&H2:1]-[O:2]`
+- chain · `O-[C&H2]-[C&H1]=O`
 
 ## Computation
 
@@ -43,27 +51,68 @@ no new calculation
 
 ## First answer
 
-A plausible elementary route is an **intramolecular disproportionative C–O cleavage** of the PEO chain, executed as one concerted four-centre step under thermal, dark, oxygen-free conditions.
+## Plausible elementary pathway
 
-**Verified atom-level change**\
-Using the numbered pool segment \( \ce{C5-C4-O6-C1-C2-O3} \):
+The verified path is a radical backbone-scission route involving three accepted elementary steps. The engine confirmed both the required aldehyde chain end and cleavage of the original backbone C–O bond.
 
-\[
-\ce{C5-CH2(C4)-O6-CH2(C1)-C2...}
-\;\longrightarrow\;
-\ce{C5-CH3(C4)} \;+\; \ce{O=CH(C1)-C2...}
-\]
+### Pool and numbering
 
-- The \(\ce{C4-O6}\) bond breaks, so the parent chain is severed into two molecules.
-- One hydrogen, H7, originally on C1, transfers to C4. C4 therefore becomes a saturated \(\ce{CH3}\) terminus.
-- The C1–O6 bond increases from single to double: C1 keeps one hydrogen and remains bonded to C2, giving the aldehyde terminus \(\ce{O=CH-C2H2-}\).
-- Atom and electron balance stay closed-shell; no external oxidant, radical initiator, water, or photon is required.
+After expanding the PEO chain once at the left port, the relevant atoms were:
 
-The engine confirmed both declared outcomes:
-- cleavage matched the broken bond **C4–O6**;
-- the aldehyde motif \(\ce{[C&H1]\(=O)-[C&H2]}\) matched atoms **C1–C2–O6**.
+- **C1–C2–O3**: the central repeating unit, with C1 attached to the preceding unit through **O6**
+- **O6–C4–C5**: the revealed neighbouring repeat
+- implicit H transferred in the mechanism is H7
 
-**Assessment and limitations**\
-The checked transition structure is a tight four-centre ring \(\ce{C1-H-C4-O6}\), with five-coordinate carbon at C4 in the TS view. That is a high-barrier-looking geometry, so this route is more credible at pyrolysis temperatures than under mild heating. The check verified connectivity and bookkeeping; it did **not** compute a barrier or establish that this path outcompetes radical C–O homolysis, β-scission, or unzipping. Those alternatives remain untested and are not excluded.
+Thus the local junction was …C5–C4–O6–C1–C2–O3….
 
-Operations: **1 accepted elementary step, 1 chain expansion, 0 added supplies, 0 withdrawals, 0 rejected step checks**. One initial parallel expansion call was merely deferred because it depended on the first expansion result; it was completed sequentially and is not a rejection or withdrawal.
+### Step 1 — Backbone C–O homolysis
+
+The bond **C4–O6** was homolytically broken:
+
+- C4–O6 bond order 1 → 0
+- one unpaired electron created on **C4**
+- one unpaired electron created on **O6**
+
+This supplies the radical pair required for thermal initiation without O₂ or light. The resulting two fragments are the eventual aldehyde-bearing fragment and the C4–C5 fragment.
+
+### Step 2 — Radical hydrogen transfer
+
+The carbon radical **C4•** abstracts a hydrogen from **C1**, the carbon adjacent to O6:
+
+- **C4–H7** formed
+- **C1–H7** broken
+- C4 radical consumed
+- C1 becomes the carbon radical
+
+This gives an **α-alkoxy carbon radical at C1** while O6 still carries the other unpaired electron. C4 is thereby capped by hydrogen in the partner fragment.
+
+### Step 3 — Aldehyde formation by radical pairing
+
+The two adjacent radicals on **C1** and **O6** pair:
+
+- **C1–O6** bond order 1 → 2
+- unpaired electron on C1 consumed
+- unpaired electron on O6 consumed
+
+C1 retains one H, so the product is **O6=C1(H)–C2H2–O3**. This is exactly the PEO-bound aldehyde chain end:
+
+**–O–CH₂–CHO**
+
+or, in the verified motif, **O–[C&H2]–[C&H1]=O**.
+
+## Path confirmation
+
+- **Steps accepted:** 3
+- **Chain expansions:** 1
+- **Supplemental molecules:** 0
+- **Withdrawals:** 1 — an earlier, uncommitted direct C–H homolysis proposal was discarded; it was not an engine rejection and is not part of the final path
+- **Rejected step checks:** 0
+
+The cleavage requirement matched the broken bond **[C4–O6]**, and the chain requirement matched atoms **[1,2,3,6]**, giving **O3–C2–C1=O6** with C1 bearing one hydrogen. Both checks passed.
+
+## What remains unverified
+
+- No local DFT calculation was run, so the barrier and rate of the initiating C–O homolysis are not established. This is intentionally an assumed high-temperature initiation channel.
+- Spin coupling in the intermediate radical pairs is unassigned by the engine; the check establishes atom and electron bookkeeping, not spin-surface or crossing behavior.
+- Step 2 assumes the two fragments remain close enough in the melt/cage for hydrogen transfer before diffusive separation. Cage escape and competing radical reactions are unresolved.
+- The pathway is consistent with dark, O₂-free thermal conditions, but it does not exclude other possible initiation or scission routes.

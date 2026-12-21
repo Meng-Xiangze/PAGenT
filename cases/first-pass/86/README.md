@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 6 requests
+**reported** · declared target matched · 5 requests
 
 ## Original question
 
@@ -10,21 +10,23 @@ A polyethylene chain bears a secondary alkyl radical, –CH2–CH·–CH2–, an
 
 ## Starting pool
 
-Submitted SMILES · `[*]C[CH]C[*].CC1(C)CCCC(C)(C)N1[O]`
+Submitted SMILES · `*C[CH]C*.*CC1(C)CCCC(C)(C)N1[O]`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH:2][CH2:3]*`
 
-`[CH3:4][C:5]1([CH3:6])[CH2:7][CH2:8][CH2:9][C:10]([CH3:11])([CH3:12])[N:13]1[O:14]`
+`*[CH2:4][C:5]1([CH3:6])[CH2:7][CH2:8][CH2:9][C:10]([CH3:11])([CH3:12])[N:13]1[O:14]`
 
 ### Modelling assumptions
 
-The written window [*]C[CH]C[*] represents the stated –CH2–CH·–CH2– segment and its continuations along the polyethylene chain.
+The window *C[CH]C* represents a local secondary-radical defect in an otherwise linear polyethylene chain; both continuations remain carbon-chain continuations.
 
-A single TEMPO molecule is shown in the pool as the radical trap; its stated unlimited supply allows additional TEMPO to be present, and only one molecule is required to trap one chain radical.
+One TEMPO molecule is drawn explicitly, while the stated unlimited TEMPO supply permits its consumption in the radical-radical coupling; no additional TEMPO needs to enter the stoichiometric product.
 
-The required elementary process is singlet radical–radical combination; dark conditions and exclusion of oxygen are taken as stated, with no solvent or phase specified.
+The elementary event is homolytic radical-radical recombination between the carbon radical and the nitroxide O radical, forming a C-O bond and pairing both spins to give the closed-shell alkoxyamine.
+
+Dark conditions mean thermal chemistry without illumination, and the stated absence of oxygen excludes trapping by O2.
 
 ## Retained pathway
 
@@ -36,7 +38,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- chain · `[C&H1]-O-N`
+- chain · `[C&X4&H1]-[O&X2]-[N&X3]`
 
 ## Computation
 
@@ -44,33 +46,23 @@ no new calculation
 
 ## First answer
 
-## Mechanism (verified, one elementary step)
+**Plausible elementary pathway: direct radical–radical recombination at the nitroxide oxygen.**
 
-**Starting pool (n = 1)**
-- mol_1: the polyethylene window `[*]C[CH]C[*]`, i.e. –CH₂(C1)–CH•(C2)–CH₂(C3)– with open sites s1 on C1 and s2 on C3; C2 carries one unpaired electron, H count 1.
-- mol_2: TEMPO, `CC1(C)CCCC(C)(C)N1[O]`; nitrogen N13, nitroxyl oxygen O14 bearing one unpaired electron, O14–N13 single bond.
-- Conditions recorded: dark (0 photons), no oxygen in the pool.
+TEMPO is a persistent nitroxide radical, written here as N–O•, so its oxygen (atom 14) carries one unpaired electron. The polyethylene secondary alkyl radical at C2 likewise carries one unpaired electron. When the two radicals meet, the oxygen lone/spin electron and the carbon spin electron pair to form a C–O σ bond:
 
-**Elementary step 1 — radical–radical combination (reverse of homolysis/recombination)**
+\[
+\sim\mathrm{CH_2{-}CH^{\bullet}{-}CH_2}\sim \;+\; \mathrm{TEMPO{-}O^{\bullet}}
+\;\longrightarrow\;
+\sim\mathrm{CH_2{-}CH(OTEMPO){-}CH_2}\sim
+\]
 
-Rule `primitive.homolysis_recombination`, direction *reverse*, roles a = C2 (chain carbon radical), b = O14 (nitroxyl oxygen radical). The engine returned an open-chain two-centre TS at (O14, C2) with bond change O14–C2 0 → 1, no other bond touched, unpaired electrons 2 → 0, formal charges unchanged, two molecules → one.
+The engine verified exactly one accepted elementary step:
 
-After commit (n = 2), the single molecule mol_3 carries:
-- **C2–O14 single bond** (new),
-- O14–N13 single bond retained, N13 still bonded to the two quaternary ring carbons C5 and C10,
-- C2 still –CH– with its H, still bonded to C1 and C3, so the chain and both open sites s1/s2 are kept intact.
+- **Bond change:** C2–O14 goes from no bond to a single bond; no other σ or π bond is broken or formed.
+- **Electronic change:** both C2 and O14 go from one unpaired electron to zero unpaired electrons; total unpaired electrons fall from 2 to 0, with no formal-charge change.
+- **Chain retention:** C2 remains bonded to its two chain carbons and retains its one hydrogen, so it is still a secondary carbon in the polyethylene chain.
+- **Nitroxide retention:** the TEMPO N–O bond and ring remain intact; the new bond is from the chain carbon to the nitroxide oxygen.
+- **Confirmed target:** the path check matched the required motif [C&X4&H1]–[O&X2]–[N&X3] through atoms 2, 13 and 14.
+- **Operation counts:** one accepted step, no chain expansions, no supplementations, no withdrawals and no rejected checks.
 
-The step was committed and `confirm_path` on path `11b75e88e888` returned **confirmed**: the required chain fragment `[C&H1]–O–N` is matched at atoms 2–14–13, endpoint verified, one step, no withdrawals, no rejected step checks, no expansions or supplies.
-
-## Why this is the plausible route here
-
-- TEMPO is a persistent nitroxyl radical; the alkyl carbon radical and the O-centred radical are both doublets, so a single two-centre combination pairs the two unpaired electrons and forms the C–O bond of the alkoxyamine. This is the microscopic reverse of alkoxyamine C–O homolysis and needs no photons, no oxygen and no proton shuttle — consistent with the stated dark, O₂-free conditions.
-- The O–N bond is not the bond made or broken; no N–O cleavage, no β-scission and no disproportionation step is required to reach the stated endpoint.
-- Net result: the alkyl radical is consumed, charge is 0 throughout, and the alkoxyamine oxygen is three-coordinate at the product (C2–O14–N13), which is the expected linkage.
-
-## Limits of what was verified
-
-- The engine checks bonds, electron bookkeeping, atom/charge balance and the declared endpoint; it does not prove a barrier or kinetics. No DFT was run, so this barrierless capture rests on the general precedent for radical–radical combination, not on a calculated profile.
-- Spin pairing on C2/O14 is recorded as unassigned before the step; the singlet pairing is an assumption (both radicals are doublets in a cage). Triplet/singlet crossing probability in a real medium is unverified.
-- Medium/phase is unspecified (no solvent declared), so cage effects, viscosity and any diffusion control of the trapping rate are unassessed.
-- Only one TEMPO was used despite the unlimited supply, which is the stoichiometrically required amount per chain radical; excess TEMPO simply stays as unreacted nitroxide. Competing reactions of the secondary alkyl radical (e.g. H-abstraction from TEMPO's ring methyls or chain transfer) were not explored and are not excluded by these receipts.
+Because the conditions are dark and oxygen-free, no photochemistry, O₂ trapping or proton-transfer relay is required. The step is the reverse direction of the radical homolysis/recombination rule. The engine verified connectivity, electron bookkeeping and the declared endpoint, but it does not establish an experimental barrier; spin pairing was required to reach the closed-shell product and was accepted only after the step, while the initial spin coupling was unassigned. No DFT barrier was computed here.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 9 requests
+**reported** · declared target matched · 10 requests
 
 ## Original question
 
@@ -18,13 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The PTFE chain is represented by one regular –CF2–CF2– repeat with open continuation sites.
+PTFE is represented as a regular linear chain of -CF2-CF2- repeat units; unspecified real end groups are not modeled.
 
-The requested product is a free CF2=CF2 molecule detached from the chain; other thermal products are unrestricted.
+The request asks for a plausible elementary sequence, not a unique or kinetically proven pathway.
 
-The dark, oxygen-free condition means thermal energy only, with no photons and no O2 supply.
-
-The detailed end groups and subsequent radical fates are not specified by the request.
+Heating temperature, time, pressure, and reactor phase are unspecified; only dark and oxygen-free conditions are taken from the question.
 
 ## Retained pathway
 
@@ -32,15 +30,14 @@ The detailed end groups and subsequent radical fates are not specified by the re
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break C1–C8 · C1 unpaired e⁻ 0→1 · C8 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break C8–C10 · C8 unpaired e⁻ 0→1 · C10 unpaired e⁻ 0→1
 
-2. **Homolysis ↔ recombination** · C1–C4 1→2 · Break C4–C14 · C1 unpaired e⁻ 1→0 · C14 unpaired e⁻ 0→1
+2. **Radical 3-centre relay** · Break C1–C4 · C1–C8 1→2 · C4 unpaired e⁻ 0→1 · C8 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- cleaved · `[C:1](F)(F)-[C:2](F)(F)`
-- cleaved · `[C:1](F)(F)-[C:2](F)(F)`
 - free · `FC(F)=C(F)F`
+- cleaved · `[C:1](F)(F)-[C:2](F)(F)`
 
 ## Computation
 
@@ -48,13 +45,22 @@ no new calculation
 
 ## First answer
 
-A plausible local sequence for oxygen-free, dark thermal heating of PTFE is:
+A plausible oxygen-free, dark thermal route is radical chain scission followed by β-scission (unzipping), giving 2 elementary steps.
 
-1. **Backbone homolysis.** Break one –CF₂–CF₂– backbone bond, C1–C8, homolytically. This gives one unpaired electron on C1 and one on C8.
-2. **Second backbone homolysis coupled to C=C formation.** Break the other adjacent backbone bond, C4–C14, and pair the two radicals on C1 and C4 to increase C1–C4 from a single to a double bond. This detaches atoms C1/C4 with their four fluorines as free CF₂=CF₂ and leaves a radical at C14 on the remaining chain.
+**Verified sequence**
 
-Overall, two polymer C–C σ bonds are broken and one C=C π bond is formed; the released molecule is closed-shell CF₂=CF₂. The residual chain fragments retain carbon radicals, whose subsequent termination or further fragmentation is outside the requested target.
+1. **C–C homolysis.**\
+   The bond between chain carbons **C10–C8** breaks, leaving one unpaired electron on each carbon. This produces two carbon-centred chain radicals. Element counts are unchanged; no photons are used.
 
-The path was verified structurally: two cleavages matched the two –CF₂–CF₂– backbone connections, and the free product matched FC(F)=C(F)F. Operation counts were 2 accepted steps, 2 chain expansions, 0 added supplies, 0 withdrawals, and 0 rejected step checks.
+2. **Radical β-scission / unzipping.**\
+   The radical at **C8** drives a 3-centre rearrangement: **C8–C1** rises from single to double, while **C1–C4** breaks. The radical moves to **C4**. The fragment containing atoms **1, 2, 3, 7, 8, 9** is expelled as neutral **FC(F)=C(F)F**, i.e. free **CF₂=CF₂**.
 
-This is a structural and electron-bookkeeping proposal, not a claim about the exact barrier, radical-pair spin history, or whether the second step is concerted or occurs through a short-lived intermediate; those kinetic and spin questions remain unchecked.
+The released TFE consists of two former chain carbons, each retaining its two fluorines and becoming mutually double-bonded. The remaining material is two radical-bearing chain fragments, one with the radical at C10 and one at C4; the original polymer backbone is therefore cleaved, not retained intact.
+
+**Checks reported by the tool**
+
+- Confirmed path: **3a7a69e6b07e**, endpoint verified.
+- Matched requirements: the break of **C1–C4** and net production of one **FC(F)=C(F)F** molecule.
+- Operations: **2 accepted elementary steps**, **3 chain expansions**, **0 supplements**, **0 withdrawals**, **0 rejected step checks**.
+- Chain expansions only supplied neighbouring repeat units; they were not chemical steps.
+- The engine verified bond/electron bookkeeping and the declared structural endpoint. It did **not** establish activation barriers, kinetics, radical-pair spin/cage effects, or rule out alternative initiation or decomposition routes. The exact scission site is illustrative rather than unique, and temperature/pressure are unspecified.

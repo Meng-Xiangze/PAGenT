@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 13 requests
+**reported** · declared target matched · 7 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Polyamide 6 (PA6, nylon 6), repeating unit –(CH2)5–C(=O)–NH–, undergoes 
 
 ## Starting pool
 
-Submitted SMILES · `[*]NCCCCCC(=O)[*].O=O`
+Submitted SMILES · `[*:1]NCCCCCC(=O)[*:2].O=O`
 
 Mapped structures in the initial material pool
 
@@ -20,13 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The PA6 material is represented by one regular linear repeat unit, -NH-(CH2)5-C(=O)-, with open continuation sites; the full chain is otherwise unspecified.
+Air is modeled as molecular oxygen (O=O), with no water, initiator, catalyst, or other additive supplied.
 
-Air is modeled by triplet molecular oxygen O=O; nitrogen and other air components are not chemically incorporated.
+The PA6 chain is represented by one periodic repeat with open continuation sites; six carbons are five methylene carbons plus the amide carbonyl carbon.
 
-Thermo-oxidative aging in the dark means thermal radical autoxidation without photon excitation.
-
-Only the requested N-vicinal backbone hydroperoxide is a mandatory product; intermediate radicals and inferred byproducts are proposed, not locked.
+Thermo-oxidative initiation is thermal and proceeds without photon absorption because the process is specified as dark.
 
 ## Retained pathway
 
@@ -34,15 +32,13 @@ Only the requested N-vicinal backbone hydroperoxide is a mandatory product; inte
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · O9–O10 2→1 · Form O9–H23 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
+1. **Radical 3-centre relay** · O9–O10 2→1 · Form O9–H12 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
 
-2. **Homolysis ↔ recombination** · Form C2–O21 · O21–O22 2→1 · C2 unpaired e⁻ 1→0 · O22 unpaired e⁻ 0→1 · O21–O22 triplet→∅
-
-3. **Radical 3-centre relay** · O9–O10 1→2 · Break O9–H23 · Form O22–H23 · O10 unpaired e⁻ 1→0 · O22 unpaired e⁻ 1→0 · O9–O10 ∅→unknown
+2. **Homolysis ↔ recombination** · Form C2–O10 · C2 unpaired e⁻ 1→0 · O10 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&H1](-[N&H1]-C=O)-O-[O&H1]`
+- chain · `[C&H1](-[N&H1]-C=O)-[O&X2]-[O&H1]`
 
 ## Computation
 
@@ -50,38 +46,29 @@ no new calculation
 
 ## First answer
 
-A chain-retained N-vicinal hydroperoxide pathway was verified and confirmed (`path_id` 9f00e6a63246; endpoint matched atoms N1–C2–C13(=O12) with C2–O21–O22–H23).
+**Proposed two-step elementary pathway**
 
-### Elementary pathway
+The engine confirms a two-step path from chain repeat `[*:1]NCCCCCC(=O)[*:2]` plus triplet O₂ (dark, zero photons) to a chain-retained N-vicinal hydroperoxide. No expansion, supply addition, withdrawal, or rejected step was made.
 
-1. **N-vicinal H abstraction by O₂**\
-   One oxygen of triplet O₂ (O9–O10) abstracts H23 from the backbone carbon C2 adjacent to amide N1.\
-   - Broken: C2–H23\
-   - Formed: O9–H23\
-   - Radicals left on C2 and O10; the other oxygen is now the hydroperoxyl radical HO₂•.
+1. **Thermal initiation by H abstraction from the N-vicinal carbon**
+   - Triplet O₂, atoms O9–O10, abstracts the hydrogen H12 from carbon C2, the methylene carbon adjacent to amide nitrogen N1.
+   - Changes: C2–H12 breaks; O9–H12 forms; O9–O10 order decreases from 2 to 1.
+   - Products: a PA6 chain radical at C2 and a hydroperoxyl radical, HOO•, with the unpaired electron on O10.
+   - In the numbered pool: C2 becomes a carbon radical and O10 is the oxygen radical of HOO•.
 
-2. **Peroxyl-radical formation**\
-   The C2 radical captures a second O₂ molecule at O21.\
-   - Formed: C2–O21\
-   - Radical moves to terminal O22, giving the chain-bound peroxyl radical –C2(O21–O22•)–.
+2. **Radical recombination to the chain-bound hydroperoxide**
+   - The C2 radical and O10 of HOO• form the C2–O10 bond.
+   - Changes: C2–O10 forms; the unpaired electrons on C2 and O10 disappear.
+   - Product: PA6–C2(H)(O10–O9–H12)–N1(H)–C(=O)–. Thus the OOH group is attached to the carbon vicinal to the amide nitrogen and remains part of the PA6 chain.
 
-3. **Hydroperoxide capping and O₂ regeneration**\
-   H23 is transferred from O9 of HO₂• to O22.\
-   - Broken: O9–H23\
-   - Formed: O22–H23\
-   - O9–O10 closes back to O₂.\
-   The chain now contains –CH(O21–O22–H23)–NH–C(=O)–, i.e. the requested –CH(OOH)–NH–C(=O)– motif.
+**Confirmed structural match**
 
-Net chemistry: `PA6–CH2–NH–CO– + O2 → PA6–CH(OOH)–NH–CO–`. One supplied O₂ is incorporated into the hydroperoxide; the first O₂ acts as the H-transfer shuttle and is regenerated.
+The confirmed endpoint is the motif
 
-### Verification record
+`–CH(OOH)–NH–C(=O)–`
 
-- Three accepted elementary steps; no withdrawals and no rejected step checks.
-- One chain expansion exposed the preceding carbonyl across the N–C repeat junction, allowing the required –NH–C(=O)– context to be checked.
-- One additional O₂ was supplied.
-- Final hydroperoxide remains bonded to the PA6 backbone at C2; neither chain continuation was cleaved.
-- Endpoint check matched the six-atom motif C2–N1–C13(=O12) and C2–O21–O22–H23.
+matched at N1–C2–O10–O9, with O9 bearing H12. The endpoint check used atoms [1,2,9,10], and the path contained two elementary steps with no chain cleavage. The hydroperoxide is therefore on the polymer backbone rather than released as a small molecule.
 
-### Unresolved points
+**Unresolved requirements and uncertainty**
 
-The engine verifies connectivity, electron bookkeeping and the endpoint, not kinetics. The direct H abstraction by ground-state O₂ in step 1 may have a substantial barrier in real PA6; initiating radicals or pre-existing hydroperoxides could provide a lower-barrier entry. No barrier calculation or local DFT was performed. Step 3 assumes singlet coupling of the two radical centres; the electronic term of the regenerated O₂ remains unknown. The pool conditions were dark (`0` photons) and gas-phase; explicit polymer-matrix stabilization, oxygen diffusion and solid-state cage effects were not modeled. Other initiation routes are not excluded.
+The engine verified connectivity, charge, radical bookkeeping, and the declared endpoint, but not barriers, spin dynamics, or polymer-phase mobility. Step 1 is the uncertain one: direct H abstraction from a saturated α-amino C–H bond by triplet O₂ may have a substantial barrier; real dark thermal aging could instead be initiated by trace hydroperoxides or impurities not included in the supplied pool. The radical pair after step 1 has unassigned spin coupling, and formation of closed-shell hydroperoxide requires the radicals to meet on a singlet surface—this is not checked. The calculation used a gas-phase simplification; cage recombination and diffusion in solid/molten PA6 are also unverified. No alternative pathway is claimed to have been excluded.

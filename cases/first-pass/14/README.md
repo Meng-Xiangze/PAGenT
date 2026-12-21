@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 6 requests
+**reported** · declared target matched · 16 requests
 
 ## Original question
 
@@ -18,11 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is treated as a regular linear poly(vinyl alcohol) chain; the written repeat is one -CH2-CH(OH)- unit with open backbone continuations.
+The polymer is an ideal linear poly(vinyl alcohol) chain represented by its -CH2-CH(OH)- repeat with open continuations.
 
-The elimination is considered at one adjacent repeat pair, and the residual chain fragments are not otherwise specified.
+No catalyst, base, acid, solvent, initial water or oxygen is stated, so none is added except the oxygen-free, dark thermal conditions.
 
-The thermal conditions are represented without illumination or an external oxygen supply.
+A single adjacent backbone pair is sufficient to test the requested dehydration and alkene formation; the rest of the chain is retained by the continuation marks.
 
 ## Retained pathway
 
@@ -30,11 +30,11 @@ The thermal conditions are represented without illumination or an external oxyge
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **6-centre cyclic concerted** · C1–C2 1→2 · Break C2–O3 · Form O3–H6 · Break O5–H6 · Form O5–H8 · C1 implicit H 2→1
+1. **6-centre cyclic concerted** · C1–C2 1→2 · Break C2–O3 · Form O3–H12 · Break O9–H12 · Form O9–H13 · C1 implicit H 2→1
 
 ### Declared endpoint
 
-- cleaved · `[C;H1:1][O;H1:2]`
+- cleaved · `[CH:1][OH:2]`
 - chain · `[C&H1]=[C&H1]`
 - free · `O`
 
@@ -44,24 +44,42 @@ no new calculation
 
 ## First answer
 
-The proposed pathway is a single concerted **six-centre water-relay elimination** along the poly(vinyl alcohol) backbone. It was executed and confirmed in the pool.
+A plausible route is a single neutral six-centre dehydration assisted by a neighboring backbone hydroxyl.
 
-**Mechanism (verified atom edits in step 1)**
-- C1–C2 bond order increases **1 → 2**, generating the backbone C=C.
-- C2–O3 bond breaks **1 → 0** (hydroxyl leaves the backbone carbon).
-- One O–H hydrogen of the explicit relay water (H6, on O5) transfers to O3: **O3–H6 0 → 1**.
-- The beta-H on C1 (H8) transfers to the relay oxygen O5: **C1–H8 1 → 0**, **O5–H8 0 → 1**.
-- The result is a neutral, closed-shell polyene unit (chain atoms 1 and 2 retain their open continuations s1, s2), a free water molecule from O3 (atoms 3, 4, 6), and the regenerated carrier water (atoms 5, 7, 8).
+### Verified elementary step
 
-**Why the relay instead of a direct four-centre elimination**
-The medium is water and the medium can supply an explicit water molecule. A direct four-centre H/O transfer (C–H to the departing OH) would be a tight cyclic transition state. Using a regenerating water relay avoids that tight transfer and avoids any ion pair: the carrier water accepts the beta-H while donating one of its own hydrogens to the departing hydroxyl, then is regenerated. The engine step facts show a monocyclic 6-centre TS with no hypercoordination, no ring formed or opened, and neutral closed-shell Lewis structures throughout (0 → 0 unpaired electrons; sum |formal charge| 0 → 0).
+Using the numbered chain section, the reacting centre was
 
-**Endpoint verification**
-- `confirmed: true`, `endpoint_verified: true`.
-- Cleavage matched: the C(H1)–O(H1) bond [2, 3] is absent after the step.
-- Chain matched: C1=C2 [1, 2] is a double bond with both carbons retaining backbone continuation.
-- Free water matched: one net water species (O3, atoms [3]) is present; the carrier water is only a regenerated supply.
-- Operation counts: 1 accepted step, 0 chain expansions, 1 supplied water molecule, 0 withdrawals, 0 rejected step checks.
+- C1–C2: backbone –CH₂–CH(OH)– pair
+- O3–H4: hydroxyl being eliminated
+- O9–H12: hydroxyl on the next backbone residue acting as proton shuttle
 
-**Unchecked requirements / uncertainty**
-No local DFT saddle was computed, so no numerical barrier is claimed; the step was checked for bond and electron bookkeeping, not for a calculated activation energy. The engine does not verify excited-state accessibility or spin crossings; both are irrelevant here since the pathway is thermal, dark, and closed-shell. This is a plausible elementary pathway under the stated dark, oxygen-free thermal conditions, not a proven lowest-barrier route; alternative sequences were not tested by the engine.
+The six-centre cyclic step exchanges two protons:
+
+1. C1–C2 single bond becomes a double bond: **C1=C2**
+2. C1–H13 is broken.
+3. C2–O3 is broken.
+4. H12 transfers from O9 to O3, forming **O3–H12**.
+5. O9–H12 is broken.
+6. H13 transfers to O9, regenerating the neighboring hydroxyl as **O9–H13**.
+
+Net result:
+
+- The polymer retains its main chain and now contains **–CH=CH–** at the reacted backbone pair.
+- O3 keeps H4 and gains H12, so the released molecule is free **H₂O** (O3H4H12).
+- The neighboring O9 is regenerated, so it acts as a relay rather than being consumed.
+- Charge remains 0 and no unpaired electrons remain.
+
+### Confirmation and bookkeeping
+
+The recorded path was confirmed against all three requested features:
+
+- **Cleaved:** the C2–O3 bond, matching loss of the backbone C–OH connection.
+- **Chain:** C1=C2, with each carbon retaining one hydrogen, matching a main-chain double bond.
+- **Free product:** one net water molecule.
+
+Operation record: **1 committed elementary step**, **2 chain expansions** to expose both neighbor environments, **0 added supplies**, **2 withdrawals of uncommitted proposals**, and **0 rejected step checks**. The two withdrawals were choices between proposed routes; they were not engine rejections and do not show that those alternatives are impossible.
+
+### Unresolved points
+
+This is a structurally checked concerted route, not a proven low-barrier mechanism. The entering geometry sampling put the relay oxygens as close as about 2.70 Å in a sampled conformer, but the six-centre TS is flagged as bridged by the polymer tether (“bicyclo[2.2.2]-like”). No DFT barrier, conformational population, or kinetic selectivity was calculated. In a real PVA melt or solid, local hydrogen bonding and chain conformation could favor or disfavor such a relay; direct four-centre elimination or a different neighbor geometry cannot be excluded by this structural check alone.

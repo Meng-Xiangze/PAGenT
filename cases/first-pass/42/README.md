@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 12 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -22,13 +22,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The cis/trans microstructure of the 1,4-polybutadiene repeat is not specified; the repeat is treated without stereochemical specification.
+The 1,4-polybutadiene is represented as a regular linear –CH2–CH=CH–CH2– repeat without specifying cis/trans stereochemistry, which the question does not state.
 
-The polymer is represented as an open regular linear chain of the stated repeat; chain length and end groups are unspecified.
+Water and hydroxide are represented as unlimited supply species in the aqueous medium.
 
-Water and hydroxide are unlimited isolated supplies; no O2 is present because the user specified no oxygen.
-
-The dark condition is interpreted as no photochemical excitation (photons = 0).
+The sample is dark and oxygen-free, so no photochemical or O2-dependent step is included.
 
 ## Retained pathway
 
@@ -36,16 +34,14 @@ The dark condition is interpreted as no photochemical excitation (photons = 0).
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · C2–C3 2→1 · Form C2–O6 · C3 charge 0→-1 · O6 charge -1→0
+1. **Closed-shell 3-centre relay** · Break C4–C13 · Form O6–C13 · C4 charge 0→-1 · O6 charge -1→0
 
-2. **Closed-shell 3-centre relay** · Form C3–H8 · Break O5–H8 · C3 charge -1→0 · O5 charge 0→-1
-
-3. **6-centre cyclic concerted** · Break C2–C3 · Form C2–H11 · C3–C4 1→2 · Break O10–H11 · Form O10–H13 · C4 implicit H 2→1
+2. **Closed-shell 3-centre relay** · Form C4–H7 · Break O5–H7 · C4 charge -1→0 · O5 charge 0→-1
 
 ### Declared endpoint
 
-- cleaved · `[C:1]~[C:2]`
-- chain · `[O&H1]-[C&H2]-[C&H2]`
+- cleaved · `[C:1]-[C:2]`
+- chain · `[O&H1]-[C&X4]`
 
 ## Computation
 
@@ -53,51 +49,41 @@ no new calculation
 
 ## First answer
 
-A structurally verified, closed-shell pathway is possible under the stated dark, oxygen-free aqueous alkaline conditions, although its kinetics are not established.
-
 ### Proposed pathway
 
-Number the repeat unit as C1–C2=C3–C4, with C1 and C4 as CH₂ and C2/C3 as CH.
+I treated the polymer as a regular 1,4-polybutadiene chain and expanded one inter-unit junction. The reactive bond is the bond between allylic CH₂ carbons of adjacent repeat units, **C4–C13**:
 
-1. **Hydroxide addition to the alkene**
-   Hydroxide O6 attacks C2. The C2=C3 π bond becomes a single bond and the electron pair is left on C3:
-   - C2–C3: 2 → 1
-   - C2–O6: forms
-   - O6: −1 → 0; C3: 0 → −1
+\[
+\mathrm{-C1H_2-C2H=C3H-C4H_2-C13H_2-C10H=C11H-C12H_2-}
+\]
 
-   This gives a β-hydroxy carbanion. On an unactivated alkene this is a high-energy, likely slow step; it is proposed as an elementary step, not as proof of a low barrier.
+**Step 1 — hydroxide attack and C–C cleavage.**\
+Hydroxide O6 attacks the allylic carbon C13 while the inter-unit C4–C13 bond breaks:
 
-2. **Protonation of the carbanion by water**
-   C3 takes a proton from a water molecule:
-   - C3–H forms
-   - the water O–H bond breaks
-   - C3: −1 → 0; the water oxygen becomes hydroxide
+- form **C13–O6**
+- break **C4–C13**
+- O6 changes from −1 to 0, giving the alcohol oxygen
+- C4 becomes a resonance-stabilized **allylic carbanion**
 
-   The medium therefore regenerates hydroxide and gives a saturated β-hydroxy segment, HO–C2–C3H₂–C4.
+This is an associative three-centre step; the engine records a pentacoordinate C13 at the transition state. That describes a demanding substitution-like geometry, not a calculated low barrier.
 
-3. **Water-relayed concerted C–C cleavage and proton transfer**
-   A second water molecule mediates a six-centre relay:
-   - C2–C3 breaks;
-   - C3–C4 becomes a double bond;
-   - a hydrogen from C4 is transferred to the relay water;
-   - one water hydrogen is transferred to C2;
-   - the relay water is regenerated.
+**Step 2 — proton transfer from water.**\
+The allylic carbanion C4 abstracts a proton (H7) from a water molecule O5–H7:
 
-   Net atom changes: C2–C3 is lost, C3=C4 is formed, and C2 gains a hydrogen. The left fragment becomes
-   **HO–C2H₂–C1H₂–**, a primary alcohol chain end. The other fragment has a C3=C4 terminal alkene.
+- form **C4–H7**
+- break **O5–H7**
+- C4 returns to neutrality
+- water becomes hydroxide, so **OH⁻ is regenerated**
 
-### Verification
+### Result and checks
 
-The confirmed path records:
-- **cleaved bond:** C2–C3, atoms 2 and 3;
-- **alcohol chain-end motif:** O6–C2–C1 with O–H and two CH₂ units;
-- **three accepted elementary steps** linked to both the cleavage and the alcohol end.
+The verified endpoint contains:
 
-Operations: 3 accepted steps, 1 water supplement, 0 chain expansions, 1 withdrawal, 0 rejected step checks. The withdrawn operation was an uncommitted direct four-centre hydrogen-transfer/C–C-cleavage proposal. It was discarded before commit, not chemically rejected; the water relay was then used instead.
+- cleavage of the inter-unit **C4–C13** bond;
+- an alcohol end **O6–C13**, with C13 being an sp³ carbon bonded to H₂, O6H and C10;
+- an alcohol-bearing polybutadiene fragment and a second fragment terminating in saturated C4–H₃;
+- no net consumption of hydroxide: water is consumed and OH⁻ regenerated.
 
-### Unresolved points
+The path was confirmed as one linked product pathway: **2 committed steps, 1 chain expansion, 0 additional supplies, 0 withdrawals and 0 rejected step checks**.
 
-- No barrier or rate calculation was performed. The engine checks connectivity, bond order, charge, electron bookkeeping and the declared endpoint, not kinetic feasibility.
-- Hydroxide addition to an isolated, unactivated C=C bond is expected to be difficult; the overall pathway may require forcing conditions or be kinetically inaccessible.
-- The six-centre cleavage step still places C2 in a high-coordination transition-state geometry. The water relay avoids a tight direct four-centre transfer, but it does not establish a low barrier.
-- No oxygen, radical pair, photon absorption or excited-state chemistry is used, consistent with the stated dark and oxygen-free conditions.
+This is a closed-shell, dark, oxygen-free mechanism. The engine verified connectivity, electron and charge bookkeeping, and the requested motifs; it did **not** establish a barrier. In particular, formation of an allylic carbanion by heterolytic C–C cleavage is expected to be energetically demanding, so the proposal should be read as a plausible formal elementary route rather than proof of a favorable rate under unspecified ambient conditions.

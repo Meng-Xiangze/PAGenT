@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 10 requests
+**reported** · declared target matched · 9 requests
 
 ## Original question
 
@@ -22,11 +22,15 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Air is represented by separate O2 molecules, written O=O and therefore treated as triplet dioxygen; no water or solvent is assumed.
+PMMA is treated as a regular linear saturated polymer with repeat unit -CH2-C(CH3)(COOCH3)-.
 
-Hydroxyl radicals are represented as neutral [OH] radicals and are available in excess.
+Air supplies triplet dioxygen, represented as O=O; hydroxyl radicals are represented as [OH] and are available in unlimited supply.
 
-The initial H abstraction is taken at the PMMA backbone CH2 position, placing the oxygen functionality directly on the chain; no tacticity or chain-end structure is specified.
+The exact polymer site of hydroperoxide formation is not specified; a plausible site is a backbone CH2 or side-chain CH3, and the required endpoint is a polymer-bound C-OOH group.
+
+The pathway is a radical chain; inferred byproducts such as water and radicals on other PMMA segments are not separately required.
+
+No chain scission or crosslinking is required by the request.
 
 ## Retained pathway
 
@@ -34,15 +38,15 @@ The initial H abstraction is taken at the PMMA backbone CH2 position, placing th
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O10–H19 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
+1. **Radical 3-centre relay** · Form O10–H12 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
 
 2. **Homolysis ↔ recombination** · Form C1–O8 · O8–O9 2→1 · C1 unpaired e⁻ 1→0 · O9 unpaired e⁻ 0→1 · O8–O9 triplet→∅
 
-3. **Radical 3-centre relay** · Form O9–H20 · O9 unpaired e⁻ 1→0 · C18 implicit H 2→1 · C18 unpaired e⁻ 0→1
+3. **Radical 3-centre relay** · Form O9–H13 · C3 implicit H 3→2 · C3 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `C-[O&H0]-[O&H1]`
+- chain · `[C&X4]-[O&X2]-[O&X2&H1]`
 
 ## Computation
 
@@ -50,27 +54,32 @@ no new calculation
 
 ## First answer
 
-A verified three-step radical-chain pathway is:
+A plausible radical-chain pathway was constructed and verified in the PMMA material pool.
 
-1. **Initiation by H abstraction**
-   \[
-   \ce{HO^. + ~CH2-C(CH3)(CO2CH3)~ -> H2O + ~CH^. -C(CH3)(CO2CH3)~}
-   \]
-   The hydroxyl radical removes a backbone hydrogen from the PMMA \(\ce{CH2}\) carbon. The newly formed water contains the original hydroxyl oxygen and both hydrogens.
+### Elementary steps
 
-2. **Oxygen addition**
-   \[
-   \ce{~CH^. - + O2 -> ~CH(OO^.)-~}
-   \]
-   The carbon-centred PMMA radical combines with one oxygen of triplet dioxygen. This forms the \(\ce{C-O}\) bond and leaves the terminal oxygen as a peroxyl radical, \(\ce{C-O-O^.}\).
+1. **Hydroxyl-radical initiation — backbone C–H abstraction**
+   - HO• (O10) abstracts one backbone hydrogen (H12) from the PMMA –CH2– carbon C1.
+   - Products: water, O10–H11/H12, and a PMMA backbone carbon radical at C1.
+   - The hydroperoxide precursor therefore starts at a backbone –CH•– site.
 
-3. **Hydroperoxide formation by H transfer**
-   The terminal peroxyl oxygen abstracts a backbone hydrogen from the adjacent PMMA repeat unit on the same chain:
-   \[
-   \ce{C-O-O^. + ~CH2~ -> C-O-OH + ~CH^.~}
-   \]
-   This gives the required chain-bound hydroperoxide \(\ce{C-OOH}\) and transfers the radical to the neighbouring backbone carbon, which can continue the oxidative chain process.
+2. **Oxygen capture — formation of a chain-bound peroxyl radical**
+   - The C1 radical combines with triplet O2 at O8, forming the C1–O8 bond while retaining the O8–O9 bond.
+   - One unpaired electron remains on O9, giving the polymer-bound peroxyl radical
+     –C1(O8–O9•)–.
+   - No free superoxide is proposed; the dioxygen is captured directly by the carbon radical.
 
-The engine confirmed the endpoint motif **\(\ce{C-[O&H0]-[O&H1]}\)**, i.e. \(\ce{C-O-O-H}\), through the linked steps 1–3. The hydroperoxide is attached at a backbone carbon of the same PMMA chain. One chain expansion was used to expose the neighbouring repeat unit, and the final product still contains a carbon-centred radical on that neighbouring unit.
+3. **Hydrogen transfer — formation of the hydroperoxide**
+   - The terminal peroxyl oxygen O9 abstracts a hydrogen (H13) from the side-chain methyl group C3 of the same PMMA repeat unit.
+   - This forms O9–H13 and leaves a radical at C3.
+   - The final chain-bound group is **–C1–O8–O9–H13**, i.e. a PMMA-bound C–OOH hydroperoxide. The second radical is a side-chain –CH2• on the same repeat unit, so the process is a radical chain-transfer step rather than chain scission.
 
-No rejected checks or withdrawals occurred. These are verified elementary bond/electron changes, not a calculated barrier; the relative feasibility of alternative H donors or O₂-addition routes was not established by DFT here.
+### Checks and accounting
+
+- `confirm_path` succeeded for path `db6dca3c04ff`.
+- The required polymer-chain motif `[C&X4]-[O&X2]-[O&X2&H1]` was matched at atoms **1–8–9**, confirming that the hydroperoxide remains covalently attached to the PMMA chain.
+- Operations recorded: **3 accepted elementary steps, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected step checks**.
+- No transcription refinement was needed.
+- The disconnected water byproduct is retained in the pool; the carbon radical produced at C3 is also retained, consistent with a continuing radical chain.
+
+The engine confirms connectivity, electron bookkeeping and the requested endpoint. It does not establish the actual barrier or kinetics; in particular, conformational access to the methyl C–H by the tethered peroxyl radical is geometrically plausible but remains a kinetic assumption rather than a computed result.

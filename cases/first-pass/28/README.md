@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 14 requests
+**reported** · declared target matched · 15 requests
 
 ## Original question
 
@@ -10,21 +10,23 @@ Consider poly(lactic acid) (PLA) undergoing hydrolysis in alkaline aqueous solut
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OC(C)C(=O)[*:2].[OH-].O`
+Submitted SMILES · `CC(O)C(=O)OC(C)C(=O)O.O.[OH-]`
 
 Mapped structures in the initial material pool
 
-`*[O:1][CH:2]([CH3:3])[C:4](*)=[O:5]`
+`[CH3:1][CH:2]([O:3][H:14])[C:4](=[O:5])[O:6][CH:7]([CH3:8])[C:9](=[O:10])[O:11][H:15]`
 
-`[O-:6][H:8]`
+`[O:12]([H:16])[H:17]`
 
-`[O:7]([H:9])[H:10]`
+`[O-:13][H:18]`
 
 ### Modelling assumptions
 
-The polymer is written as one regular lactyl repeat, [-O-CH(CH3)-C(=O)-], with unspecified chain length and stereochemistry.
+A finite hydroxyl/carboxyl-terminated lactic-acid dimer is used as the smallest representative PLA ester linkage; longer PLA chains follow the same local ester-hydrolysis steps.
 
-Alkaline aqueous medium is represented by hydroxide ion and water; no other catalyst or buffer is stated.
+Alkaline aqueous solution supplies water and hydroxide, with hydroxide in excess sufficient to neutralize the carboxylic acid product.
+
+Free lactate is taken as the lactate anion, CC(O)C(=O)[O-], the dominant species in alkaline water.
 
 ## Retained pathway
 
@@ -32,17 +34,19 @@ Alkaline aqueous medium is represented by hydroxide ion and water; no other cata
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · C4–O5 2→1 · Form C4–O6 · O5 charge 0→-1 · O6 charge -1→0
+1. **Closed-shell 3-centre relay** · C4–O5 2→1 · Form C4–O13 · O5 charge 0→-1 · O13 charge -1→0
 
-2. **6-centre cyclic concerted** · C4–O6 1→2 · Break C4–O18 · Break O6–H8 · Form O7–H8 · Break O7–H9 · Form H9–O18
+2. **Closed-shell 3-centre relay** · C4–O5 1→2 · Break C4–O6 · O5 charge -1→0 · O6 charge 0→-1
 
-3. **Closed-shell 3-centre relay** · C14–O15 2→1 · Form C14–O21 · O15 charge 0→-1 · O21 charge -1→0
+3. **Closed-shell 3-centre relay** · Form O6–H16 · Break O12–H16 · O6 charge -1→0 · O12 charge 0→-1
 
-4. **6-centre cyclic concerted** · Form O1–H8 · Break O1–C14 · Break O7–H8 · Form O7–H22 · C14–O21 1→2 · Break O21–H22
+4. **Closed-shell 3-centre relay** · Form O12–H18 · Break O13–H18 · O12 charge -1→0 · O13 charge 0→-1
+
+5. **Closed-shell 3-centre relay** · Break O11–H15 · Form H15–O19 · O11 charge 0→-1 · O19 charge -1→0
 
 ### Declared endpoint
 
-- cleaved · `[O:1][C:2](=O)`
+- cleaved · `[C:1](=[O])([#6])[O:2][#6]`
 - free · `CC(O)C(=O)[O-]`
 
 ## Computation
@@ -51,22 +55,24 @@ no new calculation
 
 ## First answer
 
-The path is confirmed: 4 elementary steps, 2 chain expansions, 1 supplementary hydroxide, 0 withdrawals, 0 rejected step checks. "Confirmed" here means the engine verified bond bookkeeping, electron and charge balance, and the declared endpoint (the broken O–C(=O) linkage at atoms 1–14 in step 4, and free lactate CC(O)C(=O)[O-] with atoms 1–6, 8 appearing on step 4). It does not establish barriers.
+**Proposed sequence (PLA dimer model, alkaline water) — path `b85bf4221bf0`, confirmed**
 
-## Mechanism: alkaline hydrolysis of the ester links flanking one lactyl unit
+All five steps were built on the numbered pool and the path was confirmed: the ester C4–O6 bond is broken (step 2) and both halves finish as free lactate, CC(O)C(=O)[O⁻] (2 equivalents, 0 → 2). Net stoichiometry: one ester + 2 OH⁻ → 2 lactate⁻ + H₂O.
 
-Set-up: the pool holds one lactyl repeat CC(O[s1])C(=O)[s2], one hydroxide (O6–H8, atom 6 = –, H8) and one water (O7–H9, H10). I expanded the repeat at both ports, which supplied the flanking residue's carbonyl carbon C14(=O15) attached to O1 (port s1) and the next residue's ester oxygen O18 attached to C4 (port s2). Because alkaline saponification consumes one OH⁻ per ester cleaved, a second hydroxide (O21–H22) was added as an allowed supply. The water O7 serves as proton carrier in both collapses, so it is regenerated at the end (mol_11, O7–H10/H22).
+**Step 1 – Hydroxide addition (BAC2, addition half).** Hydroxide O13 attacks carbonyl C4; the C4=O5 π bond (2→1) collapses onto O5, which becomes O⁻. Product: tetrahedral alkoxide, C4 bonded to O13(H18), O5⁻, O6, C2. Charge −1 on O13 → 0; −1 now on O5.
 
-1. **OH⁻ addition at the outgoing carbonyl, step 1.** Hydroxide O6 attacks C4; the C4=O5 π pair moves onto O5. Result: tetrahedral alkoxide C4(OH)(O5⁻)(O18)(C2); O6 loses its negative charge, O5 gains it.
-2. **Water-relayed collapse, step 2.** O5 is not the leaving group; the C4–O6 bond becomes the C=O and the ester bond C4–O18 breaks. A six-membered relay through water O7 moves H8 (from the attacking OH) to O7 and H9 (from water) onto O18. Products: the middle residue is now carboxylate C4(=O6)(O5⁻), the next residue ends in a neutral –OH at O18, water O7 is restored.
-3. **Second OH⁻ addition at the incoming carbonyl, step 3.** Hydroxide O21 attacks C14; C14=O15 becomes C14–O15⁻. Tetrahedral intermediate C14(OH)(O15⁻)(O1)(C12).
-4. **Second water-relayed collapse, step 4.** C14=O21 forms and the ester bond C14–O1 breaks; the same water relay puts H8 back onto O1 (making the lactyl hydroxyl) and returns H22 to O7. Outputs: free lactate O1(H)–C2(CH3)–C4(=O6)(O5⁻) (mol_10, atoms 1–6, 8) and the previous residue as its carboxylate at C14 (mol_12). The verified cleavage is O1–C14, and the new C=O is C14=O21.
+**Step 2 – Breakdown of the tetrahedral intermediate.** C4–O6 cleaves while C4=O5 is restored to a double bond; the ester O6 leaves as alkoxide (charge 0→−1), O5 returns to neutral. Two fragments result: neutral lactic acid (O13 still bears H18) and the alkoxide O6⁻ of the second lactyl unit. This is the step that actually loses the inter-unit ester bond [4,6].
 
-Net for the released unit: two ester bonds hydrolysed, two OH⁻ consumed, charge conserved at each step (sum of formal charges 1 → 1, 2 → 2, etc.), no radicals, no photons, medium water throughout.
+**Step 3 – Alkoxide protonation by solvent water.** Water O12 donates H16 to O6⁻, giving HO–CH(CH₃)–COOH plus hydroxide O12⁻ (H17). No hypercoordination; charge balanced.
 
-## What is and is not established
+**Step 4 – Neutralization of the first –COOH.** The hydroxide O12⁻ generated in step 3 abstracts H18 from O13, regenerating water (O12–H17, O12–H18) and giving the first lactate anion (charge on O13).
 
-- **Established by the engine:** each step's bond edits, atom and charge balance, Lewis electron count, and the endpoint trace (lactate's O1–C2–C4 skeleton with O1–H8 and carboxylate O5/O6 comes from the expanded actual atoms; the cleaved bond sits on the same step).
-- **Precedent-based judgment, not computed:** the preference for a water relay over a tight OH⁻···H⁺ transfer in the collapse (analogous to H1), and the expectation that hydroxide adds to the ester carbonyl in aqueous base. A direct uncatalysed four-centre variant was not tested here, and no barriers were calculated (no DFT was run).
-- **Unverified:** actual transition-state geometries/barriers, the lifetime of the two tetrahedral intermediates in bulk water, ion pairing/solvation of the carboxylates, and whether competing pathway such as base-promoted elimination or random chain scission order changes kinetics. Spin, crossing and excited-state issues are irrelevant here (closed-shell singlets throughout).
-- **Scope notes:** the repeat is treated as a regular all-lactyl chain with unspecified length/stereochemistry; hydrolysis is shown for one interior residue becoming free lactate, which is the repeating event of full PLA depolymerisation. The previous residue remains a chain carboxylate with its s1 site open (mol_12), and the next residue ends in a hydroxyl (mol_8), so further OH⁻ equivalents continue the same two-step motif down the chain. No step was withdrawn and none was rejected by the engine.
+**Step 5 – Neutralization of the second –COOH.** The remaining hydroxide O19⁻ (hydroxide in excess per recorded conditions) abstracts H15 from O11, giving water (O15/O19/O20) and the second lactate anion (charge on O11).
+
+**Final pool:** two lactate anions (atoms 1,2,3,4,5,13 and 6,7,8,9,10,11), two waters (O12 and O19). Operations: 5 accepted steps, 1 supply addition (second OH⁻), 0 expansions, 0 withdrawals, 0 rejected checks.
+
+**Unchecked requirements / caveats**
+- The engine verified bonds, electron/charge bookkeeping and the declared targets only; no barriers were computed. I did not run DFT, so the ordering "addition → collapse → proton transfers" is mechanistically standard for base-promoted ester hydrolysis (BAC2) and is analogous to the recorded H1/H2 water-relay precedents, but I make no quantitative claim about the tetrahedral-intermediate breakdown barrier.
+- The proton transfers were executed as two separate open 3-centre steps through a real water/hydroxide shuttle rather than one concerted relay; whether a single water relay or direct intermolecular transfer is preferred in this medium was not tested, so an alternative proton-shuttle path is not excluded.
+- Each step was accepted without withdrawal; no proposal was rejected.
+- Only the local ester linkage of a finite dimer was modelled. Repeat units of longer PLA follow the same steps at each ester, and the terminal –COOH/–OH of a real chain would be treated identically, but chain-length effects were not examined.

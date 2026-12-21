@@ -10,19 +10,19 @@ A linear polyurethane made from hexamethylene diisocyanate and 1,4-butanediol is
 
 ## Starting pool
 
-Submitted SMILES · `*[O:1][CH2:2][CH2:3][CH2:4][CH2:5][O:6][C:7](=[O:8])[NH:9][CH2:10][CH2:11][CH2:12][CH2:13][CH2:14][CH2:15][NH:16][C:17](=[O:18])*`
+Submitted SMILES · `*[C:1](=[O:2])[NH:3][CH2:4][CH2:5][CH2:6][CH2:7][CH2:8][CH2:9][NH:10][C:11](=[O:12])[O:13][CH2:14][CH2:15][CH2:16][CH2:17][O:18]*`
 
 Mapped structures in the initial material pool
 
-`*[O:1][CH2:2][CH2:3][CH2:4][CH2:5][O:6][C:7](=[O:8])[N:9]([CH2:10][CH2:11][CH2:12][CH2:13][CH2:14][CH2:15][N:16]([C:17](*)=[O:18])[H:20])[H:19]`
+`*[C:1](=[O:2])[N:3]([CH2:4][CH2:5][CH2:6][CH2:7][CH2:8][CH2:9][N:10]([C:11](=[O:12])[O:13][CH2:14][CH2:15][CH2:16][CH2:17][O:18]*)[H:20])[H:19]`
 
 ### Modelling assumptions
 
-The polymer is represented by one regular hexamethylene diisocyanate/1,4-butanediol repeat with open continuation ports at the urethane junctions.
+The polyurethane is the regular alternating linear adduct of hexamethylene diisocyanate and 1,4-butanediol.
 
-The urethane linkages are neutral and no catalyst or added reagent is specified.
+The stated dark and oxygen-free conditions exclude photochemical initiation and aerobic oxidation.
 
-Heating in the dark without oxygen is treated as a purely thermal, non-photoexcited and non-oxidative condition.
+The question asks only for a plausible elementary thermal pathway, not for a specified net yield or named small-molecule product.
 
 ## Retained pathway
 
@@ -30,13 +30,13 @@ Heating in the dark without oxygen is treated as a purely thermal, non-photoexci
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **4-centre cyclic concerted** · Break O6–C7 · Form O6–H19 · C7–N9 1→2 · Break N9–H19
+1. **4-centre cyclic concerted** · N10–C11 1→2 · Break N10–H20 · Break C11–O13 · Form O13–H20
 
 ### Declared endpoint
 
-- cleaved · `[CH2:1][NH:2][C:3](=[O:4])[O:5][CH2:6]`
-- chain · `[N&H0]=[C&H0]=[O&H0]`
-- chain · `[O&H1]-C`
+- cleaved · `[NH:1][C:2](=[O])[O:4]`
+- chain · `[C&X4]-[N&X2]=[C&X2]=[O&X1]`
+- chain · `[O&X2&H1]-[C&X4]`
 
 ## Computation
 
@@ -44,47 +44,28 @@ no new calculation
 
 ## First answer
 
-A plausible pathway is a direct **thermal retro-urethane elimination** through a four-center cycle. It requires no oxygen, light, ions, catalyst, or added proton donor/acceptor.
+A plausible one-step thermal route is the microscopic reverse of alcohol–isocyanate addition: a concerted four-center retro-addition.
 
-### Accepted elementary step
+**Verified atom changes**
 
-The reacting atoms are the urethane N–H, carbonyl carbon, and alkoxy oxygen:
-
-- **O6–C7** single bond breaks.
-- **N9–H19** breaks.
-- **O6–H19** forms.
-- **C7–N9** increases from single to double.
-- The original **C7=O8** double bond remains unchanged.
-
-In cyclic order the four-center transition state is **[H19–O6–C7–N9]**. Thus the urethane
-
+For the urethane linkage\
 \[
-\mathrm{\cdots O6-C7(=O8)-N9(H19)\cdots}
+\mathrm{R{-}N10(H20){-}C11(=O12){-}O13{-}R'}
 \]
+the accepted elementary step was:
 
-separates into
+- break \( \mathrm{N10{-}H20} \)
+- break \( \mathrm{C11{-}O13} \)
+- change \( \mathrm{N10{-}C11} \) from single to double
+- form \( \mathrm{O13{-}H20} \)
 
-\[
-\mathrm{HO6\cdots}
-\]
+Thus the products are:
 
-on the butanediol side and
+- an isocyanate-terminated chain containing \( \mathrm{R{-}N10{=}C11{=}O12} \) and
+- a hydroxyl-terminated chain containing \( \mathrm{H20{-}O13{-}R'} \).
 
-\[
-\mathrm{O8=C7=N9\cdots}
-\]
+The engine treated this as one monocyclic four-center transition state, \([\mathrm{N10{-}H20{-}O13{-}C11}]\), with no ring formation or opening, no radicals, and no formal charges. The sampled \( \mathrm{N10\cdots O13} \) separation was 2.21 Å. Only the single cleavage \( \mathrm{C11{-}O13} \) was required, and the isocyanate and hydroxyl chain-end motifs were both matched and traced to step 1.
 
-on the diisocyanate side.
+This is chemically plausible because urethane formation from an alcohol and an isocyanate is reversible; heating in the dark and absence of oxygen avoid photochemical and oxidative alternatives. The calculation count was one accepted step, with no chain expansions, extra supplies, withdrawals, or rejected checks.
 
-### Verified outcome
-
-The single committed step gave two molecules with unchanged overall composition, C₁₂H₂₂N₂O₄, and with zero net charge and zero unpaired electrons:
-
-- **mol_2:** the hydroxyl-terminated butanediol-side fragment, containing **O6–H19** and having O6 still bonded to C5.
-- **mol_3:** the isocyanate-terminated hexamethylene-side fragment, containing **N9=C7=O8**, with N9 still bonded to C10.
-
-`confirm_path` succeeded: the original urethane bond O6–C7 is disconnected, and the required motifs **[N&H0]=[C&H0]=[O&H0]** and **[O&H1]–C** were found through the atoms changed in step 1.
-
-### Qualifications
-
-The geometric check placed O6 and N9 about 2.21 Å apart and showed no hypercoordination, but it does not supply an activation barrier. A concerted four-center proton transfer is geometrically constrained, so this route may require appreciable heating; no barrier was calculated. Stepwise ionic alternatives or pathways assisted by another species were not tested, and the engine’s success establishes bond and electron bookkeeping plus the declared endpoint, not kinetic preference. No photons were used, consistent with the dark condition. No withdrawals or failed step checks occurred; this was one accepted step with no chain expansion or supplementary reagent.
+What remains unverified is the actual free-energy barrier: the engine checks bonding and bookkeeping, not a computed barrier or kinetics. In a bulk polymer, cage recombination, catalyst residues, or a higher-barrier stepwise route could affect the observed extent of dissociation.

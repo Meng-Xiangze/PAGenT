@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 10 requests
+**reported** · declared target matched · 12 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Poly(vinyl chloride) (PVC), repeating unit –CH2–CHCl–, is irradiated with 
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(Cl)[*:2]`
+Submitted SMILES · `[*]CC(Cl)[*]`
 
 Mapped structures in the initial material pool
 
@@ -18,13 +18,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is treated as an ideal regular linear chain of -CH2-CHCl- units with unspecified chain ends.
+The polymer is treated as a regular, linear PVC chain; the written unit is one representative repeat with open continuation ports.
 
-UV irradiation is illumination without a stated photon dose.
+Nitrogen is inert and no oxygen-containing species participate.
 
-Nitrogen is inert and no O2 is present; oxygenated pathways are excluded.
+The UV wavelength and photon dose are unspecified; a small finite photon dose is assumed for initiation.
 
-HCl release and C=C formation are assumed to occur at an unspecified backbone site through radical intermediates.
+Tacticity, chain length, and end groups are unspecified.
 
 ## Retained pathway
 
@@ -36,13 +36,15 @@ Each row shows the participating species. The engine checked these edits against
 
 2. **Radical 3-centre relay** · Form Cl3–H7 · Cl3 unpaired e⁻ 1→0 · C6 implicit H 2→1 · C6 unpaired e⁻ 0→1
 
-3. **Homolysis ↔ recombination** · C2–C6 1→2 · C2 unpaired e⁻ 1→0 · C6 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Break Cl4–C5 · C5–C6 1→2 · Cl4 unpaired e⁻ 0→1 · C6 unpaired e⁻ 1→0
+
+4. **Homolysis ↔ recombination** · Form C2–Cl4 · C2 unpaired e⁻ 1→0 · Cl4 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- free · `[H]Cl`
 - cleaved · `[C&H1:1]-[Cl:2]`
 - chain · `[C&H1]=[C&H1]`
+- free · `[H]Cl`
 
 ## Computation
 
@@ -50,29 +52,51 @@ no new calculation
 
 ## First answer
 
-A plausible three-step radical pathway, verified in the model pool, is:
+## Plausible pathway: photon-initiated radical dehydrochlorination
 
-1. **UV-induced C–Cl homolysis**\
-   The C–Cl bond at the chlorinated backbone carbon (C2–Cl3) breaks homolytically:
-   \[
-   \ce{-CH2-CHCl- -> -CH2-CH^. - + Cl^.}
-   \]
-   Engine record: C2–Cl3 bond order 1→0; C2 and Cl3 each gain one unpaired electron.
+A four-step radical chain-cycle is sufficient. It uses one neighbouring repeat unit as the dehydrochlorinated target while a second unit acts as the UV-sensitive radical source and is restored at the end.
 
-2. **β-H abstraction by the chlorine radical**\
-   Cl3• abstracts a hydrogen from the adjacent CH₂ carbon, C6. The newly formed H atom is numbered 7:
-   \[
-   \ce{Cl^. + -CH2- -> HCl + -CH^. -}
-   \]
-   Engine record: Cl3–H7 bond forms; the C6–H7 bond is lost; Cl3 loses its radical, and C6 gains one. This is a radical three-centre relay, giving HCl and a second backbone radical adjacent to C2•.
+### Verified elementary steps
 
-3. **Radical recombination to form the backbone C=C bond**\
-   The adjacent backbone radicals at C2 and C6 recombine:
-   \[
-   \ce{-CH^. -CH^. - -> -CH=CH-}
-   \]
-   Engine record: C2–C6 bond order 1→2; one unpaired electron disappears on each carbon. The result is a –CH=CH– segment in the PVC backbone while the chain connectivity is retained.
+1. **UV-induced C–Cl homolysis**
+   - One photon is recorded as absorbed.
+   - `C2–Cl3` bond order 1 → 0.
+   - Products: backbone radical at `C2` and chlorine radical `Cl3•`.
+   - Rule: `primitive.homolysis_recombination`, forward.
 
-**Net outcome:** one HCl molecule is released and one backbone C=C bond is formed, with no O₂ involved.
+2. **Chlorine-radical hydrogen abstraction**
+   - `Cl3•` abstracts `H7` from the adjacent backbone `CH2` carbon `C6`.
+   - Formed `Cl3–H7` (hydrogen chloride); broke `C6–H7`.
+   - `C6` becomes a carbon-centred radical; its hydrogen count goes 2 → 1.
+   - Rule: `primitive.radical_3center_relay`, forward.
 
-**Verification and qualifications:** The path was confirmed with three accepted steps, one chain expansion, no added supplies, no withdrawals and no rejected step checks. The endpoint cleavage at C2–Cl3, formation of HCl from Cl3 and the transferred H, and the backbone C=C bond were all traced through shared product-forming steps. The engine verified connectivity, bond changes and electron bookkeeping; it did not verify UV absorption/electronic excitation, detailed barriers or radical-pair spin dynamics. The recombination step therefore assumes singlet spin coupling of the adjacent radical pair, as expected for a geminate radical pair, but this is not established by the check. Other possible PVC photolysis routes were not tested or excluded.
+3. **β-Elimination of chlorine to form the C=C bond**
+   - The `C6` radical supplies the electron that pairs with the adjacent `C5–Cl4` bond electrons.
+   - `C5–C6` bond order 1 → 2, forming the backbone π bond.
+   - `C5–Cl4` breaks and releases `Cl4•`.
+   - Both `C5` and `C6` now carry one hydrogen, giving the verified backbone motif `[C&H1]=[C&H1]`.
+   - Rule: `primitive.radical_3center_relay`, forward.
+
+4. **Radical termination**
+   - `Cl4•` recombines with the `C2` radical to re-form `C2–Cl4`.
+   - This restores the initiating site and leaves no unpaired electrons.
+   - Rule: `primitive.homolysis_recombination`, reverse.
+
+### Net result
+
+The final pool contains:
+
+- a PVC backbone segment with the verified double bond `C5=C6`, both carbons bearing one hydrogen;
+- one molecule of HCl, `Cl3–H7`;
+- the sacrificial repeat unit restored to its original C–Cl connectivity.
+
+Thus the net change is loss of HCl from one –CH2–CHCl– unit to give a –CH=CH– backbone unit.
+
+### Verification status and limits
+
+- `confirm_path` confirmed the endpoint: cleavage requirement matched, the `[C&H1]=[C&H1]` backbone motif matched, and free HCl was present.
+- Operation counts: **4 committed steps, 1 chain expansion, 0 supplied molecules, 0 withdrawals, 0 rejected step checks**.
+- The engine validated connectivity, bond orders, charge, radical bookkeeping and the declared endpoint.
+- It does **not** verify UV absorption or excited-state dynamics (`absorption_verified: false`, `electronic_evolution_verified: false`), and intermediate spin coupling was left unassigned.
+- No barriers were computed. Hydrogen abstraction and β-elimination are chemically plausible radical steps, but their actual rates in solid PVC and competition with chain propagation, crosslinking or alternative terminations are unresolved.
+- Alternative routes—such as a concerted photoelimination or a longer radical chain—were not tested, so they are not excluded.

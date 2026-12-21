@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 13 requests
+**reported** · declared target matched · 11 requests
 
 ## Original question
 
@@ -10,27 +10,23 @@ Poly(methyl methacrylate) is immersed in aqueous sodium hydroxide. Propose a pla
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(C)(C(=O)OC)[*:2].[OH-].[Na+].[OH2]`
+Submitted SMILES · `[*:1]CC(C)(C(=O)OC)[*:2].[Na+].[OH-]`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][C:2](*)([CH3:3])[C:4](=[O:5])[O:6][CH3:7]`
 
-`[O-:8][H:11]`
+`[Na+:8]`
 
-`[Na+:9]`
-
-`[O:10]([H:12])[H:13]`
+`[O-:9][H:10]`
 
 ### Modelling assumptions
 
-The polymer is drawn as one repeat of the regular PMMA chain with open ports at both continuations.
+The polymer is represented as an ideal head-to-tail poly(methyl methacrylate) chain; tactic stereochemistry is unspecified and does not change the side-chain hydrolysis.
 
-Hydroxide is supplied as aqueous sodium hydroxide, so Na+ is present as spectator counterion and bulk water is the solvent.
+Aqueous sodium hydroxide supplies hydroxide ion as the nucleophile and water as the medium; sodium ion is a spectator.
 
-Hydrolysis proceeds through the usual addition-elimination (BAC2) route: hydroxide addition to the ester carbonyl, then collapse of the tetrahedral intermediate expelling methoxide which is protonated to methanol.
-
-The carboxylate left on the chain is the polymer-bound COO- with Na+ as counterion.
+The ester is assumed to hydrolyze by an addition-elimination (acyl-oxygen cleavage) route, with proton transfer making methanol and a polymer-bound carboxylate.
 
 ## Retained pathway
 
@@ -38,12 +34,16 @@ The carboxylate left on the chain is the polymer-bound COO- with Na+ as counteri
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Break O6–C7 · Form C7–O8 · O6 charge 0→-1 · O8 charge -1→0
+1. **Closed-shell 3-centre relay** · C4–O5 2→1 · Form C4–O9 · O5 charge 0→-1 · O9 charge -1→0
+
+2. **Closed-shell 3-centre relay** · C4–O5 1→2 · Break C4–O6 · O5 charge -1→0 · O6 charge 0→-1
+
+3. **Closed-shell 3-centre relay** · Form O6–H10 · Break O9–H10 · O6 charge -1→0 · O9 charge 0→-1
 
 ### Declared endpoint
 
-- cleaved · `[C](=[O])[O:1][CH3:2]`
-- chain · `[CX3](=[OX1])[O-]`
+- cleaved · `[C:1](=[O])[O:2]C`
+- chain · `[C&H0&X4](-[C&H2])(-[C&H2])(-[C&H3])-[C&X3](=[O&X1])-[O&-&X1]`
 - free · `CO`
 
 ## Computation
@@ -52,35 +52,43 @@ no new calculation
 
 ## First answer
 
-## Confirmed elementary pathway
+## Proposed mechanism (verified in the pool)
 
-The engine verified a **single-step alkyl–oxygen cleavage (BAl₂ / Sₙ2-at-methyl)** route, not the usual acyl-oxygen (BAC₂) addition–elimination.
+**Starting pool (one PMMA repeat plus supplies):** `[*:1]CC(C)(C(=O)OC)[*:2]` (the ester carbonyl C4, carbonyl O5, ester O6, methyl C7), `[Na+]`, `[OH−]` (O9–H10). Medium: water. The chain was extended once at `s2` to expose the second backbone CH2 (new atoms 11–17) needed for the declared chain endpoint; that is an expansion, not a chemical step.
 
-Using the pool atom numbers:
+An addition–elimination (B_AC2 / acyl–oxygen cleavage) route:
 
-- Hydroxide oxygen **O8** (with its H11, formal charge −1) attacks the ester methyl carbon **C7**.
-- Concertedly, the ester C7–O6 bond breaks and the O8–C7 bond forms (open 3-centre TS; C7 transiently pentacoordinate).
-- **O6** remains attached to the carbonyl carbon C4 and becomes the carboxylate oxygen, formal charge 0 → −1.
-- **O8** loses its −1 charge and becomes neutral as methanolic O–H; no separate proton relay is needed because the hydroxide already carries H11.
+1. **Hydroxide addition to the ester carbonyl** — closed-shell 3-centre polar relay (O9 → C4, C4=O5).
+   - C4–O5 order 2 → 1, new C4–O9 bond; O9 charge −1 → 0, O5 0 → −1.
+   - Gives the tetrahedral alkoxide intermediate: C4 bearing O5⁻, O9H, O6CH3, and the chain C2. This is the standard first step of base-promoted ester hydrolysis;
 
-Products:
+2. **Collapse of the tetrahedral intermediate / C4–O6 cleavage** — polar relay (O5 lone pair → C4, C4–O6 breaks).
+   - C4–O5 1 → 2, C4–O6 1 → 0; O5 −1 → 0, O6 0 → −1.
+   - Yields the polymer-bound carboxylic acid C4(=O5)–O9H plus free methoxide O6⁻–C7. The acyl–oxygen bond (C4–O6) is the bond cleaved;
 
-- Polymer-bound carboxylate: C4(=O5)–O6⁻, with C4 still bonded to the PMMA quaternary carbon C2 and the chain intact. Na⁺ (atom 9) remains the spectator counterion.
-- Free methanol: C7–O8–H11, i.e. CH₃OH.
-- Water and Na⁺ are unchanged.
+3. **Proton transfer from the carboxylic acid to methoxide** — polar relay (O6 → H10, O9–H10 breaks).
+   - New O6–H10 bond, O9–H10 broken; O6 −1 → 0, O9 0 → −1.
+   - Gives the **polymer-bound carboxylate** C4(=O5)–O9⁻ and **free methanol** CH3–O6–H10 (atoms 6, 7, 10).
 
-## Verification record
+## Verified endpoint
 
-- Accepted steps: **1**
-- Withdrawals: **1** (an earlier proposal was withdrawn; it was not a rejected chemical step)
-- Rejected step checks: **0**
-- Expansions: **0**; extra supplies: **0**
-- `confirm_path` returned **confirmed: true**:
-  - cleaved target matched broken bond **[6,7]**
-  - polymer carboxylate chain matched atoms **[4,5,6]**
-  - free methanol matched **CO**, atoms **[7,8]**
+`confirm_path` returned **confirmed** with `endpoint_verified: true`:
 
-## Qualifications
+- **cleaved** `[C:1](=[O])[O:2]C`: matched, broken bond **[4, 6]**, from step 2;
+- **chain** `[C&H0&X4](-[C&H2])(-[C&H2])(-[C&H3])-[C&X3](=[O&X1])-[O&-&X1]`: matched (atoms 1, 2, 3, 4, 5, 9, 17) — backbone quaternary carbon retained with two CH2 neighbours and CH3, now bearing the carboxylate;
+- **free** `CO`: matched, methanol count 0 → 1 after the path (atoms 6, 7, plus H10).
 
-- The recorded endpoint requires loss of **O6–C7** connectivity, which is alkyl–oxygen cleavage. A BAC₂ path that retains the O–CH₃ bond in methanol would not satisfy that recorded cleaved-pair requirement. This conflicts with a stored setup assumption mentioning BAC₂; the verified structural path is BAl₂. That assumption should be corrected if continued work depends on it.
-- No barrier was computed. This is a connectivity/electron-bookkeeping check. BAl₂ displacement by OH⁻ on a methyl ester has electrostatic and solvation penalties and is generally less common than BAC₂ in water, so its kinetic preference is unresolved.
+Final pool: `mol_7` = chain with carboxylate (atoms 1–5, 9, 11–17), `mol_8` = CH3OH (6, 7, 10), `mol_2` = Na⁺ spectator.
+
+## Operation accounting
+
+- 3 committed elementary steps, 1 chain expansion, 0 supplements, **0 withdrawals**.
+- **1 rejected step check**: the first attempt at step 2 returned `ambiguous_direction` because both directions matched the same atoms; it was resubmitted with `direction="forward"` and then accepted. A rejection is not a withdrawal and not a chemical step; it is recorded in the receipt.
+- Endpoint matched on the first `confirm_path`; no refinement/transcription correction was needed.
+
+## What the engine did not check
+
+- No barriers or energies were computed here (no local DFT or literature-energy input). Step 1 has a real kinetic barrier in practice; this route is the accepted addition–elimination course rather than a computed minimum-energy path.
+- Step 3 is written as a direct acid–base proton transfer between a carboxylic acid and methoxide, which is strongly downhill on pKa grounds; in bulk water it would more realistically be solvent-mediated (explicit water relay), which was not modelled. The water medium was set, but no explicit water molecules were added.
+- Na⁺ is a spectator and was not given a contact-ion-pair step with the carboxylate; ion pairing could stabilize products but was not asserted.
+- The engine checks declared connectivity, bond orders, formal charges and unpaired-electron bookkeeping on the stated structures. Radical-pair spin, surface crossings, excited states, and whether any alternative route is lower in energy remain unverified and are not excluded.

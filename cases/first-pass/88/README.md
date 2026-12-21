@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 8 requests
+**reported** · declared target matched · 7 requests
 
 ## Original question
 
@@ -10,23 +10,23 @@ A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–C
 
 ## Starting pool
 
-Submitted SMILES · `*CC(OO)C*.CCCCCCCCCCCCOC(=O)CCSCCC(=O)OCCCCCCCCCCCC`
+Submitted SMILES · `[*]CC(OO)C[*].O=C(OCCCCCCCCCCCC)CCSCCC(=O)OCCCCCCCCCCCC`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH:2]([O:3][O:4][H:41])[CH2:5]*`
 
-`[CH3:6][CH2:7][CH2:8][CH2:9][CH2:10][CH2:11][CH2:12][CH2:13][CH2:14][CH2:15][CH2:16][CH2:17][O:18][C:19](=[O:20])[CH2:21][CH2:22][S:23][CH2:24][CH2:25][C:26](=[O:27])[O:28][CH2:29][CH2:30][CH2:31][CH2:32][CH2:33][CH2:34][CH2:35][CH2:36][CH2:37][CH2:38][CH2:39][CH3:40]`
+`[O:6]=[C:7]([O:8][CH2:9][CH2:10][CH2:11][CH2:12][CH2:13][CH2:14][CH2:15][CH2:16][CH2:17][CH2:18][CH2:19][CH3:20])[CH2:21][CH2:22][S:23][CH2:24][CH2:25][C:26](=[O:27])[O:28][CH2:29][CH2:30][CH2:31][CH2:32][CH2:33][CH2:34][CH2:35][CH2:36][CH2:37][CH2:38][CH2:39][CH3:40]`
 
 ### Modelling assumptions
 
-The open two-port window *CC(OO)C* represents the specified –CH2–CH(OOH)–CH2– segment of a polyethylene chain; the unmodified parent repeat is –CH2–CH2–.
+The polyethylene window is a local midchain segment –CH2–CH(OOH)–CH2– with open continuations represented by *, embedded in an otherwise unbranched polyethylene chain.
 
-Dilauryl thiodipropionate is present in excess, so one molecule can be consumed while the declared supply remains available.
+Dilauryl thiodipropionate is the diester S(CH2CH2COOC12H25)2.
 
-The medium is not specified, and no bulk solvent or gas phase is assumed.
+The stated absence of oxygen means no dioxygen is included in the starting material or supply.
 
-The only oxygen source is the chain hydroperoxide; no O2 or other oxidant is included.
+The stated dark condition is represented by zero photons.
 
 ## Retained pathway
 
@@ -40,9 +40,9 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[O:1]-[O:2]`
-- chain · `[O&H1]-[C&H1](-[C&H2])-[C&H2]`
-- free · `CCCCCCCCCCCCOC(=O)CCS(=O)CCC(=O)OCCCCCCCCCCCC`
+- cleaved · `[O;H0;X2:1]-[O;H1;X2:2]`
+- chain · `[C&H2]-[C&H1](-[C&H2])-[O&H1]`
+- free · `O=C(OCCCCCCCCCCCC)CCS(=O)CCC(=O)OCCCCCCCCCCCC`
 
 ## Computation
 
@@ -50,23 +50,20 @@ no new calculation
 
 ## First answer
 
-The proposed pathway is a dark, non-radical oxygen transfer from the chain hydroperoxide to the sulfide, followed by proton return within the resulting contact pair.
+A plausible oxygen-transfer pathway is verified in two accepted elementary steps.
 
-**Verified elementary steps**
+**Step 1 — Nucleophilic attack and O–O cleavage.**\
+The thioether sulfur S23 of one dilauryl thiodipropionate molecule attacks the terminal peroxide oxygen O4 of the polymer-bound –O3–O4–H41 group. The S23–O4 bond forms and the O3–O4 bond breaks, leaving the polymer alkoxide O3⁻ and the protonated sulfoxide sulfur S23⁺–O4–H41 as a contact ion pair. The H41 remains on O4 at this stage.
 
-1. **Sulfide attack / oxygen transfer.** The sulfide sulfur S23 of dilauryl thiodipropionate attacks the terminal hydroperoxide oxygen O4 while the peroxide O3–O4 bond breaks. This is a closed-shell three-centre polar relay and gives a sulfonium alkoxide pair: S23 bears +1, O3 bears −1, and O4 retains its hydrogen H41.
-2. **Proton transfer and sulfoxide formation.** The alkoxide O3 abstracts H41 from O4, forming the secondary alcohol O3–H and leaving sulfonium oxide S23⁺–O4⁻; the latter is written as the neutral S=O bond. The second step combines the proton relay with an allowed Lewis-structure rearrangement changing S23–O4 from single to double and returning both formal charges to zero.
+**Step 2 — Proton transfer and sulfoxide formation.**\
+H41 transfers from O4 to the polymer alkoxide O3, forming O3–H41 and giving the required –CH2–CH(OH)–CH2– group. Concurrent electronic rearrangement converts the S23–O4 single bond of the S⁺–O⁻ form into the S=O bond of the neutral sulfoxide. Thus the peroxide oxygen O4 becomes the sulfoxide oxygen, while O3 remains attached to the polymer and acquires the hydrogen.
 
-**What the engine verified**
+**Verification summary.**\
+The recorded path has 2 accepted steps, 0 chain expansions, 0 added supplies, 0 withdrawals, and 0 rejected step checks. It confirms:
+- cleavage of the O3–O4 peroxide bond;
+- retention of the –CH2–CH–CH2– chain with O3–H on the secondary carbon;
+- conversion of dilauryl thiodipropionate to its sulfoxide, with S23=O4;
+- unchanged element counts and no oxygen, water, or photon requirement.
 
-The confirmed path contains 2 accepted elementary steps, with no withdrawals, no rejected checks, no chain expansions and no extra supplies. The recorded endpoints match:
-
-- cleavage of the peroxide bond O3–O4;
-- retention of the polymer segment with the new alcohol unit –CH₂–CH(OH)–CH₂–, i.e. O3 bound to C2 and H41;
-- net production of the dilauryl thiodipropionate sulfoxide, with the same two ester chains retained and O4 now double-bonded to S23.
-
-No photons or O₂ are used, consistent with the stated dark, oxygen-free conditions.
-
-**Limits of this conclusion**
-
-The engine verified connectivity, electron bookkeeping and the declared targets; it did not compute a barrier or establish kinetic accessibility. Because the medium is unspecified, step 1 is depicted as a contact ion pair rather than freely separated S⁺/O⁻ ions; a sufficiently low-polarity medium or a different proton shuttle could change how the proton transfer is best represented. A radical pathway was not ruled out by the engine—only this dark polar pathway was constructed and checked. No DFT or alternative-route ranking was performed.
+**Qualifications.**\
+This is an ionic addition–elimination/oxygen-transfer representation. In the apolar polymer environment, the first step produces a contact ion pair; its stabilization has not been quantified here. No local barrier calculation was performed, and neither radical homolysis nor an alternative concerted relay was tested or excluded by the engine. The engine verifies connectivity, electron bookkeeping, and the declared endpoint, not kinetic accessibility.

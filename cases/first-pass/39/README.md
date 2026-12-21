@@ -10,7 +10,7 @@ Poly(vinyl acetate) (PVAc), repeating unit –CH2–CH(OCOCH3)–, is heated und
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:1][CH:2]([*:2])[O:3][C:4](=[O:5])[CH3:6].[CH3:7][C:8](=[O:9])[OH:10]`
+Submitted SMILES · `[*:1]CC([*:2])OC(=O)C.CC(=O)O`
 
 Mapped structures in the initial material pool
 
@@ -20,17 +20,15 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Nitrogen is an inert blanket and O2 is excluded throughout, so no oxidation step is included.
+Nitrogen is an inert atmosphere and is not represented as a reacting molecule.
 
-Heating is purely thermal; no illumination is stated.
+The stated trace of acetic acid already present is represented by one intact acetic acid molecule in addition to the polymer.
 
-The trace acetic acid is already present before heating, as a residue of earlier deacetylation.
+The reaction is taken as thermal condensed-phase pyrolysis without illumination; no bulk gas phase or solvent is implied by the nitrogen blanket.
 
-The polymer is treated as a regular linear PVAc chain; the elimination site is unspecified along the backbone.
+The polymer is represented by one shortest PVAc repeat period with two open continuation sites; the actual chain continues at both sites.
 
-The released acetic acid is a separate, neutral molecule, identical to the supplied trace acid.
-
-Tactic/stereochemical configuration of PVAc is not specified and is not required.
+The C=C bond is assumed to form between a backbone CH2 carbon and the adjacent CH(OAc) carbon within the polymer.
 
 ## Retained pathway
 
@@ -42,7 +40,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[CH:1]([C])[O:2][C](=O)C`
+- cleaved · `[C&H1:1]-[O:2]`
 - chain · `[C&H1]=[C&H1]`
 - free · `CC(=O)O`
 - present · `CC(=O)O`
@@ -53,35 +51,30 @@ no new calculation
 
 ## First answer
 
-## Plausible pathway: thermal six-centre syn-elimination of acetic acid from PVAc
+A plausible route is a single concerted intramolecular **six-membered syn-elimination** (ester pyrolysis) within one PVAc repeat unit. It needs no O₂, no radical and no ionic intermediate.
 
-**One elementary step** was checked, committed and confirmed against the endpoint.
+**Verified atom changes (step 1, `primitive.cyclic_6center`)**
 
-### Atom changes (numbered pool)
+Numbering from the pool: C1 = backbone CH₂, C2 = backbone CH(OAc), O3 = ester alkoxy O, C4 = acetyl carbonyl C, O5 = acetyl carbonyl O, H12 = one H on C1.
 
-Starting repeat unit: C1 (CH₂)–C2 (CH bearing OAc)–O3–C4(=O5)–C6 (CH₃); trace acetic acid (atoms 7–11) is separate.
+- C1–C2 single → **double** (backbone C=C formed)
+- C1–H12 single → none (β-H removed)
+- C2–O3 single → none (acetate detached from the backbone)
+- O3–C4 single → double
+- C4–O5 double → single
+- O5–H12 none → single
+- Product: backbone alkene unit (`C1=C2`, both continuation sites retained) + one free acetic acid molecule (`O3=C4(-C6)–O5–H12`).
 
-In a single cyclic six-centre transition state:
+This is the usual cyclic-TS formalism for thermal elimination from a vinyl-acetate-type ester: the β-H is delivered to the carbonyl oxygen while the acyl–O bond order shifts to restore the carboxylic acid. The transition state is a neutral 6-center ring [C1–C2–O3–C4–O5–H12]; electron bookkeeping is conserved (charge 0, zero unpaired electrons, one intramolecular molecule → two molecules).
 
-- C1–C2 single bond → double bond, forming the backbone C=C.
-- One hydrogen on C1 transfers to the ester carbonyl oxygen O5.
-- The C2–O3 ester bond breaks.
-- O3–C4 single bond → double bond.
-- C4=O5 double bond → single bond.
+**Acetic acid balance**
 
-Net result: the acetate fragment becomes free acetic acid, O3=C4(–O5–H12)–C6, while the polymer backbone retains its two open sites and becomes –CH=CH–.
+Before the step the pool already contained one acetic acid molecule from the stated trace; the step releases one additional free acetic acid. The `free` and `present` targets were both confirmed (CC(=O)O count 1 → 2), so acetic acid remains at the end as required. The pre-existing molecule (atoms 7–11) was not consumed.
 
-### What was verified
+**Engine record**
 
-- **Cleaved:** bond C2–O3 is absent in the product (matched, atoms 2 and 3).
-- **Chain:** C1=C2 double bond with both carbons bearing one H (matched, atoms 1 and 2).
-- **Free acetic acid:** CC(=O)O count rises from 1 to 2 (matched, atoms 3–6 and H12).
-- **Present acetic acid:** still present at the end because the pre-existing trace molecule (atoms 7–11) is untouched.
-- Element balance C₄H₆O₂ → C₂H₂ fragment + C₂H₄O₂; neutral, closed-shell, no radicals or charges.
-- Operations: 1 accepted step, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected checks.
+`confirm_path` confirmed: backbone C=C chain motif, C–O cleavage, free acetic acid, and retained acetic acid; no unlinked cleavages. Operations: 1 accepted step, 0 expansions, 0 supplies, 0 withdrawn steps, 0 rejected step checks. The reaction was treated as dark thermal pyrolysis; the check verifies bonds, electron bookkeeping and targets only.
 
-### Mechanistic character and uncertainty
+**Unchecked requirements**
 
-This is a concerted, neutral, retro-ene-like β-H transfer to the carbonyl oxygen coupled with C–O cleavage, giving a six-membered TS. Because it creates no ion pair, it is reasonable in the nonpolar polymer melt under N₂. The supplied trace acetic acid is not consumed in this step; it simply remains as the residual acid, and the newly released molecule adds to it.
-
-The engine checked connectivity, valence and electron bookkeeping only. It did not compute a barrier or establish that this concerted route is kinetically preferred over radical or acid-assisted alternatives; the sampled geometry (C1···O5 ≈ 3.3 Å) is a distance clue, not evidence of a TS energy.
+The barrier and absolute rate were not calculated here, so this is a chemically plausible pathway rather than a demonstrated feasible one under the user's exact temperature; the ester-pyrolysis analogy is a precedent, not a measured barrier for this polymer. Chain-length and packing effects beyond one repeat unit are also outside the checked scope.

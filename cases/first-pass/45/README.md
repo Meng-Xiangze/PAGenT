@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 14 requests
+**reported** · declared target matched · 13 requests
 
 ## Original question
 
@@ -10,25 +10,25 @@ An unoxidized polyethylene article is kept in heated air next to an unlimited su
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC[*:2].O=O.CC(C)(C)OO`
+Submitted SMILES · `[*]CC[*].CC(C)(C)OO.O=O`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH2:2]*`
 
-`[O:3]=[O:4]` · X3Sigma_g-
+`[CH3:3][C:4]([CH3:5])([CH3:6])[O:7][O:8][H:11]`
 
-`[CH3:5][C:6]([CH3:7])([CH3:8])[O:9][O:10][H:11]`
+`[O:9]=[O:10]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The polyethylene article is represented by a regular linear methylene repeat with unknown continuation at both ends.
+The polyethylene is a regular linear -CH2CH2- chain with no pre-existing oxidation.
 
-Air is represented by molecular O2; nitrogen and other inert components are omitted.
+The stated heated air is represented by thermal molecular O2 in the gas phase, with no illumination.
 
-Heated means thermal conditions without stated illumination.
+One tert-butyl hydroperoxide molecule is placed in the pool as the first of the stated unlimited supply; additional molecules may be supplied as needed.
 
-Tert-butyl hydroperoxide is supplied in excess, so one molecule is explicitly entered and further equivalents are permitted.
+The hydroperoxide may occur at any accessible secondary backbone carbon of the polyethylene.
 
 ## Retained pathway
 
@@ -36,17 +36,17 @@ Tert-butyl hydroperoxide is supplied in excess, so one molecule is explicitly en
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break O9–O10 · O9 unpaired e⁻ 0→1 · O10 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break O7–O8 · O7 unpaired e⁻ 0→1 · O8 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form O9–H12 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · Form O8–H14 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O8 unpaired e⁻ 1→0
 
-3. **Homolysis ↔ recombination** · Form C1–O3 · O3–O4 2→1 · C1 unpaired e⁻ 1→0 · O4 unpaired e⁻ 0→1 · O3–O4 triplet→∅
+3. **Homolysis ↔ recombination** · Form C1–O9 · O9–O10 2→1 · C1 unpaired e⁻ 1→0 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
 
-4. **Radical 3-centre relay** · Form O4–H19 · Break O18–H19 · O4 unpaired e⁻ 1→0 · O18 unpaired e⁻ 0→1
+4. **Radical 3-centre relay** · Form O10–H21 · Break O20–H21 · O10 unpaired e⁻ 1→0 · O20 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- chain · `[C&H1]-O-[O&H1]`
+- chain · `[C&X4]-[O&X2&H0]-[O&X2&H1]`
 
 ## Computation
 
@@ -54,31 +54,37 @@ no new calculation
 
 ## First answer
 
-## Proposed pathway (verified in the pool, path confirmed)
+## Proposed pathway (verified)
 
-**Result:** the polyethylene repeat `[*:1]C–C[*:2]` (atoms 1–2) loses a methylene hydrogen at C1 and gains an–O–O–H group there, ending as the chain hydroperoxide `[C&H1]–O–[O&H1]` (motif C1–O3–O4–H19). Endpoint check matched atoms [1,3,4]; the C1–C2 backbone bond and both open sites s1/s2 are retained, so this is chain hydroperoxide on the polymer, not chain scission.
+The question asks how tert‑butyl hydroperoxide (TBHP), in heated air, can put a hydroperoxide group onto an otherwise unoxidized polyethylene chain. The route below was built and verified atom‑by‑atom in the pool; the endpoint `[C&X4]-[O&X2&H0]-[O&X2&H1]` (a secondary C–OO–H on the backbone) was confirmed, with all four steps feeding the product and no unlinked cleavages.
 
-All steps ran thermally in the dark (0 photons stated).
+### Starting situation
+- Linear –CH₂CH₂– polyethylene, one chosen secondary carbon **C1** (atom 1) flanked by C2 and C12.
+- Triplet O₂ (atoms 9, 10), dark, gas phase (heated air).
+- TBHP (atoms 3–7, 8 + O–H 11), with a second TBHP supplied later as the H donor.
 
-### Elementary steps
+### Step 1 — Initiation: O–O homolysis of TBHP
+O7–O8 single bond breaks → **tBuO•** (O7) + **HO•** (O8–H11). This is the standard thermal radical source for TBHP in heated gas; the engine leaves the two radical spins unassigned, which is fine for separated gas‑phase radicals.
 
-1. **Initiation – O–O homolysis of t‑BuOOH** (atoms 9–10, step 1).
- O9–O10 order 1→0, one unpaired electron on each oxygen: t‑BuO• (O9) + HO• (O10–H11).
- Basis: the O–O bond of a hydroperoxide is the weak bond; precedent R1 is thermal ROOH homolysis in the isolated molecule. Radicals persist; spin coupling is unassigned.
+### Step 2 — H abstraction from the backbone
+**HO•** abstracts one secondary hydrogen from C1 (3‑centre relay C1···H14···O8) → **H₂O** (O8 with H11, H14) + a **secondary backbone radical C1•**. The abstracted H came from atom 1 (H14), which is traced in the record.
 
-2. **H abstraction from the polymer by t‑BuO•** (step 2).
- O9 takes H12 from C1: C1–H12 1→0, O9–H12 0→1; unpaired electron moves from O9 to C1. Products: t‑BuOH (mol_7) + secondary chain radical at C1. t‑BuO• is a strong alkoxyl abstractor, and the secondary chain C–H is the most favourable site on PE (cf. trend A2: tertiary > secondary > primary).
+### Step 3 — O₂ capture (autoxidation)
+The secondary radical C1• adds triplet O₂ across C1–O9: C1–O9 forms and the O=O π bond becomes a single O9–O10 bond, leaving the unpaired electron on the terminal oxygen → the chain‑bound **peroxyl radical C1–O9–O10•**. This is the barrierless alkyl + O₂ capture step (precedent A4/A6); note the engine showed this uses the reverse of the homolysis rule, not a free‑superoxide pathway.
 
-3. **O₂ capture by the chain radical** (step 3).
- C1–O3 formed (0→1); O3–O4 double bond 2→1; the triplet O₂ pair becomes the C–O σ bond and the remaining unpaired electron sits on terminal O4: secondary alkylperoxyl radical. Precedent A4 (barrierless alkyl + O₂ → ROO•).
+### Step 4 — Propagation: H transfer from TBHP
+The peroxyl radical O10• abstracts the hydroperoxide hydrogen H21 from a fresh TBHP molecule (3‑centre relay O10···H21···O20): O10–H21 forms and O20–H21 breaks → **PE–C1–O9–O10–H** (the required secondary hydroperoxide, confirmed: atoms 1–9–10 with C1 as `C&X4`, O9 as `O&X2&H0`, O10 as `O&X2&H1`) plus a regenerated **tBuOO•** (O20•). This regenerated peroxyl is the chain‑carrying radical, which is why the reaction can continue.
 
-4. **Chain transfer from a second t‑BuOOH** (step 4; one further equivalent drawn in, permitted as an unlimited supply; atoms 13–19).
- O4 abstracts H19 from O18 of t‑BuOOH: O18–H19 1→0, O4–H19 0→1, unpaired electron left on O18 in t‑BuOO•. This gives the chain hydroperoxide C1–O3–O4–H19 and regenerates a peroxyl radical that can run the same propagation on another chain (mol_11, radical on O18).
+### Net result in the pool
+- **mol_10**: polyethylene chain now bearing –O–O–H at the secondary carbon C1 (verified endpoint).
+- **mol_7**: H₂O from the abstracted backbone H.
+- **mol_4**: tBuO• (radical from step 1).
+- **mol_11**: tBuOO• (radical from step 4).
 
-Net: PE–CH₂– + 2 t‑BuOOH + O₂ → PE–CH(OOH)– + t‑BuOH + t‑BuOO• (+ HO• from initiation). Atom counts were conserved at every committed step, and charge stayed 0 throughout.
+Operations: 4 accepted steps, 1 chain expansion, 1 supply addition, 0 withdrawals, 0 rejections.
 
-### What was checked and what was not
-
-- Confirmed: 4 committed elementary steps, 1 pool supplement, 0 expansions, 0 withdrawals, 0 rejected step checks; the endpoint cleavage/chain checks passed and every product step links back through the edited atoms.
-- Basis for the *choice* of route: alkoxyl radical H-abstraction is the classic initiation/chain-transfer step for peroxides; the -OOH H is the transferable hydrogen. The engine verified bond orders, electron bookkeeping, radical counts and the target motif – it does not verify barriers.
-- Unresolved: the barrier of step 1 in a condensed PE article, cage escape of the geminate t‑BuO•/HO• pair, and whether HO• (still present as mol_5, unreacted in this trace) or O₂ addition/β-scission channels compete. Triplet→singlet spin handling in step 3 is bookkept as a radical-pair combination, not a computed surface crossing. The medium/phase of the real article and any diffusion limits are not modelled. An alternative accepted route through HO• abstraction, or ROOH decomposition at a neighbouring chain, was not tested and is not excluded.
+### What the engine did and did not check
+- The engine verified connectivity, bond orders, unpaired‑electron bookkeeping and the declared structural target (`endpoint_verified: true`). It does **not** prove kinetics or rule out alternatives.
+- The O–O homolysis barrier, the H‑abstraction barrier and the H‑transfer barrier were not computed here; the choice of this route rests on documented radical‑chemistry precedents (A4: barrierless alkyl + O₂; R1: thermal ROOH O–O homolysis; A2 trend: secondary C–H abstraction), not on a calculation in this medium.
+- Radical‑pair spin coupling after homolysis and the fate of the residual tBuO•/tBuOO• radicals (termination vs. further propagation) are unverified; they persist as separate radicals in the final pool.
+- Other plausible routes (e.g., tBuO• as the abstractor, or a different H‑donor) were not excluded and were not tested.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 13 requests
+**reported** · declared target matched · 16 requests
 
 ## Original question
 
@@ -10,27 +10,25 @@ Poly(ethylene oxide) (PEO, repeating unit *CCO*) undergoes photo-oxidation under
 
 ## Starting pool
 
-Submitted SMILES · `[*]CCOCC[*].CC(C)(C)OO.O=O`
+Submitted SMILES · `[*:1]CC[O:2][*:2].CC(C)(C)OO.O=O`
 
 Mapped structures in the initial material pool
 
-`*[CH2:1][CH2:2][O:3][CH2:4][CH2:5]*`
+`*[CH2:1][CH2:2][O:3]*`
 
-`[CH3:6][C:7]([CH3:8])([CH3:9])[O:10][O:11][H:14]`
+`[CH3:4][C:5]([CH3:6])([CH3:7])[O:8][O:9][H:12]`
 
-`[O:12]=[O:13]` · X3Sigma_g-
+`[O:10]=[O:11]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The drawn window *CCOCC* is a local segment of a longer linear PEO chain; the continuation beyond each * is unspecified but preserved.
+PEO is represented as its regular linear repeat *CCO* with unspecified continuations and no modeled chain ends.
 
-Air is represented only by its O2 component as triplet O=O; other air components are not included.
+A trace of tert-butyl hydroperoxide is present as stated, and air is represented by O2; N2 and other inert air components are omitted.
 
-The stated trace t-BuOOH photoinitiator is included, and no additional water is assumed.
+Hydroperoxide introduction is not restricted to a particular backbone position beyond being on the PEO chain.
 
-UV illumination is treated as unbounded in dose (photons null), and no bulk solvent phase is specified.
-
-The target alpha-ether carbon is any backbone CH2 adjacent to an ether O in the PEO window; no specific site is preselected.
+The transformation is interpreted as a radical photo-oxidation; unspecified radical byproducts and tert-butanol-derived species are permitted.
 
 ## Retained pathway
 
@@ -38,19 +36,17 @@ The target alpha-ether carbon is any backbone CH2 adjacent to an ether O in the 
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break O10–O11 · O10 unpaired e⁻ 0→1 · O11 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break O8–O9 · O8 unpaired e⁻ 0→1 · O9 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form O11–H15 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O11 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · Form O9–H16 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
 
-3. **Homolysis ↔ recombination** · Form C2–O12 · O12–O13 2→1 · C2 unpaired e⁻ 1→0 · O13 unpaired e⁻ 0→1 · O12–O13 triplet→∅
+3. **Homolysis ↔ recombination** · Form C2–O10 · O10–O11 2→1 · C2 unpaired e⁻ 1→0 · O11 unpaired e⁻ 0→1 · O10–O11 triplet→∅
 
-4. **Radical 3-centre relay** · Form O13–H16 · C4 implicit H 2→1 · C4 unpaired e⁻ 0→1 · O13 unpaired e⁻ 1→0
-
-5. **Homolysis ↔ recombination** · Form C4–O10 · C4 unpaired e⁻ 1→0 · O10 unpaired e⁻ 1→0
+4. **Radical 3-centre relay** · Form O11–H17 · O11 unpaired e⁻ 1→0 · C13 implicit H 2→1 · C13 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- chain · `[C&H1](-O-[O&H1])(-O-C)-C`
+- chain · `[C&H1](-[O&X2]-[O&H1])(-[O&X2]-[C&H2])-[C&H2]`
 
 ## Computation
 
@@ -58,30 +54,50 @@ no new calculation
 
 ## First answer
 
-PAGenT — verified pathway (5 accepted elementary steps, 0 expansions, 0 supplies, 0 withdrawals, 0 rejected checks; path confirmed).
+A verified four-step radical photo-oxidation pathway forms a polymer-bound backbone α-ether hydroperoxide on PEO. The endpoint was confirmed for the local motif\
+\[
+\mathrm{-CH(OOH)-O-CH_2-}
+\]
+with the hydroperoxide still covalently attached to the PEO chain.
 
-Starting pool: PEO segment atoms 1–5 (`*–C1–C2–O3–C4–C5–*`), trace t-BuOOH (C6–C10, O10–O11–H14), and triplet O2 (O12–O13).
+### Elementary pathway
 
-1. **UV photoinitiation / O–O homolysis**\
-   One photon was recorded on the homolysis of O10–O11 of t-BuOOH. This breaks the peroxide bond and produces the tert-butoxyl radical O10• and hydroxyl radical O11•(H14).\
-   *Engine note:* photon absorption and electronic evolution are not verified by the engine; the radical-pair spin coupling is unassigned.
+1. **Photoinitiation — t-BuOOH O–O homolysis**\
+   Under UV light, the O8–O9 bond of tert-butyl hydroperoxide is cleaved, giving tert-butoxy radical O8• and hydroxyl radical O9–H•. One photon is recorded as an absorbed-photon hypothesis; the engine does not verify the excited-state route.
 
-2. **α-Ether H abstraction by •OH**\
-   O11•(H14) abstracts H15 from C2 of the PEO α-carbon. Bonds changed: O11–H15 formed, C2–H15 broken. Products: water (O11 with H14 and H15) and a backbone α-ether radical at C2.
+2. **Hydrogen abstraction from an α-ether carbon of PEO**\
+   The hydroxyl radical O9• abstracts H16 from C2 of PEO. This forms water O9H12H16 and leaves a carbon radical at C2. C2 is the α-ether backbone carbon bonded to ether oxygen O3.
 
-3. **O2 capture by the polymer radical**\
-   Triplet O2 adds at C2: C2–O12 is formed, and O12–O13 is reduced from double to single bond. O13 retains the unpaired electron, giving the polymer-bound peroxyl radical `–C2(•O–O•?)` in the engine’s unpaired-electron bookkeeping—more explicitly, C2–O12–O13•.
+3. **O₂ addition to the polymer radical**\
+   Triplet O2 adds to C2•, forming the C2–O10 bond and leaving a polymer-bound peroxyl radical at terminal O11:\
+   \[
+   \mathrm{PEO{-}C(O3)(H){-}O10{-}O11^\bullet}
+   \]
+   The O10–O11 bond becomes single in the pool.
 
-4. **Intramolecular H transfer to form the hydroperoxide**\
-   O13• abstracts H16 from the neighboring backbone α-carbon C4. Bonds changed: O13–H16 formed, C4–H16 broken. This gives the required PEO-bound hydroperoxide at C2 (`C2–O12–O13–H16`) and moves the radical to C4. The engine reported a C4···O13 sampled distance of 3.56/3.84 Å; that is only a geometric clue, not a calculated barrier.
+4. **Hydrogen transfer to the polymer peroxyl radical**\
+   O11• abstracts H17 from C13, an α-ether carbon on the next PEO repeat. This forms O11–H17, converting the peroxyl group at C2 into –OOH, and relays the radical to C13. The donor C14 remains CH₂, so the adjacent backbone fragment remains \(\mathrm{O3-CH_2-}\).
 
-5. **Radical–radical termination**\
-   The remaining C4 radical recombines with the tert-butoxyl radical O10•: C4–O10 formed, both unpaired electrons consumed. This closes the radical chain without touching the C2 hydroperoxide.
+### Final polymer structure and bookkeeping
 
-Confirmed product features:
-- The polymer retains its PEO chain and open continuations s1 at C1 and s2 at C5.
-- C2 is now `[C&H1]` bonded to the chain, to ether O3, and to the hydroperoxide O12–O13–H16.
-- `confirm_path` matched the required chain motif `[C&H1](-O-[O&H1])(-O-C)-C` using atoms 1, 2, 3, 4, 12, 13. Thus the α-ether hydroperoxide remains attached to the polymer.
-- Also present: water (O11, H14, H15) and the tert-butoxy group attached at C4 via O10. No unpaired electrons remain.
+The hydroperoxide-bearing carbon C2 is bonded to C1(H₂), ether O3, O10–O11–H17, and one H. Thus the verified subunit is:
 
-Uncertainties: the engine verifies atom connectivity, bond changes, electron bookkeeping and the declared endpoint, not kinetic barriers, cage escape, triplet/singlet spin evolution, or whether competing H abstractions dominate. No local DFT was run, and no untested alternative is claimed to be excluded.
+\[
+\mathrm{-C1H_2-C2H(O10-O11H)-O3-C14H_2-}
+\]
+
+which matches the required –CH(OOH)–O– motif. The hydroperoxide is not released: O10 and O11 remain attached through C2–O10. The final pool also contains a radical at C13, tert-butoxy radical O8•, and water; these are consistent with an ongoing radical-chain photo-oxidation rather than a terminated system.
+
+### Verification record
+
+- Accepted elementary steps: 4
+- Chain expansion: 1
+- Supplements: 0
+- Withdrawals: 1
+- Rejected step checks: 0
+- Photon count recorded: 1, with no finite cap; absorption and electronic evolution were not verified
+- Confirmed endpoint: yes, through atoms 1, 2, 3, 10, 11, and 14
+
+The withdrawn proposal was an earlier hydrogen transfer from C14 to O11; it was withdrawn, not rejected as an invalid elementary step, because removing an H from C14 made C14 a CH radical and failed the required \(\mathrm{O-CH_2}\) local motif. Transfer from C13 preserved that motif and allowed the endpoint to confirm.
+
+The engine verified bond and electron bookkeeping and the declared structural target. It did not establish barriers, spin coupling, cage escape, or excited-state accessibility, and this route is one plausible radical-chain mechanism rather than a uniquely proven one.

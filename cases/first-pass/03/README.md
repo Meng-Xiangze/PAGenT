@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 6 requests
+**reported** · declared target matched · 5 requests
 
 ## Original question
 
@@ -10,21 +10,19 @@ Consider poly(vinyl chloride) (PVC) heated in the dark without oxygen. Propose a
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:1][CH:2]([Cl:3])[CH2:4][CH:5]([Cl:6])[*:2]`
+Submitted SMILES · `*[CH2:1][CH:2]([Cl:3])*`
 
 Mapped structures in the initial material pool
 
-`*[CH2:1][CH:2]([Cl:3])[CH2:4][CH:5](*)[Cl:6]`
+`*[CH2:1][CH:2](*)[Cl:3]`
 
 ### Modelling assumptions
 
-The PVC is treated as a regular head-to-tail linear chain with unspecified continuations at both written ends.
+The polymer is a regular linear high-molar-mass PVC chain with the repeating unit -CH2-CHCl- and unspecified chain ends.
 
-The sample is neat PVC (solid or melt); no solvent or reaction medium was specified.
+No water, solvent, initiator, additive, or catalyst is present beyond the stated dark, oxygen-free heating.
 
-Heating is purely thermal; no temperature, time, pressure or catalyst was specified.
-
-The relevant elimination occurs between neighboring repeat units in the same chain.
+The elimination is local within the chain and no tacticity or exact degree of polymerization is specified.
 
 ## Retained pathway
 
@@ -32,12 +30,12 @@ The relevant elimination occurs between neighboring repeat units in the same cha
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **4-centre cyclic concerted** · Break C2–Cl3 · C2–C4 1→2 · Form Cl3–H7 · C4 implicit H 2→1
+1. **4-centre cyclic concerted** · C1–C2 1→2 · Break C2–Cl3 · Form Cl3–H4 · C1 implicit H 2→1
 
 ### Declared endpoint
 
-- cleaved · `[C:1]-[Cl:2]`
-- cleaved · `[CH2:1]-[H:2]`
+- cleaved · `[C:1][Cl:2]`
+- cleaved · `[C:1][H:2]`
 - chain · `[C&H1]=[C&H1]`
 - free · `[H]Cl`
 
@@ -47,35 +45,24 @@ no new calculation
 
 ## First answer
 
-A plausible elementary route is a **direct, neutral, four-center concertive HCl elimination** between two adjacent PVC repeat units. The engine verified it as a single accepted step and confirmed the path.
+**Proposed elementary pathway (verified, step 1 of 1)**
 
-### Verified atom-level change
-Using the numbered pool:
+One elementary step: a concerted four‑centre (*cyclic*) elimination inside a single repeat unit of the PVC chain.
 
-- **C2–Cl3** single bond breaks (order 1 → 0).
-- One **C4–H** bond breaks; that hydrogen is atom **H7** (order 1 → 0).
-- **C2–C4** single bond becomes a double bond (order 1 → 2).
-- **Cl3–H7** forms, giving free **HCl** (order 0 → 1).
+| Change | Atom numbers |
+|---|---|
+| C1–C2 single → double bond | 1–2: order 1 → 2 |
+| C2–Cl bond broken | 2–3: order 1 → 0 |
+| C1–H bond broken | 1–H4: order 1 → 0 |
+| Cl3–H4 bond formed | 3–4: order 0 → 1 |
 
-Thus the backbone segment becomes
+- The abstracted hydrogen is the *one* hydrogen on the CH₂ carbon C1 (implicit H count 2 → 1); C2 keeps its own hydrogen (1 → 1). The product repeat unit is –CH=CH– (mol_2, C1=C2, one H on each carbon), and the released HCl is molecule mol_3 (Cl3–H4).
+- The TS is a monocyclic 4‑centre ring [C1–H···Cl–C2]; two σ bonds break (C–H, C–Cl), one σ (H–Cl) and one π (C=C) form. Lewis bookkeeping is clean: 0 unpaired electrons before and after, all formal charges 0, elements conserved (C₂H₃Cl in → C₂H₂ on the chain + HCl, the H being the removed one).
+- Geometry check: in the reactant the transferring H on C1 and Cl on C2 approach to ≈2.7 Å (heavy‑atom C1···Cl3 distance), i.e. the elimination is geometrically feasible at the repeat‑unit level; no ring is opened or closed.
 
-\[
-\mathrm{-CH_2-C(H)=C(H)-CH(Cl)-}
-\]
+**Endpoint check** (confirm_path, path_id 19a795c8ef13, confirmed): both required cleavages matched (C2–Cl3 and C1–H4), the backbone C=C motif [C&H1]=[C&H1] on atoms 1–2 matched, and HCl appears as a free product. One step, one accepted check, no rejections, no withdrawals.
 
-with Cl3 and H7 released as HCl. The polymer backbone remains intact; no chain scission or cross-linking is introduced. The step is closed-shell and neutral throughout, conserving all atoms and electrons.
-
-### Why this is plausible under the stated conditions
-In neat PVC in the dark, there is no solvent or added acid/base relay to stabilize separated ions. A concerted four-center elimination avoids discrete carbocation/chloride or carbanion/proton intermediates: the C–H hydrogen is transferred directly to the departing chloride while the adjacent C–C bond is promoted to a double bond. The engine’s check showed a monocyclic four-center TS with no hypercoordination.
-
-This is best regarded as an **idealized backbone elementary step**, not proof that it dominates real PVC degradation. The engine did not calculate its barrier; initiation at structural defects, local packing, temperature, and possible multi-site or defect-assisted zipping routes remain unresolved. It also does not rule out alternative mechanisms.
-
-### Verification summary
-- Confirmed path: `fcc5788eb4bd`
-- Accepted steps: **1**
-- Expansions: **0**
-- Supplies added: **0**
-- Withdrawals: **0**
-- Rejected step checks: **0**
-- Endpoint checks matched: both required cleavages, the backbone C=C motif, and free HCl.
-- Light condition remained dark; no photons were used.
+**Chemical context and caveats**
+- This is the classic molecular (four‑centre) dehydrochlorination of PVC: a neutral, unimolecular elimination of HCl with no radicals or ions, so it is consistent with dark, oxygen‑free thermal conditions; only heat is required and no initiator is needed.
+- Scope of what was verified: the engine checks connectivity, bond/electron bookkeeping, element balance and the stated endpoint only. It does not calculate the barrier. A concerted 4‑centre TS is orbital‑symmetry‑disfavoured in a strict sense; in real PVC the process is generally understood to initiate at defect sites (allylic Cl, branch points) and then propagate as a "zipper" conjugation, so I regard this single 4‑centre step as the representative local elementary event of that zipper rather than a claim about the actual initiation site or its activation energy. In the solid polymer, neighbouring chain segments and—if any—HCl catalysis can further lower the effective barrier; those were not modelled here.
+- No water, base or oxygen was introduced, so no ionic (E1/E2-type with external base) or radical-chain alternative was explored; this does not mean those were shown to be impossible.

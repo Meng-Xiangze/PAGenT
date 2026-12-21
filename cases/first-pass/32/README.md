@@ -10,25 +10,25 @@ Nylon 6,6 is immersed in aqueous sodium hydroxide. Propose a plausible elementar
 
 ## Starting pool
 
-Submitted SMILES · `[*]NCCCCCCNC(=O)CCCCC(=O)[*].[Na+].[OH-].O`
+Submitted SMILES · `*NCCCCCCNC(=O)CCCCC(=O)*.[OH-].[Na+]`
 
 Mapped structures in the initial material pool
 
-`*[N:1]([CH2:2][CH2:3][CH2:4][CH2:5][CH2:6][CH2:7][N:8]([C:9](=[O:10])[CH2:11][CH2:12][CH2:13][CH2:14][C:15](*)=[O:16])[H:21])[H:20]`
+`*[N:1]([CH2:2][CH2:3][CH2:4][CH2:5][CH2:6][CH2:7][N:8]([C:9](=[O:10])[CH2:11][CH2:12][CH2:13][CH2:14][C:15](*)=[O:16])[H:20])[H:19]`
 
-`[Na+:17]`
+`[O-:17][H:21]`
 
-`[O-:18][H:22]`
-
-`[O:19]([H:23])[H:24]`
+`[Na+:18]`
 
 ### Modelling assumptions
 
-The polymer is represented by one regular Nylon 6,6 period, with unspecified continuations left open at * and chain-end groups outside the local window.
+The polymer is modeled as a regular linear nylon-6,6 segment; the written period has continuation sites at the amide-forming N and carbonyl C.
 
-Aqueous sodium hydroxide is represented by Na+ as spectator, OH- as the reactive base/nucleophile, and water as the aqueous medium.
+Aqueous NaOH supplies hydroxide as the reactive species; sodium ion is a spectator and water is the bulk medium.
 
-Amide cleavage is treated as occurring at one backbone amide bond; the particular repeat or location is not specified.
+Only one backbone amide bond is required to be cleaved, leaving the remainder of the chain represented by the continuation sites.
+
+The carboxylate chain end is written as the deprotonated carboxylate and the amine chain end as neutral primary amine.
 
 ## Retained pathway
 
@@ -36,17 +36,17 @@ Amide cleavage is treated as occurring at one backbone amide bond; the particula
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · C9–O10 2→1 · Form C9–O18 · O10 charge 0→-1 · O18 charge -1→0
+1. **Closed-shell 3-centre relay** · C9–O10 2→1 · Form C9–O17 · O10 charge 0→-1 · O17 charge -1→0
 
 2. **Closed-shell 3-centre relay** · Break N8–C9 · C9–O10 1→2 · N8 charge 0→-1 · O10 charge -1→0
 
-3. **Closed-shell 3-centre relay** · Form N8–H22 · Break O18–H22 · N8 charge -1→0 · O18 charge 0→-1
+3. **Closed-shell 3-centre relay** · Form N8–H21 · Break O17–H21 · N8 charge -1→0 · O17 charge 0→-1
 
 ### Declared endpoint
 
-- cleaved · `[CX3:1](=[OX1])[NX3:2]`
-- chain · `[C&X3](=[O&X1])(-[O&-])-C`
-- chain · `[N&X3&H2]-[C&X4]`
+- cleaved · `[C:1](=[O:2])[N:3]`
+- chain · `C(=O)(-[O&-])-C`
+- chain · `[N&H2]-[C&X4]`
 
 ## Computation
 
@@ -54,16 +54,19 @@ no new calculation
 
 ## First answer
 
-A plausible aqueous-base hydrolysis pathway was built and verified on one Nylon 6,6 backbone amide bond, numbered around C9(=O10)–N8(H21).
+The pathway is confirmed (path_id 7eb747178bca, endpoint_verified true, 3 accepted steps, 0 expansions, 0 supplies, 0 withdrawals, 1 rejected check). All three steps are closed-shell polar three-centre relays on the numbered pool; the model used one written nylon-6,6 repeat unit with [OH]⁻ (atoms 17, 21) and Na⁺ (atom 18) in water.
 
-1. **Hydroxide addition to the amide carbonyl.** The hydroxide oxygen O18 attacks C9. The C9=O10 double bond becomes a single bond, C9–O18 forms, O18 becomes neutral, and O10 becomes an alkoxide oxygen. This gives a tetrahedral intermediate without yet breaking the polymer backbone.
+**Step 1 – hydroxide addition to the amide carbonyl (tetrahedral intermediate).**
+O17 of hydroxide attacks carbonyl C9; the C9=O10 π bond drops from order 2 to 1. Changes: C9–O17 forms, C9–O10 2→1; charges O17 −1→0, O10 0→−1. Product: a tetrahedral intermediate, C9 bonded to O10⁻, O17(H21, now neutral), N8, and C11. The two original molecules (amide + hydroxide) merge into one (mol_4).
 
-2. **Carbonyl re-formation and C–N cleavage.** O10 reforms C9=O10 while the σ-bond between C9 and amide nitrogen N8 breaks. N8 becomes an amidate anion. This is the actual bond-cleaving step: the verified cleavage is N8–C9.
+**Step 2 – collapse of the tetrahedral intermediate, C–N cleavage.**
+The O10 lone pair reforms C9=O10 while the C9–N8 σ bond breaks (the amide leaving group is expelled as N8⁻). Changes: C9–O10 1→2, N8–C9 1→0; charges O10 −1→0, N8 0→−1. This is the bond-breaking step: one molecule (mol_4) becomes two fragments — mol_5 carrying the amine-end N8⁻ and mol_6 carrying the new carboxylic acid (C9(=O10)–O17H21). Both continuation sites (s1 at N1, s1 at C15) and the whole backbone connectivity are retained on the two fragments.
 
-3. **Proton transfer to nitrogen.** The proton H22 is transferred from O18 to N8. N8 becomes a neutral –NH₂ group, and O18 remains as the negatively charged carboxylate oxygen. The final fragments therefore contain:
-   - a carboxylate chain end, C9(=O10)–O18⁻, verified as `[C&X3](=[O&X1])(-[O&-])-C`;
-   - an amine chain end, –N8H₂–C7, verified as `[N&X3&H2]-[C&X4]`.
+**Step 3 – proton transfer to complete the products.**
+The carboxylic acid proton H21 moves from O17 to the amide anion N8. Changes: O17–H21 1→0, N8–H21 0→1; charges O17 0→−1, N8 −1→0. Final products: mol_8 with the carboxylate chain end C9(=O10)–O17⁻ (motif atoms 9, 10, 11, 17) and mol_7 with the neutral primary amine chain end C7–N8H2 (H20 and H21; motif atoms 7, 8). Na⁺ (mol_3) is unchanged spectator; overall element/charge bookkeeping is conserved at every step (C12 H23 N2 O3, net charge 0).
 
-The path was confirmed: the required amide cleavage is matched at step 2, both final chain-end motifs are present, and all three product-forming steps are linked to those products. Sodium remains a spectator cation.
-
-Operation counts were three accepted steps, zero expansions, zero added supplies, and zero withdrawals. One preliminary step check was rejected only because the rule direction was ambiguous; it was rerun with the forward direction and accepted, so it was not a withdrawn or chemically rejected elementary step. The engine verified connectivity, valence, charge and target motifs; it did not establish a barrier, and sodium-specific ion pairing or explicit solvent reorganization was not modeled.
+**Bookkeeping and limits.**
+- Required outcomes checked by confirm_path: the cleaved motif C(=O)–N matched the broken bond [8, 9] (step 2); the carboxylate chain-end pattern matched atoms 9, 10, 11, 17; the amine chain-end pattern [N&H2]–C matched atoms 7, 8. Products are linked to all three steps; no unlinked cleavages.
+- One check_steps call was rejected (reason code ambiguous_direction) because the step-2 atom roles matched both directions of the reversible rule; it was re-issued with direction "forward" and accepted. That was a tool rejection, not a withdrawal; no step was withdrawn.
+- Sum |formal charge| stayed 1 throughout; the anion is simply carried from hydroxide → alkoxide → amide → carboxylate, and a single proton completes the neutral amine. In water the separated ions can be stabilized by solvation and the Na⁺ counterion; a concerted six-centre relay was not needed or attempted.
+- The engine verified bonds, electron bookkeeping and the declared targets only. No barriers, kinetics or rate-determining step were computed, and the suggestion that step 1 is a discrete intermediate rather than a concerted substitution rests on the standard addition–elimination picture, not on an engine calculation. The regular-chain model treats all backbone amides as equivalent; in a real polymer the same sequence applies at any amide, and the NaOH stoichiometry (at least one OH⁻ per cleaved amide) is the usual requirement.

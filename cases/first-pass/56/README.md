@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 27 requests
+**reported** · declared target matched · 22 requests
 
 ## Original question
 
@@ -10,25 +10,23 @@ Consider polyethylene (PE) in air, without irradiation. Assume a carbon-centered
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:1][CH:2][CH2:3][*:2].[O:4]=[O:5]`
+Submitted SMILES · `[*]CC[CH]CC[*].O=O`
 
 Mapped structures in the initial material pool
 
-`*[CH2:1][CH:2][CH2:3]*`
+`*[CH2:1][CH2:2][CH:3][CH2:4][CH2:5]*`
 
-`[O:4]=[O:5]` · X3Sigma_g-
+`[O:6]=[O:7]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The polymer is polyethylene, represented by the shortest internal methylene-centered radical window [*]CH2-CH(*)-CH2[*].
+The polyethylene chain is represented by a finite local window with open continuation marks at both ends, not by a capped oligomer.
 
-Air supplies triplet molecular oxygen, written as O=O; other air constituents are not treated as reactants unless explicitly needed later.
+The pre-existing radical is taken to be at an internal secondary methylene carbon, written as -CH•-.
 
-"Without irradiation" means a thermal/dark radical process, so photons are set to 0.
+Air is modeled as O2 only; water, N2, Ar and other air components are not explicitly introduced.
 
-The radical is already present at an internal backbone carbon and is not counted as an additionally requested product.
-
-Formation and fate of non-CO2 coproducts are left open and are inferred only as needed for a plausible pathway.
+No irradiation means no photon-driven initiation is included; the pre-existing radical is the starting point.
 
 ## Retained pathway
 
@@ -36,25 +34,23 @@ Formation and fate of non-CO2 coproducts are left open and are inferred only as 
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Form C2–O4 · O4–O5 2→1 · C2 unpaired e⁻ 1→0 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
+1. **Homolysis ↔ recombination** · Form C3–O6 · O6–O7 2→1 · C3 unpaired e⁻ 1→0 · O7 unpaired e⁻ 0→1 · O6–O7 triplet→∅
 
-2. **Radical 3-centre relay** · Form O5–H8 · O5 unpaired e⁻ 1→0 · C6 implicit H 2→1 · C6 unpaired e⁻ 0→1
+2. **Radical 3-centre relay** · Form O7–H8 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1 · O7 unpaired e⁻ 1→0
 
-3. **Homolysis ↔ recombination** · Break O4–O5 · O4 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1
+3. **Homolysis ↔ recombination** · Break O6–O7 · O6 unpaired e⁻ 0→1 · O7 unpaired e⁻ 0→1
 
-4. **Radical 3-centre relay** · Break C2–C3 · C2–O4 1→2 · C3 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
+4. **Radical 3-centre relay** · Break C3–C4 · C3–O6 1→2 · C4 unpaired e⁻ 0→1 · O6 unpaired e⁻ 1→0
 
-5. **Homolysis ↔ recombination** · C3–C6 1→2 · C3 unpaired e⁻ 1→0 · C6 unpaired e⁻ 1→0
+5. **Radical 3-centre relay** · Form O7–H9 · C3 implicit H 1→0 · C3 unpaired e⁻ 0→1 · O7 unpaired e⁻ 1→0
 
-6. **Radical 3-centre relay** · Form O5–H11 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 1→0
+6. **Homolysis ↔ recombination** · Form C3–O10 · O10–O11 2→1 · C3 unpaired e⁻ 1→0 · O11 unpaired e⁻ 0→1 · O10–O11 triplet→∅
 
-7. **Homolysis ↔ recombination** · Form C2–O9 · O9–O10 2→1 · C2 unpaired e⁻ 1→0 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
+7. **Radical 3-centre relay** · Form O11–H12 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O11 unpaired e⁻ 1→0
 
-8. **Radical 3-centre relay** · Form O10–H12 · C7 implicit H 2→1 · C7 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
+8. **Homolysis ↔ recombination** · Break O10–O11 · O10 unpaired e⁻ 0→1 · O11 unpaired e⁻ 0→1
 
-9. **Homolysis ↔ recombination** · Break O9–O10 · O9 unpaired e⁻ 0→1 · O10 unpaired e⁻ 0→1
-
-10. **Radical 3-centre relay** · Break C1–C2 · C2–O9 1→2 · C1 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
+9. **Radical 3-centre relay** · Break C2–C3 · C3–O10 1→2 · C2 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
@@ -66,29 +62,26 @@ no new calculation
 
 ## First answer
 
-A plausible dark, thermal autoxidation route from a PE backbone radical to CO₂ was built and the CO₂ endpoint was confirmed by the engine.
+A structural pathway was built in the dark gas-phase pool from the internal secondary carbon radical at **C3** and O₂. The path contains **9 accepted elementary steps, 1 O₂ supplement, 0 chain expansions, 0 withdrawals, and 0 rejected step checks**. `confirm_path` verified the endpoint: neutral free **O=C=O** containing **C3, O6, and O10**, present once after the path.
 
-## Verified atom-level pathway
+### Verified atom changes
 
-1. **O₂ capture:** backbone radical C2 recombines with one O atom of triplet O₂ (O4–O5). This forms C2–O4 and leaves the terminal O5 radical — a secondary alkylperoxyl radical, R–OO•.
-2. **Intramolecular H transfer:** O5• abstracts a γ-backbone hydrogen from C6. This gives the secondary hydroperoxide C2–O4–O5–H and moves the radical to C6.
-3. **Hydroperoxide homolysis:** O4–O5 breaks, giving the backbone alkoxy radical C2–O4• plus HO•.
-4. **β-scission of the alkoxy radical:** O4 forms the C2=O4 carbonyl bond while C2–C3 breaks. This produces a backbone aldehyde end at C2 and a C3 radical on the other chain fragment.
-5. **Side-fragment radical recombination:** C3• and C6• form C3=C6, removing those adjacent radicals from the side fragment. This step is not on the CO₂-forming link.
-6. **Aldehyde H abstraction:** the HO• from step 3 abstracts the aldehydic H at C2, forming water and the acyl radical C2(=O4)•.
-7. **Second O₂ capture:** the acyl radical adds triplet O₂, forming C2–O9 and leaving O10• — an acylperoxyl radical.
-8. **Peracid formation:** O10• abstracts an allylic H from the detached alkene fragment at C7, giving the acyl peracid C2(=O4)–O9–O10–H and a C7 allylic radical.
-9. **Peracid O–O homolysis:** O9–O10 breaks, giving the acyloxy radical C2(=O4)–O9• and HO•.
-10. **Decarboxylation:** O9 forms the second C=O bond to C2 while the C2–C1 bond breaks. This releases **O=C=O** containing atoms **C2, O4 and O9**, and leaves a C1 carbon radical.
+1. **O₂ capture at C3:** C3–O6 forms while O6–O7 drops from double to single; the unpaired electron moves to terminal O7, giving a polymer peroxyl radical.
+2. **Intramolecular H transfer:** O7 abstracts an H from C5 through the six-membered arrangement; C5–H breaks and O7–H forms, giving a hydroperoxide and a C5 radical.
+3. **O–O homolysis:** O6–O7 breaks, giving an alkoxy radical at O6 and a hydroxyl radical at O7.
+4. **Alkoxy β-scission:** O6–C3 becomes a double bond and C3–C4 breaks; the radical is transferred to C4. This produces an aldehyde-like C3 fragment.
+5. **Aldehyde H abstraction:** the O7 hydroxyl radical removes the aldehydic H from C3, forming water and an acyl radical at C3.
+6. **Second O₂ capture:** a second O₂ adds at C3 to form C3–O10, leaving a radical on terminal O11.
+7. **Peroxyl H abstraction:** O11 removes an H from C1; O11–H forms and C1 becomes a radical, converting the acylperoxyl into an acylperoxyacid.
+8. **O–O homolysis:** O10–O11 breaks, giving an acyloxy radical at O10 and a hydroxyl radical at O11.
+9. **Decarboxylation:** O10–C3 increases from single to double while C2–C3 breaks; the radical moves to C2 and releases **O6=C3=O10, i.e. CO₂**.
 
-## What the engine confirmed
+Thus C3 is converted from a backbone carbon into free CO₂; both of its final C=O oxygens are tracked separately to O6 and O10. The remaining chain is fragmented into open-site fragments bearing C1/C2 and C4/C5 radicals, and an OH radical remains. Under air these would continue to propagate or recombine.
 
-- The endpoint requiring net free **O=C=O** matched once.
-- The CO₂-linked steps are steps **1,2,3,4,6,7,8,9,10**.
-- Operations: **10 accepted elementary steps, 1 chain expansion, 1 additional O₂ supply, 0 withdrawals, 0 rejected step checks**.
-- No photons were used; the recorded condition is dark with a zero photon cap.
-- No unresolved transcription error was reported.
+### Assessment and limits
 
-## Qualifications
-
-The engine checked connectivity, bond-order changes, electron/radical bookkeeping and the declared CO₂ target. It did not calculate barriers or establish kinetics. In particular, the two O–O homolyses and radical H transfers would need suitable temperature, segment mobility and O₂ diffusion; the allylic H donor in step 8 comes from the detached alkene fragment. Radical spin coupling and other untested alternative routes were not excluded.
+- The structural and electron-bookkeeping path is confirmed, but this is **not a computed kinetic proof**.
+- Thermal O–O homolysis is supported only by precedent R1 with a different secondary alkyl hydroperoxide; barriers in this polyethylene environment were not calculated.
+- No local DFT was run. Spin coupling between the radical fragments, cage effects, crystallinity, O₂ diffusion, and the fate of the residual radicals remain unresolved.
+- The medium was recorded as gas and air was represented by O₂ only; N₂, Ar, water vapor, and condensed-phase polymer structure were not modeled.
+- The engine verified connectivity, charge/unpaired-electron bookkeeping, and the CO₂ target; it does not verify transition-state accessibility or exclude alternative pathways.

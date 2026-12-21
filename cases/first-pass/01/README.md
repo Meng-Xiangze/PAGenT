@@ -18,13 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is represented as a regular linear polyethylene chain with unspecified continuation at both open chain ends.
+PE is represented as an ideal linear saturated chain of repeating -CH2-CH2- units with open continuation bonds.
 
-No oxygen-containing species are present because the degradation is explicitly without oxygen.
+The initial thermal degradation chemistry is initiated thermally without illumination or oxygen, but no catalyst, temperature, or chain length is specified.
 
-Temperature and any initiator are unspecified, so the sequence begins with a generic thermally accessible C-C homolysis and proceeds through carbon-centered radical intermediates.
-
-Only formation of a backbone C=C bond is required; other degradation products and secondary crosslinking or aromatization are not constrained.
+A plausible radical pathway may also cause chain scission or other secondary events; only formation of a backbone C=C unit is locked as mandatory.
 
 ## Retained pathway
 
@@ -32,15 +30,15 @@ Only formation of a backbone C=C bond is required; other degradation products an
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break C1–C2 · C1 unpaired e⁻ 0→1 · C2 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break C1–C3 · C1 unpaired e⁻ 0→1 · C3 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form C1–H7 · C1 unpaired e⁻ 1→0 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1
+2. **Radical 3-centre relay** · Form C1–H7 · C1 unpaired e⁻ 1→0 · C6 implicit H 2→1 · C6 unpaired e⁻ 0→1
 
-3. **Homolysis ↔ recombination** · C2–C5 1→2 · C2 unpaired e⁻ 1→0 · C5 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Form C3–H8 · C5–C6 1→2 · C3 unpaired e⁻ 1→0 · C5 implicit H 2→1 · C6 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `C=C`
+- chain · `[CH1]=[CH1]`
 
 ## Computation
 
@@ -48,40 +46,34 @@ no new calculation
 
 ## First answer
 
-## Proposed dark, oxygen-free PE degradation sequence
+The engine confirmed the pathway (`path_id` 09aabea8908b, `endpoint_verified: true`). It ran 3 accepted elementary steps, 2 chain expansions, 0 withdrawals and 0 rejected step checks; the locked target "[CH1]=[CH1]" matched on atoms 5–6.
 
-A six-carbon linear PE segment with open chain continuations was used to model the backbone. The engine accepted three elementary steps and confirmed a backbone C=C bond.
+## Proposed sequence (dark, no O₂, thermal)
 
-1. **Backbone C–C homolysis**\
-   The C1–C2 single bond breaks homolytically:
-   \[
-   \ce{PE-C1-C2-PE -> PE-C1^. + ^.C2-PE}
-   \]
-   C1 and C2 each gain one unpaired electron. This is the radical initiation step and also produces chain scission.
+**Step 1 — Initiation: backbone C–C homolysis.**\
+A backbone bond (atom 1 – atom 3) breaks homolytically:
+- C1–C3 order 1 → 0; C1 and C3 each gain one unpaired electron.
 
-2. **Intermolecular radical hydrogen relay**\
-   Carbon radical C1 abstracts a hydrogen (H7) from backbone carbon C5 on the radical-bearing partner fragment:
-   \[
-   \ce{C1^. + C5-H -> C1-H + C5^.}
-   \]
-   C1 is quenched, the C5–H bond is broken, and the radical moves to C5. This places radicals on adjacent carbons C2 and C5 in the same fragment.
+This is the thermal initiation step; it splits one chain into two carbon-centred macroradicals (mol_2 and mol_3). Spin coupling on the two radicals is recorded as unassigned — no excited state, surface crossing or light is invoked, and the engine does not check radical-pair spin.
 
-3. **Radical recombination to a π bond**\
-   The two adjacent carbon radicals C2 and C5 combine their unpaired electrons:
-   \[
-   \ce{C2^. - C5^. -> C2=C5}
-   \]
-   The existing C2–C5 single bond becomes a double bond, leaving C5–C6 attached so the double bond is on the PE chain as a vinyl terminus, rather than being free ethylene.
+**Step 2 — Intramolecular backbiting (1,4-H transfer).**\
+Within the four-carbon macroradical, the primary radical at C1 abstracts a hydrogen from the backbone carbon C6:
+- C1–H7 formed; C6–H (H7) broken; C1 unpaired e⁻ 1 → 0; C6 unpaired e⁻ 0 → 1.
 
-## Verified outcome
+The abstracted H (H7) is kept as an explicit atom bound to C1, quenching C1 to a CH₃ end and placing the radical at the internal, secondary carbon C6. The sampled geometry (C1···C6 ≈ 3.1 Å, 32/32 conformers) is consistent with a 5-membered transfer TS; no barrier was computed.
 
-- The engine confirmed the target motif **C=C** at atoms **2 and 5**.
-- All three accepted steps are linked to the final product.
-- No photons were involved, consistent with the stated dark conditions.
-- No oxygen or other supplemental reagent was added.
-- Operations: **3 steps, 2 chain expansions, 0 supplies, 0 withdrawals, 0 rejected step checks**.
-- Carbon and hydrogen counts and formal charges are conserved through each step; the final pool has no remaining unpaired electrons.
+**Step 3 — Disproportionation / β-H transfer with C=C formation.**\
+The secondary radical C6 (on mol_5) combines with the other macroradical C3 (on mol_6):
+- C3–H8 formed (C3 radical 1 → 0); C5–H8 broken; and the electron rearrangement raises C5–C6 from 1 → 2 with both unpaired electrons quenched.
 
-## What the engine did and did not establish
+Net result: an internal vinylene unit forms on the backbone fragment — C5 and C6 are each CH (one H) joined by a double bond, i.e. **–CH=CH–** with the polymer continuation still attached at C6. Fragment mol_6 is left as a saturated C3–H8 / C4 end.
 
-The engine verified connectivity, bond-order changes, electron bookkeeping, atom conservation, and the declared endpoint. It did **not** calculate activation barriers, establish radical-pair spin coupling or cage escape, or prove that this pathway outcompetes other thermal routes. In particular, the intermolecular H transfer in step 2 requires the two radical-bearing fragments to encounter or remain in proximity. This sequence is therefore a structurally validated, mechanistically plausible route to a **terminal backbone vinyl C=C**, not a complete kinetic or energetic proof.
+## What the engine verified vs. what it did not
+
+Verified by the engine: atom connectivity, bond-order changes, charge balance, unpaired-electron bookkeeping, molecule counts and the declared endpoint motif. All three steps trace to the product through shared edited atoms (product_steps = [1, 2, 3]), and no required cleavage was left unlinked.
+
+Not verified (my mechanistic judgement, open to challenge):
+- **Barriers/kinetics.** No DFT or transition-state energies were computed here. The 1,4-H backbiting (5-membered TS) and the intermolecular disproportionation are proposed as plausible low-energy radical steps, but the engine neither proves feasibility nor excludes alternatives. A 6-membered (1,5) backbiting shift might compete in longer real chains, and a competing β-scission would instead give a terminal vinyl group (CH=CH₂), which the locked [CH1]=[CH1] target excludes.
+- **Spin.** Triplet/singlet coupling of the radical pair and any cage effects are unassigned.
+- **Conditions.** Temperature, chain length and radical concentration were not specified; the model is an ideal linear –CH₂–CH₂– chain, and I assumed no catalyst, no light and no oxygen (consistent with the recorded dark/0-photon conditions).
+- **Net release.** Step 1 already produces chain scission, so the product is a shorter polymer bearing the internal C=C plus a saturated fragment; the question only locked formation of the backbone double bond, which is satisfied.

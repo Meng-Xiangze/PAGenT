@@ -10,23 +10,23 @@ Natural rubber, that is polyisoprene, with the repeating unit –CH2–C(CH3)=CH
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:2]/[C:3]([CH3:6])=[CH:4]\[CH2:5][*:2].[O:7]=[O:8]`
+Submitted SMILES · `[*:100][CH2:1][C:2]([CH3:3])=[CH:4][CH2:5][*:101].[O:6]=[O:7]`
 
 Mapped structures in the initial material pool
 
-`*[CH2:2]/[C:3](=[CH:4]\[CH2:5]*)[CH3:6]`
+`*[CH2:1][C:2]([CH3:3])=[CH:4][CH2:5]*`
 
-`[O:7]=[O:8]` · X3Sigma_g-
+`[O:6]=[O:7]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-Natural rubber is represented as cis-1,4-polyisoprene, with one C5H8 repeat period and open continuation ports at both chain ends.
+Air is represented by triplet dioxygen O=O as the reactive oxygen supply; the other air components are omitted and may be supplied by the medium as needed.
 
-Air is represented by molecular oxygen; the polymer is treated in bulk, with no separate aqueous or stated gas-phase medium.
+Thermo-oxidative aging in the dark is represented as a thermal process with no illumination.
 
-The temperature is not specified beyond thermo-oxidative aging, and no exact temperature or oxygen pressure is assigned.
+The precise cis/trans alkene geometry and chain length of natural rubber are not specified by the given repeating unit, so one unspecified-geometry 1,4-polyisoprene repeat is used as an open periodic window.
 
-The hydroperoxide may be located at either allylic backbone methylene of the isoprene repeat; the elementary pathway selects one such site.
+Any hydroperoxide stereochemistry and any co-reactants or catalytic species needed for a plausible elementary pathway are left open.
 
 ## Retained pathway
 
@@ -34,15 +34,15 @@ The hydroperoxide may be located at either allylic backbone methylene of the iso
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · O7–O8 2→1 · Form O7–H14 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O8 unpaired e⁻ 0→1 · O7–O8 triplet→∅
+1. **Radical 3-centre relay** · O6–O7 2→1 · Form O6–H8 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O7 unpaired e⁻ 0→1 · O6–O7 triplet→∅
 
-2. **Homolysis ↔ recombination** · Form C2–O15 · O15–O16 2→1 · C2 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1 · O15–O16 triplet→∅
+2. **Homolysis ↔ recombination** · Form C1–O9 · O9–O10 2→1 · C1 unpaired e⁻ 1→0 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
 
-3. **Radical 3-centre relay** · Form O16–H17 · C12 implicit H 2→1 · C12 unpaired e⁻ 0→1 · O16 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Form O10–H11 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&H1](-[O&X2]-[O&X2&H1])(-C=C)-C`
+- chain · `[C&H1](-O-[O&H1])-C=C`
 
 ## Computation
 
@@ -50,42 +50,40 @@ no new calculation
 
 ## First answer
 
-A chemically reasonable dark thermo-oxidative route is the standard allylic autoxidation sequence, with the final hydroperoxide retained on the polyisoprene backbone.
+Yes. A plausible elementary sequence is a radical-chain autoxidation initiated by abstraction of an allylic hydrogen from the backbone methylene, followed by O₂ addition and H abstraction to give the chain-bound hydroperoxide.
 
-### Accepted elementary pathway
+**Verified mechanism on the numbered pool**
 
-1. **Initiation by allylic H abstraction from triplet O₂**\
-   The first O₂ molecule abstracts a hydrogen from backbone allylic methylene C2 through a three-centre radical relay:
-   \[
-   \ce{chain-CH2 + ^3O2 -> chain-CH^. + HOO^.}
-   \]
-   In the numbered pool this breaks C2–H14 and forms O7–H14, leaving an allylic radical at C2 and an unpaired electron on O8. This is an endothermic/barrier-bearing initiation step, not claimed to be fast in the dark.
+1. **Initiation — allylic H abstraction by triplet O₂**\
+   O₂ atoms O6/O7 abstracted one hydrogen from allylic methylene C1:\
+   C1–H → C1•, O6–H formed, O7 remains radical.\
+   Products: chain allylic radical at C1 and hydroperoxyl radical HOO• (O6–H8–O7•).\
+   This is the slow thermal initiation step; the engine verified bond and electron bookkeeping only.
 
-2. **O₂ capture by the allylic radical**\
-   A second O₂ molecule adds at C2:
-   \[
-   \ce{chain-CH^. + O2 -> chain-CH(OO)^.}
-   \]
-   The engine records formation of C2–O15 and leaves the terminal peroxyl radical on O16. This is the usual propagation step; the O₂ approach is open and produces the chain-bound peroxyl radical.
+2. **O₂ addition to the allylic chain radical**\
+   A second triplet O₂ (O9/O10) recombined at C1:\
+   C1• + O9–O10 → C1–O9–O10•.\
+   This gives a chain-bound allylic peroxyl radical. No entrance barrier was calculated; radical recombination is the standard autoxidation propagation step.
 
-3. **Hydrogen transfer to give the hydroperoxide**\
-   The terminal peroxyl oxygen O16 abstracts a hydrogen from C12, the adjacent allylic backbone methylene of the neighbouring repeat:
-   \[
-   \ce{chain-CH(OO)^. + chain'-CH2 -> chain-CH(OOH) + chain'-CH^.}
-   \]
-   This forms O16–H17 and leaves an allylic radical at C12. The hydroperoxide is therefore covalently attached to the chain as C2–O15–O16–H17, while the radical is transferred to another chain position so propagation can continue.
+3. **H abstraction to form the hydroperoxide**\
+   Terminal peroxyl oxygen O10 abstracted an allylic hydrogen (H11) from the other backbone methylene C5:\
+   O10–H11 formed, C5–H broken, giving C5•.\
+   Result: **C1–O9–O10–H11**, i.e. a C–OOH group on the former allylic methylene C1, while the hydroperoxide remains attached to the polyisoprene chain.
 
-### Verification
+**Final verified motif**
 
-- **Path result:** confirmed.
-- **Elementary steps:** 3 accepted; 0 withdrawals; 0 rejected step checks.
-- **End-point match:** atoms C2, C3, C4, C12, O15 and O16 satisfy the required motif `[C&H1](-O-O-H)(-C=C)-C`, i.e. a backbone allylic carbon bearing `–OOH`, still bonded into the polyisoprene chain.
-- **Chain continuity:** the hydroperoxide-bearing carbon C2 retains bonds to C3 and C12; the hydroperoxide was not released as a free species.
-- **Supplies/expansions:** one neighbouring repeat was expanded and one additional O₂ was supplied.
+The confirmed chain match uses atoms **C1–C2=C4** with branch **C1–O9–O10–H11**. C1 has one hydrogen and is still connected to open site s1; C5, now carrying one hydrogen and one unpaired electron, is connected to open site s2. Thus the hydroperoxide is on the polymer backbone, not released as a small molecule.
 
-### Qualifications
+**Path verification and counts**
 
-- In bulk rubber, an **intermolecular** H transfer from another polyisoprene chain is an equally plausible, perhaps dominant, propagation route; the verified route uses the geometrically convenient 1,5-intramolecular transfer from the adjacent repeat. No barrier comparison was calculated here.
-- Radical-pair spin coupling and possible triplet/singlet constraints were **not** established by the engine.
-- The workbench records the medium as `gas` because only water or gas are available as medium labels; the real system is a bulk elastomer in air. This affects kinetics, not the verified atom connectivity.
-- The route accounts for formation of one chain-bound hydroperoxide plus residual HOO• and a backbone allylic radical; it does not assert a termination or product distribution.
+- Endpoint verified by `confirm_path`: **true**
+- Matched endpoint atoms: **1, 2, 4, 9, 10**
+- Operations: **3 committed steps, 1 independent O₂ supplement, 0 chain expansions, 0 withdrawals, 0 rejected step checks**
+- No earlier step was withdrawn; none of the checked steps was rejected.
+
+**Unresolved points**
+
+- The initiation barrier, the intramolecular H-transfer barrier, and possible competing intermolecular H abstraction were not calculated.
+- Radical-pair spin coupling after the triplet-O₂ step was left unassigned; the engine does not verify spin conservation or surface crossing.
+- The sampled geometry for step 3 gave a C5···O10 contact of about 4.1 Å minimum, but topology and geometry alone do not establish a barrier.
+- The HOO• coproduct from initiation remains in the pool and is not part of the hydroperoxide product; the C5 allylic radical can continue autoxidation.

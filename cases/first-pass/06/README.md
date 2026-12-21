@@ -18,15 +18,20 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is linear PVC, represented by one –CH2–CHCl– repeat with open continuation sites.
+Pure, regular head-to-tail poly(vinyl chloride) with unspecified tacticity is intended.
 
-No oxygen, water, air, or other oxygen-containing additive is present; no photochemical excitation is supplied.
+Dark conditions mean no photochemical excitation.
+
+No O2, water, or other oxygen-containing additive or impurity is present.
+
+Phosgene is the requested free product; no oxygen-containing cosolvent or reagent is supplied.
 
 No reaction steps retained.
 
 ### Declared endpoint
 
 - free · `O=C(Cl)Cl`
+- cleaved · `[C&H2:1]-[C&H1:2]`
 
 ## Computation
 
@@ -34,4 +39,4 @@ no new calculation
 
 ## First answer
 
-No pathway in the declared material pool can produce free COCl2. The pool is a linear PVC repeat unit containing only C, H, and Cl (atoms 1 C with 2 H, 2 C with 1 H, and 3 Cl), with open sites s1 and s2. The stated conditions are dark, no oxygen, and no water, and no oxygen-containing species is present or allowed. Phosgene COCl2 requires an oxygen atom, but no oxygen atom exists anywhere in the reactant pool and no elementary bond/electron edit or allowed supply can create an oxygen atom. Therefore the requested endpoint "free phosgene must be present at the end" cannot satisfy atom balance under the stated conditions without adding an unstated oxygen source. The barrier to a mechanistic proposal here is not an untested alternative route but the absence of the required element in the allowed pool.
+No oxygen atom is available in the stated system. The pool contains only poly(vinyl chloride) atoms (C, H, Cl), and the conditions explicitly exclude O2, water, and any oxygen-containing additive or impurity; dark conditions also exclude photochemical oxygen generation. Free phosgene (O=C(Cl)2) requires one oxygen atom per molecule, so its formation cannot satisfy the elemental balance from PVC alone. Dehydrochlorination or radical rearrangement of PVC could release HCl or chlorinated hydrocarbons, but cannot produce free COCl2 without an oxygen source. Therefore no elementary pathway to free phosgene can be verified under the stated conditions.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 13 requests
+**reported** · declared target matched · 15 requests
 
 ## Original question
 
@@ -20,13 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PET is represented by one regular linear period with an O-C(=O) junction between repeats.
+The written [*:1]/[*:2] PET window is one repeat unit of a continuing linear PET chain; its inter-unit continuation is the ester bond between carbonyl carbon and the next ether/ester oxygen.
 
-Superoxide is a separate O2•− species in unlimited supply; the starting pool contains one molecule and more molecules may be supplied.
+One superoxide anion is written initially to establish the supply; the stated unlimited supply permits further superoxide equivalents to be supplied later.
 
-No solvent, pH, or other reagent was stated, so the pathway uses only PET, superoxide, and species formed from them.
-
-A PET fragment means a polymeric chain that remains covalently joined to the new aromatic carboxylate end.
+Dark means no photochemical excitation, so photons = 0.
 
 ## Retained pathway
 
@@ -34,17 +32,17 @@ A PET fragment means a polymeric chain that remains covalently joined to the new
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O15 · O6 charge 0→-1 · O15 charge -1→0
+1. **Closed-shell 3-centre relay** · Form O15–H18 · Break O17–H18 · O15 charge -1→0 · O17 charge 0→-1
 
-2. **Closed-shell 3-centre relay** · Break O4–C5 · C5–O6 1→2 · O4 charge 0→-1 · O6 charge -1→0
+2. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O17 · O6 charge 0→-1 · O17 charge -1→0
 
-3. **Single-electron transfer** · O31–O32 1→2 · O16 charge 0→-1 · O16 unpaired e⁻ 1→0 · O31 charge -1→0 · O32 unpaired e⁻ 1→0 · O31–O32 ∅→unknown
+3. **Closed-shell 3-centre relay** · Break O4–C5 · C5–O6 1→2 · O4 charge 0→-1 · O6 charge -1→0
 
-4. **Heterolysis ↔ coordination** · Break O15–O16 · O15 charge 0→-1 · O16 charge -1→0
+4. **Closed-shell 3-centre relay** · Form O4–H19 · Break O17–H19 · O4 charge -1→0 · O17 charge 0→-1
 
 ### Declared endpoint
 
-- cleaved · `[C:1](=[O])-[O;X2:2]`
+- cleaved · `[CX3:1](=[OX1])[OX2:2]`
 - chain · `c-C(=O)-[O&-]`
 
 ## Computation
@@ -53,53 +51,28 @@ no new calculation
 
 ## First answer
 
-The engine confirmed the proposed pathway (`path_id` 4ed99e947e7b, status **confirmed**, `endpoint_verified: true`). The three declared target matches are:
+The verified pathway cleaves the intra-repeat backbone ester bond C5–O4 and leaves the carboxylate on the aromatic PET fragment.
 
-- **Ester cleavage** (`cleaved`): broken bond **[4,5]** in step 2, matching `[C:1](=[O])-[O;X2:2]`.
-- **Carboxylate chain end** (`chain`): matched atoms **[5,6,7,15]** in the final PET fragment, matching `c-C(=O)-[O&-]`.
-- **Chain retention**: the carboxylate carbon C5 remains attached to aromatic C7 of the terephthalate unit, and that fragment continues through atoms 17–30 to open site atom 27. It is therefore still a PET fragment.
+**Verified sequence (4 accepted elementary steps):**
 
-## Verified pathway
+1. **Superoxide/water proton transfer.** Superoxide O15 abstracts H18 from water O17:\
+   O15–H18 forms and O17–H18 breaks, producing HO₂• (O15–O16•, atoms 15/16/18) and hydroxide O17–H19 (charge −1).\
+   *Qualification:* this is an uphill acid–base pre-equilibrium (HO₂ pKa ≈ 4.8 versus water ≈ 15.7). Excess superoxide and subsequent hydroxide consumption can sustain a small hydroxide flux, but no barrier or equilibrium constant was calculated.
 
-Atom numbering from the numbered pool:
+2. **Hydroxide addition to the ester carbonyl.** O17 attacks C5; C5=O6 becomes C5–O6 and C5–O17 forms. O17 becomes neutral and O6 becomes the tetrahedral alkoxide (−1).
 
-- PET ester: **O4–C5(=O6)**, with C5 attached to aromatic C7.
-- First superoxide: **O15(−)–O16•**.
-- Second superoxide: **O31(−)–O32•**.
+3. **Acyl–oxygen cleavage.** O6 reforms C5=O6 while C5–O4 breaks. O4 becomes an alkoxide (−1), producing the PET carboxylic acid C5(=O6)–O17–H19 and the ethylene-fragment alkoxide. The engine records the required broken bond as **atoms 4–5** and the cleavage is linked to step 3.
 
-1. **Nucleophilic addition of superoxide to the ester carbonyl**\
-   `polar_3center_relay`, roles a = O15, b = C5, c = O6.\
-   O15–C5 forms; the C5=O6 π bond becomes a single bond; O6 becomes anionic. This gives the tetrahedral alkoxide intermediate.
+4. **Proton transfer to the departing alkoxide.** O4 abstracts H19 from O17: O4–H19 forms and O17–H19 breaks. This gives neutral alcohol on the ethylene fragment and carboxylate O17 (−1).
 
-2. **Collapse of the tetrahedral intermediate / ester C–O cleavage**\
-   `polar_3center_relay`, roles a = O6, b = C5, c = O4.\
-   O6 re-forms C5=O6 and O4–C5 breaks; O4 becomes the alkoxide end of the ethylene-glycol fragment. The PET aromatic fragment now carries C5(=O6)–O15–O16•, an acylperoxy radical.
+**Final verified products:**
 
-3. **One-electron reduction of the acylperoxy radical**\
-   `single_electron_transfer`, donor = O31 of a second superoxide, acceptor = O16.\
-   O16 becomes O16−, giving the acylperoxy anion C5(=O6)–O15–O16−. The donor O31/O32 unit becomes closed-shell O=O (engine electronic state: unknown, but no photon was used).
+- **Aromatic PET fragment, mol_10:** C5(=O6)–O17⁻ attached through C7 to the aromatic ring and continuing through C13=O14 to open site s1. The engine matched the required chain `c-C(=O)-[O&-]` at atoms **5, 6, 7, 17**.
+- **Ethylene fragment, mol_9:** open site O1–C2–C3–O4–H19, with O4 now a neutral hydroxyl.
+- **HO₂ radical, mol_4:** O15–H18–O16•.
 
-4. **O–O heterolysis to the carboxylate**\
-   `heterolysis_coordination`, roles a = O16, b = O15.\
-   O15–O16 breaks; O15 becomes anionic and remains bonded to C5, giving **C5(=O6)–O15−**, i.e. the PET-bound carboxylate –C(=O)O−. O16 leaves as a neutral oxygen atom.
+`confirm_path` returned **confirmed**, with `endpoint_verified: true`, no unlinked cleavages, and product steps 1–4 linked. The overall charge remains −1, residing on the PET carboxylate.
 
-## Operation counts
+**Operation record:** 4 committed steps, 1 water supply addition, 0 chain expansions, 1 withdrawn proposal, and 1 rejected check. The rejection was an `ambiguous_direction` check for step 3 and was corrected by specifying forward direction; it was not a chemical impossibility. The withdrawal discarded an earlier direct-superoxide-addition proposal, which is not part of the verified pathway.
 
-From `confirm_path`:
-
-- **4 accepted elementary steps**
-- **1 chain expansion** (to display the PET continuation)
-- **1 additional superoxide supplied**
-- **0 withdrawals**
-- **0 rejected step checks**
-- No unlinked cleavages
-
-All proposed steps were accepted; none were withdrawn or rejected.
-
-## Unchecked and unresolved points
-
-The engine verified connectivity, bond/charge/unpaired-electron bookkeeping and the declared endpoints. It did **not** establish kinetic feasibility, barriers, spin conservation, or medium stabilization. In particular:
-
-- The terminal **O atom O16** produced in step 4 is a high-energy species; in a condensed PET phase it would likely be quenched by C–H abstraction or reaction with O2. That secondary fate was not modeled and is not part of the verified carboxylate target.
-- The O=O electronic state from step 3 is recorded as **unknown**; no spin or intersystem-crossing check was performed.
-- No DFT barrier calculation was run, so the ranking of this route against alternatives was not tested.
+**What remains unchecked:** the engine verified connectivity, bond orders, charge/electron bookkeeping, and the declared endpoints, not activation barriers. In particular, step 1 is thermodynamically uphill and could be replaced by a more explicit aqueous relay or superoxide-disproportionation route; no claim is made here that all alternatives were excluded. Dark conditions were retained throughout (`photons = 0`).

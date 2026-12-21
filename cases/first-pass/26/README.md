@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 18 requests
+**reported** · declared target matched · 11 requests
 
 ## Original question
 
@@ -10,23 +10,25 @@ Polyoxymethylene (POM), repeating unit –CH2–O–, is placed in aqueous acid 
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CO[*:2].O.[OH3+]`
+Submitted SMILES · `[OH:1][CH2:2][O:3][CH2:4][O:5]*.O.[OH3+]`
 
 Mapped structures in the initial material pool
 
-`*[CH2:1][O:2]*`
+`*[O:5][CH2:4][O:3][CH2:2][O:1][H:8]`
 
-`[O:3]([H:5])[H:6]`
+`[O:6]([H:9])[H:10]`
 
-`[O+:4]([H:7])([H:8])[H:9]`
+`[O+:7]([H:11])([H:12])[H:13]`
 
 ### Modelling assumptions
 
-The POM is modeled as a regular linear acetal chain with open continuations at both ends; chain length and end groups are unspecified.
+The unspecified POM sample is represented by a hydroxyl-terminated linear segment, HO-(CH2O)2- with an open continuation at its terminal ether oxygen; this is the chemically reactive hemiacetal chain end.
 
-The specified acid supplies hydronium and water without a separate counterion or added acid co-reactant.
+Water is both solvent and a supplied reagent; hydronium is the acid catalyst.
 
-Only one illustrative formaldehyde-releasing elementary sequence is requested, not a full kinetic model or all possible competing hydrolyses.
+No oxygen is supplied because the system is stated to be anaerobic.
+
+The medium is bulk water and the reaction is thermal/dark with zero photons.
 
 ## Retained pathway
 
@@ -34,25 +36,20 @@ Only one illustrative formaldehyde-releasing elementary sequence is requested, n
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Form O2–H7 · Break O4–H7 · O2 charge 0→1 · O4 charge 1→0
+1. **Closed-shell 3-centre relay** · Form O3–H11 · Break O7–H11 · O3 charge 0→1 · O7 charge 1→0
 
-2. **Heterolysis ↔ coordination** · Break C1–O2 · C1 charge 0→1 · O2 charge 1→0
+2. **Closed-shell 3-centre relay** · Break C2–O3 · Form C2–O6 · O3 charge 1→0 · O6 charge 0→1
 
-3. **Heterolysis ↔ coordination** · Form C1–O3 · C1 charge 1→0 · O3 charge 0→1
+3. **Closed-shell 3-centre relay** · Break O6–H9 · Form O7–H9 · O6 charge 1→0 · O7 charge 0→1
 
-4. **Closed-shell 3-centre relay** · Break O3–H5 · Form O4–H5 · O3 charge 1→0 · O4 charge 0→1
-
-5. **Closed-shell 3-centre relay** · Break O4–H5 · Form H5–O11 · O4 charge 1→0 · O11 charge 0→1
-
-6. **Heterolysis ↔ coordination** · Break C1–O11 · C1 charge 0→1 · O11 charge 1→0
-
-7. **Closed-shell 3-centre relay** · C1–O3 1→2 · Break O3–H6 · Form O4–H6 · C1 charge 1→0 · O4 charge 0→1
+4. **4-centre cyclic concerted** · O1–C2 1→2 · Break O1–H8 · Break C2–O6 · Form O6–H8
 
 ### Declared endpoint
 
-- cleaved · `[C&H2:1]-[O:2]`
-- cleaved · `[C&H2:1]-[O:2]`
 - free · `C=O`
+- cleaved · `[CH2:1]-[O:2]`
+- present · `O`
+- present · `[OH3+]`
 
 ## Computation
 
@@ -60,29 +57,30 @@ no new calculation
 
 ## First answer
 
-A chemically plausible acid-catalyzed acetal-hydrolysis route was verified in the engine. It releases formaldehyde without O₂ or light.
+The pathway was executed and the endpoint is confirmed (path_id `4504203be497`, 4 committed steps, 0 withdrawals, 0 rejected step checks, 0 expansions/supplies).
 
-**Verified elementary sequence**
+**Starting pool (numbers used below)**
+Terminal hemiacetal end of the POM segment: `[OH:1]–[CH2:2]–[O:3]–[CH2:4]–[O:5]*`; water O6(H9,H10); hydronium O7(H11,H12,H13)+. Medium water, dark (0 photons), anaerobic.
 
-Let C1 be an internal POM methylene carbon, O2 and O11 its two acetal oxygens, O3 an attacking water oxygen, and O4 the hydronium/water catalyst oxygen.
+**Verified elementary steps**
 
-1. **Step 1 — protonation of the acetal oxygen:** hydronium transfers H7 to O2; O2 becomes positively charged and O4 becomes water.
-2. **Step 2 — first C–O cleavage:** the protonated C1–O2 bond breaks heterolytically, giving neutral polymer-bound O2–H and a C1 oxocarbenium centre (stabilizable by resonance from adjacent O11).
-3. **Step 3 — water capture:** water O3 adds to C1, giving a protonated hemiacetal with C1–O3 and O3 positively charged.
-4. **Step 4 — deprotonation:** O3 transfers H5 to water O4, giving neutral C1–OH and regenerating hydronium.
-5. **Step 5 — activation of the second oxygen:** hydronium transfers a proton to O11, making it a better leaving group.
-6. **Step 6 — second C–O cleavage:** protonated C1–O11 breaks heterolytically, leaving neutral polymer-bound O11–H and a C1 centre still bearing O3–H.
-7. **Step 7 — carbonyl formation:** water removes the O3 proton, regenerating hydronium; O3–C1 π formation neutralizes the ion pair and produces free formaldehyde, C1(=O3)H₂.
+1. **Protonation of the chain ether oxygen (closed-shell 3-centre relay).**
+ O7–H11 breaks, O3–H11 forms; O3 0→+1, O7 +1→0. Hydronium becomes water, and O3 becomes a protonated ether (oxonium) — the good leaving group.
+2. **Water attack at C2 with displacement of the protonated ether oxygen (closed-shell 3-centre relay).**
+ C2–O3 breaks, C2–O6 forms; O3 +1→0, O6 0→+1. This is the C–O cleavage that releases the formaldehyde-forming unit: the departing O3 stays on the chain as the new hemiacetal end `HO(11)–CH2(4)–O5*`, so the chain is shortened by one CH2O unit but retained, and the fragment `HO(1)–CH2(2)–OH2(6)+` (protonated methanediol) is set free. The TS is associative (5-coordinate C2).
+3. **Deprotonation of the oxonium oxygen (closed-shell 3-centre relay).**
+ O6–H9 breaks, O7–H9 forms; O6 +1→0, O7 0→+1. Neutral methanediol `HO(1)–CH2(2)–OH(6)` is formed and hydronium — the acid catalyst — is regenerated.
+4. **Dehydration of methanediol (4-centre cyclic concerted step).**
+ O1–C2 1→2, O1–H8 breaks, C2–O6 breaks, O6–H8 forms. Products: free formaldehyde `O1=C2H2` and water `O6(H8,H10)`. The sampled heavy-atom O1···O6 separation for this 4-centre geometry is 2.27 Å (ETKDG/MMFF94 geometry only, not a barrier).
 
-Thus the formaldehyde carbon is the original POM methylene carbon C1, while its oxygen is the oxygen of the attacking water O3. Both original POM acetal oxygens remain as alcohol-bearing chain ends.
+**Final pool state (4 molecules):** formaldehyde `[O:1]=[CH2:2]`; water `[O:6]([H:8])[H:10]`; hydronium `[OH3+:7]` (H9, H12, H13); shortened POM chain `[OH:3]([H:11])–[CH2:4]–[O:5]*` with open site s1 retained.
 
-**Engine verification**
+**Endpoint checks (engine-verified)**
+- `cleaved` `[CH2:1]-[O:2]`: matched, bond 2–3 (C2–O3) broken in step 2.
+- `free` `C=O`: matched, net production 0→1, atoms 1–2.
+- `present` `O` and `[OH3+]`: each present before and after (water 1→1, hydronium 1→1); the acid is catalytic and regenerated.
+- Linked product steps: 1–4; no unlinked cleavages or photon steps.
 
-- `confirm_path` confirmed:
-  - C1–O2 cleavage at step 2;
-  - C1–O11 cleavage at step 6;
-  - net formation of free C=O, atoms 1 and 3, matching formaldehyde.
-- Operations: **7 accepted steps, 1 chain expansion, 0 supplies, 0 withdrawals, 0 rejected step checks**.
-- Conditions remained dark, aqueous, and anaerobic throughout.
-
-This is a bond- and electron-bookkeeping-valid pathway, not a kinetic proof. Barriers, the lifetime of the carbocation/oxocarbenium intermediates, and competing hydrolysis routes were not calculated, and the actual polymer chain length and counterion were left unspecified.
+**Unresolved / not claimed**
+- The engine verified connectivity, electron and charge bookkeeping, and the declared targets; it does not establish barriers. No DFT was run here, so the relative heights of steps 2 and 4, and of the alternative routes below, are unquantified.
+- Not excluded: prior protonation of the terminal hydroxyl O1 with oxocarbenium formation, or replacing step 4's four-centre proton transfer by a solvent (water) relay; the H1/H2 precedents suggest a water relay can lower such proton-transfer barriers in aqueous media. Step 4's 2.27 Å O···O distance is a geometric clue only, not evidence of a low barrier.

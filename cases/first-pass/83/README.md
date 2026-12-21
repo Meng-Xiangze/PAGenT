@@ -10,23 +10,23 @@ Consider a polylactic acid (PLA) chain with a carboxylic acid chain end (–COOH
 
 ## Starting pool
 
-Submitted SMILES · `*OC(C)C(=O)O.[O-][O]`
+Submitted SMILES · `CC(O*)C(=O)O.[O-][O]`
 
 Mapped structures in the initial material pool
 
-`*[O:1][CH:2]([CH3:3])[C:4](=[O:5])[O:6][H:9]`
+`*[O:3][CH:2]([CH3:1])[C:4](=[O:5])[O:6][H:9]`
 
 `[O-:7][O:8]`
 
 ### Modelling assumptions
 
-The PLA is represented by one lactic-acid repeat unit at the carboxylic-acid chain end, with an open continuation (*) toward the rest of the polymer.
+The polymer tacticity is unspecified, so the depicted lactyl residue has no specified stereochemistry.
 
-The terminal carboxylic acid O-H is the proton donor; superoxide is the base.
+Only the terminal lactyl residue bearing the –COOH end is shown explicitly; the open site at the alkoxy oxygen continues into the rest of the PLA chain.
 
-The hydroperoxyl radical is represented as neutral HOO• by [OH][O].
+Superoxide anion is supplied in unlimited amount, as stated by the user.
 
-Superoxide anion is available in unlimited supply, as stated in the question.
+The proton transferred to superoxide comes from the clearly indicated carboxylic acid O–H group.
 
 ## Retained pathway
 
@@ -38,7 +38,8 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- present · `[OH][O]`
+- free · `[OH][O]`
+- cleaved · `[O:1][H:2]`
 
 ## Computation
 
@@ -46,14 +47,33 @@ no new calculation
 
 ## First answer
 
-**Confirmed pathway.** The verified route is a single intermolecular proton transfer from the terminal carboxylic-acid group of the PLA chain to superoxide anion.
+## Mechanism: proton transfer from the –COOH end to O₂•⁻
 
-- **Reactants in the pool:** PLA carboxylic-acid chain end with terminal O6–H9 (atom 9 is the explicit acidic hydrogen) and superoxide O7–O8, where O7 carries formal charge −1 and O8 carries one unpaired electron.
-- **Elementary step:** `primitive.polar_3center_relay` (forward), with O7 as the acceptor of the proton (a = 7), H9 as the transferring hydrogen (b = 9), and O6 as the donor oxygen (c = 6).
-- **Verified bond changes:** O6–H9 is broken (order 1 → 0) and O7–H9 is formed (order 0 → 1).
-- **Charge and electron bookkeeping:** O7 changes from charge −1 to 0; O6 changes from 0 to −1. The single unpaired electron stays on O8, and total charge and electron count are conserved.
-- **Products:** neutral HOO• (O7–O8 with the radical on O8, represented as `[OH][O]`) plus a PLA-chain carboxylate at the former acid end (O6 bearing charge −1).
+**Verified elementary step (step 1, accepted; path `278f06156950` confirmed)**
 
-**Result:** One accepted step; confirm_path verified that the required hydroperoxyl radical is present at the endpoint. No withdrawals or rejected steps occurred.
+Starting pool (after `define_structure`):
+- mol_1 = `CC(O*)C(=O)O` — the terminal lactyl residue with the –COOH end; atoms C1, C2, O3 (open site s1 into the rest of the chain), C4, O5 (=O), O6, H9 (the carboxylic O–H).
+- mol_2 = `[O-][O]` — superoxide, O7 (charge −1) – O8 (one unpaired electron).
 
-**Caveats:** The engine verified the bond changes, electron bookkeeping, charge balance, and endpoint connectivity; it did not calculate a barrier. This is a plausible minimal acid–base step: superoxide is a strong base, so direct proton abstraction from a carboxylic acid is chemically reasonable. This route does not by itself rule out relay-assisted proton transfer or other competing reactions in the medium. The PLA was represented by the lactic-acid repeat unit at the carboxylic-acid end; the polymer continuation was retained.
+The single committed step was `primitive.polar_3center_relay` in the **reverse** direction with roles **a = O6, b = H9, c = O7**:
+
+| Change | Before → after |
+|---|---|
+| O6–H9 σ bond | 1 → 0 (broken) |
+| O7–H9 σ bond | 0 → 1 (formed, intermolecular) |
+| O6 formal charge | 0 → −1 |
+| O7 formal charge | −1 → 0 |
+| O8 unpaired electrons | 1 → 1 (unchanged) |
+
+Electron bookkeeping: a lone pair on the anionic O7 of superoxide takes the proton H9 while the O6–H9 σ pair stays on O6. The total charge is conserved (−1 → −1) and the single radical on O8 is carried through untouched, so the product on those three atoms is neutral H–O7–O8•, i.e. the hydroperoxyl radical HOO•.
+
+**Products in the final pool**
+- mol_3: `CC(O*)C(=O)[O-]` — the PLA chain is retained intact (same three carbons, same backbone, open site s1 at O3 unaltered); only the carboxylic O6 lost its hydrogen and became a carboxylate with charge −1. No main-chain bond or ester linkage was touched.
+- mol_4: H–O7–O8•, atoms 7, 8, 9 — the hydroperoxyl radical, present at the end (confirmed as a *net* product: count 0 before, 1 after).
+
+**confirm_path result**: both endpoint requirements matched — the required O–H cleavage (atoms 6, 9, step 1) and the free product `[OH][O]` (atoms 7, 8, step 1); no operations rejected, no withdrawals, one committed step, and the cleavage is linked to the product step.
+
+**Chemical context and caveats**
+- This is the acid–base component of the classic HO₂•/O₂•⁻ couple: donating a proton to superoxide gives HOO• directly. No second proton donor, water relay, or light is needed; the pool contained no water or other donor, and the proton comes from the clearly indicated carboxylic O–H. Because the partner is a small anion with a localized lone pair and the proton sits on an exposed O–H, a direct 3-centre (roughly collinear O···H···O) transfer is the economical route; a solvent relay (which would require an H-bond donor/acceptor shuttle) is not required here.
+- The engine verified bonds, charge/radical bookkeeping and the declared target only. No barrier was computed, and I make no quantitative kinetic claim; in water the pKa match (HO₂• ≈ 4.8 vs. a carboxylic acid ≈ 4–5) puts this near thermoneutral, and it could also be formulated with the help of solvent, which the pool does not contain.
+- Unchecked: whether a competing outer-sphere electron transfer (carboxylate → O₂•⁻ giving O₂²⁻/HO₂⁻ chemistry) or a follow-on HOO• reaction (e.g. H-abstraction from the chain) occurs — those were not requested and were not run.

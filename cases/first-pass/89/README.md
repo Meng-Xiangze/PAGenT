@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -20,13 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The inert atmosphere is nitrogen and oxygen is absent.
+The polyethylene chain is represented by its regular -CH2CH2- repeat and no chain atom takes part in this photophysical cycle.
 
-The polyethylene is represented as one complete -CH2-CH2- repeat unit with open continuations, the smallest periodic window.
+Nitrogen is an inert atmosphere and does not participate; no oxygen and no water are present, so no intermolecular proton donor/acceptor and no charge-stabilizing polar medium exist.
 
-One molecule of 2-hydroxybenzophenone represents the unlimited supply; no net chemical consumption is required.
+One absorbed UV photon drives one cycle of 2-hydroxybenzophenone; the radiationless relaxation of the excited tautomer to its own ground state is not a bond-edit step in the rule library and is not represented separately.
 
-UV excitation is treated as absorption of one photon by 2-hydroxybenzophenone, with all subsequent relaxation returning the same molecular graph to the ground state.
+The transient keto/quinonoid tautomer is written as its neutral Lewis structure rather than as a zwitterion because the medium offers no stabilization of separated charges.
 
 ## Retained pathway
 
@@ -49,53 +49,30 @@ no new calculation
 
 ## First answer
 
-## Proposed photophysical–mechanistic cycle
+A plausible pathway is a reversible excited-state intramolecular proton-transfer (ESIPT) cycle of 2-hydroxybenzophenone, leaving both the stabilizer and polyethylene chemically unchanged.
 
-This is an **excited-state intramolecular proton-transfer (ESIPT) cycle** of 2-hydroxybenzophenone, followed by reverse ground-state proton transfer and nonradiative energy dissipation. It leaves both 2-hydroxybenzophenone and polyethylene chemically unchanged.
+### Proposed cycle
 
-### 1. Photon absorption and intramolecular proton transfer
+1. **UV absorption and intramolecular proton transfer.**\
+   2-Hydroxybenzophenone absorbs one photon. Its phenolic O3–H18 and carbonyl O11 are already close enough for an intramolecular hydrogen bond: the sampled O3···O11 distance is 2.61 Å. On the excited surface, H18 transfers from O3 to O11. In the nonpolar polyethylene/nitrogen medium, where separated ions would be poorly stabilized, this is represented as proton motion coupled to a concerted π-bond rearrangement rather than a persistent zwitterion.
 
-The phenolic O3–H18 and carbonyl C10=O11 form a six-membered intramolecular hydrogen-bonding arrangement; the sampled O3···O11 distances were 2.61 Å before the first transfer (and 2.58 Å before the reverse transfer). These are geometry estimates only, not barriers.
+   Verified atom changes:
+   - O3–H18 breaks; O11–H18 forms.
+   - O3–C4 order 1→2.
+   - C4–C5 2→1, C5–C6 1→2, C6–C7 2→1, C7–C8 1→2, C8–C9 2→1.
+   - C9–C10 1→2; C10–O11 2→1.
 
-One photon is recorded at the first graph-changing step. In the excited-state manifold, H18 transfers from O3 to O11, accompanied by conjugated π reorganization:
+   The resulting transient is the neutral keto/quinonoid tautomer, with no formal charges or unpaired electrons.
 
-- Break O3–H18; form O11–H18.
-- O3–C4: 1 → 2
-- C4–C5: 2 → 1
-- C5–C6: 1 → 2
-- C6–C7: 2 → 1
-- C7–C8: 1 → 2
-- C8–C9: 2 → 1
-- C9–C10: 1 → 2
-- C10–O11: 2 → 1
+2. **Reverse proton transfer and return to the ground state.**\
+   The transient tautomer relaxes and H18 returns from O11 to O3, with the π system shifting back:
+   - O11–H18 breaks; O3–H18 forms.
+   - O3–C4 2→1; C4–C5 1→2; C5–C6 2→1; C6–C7 1→2; C7–C8 2→1; C8–C9 1→2; C9–C10 2→1; C10–O11 1→2.
 
-The relay alone would produce an O3⁻/O11⁺ contact form; the accompanying π rearrangement neutralizes it, giving a closed-shell, neutral keto tautomer with O11–H18.
+   This regenerates ground-state 2-hydroxybenzophenone. The acquired electronic energy is dissipated nonradiatively to the surroundings.
 
-### 2. Return to the ground state and reverse proton transfer
+### Verification and limits
 
-After nonradiative decay back to the ground-state keto tautomer, H18 returns from O11 to O3, and the π system reverses:
+The recorded path contains **2 committed steps**, **0 expansions**, **0 supplemental supplies**, **0 withdrawals**, and **0 rejected step checks**. The photon cap and recorded absorption are both **1**. `confirm_path` succeeded: the original 2-hydroxybenzophenone structure is matched after the cycle, and the polyethylene chain was never edited.
 
-- Break O11–H18; form O3–H18.
-- O3–C4: 2 → 1
-- C4–C5: 1 → 2
-- C5–C6: 2 → 1
-- C6–C7: 1 → 2
-- C7–C8: 2 → 1
-- C8–C9: 1 → 2
-- C9–C10: 2 → 1
-- C10–O11: 1 → 2
-
-This restores the exact original 2-hydroxybenzophenone graph, including H18 on O3 and the original alternating bond orders. The electronic energy is released nonradiatively as heat in the nitrogen/inert polymer environment.
-
-## What the verified path establishes
-
-- **Steps accepted:** 2
-- **Photon cap/recorded:** 1/1
-- **Endpoint checks:** 2-hydroxybenzophenone is still present; the final molecular graph and count are identical to the starting material.
-- **Polyethylene:** no atom, bond, radical, charge, or open-site change was made; the chain is untouched.
-- **Net release or consumption:** none.
-- **Expansions / supplies / withdrawals / rejected step checks:** 0 / 0 / 0 / 0.
-
-## Caveats
-
-The engine verified atom connectivity, charge and electron bookkeeping, the single-photon count, and restoration of the same structure. It explicitly reports **`absorption_verified: false`** and **`electronic_evolution_verified: false`**. Thus the excited-state ESIPT and ground-state reverse transfer are a plausible mechanistic proposal, not a computed excited-state surface or barrier calculation. It also does not exclude a direct internal-conversion route without ESIPT.
+The engine verified bond and electron bookkeeping and the declared endpoint. It did **not** verify photon absorption, excited-state surfaces, barriers, tautomer lifetime, or radiationless-decay rate; these remain mechanistic assumptions. The engine also does not exclude alternative photophysical routes such as direct radiationless decay without a proton-transfer excursion.

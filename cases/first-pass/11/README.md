@@ -10,19 +10,19 @@ Poly(ethylene terephthalate) is heated in the dark without oxygen. Propose a pla
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)[*:2]`
+Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)OCCOC(=O)c1ccc(cc1)C(=O)[*:2]`
 
 Mapped structures in the initial material pool
 
-`*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:13](*)=[O:14])[cH:11][cH:12]1`
+`*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:13](=[O:14])[O:15][CH2:16][CH2:17][O:18][C:19](=[O:20])[c:21]2[cH:22][cH:23][c:24]([C:27](*)=[O:28])[cH:25][cH:26]2)[cH:11][cH:12]1`
 
 ### Modelling assumptions
 
-The polymer is represented by one regular PET repeat period [-OCH2CH2O-C(=O)-C6H4-C(=O)-] with two continuation ports; copies join at the ester C-O junction.
+The window is a two-period segment of an otherwise regular poly(ethylene terephthalate) chain; the two ports stand for continuations of that chain.
 
-Thermal heating excludes light; O2 is absent, so no oxidative path is required.
+The stated condition is thermal only: no oxygen, no water and no light are supplied.
 
-Only cleavage of one backbone ester linkage is required; any specific temperature, catalyst or end-group is unspecified and assumed absent.
+The elementary step considered is a concerted six-membered cyclic beta-H transfer from the glycol CH2 to the terephthaloyl carbonyl oxygen (ester pyrolysis); a stepwise diradical C-O homolysis is discussed separately.
 
 ## Retained pathway
 
@@ -30,13 +30,13 @@ Only cleavage of one backbone ester linkage is required; any specific temperatur
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **6-centre cyclic concerted** · C2–C3 1→2 · Break C3–O4 · O4–C5 1→2 · C5–O6 2→1 · Form O6–H15 · C2 implicit H 2→1
+1. **Open-chain 4-bond concerted** · C16–C17 1→2 · Break C17–O18 · O18–C19 1→2 · C19–O20 2→1 · Form O20–H29 · C16 implicit H 2→1
 
 ### Declared endpoint
 
-- chain · `[C&H2]=[C&H1]-O-C`
-- chain · `C-[O&H1]`
-- cleaved · `[C:1]-[O:2]`
+- chain · `[C&H2]=[C&H1]-[O&X2]-[C&X3]=O`
+- chain · `c-[C&X3](=O)-[O&H1]`
+- cleaved · `[C&X3:1](-[O&X2:2]-[C&H2:4])=[O:3]`
 
 ## Computation
 
@@ -44,52 +44,31 @@ no new calculation
 
 ## First answer
 
-## Proposed pathway: concerted six-membered ester elimination
+A plausible elementary route is concerted ester pyrolysis through a six-membered cyclic transition state, requiring neither light nor oxygen.
 
-A plausible dark, oxygen-free thermal route is the classic **syn β-hydrogen ester pyrolysis**, occurring as a single concerted elementary step.
+**Verified pathway**
 
-For the PET segment
+- **Reacting fragment:** the internal glycol terephthalate linkage containing atoms C16–C17–O18–C19(=O20).
+- **Geometry:** O20···H–C16 separation 3.11–3.20 Å in the sampled conformers; the committed step is described as a six-membered TS, C16–C17–O18–C19–O20–H.
+- **Bond changes in one step:**
+  - β-H transfer: C16–H29 breaks and O20–H29 forms.
+  - Alkene formation: C16–C17 becomes a double bond.
+  - Backbone cleavage: C17–O18 breaks.
+- **Charge neutralization:** the initial acid-form product would have O18⁻ and O20⁺. Shifting the C19=O20 π bond to C19–O18 and neutralizing both oxygens gives a normal carboxylic acid.
 
-\[
-\cdots-\mathrm{C(=O)-O-CH_2-CH_2-O-C(=O)}-\cdots
-\]
+**Products**
 
-label the relevant atoms as in the pool:
+1. The fragment containing atoms 13–17 now ends in\
+   \[
+   \mathrm{O15-C16H=C17H_2},
+   \]
+   attached through O15 to the terephthaloyl carbonyl C13. This is a **vinyl ester chain end**.
+2. The fragment containing atoms 18–21 ends in\
+   \[
+   \mathrm{C19(=O18)-O20H},
+   \]
+   attached to the aromatic ring: a **carboxylic acid chain end**.
 
-\[
-\mathrm{O1-C2H_2-C3H_2-O4-C5(=O6)-Ar}
-\]
+The confirm_path check verified the cleaved C17–O18 bond and both requested end motifs. The recorded counts are **one accepted elementary step, zero expansions, zero supplements, zero withdrawals, and zero rejected checks**.
 
-The six-membered transition-state ring is
-
-\[
-\mathrm{C2-C3-O4-C5-O6-H}
-\]
-
-and the step proceeds as follows:
-
-- the β-hydrogen on **C2** is transferred to the carbonyl oxygen **O6**;
-- **C2–C3** becomes a double bond;
-- the alkoxy bond **C3–O4** is cleaved;
-- **O4–C5** becomes the new carbonyl double bond;
-- **C5=O6** becomes a single bond.
-
-Thus one oxygen of the original ester becomes the new carbonyl oxygen and the original carbonyl oxygen becomes the hydroxyl oxygen of the acid.
-
-### Verified atom-level result
-
-The single accepted elementary step gave:
-
-- **Cleavage:** C3–O4
-- **Vinyl ester fragment:** O1–C2H=C3H₂, i.e. the chain retains a\
-  \(\mathrm{R-C(=O)-O-CH=CH_2}\) vinyl ester end
-- **Carboxylic acid fragment:** O4=C5–O6–H15, i.e.\
-  \(\mathrm{HO-C(=O)-Ar}\) at the other chain end
-- Net change: molecules 1 → 2; no change in C₁₀H₈O₄ atom counts
-- Formal charges and unpaired-electron counts remain zero throughout
-
-### Scope and uncertainty
-
-The engine confirmed the bond changes, electron bookkeeping, cleavage and both requested chain-end motifs (`path_id 31673378b91c`). Operation counts were: **1 committed step, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected checks**.
-
-This confirms only a structurally and electronically consistent pathway, not its barrier or rate. The sampled C2···O6 distance was 3.07–3.21 Å, but that is geometry only, not a transition-state calculation. No DFT barrier was computed, so it does not establish that this route is faster than other dark thermal processes such as homolysis or ionic pathways; those alternatives were not tested or excluded.
+This satisfies bond and electron bookkeeping. The engine does not establish a barrier, and a stepwise C–O homolysis/radical route was not tested here; the demonstrated route is a concerted molecular elimination consistent with dark, oxygen-free heating.

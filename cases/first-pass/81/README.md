@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 27 requests
+**reported** · declared target matched · 19 requests
 
 ## Original question
 
@@ -10,23 +10,23 @@ Poly(ethylene terephthalate) (PET), repeating unit –O–CH2CH2–O–C(=O)–C
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)[*:2].[OH].O=O`
+Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)[*:2].O=O.[OH]`
 
 Mapped structures in the initial material pool
 
 `*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:13](*)=[O:14])[cH:11][cH:12]1`
 
-`[O:15][H:18]`
+`[O:15]=[O:16]` · X3Sigma_g-
 
-`[O:16]=[O:17]` · X3Sigma_g-
+`[O:17][H:18]`
 
 ### Modelling assumptions
 
-The PET chain is represented by one regular –O–CH2CH2–O–C(=O)–C6H4–C(=O)– repeat with open continuation ports.
+The PET repeat is the para-terephthaloyl/ethylene glycol period –O–CH2CH2–O–C(=O)–C6H4–C(=O)–; the C–O bond between a terminal carbonyl and the next repeat oxygen is the inter-unit junction.
 
-Air is modeled as molecular triplet oxygen; hydroxyl radicals are supplied without a finite dose.
+Air is represented by triplet molecular oxygen; inert gases are omitted.
 
-Oxidative scission occurs at the ethylene glycol/ester backbone region and the carboxylic acid chain end is obtained after oxidation of the carbon-centered fragment produced by β-scission.
+The hydroxyl radical supply is effectively unlimited, as stated.
 
 ## Retained pathway
 
@@ -34,26 +34,24 @@ Oxidative scission occurs at the ethylene glycol/ester backbone region and the c
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O15–H19 · C3 implicit H 2→1 · C3 unpaired e⁻ 0→1 · O15 unpaired e⁻ 1→0
+1. **Radical 3-centre relay** · Form O17–H19 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · O17 unpaired e⁻ 1→0
 
-2. **Homolysis ↔ recombination** · Form C3–O16 · O16–O17 2→1 · C3 unpaired e⁻ 1→0 · O17 unpaired e⁻ 0→1 · O16–O17 triplet→∅
+2. **Radical 3-centre relay** · Form O20–H22 · C3 implicit H 2→1 · C3 unpaired e⁻ 0→1 · O20 unpaired e⁻ 1→0
 
-3. **Radical 3-centre relay** · Form O17–H34 · O17 unpaired e⁻ 1→0 · C21 implicit H 2→1 · C21 unpaired e⁻ 0→1
+3. **Homolysis ↔ recombination** · Form C2–O15 · O15–O16 2→1 · C2 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1 · O15–O16 triplet→∅
 
-4. **Homolysis ↔ recombination** · Break O16–O17 · O16 unpaired e⁻ 0→1 · O17 unpaired e⁻ 0→1
+4. **Homolysis ↔ recombination** · Form C3–O16 · C3 unpaired e⁻ 1→0 · O16 unpaired e⁻ 1→0
 
-5. **Radical 3-centre relay** · Break C2–C3 · C3–O16 1→2 · C2 unpaired e⁻ 0→1 · O16 unpaired e⁻ 1→0
+5. **4-centre cyclic concerted** · Break C2–C3 · C2–O15 1→2 · C3–O16 1→2 · Break O15–O16
 
-6. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O15 · O6 charge 0→-1 · O15 charge 0→1
+6. **Closed-shell 3-centre relay** · Break C3–O4 · Form C3–O17 · O4 charge 0→-1 · O17 charge 0→1
 
-7. **Closed-shell 3-centre relay** · Form O6–H18 · Break O15–H18 · O6 charge -1→0 · O15 charge 1→0
-
-8. **4-centre cyclic concerted** · Break O4–C5 · Form O4–H18 · C5–O6 1→2 · Break O6–H18
+7. **Closed-shell 3-centre relay** · Form O4–H18 · Break O17–H18 · O4 charge -1→0 · O17 charge 1→0
 
 ### Declared endpoint
 
-- cleaved · `[C:1](=[O])(c)-[O:2]-[CH2]`
-- chain · `c-C(=O)-[O&H1]`
+- cleaved · `[CH2:1][CH2:2]`
+- chain · `[CX3](=O)[OH]`
 
 ## Computation
 
@@ -61,61 +59,59 @@ no new calculation
 
 ## First answer
 
-## Proposed pathway (verified in the pool)
+## Proposed pathway
 
-**Overall idea:** HO• abstracts a backbone H from the ethylene glycol unit; O₂ capture gives a peroxyl radical; H transfer to a neighbouring PET chain gives a hydroperoxide; O–O homolysis gives an alkoxyl radical; β-scission cleaves the backbone and produces a mixed anhydride; hydrolysis of that anhydride gives the aromatic carboxylic acid chain end.
+I built and checked a seven-step elementary pathway in the material pool, using the PET repeat unit `–O1–C2H2–C3H2–O4–C5(=O6)–C6H4–C13(=O14)–`, triplet O₂ (`O15–O16`), and HO• (`O17–H18`), with one additional HO• supplied (`O20–H21`) because the hydroxyl-radical supply is unlimited.
 
-### Elementary steps accepted
+### Elementary steps
 
-1. **Initiation / H abstraction**
-   - HO• (O15) abstracts H from methylene C3, the carbon adjacent to ester O4.
-   - Verified changes: O15–H19 forms, C3–H breaks; O15 radical disappears, C3 becomes a carbon radical.
-   - Products: H₂O and a C3-centred PET radical.
+1. **H abstraction by HO• — step 1**\
+   HO• O17 abstracts one H from C2 (`H@2=H19`): O17–H19 forms, C2–H breaks.\
+   Products: water O17(H18,H19) and a C2 carbon radical.
 
-2. **O₂ capture**
-   - C3 radical combines with triplet O₂ (O16–O17).
-   - Verified changes: C3–O16 forms and O16–O17 bond order decreases; O17 becomes the terminal peroxyl radical.
-   - Product: C3–O16–O17•.
+2. **Second H abstraction — step 2**\
+   HO• O20 abstracts one H from C3 (`H@3=H22`): O20–H22 forms, C3–H breaks.\
+   Products: water O20(H21,H22) and a C3 radical.\
+   The PET ethylene unit now carries adjacent C2 and C3 radicals.
 
-3. **Radical-chain H transfer to a second PET chain**
-   - Peroxyl O17• abstracts H34 from methylene C21 of a second PET chain.
-   - Verified changes: O17–H34 forms, C21–H breaks; radical shifts to C21.
-   - Products: C3–O16–O17–H hydroperoxide and a C21 radical on the second chain.\
-   - A second PET chain was added as one allowed supply, not as an extra chemical step.
+3. **O₂ capture at C2 — step 3**\
+   Triplet O₂ adds to C2: C2–O15 forms, the C2 radical is quenched, and the terminal O16 radical remains.
 
-4. **Hydroperoxide O–O homolysis**
-   - O16–O17 breaks.
-   - Verified changes: O16 and O17 each gain one unpaired electron.
-   - Products: C3–O16• alkoxyl radical and regenerated •OH (O17–H34).
+4. **Intramolecular ring closure — step 4**\
+   O16 couples to C3: C3–O16 forms.\
+   This closes the four-membered 1,2-dioxetane ring `C2–C3–O16–O15`.
 
-5. **Backbone β-scission**
-   - The C3–C2 bond breaks while C3–O16 becomes a double bond.
-   - Verified changes: C2–C3 1→0; C3–O16 1→2; radical moves from O16 to C2.
-   - Products: O1–C2 radical fragment and the mixed anhydride Ar–C5(=O6)–O4–C3(=O16)H.
-   - This is the actual C–C scission of the PET repeat.
+5. **Retro-4-centre dioxetane cleavage — step 5**\
+   The ring opens concertedly: O15–O16 breaks, C2–C3 breaks, and C2=O15 and C3=O16 form.\
+   This is the oxidative C–C chain scission. It gives:
+   - a formate-ester fragment `O1–C2(=O15)H`;
+   - a mixed-anhydride fragment `H–C3(=O16)–O4–C5(=O6)–...`.
 
-6–8. **Hydrolysis of the mixed anhydride to the carboxylic acid end**
-   - Step 6: water O15 attacks carbonyl C5; C5–O6 2→1; O15 becomes +1 and O6 −1 in a zwitterionic tetrahedral intermediate.
-   - Step 7: proton H18 transfers from O15 to O6; both charges return to zero, giving the neutral gem-diol.
-   - Step 8: concerted four-centre elimination: H18 transfers from O6 to leaving O4 while C5–O4 breaks and C5=O6 reforms.
-   - Verified cleavage: **C5–O4** broken.
-   - Verified chain end: **C5(=O6)–O15–H19** attached to aromatic C7, i.e. Ar–C(=O)OH.
-   - The O4-containing fragment becomes formic acid, H–C3(=O16)–O4–H18.
+6. **Water attack on the formyl carbon — step 6**\
+   Water O17 attacks C3 of the mixed anhydride: C3–O17 forms and C3–O4 breaks.\
+   This gives a protonated formic acid (`O17+`) and the terephthalate carboxylate (`O4−`).
 
-## Endpoint verification
+7. **Proton transfer — step 7**\
+   H18 moves from O17+ to O4−: O4–H18 forms, O17–H18 breaks, neutralizing both centres.\
+   Products:
+   - formic acid: `C3(=O16)–O17–H19`;
+   - carboxylic-acid-terminated PET fragment: `H–O4–C5(=O6)–C6H4–C13(=O14)`.
 
-`confirm_path` confirmed the declared endpoint:
+### Verified structural outcome
 
-- **Cleaved bond:** atoms **[4,5]**, the original ester C(=O)–O bond, at step 8.
-- **Carboxylic acid chain motif:** atoms **[5,6,7,15]** with O15–H19, corresponding to `c-C(=O)-[O&H1]`.
-- **Unlinked cleavages:** none.
-- **Steps:** 8 accepted.
-- **Supplies added:** 1 (second PET chain for H donation).
-- **Expansions:** 0.
-- **Withdrawals:** 1. An earlier two-step attempt was intentionally withdrawn because it placed a radical on C2 before β-scission; this was a withdrawal, not a rejected step.
-- **Rejected step checks:** 0.
-- No unresolved transcription error was reported.
+`confirm_path` confirmed the path:
 
-## Uncertainty and scope
+- **Cleaved bond:** `C2–C3` (atoms `[2,3]`) in step 5, matching the requested `[CH2:1][CH2:2]` cleavage.
+- **Formed carboxylic acid end:** atoms `[4,5,6]` — hydroxyl O4, carbonyl carbon C5, carbonyl O6 — matching `[CX3](=O)[OH]`.
 
-The engine verified atom connectivity, electron bookkeeping and the declared structural targets. It does not establish barriers, spin-surface crossing probabilities or kinetic branching. No DFT barrier was computed. The exact competition between intramolecular H transfer, intermolecular H transfer, O₂ trapping of the C2 radical, radical termination and other oxidative routes in real PET remains unresolved. The C2 radical and the C21 radical on the second chain remain unquenched in this declared endpoint; they are plausible propagation/termination intermediates in air but are not required by the stated carboxylic-acid target.
+The carboxylic acid is on the terephthalate fragment; the other fragment is capped as a formate ester. The two water molecules generated by H abstraction supplied the water used in the hydrolysis sequence.
+
+### Operation record and limitations
+
+- Accepted elementary steps: **7**
+- Chain expansions: **0**
+- Added supplies: **1** (one additional HO•)
+- Withdrawals: **0**
+- Rejected step checks: **1** — a `cyclic_4center` check was first rejected as `ambiguous_direction`; resubmitting with explicit `direction="forward"` succeeded. This was a rejected check, not a withdrawal or evidence of impossibility.
+
+No DFT, barrier calculation, or spin-crossing calculation was performed. The engine checked atom connectivity, electron bookkeeping, and the declared structural targets. The spin coupling of the diradical intermediates and the triplet-O₂ capture/dioxetane closure were not verified, and no bulk water medium was stated; the hydrolysis used water generated in the radical steps. Other stepwise peroxyl/alkoxy routes were not tested and cannot be excluded by this structural verification alone.

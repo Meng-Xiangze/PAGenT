@@ -10,22 +10,17 @@
 - **模型**　DeepSeek Flash，推理强度 low。使用英文题目和工具说明。每题最多 64 次模型请求。模型自行决定如何建池、何时撤回、是否提交计算和是否等待。
 - **可见信息**　共享十条拓扑基元及常规角色示例、[专家笔记](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json)与[计算对照](../evidence/README.md)。建池和反应搜索阶段实际可见的工具及提示随状态变化。历史答案、离线查询、对照标记及其他题新增的数据均不发送给模型。关闭联网检索、请求用户决定和添加规则。
 - **取样**　每题保留第一次会话的全部尝试、撤回和最终输出，包括拒答、未完成和存在疑虑的路线。迟到的计算随原题归档，不续写首答。
-- **版本**　执行代码为 [PAGenT 0.8.1](https://github.com/Meng-Xiangze/PAGenT/commit/6e09be1de1bfd5e19a36c2eae8968c59c08aec4c)。[清单](first-pass/manifest.json)记录执行提交、模型配置、环境、输入和代码指纹。归档、结构指标和逐题索引在会话结束后整理。
+- **版本**　执行代码为 [PAGenT 0.8.2](https://github.com/Meng-Xiangze/PAGenT/commit/d23297e882ee7659ee66056ebdea2f85fa7a7417)。[清单](first-pass/manifest.json)记录执行提交、模型配置、环境、输入和代码指纹。归档、结构指标和逐题索引在会话结束后整理。
 
 ### 请求与回执
 
-共发出 960 次请求，收到 958 份完整答复。下列发送在收到完整答复前断线。核对已保存的会话及工具状态后，在原会话中按原输入重发断线的请求，保留首次完整答复。表内时间从该题开始计秒，`input_hash` 可与对应题目的 `record.json` 核对。用量表只包含有完整回执的请求。
+北京时间 2026 年 12 月 21 日 12:00:17 至 13:31:48，按 01–89 串行完成本批。949 次请求均收到完整回执，无重发。整个批次用时约 91 分 31 秒，包含建库、工具执行和额度查询。运行时调用 [benchmark.py](../scripts/benchmark.py) 的逐题流程，外层按时段费率与账户余额限制请求，不改变模型输入、工具或采样。回放程序按高峰费率显示费用估值。实际扣费随请求时段变化。
 
-| 题号 | 轮次 | 断线类型 | 首次发送 | 恢复发送 | 模型输入指纹 |
-| --- | ---: | --- | ---: | ---: | --- |
-| [81](first-pass/81/README.md) | 21 | ReadError | 118.8952 | 309.2925 | `396a73857cadfbed79c343282844bb9157497e43e0a9ac24873e1f91e10b4740` |
-| [82](first-pass/82/README.md) | 4 | ReadError | 45.2425 | 130.8255 | `c78f14f783c1ea56358273cf8ac4543baf39887f51406cea0281e487a5844e90` |
-
-**计时说明**　[79 号](first-pass/79/record.json)在第 1 轮建池后暂停核对预算，随后从第 2 轮恢复同一会话。两轮相隔约 14 小时 48 分 20 秒。`elapsed_s` 保留了这段间隔，统计模型或工具用时请使用逐次请求和回执的时间戳。
+逐题的 `turns` 按原顺序保存模型调用、工具参数、回执摘要和用量。`at_s` 与 `received_s` 从本题开始计秒，`offset_s` 从整批开始计秒。`input_hash` 覆盖公开消息与工具定义。回放时按原调用重建完整工具回执并比对摘要。隐藏推理、账户凭据和私人工作目录不随案例发布。
 
 ## 如何读结果
 
-[程序统计](results.md)分别报告路径确认、模型声明终点的验证、[离线查询](../test/flash_targets.json)的命中。分母为全部 84 道目标题。三项同时满足的有 **83 题**。离线查询与运行时检查使用同一个图匹配引擎，查询条件另行写定。它们能检查产物、断键等结构要求，无法单独检出原料抄错、条件不合理或动力学限制。
+[程序统计](results.md)分别报告路径确认、模型声明终点的验证、[离线查询](../test/flash_targets.json)的命中。分母为全部 84 道目标题。**81/84** 题三项同时满足。另有 [05](first-pass/05/README.md) 和 [72](first-pass/72/README.md) 号命中了离线查询，但未通过声明的终点。[85](first-pass/85/README.md) 号撤回了唯一一步，未留下可查询的路径。离线查询与运行时检查使用同一个图匹配引擎，查询条件另行写定。它们能检查产物、断键等结构要求，无法单独检出原料抄错、条件不合理或动力学限制。
 
 06、40、41、42、43 为阴性对照，单列模型明确判断目标不可达的次数。运行状态 `reported`、`not_achievable`、`needs_attention` 分别表示提交回答、明确判为不可达和需要进一步处理。
 
@@ -35,7 +30,7 @@
 
 同一组原子角色下，`forward` 按基元列出的改动执行，`reverse` 执行逆向改动。只有一个方向匹配时可省略 `direction`。两者都能执行而模型未指定时，工具返回 `ambiguous_direction`，物料池不变。指定的方向若不成立，该次提案不能自动改走另一方向。
 
-例如 [01 号](first-pass/01/record.json)第 8 轮的 `check_steps`。对照 `arguments` 和 `receipt.direction` 可以区分模型指定的方向与工具实际执行的方向。随后 `commit_step` 的 `check_id` 指回同一提案，提交回执再次记录方向。该步 C2–C5 键级从 1 升到 2。正逆方向以规则表的改动为基准，不能直接理解为反应的热力学倾向。
+对照 `check_steps` 的 `arguments` 和 `receipt.direction` 可以区分模型指定的方向与工具实际执行的方向。随后 `commit_step` 的 `check_id` 指回同一提案，提交回执再次记录方向。正逆方向以规则表的改动为基准，不能直接理解为反应的热力学倾向。
 
 ## 文件组织
 
@@ -53,12 +48,12 @@
 
 ## 离线复核
 
-按[启动说明](../README.md#启动)准备 Python 依赖并进入[包含本批源码与记录的 0.8.1 工作目录](https://github.com/Meng-Xiangze/PAGenT/tree/ea269d6efdb1a9567e01c5783a5ccda31db361fc)。以下命令不构建前端，不调用模型或量子化学求解器。
+从 [v0.8.2](https://github.com/Meng-Xiangze/PAGenT/tree/v0.8.2) 仓库根目录运行，按[启动说明](../README.md#启动)准备 Python 依赖即可。以下命令不构建前端，不调用模型或量子化学求解器。
 
 ```sh
 python test/assess_cases.py
 python cases/decisions.py
-python cases/decisions.py --trace 32
+python cases/decisions.py --trace 01
 python cases/decisions.py --geometry
 ```
 
@@ -68,7 +63,7 @@ python cases/decisions.py --geometry
 
 ### 逐题索引
 
-[review.csv](review.csv) 供工作台按主题检索。每行对应一份原始记录的 SHA-256。材料栏只记录是否建立物料池，目标栏记录离线结构查询结果。筛选标签由三项结构检查、会话状态和对照身份得到。末步变化来自提交后的原子图，方向说明来自实际调用和回执。机理是否合理留给读者结合题设判断。
+[review.csv](review.csv) 供工作台按主题检索。每行对应一份原始记录的 SHA-256。材料栏只记录是否建立物料池，目标栏记录离线结构查询结果。筛选标签由三项结构检查、会话状态和对照身份得到。建池、扩链、撤回和计算按实际操作记录，末步变化取自提交后的原子图。机理是否合理留给读者结合题设判断。
 
 ## 从空目录重做
 
@@ -95,10 +90,10 @@ python test/assess_cases.py ../new-study/first-pass --write
 
 ## Study design
 
-PAGenT 0.8.1 ran all 89 questions serially with DeepSeek Flash at low reasoning effort. Each question received one session with its own database and a maximum of 64 model requests. The agent saw shared primitive examples, expert notes and comparison cards. It chose when to request or wait for calculations. Prior answers, control labels and evaluation queries were withheld.
+PAGenT 0.8.2 ran all 89 questions serially with DeepSeek Flash at low reasoning effort. Each question received one session with its own database and a maximum of 64 model requests. The agent saw shared primitive examples, expert notes and comparison cards. It chose when to request or wait for calculations. Prior answers, control labels and evaluation queries were withheld.
 
-In [case 79](first-pass/79/record.json), the run paused for a budget check after the first tool call and resumed at the second request in the same session. Its wall time includes this 53,300-second gap. The per-call timestamps allow readers to separate this interval from execution time.
+The run took 5,491 seconds on 21 December 2026. All 949 requests returned complete responses, with no retransmissions. The agent confirmed paths that passed both structural checks on 81 of the 84 target questions. Two more matched the offline query only. One had no retained step.
 
-The study received 958 complete replies from 960 transmissions. See the [interruption log](#请求与回执) for the affected turns and matching input hashes. The interrupted streams produced no saved replies or tool effects. Token counts cover completed replies.
+The [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/d23297e882ee7659ee66056ebdea2f85fa7a7417) fixes the agent, interface, evaluation code, questions and initial evidence. The [v0.8.2 tag](https://github.com/Meng-Xiangze/PAGenT/tree/v0.8.2) adds the public records, tables and documentation. The verifier checks the local files against the digests captured at the start of the run.
 
 The 84 target questions have three structural observations. The agent must confirm a path, satisfy its own endpoint and match a prewritten offline query to count toward the joint result. The five controls are reported separately. The offline queries reuse the runtime graph matcher. The case index records observed actions and structural checks. No chemical plausibility scores are assigned. The [decision analysis](agent.md) explains the distinctions and links the evidence to each claim.

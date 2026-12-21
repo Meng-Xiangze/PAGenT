@@ -10,7 +10,7 @@ Consider a polybutadiene chain reacting with singlet molecular oxygen (¹O₂). 
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC=CC[*:2].O=O`
+Submitted SMILES · `[*]CC=CC[*].O=O`
 
 Mapped structures in the initial material pool
 
@@ -20,11 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The unspecified polybutadiene is treated as a regular linear 1,4-polybutadiene chain with repeat -CH2-CH=CH-CH2-.
+The polybutadiene is treated as a regular 1,4-addition chain; cis/trans geometry and any 1,2-units are unspecified.
 
-The quoted 1O2 supply is treated as unlimited, so another O=O molecule may be used in the elementary step.
+The allylic hydroperoxide is assumed to form at an allylic CH2 of the 1,4-polybutadiene repeat by an ene-type reaction with singlet oxygen.
 
-No catalyst, solvent, or illumination condition was specified; the elementary pathway is proposed without adding such conditions.
+Singlet oxygen is supplied in unlimited excess; no initiator or other reagent is specified.
 
 ## Retained pathway
 
@@ -36,7 +36,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- chain · `[C&H2]-[C&H1](-[C&H1]=[C&H1])-[O&H0]-[O&H1]`
+- chain · `[#6]=[#6]-[#6]-[O&X2]-[O&X2&H1]`
 
 ## Computation
 
@@ -44,48 +44,28 @@ no new calculation
 
 ## First answer
 
-## Proposed elementary pathway — concerted singlet-oxygen ene (Schenck) reaction
+## Verified pathway
 
-**One elementary step is enough.** The pathway was verified with a 6-center cyclic concerted ene TS, which is the standard profile for ¹O₂ (a¹Δ_g) acting as an eneophile on an alkene bearing an allylic C–H.
+The exploration is complete: the one-step, concerted 6-centre ene reaction between the 1,4-polybutadiene repeat unit and singlet oxygen (a1Δg) was checked and committed, and the declared chain endpoint—an allylic hydroperoxide—was confirmed (`confirm_path`, path bd2c2bd645c9, 1 step, 0 expansions, 0 withdrawals).
 
-### Atom-level changes (numbered pool)
+## Mechanism
 
-Starting 1,4-polybutadiene window: C1H₂–C2H=C3H–C4H₂, with O5=O6 as singlet oxygen (a¹Δ_g, closed shell). The reacting six-membered ring in the TS is:
+In the four-carbon window C1(H2)–C2(H)=C3(H)–C4(H2), C1 is the allylic CH2. Singlet O₂ is a closed-shell electrophile whose O=O π bond is the ene acceptor. Allowing the engine to supply the singlet-term O₂, a single cyclic six-centre transition state closes the ring C1–C2–C3–O5–O6–H(7):
 
-**C1–C2–C3–O5–O6–H(hydrogen on C1)**
+- The C1–H bond breaks, and that hydrogen forms O6–H (H7 becomes an oxygen-bound H).
+- The O5=O6 double bond drops to a single bond, giving the O–O unit of the hydroperoxide.
+- O5 forms a new bond to C3.
+- The original C2=C3 π bond is consumed, and a new π bond is made between C1 and C2.
 
-Within that single step:
+So the double bond migrates one position along the chain and the peroxide unit lands on C3, which is now the allylic carbon next to the shifted C1=C2 double bond. Net result:
 
-- **C1–H breaks** (one allylic H, tracked as H@1, becomes O6–H).
-- **C3–O5 forms** — the oxygen attacks the far end of the C2=C3 π bond.
-- **O5=O6 (order 2) becomes O5–O6 (order 1)** — the ¹O₂ double bond is reduced to the peroxide O–O single bond.
-- **C1–C2 becomes a double bond** (1→2) while **C2–C3 drops to single** (2→1): the allylic double bond has migrated.
-- **O6–H forms**, giving the hydroperoxide O–O–H.
+C4–C3(O5–O6–H)–C2=C1, i.e. an allylic hydroperoxide on the chain, with the chain's open ports (s1 at C1, s2 at C4) untouched—no chain cleavage, no net change in element or charge balance (C₄H₆O₂ before and after), and every atom remains a closed-shell singlet (0 unpaired electrons, 0 formal charge).
 
-### Product (confirmed)
+The verified atom changes were: C1–C2 1→2, C2–C3 2→1, C1–H 1→0, C3–O5 0→1, O5–O6 2→1, O6–H 0→1.
 
-C1H=C2H–C3H(OOH)–C4H₂, i.e. an allylic hydroperoxide on the chain:
+## What was and was not checked
 
-`C4H2–C3H(–C2H=C1H)–O5–O6H7`
-
-This matches the requested endpoint motif `[C&H2]-[C&H1](-[C&H1]=[C&H1])-[O&H0]-[O&H1]` (matched atoms 1–6), confirmed at **step 1**, with the 6-center ene recognized as monocyclic and no rings formed or opened.
-
-### Bookkeeping checked by the engine
-
-- **Atoms:** C₄H₆O₂ before → C₄H₆O₂ after; all atoms conserved, 2 molecules → 1.
-- **Electrons/charge:** 0 unpaired electrons → 0; sum |formal charge| 0 → 0; no radicals or ions generated.
-- **Bonds:** broken 1σ + 2π; formed 2σ + 1π — exactly the ene pattern.
-- **No hypercoordination** at any atom along the TS.
-
-### Operations summary
-
-- **Steps:** 1 accepted elementary step (no withdrawals, no rejected step checks).
-- **Expansions/supplies:** 0 — the written repeat window already contained the allylic C–H and the C=C, and the unlimited ¹O₂ supply was used directly.
-- **Path:** `b2fa0779258c`, `confirmed: true`, `endpoint_verified: true`.
-
-### Qualifications
-
-- The engine verifies bond changes, electron bookkeeping, and the declared structural target; it does **not** prove the barrier or rule out alternative routes. I did not run a local DFT calculation for this step.
-- The singlet-oxygen electronic state (a¹Δ_g) was an explicit input condition; this pathway assumes the excited ¹O₂ is the species entering the reaction, not ground-state ³O₂ (which would be a radical chain instead).
-- No catalyst, solvent, or illumination conditions were specified, and none were added.
-- Polybutadiene microstructure is treated as the ideal regular 1,4-repeat; in a real polymer, 1,2-vinyl side groups would offer competing sites.
+- Checked: element/charge/radical bookkeeping, the alternating bond edits of the six-membered TS, consumption of the a1Δg term, and that the final chain motif [#6]=[#6]-[#6]-O-O-H is present (endpoint_verified true).
+- Not checked: no barrier, no DFT, no rate comparison. The singlet-oxygen ene reaction is the textbook route, but the engine did not exclude alternatives. In particular, an open perepoxide-type or stepwise biradical/zwitterionic pathway is conceivable in principle; this proposal does not claim the concerted 6-centre path is the only one, nor that it is lowest in energy.
+- The geometric question of which allylic CH2 (C1 vs. C4) reacts is a symmetry/statistics matter for a regular 1,4-polybutadiene; the two ends are equivalent here.
+- Unspecified: stereochemistry (cis/trans of the original chain and of the new double bond), and any solvent effect. The medium was not stated, and none was assumed.

@@ -18,11 +18,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is represented as a regular head-to-tail PVAc chain; chain length and stereochemical configuration do not affect the local elimination motif.
+The polymer is represented by one regular vinyl acetate repeat with open continuation ports; the rest of the chain is spectroscopically and chemically inert under the stated conditions.
 
-The carbon bearing the acetate is treated as having an adjacent backbone CH2 that supplies the beta hydrogen in the same elementary step.
+One backbone beta-hydrogen from the methylene adjacent to the acetoxy-bearing methine is transferred intramolecularly to an acetate oxygen.
 
-Only the stated anhydrous, dark thermal conditions are imposed; no catalyst, reagent or oxygen is supplied.
+The acetic acid product is the closed-shell singlet free molecule; no oxygen, water, radical initiator, catalyst, or added reagent participates.
+
+Heating in the dark supplies thermal energy only.
 
 ## Retained pathway
 
@@ -44,35 +46,17 @@ no new calculation
 
 ## First answer
 
-A plausible elementary route is a concerted six-center β-elimination / ester pyrolysis of a PVAc repeat unit.
+A plausible elementary pathway is a **concerted six-membered cyclic ester elimination** within a single vinyl acetate repeat unit.
 
-**Verified atom-level change (one accepted step):**
+In the numbered pool, atoms C1 and C2 are adjacent backbone carbons, with C2 bearing the acetoxy group through O3. The acetate carbonyl carbon is C4, its carbonyl oxygen is O6, and the transferred hydrogen is H7 on C1. The verified step proceeds through the six-membered ring **C1–C2–O3–C4–O6–H7** and makes these simultaneous changes:
 
-Starting local fragment:\
-`–CH₂–CH(O–C(=O)–CH₃)–`
+- C1–C2 bond order increases from 1 to 2, producing the backbone C=C unsaturation.
+- The C2–O3 bond is broken, releasing the acetate fragment.
+- C1–H7 is broken, and H7 forms a bond to O6.
+- O3–C4 increases from single to double, while C4–O6 decreases from double to single.
 
-In the numbered pool:
+Thus the two acetate oxygens exchange roles: O3 becomes the carbonyl oxygen and O6 becomes the hydroxyl oxygen, giving the closed-shell molecule **CH₃C(=O)OH**. The polymer retains its backbone connections through the open sites on C1 and C2.
 
-- C1 bears the β-H (H7) and is bonded to C2.
-- C2 is the backbone carbon bearing the acetate oxygen O3.
-- O3 is the alkoxy oxygen of the acetate; C4 is the acetyl carbon, doubly bonded to carbonyl oxygen O6 and singly bonded to methyl C5.
+The path was confirmed with **one elementary step, zero chain expansions, zero supplemental supplies, and zero withdrawals**. The engine matched the required C=C backbone motif, the broken C2–O3 connection, and the net formation of one free acetic acid molecule. No photon was involved, consistent with thermal elimination in the dark.
 
-In a single cyclic six-center step, the atoms are ordered\
-**C1–C2–O3–C4–O6–H7**.
-
-The bond changes returned and committed are:
-
-- C1–C2: single → double, forming the backbone alkene.
-- C1–H7: broken.
-- C2–O3: broken, releasing the acetate fragment from the backbone.
-- O3–C4: single → double; the ester alkoxy O becomes the acid carbonyl O.
-- C4–O6: double → single; the former carbonyl O becomes the hydroxyl O.
-- O6–H7: formed, giving the acidic O–H.
-
-Net result: one neutral, closed-shell acetic acid molecule `CC(=O)O` (O3=C4–C5, with C4–O6–H7), plus a backbone unit containing `CH=CH`. Element bookkeeping is conserved: before and after are C₄H₆O₂; radical count and total charge remain zero.
-
-**Conditions and verification scope**
-
-- This was tested under the stated dark, anhydrous conditions: no photons, oxygen, catalyst, or added reagent; no expansion or replenishment was needed.
-- The engine accepted the electron and bond bookkeeping and confirmed the path: the released closed-shell acetic acid is structurally linked to the C2–O3 cleavage, and the newly formed backbone unsaturation is present.
-- This is a plausible thermal ester-elimination motif, but the calculation did not establish a barrier or rate. PVAc pyrolysis may involve other competing channels, and the actual onset temperature and condensed-phase environment remain unresolved.
+This is a thermally plausible pericyclic-type ester pyrolysis route because all bond-making and bond-breaking is balanced within one neutral, closed-shell six-center transition structure. The sampled starting conformer placed C1 and O6 about 3.29 Å apart. That is only a geometric feasibility check: no transition-state barrier or rate was calculated, and the engine does not establish kinetic accessibility. Other pathways were not ruled out.

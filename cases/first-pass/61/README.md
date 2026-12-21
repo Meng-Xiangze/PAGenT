@@ -10,7 +10,7 @@ An aliphatic polydisulfide with the backbone repeat –CH2CH2–S–S– is irra
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CCSS[*:2]`
+Submitted SMILES · `[*:1][CH2:1][CH2:2][S:3][S:4][*:2]`
 
 Mapped structures in the initial material pool
 
@@ -18,11 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The material is a regular linear chain whose backbone consists only of the -CH2CH2-S-S- repeat; each actual sulfur is divalent, bonded to one carbon and one sulfur.
+The material is treated as a regular linear chain of –CH2CH2–S–S– repeats joined through C–S bonds between repeats.
 
-The sample is under nitrogen with no O2, and the stated UV irradiation is treated as illumination of unspecified dose (homolytic photolysis of the S-S bond).
+Nitrogen is an inert atmosphere; no O2, oxygen species, or water participates.
 
-Only the backbone S-S homolysis is considered; no chain scission of any other bond and no radical termination chemistry is assumed.
+UV irradiation is recorded as illumination with an unspecified photon dose.
 
 ## Retained pathway
 
@@ -35,7 +35,7 @@ Each row shows the participating species. The engine checked these edits against
 ### Declared endpoint
 
 - cleaved · `[S:1]-[S:2]`
-- chain · `[S;D1]`
+- chain · `[S&H0&v1]`
 
 ## Computation
 
@@ -43,17 +43,24 @@ no new calculation
 
 ## First answer
 
-The proposed elementary pathway is UV-induced homolysis of a backbone disulfide bond.
+## Mechanism (one committed step, path confirmed)
 
-- **Initiation:** Absorption of UV light excites the weak backbone S–S σ bond into a dissociative σ\* state.
-- **Elementary step:** The S3–S4 bond breaks homolytically. Its bond order changes from 1 to 0, and each sulfur acquires one unpaired electron while remaining neutral.
-- **Result:** The polymer backbone is split into two fragments, each terminated by a divalent, sulfur-centered radical, –CH₂CH₂–S• (or the corresponding chain fragment).
+**Reactant pool (established, n = 1):** one repeat window `[*:1]CH2(1)–CH2(2)–S(3)–S(4)[*:2]`, C₂H₄S₂, all closed-shell, S3–S4 single bond, no O₂ present, illumination recorded with no photon cap.
 
-The engine confirmed the recorded path:
+**Step 1 — homolysis of the backbone S–S bond** (`primitive.homolysis_recombination`, forward, roles a = S3, b = S4)
 
-- One elementary step was committed; there were **0 expansions, 0 supplemental supplies, 0 withdrawals, and 0 rejected step checks**.
-- The required cleavage matched atoms **S3–S4**, with S3–S4 changing from a single bond to no bond.
-- The required radical chain-end motif matched atom **S3** as a degree-one sulfur; the updated pool also shows atom **S4** with one unpaired electron.
-- The product was verified as two molecular fragments, both neutral, with two sulfur radicals generated overall.
+- Bond change in the accepted edit: **S3–S4, order 1 → 0** (one σ bond broken; no π bonds involved, no ring opened, no chain bond touched).
+- Electron bookkeeping: both S atoms go from 0 → 1 unpaired electron; net unpaired 0 → +2; net formal charge stays 0; element counts C₂H₄S₂ conserved. One molecule splits into two fragments.
+- Product fragments: **mol_2** = ·S(3)–CH₂–CH₂–[*:1] and **mol_3** = ·S(4)–[*:2], i.e. a thiyl radical at each new chain end — exactly the requested "sulfur-centered radical chain ends".
+- Step facts report a two-centre, open-chain TS on (S3, S4), no hypercoordination, no rings. That is the expected shallow σ* surface for a weak S–S bond.
 
-Limitations of what was checked: the engine verified connectivity, bond cleavage, and electron bookkeeping, but did **not** establish photon absorption, excited-state dynamics, or the spin coupling of the resulting radical pair. The nitrogen/no-O₂ condition prevents immediate oxygen trapping and is consistent with persistent sulfur-centered radicals, though their lifetime and termination pathways were not modeled.
+**Why this step and not something else:** the backbone S–S bond is a weak σ bond whose σ* is the chromophore accessed by UV light; the recorded absorption (1 photon, hypothesis only) is booked on this bond-cleaving step. Under N₂ with no O₂, no radical trap or electron acceptor is available, so simple homolysis is the only bond-making/bond-breaking event needed; there is no proton to move and no polar partner, so no polar_3center relay or ion pair was considered. The engine does not rank alternatives, so "plausible" rests on the bond being the one photon-accessible σ bond here, not on an engine-exclusion argument.
+
+**Endpoint verification:** cleaved check `[S:1]-[S:2]` matched with broken bond atoms [3,4] (not across units); chain check `[S&H0&v1]` matched on atom 3. One linked product step, no unlinked cleavages, no unlinked photon steps. Operations: 1 step, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected checks.
+
+**Unresolved / not verified**
+
+- Photon absorption was recorded but is not verified by the engine; excited-state accessibility and any surface crossing are not checked.
+- The spin coupling of the two unpaired electrons (geminate singlet radical pair vs. free triplet-like thiyls) is left unassigned by the step; whether the pair escapes the cage or recombines is a medium/cage question the engine does not decide.
+- No barrier was computed; I ran no DFT. An ordering such as "homolysis beats any competing channel" is not established here.
+- Only the declared repeat window was modeled; subsequent cage recombination (the microscopic reverse) or chain-transfer to a neighbouring S–S would need separate steps beyond the asked endpoint.

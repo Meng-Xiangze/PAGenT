@@ -20,11 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The PVC chain is represented by one regular -CH2-CHCl- repeat with open continuation ports; its actual degree of polymerization and tacticity are unspecified.
+Air is represented by molecular O2, default triplet O=O, as the oxidant supply; other air components are not explicitly modeled.
 
-Air is modeled by an explicit triplet dioxygen supply; no water or other medium is added because the request does not state one.
+PVC is treated as a regular linear polymer, with one shortest repeat shown using open continuation sites.
 
-The required hydroperoxide is on a backbone carbon; no specific chain-end or side-chain site is intended.
+The stated dark, non-irradiated condition corresponds to zero supplied photons; no photochemical initiation is included.
+
+The hydroperoxide may be placed on either available backbone carbon of PVC unless a more specific regioselectivity is requested.
 
 ## Retained pathway
 
@@ -32,15 +34,15 @@ The required hydroperoxide is on a backbone carbon; no specific chain-end or sid
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · O4–O5 2→1 · Form O4–H8 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
+1. **Radical 3-centre relay** · O4–O5 2→1 · Form O4–H6 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
 
-2. **Homolysis ↔ recombination** · Form C1–O6 · O6–O7 2→1 · C1 unpaired e⁻ 1→0 · O7 unpaired e⁻ 0→1 · O6–O7 triplet→∅
+2. **Homolysis ↔ recombination** · Form C2–O7 · O7–O8 2→1 · C2 unpaired e⁻ 1→0 · O8 unpaired e⁻ 0→1 · O7–O8 triplet→∅
 
-3. **Radical 3-centre relay** · O4–O5 1→2 · Break O4–H8 · Form O7–H8 · O5 unpaired e⁻ 1→0 · O7 unpaired e⁻ 1→0 · O4–O5 ∅→unknown
+3. **Radical 3-centre relay** · Form O8–H9 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O8 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `C-O-[O&H1]`
+- chain · `[#6]-[O&H0]-[O&H1]`
 
 ## Computation
 
@@ -48,28 +50,24 @@ no new calculation
 
 ## First answer
 
-The confirmed path is a neutral radical chain sequence in the dark (no photons). The engine accepted all three elementary steps and verified the chain endpoint **C–O–[O&H]** on the PVC molecule.
+A plausible dark, thermal autoxidation route is a three-step radical chain sequence on the PVC backbone. The engine verified the atom changes, electron bookkeeping, and the required chain-bound hydroperoxide.
 
-### Verified pathway
+Let the PVC repeat be C1H₂–C2H(Cl), with open sites retained at both ends. The first O₂ is O4–O5; a second O₂ supplied for the addition step is O7–O8.
 
-Initial PVC repeat: backbone atoms **C1** (the CH₂ carbon, open at s1) and **C2** (the CHCl carbon, open at s2), with Cl3. Triplet O₂ is O4–O5. A second triplet O₂, O6–O7, was added as the air supply required for propagation.
+1. **Initiation by H abstraction from the CHCl carbon.**\
+   Triplet O₂ abstracts H from C2 through a radical 3-centre relay: C2–H breaks, O4–H forms, O4–O5 order falls from 2 to 1, and radicals appear at C2 and O5.\
+   Products: a backbone radical at C2 and HOO• (H–O4–O5•).
 
-1. **Initiation / H abstraction from the backbone**\
-   O4 of triplet O₂ abstracts a hydrogen from C1. Verified edits: C1–H → 0, O4–O5 2 → 1, O4–H → 1. This gives the backbone radical **C1•** and hydroperoxyl radical **H–O4–O5•** (the hydrogen becomes H8). This is the slow, high-barrier initiation step expected for direct attack of triplet O₂ on a saturated C–H bond.
+2. **O₂ addition to the backbone radical.**\
+   C2 radical combines with one oxygen radical centre of the second O₂: C2–O7 forms, O7–O8 order falls from 2 to 1, C2 radical is consumed, and the remaining radical is on O8.\
+   Product: a chain-bound peroxy radical, C2–O7–O8•.
 
-2. **Backbone radical capture of O₂**\
-   C1• adds to O6 of the second O₂ molecule. Verified edits: C1–O6 0 → 1 and O6–O7 2 → 1, quenching the C1 radical and leaving the terminal O7 radical. The product is the chain-bound secondary peroxyl radical **C1–O6–O7•**. This is the standard radical capture of O₂ and keeps the polymer backbone intact.
+3. **Intramolecular H transfer to the peroxy radical.**\
+   O8• abstracts a hydrogen from the adjacent backbone CH₂ carbon C1: C1–H breaks, O8–H forms, and the radical moves to C1.\
+   Final chain unit: C2–O7(O)–O8(O–H). This is the required C–OOH group, still attached to the PVC backbone. The chain radical at C1 also remains on the polymer.
 
-3. **Chain transfer to give the hydroperoxide**\
-   Terminal peroxyl O7• abstracts H8 from H–O4–O5•. Verified edits: O4–H8 1 → 0, O7–H8 0 → 1, and O4–O5 1 → 2. The products are **C1–O6–O7–H8**, i.e. a backbone **C–OOH**, plus regenerated **O4=O5**.
+The final verified chain fragment contains the hydroperoxide path **C2–O7–O8**, matched as `[#6]-[O&H0]-[O&H1]`. Both polymer open sites remain, so the hydroperoxide is on the intact chain; no backbone cleavage occurs. HOO• from the initiation step remains as a separate species.
 
-Thus the net transformation is effectively one backbone C–H bond converted to **C–OOH**, while the first O₂ molecule is regenerated and the second provides the hydroperoxide oxygens. The PVC chain retains both open continuation sites s1 and s2; no backbone C–C bond is broken.
+Audit: `confirm_path` succeeded with endpoint verified, 3 accepted steps, 1 supplemental O₂ addition, 0 expansions, 0 withdrawals, and 0 rejected step checks. No photons were used, consistent with the recorded dark condition. No ionic intermediates or proton relay were involved; all species remain neutral, and the H transfers are radical relays.
 
-### Verification and limitations
-
-- Operations: **3 accepted steps, 0 expansions, 1 supplemented O₂, 0 withdrawals, 0 rejected steps**. One initial check was deferred and then retried after the supply receipt; it was not a rejected or withdrawn step.
-- Endpoint check matched atoms **C1–O6–O7** for **C–O–[O&H]**, and all three product steps trace back to that same chain-bound hydroperoxide.
-- No DFT or barrier calculation was run. The engine checked connectivity, bond/electron bookkeeping and the declared endpoint, not kinetics.
-- The direct O₂/H-abstraction step is expected to be slow; real PVC aging may initiate more readily from defects, impurities or prior dehydrochlorination, none of which were modeled here.
-- The final O₂ molecule is written as a closed-shell O=O, but its electronic term was left **unknown** by the engine. Radical-pair spin and cage effects were not resolved.
-- The hydroperoxide is placed on the methylene-derived C1 site; an otherwise plausible attack at the CHCl carbon was not tested, and no claim is made that the engine excluded it.
+Limitations: the engine checked connectivity and electron bookkeeping, not barriers. The geometry check for step 3 gave C1···O8 distances of about 2.9–3.2 Å from a force-field model, but no transition state or barrier was computed. Radical-pair spin coupling and any surface-crossing requirement were not resolved by the engine. Intermolecular H abstraction from a neighbouring repeat or chain is an untested alternative to step 3, and hydroperoxide formation at the other backbone carbon was not explored.

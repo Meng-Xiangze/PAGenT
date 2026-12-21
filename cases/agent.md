@@ -1,77 +1,92 @@
-# How the agent chose a direction
+# How the agent revised a mechanism
 
-[Questions and first answers](first-pass/README.md) · [Protocol](README.md) · [Outcome tables](results.md) · [Decision counts](decisions.py)
+[All 89 sessions](first-pass/README.md) · [Study protocol](README.md) · [Outcome tables](results.md) · [Decision counts](decisions.py)
 
-PAGenT 0.8.1 records which edits the agent proposed, which ones passed a provisional check, and which ones the agent ultimately kept. Each of the 89 questions received one session. A session includes every correction and withdrawal before its first answer. The [transmission log](README.md#请求与回执) identifies the interrupted transmissions separately.
+PAGenT 0.8.2 records proposed edits, tool responses, committed steps and withdrawals. The final diagram shows only the steps the agent retained. The operation record also shows how it got there. Turn numbers below count model replies, starting at one.
 
-## Two decisions in the original sessions
+## Changing the initiation step
 
-| Case | Proposal | Subsequent action |
-| --- | --- | --- |
-| [01 · Polyethylene](first-pass/01/README.md) | At turn 8 the agent requested `reverse` for the homolysis/recombination primitive on C2 and C5. | Turn 9 committed the proposed direction. The C2–C5 bond order rose from 1 to 2 and the two unpaired electrons paired. [Record](first-pass/01/record.json) |
-| [32 · Polyamide 66](first-pass/32/README.md) | At turn 5 both directions of a polar three-centre relay matched the roles a=10, b=9 and c=8. The tool returned `ambiguous_direction` without changing the pool. | At turn 6 the agent added only `direction="forward"`. Turn 7 committed cleavage of N8–C9 and formation of C9=O10. [Record](first-pass/32/record.json) |
+In [case 02, polypropylene thermolysis](first-pass/02/README.md), the agent committed cleavage of C1–C2 at turn 5 and proposed a radical relay at turn 6. Two withdrawals changed the route. Turn 7 discarded the pending relay. Turn 8 removed the committed C1–C2 cleavage. In turns 9–12 the agent chose C8–H homolysis followed by a step that formed C8=C9 and broke C9–C2. The final diagram contains only this second sequence. [Inspect the two withdrawal receipts](first-pass/02/record.json).
 
-The direction is relative to the edits listed in the [primitive library](../mechanism/pagent_engine/rule_library.json). A request without a direction can proceed if exactly one direction fits. An explicit request is checked in that direction alone. The accepted `commit_step` refers to the preview by `check_id`.
+## Choosing a proton relay
+
+In [case 14, dehydration of poly(vinyl alcohol)](first-pass/14/README.md), the question calls for free water and a backbone alkene. The agent examined three proposals before committing one.
+
+| Turns | Observed action |
+| --- | --- |
+| 2–4 | A four-centre proposal passed the graph check. After an unsuccessful withdrawal request, the agent discarded it. |
+| 5–9 | The agent expanded the chain, obtained an O3···O5 distance measurement and proposed a six-centre relay through O5. It discarded that proposal too. |
+| 10–12 | The agent expanded the other end and requested measurements for O3···O9 and C1···O9. |
+| 13–15 | The agent proposed a relay through O9, committed the step and confirmed the path. The retained step forms C1=C2 and water at O3. O9 exchanges H12 for H13. |
+
+The [commit rationale at turn 14](first-pass/14/record.json) cites the minimum O3···O9 separation of 2.70 Å. The corresponding proposal returned a median of 4.23 Å across 32 usable reactant conformers. These are sampled distances in a capped fragment. They establish neither a transition state nor an energetic preference for this relay.
+
+## Resolving the direction of an edit
+
+A rule describes graph edits in a reference direction. The agent may request `forward` or `reverse`. If the agent omits the direction and both choices fit, the tool returns `ambiguous_direction` and leaves the pool unchanged.
+
+In [case 32](first-pass/32/record.json) and [case 33](first-pass/33/record.json), turn 5 proposed a polar three-centre relay without specifying a direction. After the ambiguity response, the agent kept the original atom roles and added `direction="forward"` at turn 6. Turn 7 committed the revised proposal in each session. The same sequence of decisions affected different bonds, C9–N8 in case 32 and C4–O6 in case 33. Direction refers to the edits in the [rule library](../mechanism/pagent_engine/rule_library.json). It conveys no kinetic preference.
+
+The same correction occurred with a four-centre edit in [case 81, turns 11–13](first-pass/81/record.json) and a polar relay in [case 84, turns 9–11](first-pass/84/record.json).
+
+## Retained reactions with unconfirmed endpoints
+
+In [case 05, dehydrofluorination](first-pass/05/README.md), the agent specified `[CH:1]=[CF:2]` for the chain product. The final check matched both required bond cleavages and free HF. The chain query failed because the second bracket in this SMARTS expression requires carbon and fluorine on the same atom. The agent identified the transcription problem and ended the session with `not_achievable`. The [operation record](first-pass/05/record.json) preserves both the step and the failed confirmation. The status describes this session under its declared target.
+
+In [case 72, addition of singlet oxygen to a conjugated diene](first-pass/72/README.md), the agent required a six-membered ring with a `C-C-C-C` segment. Its retained reaction formed a ring with `C-C=C-C` along the carbon segment. After the first failed check it withdrew the step and tried to replace the segment with `*`. The target remained locked. The [final response](first-pass/72/record.json) explains the mismatch. It is preserved as unconfirmed text under `needs_attention`.
+
+## An input error recognised after commitment
+
+[Case 85](first-pass/85/README.md) asks for a polymer peroxyl radical, BHT and air. All three components entered the pool. The agent wrote `OO[O]` on the chain, adding one oxygen to the requested `O[O]` group. It committed a hydrogen transfer, failed the endpoint check and withdrew the step. The agent then identified the transcription error. A first commitment locks the starting material even after withdrawal. The [session](first-pass/85/record.json) ended with no retained steps and a report explaining the error.
 
 ## Decisions across 89 sessions
 
-| Action | Observations | Sessions |
+| Observation | Actions or steps | Sessions |
 | --- | ---: | ---: |
-| Established the material pool | 88 | 87 |
-| Established it after an error or rejection | 19 | 19 |
-| Expanded a polymer chain | 45 | 35 |
-| Added materials from the environment | 37 | 28 |
-| Received an explicitly requested geometry measurement | 10 | 5 |
-| Proposed a step that passed the provisional check | 286 | 86 |
-| Explicit forward direction | 180 | 70 |
-| Explicit reverse direction | 48 | 37 |
-| Only forward matched when no direction was specified | 58 | 24 |
-| Only reverse matched when no direction was specified | 0 | 0 |
-| Received an ambiguous-direction response | 2 | 2 |
-| Withdrew a proposal before commitment | 9 | 7 |
-| Committed step | 277 | 86 |
-| Withdrew a previously committed step | 6 | 3 |
-| Retained step | 271 | 86 |
-| Confirmation rejected | 3 | 3 |
-| Confirmed after rejection | 2 | 2 |
-| Started a new calculation | 0 | 0 |
+| Built the material pool | 89 | 88 |
+| Built the pool after a rejected or erroneous attempt | 12 | 12 |
+| Expanded the chain | 48 | 35 |
+| Added material from the environment | 23 | 21 |
+| Obtained a requested geometry measurement | 3 | 1 |
+| Passed a provisional step check | 282 | 86 |
+| Specified forward on a valid proposal | 194 | 68 |
+| Specified reverse on a valid proposal | 40 | 35 |
+| Omitted the direction when only forward matched | 48 | 25 |
+| Received an ambiguous-direction response | 4 | 4 |
+| Discarded a pending proposal | 16 | 13 |
+| Committed a step | 266 | 86 |
+| Removed a committed step | 7 | 7 |
+| Retained a step | 259 | 85 |
+| Received a rejected path confirmation | 11 | 6 |
+| Confirmed a path after a rejection | 3 | 3 |
 
-The four direction rows partition the 286 successful provisional checks. An explicit choice can also occur when only one direction is available. Cases with an omitted direction and two matches were [32](first-pass/32/README.md), [37](first-pass/37/README.md). Each of those responses left the pool unchanged. The next proposal kept the rule and atom roles and added only a direction. These turn numbers refer to the recorded calls within each session.
+A session can contribute several actions. The 23 successful withdrawals in 19 sessions removed 16 pending proposals and seven committed steps. The three sessions with confirmation after rejection were [17](first-pass/17/record.json), [46](first-pass/46/record.json) and [67](first-pass/67/record.json).
 
-| Case | Direction omitted | Revised proposal | Direction added | Accepted commit |
-| --- | ---: | ---: | --- | ---: |
-| [32](first-pass/32/record.json) | 5 | 6 | `forward` | 7 |
-| [37](first-pass/37/record.json) | 11 | 12 | `forward` | 13 |
+### Automatic distance measurements
 
-For each accepted commit, [the counting script](decisions.py) checks that the direction is identical to the one in the linked preview. The records retain withdrawn proposals and later reversals.
+The step checker can supply distances without a separate request. A proposal counts once even if the receipt mentions several pairs. The three successful measurements requested explicitly in case 14 are counted separately above.
 
-## Outcomes
+| Receipt on a valid proposal | Proposals | Discarded before commitment | Removed afterwards | Retained |
+| --- | ---: | ---: | ---: | ---: |
+| Distance returned | 45 | 8 | 3 | 34 |
+| Distance unavailable | 6 | 1 | 0 | 5 |
+| No distance information | 231 | 7 | 4 | 220 |
 
-Of 84 target prompts, 83 had a confirmed path, a verified declared endpoint and a match to the offline query. [Per-case results](metrics.csv) separate those three observations. The [case index](review.csv) contains factual descriptions for navigation. Judging the chemistry requires reading the original question and pathway.
+The proposals differ in structure and chemistry. These counts describe the recorded decisions and cannot establish the effect of showing distances.
 
-| Other target sessions | Agent status | Confirmed path | Declared endpoint verified | Offline query |
-| --- | --- | --- | --- | --- |
-| [69](first-pass/69/README.md) | `not_achievable` | no | no | matched |
+### Evidence and calculation
 
-| Negative controls | Sessions |
-| --- | --- |
-| Declined | [06](first-pass/06/README.md), [40](first-pass/40/README.md), [41](first-pass/41/README.md) |
-| Reported | [42](first-pass/42/README.md), [43](first-pass/43/README.md) |
-| Incomplete | None |
-
-## Did the agent initiate a calculation?
-
-The agent had access to the compute action in all 958 exchanges with a complete reply. It received comparison cards in 845 of those exchanges. No session called the evidence tool. The agent did not request any new DFT calculations. [Evidence counts](results.md#use-of-evidence) distinguish the information provided from the actions taken.
+The agent could request a calculation in all 949 exchanges. The comparison cards appeared in 848 exchanges. The agent made no calls to the evidence tool and requested no new DFT calculation. The [usage table](results.md#use-of-evidence) separates access to evidence, explicit requests and returned results.
 
 ## Replay
 
-Run these commands at the root of the [frozen study checkout](https://github.com/Meng-Xiangze/PAGenT/tree/ea269d6efdb1a9567e01c5783a5ccda31db361fc) with the [Python dependencies](../README.md#启动). The first counts actions. The next two reconstruct original tool responses and the reasons recorded when committing steps. The last reports the automatic distance feedback after replaying the archive.
+Run the following commands from the repository root with the [Python dependencies](../README.md#启动). The trace reconstructs tool feedback and the reasons recorded at commitment. The geometry summary groups automatic distance feedback by the subsequent decision on each checked proposal.
 
 ```sh
+python test/assess_cases.py
 python cases/decisions.py
-python cases/decisions.py --trace 01
-python cases/decisions.py --trace 32
+python cases/decisions.py --trace 02
+python cases/decisions.py --trace 14
+python cases/decisions.py --trace 05
 python cases/decisions.py --geometry
 ```
-
-Use `python test/assess_cases.py` to verify the execution snapshot, all records, and the structural tables. A graph edit alone gives no barrier or preference between competing channels.

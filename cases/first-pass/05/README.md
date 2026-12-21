@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 5 requests
+**not_achievable** · unconfirmed · 18 requests
 
 ## Original question
 
@@ -18,13 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is treated as regular head-to-tail poly(vinylidene fluoride) with the repeat -CH2-CF2-.
+The polymer is modeled as a regular head-to-tail linear chain; unspecified chain length and end groups are represented only by continuation ports.
 
-No oxygen or bulk water is present; the stated conditions are dark, thermal heating only.
+The stated conditions are thermal in the dark with no oxygen; no oxidant or solvent was specified.
 
-The elementary pathway is not specified; the required outcomes are loss of HF and formation of a backbone C=C.
-
-HF is released as a free neutral molecule.
+A single vinylidene fluoride repeat is sufficient to represent the local backbone elimination site.
 
 ## Retained pathway
 
@@ -36,10 +34,10 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[C:1]-[F:2]`
-- cleaved · `[C:1]-[#1:2]`
-- chain · `[C&H1]=[C&H0]`
-- present · `F[H]`
+- cleaved · `[C:1][F:2]`
+- cleaved · `[C:3][H:4]`
+- chain · `[CH:1]=[CF:2]`
+- free · `[H]F`
 
 ## Computation
 
@@ -47,26 +45,4 @@ no new calculation
 
 ## First answer
 
-**Proposed pathway: intramolecular four-centre dehydrofluorination of one –CH₂–CF₂– repeat.**
-
-The verified elementary step involves atoms C1 (CH₂), C2 (CF₂) and one fluorine on C2:
-
-1. A hydrogen on C1 is transferred to a neighbouring fluorine (F3) on C2, forming a new H–F bond.
-2. Simultaneously, the C2–F3 bond and the C1–H bond are broken.
-3. The C1–C2 backbone bond rises from single (order 1) to double (order 2).
-
-The engine verified exactly these changes: C1–C2 1→2, C1–H 1→0, C2–F3 1→0, and F3–H 0→1. Atom and electron balance close: the –CH₂–CF₂– unit becomes –CH=CF– plus a separate neutral HF molecule. All atoms are closed-shell singlets; no radicals or ions are produced. The backbone remains intact at its two open sites, so the double bond stays within the polymer chain rather than cleaving it.
-
-**Endpoint checks passed**
-- Formation/retention of a C=C in the backbone (`[C&H1]=[C&H0]`).
-- Loss of the C–F bond and the C–H bond from the reactant unit.
-- Presence of free neutral HF (`F[H]`) at the end.
-- No oxygen, water or other reagent was added; the step consumes only the polymer repeat itself.
-
-**Operation record**
-- 1 checked and committed step, 0 chain expansions, 0 supplements, 0 withdrawn steps, 0 rejected step checks.
-
-**Unresolved / not claimed**
-- The engine checked bond and electron bookkeeping and the stated endpoints, but it did not calculate an activation barrier or establish a reaction rate.
-- Whether a concerted four-centre elimination is kinetically competitive with a stepwise or radical pathway under a specific heating history is not determined here. No alternative route is claimed to have been excluded.
-- No excited-state or radical-cage chemistry is involved in the accepted step, consistent with the dark, oxygen-free conditions.
+The elementary chemistry itself was verified: an accepted concerted four-centre elimination breaks C1–H and C2–F, forms H–F and raises C1–C2 from single to double, giving a separate HF molecule and a backbone C=C unit. confirm_path matches both required cleavages and the free HF. It fails only on the recorded chain target "[CH:1]=[CF:2]": the stored pattern was transcribed with "[CF]" in a single atom expression, which is interpreted as requiring one atom to be simultaneously C and F, so it cannot match any real atom. This is not evidence that the chemistry is impossible. The allowed refinement can add only an H count or formal charge, not remove the incompatible element expression, and the stored endpoint is locked; replacing it was rejected as endpoint_changed. A corrected chain target should omit the F constraint (for example "[CH:1]=[C:2]") or express the C–F branch as a separate atom such as "[CH:1]=[C:2]\(F)". The accepted step, the two matched cleavages, and the separately produced HF remain valid records; the unresolved issue is the malformed locked chain SMARTS, not the proposed thermal dehydrofluorination step.
