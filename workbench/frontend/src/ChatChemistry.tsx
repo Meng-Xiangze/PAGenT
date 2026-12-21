@@ -8,10 +8,11 @@ type Drawing={kind:'structure'|'reaction'; reactants:string[]; products:string[]
  reactantDepictions?:Array<BoundaryDrawing|null>; productDepictions?:Array<BoundaryDrawing|null>;
  reactantTerms?:Array<string|null>; productTerms?:Array<string|null>;
  presentation?:'o2_state_change'; stateChange?:O2StateChange; ruleId?:string};
-export function speciesURL(smiles:string, drawing?:BoundaryDrawing|null, term?:string|null){
+export function speciesURL(smiles:string, drawing?:BoundaryDrawing|null, term?:string|null, unpaired?:number[]|null){
  const query='smiles='+encodeURIComponent(drawing?.smiles||smiles);
  const boundaries=drawing?.boundaries?.length?'&boundaries='+encodeURIComponent(JSON.stringify(drawing.boundaries)):'';
- return '/api/structures/species.svg?'+query+boundaries+(term?'&term='+encodeURIComponent(term):'');
+ const sites=unpaired==null?'':'&unpaired='+encodeURIComponent(JSON.stringify(unpaired));
+ return '/api/structures/species.svg?'+query+boundaries+sites+(term?'&term='+encodeURIComponent(term):'');
 }
 
 const O2_LABELS:Record<string,string>={unknown:'O₂ (?)','X3Sigma_g-':'³O₂',triplet:'³O₂','a1Delta_g':'¹O₂','b1Sigma_g+':'¹O₂ (b¹Σg⁺)'};

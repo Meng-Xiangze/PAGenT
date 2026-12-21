@@ -25,7 +25,7 @@ class ViewerBoundary extends React.Component<{smiles:string;zh:boolean;onClose:(
 }
 
 type Shown={reactants:string[];products:string[];reactantTerms?:Array<string|null>;productTerms?:Array<string|null>};
-export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string;scheme:string;photo?:{event:string}};
+export type PanelStep={n:number;callId:string;time:number;verified:Shown|null;title:string;summary:string;scheme:string;unpaired?:{before:number[];after:number[]};photo?:{event:string}};
 
 const unfinished=new Set(['paused','interrupted','error','needs_attention','api_limit_reached','running']);
 export function mechanismReady(task:any,steps:PanelStep[]){
@@ -33,15 +33,16 @@ export function mechanismReady(task:any,steps:PanelStep[]){
  return steps.length>0;
 }
 
-function Side({items,label,terms,onOpen,openLabel}:{items:string[];label:string;terms?:Array<string|null>;onOpen:(smiles:string)=>void;openLabel:string}){
+function Side({items,label,terms,unpaired,onOpen,openLabel}:{items:string[];label:string;terms?:Array<string|null>;unpaired?:number[];onOpen:(smiles:string,src:string)=>void;openLabel:string}){
  return <div className="mechanism-panel-side"><small>{label}</small><div className="mechanism-panel-species">
   {items.map((smiles,i)=>{
    const text=o2TermLabel(terms?.[i],smiles);
+   const src=speciesURL(smiles,null,terms?.[i],unpaired);
    return <span className="mechanism-species-part" key={i+':'+smiles}>
     {i>0&&<span aria-hidden="true">+</span>}
     {text?<span className="o2-species">{text}</span>:<button type="button" className="mechanism-panel-structure"
-     aria-label={openLabel+': '+smiles} onClick={()=>onOpen(smiles)}>
-     <img src={speciesURL(smiles)} alt={label+' '+(i+1)+': '+smiles} loading="lazy" decoding="async"/>
+     aria-label={openLabel+': '+smiles} onClick={()=>onOpen(smiles,src)}>
+     <img src={src} alt={label+' '+(i+1)+': '+smiles} loading="lazy" decoding="async"/>
     </button>}
    </span>
   })}
@@ -152,9 +153,9 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  },[open]);
  const title=zh?'机理':'Mechanism';
  const viewId=useRef(0);
- const [viewer,setViewer]=useState<{id:number;smiles:string}|null>(null);
+ const [viewer,setViewer]=useState<{id:number;smiles:string;src:string}|null>(null);
  const [schemeView,setSchemeView]=useState<string|null>(null);
- function openStructure(smiles:string){viewId.current+=1;setViewer({id:viewId.current,smiles})}
+ function openStructure(smiles:string,src:string){viewId.current+=1;setViewer({id:viewId.current,smiles,src})}
  return <>
   <button type="button" className={'mechanism-panel-toggle'+(open?' is-open':'')} aria-expanded={open} aria-controls="mechanism-panel"
    aria-label={open?(zh?'收起机理面板':'Close the mechanism panel'):(zh?'展开机理面板':'Open the mechanism panel')} onClick={()=>choose(!open)}>
@@ -166,7 +167,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    <header><h2>{title}</h2><span>{status}</span></header>
    {species.length>0&&<details className="mechanism-start mechanism-endpoint" open={!steps.length}>
     <summary>{zh?'起始结构':'Starting structures'}<span>{start.name} · {species.length} {zh?'个组分':'components'}</span></summary>
-    <Side items={species.map((s:any)=>s.smiles)} terms={species.map((s:any)=>s.term)}
+    <Side items={species.map((s:any)=>s.smiles)} terms={species.map((s:any)=>s.term)} unpaired={start.unpaired}
       label={zh?'建池时的实际结构':'Initial material pool'} onOpen={openStructure} openLabel={zh?'查看起始结构':'View starting structure'}/>
     {start.written_smiles&&<div className="rd-caption">{zh?'建池时提交的 SMILES':'Submitted SMILES'}<code>{start.written_smiles}</code></div>}
     {start.repeats.map((u:any)=><Repeat key={u.id} unit={u} zh={zh}/>)}
@@ -215,20 +216,24 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    <ol>{steps.map(step=>{
     const shown=step.verified;
     const event=step.photo?.event;
+    const terms=step.scheme?[
+     ...(shown?.reactantTerms??[]).filter(Boolean).map(t=>(zh?'反应物 ':'Reactant ')+o2TermLabel(t)),
+     ...(shown?.productTerms??[]).filter(Boolean).map(t=>(zh?'产物 ':'Product ')+o2TermLabel(t))
+    ]:[];
     const symbol=event&&({'photo.absorb':'hν','photo.isc':'ISC','photo.relax':zh?'退激':'relax'} as Record<string,string>)[event];
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
-     <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}</h3>
+     <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}{terms.length>0&&<em>{terms.join(' · ')}</em>}</h3>
      {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
-      <Side items={shown.reactants} terms={shown.reactantTerms} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
+      <Side items={shown.reactants} terms={shown.reactantTerms} unpaired={step.unpaired?.before} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
       <span className="mechanism-event">{symbol&&<span>{symbol}</span>}<ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/></span>
-      <Side items={shown.products} terms={shown.productTerms} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
+      <Side items={shown.products} terms={shown.productTerms} unpaired={step.unpaired?.after} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
      </div>:<p className="mechanism-panel-empty">{zh?'这一步的结构未记录。':'Structures for this step were not recorded.'}</p>}
      {step.summary&&<p className="mechanism-panel-summary" dir="auto">{step.summary}</p>}
     </li>})}</ol>
   </aside>
   {viewer&&<ViewerBoundary key={viewer.id} smiles={viewer.smiles} zh={zh} onClose={()=>setViewer(null)}>
    <React.Suspense fallback={<div className="modal-backdrop structure-viewer-backdrop" role="status"><section className="structure-viewer" aria-label={zh?'查看结构':'View structure'}><p className="viewer-pending">{zh?'正在打开查看器':'Opening the viewer'}</p></section></div>}>
-    <StructureViewer smiles={viewer.smiles} lang={lang} onClose={()=>setViewer(null)}/>
+    <StructureViewer smiles={viewer.smiles} src={viewer.src} lang={lang} onClose={()=>setViewer(null)}/>
    </React.Suspense>
   </ViewerBoundary>}
   {schemeView&&<div className="modal-backdrop mechanism-scheme-backdrop" onClick={event=>{if(event.target===event.currentTarget)setSchemeView(null)}} onKeyDown={event=>{if(event.key==='Escape')setSchemeView(null)}}>

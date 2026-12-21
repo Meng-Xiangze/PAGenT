@@ -6,7 +6,7 @@ from the step's own before/after pools and atom_roles. Everything is derived fro
 graph differences (bond orders, atom numbers, atom_roles); there is no functional-group test.
 The single-bond and pure electron/energy primitives keep the plain reactants -> products row.
 """
-import math, html, itertools
+import math, html
 from functools import lru_cache
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
@@ -29,6 +29,9 @@ class Mol:
         self.id = m['mol_id']
         self.atoms = {a['number']: a for a in m['atoms']}
         self.bonds = {tuple(sorted(b['atoms'])): b['order'] for b in m['bonds']}
+        self.hydrogen_origins = {int(n): origin['hydrogen_on']
+                                 for n, origin in m.get('atom_origin', {}).items()
+                                 if 'hydrogen_on' in origin and int(n) in self.atoms}
         self.ports = [o['atom'] for o in m['open_sites']]
 
 
@@ -46,13 +49,12 @@ class G:
         return [next(iter(b - {k})) for b in self.bonds if k in b]
 
 
-def add_hetero_h(g, pool_mol, tag, consumed=None):
+def add_hetero_h(g, pool_mol, tag):
     """Hetero atoms keep their H explicit (same convention as species_svg.skeletal_mol)."""
-    consumed = consumed or {}
     for n, a in pool_mol.atoms.items():
         if a['element'] in ('C', 'H'):
             continue
-        for i in range(a['hydrogen'] - consumed.get(n, 0)):
+        for i in range(a['hydrogen']):
             k = f'{tag}h{n}_{i}'
             g.node(k, 'H'); g.bond(f'a{n}', k, 1, 1)
 
@@ -72,131 +74,45 @@ def panel_graph(pool_mol):
 
 
 def build_step(st):
+    """Join the two numbered pools, including hydrogens first numbered by this step."""
+    sites = {n if isinstance(n, int) else int(n[2:]) for n in st['roles'].values()}
     before = [Mol(m) for m in st['before']['molecules']]
     after = [Mol(m) for m in st['after']['molecules']]
-    where_b = {n: m for m in before for n in m.atoms}
-    roles = st['roles']
-    heavy_roles = {v for v in roles.values() if isinstance(v, int)}
-    h_roles = [int(v[2:]) for v in roles.values() if isinstance(v, str) and v.startswith('H@')]
-    hosts = heavy_roles | set(h_roles)
-    part_b = [m for m in before if any(n in m.atoms for n in hosts)]
-    part_atoms = {n for m in part_b for n in m.atoms}
-    part_a = [m for m in after if part_atoms & set(m.atoms)]
-    before_nums = set(where_b)
+    reactants = [m for m in before if sites.intersection(m.atoms)]
+    sources = {n: a for m in reactants for n, a in m.atoms.items()}
+    previous = {n for m in before for n in m.atoms}
+    products = [m for m in after if sources.keys() & m.atoms.keys()
+                or any(n not in previous and owner in sources for n, owner in m.hydrogen_origins.items())]
 
-    # ---- role hydrogens: explicit atom when the host already has one, else virtual
-    tokens = []          # dict(key, host, explicit_num or None)
-    used_explicit = set()
-    for k, host in enumerate(h_roles):
-        m = where_b[host]
-        ex = [y for (x, y) in ((x, y) for (x, y) in m.bonds) if False]
-        cand = []
-        for (x, y) in m.bonds:
-            for u, v in ((x, y), (y, x)):
-                if u == host and m.atoms[v]['element'] == 'H' and v not in used_explicit:
-                    cand.append(v)
-        if cand:
-            used_explicit.add(cand[0]); tokens.append(dict(key=f't{k}', host=host, ex=cand[0]))
-        else:
-            tokens.append(dict(key=f't{k}', host=host, ex=None))
-    tok_explicit = {t['ex'] for t in tokens if t['ex']}
-    consumed = {}
-    for t in tokens:
-        if t['ex'] is None:
-            consumed[t['host']] = consumed.get(t['host'], 0) + 1
+    def side(molecules):
+        graph = G()
+        for mol in molecules:
+            part = panel_graph(mol)
+            graph.nodes.update(part.nodes)
+            graph.bonds.update(part.bonds)
+        return graph
 
-    def hcount(mols, drop_explicit):
-        c = {}
-        for m in mols:
-            for n, a in m.atoms.items():
-                if a['element'] == 'H':
-                    continue
-                c[n] = a['hydrogen']
-            for (x, y) in m.bonds:
-                for u, v in ((x, y), (y, x)):
-                    if m.atoms[v]['element'] == 'H' and m.atoms[u]['element'] != 'H' and v not in drop_explicit:
-                        c[u] += 1
-        return c
-    # An explicit H that was already in BEFORE and is not a role token stays its own atom node
-    # with its own bonds, so it is not an H of its neighbour in the counts on either side.
-    node_explicit = {n for m in before for n, a in m.atoms.items() if a['element'] == 'H'} - tok_explicit
-    cR = hcount(part_b, tok_explicit | node_explicit)   # role H removed from the reactant count
-    for n, k in consumed.items():
-        cR[n] -= k
-    cP = hcount(part_a, node_explicit)          # product H except the explicit H drawn as nodes
-    delta = {n: cP.get(n, 0) - cR.get(n, 0) for n in cR}
-    targets = []
-    for n, dv in delta.items():
-        targets += [n] * max(dv, 0)
-    # assign each role H to a distinct acceptor different from its host
-    assign = None
-    for perm in itertools.permutations(range(len(targets)), len(tokens)):
-        if all(targets[p] != t['host'] for p, t in zip(perm, tokens)):
-            assign = [targets[p] for p in perm]; break
-    if assign is None or sum(max(v, 0) for v in delta.values()) != len(tokens):
-        raise RuntimeError(f"cannot pair role hydrogens: delta={delta} tokens={tokens}")
-    for t, tg in zip(tokens, assign):
-        t['target'] = tg
+    left, right = side(reactants), side(products)
+    # A transferred implicit H becomes a permanent numbered atom. Restore its
+    # bond on the left from that atom's origin, even if its new partner is H.
+    for mol in products:
+        for n in sorted(mol.atoms.keys() - sources.keys()):
+            host = mol.hydrogen_origins.get(n)
+            if host not in sources or mol.atoms[n]['element'] != 'H':
+                raise ValueError('New atom without a hydrogen origin')
+            left.node(f'a{n}', 'H')
+            left.bond(f'a{host}', f'a{n}', 1, 1)
+    if left.nodes.keys() != right.nodes.keys():
+        raise ValueError('Transition structure requires the same atoms and ports on both sides')
 
-    # ---- unified TS graph
     g = G()
-    new_ex = set()           # product explicit H that are the role hydrogens (already tokens)
-    for m in part_a:
-        for n, a in m.atoms.items():
-            if a['element'] == 'H' and n not in before_nums:
-                new_ex.add(n)
-    skip = tok_explicit | new_ex
-    nodes_src = {}
-    for m in part_b + part_a:
-        for n, a in m.atoms.items():
-            if n in skip or n in nodes_src:
-                continue
-            nodes_src[n] = a
-    # ports keyed per atom (same index in reactant and product)
-    for n, a in nodes_src.items():
-        rad = a['unpaired_electrons']
-        # keep radical dots only on atoms whose radical state does not change in the step
-        g.node(f'a{n}', a['element'], rad, a['formal_charge'])
-    # radical state of participants: reactant vs product; hide dots on atoms that change
-    rad_b = {n: a['unpaired_electrons'] for m in part_b for n, a in m.atoms.items()}
-    rad_a = {n: a['unpaired_electrons'] for m in part_a for n, a in m.atoms.items()}
-    for n in nodes_src:
-        if rad_b.get(n) != rad_a.get(n) or n in heavy_roles:
-            g.nodes[f'a{n}']['rad'] = 0
-    bR, bP = {}, {}
-    for m in part_b:
-        for (x, y), o in m.bonds.items():
-            if x in skip or y in skip: continue
-            bR[frozenset((f'a{x}', f'a{y}'))] = o
-    for m in part_a:
-        for (x, y), o in m.bonds.items():
-            if x in skip or y in skip: continue
-            bP[frozenset((f'a{x}', f'a{y}'))] = o
-    for t in tokens:
-        g.node(t['key'], 'H')
-        bR[frozenset((t['key'], f"a{t['host']}"))] = 1
-        bP[frozenset((t['key'], f"a{t['target']}"))] = 1
-    # ports
-    for tag, mols, dd in (('R', part_b, bR), ('P', part_a, bP)):
-        cnt = {}
-        for m in mols:
-            for n in m.ports:
-                i = cnt.get(n, 0); cnt[n] = i + 1
-                k = f'p{n}_{i}'
-                if k not in g.nodes: g.node(k, '*')
-                dd[frozenset((k, f'a{n}'))] = 1
-    # hetero spectator hydrogens (present identically on both sides)
-    for m in part_b:
-        add_hetero_h(g, m, 'x', consumed)
-        for k in list(g.bonds):
-            pass
-    for k in g.bonds:
-        bR.setdefault(k, 0); bP.setdefault(k, 0)
-    # Sorted so bond order, and everything that follows from it, does not depend on set iteration order.
-    for k in sorted(set(bR) | set(bP), key=lambda b: tuple(sorted(b))):
-        g.bonds[k] = (bR.get(k, 0), bP.get(k, 0))
-    # hetero H bonds added via add_hetero_h are (1,1) already; fix missing from loops above
-    return g, part_b, part_a, tokens
+    for key, atom in left.nodes.items():
+        # Unpaired electrons moving in this event belong to the endpoints.
+        changing = atom['rad'] != right.nodes[key]['rad']
+        g.node(key, atom['el'], 0 if changing else atom['rad'], atom['chg'])
+    for edge in sorted(left.bonds.keys() | right.bonds.keys(), key=sorted):
+        g.bonds[edge] = (left.bonds.get(edge, (0, 0))[0], right.bonds.get(edge, (0, 0))[0])
+    return g, reactants, products
 
 
 # ------------------------------------------------------------------ layout
@@ -244,8 +160,8 @@ def coordgen(g, keys):
     standard engines (CoordGen, RDKit native with ring templates), each laying out the whole graph, the
     reactant skeleton or the product skeleton (the forming / breaking bonds are then simply drawn between
     the placed atoms). The drawing with the best _quality is kept. Scaled so the median bond is L px."""
-    if len(keys) == 1:
-        return {keys[0]: (0.0, 0.0)}
+    if len(keys) <= 2:
+        return {key: (i * L, 0.0) for i, key in enumerate(keys)}
     def build(side):
         mol = Chem.RWMol()
         idx = {}
@@ -271,11 +187,15 @@ def coordgen(g, keys):
             c = m.GetConformer()
             pts = [(c.GetAtomPosition(i).x, c.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
             bl = sorted(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in full.GetBonds())
+            if any(not math.isfinite(length) or length < 1e-8 for length in bl):
+                continue
             s = L / (bl[len(bl) // 2] if bl else 1.0)
             pts = [(x * s, -y * s) for x, y in pts]
             score = _quality(full, pts)
             if best is None or score < best[0] - 1e-9:
                 best = (score, pts)
+    if best is None:
+        raise ValueError('No finite 2D layout')
     return {k: best[1][i] for k, i in idx.items()}
 
 
@@ -354,14 +274,12 @@ def layout_ts_bridge(g):
     pieces = components(g, keys, minbond=1)
     changing = [(b, rp) for b, rp in g.bonds.items() if min(rp) == 0 and max(rp) > 0]
     if len(pieces) != 3 or len(changing) != 2: return None
-    mid = [pc for pc in pieces if len(pc) == 1]
-    if len(mid) != 1: return None
-    M = mid[0][0]
-    ends = []
-    for b, rp in changing:
-        if M not in b: return None
-        ends.append(next(iter(b - {M})))
-    sides = [(e, next(pc for pc in pieces if e in pc and pc is not mid[0])) for e in ends]
+    # The two edited edges identify the bridge, even for monatomic partners.
+    middle = changing[0][0] & changing[1][0]
+    if len(middle) != 1 or list(middle) not in pieces: return None
+    M, = middle
+    ends = [next(iter(b - middle)) for b, _ in changing]
+    sides = [(e, next(pc for pc in pieces if e in pc)) for e in ends]
     if sides[0][1] is sides[1][1]: return None
     sides.sort(key=lambda t: len(t[1]))
     gap = 1.0 * L
@@ -649,7 +567,7 @@ def bracket_pair(x0, x1, y0, y1, pad=14):
 
 def render_step(st):
     rule = st['rule']
-    g, part_b, part_a, tokens = build_step(st)
+    g, part_b, part_a = build_step(st)
     pieces = []
     rp, (rw, rh) = panel_svg(part_b)
     pp, (pw, ph) = panel_svg(part_a)

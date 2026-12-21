@@ -157,7 +157,9 @@ def attach_tool_io(events,journal):
    from polymer_mechanism_agent.chemistry_drawing import page_reaction_view
    if name in ('verify_step','check_steps'):
     view=page_reaction_view(record)
-    if view:record={**record,'reaction_view':view}
+    if view:
+     from .species_svg import step_sites
+     record={**record,'reaction_view':dict(view,unpaired=step_sites(record))}
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
    if name=='build_search_task' and record.get('validated'):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
@@ -405,7 +407,7 @@ def undo_drawing(task_id:str,body:dict):
  return {'receipt':receipt,'document':receipt['document']}
 
 @app.get('/api/structures/species.svg')
-def draw_species(smiles:str,boundaries:str='',term:str=''):
+def draw_species(smiles:str,boundaries:str='',term:str='',unpaired:str=''):
  from .species_svg import species_svg
  try:
   if len(boundaries)>2400:raise ValueError('Invalid boundary map')
@@ -414,7 +416,14 @@ def draw_species(smiles:str,boundaries:str='',term:str=''):
    not isinstance(item,list) or len(item)!=2 or type(item[0]) is not int or not 1<=item[0]<=200
    or item[1] not in ('finite','infinite') for item in flags):raise ValueError('Invalid boundary map')
   if len({i for i,_ in flags})!=len(flags):raise ValueError('Duplicate boundary map')
-  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('unknown','X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '')
+  sites=None
+  if unpaired:
+   if len(unpaired)>4096:raise ValueError('Invalid electron sites')
+   positions=json.loads(unpaired)
+   if not isinstance(positions,list) or any(type(i) is not int or i<=0 for i in positions):
+    raise ValueError('Invalid electron sites')
+   sites=tuple(sorted(positions))
+  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('unknown','X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '',sites)
  except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
 

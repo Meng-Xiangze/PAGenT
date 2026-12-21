@@ -7,7 +7,7 @@ import './structure-viewer.css'
 const Molecule3D=React.lazy(()=>import('./Molecule3D'))
 type Conformer={elements:string[],numbers:number[],xyz:number[][],bonds:number[][]}
 
-export default function StructureViewer({smiles,lang,onClose}:{smiles:string;lang:Language;onClose:()=>void}){
+export default function StructureViewer({smiles,src,lang,onClose}:{smiles:string;src?:string;lang:Language;onClose:()=>void}){
  const zh=lang==='zh'
  const [show3D,set3D]=useState(false)
  const [structure,load]=useState<Conformer|null>(null)
@@ -40,7 +40,7 @@ export default function StructureViewer({smiles,lang,onClose}:{smiles:string;lan
    </nav>
    <button type="button" autoFocus onClick={onClose} aria-label={zh?'关闭查看器':'Close the viewer'}><X size={17}/></button></header>
    <div className="viewer-canvas">
-    {!show3D?<img src={speciesURL(smiles)} alt={smiles}/>:failed?
+    {!show3D?<img src={src??speciesURL(smiles)} alt={smiles}/>:failed?
      <p role="alert">{zh?'当前结构或设备无法生成三维视图。可切回 2D 查看。':'3D unavailable for this structure or device. Switch back to 2D.'}</p>
      :structure?<React.Suspense fallback={pending}>
       <Molecule3D {...structure} reference={structure.xyz} reset={pose} marked={atoms} fallback={()=>fail(true)}

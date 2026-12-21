@@ -88,9 +88,9 @@ export default function Published({api,number}:{api:Service,number:string}){
  const task={id:'published-'+commit+'-'+number,finished:commit,status:r.status,
   research_sources:{...p,...r.verification,endpoint_quotes:p.quotes,open_question:r.open_question,
    sample:r.final_pool.sample,repeat_units:r.final_pool.repeat_units,assumptions:r.start.assumptions,
-   refinement:r.refinement,start:{...r.start,repeats:r.start.pool.repeat_units||[]}},
+   refinement:r.refinement,start:{...r.start,unpaired:data.initial_unpaired,repeats:r.start.pool.repeat_units||[]}},
   mechanism_steps:p.steps.map((s:any)=>({n:s.step,title:s.title,callId:s.call,summary:s.summary,
-   scheme:data.schemes?.[s.step]??'',photo:s.photo,
+   scheme:data.schemes?.[s.step]??'',unpaired:data.unpaired?.[s.step],photo:s.photo,
    verified:s.view&&{reactants:s.view.before,products:s.view.after,reactantTerms:s.view.before_terms,productTerms:s.view.after_terms}}))}
  return <div className="desk rd-record">
   <MechanismPanel task={task} lang={lang}/>

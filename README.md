@@ -2,20 +2,39 @@
 
 **Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
-PAGenT is an AI agent for proposing polymer ageing and degradation mechanisms. Give it a material, its environment and an observation. It builds a numbered molecular graph, proposes elementary events, inspects the consequences and can retract a choice. The resulting pathway can be followed atom by atom.
+[Browse 89 first answers](cases/first-pass/README.md) · [Results](cases/results.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
 
-[Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Workbench](workbench/README.md) · [Computational methods](dft/README.md)
+PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
+
+[![An excited backbone carbonyl followed by alpha cleavage to acyl and alkyl radical chain ends](cases/first-pass/60/path.svg)](cases/first-pass/60/README.md)
+
+**[Case 60 · Photolysis of a PE ketone to acyl and alkyl radicals](cases/first-pass/60/README.md)** · The agent first proposes an n→π* excitation. It then cleaves the adjacent C–C bond. The ‡ diagram shows the proposed bond changes. [Case 59](cases/first-pass/59/README.md) starts from the same ketone and asks for different chain ends. There the agent proposes hydrogen transfer after absorption.
+
+## First-session study
+
+DeepSeek Flash ran once per question at low reasoning effort. Each session had its own material pool and computational database. The [archive](cases/first-pass/README.md) preserves all 89 sessions, including the attempts that did not reach a confirmed answer.
+
+| Observation | Result |
+| --- | ---: |
+| Target prompts matching the offline graph query | 84 / 84 |
+| Target prompts matching both the declared endpoint and the offline query | 82 / 84 |
+| Negative controls for which the agent declined the requested pathway | 3 / 5 |
+| Chemical events retained across all sessions | 264 |
+| Absorptions · intersystem crossings · relaxations | 18 · 0 · 1 |
+| Local DFT jobs submitted · completed | 1 · 0 |
+
+The two graph checks measure structural agreement. Chemical assessment also requires examining the starting structure, conditions and elementary steps. See [how to interpret the results](cases/README.md#interpretation).
+
+[Per-case data](cases/metrics.csv) · [Offline replication](cases/README.md#offline-replication) · [Reproducibility manifest](cases/first-pass/manifest.json)
 
 ## How the agent works
 
-| Decision | What the system records |
+| Question | Operation |
 | --- | --- |
-| What material is present? | Starting molecules, electronic states, repeat units, continuation ports and available supplies. A sampled copolymer or network keeps the same neighbours after a rollback. |
-| What can change? | The model names atoms and proposes an event. Ten topology primitives check chemical edits. Absorption, intersystem crossing and relaxation have their own electronic records. |
-| What evidence would help? | The agent can inspect a conformation, compare literature data, preview a small reaction model and request an independent PySCF calculation. |
-| Where does the pathway end? | The engine matches the declared endpoint against the retained material pool and traces relevant changes back through the path. |
-
-PAGenT proposes hypotheses. Graph consistency, computed evidence and chemical judgement answer different questions.
+| What material is present? | The agent specifies molecules, electronic states, repeat units, continuation ports and available supplies. A sampled copolymer or network retains its neighbours after withdrawal. |
+| What can change? | Ten topology primitives check chemical edits. Absorption, intersystem crossing and relaxation have their own electronic records. |
+| What evidence would help? | The agent can inspect a conformation, compare reference data, preview a small model or request an independent PySCF calculation. |
+| What accounts for the product? | The engine checks the declared endpoint against the final pool and traces contributing events through the path. |
 
 ## Run the workbench
 

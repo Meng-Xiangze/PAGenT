@@ -76,26 +76,26 @@ function rearrangementNote(r:any,a:any,zh:boolean){
  const bits=[bondText,atomText].filter(Boolean).join(zh?'；':'; ');
  return zh?`电子重排：${bits||'已提交'}`:`Electronic rearrangement: ${bits||'submitted'}`;
 }
-function SpeciesStructure({smiles,count,zh,depiction,term}:{smiles:string,count:number,zh:boolean,depiction?:BoundaryDrawing|null,term?:string|null}){
+function SpeciesStructure({smiles,count,zh,src,term}:{smiles:string,count:number,zh:boolean,src:string,term?:string|null}){
  const text=o2TermLabel(term,smiles);
  const [unavailable,setUnavailable]=useState(false);
  return <div className="verify-species-structure">
   {text?<span className="o2-species">{text}</span>
-   :!unavailable&&smiles.length<=1200?<img src={speciesURL(smiles,depiction)} loading="lazy" decoding="async"
+   :!unavailable&&smiles.length<=1200?<img src={src} loading="lazy" decoding="async"
     alt={zh?`结构：${smiles}`:`Chemical structure: ${smiles}`} onError={()=>setUnavailable(true)}/>:<code>{smiles}</code>}
   {count>1&&<span className="verify-species-count"> × {count}</span>}
  </div>;
 }
-function Species({values,fallback,zh,depictions,terms}:{values:string[],fallback:string,zh:boolean,depictions?:Array<BoundaryDrawing|null>,terms?:Array<string|null>}){
- const counts=new Map<string,{value:string,depiction?:BoundaryDrawing|null,term?:string|null,count:number}>();
+function Species({values,fallback,zh,depictions,terms,unpaired}:{unpaired?:number[];values:string[],fallback:string,zh:boolean,depictions?:Array<BoundaryDrawing|null>,terms?:Array<string|null>}){
+ const counts=new Map<string,{value:string,term?:string|null,count:number}>();
  for(const [i,value] of values.entries()){
-  const depiction=depictions?.[i], term=terms?.[i], key=speciesURL(value,depiction,term);
+  const depiction=depictions?.[i], term=terms?.[i], key=speciesURL(value,depiction,term,unpaired);
   const row=counts.get(key);
-  if(row)row.count++;else counts.set(key,{value,depiction,term,count:1});
+  if(row)row.count++;else counts.set(key,{value,term,count:1});
  }
- return values.length?<div className="verify-species">{[...counts].map(([key,{value,depiction,term,count}],i)=><div className="verify-species-item" key={key}>
+ return values.length?<div className="verify-species">{[...counts].map(([key,{value,term,count}],i)=><div className="verify-species-item" key={key}>
   {i>0&&<span className="verify-species-plus" aria-hidden="true">+</span>}
-  <SpeciesStructure smiles={value} count={count} zh={zh} depiction={depiction} term={term}/>
+  <SpeciesStructure smiles={value} count={count} zh={zh} src={key} term={term}/>
  </div>)}</div>:<span className="verify-missing">{fallback}</span>;
 }
 function poolAtom(atom:any){
@@ -127,9 +127,9 @@ function PoolReceipt({row,zh,duration,attempt,status}:{row:ActivityRecord,zh:boo
    <span className="verify-duration">{duration}</span>
   </div>
   {showEquation&&<div className="verify-equation">
-   <div><small>{zh?'反应前':'Reactants'}</small><Species zh={zh} values={before} depictions={view?.before_depictions} terms={view?.before_terms} fallback={zh?'未记录反应物':'Reactants not recorded'}/></div>
+   <div><small>{zh?'反应前':'Reactants'}</small><Species zh={zh} values={before} depictions={view?.before_depictions} terms={view?.before_terms} unpaired={view?.unpaired?.before} fallback={zh?'未记录反应物':'Reactants not recorded'}/></div>
    <ArrowRight className="verify-arrow" size={23} aria-hidden="true"/>
-   <div><small>{status==='awaiting-commit'?(zh?'暂定产物':'Proposed products'):(zh?'反应后':'Verified products')}</small><Species zh={zh} values={after} depictions={view?.after_depictions} terms={view?.after_terms} fallback={zh?'未记录产物':'Products not recorded'}/></div>
+   <div><small>{status==='awaiting-commit'?(zh?'暂定产物':'Proposed products'):(zh?'反应后':'Verified products')}</small><Species zh={zh} values={after} depictions={view?.after_depictions} terms={view?.after_terms} unpaired={view?.unpaired?.after} fallback={zh?'未记录产物':'Products not recorded'}/></div>
   </div>}
   <p className="verify-outcome-note">{outcomeNote(r,status,zh)}</p>
   {r.commit_reason&&<p className="verify-outcome-note" dir="auto"><strong>{zh?'保留依据':'Rationale'}</strong>　{r.commit_reason}</p>}

@@ -74,6 +74,47 @@ class Study(TestCase):
         self.replayed = replay(dest,read(dest/'record.json'),self.q,self.config,exposure=self.exposure)
         return record
 
+    def test_publication_cannot_override_the_agent_or_the_input_set(self):
+        from archive import publication_sources
+        config = dict(self.config, commit='offline')
+        original = config['snapshot']['files']
+        renderer = 'workbench/polymer_pathway_ui/transition_state.py'
+        first = publication_sources(config)
+        original[renderer] = '0' * 64
+        second = publication_sources(config)
+        self.assertEqual(first['files'], second['files'])
+        self.assertNotEqual(first['execution_sha256'], second['execution_sha256'])
+        for key in ('scripts/benchmark.py', 'cases/questions.jsonl', 'mechanism/pagent_engine/photophysics.py'):
+            with self.subTest(key=key), patch.dict(original, {key: '0' * 64}), self.assertRaises(ValueError):
+                publication_sources(config)
+
+    def hydrogen_figure(self, molecule, rule, roles):
+        from polymer_pathway_ui import transition_state as ts
+        self.q = 'Show the bond changes.'
+        setup = START[0], dict(START[1], mapped_smiles=molecule, repeat_units=None)
+        check = 'check_steps', dict(rule_id='primitive.'+rule, atom_roles=roles)
+        self.run_case([setup, check, DECIDE, CONFIRM])
+        record = self.publish()
+        view = report(record, self.q, False, self.replayed)['path.svg']
+        self.assertIn('data-ts="1"', view)
+        self.assertNotRegex(view.lower(), r'\b(?:nan|inf)\b')
+        with patch.object(ts, 'accepted_step_scheme', return_value=None), self.assertRaises(ValueError):
+            report(record, self.q, False, self.replayed)
+        step = record['path']['steps'][0]
+        receipt = self.replayed['journal'][step['call']]['result']
+        graph, _, _ = ts.build_step(dict(roles=roles, before=receipt['before'], after=receipt['after']))
+        return {tuple(sorted(edge)): pair for edge, pair in graph.bonds.items() if pair[0] != pair[1]}
+
+    def test_monatomic_acceptor_in_a_three_centre_relay(self):
+        changes = self.hydrogen_figure('[H].C', 'radical_3center_relay', dict(a=1, b='H@2', c=2))
+        self.assertEqual(changes, {('a2', 'a3'): (1, 0), ('a1', 'a3'): (0, 1)})
+
+    def test_both_transferred_hydrogens_keep_their_origins(self):
+        roles = dict(v1=1, v2=2, v3='H@2', v4='H@1')
+        changes = self.hydrogen_figure('CC', 'cyclic_4center', roles)
+        self.assertEqual(changes, {('a1', 'a2'): (1, 2), ('a1', 'a3'): (1, 0),
+                                   ('a2', 'a4'): (1, 0), ('a3', 'a4'): (0, 1)})
+
     def test_electronic_and_chemical_events_share_one_replayable_figure(self):
         from xml.etree import ElementTree as svg
         self.q = 'Show fragmentation of an irradiated ketone.'
@@ -87,9 +128,27 @@ class Study(TestCase):
         self.assertIn('hν', figure)
         self.assertEqual([n.attrib['data-ts'] for n in svg.fromstring(figure).iterfind('.//*[@data-ts]')], ['2'])
 
+        electronic = svg.fromstring(figure).find('.//*[@data-unpaired]')
+        self.assertEqual(json.loads(electronic.get('data-unpaired')), {'before': [], 'after': [2, 3]})
+        self.assertEqual(len(electronic.findall('.//*[@class="radical-dot"]')), 2)
+
+    def test_numbered_species_preserve_the_recorded_electrons(self):
+        from polymer_pathway_ui.species_svg import species_svg, unpaired_sites
+        occupied = dict(molecules=[dict(atoms=[dict(number=17, unpaired_electrons=2)])])
+        empty = dict(molecules=[dict(atoms=[dict(number=17, unpaired_electrons=0)])])
+        for pool, dots in [(empty, 0), (occupied, 2), (empty, 0)]:
+            rendered = species_svg('[O:17]', unpaired=unpaired_sites(pool))
+            self.assertEqual(rendered.count('class="radical-dot"'), dots)
+        self.assertEqual(species_svg('[O:17]').count('class="radical-dot"'), 2)
+        self.assertEqual(species_svg('[O:31]', unpaired=(17, 17, 31)).count('class="radical-dot"'), 1)
+
     def test_bracket_atom_branches_remain_visible_in_markdown(self):
         text = 'A [CX3](=O)[N] and **[Si]([F])[Cl]** or `[N](C)` [source](https://example.org)'
         self.assertEqual(chemical_prose(text), text.replace('](', r']\(', 2))
+
+    def test_reader_formats_math_without_rewriting_chemistry_or_code(self):
+        text = r'\(n\to\pi^*\) and `\(x\)`' + '\n' + r'\[\ce{A -> B}\]'
+        self.assertEqual(chemical_prose(text), r'$`n\to\pi^*`$ and `\(x\)`' + '\n' + r'$$\ce{A -> B}$$')
 
     def test_first_answer_and_replay(self):
         self.run_case([START, CHECK, ('withdraw_steps',dict(k=1)), CHECK, DECIDE, CONFIRM])

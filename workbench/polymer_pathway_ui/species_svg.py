@@ -1,4 +1,5 @@
 """Small cached RDKit renderings of the exact species returned in tool receipts."""
+from collections import Counter
 from functools import lru_cache
 from math import hypot
 import re
@@ -657,8 +658,20 @@ def _smiles_is_neutral_o2(smiles):
     return stripped in ('O=O', '[O][O]', '[O]=[O]')
 
 
+def unpaired_sites(pool):
+    """One atom number per recorded unpaired electron. An empty tuple is an explicit zero."""
+    if not pool or not pool.get('molecules'):
+        return None
+    return tuple(sorted(a['number'] for m in pool['molecules'] for a in m['atoms']
+                        for _ in range(a.get('unpaired_electrons', 0))))
+
+
+def step_sites(receipt):
+    return {side: unpaired_sites(receipt.get(side)) for side in ('before', 'after')}
+
+
 @lru_cache(maxsize=256)
-def species_svg(smiles, boundaries=(), term=''):
+def species_svg(smiles, boundaries=(), term='', unpaired=None):
     from rdkit import Chem, rdBase
 
     if not 0 < len(smiles) <= 4096:
@@ -681,7 +694,13 @@ def species_svg(smiles, boundaries=(), term=''):
                  len([n for n in a.GetNeighbors() if n.GetAtomicNum() > 1]) == 1))}
     if len(markers) != len(requested):
         raise ValueError('Continuation marks must identify distinct ports or terminal heavy-atom caps')
+    # SMILES cannot encode every electronic configuration. The receipt takes
+    # precedence over valence inference on the numbered atoms of the display copy.
+    counts = Counter(unpaired) if unpaired is not None else None
     for atom in mol.GetAtoms():
+        number = atom.GetAtomMapNum()
+        if number and counts is not None:
+            atom.SetNumRadicalElectrons(counts[number])
         atom.SetAtomMapNum(0)
     depict_coordinates(mol)
     # Size from the actual drawing so a compact ring and an extended chain
@@ -693,7 +712,7 @@ def species_svg(smiles, boundaries=(), term=''):
     options.bondLineWidth = 2
     options.scalingFactor = 24
     options.maxFontSize = 21
-    options.minFontSize = 12
+    options.minFontSize = 19
     apply_short_carbon_labels(mol, drawer)
     for index in markers:
         if mol.GetAtomWithIdx(index).GetAtomicNum() == 0:

@@ -7,11 +7,11 @@ import sys
 
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'workbench'))
-from polymer_pathway_ui.species_svg import species_svg
+from polymer_pathway_ui.species_svg import O2_TERM_LABELS, species_svg, step_sites
 
 
-def structure(smiles, term):
-    svg = species_svg(smiles, (), term or '')
+def structure(smiles, term, unpaired):
+    svg = species_svg(smiles, (), term or '', unpaired)
     view = re.search(r"""viewBox=['"]([^'"]+)""",svg).group(1)
     _, _, width, height = map(float,view.split())
     return width, height, view, svg.split('<svg',1)[1].split('>',1)[1].split('</svg>')[0]
@@ -19,7 +19,7 @@ def structure(smiles, term):
 
 def diagram(steps, state=None):
     """Reuse the GUI depiction (including electronic terms). Every row fits a single viewBox."""
-    from polymer_pathway_ui.transition_state import accepted_step_scheme
+    from polymer_pathway_ui.transition_state import TS_RULES, accepted_step_scheme
     width, row_height = 1100, 230
     height = len(steps)*row_height
     body = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="Arial, sans-serif">',
@@ -29,11 +29,20 @@ def diagram(steps, state=None):
         name = escape(step['title'] or step['rule'])
         body.append(f'<path d="M20 {top}h1060" stroke="#dedede"/><text x="20" y="{top+29}" font-size="18" fill="#222" font-weight="bold">{i+1:02d}   {name}</text>')
         centre = top+129
-        photo = step.get('photo')
+        photo, view = step.get('photo'), step['view']
+        receipt = state['journal'][step['call']]['result'] if state else {}
+        scheme = accepted_step_scheme(receipt) if state else None
+        labels = []
         if photo:
-            label = step['summary'].split(' · ')[0] if photo['event'] == 'reaction' else step['summary']
-            body.append(f'<text x="1080" y="{top+29}" text-anchor="end" font-size="16" fill="#414141">{escape(label)}</text>')
-        scheme = accepted_step_scheme(state['journal'][step['call']]['result']) if state else None
+            labels.append(step['summary'].split(' · ')[0] if photo['event'] == 'reaction' else step['summary'])
+        if scheme and view:
+            for side, role in (('before', 'Reactant'), ('after', 'Product')):
+                labels.extend(f'{role} {O2_TERM_LABELS[t]}' for t in view.get(side+'_terms', ()) if t)
+        if labels:
+            label = escape(' · '.join(labels))
+            body.append(f'<text x="1080" y="{top+29}" text-anchor="end" font-size="16" fill="#414141">{label}</text>')
+        if state and step['rule'].split('.')[-1] in TS_RULES and not scheme:
+            raise ValueError(f"Missing transition structure at step {step['step']}")
         if scheme:
             # Embed the exact workbench drawing once. The public reader reuses this node.
             w, h = map(float, re.search(r'width="([\d.]+)" height="([\d.]+)"', scheme).groups())
@@ -43,17 +52,19 @@ def diagram(steps, state=None):
             body.append(scheme.replace('<svg ', f'<svg data-ts="{step["step"]}" ', 1))
             body.append('</g>')
             continue
-        view = step['view']
         if not view:
             body.append(f'<text x="20" y="{centre}" font-size="16">Structure unavailable. See recorded bond changes.</text>')
             continue
+        sites = step_sites(receipt)
+        # The interactive reader uses the same atom numbers without reinterpreting SMILES.
+        body.append(f'<g data-event="{step["step"]}" data-unpaired="{escape(json.dumps(sites))}">')
         body.append(f'<path d="M520 {centre}h60m-10 -6l10 6 -10 6" fill="none" stroke="#202020" stroke-width="2"/>')
         if photo and photo['event'] != 'reaction':
             symbol = {'photo.absorb': 'hν', 'photo.isc': 'ISC', 'photo.relax': 'relax'}[photo['event']]
             body.append(f'<text x="550" y="{centre-14}" font-size="18" text-anchor="middle">{symbol}</text>')
         for side, left in (('before',16),('after',596)):
             terms = view.get(side+'_terms') or [None]*len(view[side])
-            drawings = [structure(s,t) for s,t in zip(view[side],terms,strict=True)]
+            drawings = [structure(s, t, sites[side]) for s,t in zip(view[side],terms,strict=True)]
             space = 488
             total = sum(d[0] for d in drawings)+22*(len(drawings)-1)
             scale = min(1.05, space/max(1,total), 144/max((d[1] for d in drawings), default=1))
@@ -65,6 +76,7 @@ def diagram(steps, state=None):
                 w,h = w*scale,h*scale
                 body.append(f'<svg x="{x:.2f}" y="{centre-h/2:.2f}" width="{w:.2f}" height="{h:.2f}" viewBox="{box}">{content}</svg>')
                 x += w
+        body.append('</g>')
     return ''.join(body)+'</svg>\n'
 
 
@@ -82,13 +94,24 @@ def computation(r):
     return ', '.join(f"[{d['state']}{' · late' if d['late'] else ''}]({d['file']})" for d in r['dft'])
 
 
-# A bracket atom and its branch can be parsed as a Markdown link, hiding
-# the substituent. Escape the opening parenthesis only in ordinary prose.
-_BRANCH = re.compile(r'(`+).*?\1|(\[[A-Za-z0-9@#*;:&!+,\-]+\])\((?=[-=#~]?(?:\[[^\[\]\s]+\]|[A-Z][a-z]?|[bcnops*])\))', re.S)
+# Keep code literal. GitHub can otherwise parse [atom](branch) as a link.
+_PROSE = re.compile(
+    r'(?P<code>`+).*?(?P=code)'
+    r'|\\\[(?P<block>.*?)\\\]|\\\((?P<inline>[^`\n]+?)\\\)'
+    r'|(?P<atom>\[[A-Za-z0-9@#*;:&!+,\-]+\])\((?=[-=#~]?(?:\[[^\[\]\s]+\]|[A-Z][a-z]?|[bcnops*])\))', re.S)
 
 
 def chemical_prose(text):
-    return _BRANCH.sub(lambda m: m.group() if m[1] else m[2] + r'\(', text)
+    """Use GitHub math delimiters in the reading view. Preserve the answer in record.json."""
+    def format_token(m):
+        if m['code']:
+            return m.group()
+        if m['atom']:
+            return m['atom'] + r'\('
+        if m['block'] is not None:
+            return '$$' + m['block'] + '$$'
+        return '$`' + m['inline'] + '`$'
+    return _PROSE.sub(format_token, text)
 
 
 @cache

@@ -7,6 +7,7 @@ import threading
 
 from fastapi import APIRouter, HTTPException
 from . import common
+from .species_svg import step_sites, unpaired_sites
 from polymer_mechanism_agent import evidence, expert_notes, facade, jobs, pathway
 
 router = APIRouter(prefix='/api')
@@ -42,7 +43,7 @@ def session_info(state):
     from polymer_mechanism_agent.chemistry_drawing import pool_species
     original = setup.get('pool') or {}
     start = dict(name=setup.get('name'), written_smiles=setup.get('written_smiles'),
-                 species=pool_species(original),
+                 species=pool_species(original), unpaired=unpaired_sites(original),
                  repeats=original.get('repeat_units', [])) if original.get('established') else None
     return dict(start=start, confirmed=pathway.confirmed(state), endpoint=state.get('endpoint'),
                 checks=check.get('checks', []), **pathway.record(state),
@@ -78,6 +79,7 @@ def archived_steps(state):
         result.append(dict(n=number, callId=key, time=entry.get('completed_at', 0),
                            title=summary.get('title', ''), summary=summary.get('summary', ''),
                            scheme=accepted_step_scheme(receipt) or '', photo=receipt.get('photo'),
+                           unpaired=step_sites(receipt),
                            verified=dict(reactants=view.get('before', []), products=view.get('after', []),
                                          reactantTerms=view.get('before_terms'), productTerms=view.get('after_terms'))
                            if view else None))
@@ -144,11 +146,14 @@ def published(number: str):
     case = load('record.json')
     if case.get('schema') != batch['schema'] or case.get('id') != number or digest(article['question']) != case['question_hash']:
         raise HTTPException(409, 'Inconsistent study record')
-    schemes = {}
+    schemes, unpaired = {}, {}
     if 'path.svg' in hashes:
         from xml.etree import ElementTree as svg
         svg.register_namespace('', 'http://www.w3.org/2000/svg')
-        for node in svg.fromstring(load('path.svg')).iterfind('.//*[@data-ts]'):
+        figure = svg.fromstring(load('path.svg'))
+        for node in figure.iterfind('.//*[@data-unpaired]'):
+            unpaired[node.attrib['data-event']] = json.loads(node.attrib['data-unpaired'])
+        for node in figure.iterfind('.//*[@data-ts]'):
             schemes[node.attrib['data-ts']] = svg.tostring(node, encoding='unicode')
     results = []
     for attempt in case['dft']:
@@ -157,7 +162,8 @@ def published(number: str):
             evidence.prepare_read(item['result'])
         results.append(dict(**item, id=item['job']))
     return dict(commit=batch['commit'], version=batch['snapshot']['version'], numbers=sorted(batch['files']), **article,
-                record=case, calculations=results, schemes=schemes)
+                record=case, calculations=results, schemes=schemes, unpaired=unpaired,
+                initial_unpaired=unpaired_sites(case['start']['pool']))
 
 
 @router.get('/research-library')

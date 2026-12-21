@@ -1,6 +1,6 @@
 # PAGenT · First-session study
 
-[Questions](questions.jsonl) · [Offline queries](criteria.json) · [Architecture](../docs/architecture.md)
+[89 cases](first-pass/README.md) · [Results](results.md) · [Data table](metrics.csv) · [Manifest](first-pass/manifest.json)
 
 ## Study design
 
@@ -14,6 +14,28 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 | Context | Ten shared topology primitives with role examples, [mechanistic notes](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json) and [calculation data](../evidence/README.md). The visible tools and instructions follow the state of the session. |
 | Isolation | Each question starts with a fresh session and its own copy of the same evidence database. The agent receives no case titles, control labels, evaluation queries, earlier answers or calculations from other sessions. Web search, rule creation and requests for human intervention are disabled. |
 | Computation | The agent decides whether to request local [DFT](../dft/README.md) and whether to wait. Submitted jobs stay with their case. A result that arrives after the answer cannot change it. |
+
+## Provenance
+
+One [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331) fixes the agent, engine, DFT worker, evidence, questions and evaluation criteria for all 89 sessions. The [manifest](first-pass/manifest.json) records the execution interval, environment, 151 original file hashes and the hashes of all case artifacts. The run contains 1,014 model responses.
+
+The manifest keeps the execution snapshot intact. The `publication` entry separately identifies the [exporter](../scripts/archive.py), [case pages](../scripts/case_report.py), [transition structure renderer](../workbench/polymer_pathway_ui/transition_state.py) and [verifier](../scripts/verify_archive.py). The publication hashes also cover the interfaces that display structures in the workbench. The static figures and interactive views use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. A structure string alone can imply a different radical count. The model’s text is preserved in `record.json`, with formula delimiters adapted for the reading page.
+
+Times are in seconds. The batch offset locates the session relative to the start of the run. Elapsed time includes calculations the agent chose to await. The request count refers to responses received. Each `input_hash` covers the visible conversation and available tools.
+
+## Interpretation
+
+The 15 questions that specify irradiation yielded 18 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. None of the other 74 sessions recorded a photon.
+
+[Case 03](first-pass/03/README.md) and [case 62](first-pass/62/README.md) ask for HCl elimination from PVC in the dark under heat and under UV light, respectively. Both answers propose a four-centre elimination. Only the UV session records a C–Cl excitation beforehand. The record establishes which step used that excitation. Whether the illumination would populate the proposed state remains open.
+
+A session can end with a structural match and an unconfirmed path. In [case 05](first-pass/05/README.md), the final pool contains HF and the requested backbone double bond. The agent's declared query puts carbon and fluorine constraints on the same atom. The offline query matches the pool, while the agent reports that it cannot verify its own endpoint. In [case 18](first-pass/18/README.md), the agent recognises that its declaration requires three ring double bonds and stops at the product with two.
+
+[Case 31](first-pass/31/README.md) illustrates the converse. Both structural checks succeed, but the agent declared the same endpoint twice against two excerpts. Its first answer identifies steps 1–3 as the requested hydrolysis and steps 4–6 as a repeat. The diagram retains all six committed steps.
+
+[Case 69](first-pass/69/README.md) and [case 70](first-pass/70/README.md) both ask for a phenyl salicylate unit. In the aqueous session the agent forms that motif at step 4, yet its declaration also requires breaking the aryl–oxygen bond. The proposed route continues to step 9 and replaces the phenolic oxygen. In the dry session it specifies the acyl–oxygen bond and finishes at step 4. This illustrates how an endpoint declaration can affect the search even when the final structural queries agree.
+
+In [case 42](first-pass/42/README.md#computation), the agent retained an explicit water molecule in a proton relay and requested a saddle search. The three fragments fall outside the [two-partner starting geometry procedure](../dft/reaction.py#L27-L48). The [record](first-pass/42/dft/01.json) documents the failed setup. The agent left the barrier unresolved in its first answer.
 
 ## Reading the record
 
@@ -35,6 +57,12 @@ python cases/decisions.py --geometry
 ```
 
 The first command checks the source fingerprints, question order, serial timing, visible inputs, tool receipts, figures, attachments and derived tables. The remaining commands show action counts, one decision sequence and the distance feedback available before commitment. Private provider reasoning, credentials and runtime databases are excluded.
+
+In a full Git clone, the following command also checks every original file against the execution commit. It uses local Git objects.
+
+```sh
+python scripts/verify_archive.py cases/first-pass --check-commit
+```
 
 ## Run a new study
 

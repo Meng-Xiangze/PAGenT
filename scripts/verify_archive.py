@@ -1,7 +1,6 @@
 """Replay visible tool exchanges locally. No provider client, network, or DFT jobs."""
 from collections import Counter
 from copy import deepcopy
-from decimal import Decimal
 import argparse
 import gzip
 import json
@@ -14,10 +13,11 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import xml.etree.ElementTree as XML
 
-from archive import SCHEMA, checked, outcome, receipt, sha
+from rdkit import rdBase
+
+from archive import SCHEMA, checked, outcome, publication_sources, receipt, sha
 from case_report import report, index
-from study import (digest, isolated, initial_snapshot, peak_cost, public_input,
-                   questions, read, seed)
+from study import digest, isolated, public_input, questions, read, seed
 from polymer_mechanism_agent import evidence, jobs, sample_graph, session
 from polymer_mechanism_agent.rule_cards import prompt_rule_cards
 from dft import audit
@@ -150,8 +150,11 @@ def replay(folder, r, question, config, *, exposure=None):
         primitives=prompt_rule_cards(config['language'])
         with patch.object(session,'execute',replay_tool),patch.object(jobs,'register'), \
                 patch.object(jobs,'launch',side_effect=AssertionError('No launch in offline replay')):
-            session.ask(question,Path(temp)/'session',language=config['language'],origin='research',
-                        custom_rules=[],exchange=exchange,local_sources=True,max_calls=config['max_calls'])
+            # Invalid proposals are expected during replay. Compare every tool
+            # error below instead of printing the parser's original diagnostics.
+            with rdBase.BlockLogs():
+                session.ask(question,Path(temp)/'session',language=config['language'],origin='research',
+                            custom_rules=[],exchange=exchange,local_sources=True,max_calls=config['max_calls'])
         state=read(Path(temp)/'session/session.json')
         require(current==len(r['turns']) and calls.keys()==state['journal'].keys(),'Reply or action count')
         for key,entry in state['journal'].items():
@@ -170,8 +173,7 @@ def replay(folder, r, question, config, *, exposure=None):
 def verify(folder, on_record=None):
     config=read(folder/'manifest.json')
     require(config['schema']==SCHEMA and list(config['files'])==list(questions()),'Batch identity')
-    with TemporaryDirectory() as temp, isolated(Path(temp)):
-        require(initial_snapshot()==config['snapshot'],'Source or baseline drift. Use the matching PAGenT source and data.')
+    require(publication_sources(config)==config.get('publication'), 'Publication sources or original snapshot differ')
     files={'manifest.json','README.md'}
     records={}
     previous_end = 0
@@ -210,7 +212,9 @@ def verify(folder, on_record=None):
         state=replay(case,r,q,config,exposure=exposure)
         if on_record is not None:
             on_record(n, r, state, exposure)
-        for name,content in report(r,q,config['live'],state).items():
+        with rdBase.BlockLogs():
+            views=report(r,q,config['live'],state)
+        for name,content in views.items():
             if name.endswith('.svg'):
                 XML.fromstring(content)
             require(content==(case/name).read_text(encoding='utf8'),f'Presentation mismatch {n}/{name}')
@@ -221,8 +225,32 @@ def verify(folder, on_record=None):
     require(files=={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()},'Unlisted files')
     turns=[t for r in records.values() for t in r['turns']]
     require(len(turns)==config['requests'],'Accounting mismatch')
-    print('Verified',len(records),'cases,',len(turns),'requests,',sum(len(r['dft']) for r in records.values()),
-          'calculations, peak-rate estimate CNY',sum((peak_cost(t['tokens']) for t in turns),Decimal(0)))
+    attempts = sum(len(r['dft']) for r in records.values())
+    reproduced = sum('error' in c['receipt'] for t in turns for c in t['calls'])
+    print(f'Verified {len(records)} cases and {len(turns)} model responses. '
+          f'DFT attempts: {attempts}. Recorded tool errors reproduced: {reproduced}.')
+
+
+def verify_commit(config):
+    """Compare all recorded file digests with the execution commit in the local Git history."""
+    import hashlib
+    import io
+    import re
+    import tarfile
+    from study import ROOT
+
+    commit = config['commit']
+    require(re.fullmatch('[0-9a-f]{40}', commit), 'A Git execution commit is required')
+    files = config['snapshot']['files']
+    data = subprocess.check_output(['git', 'archive', '--format=tar', commit, '--', *files],
+                                   cwd=ROOT, env=dict(os.environ, GIT_NO_LAZY_FETCH='1'))
+    with tarfile.open(fileobj=io.BytesIO(data)) as source:
+        for name, expected in files.items():
+            payload = source.extractfile(name).read()
+            if Path(name).suffix not in ('.woff2', '.ico'):
+                payload = payload.replace(b'\r\n', b'\n')
+            require(hashlib.sha256(payload).hexdigest() == expected, f'Execution source mismatch at {name}')
+    print(f'Verified {len(files)} execution files at {commit}')
 
 
 def use_recorded_seed(folder):
@@ -239,6 +267,10 @@ def use_recorded_seed(folder):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('batch',type=Path)
-    batch=parser.parse_args().batch.resolve()
+    parser.add_argument('--check-commit', action='store_true', help='Verify the execution snapshot in a full local clone.')
+    args=parser.parse_args()
+    batch=args.batch.resolve()
     use_recorded_seed(batch)
     verify(batch)
+    if args.check_commit:
+        verify_commit(read(batch/'manifest.json'))

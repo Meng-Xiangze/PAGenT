@@ -10,8 +10,9 @@ import platform
 import re
 import sqlite3
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from study import ROOT, digest, fingerprint, questions, read, rows
+from study import ROOT, digest, initial_snapshot, isolated, questions, read, rows
 from polymer_mechanism_agent import pathway
 from polymer_mechanism_agent.chemistry_drawing import pool_species, page_reaction_view
 from pagent_engine.material_pool import pool_on
@@ -19,6 +20,35 @@ from pagent_engine.material_pool import pool_on
 SCHEMA = 'pagent-first-answer/1'
 PRIVATE = re.compile(r'(?i)(?:[A-Z]:[\\/]+(?:Users|Program Files)|/home/|/Users/|/tmp/|sk-[A-Za-z0-9_-]{18,}'
                      r'|bearer\s+[a-z0-9._-]{16,}|"(?:api_key|reasoning_content|provider_output|access_token)"\s*:)')
+
+
+# Bind the complete original snapshot and the post-session renderer separately.
+# No agent, chemistry, evidence, benchmark or evaluation module is substitutable.
+PUBLICATION_FILES = (
+    'scripts/archive.py',
+    'scripts/case_report.py',
+    'scripts/verify_archive.py',
+    'workbench/frontend/src/ChatChemistry.tsx',
+    'workbench/frontend/src/MechanismPanel.tsx',
+    'workbench/frontend/src/Published.tsx',
+    'workbench/frontend/src/StructureViewer.tsx',
+    'workbench/frontend/src/VerifyStepActivity.tsx',
+    'workbench/polymer_pathway_ui/research_library.py',
+    'workbench/polymer_pathway_ui/server.py',
+    'workbench/polymer_pathway_ui/species_svg.py',
+    'workbench/polymer_pathway_ui/transition_state.py',
+)
+
+
+def publication_sources(config):
+    original = config['snapshot']
+    with TemporaryDirectory() as temp, isolated(Path(temp)):
+        current = initial_snapshot()
+    publication = {key: current['files'][key] for key in PUBLICATION_FILES}
+    expected = {**original, 'files': {**original['files'], **publication}}
+    if current != expected or current['files'].keys() != original['files'].keys():
+        raise ValueError('Execution source, study inputs or baseline changed')
+    return dict(execution_sha256=digest([config['commit'], original]), files=publication)
 
 
 def checked(data):
@@ -173,8 +203,7 @@ def build(work, dest):
     config, total = read(work/'batch.json'), read(work/'complete.json')
     if not config['live'] and dest.is_relative_to(ROOT):
         raise ValueError('Rehearsals must remain outside the repository')
-    if config['snapshot']['questions']!=digest(questions()) or config['snapshot']['files']!=fingerprint():
-        raise ValueError('Study source or input set has changed')
+    publication = publication_sources(config)
     log = rows(work/'ledger.jsonl')
     records, hashes = {}, {}
     previous_end = config['started']
@@ -194,7 +223,7 @@ def build(work, dest):
         raise ValueError('Total requests disagree')
     save(dest/'README.md',index(config,records))
     save(dest/'manifest.json',dict(schema=SCHEMA, runtime=runtime(), **select(config,'commit','live','started','snapshot','language','max_calls'),
-                                   **select(total,'finished','requests'), files=hashes,
+                                   **select(total,'finished','requests'), publication=publication, files=hashes,
                                    index_hash=sha(dest/'README.md')))
     print(f"Exported {len(records)} cases, {total['requests']} replies, {sum(len(r['dft']) for r in records.values())} numerical attempts")
 
