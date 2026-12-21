@@ -10,7 +10,7 @@ Poly(ethylene terephthalate) is heated in the dark without oxygen. Propose a pla
 
 ## Starting pool
 
-Submitted SMILES · `[*]OCCOC(=O)c1ccc(cc1)C(=O)[*]`
+Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)[*:2]`
 
 Mapped structures in the initial material pool
 
@@ -18,11 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The sample is represented as an ideal regular linear PET chain; end groups and any copolymerized or branching defects are omitted.
+The polymer is represented by one regular PET repeat period [-OCH2CH2O-C(=O)-C6H4-C(=O)-] with two continuation ports; copies join at the ester C-O junction.
 
-Heating is purely thermal in the dark; no oxygen, water, catalyst, or other additive is introduced except the PET repeat itself.
+Thermal heating excludes light; O2 is absent, so no oxidative path is required.
 
-The open sites are the regular ester junctions between successive PET periods.
+Only cleavage of one backbone ester linkage is required; any specific temperature, catalyst or end-group is unspecified and assumed absent.
 
 ## Retained pathway
 
@@ -34,9 +34,9 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[CH2:1][O:2][CX3](=O)c`
-- chain · `[C&H2]=[C&H1]-O-[C&X3](=O)-c`
-- chain · `[O&H1]-[C&X3](=O)-c`
+- chain · `[C&H2]=[C&H1]-O-C`
+- chain · `C-[O&H1]`
+- cleaved · `[C:1]-[O:2]`
 
 ## Computation
 
@@ -44,27 +44,52 @@ no new calculation
 
 ## First answer
 
-## Proposed elementary pathway — thermal syn-elimination (retro-ene) of a backbone ester
+## Proposed pathway: concerted six-membered ester elimination
 
-The engine verified one elementary step and confirmed the recorded endpoint (path confirmed, 1 step, 0 expansions, 0 supplies, 0 withdrawals, 0 rejected check attempts).
+A plausible dark, oxygen-free thermal route is the classic **syn β-hydrogen ester pyrolysis**, occurring as a single concerted elementary step.
 
-**The step (cyclic 6-centre, closed-shell, dark):**
-- Breaking: the alkoxy C–O bond of the ester, C3–O4 (1→0), and a β-C–H bond on the ethylene carbon C2 (H15 transferred, 1→0).
-- Forming: O6–H15 (0→1) and the vinyl double bond C2=C3 (1→2).
-- Within the six-membered ring, the acyl unit's bond orders shift: C5–O4 goes 1→2 while C5–O6 goes 2→1. This is simply the delocalisation of the carboxylic acid: the hydrogen arrives at the *carbonyl* oxygen, and the C–O that was the ester single bond becomes the new C=O. Net result is the same acid after resonance.
+For the PET segment
 
-Atoms in the TS ring, in order (H@C2 – O6 – C5 – O4 – C3 – C2):
-v1 = H on C2, v2 = O6 (carbonyl O), v3 = C5 (carbonyl C), v4 = O4 (ester alkoxy O), v5 = C3 (α-CH₂), v6 = C2 (β-CH₂).
+\[
+\cdots-\mathrm{C(=O)-O-CH_2-CH_2-O-C(=O)}-\cdots
+\]
 
-**Product identities (verified by atom trace, not just formula):**
-- Vinyl ester end: O1–C2H=C3H₂, which is the original ester alkoxy O1 of the neighbouring terephthalate unit now attached to the enol carbon — i.e. Ar–C(=O)–O–CH=CH₂, still open at site s1 toward the rest of the chain.
-- Carboxylic acid end: O4=C5(–O6H)–Ar, i.e. Ar–C(=O)–OH, carrying atom 15 (H) on the hydroxyl oxygen and still open at s1 on the other side.
-- Bond broken: C3–O4 (the backbone C–O of the ester), confirmed by the cleavage check.
-- Element and charge balance: C₁₀H₈O₄ before and after, no radicals (0 unpaired throughout), neutral, one molecule → two.
+label the relevant atoms as in the pool:
 
-**Conditions consistency:** purely thermal, no photons used (dark, max_photons 0), no oxygen, no water or acid/base relay brought in — the six-centre geometry itself delivers the proton intramolecularly, so no external proton donor/acceptor is needed.
+\[
+\mathrm{O1-C2H_2-C3H_2-O4-C5(=O6)-Ar}
+\]
 
-**What the engine did *not* establish:**
-- No barrier was calculated. The geometric check only reported C2···O6 ≈ 3.1 Å (min 3.07, median 3.21 Å) from MMFF94s/ETKDG screening, which is consistent with a six-membered arrangement but is not an energy.
-- The check of a concerted, closed-shell path does not exclude untested alternatives (e.g. homolytic O–O/O–C alternatives or ionic routes); the engine verifies bonds, electron bookkeeping and the declared arithmetic, not kinetics or surface crossings.
-- Real PET pyrolysis in the dark is typically dominated by other pathways (random chain scission, formation of anhydride/ketene ends, acetaldehyde); this is a *plausible* elementary elimination that accounts for vinyl ester plus acid ends, offered as one candidate, not as the exclusive or dominant route.
+The six-membered transition-state ring is
+
+\[
+\mathrm{C2-C3-O4-C5-O6-H}
+\]
+
+and the step proceeds as follows:
+
+- the β-hydrogen on **C2** is transferred to the carbonyl oxygen **O6**;
+- **C2–C3** becomes a double bond;
+- the alkoxy bond **C3–O4** is cleaved;
+- **O4–C5** becomes the new carbonyl double bond;
+- **C5=O6** becomes a single bond.
+
+Thus one oxygen of the original ester becomes the new carbonyl oxygen and the original carbonyl oxygen becomes the hydroxyl oxygen of the acid.
+
+### Verified atom-level result
+
+The single accepted elementary step gave:
+
+- **Cleavage:** C3–O4
+- **Vinyl ester fragment:** O1–C2H=C3H₂, i.e. the chain retains a\
+  \(\mathrm{R-C(=O)-O-CH=CH_2}\) vinyl ester end
+- **Carboxylic acid fragment:** O4=C5–O6–H15, i.e.\
+  \(\mathrm{HO-C(=O)-Ar}\) at the other chain end
+- Net change: molecules 1 → 2; no change in C₁₀H₈O₄ atom counts
+- Formal charges and unpaired-electron counts remain zero throughout
+
+### Scope and uncertainty
+
+The engine confirmed the bond changes, electron bookkeeping, cleavage and both requested chain-end motifs (`path_id 31673378b91c`). Operation counts were: **1 committed step, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected checks**.
+
+This confirms only a structurally and electronically consistent pathway, not its barrier or rate. The sampled C2···O6 distance was 3.07–3.21 Å, but that is geometry only, not a transition-state calculation. No DFT barrier was computed, so it does not establish that this route is faster than other dark thermal processes such as homolysis or ionic pathways; those alternatives were not tested or excluded.

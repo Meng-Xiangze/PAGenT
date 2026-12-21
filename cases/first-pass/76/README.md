@@ -22,11 +22,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Air supplies molecular oxygen, represented as triplet O2; the hydroxyl radical is written as a neutral •OH radical.
+Air is represented by separate O2 molecules, written O=O and therefore treated as triplet dioxygen; no water or solvent is assumed.
 
-The one-period PMMA window is representative of the stated repeating unit –CH2–C(CH3)(COOCH3)– and its continuations are left open.
+Hydroxyl radicals are represented as neutral [OH] radicals and are available in excess.
 
-The hydroperoxide site on the PMMA chain is unspecified by the question.
+The initial H abstraction is taken at the PMMA backbone CH2 position, placing the oxygen functionality directly on the chain; no tacticity or chain-end structure is specified.
 
 ## Retained pathway
 
@@ -42,7 +42,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- chain · `C-O-[O&H1]`
+- chain · `C-[O&H0]-[O&H1]`
 
 ## Computation
 
@@ -50,31 +50,27 @@ no new calculation
 
 ## First answer
 
-## Proposed pathway (verified in the pool)
+A verified three-step radical-chain pathway is:
 
-The confirmed path uses three elementary steps and one chain expansion, with the hydroperoxide carbon remaining on the PMMA backbone.
+1. **Initiation by H abstraction**
+   \[
+   \ce{HO^. + ~CH2-C(CH3)(CO2CH3)~ -> H2O + ~CH^. -C(CH3)(CO2CH3)~}
+   \]
+   The hydroxyl radical removes a backbone hydrogen from the PMMA \(\ce{CH2}\) carbon. The newly formed water contains the original hydroxyl oxygen and both hydrogens.
 
-1. **Initiation by HO•: H abstraction from PMMA**
-   - The hydroxyl radical O10 abstracts a hydrogen from backbone CH₂ carbon C1.
-   - O10–H forms, making water; C1 becomes a chain-bound carbon radical.
-   - This is recorded as a radical 3-centre relay: C1–H breaks, O10–H forms.
+2. **Oxygen addition**
+   \[
+   \ce{~CH^. - + O2 -> ~CH(OO^.)-~}
+   \]
+   The carbon-centred PMMA radical combines with one oxygen of triplet dioxygen. This forms the \(\ce{C-O}\) bond and leaves the terminal oxygen as a peroxyl radical, \(\ce{C-O-O^.}\).
 
-2. **O₂ addition to the chain radical**
-   - Triplet O₂ adds at C1.
-   - C1–O8 forms, and the O8–O9 bond is reduced from double to single; the terminal O9 is left as the peroxyl radical.
-   - This gives the chain-bound peroxyl radical C1–O8–O9•.
+3. **Hydroperoxide formation by H transfer**
+   The terminal peroxyl oxygen abstracts a backbone hydrogen from the adjacent PMMA repeat unit on the same chain:
+   \[
+   \ce{C-O-O^. + ~CH2~ -> C-O-OH + ~CH^.~}
+   \]
+   This gives the required chain-bound hydroperoxide \(\ce{C-OOH}\) and transfers the radical to the neighbouring backbone carbon, which can continue the oxidative chain process.
 
-3. **Hydrogen transfer to the peroxyl radical**
-   - O9• abstracts H20 from a neighboring backbone CH₂ carbon C18 through an intramolecular 3-centre relay.
-   - O9–H20 forms and C18 becomes a carbon radical.
-   - The product contains the chain-bound hydroperoxide **C1–O8–O9–H20**.
+The engine confirmed the endpoint motif **\(\ce{C-[O&H0]-[O&H1]}\)**, i.e. \(\ce{C-O-O-H}\), through the linked steps 1–3. The hydroperoxide is attached at a backbone carbon of the same PMMA chain. One chain expansion was used to expose the neighbouring repeat unit, and the final product still contains a carbon-centred radical on that neighbouring unit.
 
-## Endpoint and accounting
-
-- **Endpoint verified:** the hydroperoxide motif `C-O-[O&H1]` matched chain atoms **C1–O8–O9**, so the hydroperoxide remains attached to the PMMA chain.
-- **Chain retention:** the same connected PMMA chain remains; its open continuation sites remain present.
-- **Byproduct:** water formed from the initiating HO• plus the abstracted hydrogen.
-- **Residual radical:** C18 remains a carbon radical on the chain; this is consistent with an initiation/propagation sequence in air and could undergo further O₂ addition.
-- **Operations:** 3 accepted steps, 1 chain expansion, 0 withdrawals, 0 rejected checks, 0 additional supplies.
-
-No DFT barrier was computed. The C18 H-abstraction used an intramolecular relay with a sampled O9···C18 distance of about 4.09–4.51 Å; that geometry is a plausibility check only, not a barrier. An intermolecular abstraction from another PMMA chain is also chemically reasonable and was not excluded by the engine. Spin and surface-crossing details were not independently verified.
+No rejected checks or withdrawals occurred. These are verified elementary bond/electron changes, not a calculated barrier; the relative feasibility of alternative H donors or O₂-addition routes was not established by DFT here.

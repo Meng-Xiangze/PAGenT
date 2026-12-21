@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 17 requests
+**reported** · declared target matched · 11 requests
 
 ## Original question
 
@@ -20,11 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The drawn one-repeat window is representative of the regular linear 1,4-polybutadiene chain; its double-bond geometry is left unspecified.
+The polymer is treated as an ideal regular linear 1,4-polybutadiene chain; the cis/trans geometry of its internal double bond is unspecified and does not affect the required chain-scission topology.
 
-Trace acetic acid is treated as a regenerated catalyst rather than a stoichiometric reagent.
+Acetic acid is a neutral closed-shell molecule present only in trace amount and is treated as a regenerated catalyst.
 
-Anaerobic and dark conditions mean no O2 and zero photons are supplied; no bulk solvent is specified.
+Because the system is dark and anaerobic, no photochemical initiation or O2/ROO• pathway is included.
+
+The exact congruent backbone C–C bond that breaks is not fixed; the required endpoint is loss of backbone C–C connectivity.
 
 ## Retained pathway
 
@@ -40,7 +42,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[C&H2:1]-[C&H1:2]=[C&H1:3]-[C&H2:4]`
+- cleaved · `[CH2:1]-[C:2]`
 - present · `CC(=O)O`
 
 ## Computation
@@ -49,37 +51,22 @@ no new calculation
 
 ## First answer
 
-The numbered-pool pathway was structurally confirmed, but it is a **formal acid-catalysed carbocation route**, not a kinetically validated one.
+A bookkeeping-verified ionic pathway was built and confirmed for this pool: acetic acid protonates a backbone double bond, a carbocation undergoes β-scission of the C1–C2 backbone bond, and acetate regenerates acetic acid by eliminating a β-H. The engine confirmed the declared endpoint: cleavage of the `[CH2:1]-[C:2]` backbone bond and retention/regeneration of neutral acetic acid, `CC(=O)O`.
 
-### Confirmed pathway
-Using the expanded 1,4-polybutadiene window, the feasible three-step sequence is:
+**Verified elementary steps**
 
-1. **Proton transfer and carbocation formation**
-   - Acetic acid transfers H9 from O8 to alkene C2.
-   - The C2=C3 π bond becomes a C2–C3 single bond.
-   - O8 becomes acetate and the positive charge is placed on C3.
-   - Net change: `C2–C3 2→1; C2–H9 formed; O8–H9 broken; C3 +1; O8 −1`.
+1. **Protonation of the backbone alkene.** Acetic acid O8–H9 transfers H9 to backbone carbon C2 while the C2=C3 π bond is reduced. Electron rearrangement places the positive charge on C3.\
+   - Verified changes: C2–C3 order 2→1, C2–H9 formed, O8–H9 broken, C3 charge → +1, O8 charge → −1.\
+   - This gives a secondary carbocation/acetate ion pair; it is not treated as a free ion.
 
-2. **Backbone β-scission**
-   - The original repeat bond **C1–C2** is broken.
-   - The C2–C3 double bond is restored, neutralising C2 and C3.
-   - C1 is left as a primary carbocation.
-   - This is the verified chain-scission event: `C1–C2 1→0; C2–C3 1→2; C1 +1; C3 0`.
-   - The endpoint checker confirmed cleavage of the marked repeat motif at bond **1–2**.
+2. **β-Scission / chain cleavage.** The C1–C2 σ bond is broken, and the electron pair forms the C2=C3 π bond, neutralizing C3 and leaving C1 as a carbocation.\
+   - Verified changes: C1–C2 1→0, C2–C3 1→2, C1 charge → +1, C3 charge → 0.\
+   - This is the actual backbone scission: C1 and C2 end in different fragments.
 
-3. **Deprotonation and catalyst regeneration**
-   - Acetate abstracts an allylic hydrogen from C13.
-   - The resulting electron pair forms **C1=C13**, neutralising C1.
-   - Acetic acid is regenerated with the transferred hydrogen on O8.
-   - Net change: `C1–C13 1→2; O8–H18 formed; C13 loses H; C1 0; O8 0`.
+3. **Catalyst regeneration and carbocation termination.** Acetate O8 abstracts a β-H from C13 of the C1-bearing fragment; the C13–H electrons form C1=C13, neutralizing C1 and restoring neutral acetic acid.\
+   - Verified changes: C1–C13 1→2, C13–H broken, O8–H formed, C1 charge → 0, O8 charge → −1→0.\
+   - The H transferred from C13 replaces the H originally delivered from acetic acid to C2, so acetic acid is regenerated.
 
-The net result is scission of a repeat-unit backbone bond into two shorter fragments: one retains the C2=C3 alkene, and the other has a newly formed conjugated alkene terminus involving C1=C13 and C10=C11. Acetic acid is present again after the cycle.
+**Net result:** one backbone C1–C2 bond is broken, producing two neutral alkene-terminated chain fragments while acetic acid is restored. The operation count was 3 accepted steps, 2 chain expansions, 0 supplies, 0 withdrawals, and 0 rejected step checks. `confirm_path` reported endpoint verified: `broken_bond [1,2]` for the required cleavage and `CC(=O)O` present before and after.
 
-### Verification and operation record
-- `confirm_path` succeeded for `path_id 4a1338ef0f71`.
-- Confirmed: **cleaved repeat motif at C1–C2** and **acetic acid present**.
-- Operations: **3 accepted steps, 2 chain expansions, 1 withdrawal, 0 supply additions, 0 failed step checks**.
-- I first explored scission at the inter-repeat C4–C17 bond. The endpoint check rejected that path because it did not cleave the declared repeat motif; I then voluntarily withdrew those two steps and rebuilt the route. The earlier rejection was an endpoint mismatch, not evidence that acid-promoted scission is impossible.
-
-### Important limitations
-The engine verified atom connectivity, electron bookkeeping and the declared target only. It did **not** establish a barrier or prove kinetic competence. The main chemical weakness is that acetic acid is a weak acid and protonating a neutral alkene in a low-polarity polymer to give a separated carbocation/acetate pair is strongly uphill; the scission also passes through a primary-carbocation description. Ion pairing or a more polar local environment could change that picture, but no medium or barrier calculation was supplied. Dark, anaerobic conditions exclude O2/radical-chain and photochemical routes in this construction, but do not themselves make this carbocation route fast. No DFT or experimental barrier evidence was obtained.
+**Limits and uncertainty:** the engine verified bond/charge/radical bookkeeping and the declared structural target, not kinetics or barriers. No DFT or solvent model was run. In particular, protonation by trace weak acetic acid in a hydrocarbon medium is expected to depend strongly on tight ion-pair stabilization; if separated ions are poorly stabilized, an assisted or higher-barrier route would be needed. The pathway therefore establishes a bookkeeping-valid ionic mechanism for the requested scission, not a demonstrated low-barrier process under the stated dark, anaerobic conditions.

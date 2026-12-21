@@ -18,13 +18,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PTFE is treated as a regular linear high-mass polymer composed of –(CF2–CF2)– repeat units.
+The PTFE chain is represented by one regular –CF2–CF2– repeat with open continuation sites.
 
-Heating supplies thermal activation only; no oxygen, peroxide, catalyst or other reagent is added.
+The requested product is a free CF2=CF2 molecule detached from the chain; other thermal products are unrestricted.
 
-Radical intermediates are transient chain ends and are not counted as final products.
+The dark, oxygen-free condition means thermal energy only, with no photons and no O2 supply.
 
-Depolymerization is represented as reactive chain-end unzipping after backbone homolysis.
+The detailed end groups and subsequent radical fates are not specified by the request.
 
 ## Retained pathway
 
@@ -34,12 +34,13 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **Homolysis ↔ recombination** · Break C1–C8 · C1 unpaired e⁻ 0→1 · C8 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · C1–C4 1→2 · Break C4–C14 · C1 unpaired e⁻ 1→0 · C14 unpaired e⁻ 0→1
+2. **Homolysis ↔ recombination** · C1–C4 1→2 · Break C4–C14 · C1 unpaired e⁻ 1→0 · C14 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
+- cleaved · `[C:1](F)(F)-[C:2](F)(F)`
+- cleaved · `[C:1](F)(F)-[C:2](F)(F)`
 - free · `FC(F)=C(F)F`
-- cleaved · `[#6:1](-[#9])(-[#9])-[#6:2](-[#9])(-[#9])`
 
 ## Computation
 
@@ -47,24 +48,13 @@ no new calculation
 
 ## First answer
 
-A plausible oxygen-free, dark thermal route is radical initiation followed by chain-end unzipping.
+A plausible local sequence for oxygen-free, dark thermal heating of PTFE is:
 
-1. **Initiation by backbone homolysis.**\
-   Thermal cleavage of a C–C bond in the PTFE backbone breaks the bond between atoms C1 and C8, producing two chain-end radicals:
-   \[
-   \ce{...-CF2(14)-CF2(4)-CF2(1)-CF2(8)-CF2(10)-... -> ...-CF2(14)-CF2(4)-CF2^\bullet(1) + ^\bullet CF2(8)-CF2(10)-...}
-   \]
-   Verified change: C1–C8 bond order 1 → 0; C1 and C8 each gain one unpaired electron.
+1. **Backbone homolysis.** Break one –CF₂–CF₂– backbone bond, C1–C8, homolytically. This gives one unpaired electron on C1 and one on C8.
+2. **Second backbone homolysis coupled to C=C formation.** Break the other adjacent backbone bond, C4–C14, and pair the two radicals on C1 and C4 to increase C1–C4 from a single to a double bond. This detaches atoms C1/C4 with their four fluorines as free CF₂=CF₂ and leaves a radical at C14 on the remaining chain.
 
-2. **β-Scission/chain unzipping to release tetrafluoroethylene.**\
-   On the radical-bearing fragment, the C1 radical combines with the adjacent C1–C4 bond to form a double bond, while the C4–C14 σ bond breaks:
-   \[
-   \ce{...-CF2(14)-CF2(4)-CF2^\bullet(1) -> ...-CF2^\bullet(14) + CF2(1)=CF2(4)}
-   \]
-   Verified changes: C1–C4 bond order 1 → 2; C4–C14 bond order 1 → 0; the unpaired electron moves from C1 to C14. The expelled molecule contains C1, C4, and fluorines 2, 3, 5, 6: a closed-shell, open-site-free \(\ce{FC(F)=C(F)F}\), tetrafluoroethylene.
+Overall, two polymer C–C σ bonds are broken and one C=C π bond is formed; the released molecule is closed-shell CF₂=CF₂. The residual chain fragments retain carbon radicals, whose subsequent termination or further fragmentation is outside the requested target.
 
-The remaining C14 radical can undergo the same unzipping sequence, so this is a propagating chain-end depolymerization rather than a single special atom rearrangement.
+The path was verified structurally: two cleavages matched the two –CF₂–CF₂– backbone connections, and the free product matched FC(F)=C(F)F. Operation counts were 2 accepted steps, 2 chain expansions, 0 added supplies, 0 withdrawals, and 0 rejected step checks.
 
-**Verification and scope.** The recorded path confirms the required cleavage of the original C1–C8 C–C bond and the net appearance of one free \(\ce{CF2=CF2}\) molecule. It used 2 accepted elementary steps and 2 chain expansions, with 0 added supplies, 0 withdrawals, and 0 rejected step checks. No photons were used, consistent with dark conditions.
-
-The engine verified connectivity, atom balance, electron bookkeeping, and the declared endpoint. It did not calculate a barrier, establish a temperature threshold, or test alternative initiation mechanisms. Radical-pair spin coupling after homolysis is unassigned, and gas-phase modeling leaves condensed-phase cage recombination and crystallinity effects unresolved; this is therefore a plausible bookkeeping-verified mechanism, not proof of kinetic dominance.
+This is a structural and electron-bookkeeping proposal, not a claim about the exact barrier, radical-pair spin history, or whether the second step is concerted or occurs through a short-lived intermediate; those kinetic and spin questions remain unchecked.

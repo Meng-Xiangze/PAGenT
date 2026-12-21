@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 22 requests
+**reported** · declared target matched · 15 requests
 
 ## Original question
 
@@ -10,25 +10,23 @@ A PET chain that already has a carboxylic-acid end is kept in moist air. Propose
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(C(=O)O)cc1.O=O.O`
+Submitted SMILES · `[*]OCCOC(=O)c1ccc(C(=O)O)cc1.O.O=O`
 
 Mapped structures in the initial material pool
 
 `*[O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([C:11](=[O:12])[O:13][H:19])[cH:14][cH:15]1`
 
-`[O:16]=[O:17]` · X3Sigma_g-
+`[O:16]([H:20])[H:21]`
 
-`[O:18]([H:20])[H:21]`
+`[O:17]=[O:18]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The carboxylic-acid end is a terephthalic-acid end group, HOOC-C6H4-C(=O)-O-, on a PET chain.
+The drawn polymer is a minimal terminal window of PET retaining the real backbone and one open continuation.
 
-The polymer continuation is represented by one open site on the glycol oxygen at the left end of the smallest PET window.
+Moist air is represented by one water molecule and one triplet O2 molecule; no light or bulk aqueous medium is assumed.
 
-The target backbone ester is the terephthaloyl-glycol ester adjacent to the acid-ended terephthalate unit.
-
-Moist air is represented by triplet dioxygen and water vapor; no bulk liquid water, added catalyst, light, or other species is assumed.
+The carboxylic-acid end is the terminal aryl-C(=O)OH group.
 
 ## Retained pathway
 
@@ -36,23 +34,19 @@ Moist air is represented by triplet dioxygen and water vapor; no bulk liquid wat
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Break O13–H19 · Form O18–H19 · O13 charge 0→-1 · O18 charge 0→1
+1. **Closed-shell 3-centre relay** · Break O13–H19 · Form O16–H19 · O13 charge 0→-1 · O16 charge 0→1
 
-2. **Closed-shell 3-centre relay** · Form O6–H19 · Break O18–H19 · O6 charge 0→1 · O18 charge 1→0
+2. **Closed-shell 3-centre relay** · Form O6–H19 · Break O16–H19 · O6 charge 0→1 · O16 charge 1→0
 
-3. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O18 · O6 charge 1→0 · O18 charge 0→1
+3. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O16 · O6 charge 1→0 · O16 charge 0→1
 
-4. **Closed-shell 3-centre relay** · Form O4–H20 · Break O18–H20 · O4 charge 0→1 · O18 charge 1→0
+4. **Closed-shell 3-centre relay** · Form O4–H20 · Break O16–H20 · O4 charge 0→1 · O16 charge 1→0
 
 5. **Closed-shell 3-centre relay** · Break O4–C5 · C5–O6 1→2 · O4 charge 1→0 · O6 charge 0→1
 
-6. **Closed-shell 3-centre relay** · Break O6–H19 · Form H19–O22 · O6 charge 1→0 · O22 charge 0→1
-
-7. **Closed-shell 3-centre relay** · Form O13–H19 · Break H19–O22 · O13 charge -1→0 · O22 charge 1→0
-
 ### Declared endpoint
 
-- cleaved · `[O:1]=[C:2]([c]1ccc(C(=O)O)cc1)[O:3][C]`
+- cleaved · `[CH2][O:1][C:2](=O)c`
 
 ## Computation
 
@@ -60,33 +54,45 @@ no new calculation
 
 ## First answer
 
-## Plausible acid-end-mediated ester cleavage pathway
+**Confirmed cleavage pathway.**\
+The engine confirmed the path (`dde805e40a38`) and the requested backbone-ester cleavage:
 
-The engine accepted and confirmed a **7-step acidic hydrolysis pathway**. `confirm_path` verified the required backbone-ester cleavage: **bond [4,5], O4–C5, is absent** in the final pool.
+\[
+[\mathrm{CH_2}]\!-\![\mathrm O{:}1]\!-\![\mathrm C{:}2](=\mathrm O)\!-\!\mathrm{aryl}
+\]
 
-### Verified atom changes
+The verified bond broken is **O4–C5**.
 
-Starting PET acid-end fragment: `[*:1]O1–CH2(2)–CH2(3)–O4–C5(=O6)–C6H4–C11(=O12)–O13–H19`, plus triplet O₂ (16–17) and water O18.
+### Atom-resolved mechanism
 
-1. **Acid proton shuttle to water** — O13–H19 breaks and O18–H19 forms. O13 becomes the para carboxylate; O18 becomes hydronium. This avoids demanding a direct transfer from the para acid to the backbone carbonyl.
-2. **Protonation of the backbone ester carbonyl** — O18–H19 breaks and O6–H19 forms. O6 is the protonated ester carbonyl; water O18 is regenerated.
-3. **Water addition to the protonated carbonyl** — O18 attacks C5 and C5=O6 drops from order 2 to 1. This gives a tetrahedral intermediate with protonated O18, neutral O6–H19, and the para carboxylate O13 as counterion.
-4. **Proton transfer to the ester leaving oxygen** — O18–H20 breaks and O4–H20 forms, making O4 a protonated oxonium. The sampled O4···O18 distance was about 2.2 Å; this is a geometrically reasonable intramolecular relay.
-5. **Ester collapse and actual backbone cleavage** — C5–O4 breaks while C5–O6 rises from single to double. O4 retains H20 and becomes the alcohol end `O4–H20` on the glycol fragment; C5 becomes a protonated carboxylic acid. This is the verified cleavage event.
-6. **Deprotonation to a second water** — O6–H19 breaks and O22–H19 forms, giving neutral C5=O6 and hydronium O22. A second water was added as another allowed moist-air molecule to avoid a remote O6···O13 transfer across the para-substituted ring.
-7. **Regeneration of the terminal acid** — O13–H19 forms and O22–H19 breaks; water O22 is regenerated and both carboxyl groups are neutral.
+Starting fragment: `[*]O1–C2H2–C3H2–O4–C5(=O6)–aryl–C11(=O12)–O13–H19`, with water O16–H20/H21. O2 (triplet) remained unchanged.
 
-### Final products in the pool
+1. **Carboxylic-acid proton donation.**\
+   O13–H19 breaks and O16–H19 forms.\
+   Products: terminal carboxylate O13⁻ and hydronium O16⁺.
 
-- Chain glycol fragment: `O1–CH2(2)–CH2(3)–O4–H20`, still carrying open site s1 at O1.
-- Terephthalic-acid-ended fragment: `C5(=O6)(O18–H21)–C6H4–C11(=O12)–O13–H19`.
-- Regenerated water O22 and unchanged triplet O₂ (atoms 16,17).
+2. **Carbonyl activation.**\
+   O16–H19 breaks and O6–H19 forms.\
+   The water O16 is regenerated; the backbone ester carbonyl oxygen O6 becomes protonated.
 
-Thus the acid end participates through proton shuttling and is regenerated, while the backbone ester **C5–O4** is hydrolytically cleaved.
+3. **Water addition to the ester carbonyl.**\
+   O16 attacks C5, forming C5–O16, while C5=O6 drops to a single bond.\
+   This gives the tetrahedral intermediate, with O16⁺ and terminal O13⁻ as the charge pair.
 
-### Scope and operation counts
+4. **Proton transfer to the leaving oxygen.**\
+   O16–H20 breaks and O4–H20 forms, making O4 the protonated leaving group.\
+   The sampled tetrahedral geometry placed O16 and O4 at about 2.2 Å, so this direct relay is geometrically reasonable; this is only geometric evidence, not a calculated barrier.
 
-- **7 accepted steps**, **1 added water supply**, **0 chain expansions**, **2 withdrawals**, **0 rejected step checks**.
-- The two withdrawals were uncommitted proposals—an initial direct proton-transfer attempt and a concerted 5-center water-addition/acid-proton-transfer attempt—discarded before commitment; they are not engine rejections and are not part of the pathway.
-- No local DFT calculation was run. The engine verified connectivity, electron bookkeeping, and the declared cleavage, but barriers, ion-pair lifetimes, and solvent stabilization were not computed. Because the medium is moist air rather than bulk liquid water, the carboxylate/hydronium steps are treated as contact, water-associated ion pairs; separated gas-phase ions would be energetically costly.
-- Triplet O₂ was not consumed or converted; oxidative/radical alternatives were not tested and are not excluded.
+5. **Elimination and ester cleavage.**\
+   C5–O4 breaks and C5–O6 reforms as a double bond.\
+   O4 becomes neutral alcohol O4–H20; O6 becomes protonated, C5(=O6H)⁺, while terminal O13 remains ⁻.
+
+Thus water is formally consumed: O16 becomes the hydroxyl oxygen of the new C5 carboxyl group, H20 becomes the alcohol proton on the released glycol end, and H19 remains on O6. The chain fragment carrying open site `s1` retains atoms 1–4 and the hydroxyl at O4; the terephthalate fragment contains atoms 5–16, 19 and 21.
+
+### What was and was not established
+
+- **Operations:** 5 committed elementary steps, 0 expansions, 0 supplemental additions, 0 withdrawals.
+- One `check_steps` call was rejected only because the direction was ambiguous; resubmitting with `direction: "forward"` succeeded. That was a bookkeeping rejection, not chemical evidence against the step.
+- The path used the single supplied water; triplet O2 was an unchanged spectator. No light, radical, electron-transfer or energy-transfer step was used.
+- The recorded immediate product is a charge-balanced **zwitterionic ion pair**: O6⁺/O13⁻. Neutralization and restoration of a terminal COOH by additional proton relays through atmospheric moisture were **not executed**. Under the stated gas representation, stabilization of the separated formal charges is unresolved and could materially affect feasibility.
+- No barrier or local DFT was computed. The result establishes structural and electron bookkeeping consistency, not kinetics. A direct six-centre relay involving the terminal acid was not pursued because the sampled acid oxygen–ester distances were about 7 Å (O13–O4) and 6.5 Å (O13–C5); that is a geometric clue, not proof that every alternative is impossible.

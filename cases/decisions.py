@@ -1,6 +1,5 @@
 """Describe the agent's actions in the archived sessions."""
 import argparse
-import csv
 import json
 import sys
 from collections import Counter, defaultdict
@@ -12,6 +11,7 @@ ROOT = Path(__file__).resolve().parent / "first-pass"
 def decisions(record):
     """Yield one observation per action, counting a rollback once per step removed."""
     calls = [c for turn in record["turns"] for c in turn["calls"]]
+    checked = {}
     setup_failed = endpoint_failed = False
     for c in calls:
         name, r = c["name"], c["receipt"]
@@ -31,7 +31,18 @@ def decisions(record):
             yield "Inspect " + json.loads(c["arguments"])["what"]
         elif name == "check_steps" and status == "waiting_for_commit":
             yield "Valid proposal"
+            requested = json.loads(c["arguments"]).get("direction")
+            if requested is not None and requested != r["direction"]:
+                raise ValueError(f"Requested and checked directions differ at {c['id']}")
+            checked[c["id"]] = r["direction"]
+            source = "Explicit" if requested is not None else "Inferred"
+            yield f"{source} {r['direction']} direction"
+        elif name == "check_steps" and r.get("reason_code") == "ambiguous_direction":
+            yield "Direction required"
         elif name == "commit_step" and status == "accepted":
+            proposal = json.loads(c["arguments"])["check_id"]
+            if checked[proposal] != r["direction"]:
+                raise ValueError(f"Checked and committed directions differ at {c['id']}")
             yield "Committed step"
             if not r.get("withdrawn"):
                 yield "Retained step"
@@ -74,6 +85,9 @@ def trace(case, manifest):
                 print("   ", r.get("reason_code") or r["reason"])
             if name == "check_steps":
                 result = state["journal"][call["id"]]["result"]
+                if result.get("direction"):
+                    requested = json.loads(call["arguments"]).get("direction", "omitted")
+                    print("   ", "requested", requested, "→ checked", result["direction"])
                 for fact in result.get("step_facts", ()):
                     print("   ", fact)
             elif name == "commit_step" and status == "accepted":
@@ -118,21 +132,6 @@ def geometry():
         print(f"{group}: {counts.total()} proposals in {len(ids[group])} sessions, {dict(counts)}")
 
 
-def review_counts():
-    """Cross-tabulate the qualitative notes only after selecting on structural checks."""
-    def table(filename):
-        with (ROOT.parent / filename).open(encoding="utf-8", newline="") as f:
-            return list(csv.DictReader(f))
-
-    rows = table("metrics.csv")
-    notes = {r["number"]: r["assessment"] for r in table("review.csv")}
-    matched = [r["id"] for r in rows if r["control"] == "False" and
-               r["confirmed"] == r["declared"] == "True" and r["reference"] == "matched"]
-    print(f"\nPost hoc notes for {len(matched)} target sessions meeting all three checks")
-    for label, count in Counter(notes[case] for case in matched).most_common():
-        print(f"{label}  {count}")
-
-
 def main():
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
@@ -160,7 +159,6 @@ def main():
         ids = sessions[event]
         example = " ".join(ids) if len(ids) <= 16 else ""
         print(f"{event:<40} {counts[event]:>6} {len(ids):>6}  {example}".rstrip())
-    review_counts()
 
 
 if __name__ == "__main__":

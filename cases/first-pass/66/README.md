@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 11 requests
+**reported** · declared target matched · 13 requests
 
 ## Original question
 
@@ -10,23 +10,23 @@ Polyisoprene, repeating unit –CH2–C(CH3)=CH–CH2–, undergoes photo-oxidat
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH:1]([O:11][OH:12])[C:2]([CH3:3])=[CH:4][CH2:5][CH2:6][C:7]([CH3:8])=[CH:9][CH2:10][*:2].[O:13]=[O:14]`
+Submitted SMILES · `[*:1]CC(COO)=CC[*:2].O=O`
 
 Mapped structures in the initial material pool
 
-`*[CH:1]([C:2]([CH3:3])=[CH:4][CH2:5][CH2:6][C:7]([CH3:8])=[CH:9][CH2:10]*)[O:11][O:12][H:15]`
+`*[CH2:1][C:2]([CH2:3][O:4][O:5][H:10])=[CH:6][CH2:7]*`
 
-`[O:13]=[O:14]` · X3Sigma_g-
+`[O:8]=[O:9]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The polyisoprene is modeled as a short 1,4-polyisoprene window with both chain continuations retained as open ports.
+The pre-existing hydroperoxide is represented concretely as a primary allylic side-chain hydroperoxide, –CH2OOH, on the methyl carbon of one repeat unit.
 
-The pre-existing hydroperoxide is placed on an allylic CH2 of the first written repeat; its photolysis is treated as the radical initiation step.
+The requested allylic hydroperoxide is represented by a secondary allylic backbone hydroperoxide, –CH( OOH )–, adjacent to the polymer double bond; this is a representative location because the user did not specify which allylic carbon is oxidized.
 
-Air is represented by triplet O2, O=O, as a supply; no finite photon dose is specified, so UV illumination is left without a photon cap.
+Air is represented by a triplet dioxygen supply; the user did not state an O2 electronic term or a bulk gas/water medium.
 
-The final chain-bound hydroperoxide may be at a different allylic site after transfer of the hydroperoxide function, while the original photolyzed hydroperoxide is not required to survive.
+UV illumination is treated as unrestricted photolysis without a stated photon dose.
 
 ## Retained pathway
 
@@ -34,17 +34,19 @@ The final chain-bound hydroperoxide may be at a different allylic site after tra
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break O11–O12 · O11 unpaired e⁻ 0→1 · O12 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break O4–O5 · O4 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form O12–H16 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1 · O12 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · Form O4–H11 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
 
-3. **Homolysis ↔ recombination** · Form C5–O13 · O13–O14 2→1 · C5 unpaired e⁻ 1→0 · O14 unpaired e⁻ 0→1 · O13–O14 triplet→∅
+3. **Homolysis ↔ recombination** · Form C1–O8 · O8–O9 2→1 · C1 unpaired e⁻ 1→0 · O9 unpaired e⁻ 0→1 · O8–O9 triplet→∅
 
-4. **Radical 3-centre relay** · Form O14–H17 · C10 implicit H 2→1 · C10 unpaired e⁻ 0→1 · O14 unpaired e⁻ 1→0
+4. **Radical 3-centre relay** · Break O4–H11 · Form O9–H11 · O4 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
+
+5. **Homolysis ↔ recombination** · Form O4–O5 · O4 unpaired e⁻ 1→0 · O5 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `C=C-[C&H1]-O-[O&H1]`
+- chain · `[C&H1](-[O&H0]-[O&H1])(-C=C)-C`
 
 ## Computation
 
@@ -52,28 +54,23 @@ no new calculation
 
 ## First answer
 
-A four-step chain-bound allylic hydroperoxide pathway was checked and confirmed (`path_id f092bde500a5`, `endpoint_verified: true`). The newly formed hydroperoxide remains attached to the polyisoprene chain.
+A verified five-step radical pathway is:
 
-### Elementary steps
+1. **UV homolysis of the pre-existing hydroperoxide**\
+   One photon is assigned to O4–O5 cleavage, giving a chain-bound alkoxy radical at O4 and an •OH radical at O5. The engine records the photon, but does not verify absorption or excited-state evolution.
 
-1. **Photolytic O–O homolysis**\
-   One photon is recorded for breaking `O11–O12` of the starting chain hydroperoxide. This gives the chain alkoxy radical `C1–O11•` and hydroxyl radical `•O12–H15`.
+2. **Allylic H abstraction by the chain alkoxy radical**\
+   O4 abstracts one H from the allylic carbon C1. This forms C3–OH (O4–H11) and leaves the allylic carbon radical at C1. The sampled C1···O4 distance was about 3.0–3.1 Å.
 
-2. **Allylic H abstraction by •OH**\
-   `•O12H` abstracts an allylic hydrogen from `C5` (`H16`). This forms water (`O12–H15,H16`) and an allylic carbon radical at `C5`. The verified change is `O12–H16` formed and `C5–H16` broken, with the radical transferred from `O12` to `C5`.
+3. **Oxygen capture**\
+   Triplet O2 adds to C1 through O8, giving C1–O8–O9• and reducing O8–O9 from double to single in the pool’s Lewis representation. This is the standard allylic peroxyl-radical intermediate. Spin evolution and the actual barrier were not verified.
 
-3. **O₂ capture at the allylic radical**\
-   Triplet O₂ (`O13–O14`) adds to `C5`: the `C5–O13` bond forms and `O13–O14` changes from double to single. The unpaired electron moves to terminal `O14`, producing the allylic peroxyl radical `chain–C5(H)–O13–O14•`.
+4. **Hydroperoxide formation by O–H transfer**\
+   The newly formed allylic alcohol O4–H11 transfers H11 to the terminal peroxyl oxygen O9. This gives the new chain-bound hydroperoxide C1–O8–O9–H11 and regenerates the chain alkoxy radical at O4. In the sampled conformer O4···O9 was about 4.8–5.2 Å, so this step requires chain folding; topology alone does not establish a low barrier.
 
-4. **Hydroperoxide formation by H transfer**\
-   `O14•` abstracts an allylic hydrogen from `C10` (`H17`). This forms `O14–H17`, completing the chain-bound hydroperoxide `chain–C5(H)–O13–O14–H17`, and transfers the radical to `C10`.
+5. **Radical recombination**\
+   O4 recombines with the •OH oxygen O5, restoring the original C3–OOH group and leaving no unpaired electrons.
 
-The final chain motif matched by the engine is `C=C-[C&H1]-O-[O&H1]`, using atoms `[2, 4, 5, 13, 14]`. Thus `C2=C4–C5(H)–O13–O14(H)` is the new allylic hydroperoxide, with the hydroperoxide still bonded to the polymer chain. Both chain open sites (`s1` and `s2`) remain, so the chain is retained.
+Thus the original hydroperoxide acts catalytically and is restored, while O2 is converted into a new secondary allylic hydroperoxide at C1, still attached to the polymer chain. The confirmed motif is `[C&H1](-[O&H0]-[O&H1])(-C=C)-C`, matched at atoms 1, 2, 6, 8, and 9, with the C=C bond unchanged.
 
-### Bookkeeping, limits, and unresolved points
-
-- Confirmed operations: **4 accepted steps, 0 expansions, 0 additions, 0 withdrawals, 0 rejected step checks**; no unlinked cleavages or unlinked photon steps were reported.
-- The engine verified the bond edits, electron bookkeeping, retained chain connectivity, and the declared hydroperoxide motif. It does not establish kinetic feasibility or exclude alternative pathways.
-- One photon absorption was recorded, with no finite photon cap. However, `absorption_verified` and `electronic_evolution_verified` are both false; excited-state accessibility and possible surface crossings were not tested.
-- Radical-pair spin coupling was left unassigned, and no barrier or local DFT calculation was run, so this is a mechanistically reasonable radical-chain proposal rather than a computed energetics result.
-- The final pool still contains `O11•` on `C1` and the propagated allylic radical at `C10`. Their subsequent termination or further oxidation is left unresolved and is not needed for the confirmed structural endpoint.
+Recorded operations: **5 accepted elementary steps, 1 recorded photon, 0 chain expansions, 0 extra supplies, 0 withdrawals, and 0 rejected step checks**. The path was confirmed. What remains unverified includes the photolysis quantum yield, radical-pair spin/cage behavior, precise barriers, and the kinetic accessibility of the folded seven-atom H-transfer geometry.

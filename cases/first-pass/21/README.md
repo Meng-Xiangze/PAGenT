@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 12 requests
+**reported** · declared target matched · 15 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Consider nylon 6 (PA6) undergoing hydrolysis in acidic aqueous solution. Propose
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]NCCCCCC(=O)[*:2].O.[OH3+]`
+Submitted SMILES · `[*:1][NH]CCCCCC(=O)[*:2].O.[OH3+]`
 
 Mapped structures in the initial material pool
 
@@ -22,11 +22,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PA6 is represented by its regular two-port repeat -NH-(CH2)5-C(=O)-, with the inter-repeat junction being the amide C-N bond.
+Nylon 6 is treated as a linear repeating amide chain, with one representative repeat shown and continuations at both ends.
 
-The acidic aqueous medium is represented by bulk water (medium=water) plus hydronium as the acid source; specific acid concentration and pH are not specified.
+Acidic aqueous solution is modeled explicitly as bulk water plus hydronium ion.
 
-No illumination, oxygen, or additional catalyst is assumed.
+The proposed sequence is illustrative and need not identify a single isolated product.
 
 ## Retained pathway
 
@@ -38,9 +38,11 @@ Each row shows the participating species. The engine checked these edits against
 
 2. **Closed-shell 3-centre relay** · C7–O8 2→1 · Form C7–O9 · O8 charge 1→0 · O9 charge 0→1
 
-3. **6-centre cyclic concerted** · C7–O8 1→2 · Break C7–N24 · Break O8–H14 · Form O10–H14 · Break O10–H15 · Form H15–N24
+3. **Closed-shell 3-centre relay** · Break O9–H12 · Form H12–N24 · O9 charge 1→0 · N24 charge 0→1
 
-4. **Closed-shell 3-centre relay** · Break O9–H12 · Form H12–N24 · O9 charge 1→0 · N24 charge 0→1
+4. **Closed-shell 3-centre relay** · C7–O8 1→2 · Break C7–N24 · O8 charge 0→1 · N24 charge 1→0
+
+5. **Closed-shell 3-centre relay** · Break O8–H14 · Form H14–N24 · O8 charge 1→0 · N24 charge 0→1
 
 ### Declared endpoint
 
@@ -52,39 +54,14 @@ no new calculation
 
 ## First answer
 
-The proposed acid-catalyzed hydrolysis pathway was executed and confirmed in the material pool.
+A plausible acid-catalyzed PA6 amide-hydrolysis sequence is:
 
-**Confirmed outcome:** the backbone amide bond C7–N24 was cleaved, satisfying the recorded endpoint `[C:1](=[O])[N:2]` for “cleaves a backbone amide bond.” The engine reports **4 accepted elementary steps, 1 chain expansion, 0 supplies added, 0 withdrawals, and 0 rejected step checks**.
+1. **Carbonyl protonation.** Hydronium transfers H14 to the backbone amide carbonyl oxygen O8: O10–H14 breaks and O8–H14 forms. O8 becomes positively charged and the carbonyl is activated.
+2. **Water attack.** A water oxygen, O9, attacks the carbonyl carbon C7. The C7=O8 double bond becomes single, C7–O9 forms, and O9 becomes the positively charged oxygen of a tetrahedral oxonium intermediate; O8 is neutralized.
+3. **Nitrogen protonation.** The tetrahedral oxonium transfers H12 to the amide nitrogen N24: O9–H12 breaks and N24–H12 forms. N24 becomes positively charged, while O9 becomes neutral.
+4. **Tetrahedral collapse and C–N cleavage.** The O8 lone pair reforms C7=O8 while the C7–N24 bond breaks. N24 departs as the neutral amine fragment and O8 becomes the protonated carbonyl oxygen. This is the verified backbone cleavage: the engine confirmed loss of bond **[7, 24]**.
+5. **Proton transfer to the amine.** The protonated acid transfers H14 to the liberated amine N24: O8–H14 breaks and N24–H14 forms. This gives a neutral terminal carboxylic acid fragment and a protonated ammonium-terminated fragment.
 
-### Mechanism sequence
+The resulting two chain fragments are consistent with acid hydrolysis: one exposes a terminal –C(=O)OH at C7 using O8 and O9, and the other begins at N24 as –NH₃⁺ attached to C23. The final proton is on the nitrogen rather than returned directly to bulk water; in real acidic solution that speciation is pH-dependent and can exchange with solvent.
 
-The pool represented one PA6 repeat unit and had to be expanded once at the amide junction to expose the neighboring repeat; that created the actual inter-unit amide bond C7–N24. Water (O9) and hydronium (O10) were already present.
-
-1. **Carbonyl oxygen protonation.**\
-   Hydronium O10 transferred H14 to the amide carbonyl oxygen O8. O8 became protonated (+1), and O10 became neutral water. This activates the carbonyl toward nucleophilic attack.
-
-2. **Water attack on the protonated carbonyl.**\
-   Water O9 attacked C7. The C7=O8 double bond became a single bond, C7–O9 formed, and the positive charge moved from O8 to the attacking oxygen O9, giving the tetrahedral intermediate C7(OH)(OH₂⁺)(NH–).
-
-3. **Water-relayed C7–N24 cleavage with C=O re-formation.**\
-   A neutral water molecule, O10, served as a six-center proton relay. In the same elementary step:
-   - O8–H14 broke and C7=O8 re-formed,
-   - C7–N24 broke,
-   - O10 accepted H14 from O8 while donating a different hydrogen, H15, to N24.
-
-   This produced the carboxylic-acid-terminated chain and the amine-terminated chain. The relay avoided a tight four-center O–H/N proton transfer. N24 remained neutral after cleavage, while the attacking oxygen O9 was still protonated as –OH₂⁺.
-
-4. **Final proton transfer to nitrogen.**\
-   O9 transferred H12 to N24. O9 became the neutral carboxylic-acid hydroxyl oxygen, and N24 became the ammonium nitrogen (+1), as expected in acidic aqueous solution.
-
-### Final pool species
-
-- **Carboxylic-acid-terminated PA6 fragment:** N1–…–C7(=O8)–O9H13, neutral, retaining its open chain site.
-- **Ammonium-terminated PA6 fragment:** H12/H15/H25–N24⁺–C23–…–C18(=O17), charge +1, retaining its open chain site.
-- **Water:** O10 with H14 and H16, regenerated after acting first as hydronium and then as proton relay.
-
-Thus the net change is amide + water + acid → carboxylic acid + ammonium, with the acid proton ultimately delivered to nitrogen and the hydronium oxygen returned as water. No small molecule was released; the polymer backbone was split into two retained chain fragments.
-
-### Scope and uncertainty
-
-The engine verified the atom connectivity, bond changes, formal charges, electron bookkeeping, and the recorded cleavage endpoint. It did not calculate an activation barrier. The six-center water relay is mechanistically plausible in aqueous acid and avoids a four-center proton transfer, but its actual barrier was not computed here. Alternative sequences—such as prior N-protonation or stepwise carbocation/carboxylate routes—were not tested and are not excluded by this confirmed path. No illumination or oxygen chemistry was involved.
+The verified path used **5 accepted steps, 1 chain expansion, 0 added supplies, 0 withdrawals, and 0 rejected step checks**. The engine verified connectivity, formal-charge and electron bookkeeping, and the requested amide-bond cleavage; it did not establish a barrier or exclude alternative proton relays or direct-water-attack pathways. No DFT calculation was performed here, so this is a mechanistically plausible sequence rather than a kinetically established one.

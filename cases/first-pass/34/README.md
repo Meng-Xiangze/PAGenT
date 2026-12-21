@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 9 requests
+**reported** · declared target matched · 10 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Consider poly(dimethylsiloxane) (PDMS) in contact with aqueous base, without lig
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][Si](C)(C)O[*:2].[OH2].[OH-]`
+Submitted SMILES · `[*][Si](C)(C)O[*].O.[OH-]`
 
 Mapped structures in the initial material pool
 
@@ -22,13 +22,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PDMS is represented by its regular linear repeat [-Si(CH3)2-O-] with open continuations at the two Si-O direction ports.
+PDMS is represented as the regular linear repeat -[Si(CH3)2-O]-, ignoring chain end groups, branching, cycles and additives.
 
-The aqueous basic medium supplies unlimited H2O and OH-; one molecule of each is included initially in the pool as the allowed supply.
+Water and hydroxide are supplied as unlimited aqueous-base reactants; no atmospheric O2 or other species are included.
 
-No oxygen, peroxide, or other oxidant is included because none was stated.
+Without light means dark/thermal conditions, so no photons are supplied.
 
-Only the initiating siloxane-cleavage event is treated; subsequent rapid proton transfer is not separately required.
+Silanolate chain ends are terminal PDMS Si-O^- groups on the resulting fragments.
 
 ## Retained pathway
 
@@ -36,14 +36,14 @@ Only the initiating siloxane-cleavage event is treated; subsequent rapid proton 
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Break O4–Si11 · Form O6–Si11 · O4 charge 0→-1 · O6 charge -1→0
+1. **Closed-shell 3-centre relay** · Break Si1–O4 · Form Si1–O6 · O4 charge 0→-1 · O6 charge -1→0
 
-2. **Closed-shell 3-centre relay** · Break O6–H9 · Form H9–O14 · O6 charge 0→-1 · O14 charge -1→0
+2. **Closed-shell 3-centre relay** · Break O6–H9 · Form H9–O18 · O6 charge 0→-1 · O18 charge -1→0
 
 ### Declared endpoint
 
-- cleaved · `[#14:1]-[O:2]`
-- chain · `[#14]-[O&-&H0]`
+- cleaved · `[Si:1]-[O:2]`
+- chain · `[O-;D1]-[Si](C)(C)-O`
 
 ## Computation
 
@@ -51,22 +51,32 @@ no new calculation
 
 ## First answer
 
-A plausible, tool-verified pathway in the stated dark aqueous basic medium is:
+A two-step, dark, aqueous-base mechanism was verified for cleavage of a linear PDMS siloxane linkage:
 
-1. **Hydroxide attack at silicon with siloxane cleavage.**\
-   Hydroxide oxygen O6 attacks Si11 of the bridging linkage O4–Si11 while the O4–Si11 bond breaks. This is represented as a closed-shell, polar three-centre substitution at silicon. The TS has five-coordinate silicon, consistent with a transient pentacoordinate silicate-like TS. Product charges show O4 becoming −1 while O6 becomes neutral:
-   - broken: **O4–Si11**
-   - formed: **O6–Si11**
-   - O4: 0 → −1; O6: −1 → 0
+\[
+\ce{Si-O-Si + 2 OH^- -> Si-O^- + Si-O^- + H2O}
+\]
 
-2. **Deprotonation of the newly formed silanol.**\
-   A second hydroxide oxygen O14 removes H9 from O6, forming water O14–H9–H15 and leaving O6 as −1:
-   - broken: **O6–H9**
-   - formed: **O14–H9**
-   - O6: 0 → −1; O14: −1 → 0
+**Step 1 — Hydroxide attack and siloxane cleavage.**\
+Hydroxide oxygen O6 attacks the saturated silicon Si1 while the bridging Si1–O4 bond breaks in a single closed-shell, three-centre step. Si1 is four-coordinate before and after and five-coordinate at the transition-state geometry. The edits were:
 
-The final verified state therefore has two silanolate ends: O4⁻ on Si1 (mol_4) and O6⁻ on Si11 (mol_7), plus water. The siloxane linkage has genuinely been cleaved, and no light, radical, or oxidant is involved.
+- form Si1–O6;
+- break Si1–O4;
+- O6: charge −1 → 0, giving neutral Si1–OH;
+- O4: charge 0 → −1, giving a silanolate on the other fragment.
 
-**Verification:** `confirm_path` succeeded (`path_id 0b57d044dd78`). It matched the required cleavage of the Si–O linkage at atoms 4–11 and the required Si–O⁻ silanolate motif. The record reports 2 accepted steps, 1 chain expansion, 1 added hydroxide supply, no withdrawals, and no rejected step checks.
+No radicals or photons are involved.
 
-**Limits:** The engine checked atom connectivity, charge and electron bookkeeping, not a calculated barrier or rate. This is one plausible mechanism; a discrete long-lived pentacoordinate silicate, ion pairing, solvent-assisted proton transfer, and the actual branch between one and two deprotonated ends remain chemically uncertain. The second deprotonation is plausible because hydroxide is unlimited, but its equilibrium extent depends on the silanol pKa and medium. No alternative pathway has been excluded.
+**Step 2 — Deprotonation of the neutral silanol.**\
+Because the medium contains excess hydroxide, a second hydroxide oxygen O18 removes H9 from O6:
+
+- break O6–H9;
+- form O18–H9;
+- O6: charge 0 → −1;
+- O18: charge −1 → 0, producing water.
+
+Thus both fragments end with a bonded silanolate oxygen: O4 on Si15 in one fragment and O6 on Si1 in the other.
+
+The path confirmation matched the requested siloxane cleavage as loss of the Si1–O4 bond and matched the required chain motif `[O-;D1]-[Si](C)(C)-O` at atoms O6–Si1(C2,C3)–O13. The second step is linked to the first through the O6 created as the silanol in step 1.
+
+**Recorded operations:** 2 accepted elementary steps, 2 chain expansions, 1 additional hydroxide supply, 0 withdrawals and 0 rejected step checks. The engine verified connectivity, charge and electron bookkeeping; it did not compute an activation barrier or establish kinetic preference over other possible mechanisms.

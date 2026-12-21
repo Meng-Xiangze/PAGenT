@@ -10,7 +10,7 @@ Consider a polybutadiene chain reacting with singlet molecular oxygen (¹O₂). 
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:1][CH:2]=[CH:3][CH2:4][*:2].O=O`
+Submitted SMILES · `[*:1]CC=CC[*:2].O=O`
 
 Mapped structures in the initial material pool
 
@@ -20,13 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polybutadiene is 1,4-regular, repeat unit -CH2-CH=CH-CH2-; one repeat is drawn as the window with open continuation sites s1 and s2, and the C-C inter-unit bond is supplied by chain expansion.
+The unspecified polybutadiene is treated as a regular linear 1,4-polybutadiene chain with repeat -CH2-CH=CH-CH2-.
 
-The stated 1O2 is singlet molecular oxygen in the a1Delta_g state; unlimited supply as stated.
+The quoted 1O2 supply is treated as unlimited, so another O=O molecule may be used in the elementary step.
 
-No light, solvent, temperature, radical initiator or catalyst was stated, so none is assumed.
-
-The one-oxygen-atom-plus-OOH outcome implies the O-O linkage of 1O2 is kept as the peroxo O-O bond of the hydroperoxide (no O-O scission); the ene reaction is judged plausible as a concerted step.
+No catalyst, solvent, or illumination condition was specified; the elementary pathway is proposed without adding such conditions.
 
 ## Retained pathway
 
@@ -38,7 +36,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- chain · `[C&H1](-[O&H0]-[O&H1])-[C&H1]=[C&H1]`
+- chain · `[C&H2]-[C&H1](-[C&H1]=[C&H1])-[O&H0]-[O&H1]`
 
 ## Computation
 
@@ -46,34 +44,48 @@ no new calculation
 
 ## First answer
 
-## Proposed pathway: concerted ene reaction with singlet oxygen
+## Proposed elementary pathway — concerted singlet-oxygen ene (Schenck) reaction
 
-The verified elementary step is a **concerted 6-membered cyclic ene reaction** between the allylic C–H of a 1,4-polybutadiene repeat unit and singlet molecular oxygen (`a1Delta_g`). No radical or ionic intermediate is generated.
+**One elementary step is enough.** The pathway was verified with a 6-center cyclic concerted ene TS, which is the standard profile for ¹O₂ (a¹Δ_g) acting as an eneophile on an alkene bearing an allylic C–H.
 
-**Numbered atoms in the step** (from the material pool):
+### Atom-level changes (numbered pool)
 
-- C1 (allylic CH₂) — H7
-- C2 (CH) = C3 (CH) — alkene of the repeat
-- O5–O6 — the two oxygen atoms of ¹O₂, with O5 becoming the proximal (C-bound) oxygen
+Starting 1,4-polybutadiene window: C1H₂–C2H=C3H–C4H₂, with O5=O6 as singlet oxygen (a¹Δ_g, closed shell). The reacting six-membered ring in the TS is:
 
-**Bond changes in the single elementary step**
+**C1–C2–C3–O5–O6–H(hydrogen on C1)**
 
-| Change | Transformation |
-|---|---|
-| C1–C2 | single → double |
-| C2=C3 | double → single |
-| C3···O5 | new σ bond formed |
-| O5=O6 | double → single (O–O retained) |
-| O6···H7 | new O–H bond formed |
-| C1–H7 | broken |
+Within that single step:
 
-Electron bookkeeping: broken 1 σ + 2 π; formed 2 σ + 1 π. All atoms are neutral closed-shell singlets throughout; the O–O linkage of ¹O₂ is retained as the peroxo bond of the hydroperoxide.
+- **C1–H breaks** (one allylic H, tracked as H@1, becomes O6–H).
+- **C3–O5 forms** — the oxygen attacks the far end of the C2=C3 π bond.
+- **O5=O6 (order 2) becomes O5–O6 (order 1)** — the ¹O₂ double bond is reduced to the peroxide O–O single bond.
+- **C1–C2 becomes a double bond** (1→2) while **C2–C3 drops to single** (2→1): the allylic double bond has migrated.
+- **O6–H forms**, giving the hydroperoxide O–O–H.
 
-**Product on the chain**
+### Product (confirmed)
 
-The repeat unit becomes `–CH(OOH)–CH=CH–CH₂–`, i.e. C3 bears the –O–O–H group, C2=C3 has shifted to C1=C2, and the chain continuations at s1 (C1) and s2 (C4) are preserved. This is the allylic hydroperoxide required by the question, and the endpoint check on the chain motif passed.
+C1H=C2H–C3H(OOH)–C4H₂, i.e. an allylic hydroperoxide on the chain:
 
-**Status and limits**
+`C4H2–C3H(–C2H=C1H)–O5–O6H7`
 
-- All 1 elementary step was accepted; path `a8d07e26fad9` is confirmed with one matched chain check and no expansions, supplements, or withdrawals.
-- The engine verified connectivity, atom/charge balance, closed-shell electron bookkeeping, the `a1Delta_g` oxygen term, and the declared endpoint. It does not establish a barrier or rate; no light, solvent, temperature, or initiator was assumed. The proposal is plausible on mechanistic/topological grounds as the standard singlet-oxygen ene reaction, not on a computed activation energy.
+This matches the requested endpoint motif `[C&H2]-[C&H1](-[C&H1]=[C&H1])-[O&H0]-[O&H1]` (matched atoms 1–6), confirmed at **step 1**, with the 6-center ene recognized as monocyclic and no rings formed or opened.
+
+### Bookkeeping checked by the engine
+
+- **Atoms:** C₄H₆O₂ before → C₄H₆O₂ after; all atoms conserved, 2 molecules → 1.
+- **Electrons/charge:** 0 unpaired electrons → 0; sum |formal charge| 0 → 0; no radicals or ions generated.
+- **Bonds:** broken 1σ + 2π; formed 2σ + 1π — exactly the ene pattern.
+- **No hypercoordination** at any atom along the TS.
+
+### Operations summary
+
+- **Steps:** 1 accepted elementary step (no withdrawals, no rejected step checks).
+- **Expansions/supplies:** 0 — the written repeat window already contained the allylic C–H and the C=C, and the unlimited ¹O₂ supply was used directly.
+- **Path:** `b2fa0779258c`, `confirmed: true`, `endpoint_verified: true`.
+
+### Qualifications
+
+- The engine verifies bond changes, electron bookkeeping, and the declared structural target; it does **not** prove the barrier or rule out alternative routes. I did not run a local DFT calculation for this step.
+- The singlet-oxygen electronic state (a¹Δ_g) was an explicit input condition; this pathway assumes the excited ¹O₂ is the species entering the reaction, not ground-state ³O₂ (which would be a radical chain instead).
+- No catalyst, solvent, or illumination conditions were specified, and none were added.
+- Polybutadiene microstructure is treated as the ideal regular 1,4-repeat; in a real polymer, 1,2-vinyl side groups would offer competing sites.

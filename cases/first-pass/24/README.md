@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 12 requests
+**reported** · declared target matched · 13 requests
 
 ## Original question
 
@@ -10,19 +10,19 @@ A cellulose chain composed of β-1,4-linked glucopyranosyl units, each bearing h
 
 ## Starting pool
 
-Submitted SMILES · `OC[C@H]1O[C@@H](*)[C@H](O)[C@@H](O)[C@@H]1O*`
+Submitted SMILES · `[*:1][C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O[*:2]`
 
 Mapped structures in the initial material pool
 
-`*[C@@H:5]1[O:4][C@H:3]([CH2:2][O:1][H:12])[C@@H:10]([O:11]*)[C@H:8]([O:9][H:14])[C@H:6]1[O:7][H:13]`
+`*[C@@H:1]1[O:2][C@H:3]([CH2:4][O:5][H:12])[C@@H:6]([O:7][H:13])[C@H:8]([O:9][H:14])[C@H:10]1[O:11]*`
 
 ### Modelling assumptions
 
-The glucopyranosyl residues are taken as beta-D-glucopyranosyl units; the question states beta-1,4-linked glucopyranosyl units but does not separately name D configuration.
+The cellulose is treated as a regular linear beta-1,4-glucan; the periodic repeat is one anhydroglucose residue with open sites at C1 and O4.
 
-Aqueous acid is represented by water as the medium with an unspecified acid/hydronium catalyst; no specific acid counterion or catalyst amount was stated.
+The aqueous acid supplies hydronium/protons and water; only the acid-catalyzed cleavage of one inter-unit C1-O4 glycosidic bond is considered.
 
-The cellulose is treated as a regular linear chain and the displayed period is one anhydroglucose residue with open sites at C1 and O4 for the inter-residue beta-1,4 linkage.
+Stereochemistry at all surviving glucopyranosyl centers is retained unless cleavage at the anomeric center necessarily generates the reducing-end hemiacetal.
 
 ## Retained pathway
 
@@ -30,17 +30,19 @@ The cellulose is treated as a regular linear chain and the displayed period is o
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Form O11–H30 · Break O29–H30 · O11 charge 0→1 · O29 charge 1→0
+1. **Closed-shell 3-centre relay** · Form O21–H30 · Break O29–H30 · O21 charge 0→1 · O29 charge 1→0
 
-2. **Closed-shell 3-centre relay** · Break O11–C19 · Form C19–O33 · O11 charge 1→0 · O33 charge 0→1
+2. **Heterolysis ↔ coordination** · Break C1–O21 · C1 charge 0→1 · O21 charge 1→0
 
-3. **Closed-shell 3-centre relay** · Form O29–H34 · Break O33–H34 · O29 charge 0→1 · O33 charge 1→0
+3. **Heterolysis ↔ coordination** · Form C1–O33 · C1 charge 1→0 · O33 charge 0→1
+
+4. **Closed-shell 3-centre relay** · Form O29–H34 · Break O33–H34 · O29 charge 0→1 · O33 charge 1→0
 
 ### Declared endpoint
 
-- cleaved · `[CH:1](O)-[O:2]-[CH](CO)`
-- chain · `[CH]([OH])O`
-- chain · `[CH](O)-[CH](CO)`
+- cleaved · `[C;H1:1][O;H0:2]`
+- chain · `[C&H1](-[O&H1])-O`
+- chain · `[OH1][C]`
 
 ## Computation
 
@@ -48,14 +50,20 @@ no new calculation
 
 ## First answer
 
-**Mechanism proposed and verified in the engine (3 elementary steps, 1 chain expansion, 2 water/hydronium supplies; endpoint confirmed, path e9bcc7e3eeb0, no withdrawn or rejected steps).**
+A verified four-step acid-catalyzed hydrolysis pathway was executed on one expanded inter-unit β-1,4-glycosidic linkage.
 
-**Starting point.** The pool holds a two-residue β-1,4 window: residue 1 (atoms 1–14) with ring O4 (atom 4), C1 (atom 5, open site s1) and C4–O4 (atoms 10–11), plus residue 2 (atoms 15–28) whose anomeric carbon C1′ is atom 19, bonded through the glycosidic oxygen O11 (β-1,4 linkage C19–O11). Hydronium (O29) and one water (O33) were added as the acid/medium supply in water.
+**Elementary steps**
+1. **Protonation of the glycosidic oxygen.** Hydronium O29 transfers H30 to the inter-unit oxygen O21 (3-centre proton relay). O21 becomes the protonated glycosidic oxonium ion; O29 becomes water.
+2. **Glycosidic C–O cleavage.** The C1–O21 bond breaks heterolytically. C1 becomes the anomeric oxocarbenium ion, and O21 becomes a neutral O–H on the neighbouring residue—this is the new hydroxyl chain end (O21–C20, with H30).
+3. **Water attack at the anomeric centre.** Water O33 forms a C1–O33 bond, giving the protonated hemiacetal at C1.
+4. **Deprotonation to the hemiacetal.** Water O29 removes H34 from O33. This gives the neutral reducing-end hemiacetal C1–O33–H and regenerates hydronium.
 
-**Step 1 – Protonation of the glycosidic oxygen.** Hydronium O29 donated H30 to the glycosidic O11 (polar 3-centre relay: O11–H30 formed, O29–H30 broken). Charges: O11 0→+1, O29 +1→0. This converts the incipient alkoxide into a neutral water-like OH leaving group, the standard activation step in acid hydrolysis of glycosides.
+**Checked outcomes**
+- `confirm_path` returned `confirmed: true` with `endpoint_verified: true`.
+- The glycosidic cleavage was matched to broken bond **C1–O21** in step 2.
+- The new hemiacetal motif was matched at **atoms 1, 2, 33**.
+- A hydroxyl-on-carbon motif was also matched (`atoms 1, 33`); separately, the final pool explicitly contains the new O21–H30 hydroxyl on C20 of the released chain.
+- Operations: **4 accepted steps, 1 chain expansion, 2 supply additions, 0 withdrawals, 0 rejected step checks**.
 
-**Step 2 – Water attack and C1′–O4 cleavage.** Water O33 attacked the anomeric carbon C19 while the C19–O11 bond broke (polar 3-centre relay: C19–O33 formed, C11–C19 bond lost, i.e. O11–C19 1→0). Charges: O11 +1→0, O33 0→+1. The glycans separate: residue 1 (now with a free C4–OH, O11–H30) is the new hydroxyl chain end, and residue 2 carries a protonated hemiacetal at C19 (C19 bonded to ring O18 and to O33H₂⁺). The automated cleavage check matched the broken bond [11, 19] at this step.
-
-**Step 3 – Deprotonation / catalyst regeneration.** The water O29 (from step 1) accepted H34 from the oxonium O33 (O29–H34 formed, O33–H34 broken; O29 0→+1, O33 +1→0), yielding the neutral cyclic hemiacetal at C19 (C19–O18 ring oxygen, C19–O33–H35, C5′–C6′O15–H26) — the new reducing chain end — and regenerating hydronium. Both chain motifs ([CH]\([OH])O and [CH]\(O)–[CH](CO)) and the cleaved glycosidic motif were matched at atoms 18/19/33 and 19/20/22/23/33; each residue keeps its six-membered ring and C6 hydroxymethyl, and net H/O count is balanced (C₁₂H₂₃O₁₁ throughout).
-
-**Unchecked / uncertain requirements (not verified by the engine).** No barriers or energies were calculated, so whether this concerted A2-type displacement or a stepwise oxocarbenium (A1) route dominates is undetermined; a discrete oxocarbenium ion was not modeled. The proton transfers were written as separate 3-centre steps rather than a water relay; in bulk water the relay/ion-pair balance was not evaluated. The acid counterion, acid strength and temperature are unspecified; the engine verified bond/charge bookkeeping and the declared structural targets only.
+**Qualifications**
+The engine verified bond changes, electron/charge bookkeeping and the declared structural endpoints. It did **not** calculate barriers or exclude alternatives such as concerted water attack, and the relative importance of a discrete oxocarbenium ion versus a tightly associated water–oxocarbenium pair in aqueous acid remains a mechanistic uncertainty. The result establishes a plausible connectivity pathway, not kinetics or stereochemical outcome at the new anomeric centre.

@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 29 requests
+**reported** · declared target matched · 21 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Consider poly(ethylene terephthalate) (PET) exposed to light in air. Propose a p
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OCCOC(=O)c1ccc(cc1)C(=O)[*:2].O=O`
+Submitted SMILES · `[*:1][O:1][CH2:2][CH2:3][O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]([cH:11][cH:12]1)[C:13](=[O:14])[*:2].[O:15]=[O:16]`
 
 Mapped structures in the initial material pool
 
@@ -20,13 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PET is represented as one shortest regular repeat unit with open ester C-O chain continuations.
+PET is modeled as a regular linear repeating chain with the written ester-linked repeat.
 
-Air is modeled as gas-phase triplet O2 as the only added small-molecule reagent; nitrogen and other air components are omitted.
+Air is represented by O2; N2 and other inert components are omitted.
 
-Light is modeled as unspecified illumination (photons null), without a stated finite dose.
+Illumination is treated as an unspecified photon dose, so no finite photon count is assigned.
 
-No bulk aqueous phase is assumed; ester hydrolysis steps would require adventitious water and are stated as assumptions in the mechanism.
+The required Norrish type I step is taken as alpha-cleavage of an acyl–aryl C–C bond adjacent to a PET carbonyl; other mechanistic steps are proposed as plausible.
 
 ## Retained pathway
 
@@ -34,36 +34,26 @@ No bulk aqueous phase is assumed; ester hydrolysis steps would require adventiti
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break O4–C5 · O4 unpaired e⁻ 0→1 · C5 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break C18–C23 · C18 unpaired e⁻ 0→1 · C23 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Break C2–C3 · C3–O4 1→2 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · Form C18–H31 · C2 implicit H 2→1 · C2 unpaired e⁻ 0→1 · C18 unpaired e⁻ 1→0
 
-3. **Homolysis ↔ recombination** · Form C2–O15 · O15–O16 2→1 · C2 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1 · O15–O16 triplet→∅
+3. **Radical 3-centre relay** · C2–C3 1→2 · Break C3–O4 · C2 unpaired e⁻ 1→0 · O4 unpaired e⁻ 0→1
 
-4. **Radical 3-centre relay** · Form O16–H31 · O16 unpaired e⁻ 1→0 · C24 implicit H 1→0 · C24 unpaired e⁻ 0→1
+4. **Radical 3-centre relay** · Form O4–H32 · O4 unpaired e⁻ 1→0 · C20 implicit H 2→1 · C20 unpaired e⁻ 0→1
 
-5. **Homolysis ↔ recombination** · Break O15–O16 · O15 unpaired e⁻ 0→1 · O16 unpaired e⁻ 0→1
+5. **Radical 3-centre relay** · C20–C21 1→2 · Break C21–O22 · C20 unpaired e⁻ 1→0 · O22 unpaired e⁻ 0→1
 
-6. **Homolysis ↔ recombination** · Form C5–O16 · C5 unpaired e⁻ 1→0 · O16 unpaired e⁻ 1→0
+6. **Radical 3-centre relay** · Break C18–H31 · Form O22–H31 · C18 unpaired e⁻ 0→1 · O22 unpaired e⁻ 1→0
 
-7. **Homolysis ↔ recombination** · Break C13–O22 · C13 unpaired e⁻ 0→1 · O22 unpaired e⁻ 0→1
+7. **Homolysis ↔ recombination** · O15–O16 2→1 · Form O15–C18 · O16 unpaired e⁻ 0→1 · C18 unpaired e⁻ 1→0 · O15–O16 triplet→∅
 
-8. **Radical 3-centre relay** · Break C20–C21 · C21–O22 1→2 · C20 unpaired e⁻ 0→1 · O22 unpaired e⁻ 1→0
-
-9. **Homolysis ↔ recombination** · Form C20–O32 · O32–O33 2→1 · C20 unpaired e⁻ 1→0 · O33 unpaired e⁻ 0→1 · O32–O33 triplet→∅
-
-10. **Radical 3-centre relay** · Form O33–H34 · C29 implicit H 1→0 · C29 unpaired e⁻ 0→1 · O33 unpaired e⁻ 1→0
-
-11. **Homolysis ↔ recombination** · Break O32–O33 · O32 unpaired e⁻ 0→1 · O33 unpaired e⁻ 0→1
-
-12. **Homolysis ↔ recombination** · Form C13–O33 · C13 unpaired e⁻ 1→0 · O33 unpaired e⁻ 1→0
+8. **Homolysis ↔ recombination** · Form O16–C23 · O16 unpaired e⁻ 1→0 · C23 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
+- cleaved · `[C:1](=[O])([O])[c:2]`
 - free · `OC(=O)c1ccc(cc1)C(=O)O`
-- cleaved · `[CH2:1][CH2:2]`
-- cleaved · `[C:1](=[O])([c])[O:2]`
-- cleaved · `[C:1](=[O])([c])[O:2]`
 
 ## Computation
 
@@ -71,37 +61,38 @@ no new calculation
 
 ## First answer
 
-## Plausible PET photo-oxidation sequence
+A plausible photo-oxidative PET route to free terephthalic acid is confirmed for the modeled gas-phase PET/O₂ system. It uses **8 accepted elementary steps**, one chain expansion to expose two terephthalate units, no added supplies, no withdrawals, and no rejected step checks.
 
-The engine-verified pathway has **12 elementary steps**, one chain expansion, and one additional O₂ supply. It produces free terephthalic acid, `O=C(O)c1ccc(C(=O)O)cc1`, while retaining the original aromatic ring and both original terephthalate carbonyl carbons.
+**Confirmed sequence**
 
-### 1. First Norrish type I cleavage and glycol fragmentation
-1. **Light-induced Norrish type I acyl–O homolysis** of the ester bond C5–O4 breaks that bond and gives an aryl acyl radical at C5 and an alkoxy radical at O4. This is the required Norrish type I event.
-2. **β-Scission of O4•** breaks C2–C3 and forms formaldehyde C3=O4, moving the radical to C2. This accounts for the verified loss of the CH₂–CH₂ connection.
+1. **Norrish type I cleavage (required step).**\
+   Photoexcitation is followed by α-cleavage of the acyl–aryl bond **C18–C23** in one terephthalate unit, giving an acyl radical at C18 and an aryl radical at C23. This is the required loss of C(=O)–aryl connectivity; **C18–C23 remains broken in the final pool**.
 
-### 2. First air-oxidation relay makes the C5 carboxylic acid
-3. C2• captures triplet O₂ at O15, forming the peroxyl radical C2–O15–O16•.
-4. O16• abstracts an aromatic C–H hydrogen from a neighbouring PET unit (H31 from C24), giving a hydroperoxide and an aryl radical.
-5. Photolytic O–O homolysis gives an alkoxy radical at O15 and hydroxyl radical O16–H.
-6. O16–H combines with the acyl radical C5•, forming C5–O16 and thus the first –C(=O)OH group.
+2. **Radical relay to the glycol segment.**\
+   C18• abstracts H31 from C2, forming C18–H31 and transferring the radical to C2.
 
-### 3. Second Norrish type I cleavage and second acid group
-7. After expansion revealed the next ester oxygen O22, a second light-induced Norrish type I cleavage breaks C13–O22, giving the second aryl acyl radical C13• and alkoxy radical O22•.
-8. β-Scission of O22• breaks C20–C21 and forms formaldehyde C21=O22, leaving a radical at C20.
-9. C20• captures a second O₂ molecule (O32–O33), forming C20–O32–O33•.
-10. O33• abstracts H34 from aromatic C29–H, giving the second hydroperoxide.
-11. Photolytic O–O homolysis produces O32-centred alkoxy radical and hydroxyl radical O33–H.
-12. O33–H combines with C13•, forming C13–O33 and the second –C(=O)OH group.
+3. **First β-scission / ester chain cleavage.**\
+   C2• undergoes β-scission: **C2–C3 becomes C2=C3**, and **C3–O4 breaks**, leaving the terephthalate oxygen O4 as a radical.
 
-The retained atoms C5, C6, C7–C12, C13, C14, O16, O33, H31 and H34 constitute free terephthalic acid. Both original ester C–O links, C5–O4 and C13–O22, are gone, so the diacid is no longer attached to the ethylene-glycol fragments.
+4. **First carboxyl O–H formation.**\
+   O4• abstracts H32 from C20, giving **O4–H32** and moving the radical to C20.
 
-## Verification and qualifications
+5. **Second β-scission.**\
+   C20• gives **C20=C21** with cleavage of **C21–O22**, producing an O22 radical on the other terephthalate carboxyl group.
 
-`confirm_path` returned **confirmed** with:
-- C2–C3 cleavage matched at step 2;
-- C5–O4 cleavage at step 1;
-- C13–O22 cleavage at step 7;
-- free terephthalic acid matched at step 12;
-- all 12 steps linked to the product and no unlinked cleavages.
+6. **Completion of free terephthalic acid.**\
+   O22• abstracts H31 from C18–H31, giving **O22–H31** and returning the radical to C18.\
+   The resulting free molecule contains atoms **[4,5,6,7,8,9,10,11,12,13,14,22]**, i.e. **HOOC–C₆H₄–COOH**.
 
-Operation counts were **12 accepted steps, 1 expansion, 1 supplemental O₂, 0 withdrawals, 0 rejected step checks**. Four photon absorptions were recorded as hypotheses, but light absorption and excited-state evolution were not engine-verified. The checks establish declared connectivity and electron bookkeeping only: they do not establish barriers, excited-state accessibility, spin conversion, cage escape, or quantitative branching. The medium is gas-phase with O₂ as the added small molecule; no water hydrolysis route is invoked. The aromatic C–H abstractions are proposed propagation steps, not barrier-verified events.
+7. **O₂ trapping of the acyl radical.**\
+   Triplet O₂ traps C18• to form the acylperoxyl radical **C18–O15–O16•**.
+
+8. **Radical termination.**\
+   O16• combines with the aryl radical C23•, producing the peroxide-bridged co-product **C23–O16–O15–C18**. This terminations does not restore the original C18–C23 bond.
+
+**Verification and limitations**
+
+- `confirm_path` succeeded: the required cleavage matched **C18–C23**, and free terephthalic acid matched the expected product.
+- Product-linked steps were **1–6**; steps 7–8 are radical-trapping/termination steps. There were no unlinked cleavages or unlinked photon steps.
+- The engine checks connectivity, electron bookkeeping and the declared endpoint; it did **not** verify excited-state accessibility, spin/crossing dynamics, activation barriers, or the exact cage/diffusion behavior of the intermolecular H and radical transfers.
+- The model assumes PET as a regular linear repeat, represents air by O₂ only, uses an unspecified photon dose, and treats the Norrish I step as acyl–aryl α-cleavage. Other Norrish I cleavage modes or termination pathways remain untested, not excluded.

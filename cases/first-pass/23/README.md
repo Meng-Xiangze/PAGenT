@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 11 requests
+**reported** · declared target matched · 13 requests
 
 ## Original question
 
@@ -10,23 +10,23 @@ Consider poly(dimethylsiloxane) (PDMS) undergoing hydrolysis in acidic aqueous s
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][Si:1]([CH3:2])([CH3:3])[O:4][*:2].[OH3+:5]`
+Submitted SMILES · `[*:1][Si:2]([CH3:3])([CH3:4])[O:5][*:6].[OH3+:7]`
 
 Mapped structures in the initial material pool
 
-`*[Si:1]([CH3:2])([CH3:3])[O:4]*`
+`*[Si:2]([CH3:3])([CH3:4])[O:5]*`
 
-`[O+:5]([H:6])([H:7])[H:8]`
+`[O+:7]([H:8])([H:9])[H:10]`
 
 ### Modelling assumptions
 
-PDMS is treated as an unspecified-length linear chain of dimethylsiloxane repeats, represented by one repeat with open continuation at both ends.
+PDMS is represented by one regular dimethylsiloxane repeat period with open chain continuation ports; chain length and end groups are unspecified.
 
-The acid identity and concentration are unspecified, so acidity is represented by hydronium in water.
+The acidic aqueous condition is represented by hydronium ion in water; the spectator counterion is omitted.
 
-The cleavage site is any backbone Si-O bond; no particular chain length, end groups or tacticity are assumed.
+Water is supplied by the aqueous medium and serves as both solvent and hydrolysis reactant.
 
-The aqueous medium supplies water.
+Temperature, pressure, acid identity, and acid concentration are not stated.
 
 ## Retained pathway
 
@@ -34,15 +34,17 @@ The aqueous medium supplies water.
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Form O4–H6 · Break O5–H6 · O4 charge 0→1 · O5 charge 1→0
+1. **Closed-shell 3-centre relay** · Form O5–H8 · Break O7–H8 · O5 charge 0→1 · O7 charge 1→0
 
-2. **Closed-shell 3-centre relay** · Break Si1–O4 · Form Si1–O9 · O4 charge 1→0 · O9 charge 0→1
+2. **Heterolysis ↔ coordination** · Form Si2–O15 · Si2 charge 0→-1 · O15 charge 0→1
 
-3. **Closed-shell 3-centre relay** · Form O5–H10 · Break O9–H10 · O5 charge 0→1 · O9 charge 1→0
+3. **Closed-shell 3-centre relay** · Form O7–H16 · Break O15–H16 · O7 charge 0→1 · O15 charge 1→0
+
+4. **Heterolysis ↔ coordination** · Break Si2–O5 · Si2 charge -1→0 · O5 charge 1→0
 
 ### Declared endpoint
 
-- cleaved · `[#14:1]-[O:2]`
+- cleaved · `[#14:2]-[O:5]`
 
 ## Computation
 
@@ -50,26 +52,22 @@ no new calculation
 
 ## First answer
 
-The path is confirmed: **3 steps, 1 water supply, 0 expansions, 0 withdrawals, 0 rejected step checks**, and the endpoint requirement `cleaved [#14:1]-[O:2]` was matched by the broken Si1–O4 bond.
+A plausible acid-catalyzed hydrolysis sequence for a PDMS backbone Si–O bond is:
 
-## Mechanism actually verified
+1. **Protonation of the bridging siloxane oxygen.**\
+   Hydronium donates a proton to backbone oxygen O5: O7–H8 breaks and O5–H8 forms. O5 becomes positively charged and water is formed. This is the acid-activation step.
 
-The pool was a dimethylsiloxane repeat `[*:1][Si:1](CH3)(CH3)[O:4][*:2]` plus hydronium, in water. Atom numbers below are the pool's.
+2. **Water attack at silicon.**\
+   A water molecule, O15, coordinates/attacks Si2, forming an Si2–O15 bond and a five-coordinate silicate-like adduct. In the formal Lewis accounting this gives Si2 a −1 charge and the coordinated water oxygen O15 a +1 charge.
 
-1. **Protonation of the backbone siloxane oxygen** (closed-shell 3-centre relay, O4/H6/O5):
-   O4–H6 forms and O5–H6 breaks; O4 goes 0 → +1, O5 +1 → 0. Hydronium transfers a proton to the bridging oxygen O4 (which still carries the chain continuation at its open site), giving a protonated siloxane `Si1–O(H)+` and one water, O5.
+3. **Deprotonation of the coordinated oxygen.**\
+   The coordinated O15–H16 bond is transferred to solvent water O7, forming O7–H16. This produces a neutral Si2–OH ligand and regenerates hydronium.
 
-2. **Nucleophilic attack of water at Si with departure of the protonated oxygen** (closed-shell 3-centre relay, O9/Si1/O4):
-   The added water O9 binds Si1 (Si1–O9 forms), the **backbone Si1–O4 bond breaks**, O4 falls from +1 to 0 (becoming a neutral Si–OH on the chain continuation beyond O4), and O9 rises 0 → +1 (a protonated silanol on Si1). This is the bond-cleaving step, treated as a concerted substitution at four-coordinate Si.
+4. **Cleavage of the activated Si–O bond.**\
+   The Si2–O5 bond breaks heterolytically. Si2 returns to a neutral four-coordinate silicon bearing the new OH group from water, while O5 becomes a neutral silanol oxygen still attached to the neighboring silicon through its open chain continuation.
 
-3. **Deprotonation of the protonated silanol** (closed-shell 3-centre relay, O5/H10/O9):
-   O5–H10 forms and O9–H10 breaks; O9 +1 → 0 and O5 0 → +1. Water O5 removes a proton from O9, giving the neutral silanol `Si1–OH` and regenerating H3O+.
+Thus the net reaction is hydrolysis of one bridging Si–O–Si linkage to two Si–OH termini, with hydronium regenerated as the acid catalyst.
 
-**Net result:** one backbone Si–O bond is hydrolysed; the two chain fragments each end in a neutral Si–OH, and the acid (H3O+) is regenerated — consistent with an acid-catalysed hydrolysis.
+The verified path confirms cleavage of the declared Si–O bond between atoms 2 and 5: endpoint matched, `across_units: false`. The operation record shows 4 accepted elementary steps, 1 chain expansion, 1 water supplementation, 0 withdrawals, and 0 rejected step checks.
 
-## What was and was not checked
-
-- The engine verified connectivity, bond changes, formal charges, unpaired-electron bookkeeping and the declared cleavage target. It reported each TS only as an open-chain 3-centre topology; that is a bookkeeping/topology label, **not a computed barrier**.
-- No local DFT was run: the relative heights of this stepwise route versus a six-centre water relay or a pentacoordinate-silicon intermediate, and the lifetime of the discrete protonated siloxane cation, remain untested. In bulk water that cation would be solvent-stabilised and paired with the medium's counter-anion, which was not modelled explicitly.
-- The rate of real PDMS hydrolysis is slow under mild acid; the sequence shown is a plausible bonding-level pathway, and its kinetic accessibility under unspecified acid concentration and temperature is unverified.
-- No withdrawal or rejected step check occurred; the only discarded item was none.
+Scope and caveats: the engine verified atom connectivity, charge/electron bookkeeping, and the declared bond cleavage; it did not establish an energy barrier or prove this is the only accessible route. The five-coordinate intermediate and its formal-charge separation may be high-energy, and an actual system could follow a more concerted substitution or solvent-assisted relay. Chain length, end groups, counterion, temperature, acid identity, and acid concentration were not specified.

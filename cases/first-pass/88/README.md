@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ A polyethylene chain bears a secondary hydroperoxide group, –CH2–CH(OOH)–C
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(OO)C[*:2].CCCCCCCCCCCCOC(=O)CCSCCC(=O)OCCCCCCCCCCCC`
+Submitted SMILES · `*CC(OO)C*.CCCCCCCCCCCCOC(=O)CCSCCC(=O)OCCCCCCCCCCCC`
 
 Mapped structures in the initial material pool
 
@@ -20,11 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polyethylene material is represented by the smallest local window *-CH2-CH(OOH)-CH2-* with both continuations preserved as open ports.
+The open two-port window *CC(OO)C* represents the specified –CH2–CH(OOH)–CH2– segment of a polyethylene chain; the unmodified parent repeat is –CH2–CH2–.
 
-One molecule of dilauryl thiodipropionate is included in the pool; the stated unlimited supply permits additional molecules of the same sulfide to be supplied if needed.
+Dilauryl thiodipropionate is present in excess, so one molecule can be consumed while the declared supply remains available.
 
-No bulk solvent or phase is specified, so none is imposed.
+The medium is not specified, and no bulk solvent or gas phase is assumed.
+
+The only oxygen source is the chain hydroperoxide; no O2 or other oxidant is included.
 
 ## Retained pathway
 
@@ -38,9 +40,9 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- cleaved · `[OH:1]-[O:2]`
-- chain · `[C&X4&H2]-[C&X4&H1](-[C&X4&H2])-[O&X2&H1]`
-- formed · `[#6]-[S&X3](-[#6])=[O&X1]`
+- cleaved · `[O:1]-[O:2]`
+- chain · `[O&H1]-[C&H1](-[C&H2])-[C&H2]`
+- free · `CCCCCCCCCCCCOC(=O)CCS(=O)CCC(=O)OCCCCCCCCCCCC`
 
 ## Computation
 
@@ -48,24 +50,23 @@ no new calculation
 
 ## First answer
 
-A plausible dark, oxygen-free route is a two-step ionic/contact-pair oxygen transfer.
+The proposed pathway is a dark, non-radical oxygen transfer from the chain hydroperoxide to the sulfide, followed by proton return within the resulting contact pair.
 
-1. **Nucleophilic attack and heterolytic O–O cleavage.**\
-   The thioether sulfur of one dilauryl thiodipropionate molecule attacks the terminal peroxide oxygen of the polymer hydroperoxide. The O–O bond cleaves heterolytically, giving a tight contact ion pair:
-   - polymer alkoxide at the oxygen still attached to the secondary carbon;
-   - sulfonium center bearing the transferred peroxide oxygen as S–OH.
+**Verified elementary steps**
 
-2. **Proton transfer and sulfoxide formation.**\
-   The polymer alkoxide abstracts the proton from the sulfonium S–OH group in the contact pair. This produces the secondary alcohol –CH₂–CH(OH)–CH₂– and a sulfoxide represented initially as the S⁺–O⁻ zwitterion. Electron rearrangement converts that single polarized bond into the neutral S=O bond of the sulfoxide.
+1. **Sulfide attack / oxygen transfer.** The sulfide sulfur S23 of dilauryl thiodipropionate attacks the terminal hydroperoxide oxygen O4 while the peroxide O3–O4 bond breaks. This is a closed-shell three-centre polar relay and gives a sulfonium alkoxide pair: S23 bears +1, O3 bears −1, and O4 retains its hydrogen H41.
+2. **Proton transfer and sulfoxide formation.** The alkoxide O3 abstracts H41 from O4, forming the secondary alcohol O3–H and leaving sulfonium oxide S23⁺–O4⁻; the latter is written as the neutral S=O bond. The second step combines the proton relay with an allowed Lewis-structure rearrangement changing S23–O4 from single to double and returning both formal charges to zero.
 
-The engine verified the atom-level path:
+**What the engine verified**
 
-- O–O cleavage occurred between atoms 3 and 4 in step 1.
-- S(23)–O(4) formed, and sulfur was ultimately converted to a neutral S=O group.
-- H(41) transferred from O(4) to O(3), producing the alcohol O(3)–H.
-- The polyethylene window atoms 1–2–3–5 retained their carbon skeleton and became the required secondary alcohol motif.
-- The sulfoxide endpoint matched the S center bearing two carbon substituents and one double-bonded oxygen.
+The confirmed path contains 2 accepted elementary steps, with no withdrawals, no rejected checks, no chain expansions and no extra supplies. The recorded endpoints match:
 
-This uses no photons and no O₂. It is consistent with the dark, oxygen-free conditions because the hydroperoxide itself supplies the oxygen atom transferred to sulfur.
+- cleavage of the peroxide bond O3–O4;
+- retention of the polymer segment with the new alcohol unit –CH₂–CH(OH)–CH₂–, i.e. O3 bound to C2 and H41;
+- net production of the dilauryl thiodipropionate sulfoxide, with the same two ester chains retained and O4 now double-bonded to S23.
 
-Uncertainties left outside the engine checks: the contact ion pair would be more plausible in a polar or ion-stabilizing environment; in a nonpolar polymer medium the ionic route may be tight-cage or concerted in character. The engine checked bond and electron bookkeeping and the declared endpoints, but it did not establish a barrier, kinetics, or exclude unexamined radical or surface alternatives. There were two accepted steps, no expansions, no added supplies, no withdrawals, and no rejected step checks; the path was confirmed successfully.
+No photons or O₂ are used, consistent with the stated dark, oxygen-free conditions.
+
+**Limits of this conclusion**
+
+The engine verified connectivity, electron bookkeeping and the declared targets; it did not compute a barrier or establish kinetic accessibility. Because the medium is unspecified, step 1 is depicted as a contact ion pair rather than freely separated S⁺/O⁻ ions; a sufficiently low-polarity medium or a different proton shuttle could change how the proton transfer is best represented. A radical pathway was not ruled out by the engine—only this dark polar pathway was constructed and checked. No DFT or alternative-route ranking was performed.

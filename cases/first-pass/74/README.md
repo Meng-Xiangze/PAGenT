@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 9 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ A polybutadiene rubber is exposed, in the dark, to air containing a trace of ozo
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC=CC[*:2].O=O.[O-][O+]=O`
+Submitted SMILES · `[*:1][CH2:1][CH:2]=[CH:3][CH2:4][*:2].O=O.[O-][O+]=O`
 
 Mapped structures in the initial material pool
 
@@ -22,11 +22,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The rubber is represented as a regular 1,4-polybutadiene chain, with no 1,2-vinyl branches or unspecified stereochemistry imposed.
+The polybutadiene rubber is represented by the regular 1,4-polybutadiene repeat.
 
-Air is represented by triplet molecular oxygen; the trace ozone is represented separately and is treated as replenished as stated.
+Air is represented by O2, and the trace ozone is represented by one O3 molecule whose continuous replenishment allows further O3 to be supplied later.
 
-The exposure is thermal and dark, with no photons supplied.
+The dark condition excludes photochemical excitation.
+
+No other additives or solvents are assumed.
 
 ## Retained pathway
 
@@ -36,12 +38,14 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **5-centre dipolar [3+2]** · C2–C3 2→1 · Form C2–O9 · Form C3–O7 · O8–O9 2→1 · O7 charge -1→0 · O8 charge 1→0
 
-2. **5-centre dipolar [3+2]** · Break C2–C3 · C2–O9 1→2 · C3–O7 1→2 · Break O7–O8 · O8 charge 0→-1 · O9 charge 0→1
+2. **Homolysis ↔ recombination** · Break O8–O9 · O8 unpaired e⁻ 0→1 · O9 unpaired e⁻ 0→1
+
+3. **Radical 3-centre relay** · Break C2–C3 · C2–O9 1→2 · C3–O7 1→2 · O7 charge 0→1 · O8 charge 0→-1 · O8 unpaired e⁻ 1→0 · O9 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- cleaved · `[CH:1]=[CH:2]`
-- chain · `C[CH]=O`
+- cleaved · `[C&H1:1]=[C&H1:2]`
+- chain · `[C&H1:1](=[O:2])-[C:3]`
 
 ## Computation
 
@@ -49,33 +53,36 @@ no new calculation
 
 ## First answer
 
-## Verified pathway (confirmed)
+**Verified pathway (dark, thermal; no photons used)**
 
-The engine confirmed `path_id c1784bfc1904` with 2 committed elementary steps. Operation counts: **2 steps, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected step checks**. Both requested features passed: the original C=C was cleaved (atoms **2–3**, no bond remaining) and an aldehyde chain end is present (atoms **C1–C2=O9**, i.e. the `C[CH]=O` motif).
+Using the numbered pool (C1H₂–C2H=C3H–C4H₂ segment; O₇⁻–O₈⁺=O₉ ozone; triplet O₂ spectator), the engine confirmed a three-step path and the requested endpoint: the C2–C3 double bond is cleaved and C2 becomes an aldehyde chain end.
 
-### Step 1 — [3+2] ozonide formation (dark, thermal)
-Ozone, written as **O8(+)=O9** with **O7(−)** attached to O8, adds across the chain alkene **C2=C3**:
-- formed **C2–O9** and **C3–O7**
-- C2–C3 π and O8=O9 π reduced to single bonds
-- charges O7 (−) and O8 (+) neutralized
+**Elementary steps**
 
-Product: a five-membered 1,2,3-trioxolane (primary ozonide) fused across atoms C2–C3–O7–O8–O9.
+1. **Ozone–alkene 1,3-dipolar cycloaddition** — `primitive.cyclic_5center_dipolar`, forward, roles `v1=O9, v2=O8, v3=O7, v4=C3, v5=C2`.
+   - C2–C3 2→1; O8–O9 2→1; new C2–O9 and C3–O7 σ bonds; O7 and O8 charges neutralized.
+   - Gives the neutral five-membered 1,2,3-trioxolane (primary ozonide) C2–C3–O7–O8–O9. No radicals, no charge.
 
-### Step 2 — thermal cycloreversion of the molozonide
-The same five-membered ring opens by a reverse [3+2] cycloreversion:
-- broken **C2–C3** (the original C=C bond) and **O7–O8**
-- **C2–O9** and **C3–O7** raised to double bonds
-- O9 becomes +1, O8 becomes −1
+2. **O–O homolysis of the primary ozonide** — `primitive.homolysis_recombination`, forward, roles `a=O8, b=O9`.
+   - O8–O9 1→0; one unpaired electron on O8 and one on O9.
+   - Gives a 1,3-biradical with the molozonide ring opened.
 
-Products in the pool:
-- **mol_6**: `O7=C3(H)–C4–…` — the **aldehyde chain end** on the C3/C4 fragment.
-- **mol_5**: `C1–C2(H)=O9(+)−O8(−)` — the other chain end is a **carbonyl oxide (Criegee intermediate)**.
+3. **β-Scission plus electronic relaxation** — `primitive.radical_3center_relay`, forward, roles `a=O9, b=C2, c=C3`, with an `electron_rearrangement`.
+   - O9 radical attacks/β-scissions: C2–C3 1→0, C2–O9 1→2; radical shifts from O9 to C3.
+   - The rearrangement pairs the C3 and O8 radicals: C3–O7 1→2; O7 becomes +1 and O8 becomes −1.
+   - Products: **aldehyde end** C1H₂–C2H(=O9) (mol_6) and the **Criegee carbonyl oxide** C3H(C4H₂)–O7(+)=? formally C3=O7⁺–O8⁻ (mol_7). The engine recorded a four-centre TS involving C2, C3, O7, O9 for this coupled step.
 
-Ozone therefore cuts the chain at the C2–C3 bond, and one resulting fragment carries an aldehyde terminus. Triplet O2 (atoms 5–6) was not consumed; no photons were used, consistent with the stated dark conditions.
+**What the check confirmed**
 
-## What was and was not established
+- `cleaved` pattern `[C&H1:1]=[C&H1:2]`: matched; the broken bond is **C2–C3**, introduced at step 3.
+- `chain` pattern `[C&H1:1](=[O:2])-[C:3]`: matched; atoms **C1–C2=O9**, i.e. the aldehyde chain end.
+- Product steps linked to the endpoint: 1, 2, 3; no unlinked cleavages and no photon steps.
+- Operation counts: **3 accepted steps, 0 expansions, 0 supplies, 0 withdrawals, 0 rejected step checks**. (No step was withdrawn; the accepted steps are not rejected proposals.)
+- Conditions: dark, max_photons = 0; all steps are thermal. Triplet O₂ (mol_2) remained unchanged and was not needed for this endpoint.
 
-- **Established (engine-checked):** atom and electron bookkeeping for both steps, bond changes, charge balance, the cleavage of C2–C3, and presence of the aldehyde end.
-- **Not established by the engine:** barriers, rate, stereochemistry, or whether this path is preferred over competing chemistry (e.g. secondary ozonide formation or attack at other chain double bonds). No alternative was excluded.
-- **Unresolved downstream chemistry:** the carbonyl oxide end is not an aldehyde. In humid air it can be trapped by water to give a carboxylic acid; in dry air it may isomerize/decompose (e.g. to a second carbonyl plus O₂) or be captured by the aldehyde to form a secondary ozonide. The question only required one aldehyde end, so the pathway was stopped here.
-- **Withdrawals vs. rejections:** none of either occurred.
+**Unresolved / unchecked points**
+
+- The engine checks connectivity, electron bookkeeping and the declared endpoint; it does not compute barriers. No DFT or barrier comparison was run here, so this is a plausible elementary route, not a confirmed lowest-energy one.
+- Radical-pair spin/cage branching is not verified. Step 2 produced two unpaired electrons with spin coupling unassigned; step 3's electronic rearrangement consumes them, but the engine does not establish intersystem crossing or singlet/triplet selectivity.
+- The primary ozonide decomposition is represented here as stepwise O–O homolysis followed by β-scission; a concerted cycloreversion was not tested by the engine, so no exclusion of alternatives is claimed.
+- The fate of the Criegee intermediate (mol_7) beyond this endpoint—e.g. further reaction with O₂, water, or polymer—was not part of the requested endpoint and was not explored.

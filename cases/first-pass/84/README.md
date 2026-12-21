@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 19 requests
+**reported** · declared target matched · 13 requests
 
 ## Original question
 
@@ -20,13 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The written PET repeat is a regular linear chain; one repeat is enough to expose the backbone ester bond, while * marks the two continuations.
+PET is represented by one regular linear period with an O-C(=O) junction between repeats.
 
-Superoxide is represented as [O-][O] (radical anion) and its 'unlimited supply' means further superoxide molecules may be introduced as needed; it is not a product requirement.
+Superoxide is a separate O2•− species in unlimited supply; the starting pool contains one molecule and more molecules may be supplied.
 
-No water, oxygen, sensitizer or light is added unless the elementary step itself generates a species; dark conditions are taken literally.
+No solvent, pH, or other reagent was stated, so the pathway uses only PET, superoxide, and species formed from them.
 
-The PET window is not capped; both asterisks remain polymer continuations.
+A PET fragment means a polymeric chain that remains covalently joined to the new aromatic carboxylate end.
 
 ## Retained pathway
 
@@ -34,23 +34,17 @@ The PET window is not capped; both asterisks remain polymer continuations.
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · C5–O6 2→1 · Form C5–O16 · O6 unpaired e⁻ 0→1 · O16 unpaired e⁻ 1→0
+1. **Closed-shell 3-centre relay** · C5–O6 2→1 · Form C5–O15 · O6 charge 0→-1 · O15 charge -1→0
 
-2. **Homolysis ↔ recombination** · Break O4–C5 · O4 unpaired e⁻ 0→1 · C5 unpaired e⁻ 0→1
+2. **Closed-shell 3-centre relay** · Break O4–C5 · C5–O6 1→2 · O4 charge 0→-1 · O6 charge -1→0
 
-3. **Radical 3-centre relay** · C5–O6 1→2 · Break C5–O16 · O6 unpaired e⁻ 1→0 · O16 unpaired e⁻ 0→1
+3. **Single-electron transfer** · O31–O32 1→2 · O16 charge 0→-1 · O16 unpaired e⁻ 1→0 · O31 charge -1→0 · O32 unpaired e⁻ 1→0 · O31–O32 ∅→unknown
 
-4. **Homolysis ↔ recombination** · Form C5–O16 · C5 unpaired e⁻ 1→0 · O16 unpaired e⁻ 1→0
-
-5. **Homolysis ↔ recombination** · Break O15–O16 · O15 unpaired e⁻ 0→1 · O16 unpaired e⁻ 0→1
-
-6. **Homolysis ↔ recombination** · Form O4–O15 · O4 unpaired e⁻ 1→0 · O15 unpaired e⁻ 1→0
-
-7. **Single-electron transfer** · O15 charge -1→0 · O15 unpaired e⁻ 0→1 · O16 charge 0→-1 · O16 unpaired e⁻ 1→0
+4. **Heterolysis ↔ coordination** · Break O15–O16 · O15 charge 0→-1 · O16 charge -1→0
 
 ### Declared endpoint
 
-- cleaved · `[C:1](=[O])[O:2]`
+- cleaved · `[C:1](=[O])-[O;X2:2]`
 - chain · `c-C(=O)-[O&-]`
 
 ## Computation
@@ -59,54 +53,53 @@ no new calculation
 
 ## First answer
 
-## Proposed verified elementary pathway
+The engine confirmed the proposed pathway (`path_id` 4ed99e947e7b, status **confirmed**, `endpoint_verified: true`). The three declared target matches are:
 
-In the dark, with no photons, no added water, and no additional superoxide molecules needed, one superoxide anion cleaves one backbone ester bond of PET. The engine confirmed the declared endpoint: **C5–O4 is broken**, and a **carboxylate chain end `c–C(=O)–O⁻` remains on the aromatic PET fragment**.
+- **Ester cleavage** (`cleaved`): broken bond **[4,5]** in step 2, matching `[C:1](=[O])-[O;X2:2]`.
+- **Carboxylate chain end** (`chain`): matched atoms **[5,6,7,15]** in the final PET fragment, matching `c-C(=O)-[O&-]`.
+- **Chain retention**: the carboxylate carbon C5 remains attached to aromatic C7 of the terephthalate unit, and that fragment continues through atoms 17–30 to open site atom 27. It is therefore still a PET fragment.
 
-### Atom-level steps
+## Verified pathway
 
-Atom numbering from the established pool: PET carbonyl carbon **C5**, carbonyl oxygen **O6**, original ester oxygen **O4**, superoxide oxygens **O15(-)** and **O16(•)**.
+Atom numbering from the numbered pool:
 
-1. **Superoxide radical addition to the carbonyl** — radical 3-centre relay.\
-   O16 forms a bond to C5 while C5=O6 is reduced to C5–O6; the unpaired electron shifts from O16 to O6. O15 remains as the peroxide charge-bearing oxygen.
+- PET ester: **O4–C5(=O6)**, with C5 attached to aromatic C7.
+- First superoxide: **O15(−)–O16•**.
+- Second superoxide: **O31(−)–O32•**.
 
-2. **Homolysis of the backbone ester C5–O4 bond** — homolysis/recombination.\
-   This is the cleavage matched to endpoint `cleaved`. O4 and C5 become radicals, separating the ethylene-glycol-derived PET fragment from the aromatic PET fragment.
+1. **Nucleophilic addition of superoxide to the ester carbonyl**\
+   `polar_3center_relay`, roles a = O15, b = C5, c = O6.\
+   O15–C5 forms; the C5=O6 π bond becomes a single bond; O6 becomes anionic. This gives the tetrahedral alkoxide intermediate.
 
-3. **β-Scission/re-formation of the carbonyl** — radical 3-centre relay.\
-   O6–C5 becomes a double bond again while the C5–O16 bond breaks. This regenerates superoxide O16–O15 and leaves an acyl radical at C5 on the aromatic PET fragment.
+2. **Collapse of the tetrahedral intermediate / ester C–O cleavage**\
+   `polar_3center_relay`, roles a = O6, b = C5, c = O4.\
+   O6 re-forms C5=O6 and O4–C5 breaks; O4 becomes the alkoxide end of the ethylene-glycol fragment. The PET aromatic fragment now carries C5(=O6)–O15–O16•, an acylperoxy radical.
 
-4. **Radical recombination of C5• with O16•** — homolysis/recombination in reverse.\
-   Forms C5–O16, giving an acyl peroxide anion `C5(=O6)–O16–O15⁻`.
+3. **One-electron reduction of the acylperoxy radical**\
+   `single_electron_transfer`, donor = O31 of a second superoxide, acceptor = O16.\
+   O16 becomes O16−, giving the acylperoxy anion C5(=O6)–O15–O16−. The donor O31/O32 unit becomes closed-shell O=O (engine electronic state: unknown, but no photon was used).
 
-5. **O15–O16 homolysis** — homolysis/recombination.\
-   Gives the acyloxy radical at O16 on the aromatic PET fragment and an oxygen radical anion O15⁻.
+4. **O–O heterolysis to the carboxylate**\
+   `heterolysis_coordination`, roles a = O16, b = O15.\
+   O15–O16 breaks; O15 becomes anionic and remains bonded to C5, giving **C5(=O6)–O15−**, i.e. the PET-bound carboxylate –C(=O)O−. O16 leaves as a neutral oxygen atom.
 
-6. **Radical recombination of O4• with O15⁻** — homolysis/recombination in reverse.\
-   Forms O4–O15 on the ethylene-glycol-derived PET fragment, producing an alkyl peroxide anion.
+## Operation counts
 
-7. **Single-electron transfer O15 → O16** — single-electron transfer.\
-   O15⁻ becomes a neutral peroxy radical (`–O4–O15•`) on the ethylene-glycol fragment, while O16 becomes **O16⁻** attached to C5. The final aromatic PET fragment therefore contains **C5(=O6)–O16⁻**, the required carboxylate chain end.
+From `confirm_path`:
 
-### Final confirmed structures
+- **4 accepted elementary steps**
+- **1 chain expansion** (to display the PET continuation)
+- **1 additional superoxide supplied**
+- **0 withdrawals**
+- **0 rejected step checks**
+- No unlinked cleavages
 
-- **Aromatic PET fragment, mol_13:** retains the aromatic ring and the second ester carbonyl; the cleaved end is now **C5(=O6)–O16⁻**.\
-  The endpoint chain match uses atoms **[5, 6, 7, 16]**, with C5–O6 double and C5–O16 single bearing charge −1 on O16. C5–C7 is retained, so the carboxylate remains on a PET fragment.
+All proposed steps were accepted; none were withdrawn or rejected.
 
-- **Ethylene-glycol-derived PET fragment, mol_12:** retains O4 and the O–CH₂CH₂ backbone, now extended as **–O4–O15•**, a neutral alkylperoxy radical.
+## Unchecked and unresolved points
 
-- **Original ester bond C5–O4:** remains absent.
+The engine verified connectivity, bond/charge/unpaired-electron bookkeeping and the declared endpoints. It did **not** establish kinetic feasibility, barriers, spin conservation, or medium stabilization. In particular:
 
-### Engine accounting
-
-- Confirmed path: **`confirmed: true`**, `endpoint_verified: true`
-- Cleavage match: **bond [4, 5]**, broken in step 2
-- Chain match: **atoms [5, 6, 7, 16]**
-- Product steps linked: **1–7**
-- Operations: **7 committed steps, 0 expansions, 0 supplies, 0 rejected step checks, 1 withdrawal**
-- The withdrawal was only a discarded draft proposal for C5–O6 homolysis; it was **not a rejected chemical step**. The path was refined using the radical 3-centre step instead.
-- No unlinked cleavages and no photon steps.
-
-### Mechanistic qualification
-
-The engine verifies connectivity, charge/electron bookkeeping, and the declared structural endpoint. It does **not** establish activation barriers, cage lifetimes, spin coupling, or whether this radical chain is kinetically faster than other dark superoxide pathways. In particular, steps 2, 3, and 5 involve unassigned spin coupling among radical centres, and step 7 is formulated as electron transfer between two caged fragments. Those are plausible elementary proposals but remain subject to experimental or computational verification.
+- The terminal **O atom O16** produced in step 4 is a high-energy species; in a condensed PET phase it would likely be quenched by C–H abstraction or reaction with O2. That secondary fate was not modeled and is not part of the verified carboxylate target.
+- The O=O electronic state from step 3 is recorded as **unknown**; no spin or intersystem-crossing check was performed.
+- No DFT barrier calculation was run, so the ranking of this route against alternatives was not tested.

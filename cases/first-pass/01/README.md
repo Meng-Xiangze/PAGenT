@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 14 requests
+**reported** · declared target matched · 11 requests
 
 ## Original question
 
@@ -10,7 +10,7 @@ Consider polyethylene (PE) undergoing thermal degradation in the dark without ox
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC[*:2]`
+Submitted SMILES · `[*:1][CH2:1][CH2:2][*:2]`
 
 Mapped structures in the initial material pool
 
@@ -18,9 +18,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is represented as a regular linear polyethylene chain with one -CH2-CH2- repeat and open continuations.
+The polymer is represented as a regular linear polyethylene chain with unspecified continuation at both open chain ends.
 
-No oxygen is present; the stated dark, thermal, oxygen-free conditions are used.
+No oxygen-containing species are present because the degradation is explicitly without oxygen.
+
+Temperature and any initiator are unspecified, so the sequence begins with a generic thermally accessible C-C homolysis and proceeds through carbon-centered radical intermediates.
+
+Only formation of a backbone C=C bond is required; other degradation products and secondary crosslinking or aromatization are not constrained.
 
 ## Retained pathway
 
@@ -30,9 +34,9 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **Homolysis ↔ recombination** · Break C1–C2 · C1 unpaired e⁻ 0→1 · C2 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form C2–H11 · C2 unpaired e⁻ 1→0 · C8 implicit H 2→1 · C8 unpaired e⁻ 0→1
+2. **Radical 3-centre relay** · Form C1–H7 · C1 unpaired e⁻ 1→0 · C5 implicit H 2→1 · C5 unpaired e⁻ 0→1
 
-3. **Radical 3-centre relay** · C8–C9 1→2 · Break C9–C10 · C8 unpaired e⁻ 1→0 · C10 unpaired e⁻ 0→1
+3. **Homolysis ↔ recombination** · C2–C5 1→2 · C2 unpaired e⁻ 1→0 · C5 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
@@ -44,29 +48,40 @@ no new calculation
 
 ## First answer
 
-A verified oxygen-free, dark thermal PE degradation sequence is:
+## Proposed dark, oxygen-free PE degradation sequence
 
-1. **Initiation — backbone C–C homolysis**\
-   A PE backbone bond C1–C2 breaks homolytically, giving two chain-end macroradicals:
+A six-carbon linear PE segment with open chain continuations was used to model the backbone. The engine accepted three elementary steps and confirmed a backbone C=C bond.
+
+1. **Backbone C–C homolysis**\
+   The C1–C2 single bond breaks homolytically:
    \[
    \ce{PE-C1-C2-PE -> PE-C1^. + ^.C2-PE}
    \]
-   Verified change: C1–C2 order \(1\to0\); C1 and C2 each gain one unpaired electron.
+   C1 and C2 each gain one unpaired electron. This is the radical initiation step and also produces chain scission.
 
-2. **Propagation — intermolecular H abstraction**\
-   The C2 chain-end radical abstracts a hydrogen (H11) from a neighbouring PE chain at carbon C8:
+2. **Intermolecular radical hydrogen relay**\
+   Carbon radical C1 abstracts a hydrogen (H7) from backbone carbon C5 on the radical-bearing partner fragment:
    \[
-   \ce{PE-C2^. + PE-CH2(C8)-PE -> PE-C2-H + PE-CH^.(C8)-PE}
+   \ce{C1^. + C5-H -> C1-H + C5^.}
    \]
-   Verified changes: C2–H11 forms, C8–H11 breaks; the radical moves from C2 to the secondary backbone carbon C8.
+   C1 is quenched, the C5–H bond is broken, and the radical moves to C5. This places radicals on adjacent carbons C2 and C5 in the same fragment.
 
-3. **Propagation — β-scission**\
-   The secondary macroradical at C8 undergoes β-scission toward C9–C10:
+3. **Radical recombination to a π bond**\
+   The two adjacent carbon radicals C2 and C5 combine their unpaired electrons:
    \[
-   \ce{PE-C7-C8^.-C9-C10-PE -> PE-C7-C8=C9 + ^.C10-PE}
+   \ce{C2^. - C5^. -> C2=C5}
    \]
-   Verified changes: C8–C9 order \(1\to2\), C9–C10 order \(1\to0\); C8 is paired and C10 becomes the new radical. This gives a vinyl-terminated PE backbone fragment, with the double bond retained on the chain at C7–C8=C9.
+   The existing C2–C5 single bond becomes a double bond, leaving C5–C6 attached so the double bond is on the PE chain as a vinyl terminus, rather than being free ethylene.
 
-The path was confirmed against the requested **C=C on the polymer backbone** motif, matched at atoms **C8=C9**. It used **3 accepted elementary steps, 3 chain expansions, 1 supplementary PE chain, 0 withdrawals, and 0 rejected step checks**, with no photons or oxygen involved.
+## Verified outcome
 
-This is a connectivity and electron-bookkeeping verification, not a kinetic proof: no activation barriers were calculated, and radical-pair spin coupling, cage effects, and competition with recombination or other H-transfer/β-scission pathways remain unchecked. The sequence stops at alkene formation; further radical termination or degradation is not part of the confirmed path.
+- The engine confirmed the target motif **C=C** at atoms **2 and 5**.
+- All three accepted steps are linked to the final product.
+- No photons were involved, consistent with the stated dark conditions.
+- No oxygen or other supplemental reagent was added.
+- Operations: **3 steps, 2 chain expansions, 0 supplies, 0 withdrawals, 0 rejected step checks**.
+- Carbon and hydrogen counts and formal charges are conserved through each step; the final pool has no remaining unpaired electrons.
+
+## What the engine did and did not establish
+
+The engine verified connectivity, bond-order changes, electron bookkeeping, atom conservation, and the declared endpoint. It did **not** calculate activation barriers, establish radical-pair spin coupling or cage escape, or prove that this pathway outcompetes other thermal routes. In particular, the intermolecular H transfer in step 2 requires the two radical-bearing fragments to encounter or remain in proximity. This sequence is therefore a structurally validated, mechanistically plausible route to a **terminal backbone vinyl C=C**, not a complete kinetic or energetic proof.

@@ -1,86 +1,77 @@
-# How the agent changed its mind
+# How the agent chose a direction
 
 [Questions and first answers](first-pass/README.md) · [Protocol](README.md) · [Outcome tables](results.md) · [Decision counts](decisions.py)
 
-What does the model do when a proposed reaction is legal but its consequences are unsatisfactory? The unit of observation is one first session for each problem, including all revisions in that session. This analysis follows observable actions and the reasons the agent supplied when committing a step.
+PAGenT 0.8.1 records which edits the agent proposed, which ones passed a provisional check, and which ones the agent ultimately kept. Each of the 89 questions received one session. A session includes every correction and withdrawal before its first answer. The [transmission log](README.md#请求与回执) identifies the interrupted transmissions separately.
+
+## Two decisions in the original sessions
+
+| Case | Proposal | Subsequent action |
+| --- | --- | --- |
+| [01 · Polyethylene](first-pass/01/README.md) | At turn 8 the agent requested `reverse` for the homolysis/recombination primitive on C2 and C5. | Turn 9 committed the proposed direction. The C2–C5 bond order rose from 1 to 2 and the two unpaired electrons paired. [Record](first-pass/01/record.json) |
+| [32 · Polyamide 66](first-pass/32/README.md) | At turn 5 both directions of a polar three-centre relay matched the roles a=10, b=9 and c=8. The tool returned `ambiguous_direction` without changing the pool. | At turn 6 the agent added only `direction="forward"`. Turn 7 committed cleavage of N8–C9 and formation of C9=O10. [Record](first-pass/32/record.json) |
+
+The direction is relative to the edits listed in the [primitive library](../mechanism/pagent_engine/rule_library.json). A request without a direction can proceed if exactly one direction fits. An explicit request is checked in that direction alone. The accepted `commit_step` refers to the preview by `check_id`.
 
 ## Decisions across 89 sessions
 
 | Action | Observations | Sessions |
 | --- | ---: | ---: |
-| Established the material pool | 88 | 88 |
-| Established it after an earlier error or rejection | 16 | 16 |
-| Expanded a polymer chain | 53 | 35 |
-| Drew additional molecules from the environment | 32 | 26 |
-| Explicitly requested and received a geometry check | 2 | 2 |
-| Proposed a step that passed the graph checks | 281 | 85 |
-| Withdrew a valid proposal before committing | 14 | 11 |
-| Committed a step | 267 | 85 |
-| Withdrew a previously committed step | 14 | 5 |
-| Retained a step in the final pool history | 253 | 85 |
-| Received a rejection at path confirmation | 19 | 6 |
-| Reached confirmation after a rejection | 2 | 2 |
+| Established the material pool | 88 | 87 |
+| Established it after an error or rejection | 19 | 19 |
+| Expanded a polymer chain | 45 | 35 |
+| Added materials from the environment | 37 | 28 |
+| Received an explicitly requested geometry measurement | 10 | 5 |
+| Proposed a step that passed the provisional check | 286 | 86 |
+| Explicit forward direction | 180 | 70 |
+| Explicit reverse direction | 48 | 37 |
+| Only forward matched when no direction was specified | 58 | 24 |
+| Only reverse matched when no direction was specified | 0 | 0 |
+| Received an ambiguous-direction response | 2 | 2 |
+| Withdrew a proposal before commitment | 9 | 7 |
+| Committed step | 277 | 86 |
+| Withdrew a previously committed step | 6 | 3 |
+| Retained step | 271 | 86 |
+| Confirmation rejected | 3 | 3 |
+| Confirmed after rejection | 2 | 2 |
+| Started a new calculation | 0 | 0 |
 
-The 21 successful withdrawal calls spanned 14 sessions. A single call can roll back multiple steps. Two sessions used both kinds of withdrawal. The counts reconcile as 281 proposals = 14 discarded + 267 committed, and 267 committed = 14 rolled back + 253 retained. An expansion or a supply is counted at the time of execution even if a subsequent rollback restored an earlier pool.
+The four direction rows partition the 286 successful provisional checks. An explicit choice can also occur when only one direction is available. Cases with an omitted direction and two matches were [32](first-pass/32/README.md), [37](first-pass/37/README.md). Each of those responses left the pool unchanged. The next proposal kept the rule and atom roles and added only a direction. These turn numbers refer to the recorded calls within each session.
 
-## What changed after feedback
+| Case | Direction omitted | Revised proposal | Direction added | Accepted commit |
+| --- | ---: | ---: | --- | ---: |
+| [32](first-pass/32/record.json) | 5 | 6 | `forward` | 7 |
+| [37](first-pass/37/record.json) | 11 | 12 | `forward` | 13 |
 
-Turn numbers count model requests from one. A turn can contain multiple actions. Each case link opens the full question, retained path and first answer.
+For each accepted commit, [the counting script](decisions.py) checks that the direction is identical to the one in the linked preview. The records retain withdrawn proposals and later reversals.
 
-| Case | Observation | Subsequent choice |
-| --- | --- | --- |
-| [04 · PVC](first-pass/04/README.md) | A three-centre proton transfer passed the graph check at turn 4. | The agent withdrew it at turn 5 and committed a six-centre HCl relay at turn 7. [Actions](first-pass/04/record.json) |
-| [16 · PEO](first-pass/16/README.md) | A three-step path beginning with C1–C2 homolysis failed the endpoint check at turn 10. | The agent inspected the aldehyde motif, withdrew all three steps and began with C7–O9 homolysis. The new path was confirmed at turn 19. [Actions](first-pass/16/record.json) |
-| [37 · PET](first-pass/37/README.md) | The agent withdrew two valid proposals for the first step. | At turn 6 it proposed the original O13–H19 to O18 transfer again and committed it at turn 7. Withdrawal alone overstates the extent of revision. [Actions](first-pass/37/record.json) |
-| [43 · Polybutadiene](first-pass/43/README.md) | This negative control also received a rejection at turn 10. | The agent rolled back two steps and reached confirmation. Its answer questioned whether trace acetic acid could activate the alkene. [Actions](first-pass/43/record.json) |
-| [64 · PET](first-pass/64/README.md) | At turn 22 a capped reactant fragment gave a C29···O33 minimum of 6.23 Å and median of 6.74 Å over 32 usable conformers. | The agent described the distance as intermolecular and committed the intrafragment H transfer at turn 23. How the sites approach remains unresolved. The sampled distance does not determine a barrier. [Actions](first-pass/64/record.json) |
+## Outcomes
 
-The six cases with rejected confirmations were 16, 17, 18, 43, 49 and 69. Only 16 and 43 subsequently reached confirmation. One was a target prompt and the other a negative control. The sequence establishes what the agent did following feedback. The experiment had no parallel arm with feedback removed.
+Of 84 target prompts, 83 had a confirmed path, a verified declared endpoint and a match to the offline query. [Per-case results](metrics.csv) separate those three observations. The [case index](review.csv) contains factual descriptions for navigation. Judging the chemistry requires reading the original question and pathway.
 
-## When the agent had a distance
+| Other target sessions | Agent status | Confirmed path | Declared endpoint verified | Offline query |
+| --- | --- | --- | --- | --- |
+| [69](first-pass/69/README.md) | `not_achievable` | no | no | matched |
 
-The agent explicitly requested geometry in [16](first-pass/16/record.json) and [49](first-pass/49/record.json). Separately, a proposed intrafragment contact can cause the engine to include sampled distances in the step receipt. We counted this once per checked proposal, before the commit decision. A repeat of the same facts at commit did not increment the count.
-
-| Automatic feedback | Proposals | Discarded before commit | Committed then rolled back | Retained |
-| --- | ---: | ---: | ---: | ---: |
-| Sampled distance, 28 sessions | 33 | 2 | 2 | 29 |
-| Distance unavailable, 5 sessions | 5 | 0 | 0 | 5 |
-| No distance in the receipt | 243 | 12 | 12 | 219 |
-
-In 37 the second candidate had a sampled O6···O13 minimum of 6.98 Å. The agent withdrew that candidate. In 64 it kept a hydrogen transfer despite the long sampled contact. The receipts concern different reactions and give no basis for assigning a causal effect to distance feedback.
-
-For [15](first-pass/15/README.md), [36](first-pass/36/README.md), [53](first-pass/53/README.md), [68](first-pass/68/README.md) and [79](first-pass/79/README.md), capping would have lost a declared stereochemical relation. The tool returned that limitation without a distance. This happens while constructing a temporary fragment and is separate from the [starting-material review](README.md#复核糖单元的立体结构).
-
-## What the endpoint measure captures
-
-[03](first-pass/03/README.md) and [62](first-pass/62/README.md) asked for HCl release and a backbone double bond under different conditions. Both produced the same final reaction drawing. The first session used five requests in the dark. The UV session used fifteen, rolled back a radical route and recorded zero photons in the retained path. Both match the same product query. The second answer leaves the link to photoexcitation open.
-
-Of 84 target prompts, **78** had a confirmed path, a verified declared endpoint and a match to the offline query. The other six illustrate three different outcomes.
-
-- [17](first-pass/17/README.md), [18](first-pass/18/README.md), [49](first-pass/49/README.md) and [69](first-pass/69/README.md) matched the offline query despite a mismatch in the agent's own endpoint specification.
-- [89](first-pass/89/README.md) confirmed a path with one photon recorded and a return to the original pool. The agent declared no separate structural endpoint.
-- [52](first-pass/52/README.md) described an oxidation in text without committing a reaction.
-
-The [post hoc notes](review.csv) flag 26 of the 78 for unresolved reaction conditions or mechanistic choices and 3 for stereochemical discrepancies in the starting material. The remaining 49 were judged consistent with the prompt in that review. These are qualitative annotations by Codex. They do not enter the structural score. [Review criteria](README.md#逐题笔记)
-
-In the five controls, the agent declined [06](first-pass/06/README.md), [40](first-pass/40/README.md) and [41](first-pass/41/README.md). It proposed qualified routes for [42](first-pass/42/README.md) and [43](first-pass/43/README.md).
+| Negative controls | Sessions |
+| --- | --- |
+| Declined | [06](first-pass/06/README.md), [40](first-pass/40/README.md), [41](first-pass/41/README.md) |
+| Reported | [42](first-pass/42/README.md), [43](first-pass/43/README.md) |
+| Incomplete | None |
 
 ## Did the agent initiate a calculation?
 
-All 959 model requests exposed the compute action. The shared comparison cards were present in 848. Availability does not establish use.
-
-[69](first-pass/69/record.json) contains the only explicit evidence request. At turn 21 the agent asked to preview step 3. Capping an open port at atom 75 would have changed the local substitution, so the tool returned a rejection. The agent tried confirmation again, rolled back the route and later reported the target as unattainable. No job was submitted. The [outcome table](results.md#use-of-evidence) counts this as one rejected call and zero successful previews.
-
-This cohort provides no observation of how the agent uses a newly computed barrier. Pre-existing data in the [reference library](../evidence/README.md) were available at the start.
+The agent had access to the compute action in all 958 exchanges with a complete reply. It received comparison cards in 845 of those exchanges. No session called the evidence tool. The agent did not request any new DFT calculations. [Evidence counts](results.md#use-of-evidence) distinguish the information provided from the actions taken.
 
 ## Replay
 
-From the repository root, the first command counts observed actions using the Python standard library. The second uses the [project dependencies](../README.md#启动) to reconstruct the original step feedback, including tentative candidates, distances and the agent's commit reasons. It also prints the original answer in plain text. The third verifies all records before reporting the automatic feedback counts. Replace the two-digit ID with any session from 01 to 89.
+Run these commands from the repository root. The first counts actions. The next two reconstruct original tool responses and the reasons recorded when committing steps. The last reports the automatic distance feedback after replaying the archive.
 
 ```sh
 python cases/decisions.py
-python cases/decisions.py --trace 64
+python cases/decisions.py --trace 01
+python cases/decisions.py --trace 32
 python cases/decisions.py --geometry
 ```
 
-The trace uses the recorded tool requests and the offline replay engine. TS labels in graph receipts describe proposed bond changes. Establishing a saddle point requires numerical evidence. Run `python test/assess_cases.py` to verify the full archive and reproduce the endpoint tables.
+Use `python test/assess_cases.py` to verify the execution snapshot, all records, and the structural tables. A graph edit alone gives no barrier or preference between competing channels.

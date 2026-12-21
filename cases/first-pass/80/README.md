@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 9 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -10,23 +10,23 @@ Polypropylene is in contact with water containing ample hydroxyl radicals, in th
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][CH2:2][CH:3]([CH3:4])[*:5].O.[OH]`
+Submitted SMILES · `[*:1]CC(C)[*:2].[OH].O`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH:2](*)[CH3:3]`
 
-`[O:4]([H:6])[H:7]`
+`[O:4][H:6]`
 
-`[O:5][H:8]`
+`[O:5]([H:7])[H:8]`
 
 ### Modelling assumptions
 
-The polymer is regular head-to-tail linear polypropylene; its degree of polymerization and end groups are unspecified.
+The polymer is a regular linear polypropylene chain with repeat -CH2-CH(CH3)- and open continuations at both ends.
 
-One hydroxyl radical and one water molecule are represented initially; hydroxyl radical is treated as continuously replenished, as stated.
+Hydroxyl radicals are present in unlimited supply as stated, and water is the bulk medium.
 
-No molecular oxygen is included because the stated conditions are oxygen-free and dark.
+No O2 is present and the conditions are dark, so no oxygen-dependent or photochemical step is included.
 
 ## Retained pathway
 
@@ -34,14 +34,14 @@ No molecular oxygen is included because the stated conditions are oxygen-free an
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O5–H15 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 1→0
+1. **Radical 3-centre relay** · Form O4–H12 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
 
 2. **Radical 3-centre relay** · C1–C2 1→2 · Break C1–C10 · C2 unpaired e⁻ 1→0 · C10 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- cleaved · `[CH2:1][CH:2]`
-- chain · `[CH2]=[C]([CH3])[CH2]`
+- cleaved · `[CH2:1]-[CH:2]`
+- chain · `[C&H2]=[C&H0]`
 
 ## Computation
 
@@ -49,42 +49,28 @@ no new calculation
 
 ## First answer
 
-## Plausible pathway (verified in the model pool)
+A verified two-step, dark, oxygen-free pathway is:
 
-The verified sequence uses two elementary steps and requires no light or O₂.
+1. **Hydrogen abstraction by •OH**\
+   Hydroxyl radical O4 abstracts H12 from the tertiary backbone carbon C2 of polypropylene:
+   \[
+   \ce{-CH2-C(H)(CH3)- + ^•OH -> -CH2-C^•(CH3)- + H2O}
+   \]
+   In the numbered pool, C2–H12 is broken, O4–H12 is formed, O4 loses its unpaired electron, and C2 gains one. The water molecules originally present remain unchanged.
 
-### Step 1 — Hydroxyl-radical H abstraction at a tertiary C–H
-A hydroxyl radical (`O5•`, bearing H8) abstracts the methine hydrogen `H15` from the polypropylene repeat carbon `C2`:
+2. **β-Scission of the carbon radical**\
+   The radical at C2 forms the C1=C2 π bond while the C1–C10 σ bond breaks:
+   \[
+   \ce{-C10H(CH3)-C1H2-C2^•(CH3)- -> ^•C10H(CH3)- + CH2=C(CH3)-}
+   \]
+   This cuts the chain and places the radical on C10 of the other fragment. Bond changes are C1–C2 \(1\to2\), C1–C10 \(1\to0\), and the unpaired electron moves from C2 to C10.
 
-- `O5–H15` forms
-- `C2–H15` breaks
-- The unpaired electron moves from `O5` to `C2`
-- `O5` becomes water (`O5H8H15`)
+The final confirmed endpoint contains the terminal alkene carbon pair **[CH2]=[C&H0]** at one new chain end and verifies that the original C1–C10 connection is absent. Thus the chain-end fragment is a terminal methylene alkene, \(\ce{CH2=C(CH3)-}\), with the remainder of the chain attached at the substituted alkene carbon.
 
-This produces a chain-bound tertiary polypropylene radical at `C2`. No charge is created.
+The engine confirmed both structural requirements:
+- **cleaved:** bond C1–C10 broken in step 2;
+- **chain:** C1=C2 terminal \(\ce{CH2=C}\) motif present.
 
-### Step 2 — β-Scission cuts the chain and forms the terminal alkene
-The tertiary radical at `C2` undergoes a three-centre β-scission involving `C2–C1–C10`:
+Operation counts were: **2 elementary steps, 1 chain expansion, 0 supplements, 0 withdrawals, 0 rejected step checks**. No photons or oxygen were introduced. One hydroxyl radical is consumed to water in step 1; the stated unlimited hydroxyl-radical supply makes replenishment unnecessary.
 
-- `C1–C2` single bond → double bond
-- `C1–C10` inter-repeat C–C bond breaks
-- The unpaired electron is transferred from `C2` to `C10`
-
-The chain is therefore cut at the `C1–C10` bond. One resulting chain fragment contains the new terminal alkene end:
-
-`CH₂=C(CH₃)–CH₂–…`
-
-Specifically, the verified motif contains atoms `1=2`, with `C1` as the terminal `CH₂`, `C2` bearing `CH3` (atom 3), and the continuing chain through atom 14. The other fragment retains a radical at `C10` (`CH` centre, atoms 9–11).
-
-## Verification and scope
-
-`confirm_path` returned **confirmed**:
-
-- Cleavage: `[CH2:1][CH:2]`, matched for broken bond **C1–C10**
-- Required alkene chain end: `[CH2]=[C]([CH3])[CH2]`, matched by atoms **1, 2, 3, 14**
-- Operations: **2 committed steps**, **2 chain expansions**, **0 additional supplies**, **0 withdrawals**, **0 rejected step checks**
-- No photons or oxygen were used
-
-Two chain expansions were only material setup to expose neighbouring repeat units, not chemical steps. No pathway step was withdrawn or rejected.
-
-This is a structurally checked qualitative mechanism. It does not establish a calculated barrier, site-selectivity over secondary C–H abstraction, or the subsequent fate of the chain-bound radical. The unlimited hydroxyl-radical supply is treated as replenished rather than explicitly counted; only one radical is consumed in the verified sequence.
+The engine checked connectivity, atom/charge balance, and electron bookkeeping. It did **not** calculate a barrier or establish kinetics, radical-cage fate, or whether competing reactions occur; those remain unverified. Other mechanisms are not excluded by this result.

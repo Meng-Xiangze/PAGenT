@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 5 requests
+**reported** · declared target matched · 6 requests
 
 ## Original question
 
@@ -10,23 +10,21 @@ A polyethylene chain bears a secondary peroxyl radical, –CH2–CH(OO·)–CH2�
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(O[O])C[*:2].Cc1cc(C(C)(C)C)c(O)c(C(C)(C)C)c1.O=O`
+Submitted SMILES · `[*]CC(O[O])C* . Cc1cc(C(C)(C)C)c(O)c(C(C)(C)C)c1 . O=O`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH:2]([O:3][O:4])[CH2:5]*`
 
-`[CH3:6][c:7]1[cH:8][c:9]([C:10]([CH3:11])([CH3:12])[CH3:13])[c:14]([O:15][H:24])[c:16]([C:17]([CH3:18])([CH3:19])[CH3:20])[cH:21]1`
-
-`[O:22]=[O:23]` · X3Sigma_g-
-
 ### Modelling assumptions
 
-The polyethylene chain is represented only by the smallest local –CH2–CH(OO·)–CH2– window, with open continuations at both ends.
+The polyethylene chain is represented by the smallest local window containing the secondary –CH2–CH(OO·)–CH2– unit, with * marking both continuation sites.
 
-The stated air supplies triplet O2, written as O=O; no water or other medium is assumed.
+The written O=O represents the atmospheric dioxygen supply as triplet O2; no water or other oxygen species is added.
 
-2,6-Di-tert-butyl-4-methylphenol is available in unlimited supply, so one molecule is included in the starting pool and additional molecules may be supplied later if required.
+The BHT is initially neutral 2,6-di-tert-butyl-4-methylphenol; its unlimited supply means further equivalents may be present, although one equivalent is shown for the elementary step.
+
+The polymer medium is not specified as bulk gas or water, so no bulk medium is imposed.
 
 ## Retained pathway
 
@@ -34,13 +32,13 @@ The stated air supplies triplet O2, written as O=O; no water or other medium is 
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O4–H24 · Break O15–H24 · O4 unpaired e⁻ 1→0 · O15 unpaired e⁻ 0→1
+1. **Radical 3-centre relay** · Form O4–H22 · Break O15–H22 · O4 unpaired e⁻ 1→0 · O15 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- chain · `[C&H1]-O-[O&H1]`
+- chain · `[C&H2]-[C&H1]-O-[O&H1]`
 - free · `Cc1cc(C(C)(C)C)c([O])c(C(C)(C)C)c1`
-- cleaved · `[O:1][H:2]`
+- cleaved · `[O&H1:1]-[#1:2]`
 
 ## Computation
 
@@ -48,20 +46,13 @@ no new calculation
 
 ## First answer
 
-The verified mechanism is a single direct hydrogen-atom transfer (a radical three-centre relay), requiring no photon and no consumption of O₂:
+The chain peroxyl radical is converted to the secondary hydroperoxide by a single bimolecular **hydrogen-atom transfer**, which can also be viewed as a concerted proton-coupled electron transfer from the phenolic O–H of BHT to the peroxyl radical.
 
-\[
-\mathrm{ROO^\bullet + ArOH \rightarrow ROOH + ArO^\bullet}
-\]
+- The radical terminus of the chain peroxyl, O4 (one unpaired electron), accepts H22 atoms from the phenolic O15–H22 bond of BHT.
+- O4–H22 forms and O15–H22 breaks in one open-chain three-centre elementary step.
+- This leaves the chain as –CH₂–CH(OOH)–CH₂– (O3–O4–H22) and leaves one unpaired electron on the phenolic oxygen O15, giving the corresponding 2,6-di-tert-butyl-4-methylphenol-derived phenoxyl radical.
+- No intermediate ions are required: total charge remains zero and the number of unpaired electrons remains one before and after the step. No photons are involved, consistent with the dark conditions, and atmospheric O₂ is not consumed in this particular elementary step.
 
-**Verified atom changes (accepted step 1):**
-- The chain peroxyl terminal oxygen **O4** abstracts the phenolic hydrogen **H24**.
-- **O15–H24** bond order 1→0; **O4–H24** bond order 0→1.
-- Unpaired electron on **O4** 1→0; unpaired electron on BHT oxygen **O15** 0→1.
-- Total unpaired electrons and formal charges are conserved; atom counts are unchanged.
-- The polyethylene chain retains its C–O–O connectivity, now as –CH(OOH)–.
-- BHT becomes the neutral phenoxyl radical with the unpaired electron localized on O15 in the recorded Lewis structure; its resonance stabilization is not separately enumerated.
+Verification summary: the confirmed path contains 1 elementary step and 0 withdrawals; 1 supplementary molecule (BHT) was added, 0 chain expansions were made, and 0 step checks were rejected. The path check matched the O15–H22 cleavage, the hydroperoxide chain motif on atoms 1–4, and formation of the phenoxyl radical on atoms 6–21. No transcription errors remain.
 
-**Path check:** confirmed, with one accepted step, zero withdrawals, zero rejected step checks, zero expansions and zero added supplies. The required chain hydroperoxide, free BHT phenoxyl radical, and the broken phenolic O–H bond all matched. Triplet O₂ remains unchanged as an independent molecule.
-
-The engine verifies connectivity, electron bookkeeping and the declared endpoint; it did not establish a barrier or prove that an alternative pathway is impossible.
+Scope limitation: the engine verified connectivity, atom/electron bookkeeping and the declared endpoints; it does not establish the barrier or prove that no alternative pathway exists.

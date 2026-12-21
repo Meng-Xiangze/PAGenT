@@ -10,23 +10,25 @@ Poly(vinyl chloride) (PVC), repeating unit –CH2–CHCl–, is exposed to hydro
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC(Cl)[*:2].[OH].O=O`
+Submitted SMILES · `[*:1]CC(Cl)[*:2].O=O.[OH]`
 
 Mapped structures in the initial material pool
 
 `*[CH2:1][CH:2](*)[Cl:3]`
 
-`[O:4][H:7]`
+`[O:4]=[O:5]` · X3Sigma_g-
 
-`[O:5]=[O:6]` · X3Sigma_g-
+`[O:6][H:7]`
 
 ### Modelling assumptions
 
-The written –CH2–CHCl– period represents the regular head-to-tail PVC chain; both ends are continuations of that same chain.
+The PVC is represented by one shortest open repeat, –CH2–CHCl–, with polymer continuation at both marked sites.
 
-Hydroxyl radicals are supplied in unlimited amount and oxygen is supplied as air, represented as triplet O2 written O=O.
+Air is represented by triplet dioxygen; no water or other medium is added.
 
-No solvent, photon dose, temperature or pressure was specified beyond exposure in air.
+The hydroxyl radical is included as a separate supply and may be supplied repeatedly because the prompt states it is unlimited.
+
+The required hydroperoxide is attached to a carbon of the PVC backbone, and the chloride need not be lost.
 
 ## Retained pathway
 
@@ -34,15 +36,15 @@ No solvent, photon dose, temperature or pressure was specified beyond exposure i
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · Form O4–H8 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O4 unpaired e⁻ 1→0
+1. **Radical 3-centre relay** · Form O6–H8 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O6 unpaired e⁻ 1→0
 
-2. **Homolysis ↔ recombination** · Form C2–O5 · O5–O6 2→1 · C2 unpaired e⁻ 1→0 · O6 unpaired e⁻ 0→1 · O5–O6 triplet→∅
+2. **Homolysis ↔ recombination** · Form C1–O4 · O4–O5 2→1 · C1 unpaired e⁻ 1→0 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
 
-3. **Radical 3-centre relay** · Form O6–H9 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O6 unpaired e⁻ 1→0
+3. **Radical 3-centre relay** · Form O5–H9 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `C-O-[O&H1]`
+- chain · `C-[O&H0]-[O&H1]`
 
 ## Computation
 
@@ -50,26 +52,38 @@ no new calculation
 
 ## First answer
 
-A verified three-step radical pathway forms a backbone hydroperoxide on PVC:
+The confirmed three-step pathway places a hydroperoxide group directly on the PVC backbone while retaining both chain-extension sites.
 
-1. **Initiation by HO• — H-atom abstraction from PVC**\
-   The hydroxyl radical O4 removes hydrogen H8 from the –CHCl– backbone carbon C2.\
-   - Broken: C2–H8\
-   - Formed: O4–H8\
-   - Products: water (H2O) and a carbon-centred PVC radical at C2.
+### Mechanism
 
-2. **O₂ capture — formation of a polymer peroxyl radical**\
-   The C2 radical combines with triplet O₂ (O5=O6).\
-   - Formed: C2–O5\
-   - Bond-order change: O5–O6 from double to single\
-   - The unpaired electron moves to terminal O6, giving a chain-bound peroxyl radical, PVC–C2–O5–O6•.
+Let the repeat unit be numbered C1–C2(Cl), where C1 is the backbone CH₂ and C2 is the CHCl carbon.
 
-3. **Hydroperoxide formation — intramolecular H-atom transfer**\
-   Terminal O6 abstracts a hydrogen (H9) from the adjacent –CH₂– backbone carbon C1.\
-   - Broken: C1–H9\
-   - Formed: O6–H9\
-   - Result: PVC–C2–O5–O6–H, i.e. a C–OOH hydroperoxide attached to the PVC backbone. The radical is transferred to C1.
+1. **Initiation — H abstraction by HO•**\
+   Hydroxyl radical O6 abstracts H8 from backbone carbon C1. This forms water (O6–H7/H8) and leaves a carbon-centered radical at C1. The O6–H8 bond is formed and the C1–H8 bond is broken.
 
-The confirmed endpoint is the chain motif **C–O–O–H**, using backbone atom C2 and oxygen atoms O5–O6. The polymer chain remains intact with both continuation sites present. This pathway uses one hydroxyl radical to initiate and one molecule of O₂ to supply the hydroperoxide oxygens; the initiating HO• ends as water. The C1 radical can subsequently react further with O₂ or terminate, but that is not needed to satisfy the requested hydroperoxide formation.
+2. **O₂ capture — formation of a backbone peroxyl radical**\
+   C1 radical combines with one oxygen, O4, of triplet O₂ (O4–O5). A C1–O4 bond is formed, the O4–O5 double-bond component is reduced to an O–O single bond, and the distal oxygen O5 remains a radical:
+   \[
+   \ce{chain-C1^. + ^3O2 -> chain-C1-O-O^.}
+   \]
+   The peroxyl group is therefore already attached to the polymer backbone.
 
-The engine confirmed the complete path with **3 accepted elementary steps, 0 expansions, 0 additional supplies, 0 withdrawals and 0 rejected step checks**. The last H-transfer was checked with sampled O6···C1 separations of about 2.9–3.2 Å, which establishes geometric plausibility only; no electronic barrier was computed here.
+3. **Hydroperoxide formation — H transfer from the neighboring backbone carbon**\
+   Terminal peroxyl oxygen O5 abstracts H9 from the adjacent backbone carbon C2 (the CHCl carbon). This forms O5–H9 and leaves a radical at C2:
+   \[
+   \ce{chain-C1-O-O^. + chain-CHCl- -> chain-C1-O-OH + chain-C^.Cl-}
+   \]
+   The resulting backbone group is C1–O4–O5–H9, i.e. **C–OOH**, with O4 having no hydrogen and O5 carrying one hydrogen.
+
+### Final state and verification
+
+- The hydroperoxide is on the PVC backbone at C1.
+- C1 retains one hydrogen and the C–OOH substituent.
+- C2 retains its chlorine and bears the resulting backbone radical.
+- Both polymer continuation sites, s1 on C1 and s2 on C2, remain present, so the chain is not cleaved.
+- One water molecule is produced in the initiation step; one HO• was consumed. No chloride was lost.
+- The engine confirmed the endpoint motif **C–[O with 0 H]–[O with 1 H]** at atoms **[1,4,5]**, with all three accepted steps linked to the product.
+
+### Scope and uncertainty
+
+Operations recorded: **3 steps, 0 expansions, 0 supplement additions, 0 withdrawals, 0 rejected step checks**. No step was withdrawn or rejected. The engine verified connectivity, atom/electron bookkeeping and the declared endpoint; it did **not** establish a barrier, kinetics, radical-pair spin dynamics, or surface-crossing probability. No local DFT calculation was run. Step 3's sampled donor–acceptor distance was about 3.5 Å, which is geometrically compatible with an intramolecular relay but does not by itself establish the barrier; intermolecular H transfer from another chain could also compete.

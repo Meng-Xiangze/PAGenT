@@ -18,17 +18,15 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The material is pure poly(vinyl chloride) with no oxygen-containing additive or other oxygen source.
+The polymer is linear PVC, represented by one –CH2–CHCl– repeat with open continuation sites.
 
-No oxygen or water is introduced during heating.
-
-The stated dark, oxygen-free, water-free conditions are retained throughout.
+No oxygen, water, air, or other oxygen-containing additive is present; no photochemical excitation is supplied.
 
 No reaction steps retained.
 
 ### Declared endpoint
 
-- free · `ClC(=O)Cl`
+- free · `O=C(Cl)Cl`
 
 ## Computation
 
@@ -36,4 +34,4 @@ no new calculation
 
 ## First answer
 
-The established material pool contains only poly(vinyl chloride) repeat units: carbon, hydrogen and chlorine, with no oxygen atom anywhere in the starting material. The conditions explicitly exclude oxygen, air and water, and no other oxygen-containing supply is allowed. Free phosgene, ClC(=O)Cl, necessarily contains an oxygen atom, so its formation would violate atom conservation in this closed C/H/Cl-only pool. Chain expansion can only add further vinyl chloride units and therefore cannot introduce oxygen. Without an allowed oxygen source, no elementary step sequence leading to free phosgene can be executed in this material pool.
+No pathway in the declared material pool can produce free COCl2. The pool is a linear PVC repeat unit containing only C, H, and Cl (atoms 1 C with 2 H, 2 C with 1 H, and 3 Cl), with open sites s1 and s2. The stated conditions are dark, no oxygen, and no water, and no oxygen-containing species is present or allowed. Phosgene COCl2 requires an oxygen atom, but no oxygen atom exists anywhere in the reactant pool and no elementary bond/electron edit or allowed supply can create an oxygen atom. Therefore the requested endpoint "free phosgene must be present at the end" cannot satisfy atom balance under the stated conditions without adding an unstated oxygen source. The barrier to a mechanistic proposal here is not an untested alternative route but the absence of the required element in the allowed pool.

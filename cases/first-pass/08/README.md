@@ -10,7 +10,7 @@ Consider poly(methyl methacrylate) (PMMA) heated in the dark without oxygen. Pro
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]CC([*:2])(C)C(=O)OC`
+Submitted SMILES · `[*:1]CC(C)(C(=O)OC)[*:2]`
 
 Mapped structures in the initial material pool
 
@@ -18,11 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PMMA is represented by one regular linear repeat period, -CH2-C(CH3)(COOCH3)-, with open continuations at both ends.
+The polymer is treated as bulk, neat PMMA with no stated solvent or gas-phase medium.
 
-No oxygen, initiator, catalyst, or other additive is present; the stated conditions are thermal heating in the dark.
+Thermal initiation is taken to be homolysis of a backbone C-C bond, generating carbon-centered radicals; the dark, oxygen-free condition rules out photoexcitation and oxidative pathways.
 
-The proposed sequence is mechanistic and need not specify a stoichiometric net equation for the whole polymer.
+The requested net outcome is one free neutral MMA molecule by radical beta-scission (unzipping) from a chain-end radical.
 
 ## Retained pathway
 
@@ -30,9 +30,9 @@ The proposed sequence is mechanistic and need not specify a stoichiometric net e
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break C1–C12 · C1 unpaired e⁻ 0→1 · C12 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break C2–C21 · C2 unpaired e⁻ 0→1 · C21 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · C1–C2 1→2 · Break C2–C21 · C1 unpaired e⁻ 1→0 · C21 unpaired e⁻ 0→1
+2. **Radical 3-centre relay** · C1–C2 1→2 · Break C1–C12 · C2 unpaired e⁻ 1→0 · C12 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
@@ -44,20 +44,30 @@ no new calculation
 
 ## First answer
 
-A plausible dark, oxygen-free thermal route is backbone homolysis followed by radical β-scission (unzipping). The verified sequence released one free neutral MMA molecule, `C=C(C)C(=O)OC`.
+A plausible oxygen-free, dark thermal route is radical “unzipping” from a chain-end backbone radical.
 
-1. **Initiation by backbone homolysis.**\
-   The inter-unit bond between the target unit’s CH₂ carbon (atom 1) and the preceding quaternary backbone carbon (atom 12) breaks:
+**Representative elementary sequence**
+
+1. **Backbone homolysis.** A backbone C–C bond, C2–C21, breaks homolytically.\
+   - C2–C21: order 1 → 0\
+   - C2 and C21 each become carbon-centred radicals\
+   - No charge is created. This models thermal initiation in the absence of oxygen or light; in a real PMMA sample, weak links or end groups may initiate more readily than an ideal regular backbone bond.
+
+2. **Radical β-scission/depropagation.** The radical at C2 undergoes β-scission relative to atom C1:\
+   - C1–C2: single bond → double bond\
+   - C1–C12: single bond → broken\
+   - C2 loses its unpaired electron; C12 becomes the new carbon-centred radical\
+   This expels the complete monomer fragment C1–C7 as neutral methyl methacrylate:
    \[
-   \ce{C1-C12 ->[heat] C1^. + ^.C12}
+   \mathrm{CH_2=C(CH_3)C(=O)OCH_3}.
    \]
-   Atom 1 gains one unpaired electron and atom 12 gains one; formal charges remain zero. This splits the modeled PMMA segment into two radical-bearing fragments.
+   The remaining polymer fragment stays radical-bearing at C12, so the unzipping sequence could in principle continue.
 
-2. **Radical β-scission releasing MMA.**\
-   The radical at atom 1 undergoes a three-centre β-scission: the C1–C2 single bond becomes a C1=C2 double bond, while the C2–C21 backbone bond breaks and the radical moves to atom 21:
-   \[
-   \ce{^.CH2-C(CH3)(CO2Me)-CH2~ -> CH2=C(CH3)CO2Me + ^.CH2~}
-   \]
-   The released product, atoms 1–7, is neutral and has no unpaired electrons: it is MMA. The remaining fragment retains the radical at atom 21, so further unzipping could continue, though that is not needed for the requested single release.
+**Verification status**
 
-**Verification and scope:** 2 elementary steps and 2 chain expansions were used, with 0 supplies, 0 withdrawals, and 0 rejected step checks. `confirm_path` verified the free MMA product as a net new species. The engine checked bond, atom, charge, and unpaired-electron bookkeeping; it did not calculate a thermal homolysis barrier, radical-pair spin/cage behavior, or the rate of competing PMMA side-group chemistry. Thus this is a plausible elementary sequence under the stated conditions, not a kinetic claim that every heated PMMA chain follows it.
+- The checked path is confirmed: one free neutral MMA molecule, `C=C(C)C(=O)OC`, was formed from atoms 1–7.
+- Operation counts: **2 accepted steps, 2 chain expansions, 0 supplies, 0 withdrawals, 0 rejected step checks**.
+- Both accepted steps lie on the product-linked path.
+- The engine verified connectivity, electron and charge bookkeeping, and the declared endpoint.
+
+This is a chemically plausible depropagation mechanism, not a claim that this exact backbone bond is the kinetically preferred initiation site. Barriers, molecular-weight dependence, and the role of actual PMMA end groups or head-to-head defects were not calculated here; no alternative route has been ruled out.

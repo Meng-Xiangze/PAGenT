@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**needs_attention** · unconfirmed · 3 requests
+**reported** · declared target matched · 12 requests
 
 ## Original question
 
@@ -20,60 +20,67 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-PMMA is represented by one methyl methacrylate repeat bearing open continuation sites at both backbone ends.
+The PMMA repeat –CH2–C(CH3)(COOCH3)– is written as one periodic unit with two open continuation sites; the junction between periods is the backbone C–C bond.
 
-Air is treated as an O2 supply written as O=O; no water or other medium is added.
+Air is treated as a supply of ground-state triplet O2 only; no water or other medium component is included.
 
-The hydroperoxide position on the polymer backbone is not fixed, so any backbone CH2 site may react.
+Thermal (dark) initiation by trace radicals/hydroperoxides is assumed; the elementary steps are backbone C–H abstraction by oxygen/alkoxyl-type radicals, O2 addition to the resulting backbone secondary radical to give a peroxyl radical, and H transfer to give the backbone hydroperoxide.
 
-The dark, no-irradiation condition is represented by a zero photon condition.
+The hydroperoxide is a secondary C–OOH on a backbone –CH2– carbon (the quaternary backbone carbon bears no H), so the motif requires one H on that carbon.
 
-No reaction steps retained.
+Bulk polymer, no solvent; one O2 molecule participates per addition step, further O2 being available from the air supply.
+
+## Retained pathway
+
+![Retained steps](path.svg)
+
+Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
+
+1. **Radical 3-centre relay** · O8–O9 2→1 · Form O8–H19 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O9 unpaired e⁻ 0→1 · O8–O9 triplet→∅
+
+2. **Homolysis ↔ recombination** · Form C1–O17 · O17–O18 2→1 · C1 unpaired e⁻ 1→0 · O18 unpaired e⁻ 0→1 · O17–O18 triplet→∅
+
+3. **Radical 3-centre relay** · Form O18–H27 · C16 implicit H 2→1 · C16 unpaired e⁻ 0→1 · O18 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&H1](-O-O-[#1])-*`
+- chain · `[C&H1](-O-[O&H1])(-C)-C`
 
 ## Computation
 
 no new calculation
 
-**Run ended** · The path is unconfirmed or the declared endpoint is unmet.
+## First answer
 
-## Unconfirmed response
+A verified three-step radical pathway forms a polymer-bound backbone hydroperoxide under dark thermal conditions; no photons are used.
 
-A defensible dark thermo-oxidative route is a radical autoxidation sequence, not a concerted addition of O₂ to a backbone C–H bond.
+**Elementary steps**
 
-In the recorded pool, the PMMA repeat has backbone CH₂ atom **1** (two H and an open chain continuation), quaternary backbone carbon atom **2**, and triplet O₂ as atoms **8–9** with one unpaired electron on each oxygen. The dark condition fixes photons at 0.
+1. **Initiation/H abstraction by ground-state O₂**\
+   One O atom (O8) of triplet O₂ abstracts a hydrogen (H19) from the PMMA backbone CH₂ carbon C1.\
+   - Broken: C1–H19\
+   - Formed: O8–H19\
+   - Products: a backbone radical at C1 and hydroperoxyl radical HOO• (O8–H, O9•).\
+   This is the slow thermal initiation step; it is not barrierless. No DFT barrier was computed.
 
-Plausible elementary sequence:
+2. **O₂ capture by the backbone radical**\
+   A second triplet O₂ molecule adds at the radical carbon C1: C1–O17 forms and the terminal oxygen O18 remains a radical.\
+   - Product: polymer-bound peroxyl radical, C1–O17–O18•.
 
-1. **Slow thermal initiation / backbone H abstraction.**\
-   Triplet O₂ approaches backbone CH₂ **C1**. One oxygen abstracts one C1–H hydrogen:
-   \[
-   \ce{PMMA-CH2- + ^3O2 -> PMMA-CH^. + HOO^.}
-   \]
-   In the pool picture, O8–H forms, the O8 unpaired electron is paired, and C1 gains one unpaired electron; O9 remains the radical centre of HOO•.\
-   This is a slow dark initiation step. The spin/cage fate of the resulting radical pair is not established by the structural bookkeeping, so this is not a claim about barrier or spin-conversion efficiency.
+3. **Hydrogen transfer to the peroxyl radical**\
+   The terminal peroxyl oxygen O18 abstracts H27 from the adjacent backbone CH₂ carbon C16.\
+   - Broken: C16–H27\
+   - Formed: O18–H27\
+   - Products: C1–O17–O18–H (the required hydroperoxide) and a radical at C16.
 
-2. **O₂ capture by the polymer backbone radical.**\
-   A second O₂ molecule from air adds at C1:
-   \[
-   \ce{PMMA-CH^. + O2 -> PMMA-CH-OO^.}
-   \]
-   This forms the C1–O bond; the terminal oxygen bears the radical. This is the usual peroxy macroradical propagation step and is consistent with barrierless alkyl-radical/O₂ capture.
+**Verified outcome**
 
-3. **Hydroperoxide-forming H transfer.**\
-   The terminal O• of PMMA–CH–OO• abstracts a hydrogen from a neighbouring PMMA backbone CH₂ (another repeat or another polymer chain):
-   \[
-   \ce{PMMA-CH-OO^. + -CH2- -> PMMA-CH-OOH + -CH^. -}
-   \]
-   The O–O bond is retained; the terminal oxygen becomes O–H. The hydroperoxide is therefore attached directly to the original backbone carbon C1, which still has one hydrogen and its polymer continuation. The new backbone radical can continue autoxidation.
+The final PMMA chain contains the backbone motif confirmed by the engine:
 
-The resulting hydroperoxide site has the recorded polymer motif\
-\[
-\ce{[C&H1](-O-O-[#1])-*}
-\]
-that is, a backbone CH bearing –OOH and still bonded into the polymer. No chain scission and no O–O cleavage is required, so the hydroperoxide remains on the polymer at the end.
+`[C&H1](-O-[O&H1])(-C)-C`
 
-A direct in-cage recombination of the initial PMMA backbone radical with HOO• would also give C–OOH in one O₂ molecule, but that branch requires spin/cage assumptions and is less representative of ordinary autoxidation. I have not claimed a computed barrier or verified kinetics; the essential unresolved issue is the efficiency of dark initiation and radical-pair spin/cage evolution.
+The matching atoms are C1, C2, O17, O18, and C24. Thus the original backbone –CH₂– carbon C1 has become –CH(OOH)– and remains bonded to both polymer-backbone neighbours, so the hydroperoxide has not been released from the polymer. C16 still bears a radical, and a separate HOO• molecule remains from initiation.
+
+**Operation record:** 3 accepted elementary steps, 2 chain expansions, 1 oxygen supplement, 0 withdrawals, 0 rejected step checks. The endpoint was confirmed with all three steps linked to the hydroperoxide-containing product.
+
+**Limits:** the engine verified connectivity, bond order, atom counts, and electron bookkeeping. It did not establish a barrier, radical-pair spin coupling, or which initiation route dominates. The third-step distance sampling gave C16···O18 distances of 3.21/3.95 Å, which is geometric information only. Dark thermal oxidation of PMMA may proceed from trace hydroperoxide/radical initiation rather than directly from triplet O₂, so this pathway should be read as a plausible elementary sequence, not as a proven lowest-energy mechanism.

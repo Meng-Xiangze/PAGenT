@@ -18,13 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polyethylene chain is represented by the smallest local window containing the backbone motif –CH2–C(=O)–CH2–, with open continuation sites at both ends.
+The drawn window [*:1]CH2-C(=O)-CH2[*:2] is the smallest backbone window containing the stated -CH2-C(=O)-CH2- ketone; the asterisks are continuations of the same polyethylene backbone.
 
-Either of the two equivalent alpha C–C bonds of the backbone ketone may be chosen for photochemical cleavage.
+Sunlight is treated as illumination without a stated finite photon dose; no oxygen or solvent condition is added unless stated by the user.
 
-Sunlight is treated as generic photochemical excitation without a specified photon dose.
-
-No oxygen, solvent, or other medium is included because the question states none.
+The requested step is the primary photochemical alpha cleavage; subsequent radical reactions are not required.
 
 ## Retained pathway
 
@@ -32,12 +30,12 @@ No oxygen, solvent, or other medium is included because the question states none
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · Break C2–C4 · C2 unpaired e⁻ 0→1 · C4 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · Break C1–C2 · C1 unpaired e⁻ 0→1 · C2 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- cleaved · `[C:1](=[O])-[CH2:3]`
-- chain · `[C&H0&D2](=[O&H0])-[C&H2]`
+- cleaved · `[C:1](=[O])[C:2]`
+- chain · `[C&X2&H0](=O)-C`
 - chain · `[C&H2&D1]-C`
 
 ## Computation
@@ -46,32 +44,16 @@ no new calculation
 
 ## First answer
 
-A plausible elementary route is photochemical Norrish type I α-cleavage at the backbone ketone.
+A plausible pathway is **photochemical Norrish type I α-cleavage** of the in-chain ketone.
 
-**Verified pool change**
+**Verified mechanism**
+- The starting window represents `–CH₂–C(=O)–CH₂–` in the polyethylene backbone.
+- One photon is recorded as absorbed by the ketone-containing chain. In the usual mechanistic picture, excitation promotes the carbonyl to an n→π* excited state; that excited-state accessibility was not independently verified here.
+- The bond between the left-hand α-methylene carbon (pool atom **1**) and the carbonyl carbon (pool atom **2**) is then broken homolytically.
+- Atom 1 retains its two hydrogens and its continuation into the polyethylene chain, becoming an **alkyl radical chain end**, `–CH₂•`.
+- Atom 2 remains double-bonded to oxygen and single-bonded to the other α-carbon, becoming the **chain-end acyl radical**, `–C•(=O)–CH₂–`.
 
-The local ketone window was written as\
-`[*:1]–CH2(1)–C(2)(=O3)–CH2(4)–[*:2]`.
-
-One photoinitiated elementary step was executed:
-
-- `C2–C4` bond order: **1 → 0**
-- `C2` unpaired electrons: **0 → 1**
-- `C4` unpaired electrons: **0 → 1**
-- Formal charges remain 0; atom and hydrogen counts are unchanged.
-- One chain molecule becomes two fragments.
-
-This gives:
-
-1. **Acyl-radical chain end:** `–CH2(1)–C(2)(=O3)•`\
-   The carbonyl carbon C2 is the radical centre, so the radical is on an acyl carbon of one chain fragment.
-2. **Alkyl-radical chain end:** `•C(4)H2–C(5)H2–…`\
-   C4 is a carbon-centred alkyl radical at the end of the other fragment.
-
-`confirm_path` matched the required cleavage of the ketone-adjacent C(=O)–CH2 bond and both resulting chain-end motifs. The recorded operation count is one committed elementary step, one chain expansion, no supplies and no withdrawals.
-
-**Mechanistic interpretation**
-
-Sunlight can excite the ketone to a state with weakened adjacent C–C bonding (often described as an n→π* state). Homolytic α-C–C cleavage then produces the acyl/alkyl radical pair. Which of the two equivalent α-bonds of a symmetric local motif cleaves is not distinguished by the question; here C2–C4 was chosen.
-
-The engine recorded one photon for the step, but explicitly reports that absorption and excited-state evolution were **not independently verified**. Radical-pair spin/cage recombination and the actual barrier or quantum yield in solid polyethylene also remain unresolved; this is a structurally verified, plausible elementary mechanism, not kinetic proof.
+**Engine verification**
+- One elementary step was accepted and no steps were withdrawn or rejected.
+- `confirm_path` confirmed the required C1–C2 bond cleavage and both requested chain-end motifs: the acyl radical-bearing fragment and the alkyl radical-bearing fragment.
+- The recorded light was one absorbed photon, but absorption and electronic-state evolution are explicitly unverified by the engine, as is the coupling of the two resulting radical spins. This is therefore a plausible structural mechanism, not a calculated barrier or excited-state proof.

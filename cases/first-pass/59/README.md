@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 17 requests
+**reported** · declared target matched · 14 requests
 
 ## Original question
 
@@ -18,13 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The written window is a local segment of a regular linear polyethylene chain; the actual degree of polymerization and end groups are unspecified and are represented by the two continuation sites.
+A UV component of sunlight electronically excites the backbone ketone; no oxygen or photosensitizer is required for this elementary Norrish type II step.
 
-Sunlight is treated as supplying excitation for ketone photochemistry; the photon dose is unspecified, and no oxygen, water, or other reagent is assumed unless explicitly supplied.
+The ketone is an isolated defect in an otherwise ordinary linear polyethylene chain; the drawn window is representative, with continuations at both ends.
 
-The Norrish-II gamma-H abstraction is taken from a backbone methylene three bonds beyond the carbonyl on one side; the two sides of the centrosymmetric local window are equivalent for the requested pathway.
-
-No scission other than the alpha-beta backbone bond accompanying the Norrish-II fragmentation is required.
+The methyl-ketone end is taken to be -CH2-C(=O)-CH3 and the vinyl end to be polymer-CH=CH2, corresponding to cleavage on one alpha-beta side and hydrogen transfer from a gamma CH2 group.
 
 ## Retained pathway
 
@@ -34,19 +32,19 @@ Each row shows the participating species. The engine checked these edits against
 
 1. **Homolysis ↔ recombination** · C4–O5 2→1 · C4 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form O5–H12 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · O5 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · Form O5–H10 · O5 unpaired e⁻ 1→0 · C8 implicit H 2→1 · C8 unpaired e⁻ 0→1
 
-3. **Radical 3-centre relay** · C1–C2 1→2 · Break C2–C3 · C1 unpaired e⁻ 1→0 · C3 unpaired e⁻ 0→1
+3. **Radical 3-centre relay** · Break C6–C7 · C7–C8 1→2 · C6 unpaired e⁻ 0→1 · C8 unpaired e⁻ 1→0
 
-4. **Radical 3-centre relay** · C4–O5 1→2 · Break O5–H12 · C4 unpaired e⁻ 1→0 · H12 unpaired e⁻ 0→1
+4. **Radical 3-centre relay** · Break O5–H10 · Form C6–H10 · O5 unpaired e⁻ 0→1 · C6 unpaired e⁻ 1→0
 
-5. **Homolysis ↔ recombination** · Form C3–H12 · C3 unpaired e⁻ 1→0 · H12 unpaired e⁻ 1→0
+5. **Homolysis ↔ recombination** · C4–O5 1→2 · C4 unpaired e⁻ 1→0 · O5 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- chain · `[C&H3]-C(=O)-[C&H2]`
-- chain · `[C&H2]=[C&H1]-[C&H2]`
-- cleaved · `O=C-[CH2:1]-[CH2:2]`
+- cleaved · `[CH2:1]([CX3:3](=[O:4]))[CH2:2]`
+- chain · `[C&H3]-[C&X3](=[O&X1])-[C&H2]`
+- chain · `[C&H2]=[C&H1]-[#6]`
 
 ## Computation
 
@@ -54,35 +52,31 @@ no new calculation
 
 ## First answer
 
-This is a Norrish Type II pathway for the backbone ketone.
+The pathway is confirmed (`confirm_path` status confirmed, `endpoint_verified: true`, n = 6). Five accepted elementary steps, no expansions, no supplies, no withdrawals, no rejected checks; one photon recorded at absorption.
 
-### Elementary steps verified
+## What is in the pool at the end
 
-1. **Light absorption / carbonyl excitation (step 1)**\
-   Sunlight excites the ketone. In the atom-and-bond bookkeeping this was represented by changing the carbonyl bond C4=O5 from double to single with one unpaired electron on C4 and one on O5. One photon was recorded as an absorption hypothesis; this is a representation of n,π* biradical character, not evidence for a particular excited-state lifetime or surface crossing.
+| fragment | atoms | connectivity | role |
+|---|---|---|---|
+| mol\_7 | C1–C2–C3–C4(=O5)–C6, plus H10 on C6 | C1H2–C2H2–C3H2–C4(=O5)–C6H3 | methyl‑ketone chain end |
+| mol\_5 | C7–C8–C9 | C7H2=C8H–C9H2–(chain) | vinyl chain end |
 
-2. **Intramolecular γ-H abstraction (step 2)**\
-   The oxygen radical O5 abstracts a hydrogen from the backbone methylene C1, three bonds from the carbonyl, through the six-membered O–C–C–C–C–H arrangement characteristic of Norrish II chemistry. This forms O5–H12 and leaves radical centers at C1 and C4—a 1,4-biradical.
+Element counts are conserved (C8H14O overall; C5H9O + C3H5). Both fragments retain a polymer continuation at their open site (s1 on C1, s1 on C9), so the chain is cut, not depolymerised.
 
-3. **β-scission and backbone cleavage (step 3)**\
-   The C1 radical forms the C1=C2 π bond while the C2–C3 σ bond breaks. The radical is transferred to C3. This is the actual chain-breaking step: C2–C3 becomes disconnected, and C1=C2 is the vinyl end. In the numbered structure, C2H2=C1H–C10H2– continues into the polymer.
+## The five steps (atoms as numbered in the pool)
 
-4. **Restoration of the carbonyl (step 4)**\
-   The O5–H12 bond is converted back into the C4=O5 carbonyl bond, leaving C4 as a ketone carbon and releasing H12 as a hydrogen radical.
+1. **Light absorption (1 photon recorded).** C4=O5 order 2→1; one unpaired electron on C4 and one on O5. This is the diradical bookkeeping form of the n→π* excited backbone ketone.
+2. **Intramolecular γ‑H abstraction.** The O5 radical takes the γ‑hydrogen H@C8 (γ to C4: C4–C6(α)–C7(β)–C8(γ)): O5–H10 formed 0→1, C8–H broken 1→0; the radical moves to C8. This is the classical 1,4‑biradical (ketyl C4–OH plus alkyl C8•). Sampled geometry: O5···C8 minimum 3.46 Å, consistent with a six‑membered ring TS.
+3. **β‑Scission — the actual chain break.** The C8 radical closes C7=C8 (order 1→2) while the C6–C7 σ bond breaks (1→0); the radical lands on C6. The molecule splits into two: the cleavage is **C6(α)–C7(β)**, one carbon removed from the carbonyl, not a bond of the ketone itself. `confirm_path` matches the required cleaved unit `[CH2:1]([CX3:3](=[O:4]))[CH2:2]` with broken bond **[6, 7] at step 3**.
+4. **H‑atom transfer O→C.** H10 goes from O5 to the C6 radical: O5–H10 broken, C6–H10 formed; C6 becomes CH3 and the radical returns to O5. Sampled O5···C6 minimum 2.37 Å. This is the keto–enol‑type finishing shift, done as a radical relay, so no ionic relay donor was needed and no charge is ever produced.
+5. **Geminate recombination.** C4 radical and O5 radical pair: C4–O5 1→2, restoring the closed‑shell C=O.
 
-5. **Methyl formation at the ketone end (step 5)**\
-   H12 recombines with the radical at C3. C3 therefore becomes CH3 attached to C4=O5, producing the methyl-ketone chain end C3H3–C4(=O)–C6H2–.
+Verified endpoint matches: methyl ketone `[C&H3]-[C&X3](=[O&X1])-[C&H2]` on atoms 3,4,5,6; vinyl `[C&H2]=[C&H1]-[#6]` on atoms 7,8,9. Throughout: sum of formal charges 0, unpaired electrons 0→2→2→2→2→0.
 
-### Endpoint verification
+## What is checked and what is not
 
-The confirmed path used **5 committed steps, 1 chain expansion, 0 added supplies, 1 withdrawn pending proposal, and 0 rejected step checks**. The expansion created the neighboring methylene needed to verify the vinyl chain-end environment; it was not a chemical step.
-
-- Cleavage check matched the broken bond **[2,3]** at step 3.
-- Methyl-ketone check matched atoms **[3,4,5,6]**.
-- Vinyl check matched atoms **[1,2,10]**.
-- All five steps fed the products; there were no unlinked cleavages or photon steps.
-- The withdrawn proposal was an uncommitted forward C3–C4 homolysis that would have produced an unwanted diradical pair. It was discarded by withdrawal, not chemically rejected as an impossible route.
-
-### Limits of the verification
-
-The engine checked connectivity, hydrogen and electron bookkeeping, photon accounting, and the stated structural targets. It did not verify the excited-state absorption, spin coupling, conformational population, surface crossing, or kinetic barrier. The sampled open-chain geometry is a conformational clue only; folding into a reactive γ-H abstraction geometry is assumed. No alternative mechanism is claimed to have been excluded.
+- The engine checked bond orders, electron/atom/charge bookkeeping and the declared structural targets; it does not establish a barrier or prove feasibility.
+- Photon count is recorded (1), but `absorption_verified` and `electronic_evolution_verified` are **false**; the spin coupling of the C4/O5 diradical (singlet vs triplet, possible ISC) is unassigned, and surface crossings are not treated.
+- I ran **no local DFT**; the only geometry evidence is a force‑field conformer sampling of donor···acceptor distances, not transition states.
+- I did not test a concerted enol→keto 1,3‑H shift or a water/proton‑relay tautomerisation alternative, so I cannot claim the engine excluded them; step 4 is a plausible stepwise H‑atom route only.
+- Other photochemical fates (Norrish type I α‑cleavage; quenching of the triplet ketone by O2, which is not in the pool since the assumption was an oxygen‑free elementary step) are competing channels that this exploration did not examine.

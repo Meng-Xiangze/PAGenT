@@ -10,11 +10,11 @@ Consider bisphenol-A polycarbonate undergoing hydrolysis in alkaline aqueous sol
 
 ## Starting pool
 
-Submitted SMILES · `[*:1]OC1=CC=C(C=C1)C(C)(C)C1=CC=C(OC(=O)[*:2])C=C1.[OH-].O`
+Submitted SMILES · `[*:1]Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(=O)[*:2].[OH-].O`
 
 Mapped structures in the initial material pool
 
-`*[O:1][c:2]1[cH:3][cH:4][c:5]([C:8]([CH3:9])([CH3:10])[c:11]2[cH:12][cH:13][c:14]([O:15][C:16](*)=[O:17])[cH:18][cH:19]2)[cH:6][cH:7]1`
+`*[O:1][c:2]1[cH:3][cH:4][c:5]([C:8]([CH3:9])([CH3:10])[c:11]2[cH:12][cH:13][c:14]([O:17][C:18](*)=[O:19])[cH:15][cH:16]2)[cH:6][cH:7]1`
 
 `[O-:20][H:22]`
 
@@ -22,13 +22,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The polymer is treated as a regular linear bisphenol-A polycarbonate chain represented by one complete period.
+The alkaline medium is represented by hydroxide ion (OH-) in bulk water.
 
-The alkaline medium supplies hydroxide and bulk water; no specific counterion or concentration is asserted.
+The polymer is treated as a regular linear bisphenol-A polycarbonate chain, and one repeat period is shown with open continuation sites.
 
-Either of the two carbonate C–O(aryl) bonds may cleave; the requested fragment is one of the emerging polymer chains.
+The requested cleavage is taken as acyl-oxygen cleavage of a carbonate C-OAr bond to give a phenoxide terminus on the BPA-containing polymer fragment.
 
-The phenoxide terminus remains deprotonated under the stated alkaline aqueous conditions.
+No illumination or oxygen electronic state was specified.
 
 ## Retained pathway
 
@@ -36,14 +36,14 @@ The phenoxide terminus remains deprotonated under the stated alkaline aqueous co
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · C16–O17 2→1 · Form C16–O20 · O17 charge 0→-1 · O20 charge -1→0
+1. **Closed-shell 3-centre relay** · C18–O19 2→1 · Form C18–O20 · O19 charge 0→-1 · O20 charge -1→0
 
-2. **Closed-shell 3-centre relay** · Break O15–C16 · C16–O17 1→2 · O15 charge 0→-1 · O17 charge -1→0
+2. **Closed-shell 3-centre relay** · Break O17–C18 · C18–O19 1→2 · O17 charge 0→-1 · O19 charge -1→0
 
 ### Declared endpoint
 
-- cleaved · `[O;X2:1][C:2](=[O:3])[O;X2:4][c:5]`
-- chain · `[O-;H0][c]`
+- cleaved · `[C:1](=[O])-[O:2]-c`
+- chain · `[O&-&H0]-c`
 
 ## Computation
 
@@ -51,23 +51,25 @@ no new calculation
 
 ## First answer
 
-**Plausible elementary sequence (verified structurally in the pool):**
+A plausible two-step alkaline hydrolysis is:
 
-1. **Hydroxide addition to the carbonate carbon.**\
-   Hydroxide O20 attacks carbonate carbon C16 in water. The C16=O17 π bond is reduced to a single bond, and the electron pair localizes on O17.\
-   - C16–O20 forms; C16=O17 becomes C16–O17.\
-   - O20 changes from −1 to 0; O17 becomes −1.\
-   This gives a monoanionic tetrahedral intermediate, not a neutral tetrahedral species.
+1. **Hydroxide addition to the carbonate carbonyl.**\
+   Hydroxide oxygen O20 attacks carbonate carbon C18. The C18=O19 π bond becomes a single bond, placing the negative charge on O19:
+   \[
+   \ce{C18=O19 + OH^- -> C18-O19^- \quad (with new C18-O20H)}
+   \]
+   This gives a tetrahedral monoanionic carbonate intermediate. The verified edit was C18–O19 \(2\to1\) and C18–O20 \(0\to1\), with O19 \(0\to-1\) and O20 \(-1\to0\).
 
-2. **Collapse of the tetrahedral intermediate with aryloxide expulsion.**\
-   O17 reforms the C16=O17 carbonyl while the C16–O15(aryl) σ bond breaks.\
-   - C16–O17 becomes a double bond; C16–O15 is lost.\
-   - O17 returns from −1 to 0; O15 becomes −1.\
-   O15 remains bonded to aryl carbon C14, so the left polymer fragment **mol_5** now carries a phenoxide terminus, `[O-][c]` (matched atoms 14–15). The other fragment **mol_6** retains the carbonate carbon with the added OH, giving an aryl hydrogen-carbonate-type terminus on the continuing chain.
+2. **Collapse with aryloxide expulsion.**\
+   O19 reforms the C=O bond while the carbonate C18–O17 bond breaks. The bonding electrons remain on O17, so O17 becomes an anionic phenoxide oxygen still bonded to aromatic C14:
+   \[
+   \ce{C18-O17 -> C18=O19 + O17^-}
+   \]
+   The verified edit was C18–O17 \(1\to0\), C18–O19 \(1\to2\), and O17 \(0\to-1\).
 
-**Bookkeeping and scope:**\
-- The explicit water molecule remained unchanged.\
-- Net charge is conserved at every step; the final phenoxide fragment carries −1.\
-- `confirm_path` matched both the required carbonate cleavage and the phenoxide chain terminus. It recorded the broken bond as **15–16** in step 2 across the repeat-unit boundary.\
-- Operations: 2 accepted steps, 0 expansions, 0 supplemental supplies, 0 withdrawals, 0 rejected step checks.\
-- The engine verifies connectivity, electron/charge bookkeeping, and declared targets. It does **not** establish barriers, rates, or transition-state energies, and it does not rule out competing hydrolysis at the other carbonate C–O bond or other alkaline hydrolysis routes. No proton-transfer relay was required here because direct hydroxide addition followed by aryloxide departure accounts for the observed phenoxide without protonating it.
+**Confirmed outcome.** The engine matched the required carbonate cleavage to broken bond C17–C18? More precisely, to the pair **[17, 18]**, and matched a phenoxide terminus as O17 bonded to aromatic C14. The products are:
+
+- a BPA-containing polymer fragment ending in \(\ce{Ar-O^-}\) at O17; and
+- a neutral carbonic-acid-derived acyl fragment containing C18, O19, O20 and H22, with its polymer continuation site retained.
+
+The run used **2 accepted steps, 0 expansions, 0 supplemental molecules, 0 withdrawals and 0 rejected step checks**. Water remained a spectator; hydroxide was the nucleophile. The endpoint confirmed structural connectivity and charge/electron bookkeeping only. No barriers or energetic preference were computed, and alternative pathways were not excluded. In strongly alkaline water the phenoxide terminus is reasonable, although proton transfer from water could subsequently give phenol under less basic conditions.

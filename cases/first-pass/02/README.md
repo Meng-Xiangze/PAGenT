@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 17 requests
+**reported** · declared target matched · 8 requests
 
 ## Original question
 
@@ -18,11 +18,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Tacticity and chain length are unspecified; the regular propylene repeat is modeled without specified stereochemistry.
+Polypropylene is represented by one regular linear repeat unit with unspecified chain ends and tacticity.
 
-The polymer is treated as a closed-shell hydrocarbon in the dark with no oxygen and no other stated reagents.
+No oxygen or water is included because the user specified thermal degradation in the dark without oxygen.
 
-Thermal degradation is allowed to proceed by radical-chain C-H abstraction and beta-scission/disproportionation steps inferred here.
+The initial radical is taken to be a backbone tertiary macroradical formed by C-H homolysis, since the user asks for a plausible sequence rather than naming initiation.
 
 ## Retained pathway
 
@@ -30,17 +30,13 @@ Thermal degradation is allowed to proceed by radical-chain C-H abstraction and b
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Homolysis ↔ recombination** · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · H10 unpaired e⁻ 0→1
+1. **Homolysis ↔ recombination** · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · H7 unpaired e⁻ 0→1
 
-2. **Radical 3-centre relay** · Form H10–H11 · C1 implicit H 2→1 · C1 unpaired e⁻ 0→1 · H10 unpaired e⁻ 1→0
-
-3. **Radical 3-centre relay** · C1–C2 1→2 · Break C2–C3 · C1 unpaired e⁻ 1→0 · C3 unpaired e⁻ 0→1
-
-4. **Homolysis ↔ recombination** · Form C2–C3 · C2 unpaired e⁻ 1→0 · C3 unpaired e⁻ 1→0
+2. **Radical 3-centre relay** · C1–C2 1→2 · Break C1–C5 · C2 unpaired e⁻ 1→0 · C5 unpaired e⁻ 0→1
 
 ### Declared endpoint
 
-- chain · `C-C=C-C`
+- chain · `[#6]=[#6]`
 
 ## Computation
 
@@ -48,41 +44,22 @@ no new calculation
 
 ## First answer
 
-One plausible **dark, oxygen-free thermal route** to an internal backbone C=C in polypropylene is a radical dehydrogenation of two adjacent backbone carbons. In the engine model the propylene repeat was expanded to a segment
+A plausible dark, oxygen-free thermal sequence for polypropylene is:
 
-`C6–C5(CH3 C4)–C1–C2(CH3 C3)–C9–C8–C7`
+1. **Initiation by backbone C–H homolysis**\
+   A tertiary backbone C–H bond is cleaved homolytically. In the numbered pool, C2–H7 breaks, giving a tertiary macroradical at C2 and a hydrogen radical H7.\
+   - Bond change: C2–H7 \(1 \to 0\)
+   - Unpaired electrons: C2 \(0 \to 1\), H7 \(0 \to 1\)
 
-with C1 originally a backbone CH2 and C2 a backbone CH.
+2. **β-Scission of the tertiary macroradical**\
+   The radical at C2 undergoes β-scission through a three-centre radical relay involving C2, C1, and C5:\
+   - C1–C2 single bond becomes a C=C double bond.
+   - C1–C5 bond breaks.
+   - The radical moves from C2 to C5.
 
-### Elementary sequence
+   This produces an unsaturated chain end with the backbone double bond C1=C2, a new radical-bearing fragment at C5, and preserves the pendant methyl groups. The product containing atoms 1–3 is the vinylidene-type unsaturated fragment \(\mathrm{CH_2=C(CH_3)-}\) with its chain continuation at C2.
 
-1. **Thermal C–H homolysis at the tertiary backbone carbon C2**\
-   C2–H → C2• + H• (the H becomes atom H10).\
-   This is the initiation step; it is high-barrier and therefore represents a high-temperature channel, not a low-temperature process.
+**Verification:**\
+The path was confirmed: the chain requirement `[#6]=[#6]` matched atoms 1 and 2, i.e. the carbon–carbon double bond on the polypropylene backbone. The recorded operations were 2 accepted elementary steps, 1 chain expansion, 0 supply additions, 0 withdrawals, and 0 rejected step checks. No photons or oxygen were used, consistent with dark, oxygen-free thermal conditions.
 
-2. **H• abstraction of an adjacent hydrogen from C1**\
-   H10• + H–C1 → H–H (H10–H11) + C1•.\
-   This produces H2 and leaves C1• adjacent to C2•: a vicinal backbone diradical.
-
-3. **Three-centre radical relay / β-scission-type unsaturation**\
-   C1• couples with the C2–C3 σ bond: C1–C2 becomes a double bond and C2–C3 is temporarily broken, expelling the C3 methyl radical.\
-   Formally: C1–C2 1→2, C2–C3 1→0; C1 radical is quenched and C3 becomes a radical, while C2 remains a vinyl radical.
-
-4. **Radical recombination restores C2–C3**\
-   C2• + C3• → C2–C3 σ bond.\
-   Both unpaired electrons are paired, and the methyl substituent is reattached.
-
-### Net result
-
-The final polymer segment contains the internal backbone double bond
-
-`C5–C1=C2–C9`
-
-as well as the four-carbon motif `C–C=C–C`; H2 is released as a by-product. The backbone path is retained, and the methyl substituent at C2 is restored. No O2 or photons are involved.
-
-### Verification and caveats
-
-- The engine recorded **4 accepted elementary steps**, **2 chain expansions**, **0 supplies**, **2 withdrawals**, and **0 rejected step checks**.
-- Both withdrawals discarded uncommitted drafts: an initial C1–H homolysis and an attempted forward C1–C2 homolysis that would have cleaved the bond rather than formed the π bond. They were not chemical steps and did not alter the final path.
-- `confirm_path` succeeded and verified the requested `C–C=C–C` motif and the quoted requirement “forms a carbon–carbon double bond on the polymer backbone.”
-- This is a plausible high-temperature disproportionation/dehydrogenation-type channel, not a claim that it is the dominant PP degradation pathway. Conventional single-macroradical β-scission more typically gives a terminal alkene. No barrier calculation, spin-coupling treatment, cage-effect estimate, or comparison with other pathways was performed here.
+The engine checked connectivity, bond changes, charge, and unpaired-electron bookkeeping; it did not establish a barrier. Thermal C–H homolysis is a high-energy initiation step, and other initiation routes such as C–C scission at weak links are possible in real PP pyrolysis. The radicals formed here could subsequently terminate by hydrogen transfer or disproportionation, but the verified backbone double bond is already formed in the β-scission step.

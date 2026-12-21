@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 30 requests
+**reported** · declared target matched · 22 requests
 
 ## Original question
 
@@ -10,23 +10,19 @@ Consider poly(lactic acid) (PLA) undergoing hydrolysis in acidic aqueous solutio
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][O:1][CH:2]([CH3:3])[C:4](=[O:5])[*:2].[OH2:6].[OH3+:7]`
+Submitted SMILES · `[*:1]OC(C)C(=O)[*:2]`
 
 Mapped structures in the initial material pool
 
 `*[O:1][CH:2]([CH3:3])[C:4](*)=[O:5]`
 
-`[O:6]([H:8])[H:9]`
-
-`[O+:7]([H:10])([H:11])[H:12]`
-
 ### Modelling assumptions
 
-The PLA stereochemistry was not specified, so it is left unspecified.
+Lactic-acid repeat stereochemistry and polymer tacticity were not specified, so the repeat is written without stereochemical annotation.
 
-The acidic aqueous medium is represented by water and hydronium ion.
+The acidic aqueous medium is represented as bulk water with proton catalysis from the acid; no separate acid counterion is treated as a stoichiometric reactant.
 
-PLA is represented as a regular open-ended repeat unit.
+The required polymer bond cleavage is the ester C-O bond on the carbonyl side, consistent with acid-catalyzed acyl-oxygen hydrolysis.
 
 ## Retained pathway
 
@@ -34,33 +30,25 @@ PLA is represented as a regular open-ended repeat unit.
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Closed-shell 3-centre relay** · Form O5–H10 · Break O7–H10 · O5 charge 0→1 · O7 charge 1→0
+1. **Closed-shell 3-centre relay** · Form O5–H17 · Break O16–H17 · O5 charge 0→1 · O16 charge 1→0
 
-2. **Closed-shell 3-centre relay** · C4–O5 2→1 · Form C4–O6 · O5 charge 1→0 · O6 charge 0→1
+2. **Closed-shell 3-centre relay** · C4–O5 2→1 · Form C4–O20 · O5 charge 1→0 · O20 charge 0→1
 
-3. **Closed-shell 3-centre relay** · Break O6–H8 · Form O7–H8 · O6 charge 1→0 · O7 charge 0→1
+3. **6-centre cyclic concerted** · C4–O5 1→2 · Break C4–O8 · Break O5–H17 · Form O8–H24 · Form H17–O23 · Break O23–H24
 
-4. **Closed-shell 3-centre relay** · Break O7–H8 · Form H8–O15 · O7 charge 1→0 · O15 charge 0→1
+4. **Closed-shell 3-centre relay** · Form O16–H21 · Break O20–H21 · O16 charge 0→1 · O20 charge 1→0
 
-5. **Closed-shell 3-centre relay** · C4–O5 1→2 · Break C4–O15 · O5 charge 0→1 · O15 charge 1→0
+5. **Closed-shell 3-centre relay** · Form O15–H18 · Break O16–H18 · O15 charge 0→1 · O16 charge 1→0
 
-6. **Closed-shell 3-centre relay** · Break O5–H10 · Form O7–H10 · O5 charge 1→0 · O7 charge 0→1
+6. **Closed-shell 3-centre relay** · C14–O15 2→1 · Form C14–O23 · O15 charge 1→0 · O23 charge 0→1
 
-7. **Closed-shell 3-centre relay** · Break O7–H10 · Form H10–O22 · O7 charge 1→0 · O22 charge 0→1
+7. **6-centre cyclic concerted** · Break O1–C14 · Form O1–H19 · C14–O15 1→2 · Break O15–H18 · Form O16–H18 · Break O16–H19
 
-8. **Closed-shell 3-centre relay** · C21–O22 2→1 · Form C21–O23 · O22 charge 1→0 · O23 charge 0→1
-
-9. **Closed-shell 3-centre relay** · Form O7–H24 · Break O23–H24 · O7 charge 0→1 · O23 charge 1→0
-
-10. **Closed-shell 3-centre relay** · Form O1–H24 · Break O7–H24 · O1 charge 0→1 · O7 charge 1→0
-
-11. **Closed-shell 3-centre relay** · Break O1–C21 · C21–O22 1→2 · O1 charge 1→0 · O22 charge 0→1
-
-12. **Closed-shell 3-centre relay** · Form O7–H10 · Break H10–O22 · O7 charge 0→1 · O22 charge 1→0
+8. **Closed-shell 3-centre relay** · Form O16–H17 · Break H17–O23 · O16 charge 0→1 · O23 charge 1→0
 
 ### Declared endpoint
 
-- cleaved · `[C:1](=[O])-[O:2]`
+- cleaved · `[C:1](=[O])[O:2]`
 - free · `CC(O)C(=O)O`
 
 ## Computation
@@ -69,39 +57,25 @@ no new calculation
 
 ## First answer
 
-## Outcome
+The path is confirmed: the one net new free molecule is lactic acid (mol_16: atoms C3–C2(O1–H19)–C4(=O5)–O20–H22), and the required ester C(=O)–O bond loss is verified at step 7 (bond 1–14 gone completely; the analogous C4–O8 loss occurred at step 3).
 
-The elementary-step sequence ran to completion in the pool and the endpoint was confirmed: one ester C(acyl)–O bond is recorded as severed (C21–O1, step 11) and free lactic acid `CC(O)C(=O)O` (mol_23, atoms 1,2,3,4,5,6) has gone from 0 to 1 molecule. Operations: 12 committed steps, 2 chain expansions, 1 supplementary water, 0 withdrawals, 0 rejected checks. Path id `dcb071208576`.
+## Mechanism actually executed (8 elementary steps)
 
-## Starting pool
+**Hydrolysis of the right ester bond C4–O8**
+1. **Carbonyl protonation** – hydronium H17 → O5 (3-centre polar relay): O5 becomes +1, hydronium becomes water. Free ester activation in acid.
+2. **Water addition** – lone pair of water O20 → C4; C4=O5 π pair → O5: tetrahedral intermediate, neutral O5–H and oxonium O20 (+1).
+3. **Collapse by a six-centre water relay** (H17–O5–C4–O8–H24–O23): C4=O5 reformed (1→2), C4–O8 broken, O8 protonated by H24 from water O23, O23 re-protonated by H17 from O5. Addition and C–O cleavage were kept as separate steps (A3), and the two protons moved through a water carrier rather than a tight four-centre transfer (H1).
+4. **Deprotonation** of O20 (acid) by water O16 → hydronium regenerated; C4 becomes –C(=O)O20H.
 
-PLA was entered as the regular repeat unit `CC(O[*:1])C(=O)[*:2]`, junction O–C, expanded one unit on each side so that a real `…C(=O)–O–CH(CH3)–C(=O)–O–…` ester junction existed at both ends of the target unit (atoms 4–15 and 21–1). Water molecules (O6H2, later O23H2) and one hydronium (O7H3⁺) represent the acidic aqueous medium. Medium was set to water; stereochemistry left unspecified as not given.
+**Hydrolysis of the left ester bond C14–O1**
+5. Hydronium H18 → O15 (protonation of the second carbonyl).
+6. Water O23 → C14; C14=O15 → single: second tetrahedral intermediate (O23 +1).
+7. **Six-centre water relay** (O1–C14–O15–H18–O16–H19): C14=O15 reformed, **C14–O1 broken**, O1 protonated by H19. This is the step that severs the last polymer bond holding the central residue, so O1–C2 becomes an –OH of the free lactic acid while C4 already carried –C(=O)–O20H from step 4. The two ends were hydrolysed independently, as required — no merging of cleavage with trapping.
+8. Deprotonation of O23 by water O16 → neutral carboxylic acid ends on the residual fragments, hydronium catalyst restored.
 
-## Mechanism actually executed (acid-catalysed A_AC2, stepwise)
+**Bookkeeping:** 2 chain expansions (neighbours at both ports), 3 supplies (one H3O⁺, two H₂O), 8 accepted steps, 0 withdrawals, 0 rejected checks. Net: one interior residue released as free lactic acid; the two neighbouring residues remain as chain fragments bearing a new –OH (O8–H24) and a new –COOH (C14(=O15)O23H25).
 
-Each of the two flanking ester bonds was hydrolysed by the same six-step cycle; the hydronium is a true catalyst and comes back unchanged.
-
-**First ester (C4–O15), steps 1–6**
-1. Hydronium H10⁺ transfers a proton to the carbonyl oxygen O5 (O5 → +1 oxonium, O7 → neutral water). This is the electrophilic activation.
-2. Water O6 adds to the activated carbon C4: C4=O5 (order 2) becomes C4–O5 (order 1) and C4–O6 forms; the +1 charge moves to the attacking oxygen O6. Tetrahedral intermediate.
-3. O6–H8 is transferred to solvent water O7, giving neutral tetrahedral intermediate and regenerating hydronium.
-4. Hydronium protonates the bridging ester oxygen O15 (O15 → +1, O7 → neutral), converting it into the leaving group.
-5. Collapse: O5 lone pair reforms C4=O5 while **C4–O15 breaks** (O15 leaves as neutral R–OH, O5 becomes +1). This is the actual C(acyl)–O cleavage of this bond, and the part of the chain carrying O15 (mol_13, next unit, O15–H8, new alcohol terminus) is set free.
-6. O5–H10 is removed by water O7 → neutral carboxylic acid at C4 (C4(=O5)–O6H9) and regenerated hydronium.
-
-**Second ester (C21–O1), steps 7–12** — same sequence at the other junction:
-7. protonation of O22 → O22H⁺; 8. water O23 adds to C21 (C21=O22 → C21–O22), tetrahedral intermediate; 9. O23–H24 to solvent O7; 10. protonation of the bridging oxygen O1 (→ O1H⁺, the oxygen that belongs to the central repeat unit); 11. collapse with **C21–O1 broken** and C21=O22 reformed; 12. deprotonation of O22H⁺ by water O7 to the neutral acid terminus C21(=O22)–O23H25, hydronium restored.
-
-Net atom bookkeeping for the released monomer: O1 (with H24) and O6 (with H9) are the two new hydroxyl oxygens derived from the two consumed water molecules (one oxygen into the acid, one into the α-OH), while O15 and O23 become the alcohol/acid termini of the neighbouring fragments. O1 stayed bonded to C2 throughout; C4–O15 and C21–O1 are the two formed/severed bonds; the carbonyl oxygens O5 and O22 are the original ones re-formed.
-
-## Trace and scope
-
-- Cleavage requirement matched on C21–O1 (step 11); the free-lactic-acid match (atoms 1,2,3,4,5,6) traces back through steps 1–11, i.e. the atom set of the released monomer is the atom set of the central repeat unit O1–C2–C3–C4–O5 plus water-derived O6.
-- Product steps list 1–11; no unlinked cleavage and no photons involved (0 photon caps set, dark/thermal assumed).
-
-## Unresolved / not tested
-
-- No barrier was computed for any step; I did not run local DFT here, so relative ease of these proton transfers versus a concerted six-centre water relay, or of collapse through an alternative zwitterionic (protonated acid + alkoxide) ion pair, is untested. The engine verified connectivity, charge and electron bookkeeping only.
-- The model is a three-unit chain window; real PLA has further repeat units beyond the two open sites (s1 at O20 and s1 at C16). Free lactic acid from an interior unit requires two successive chain scissions as done here; in a real chain the same chemistry operating repeatedly on chain ends gives the same monomer.
-- Stepwise (ion-pair) proton transfers were chosen rather than a coupled relay; medium stabilization of the short-lived oxonium/hydronium pairs is assumed from bulk water, not calculated.
-- Stereochemistry (L/D) is unspecified, and no side reactions (e.g. acid-catalysed transesterification, alcoholysis, decarboxylation) were explored.
+## What is and is not established
+- The engine verified bonds, electron/charge bookkeeping and the declared targets only. No barrier was computed here; the choice of the water-relayed six-centre collapse over a direct four-centre proton transfer rests on the H1 comparison, not on a calculation for this polymer, and the alternative was not tested.
+- I assumed bulk acidic water with hydronium as a regenerated catalyst (one explicit H₃O⁺); a real acid counterion, proton inventory and pH dependence are not modelled. Each hydrolysis also consumes a water molecule stoichiometrically.
+- Only acyl–oxygen (C(=O)–O) cleavage is traced. Alkyl–oxygen (O–Cα) cleavage, which would give a different product set, was not explored; the substrate was truncated stereochemistry-free and to one neighbour on each side, so chain-length and stereochemical (L/D) consequences on rates are unassessed.

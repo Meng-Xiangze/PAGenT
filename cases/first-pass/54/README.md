@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 11 requests
+**reported** · declared target matched · 15 requests
 
 ## Original question
 
@@ -20,13 +20,11 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-Isotactic polypropylene is represented by one all-same-configuration repeat, [*:1]CH2-CH(CH3)-[*:2]; the opposite enantiomorphic all-same chain is equivalent here.
+The isotactic polymer is represented by one all-same-configuration propylene repeat, -CH2-CH(CH3)-, with open continuation sites.
 
-Air is modeled as a supply of triplet O2; N2 and other air components are not structural participants.
+Air is represented by triplet molecular oxygen; no water, peroxide initiator, or catalyst is added as a starting material.
 
-Heating supplies thermal energy for autoxidation; the stated absence of irradiation means no photons are supplied.
-
-The requested ketone end group is taken to be the terminal methyl ketone -CH2-C(=O)-CH3 produced on the ketone-bearing fragment after backbone scission.
+Heating supplies thermal activation but no stated temperature, pressure, or finite light dose.
 
 ## Retained pathway
 
@@ -34,16 +32,20 @@ The requested ketone end group is taken to be the terminal methyl ketone -CH2-C(
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **Radical 3-centre relay** · O4–O5 2→1 · Form O4–H9 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
+1. **Radical 3-centre relay** · O4–O5 2→1 · Form O4–H11 · C2 implicit H 1→0 · C2 unpaired e⁻ 0→1 · O5 unpaired e⁻ 0→1 · O4–O5 triplet→∅
 
-2. **Radical 3-centre relay** · Form C2–O5 · Break O4–O5 · C2 unpaired e⁻ 1→0 · O4 unpaired e⁻ 0→1
+2. **Homolysis ↔ recombination** · Form C2–O9 · O9–O10 2→1 · C2 unpaired e⁻ 1→0 · O10 unpaired e⁻ 0→1 · O9–O10 triplet→∅
 
-3. **Radical 3-centre relay** · C2–O5 1→2 · Break C2–C8 · O5 unpaired e⁻ 1→0 · C8 unpaired e⁻ 0→1
+3. **Radical 3-centre relay** · Form O10–H12 · C7 implicit H 1→0 · C7 unpaired e⁻ 0→1 · O10 unpaired e⁻ 1→0
+
+4. **Homolysis ↔ recombination** · Break O9–O10 · O9 unpaired e⁻ 0→1 · O10 unpaired e⁻ 0→1
+
+5. **Radical 3-centre relay** · Break C1–C2 · C2–O9 1→2 · C1 unpaired e⁻ 0→1 · O9 unpaired e⁻ 1→0
 
 ### Declared endpoint
 
-- cleaved · `[CH2:1][CH:2]`
-- chain · `[C&H2]-C(=O)-[C&H3]`
+- cleaved · `[CH2:1][CH:2](C)`
+- chain · `[C&H3]-C(=O)-C`
 
 ## Computation
 
@@ -51,14 +53,23 @@ no new calculation
 
 ## First answer
 
-A plausible dark, thermal autoxidation route is:
+A plausible dark, thermal route is a polypropylene autoxidation followed by hydroperoxide decomposition and β-scission. The engine confirmed this five-step structural path from the numbered pool.
 
-1. **Initiation by tertiary H abstraction.** The weak tertiary backbone C–H bond is attacked by triplet O₂, giving a tertiary macroradical and HO₂•. In the tracked atoms: C2–H is broken, O4–H forms, and the O4–O5 bond order falls from 2 to 1.
-2. **Chain branching to an alkoxy radical.** The tertiary macroradical reacts with HO₂• at the terminal oxygen. O–O cleavage forms C2–O5 and releases •OH, giving a tertiary alkoxy radical. This is the high-temperature R• + HO₂• → RO• + •OH channel; no singlet O₂ is required.
-3. **β-Scission and backbone cleavage.** The tertiary alkoxy radical undergoes β-scission: C2–O5 becomes a C=O double bond and the adjacent backbone bond C2–C8 breaks. C8 remains a carbon radical on the detached polymer fragment, while the retained end is the ketone –CH₂–C(=O)–CH₃.
+| Step | Actual atom changes | Intermediate/result |
+|---|---|---|
+| 1. Initiation | Triplet O2 O4–O5 abstracts H11 from tertiary backbone C2; O4–H11 forms, C2–H11 breaks, and C2 becomes a radical | Tertiary macroradical at C2 plus HO2• |
+| 2. O2 capture | C2 radical adds to a second O2 at O9; C2–O9 forms and O9–O10 becomes single | Tertiary peroxyl radical C2–O9–O10• |
+| 3. Intramolecular H transfer | O10• abstracts H12 from neighboring tertiary C7 through the six-membered arrangement O10–O9–C2–C8–C7–H; O10–H12 forms and C7–H12 breaks | Hydroperoxide C2–O9–O10–H plus C7 radical |
+| 4. Hydroperoxide homolysis | O9–O10 breaks | Alkoxy radical C2–O9• plus HO• |
+| 5. β-Scission | C2–O9 becomes a C=O double bond, C1–C2 backbone bond breaks, and the unpaired electron moves to C1 | Ketone fragment containing CH3–C(=O)–CH2– and a separate C1 radical fragment |
 
-I expanded one neighboring repeat at the open site to represent the backbone bond being broken by β-scission.
+The key backbone cleavage is therefore bond **[1,2]**, between the original CH2 carbon C1 and the substituted backbone carbon C2. The ketone motif is formed at C2: C2 remains bonded to methyl C3 and to retained-chain C8 while C2=O9 forms. Thus a methyl-ketone end group, CH3–C(=O)–CH2–, is produced at the broken end, while C1 becomes a radical chain end.
 
-The engine confirmed both requested structural outcomes: the backbone cleavage matched the loss of bond **2–8**, and the ketone end matched atoms **1, 2, 3, and 5** as [CH₂]–C(=O)–[CH₃]. The path used **3 committed steps, 1 chain expansion, 1 pool supplement, 0 withdrawals, and 0 rejected step checks**. One extra triplet O₂ remained unused in the pool as part of the modeled air supply.
+The path was confirmed structurally:
 
-This confirms connectivity, electron bookkeeping, and the declared endpoints only. It does not establish barriers, radical-pair spin evolution, cage escape, or kinetics; no local DFT calculation was run. Subsequent trapping of •OH and the detached carbon radical is not specified, and the engine does not exclude alternative autoxidation or hydroperoxide-decomposition routes.
+- Cleavage target `[CH2:1][CH:2](C)` matched the broken C1–C2 bond in step 5.
+- Ketone target `[C&H3]-C(=O)-C` matched atoms including C3–C2(=O9)–C8.
+- Operations: **5 accepted steps, 1 chain expansion, 1 supplemental O2 molecule, 0 withdrawals, 0 rejected step checks**.
+- No photon steps were used; the recorded conditions are dark/gas.
+
+Chemically, this is consistent with radical O2 capture and thermal ROOH O–O homolysis followed by alkoxy β-scission, but the engine checked structural and electron bookkeeping, not rates. The initiation by triplet O2 is a slow thermal hypothesis; the radical-pair spin coupling is unassigned, and no barrier was computed for this tertiary polypropylene system. The intramolecular H-transfer geometry is also only a plausibility argument—analogous secondary-alkylperoxyl or isolated-hydroperoxide data differ from a gas-phase tertiary polymer segment. Other initiation or H-transfer routes are not excluded.

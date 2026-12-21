@@ -10,7 +10,7 @@ Consider a polylactic acid (PLA) chain with a carboxylic acid chain end (–COOH
 
 ## Starting pool
 
-Submitted SMILES · `*[O:1][CH:2]([CH3:3])[C:4](=[O:5])[OH:6].[O-:7][O:8]`
+Submitted SMILES · `*OC(C)C(=O)O.[O-][O]`
 
 Mapped structures in the initial material pool
 
@@ -20,11 +20,13 @@ Mapped structures in the initial material pool
 
 ### Modelling assumptions
 
-The drawn PLA window is one terminal lactyl repeat ending in a real carboxylic acid, with the rest of the polymer continuing through the starred oxygen.
+The PLA is represented by one lactic-acid repeat unit at the carboxylic-acid chain end, with an open continuation (*) toward the rest of the polymer.
 
-The other PLA chain end and molecular weight are unspecified and are not needed for this end-group reaction.
+The terminal carboxylic acid O-H is the proton donor; superoxide is the base.
 
-Superoxide anion is present as a separate unlimited reagent; no solvent, illumination, or heating condition is stated.
+The hydroperoxyl radical is represented as neutral HOO• by [OH][O].
+
+Superoxide anion is available in unlimited supply, as stated in the question.
 
 ## Retained pathway
 
@@ -36,7 +38,7 @@ Each row shows the participating species. The engine checked these edits against
 
 ### Declared endpoint
 
-- present · `[O][OH]`
+- present · `[OH][O]`
 
 ## Computation
 
@@ -44,22 +46,14 @@ no new calculation
 
 ## First answer
 
-A plausible single elementary step is direct proton transfer from the PLA carboxylic acid end to superoxide anion:
+**Confirmed pathway.** The verified route is a single intermolecular proton transfer from the terminal carboxylic-acid group of the PLA chain to superoxide anion.
 
-\[
-\mathrm{PLA{-}C(=O)O{-}H + {}^{-}O{-}O^{\bullet}}
-\;\longrightarrow\;
-\mathrm{PLA{-}C(=O)O^{-} + H{-}O{-}O^{\bullet}}
-\]
+- **Reactants in the pool:** PLA carboxylic-acid chain end with terminal O6–H9 (atom 9 is the explicit acidic hydrogen) and superoxide O7–O8, where O7 carries formal charge −1 and O8 carries one unpaired electron.
+- **Elementary step:** `primitive.polar_3center_relay` (forward), with O7 as the acceptor of the proton (a = 7), H9 as the transferring hydrogen (b = 9), and O6 as the donor oxygen (c = 6).
+- **Verified bond changes:** O6–H9 is broken (order 1 → 0) and O7–H9 is formed (order 0 → 1).
+- **Charge and electron bookkeeping:** O7 changes from charge −1 to 0; O6 changes from 0 to −1. The single unpaired electron stays on O8, and total charge and electron count are conserved.
+- **Products:** neutral HOO• (O7–O8 with the radical on O8, represented as `[OH][O]`) plus a PLA-chain carboxylate at the former acid end (O6 bearing charge −1).
 
-**Verified atom-level changes**
-- The carboxylic acid proton **H9** on oxygen **O6** is transferred to the anionic oxygen **O7** of superoxide.
-- The **O6–H9** bond (order 1) breaks; the **O7–H9** bond forms.
-- **O7** changes from formal charge −1 to 0; **O6** changes from 0 to −1, giving the PLA carboxylate end.
-- The unpaired electron remains on **O8**, so the product is the hydroperoxyl radical **H–O7–O8•**, not the hydroperoxide anion.
-- Total charge and radical count are conserved.
+**Result:** One accepted step; confirm_path verified that the required hydroperoxyl radical is present at the endpoint. No withdrawals or rejected steps occurred.
 
-The engine confirmed the endpoint requirement that hydroperoxyl radical be present after **one elementary step**, with no chain expansion, extra supply, or withdrawn steps.
-
-**Scope and uncertainties**
-This is a structural and electron-bookkeeping verification, not a kinetic calculation. No barrier was computed, and the engine does not establish whether this direct three-centre proton transfer outcompetes solvent-mediated proton relays or other reactions in a particular medium. No solvent or thermal/light conditions were specified, so the pathway is proposed on acid–base plausibility under the stated unlimited superoxide supply.
+**Caveats:** The engine verified the bond changes, electron bookkeeping, charge balance, and endpoint connectivity; it did not calculate a barrier. This is a plausible minimal acid–base step: superoxide is a strong base, so direct proton abstraction from a carboxylic acid is chemically reasonable. This route does not by itself rule out relay-assisted proton transfer or other competing reactions in the medium. The PLA was represented by the lactic-acid repeat unit at the carboxylic-acid end; the polymer continuation was retained.

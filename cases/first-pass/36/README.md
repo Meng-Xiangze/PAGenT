@@ -2,7 +2,7 @@
 
 [All questions](../README.md) · [Operation record](record.json)
 
-**reported** · declared target matched · 7 requests
+**reported** · declared target matched · 9 requests
 
 ## Original question
 
@@ -10,27 +10,27 @@ A cellulose acetate film is stored in moist air. Acetic acid has already formed.
 
 ## Starting pool
 
-Submitted SMILES · `[*:1][C@@H]1O[C@H](COC(C)=O)[C@@H](O[*:2])[C@H](O)[C@@H]1O.O.CC(=O)O.O=O`
+Submitted SMILES · `*[C@@H]1O[C@H](COC(C)=O)[C@@H](O*)[C@H](OC(C)=O)[C@H]1OC(C)=O.CC(=O)O.O.O=O`
 
 Mapped structures in the initial material pool
 
-`*[C@@H:1]1[O:2][C@H:3]([CH2:4][O:5][C:6]([CH3:7])=[O:8])[C@@H:9]([O:10]*)[C@H:11]([O:12][H:22])[C@@H:13]1[O:14][H:23]`
+`*[C@@H:1]1[O:2][C@H:3]([CH2:4][O:5][C:6]([CH3:7])=[O:8])[C@@H:9]([O:10]*)[C@H:11]([O:12][C:13]([CH3:14])=[O:15])[C@H:16]1[O:17][C:18]([CH3:19])=[O:20]`
 
-`[O:15]([H:24])[H:25]`
+`[CH3:21][C:22](=[O:23])[O:24][H:28]`
 
-`[CH3:16][C:17](=[O:18])[O:19][H:26]`
+`[O:25]([H:29])[H:30]`
 
-`[O:20]=[O:21]` · X3Sigma_g-
+`[O:26]=[O:27]` · X3Sigma_g-
 
 ### Modelling assumptions
 
-The unspecified cellulose acetate substitution is represented by one regular beta-1,4 anhydroglucose period carrying a C6 acetate and C2/C3 hydroxyls; the periodic representation is only a representative local acetate-containing chain environment.
+The cellulose acetate segment is represented by one β-D-anhydroglucose residue carrying acetate esters at C2, C3 and C6, with open glycosidic continuations at C1 and C4.
 
-Moist air supplies water and oxygen; oxygen is not required in the proposed acid-catalyzed hydrolysis pathway.
+Moist air is represented as water plus triplet O2; O2 is a spectator for the deacetylation step.
 
-The preformed acetic acid acts as a proton-transfer catalyst and is regenerated after acyl-oxygen cleavage.
+The preformed acetic acid is a separate molecule and acts as a proton shuttle/catalyst rather than being consumed in the net reaction.
 
-Open ports denote continuation of the real beta-1,4 cellulose backbone and are not additional atoms.
+The new hydroxyl oxygen is assumed to come from water, while the released acetic acid retains the cleaved acetate acetyl group.
 
 ## Retained pathway
 
@@ -38,16 +38,15 @@ Open ports denote continuation of the real beta-1,4 cellulose backbone and are n
 
 Each row shows the participating species. The engine checked these edits against the material pool. It did not establish kinetics, chemical preference or agreement with the original question.
 
-1. **6-centre cyclic concerted** · C6–O8 2→1 · Form C6–O15 · Form O8–H26 · Break O15–H24 · Form O19–H24 · Break O19–H26
+1. **6-centre cyclic concerted** · C18–O20 2→1 · Form C18–O25 · Form O20–H28 · Break O24–H28 · Form O24–H30 · Break O25–H30
 
-2. **4-centre cyclic concerted** · Break O5–C6 · Form O5–H26 · C6–O8 1→2 · Break O8–H26
+2. **6-centre cyclic concerted** · Break O17–C18 · Form O17–H30 · C18–O20 1→2 · Break O20–H28 · Form O24–H28 · Break O24–H30
 
 ### Declared endpoint
 
-- cleaved · `[CH3:1][C:2](=O)[O:3][CH2:4]`
-- chain · `[C&H2:1]-[O&H1:2]`
+- cleaved · `[CH3][C:1](=[O])[O:2][C]`
+- chain · `[O&H1]-C`
 - free · `CC(=O)O`
-- present · `CC(=O)O`
 
 ## Computation
 
@@ -55,34 +54,25 @@ no new calculation
 
 ## First answer
 
-## Verified pathway: acetic-acid-catalyzed acyl–oxygen cleavage of a cellulose acetate side group
+The pathway was completed and `confirm_path` verified it (`path_id` 9683a51fb1d2; 2 elementary steps, 0 expansions, 0 supplements, 0 withdrawals, 0 rejected checks).
 
-The engine confirmed the path (`9e84ada7c586`, 2 committed elementary steps, both product steps linked, cleavage linked to the released acid). All atom numbers below are from the established pool.
+**Mechanism proposed**
 
-**Starting pool (relevant atoms):** chain C4–**O5**–**C6**(=O8)–C7(CH₃) acetate; water **O15**–H24/H25; preformed acetic acid C16–C17(=O18)–**O19**–H26.
+Starting motif: one acetate side group on the cellulose-acetate residue, chain–C16–O17–C18(=O20)–C19, plus a separate preformed acetic acid (C21–C22(=O23)–O24–H28), water (O25, H29, H30) and spectator triplet O2. The recorded medium is gas; the film/moist-air setting is represented by water plus O2.
 
-### Step 1 — Concerted six-centre relay (neutral, no free ion pair)
-`v1=O8, v2=H26, v3=O19, v4=H24, v5=O15, v6=C6`
+1. **Water addition to the acetate carbonyl, relayed by acetic acid.**\
+   A neutral six-centre relay O25–C18–O20–H28–O24–H30 operates. Water O25 forms C18–O25; the C18=O20 π bond is reduced to a single bond; water's H30 moves to the acid O24; and the acid's H28 moves to O20. This gives a neutral tetrahedral intermediate at C18 bearing O17 (chain), O20–H28, O25–H29 and C19. Verified atom changes: C18–O20 2→1, C18–O25 0→1, O20–H28 0→1, O24–H28 1→0, O24–H30 0→1, O25–H30 1→0. All atoms stay neutral and closed-shell.
 
-- The preformed acetic acid transfers H26 to the ester carbonyl oxygen **O8** (O19–H26 breaks, O8–H26 forms).
-- Water **O15** attacks the acetyl carbon **C6** (O15–C6 forms); the C6=O8 π bond drops to single.
-- One water proton **H24** is taken by the acetate oxygen **O19** (O15–H24 breaks, O19–H24 forms), regenerating acetic acid immediately.
+2. **C–O elimination with the second proton relay.**\
+   A second neutral six-centre relay O17–C18–O20–H28–O24–H30 cleaves the ester C18–O17 bond. H30 moves from O24 to O17, O20–H28 returns to O24, and C18=O20 is restored. Verified changes: C18–O17 1→0, O17–H30 0→1, C18–O20 1→2, O20–H28 1→0, O24–H28 0→1, O24–H30 1→0.
 
-Net: ester + water + CH₃COOH → neutral tetrahedral intermediate at C6 (bearing O5, O8–H26, O15–H25) + regenerated CH₃COOH (mol_6). Charge and radical bookkeeping stayed at zero throughout. Because the medium is gas, this coordinated relay was chosen over a stepwise route to a bare acetate/protonated-carbonyl ion pair, which would be unstabilized there.
+**Resulting products**
 
-### Step 2 — Four-centre elimination from the tetrahedral intermediate
-`v1=O5, v2=H26, v3=8, v4=6`
+- The original preformed acetic acid (atoms 21–24, 28) is regenerated unchanged: it acted as a proton shuttle, not a consumed reactant.
+- One new free acetic acid molecule is produced from the cleaved acetyl fragment plus water: C19–C18(=O20)–O25–H29, i.e. CC(=O)O. `confirm_path` recorded before = 1, after = 2 acetic acid molecules.
+- The cellulose chain retains its backbone and now carries C16–O17–H30, a hydroxyl group (verified chain motif [O&H1]–C).
+- Endpoint cleavage verified at bond [17, 18]; other acetate side groups and O2 are unchanged.
 
-- C6–O8 reforms the C=O (order 1→2).
-- H26 transfers from O8 to the leaving ester oxygen **O5** (O8–H26 breaks, O5–H26 forms).
-- The acyl–oxygen bond **C6–O5 breaks**.
+**Qualifications**
 
-### Final state (as returned)
-- **Chain hydroxyl:** C4–O5–H26, i.e. `[C&H2]-[O&H1]` (matched at atoms C4/O5).
-- **New free acetic acid:** mol_8 = C7–C6(=O8)–O15–H25, `CC(=O)O` (matched in steps 1–2; count 1 → 2).
-- **Regenerated catalyst acid:** mol_6 = the original acetic acid, now carrying H24 on O19.
-- Net stoichiometry: one ester + one H₂O → chain–OH + one CH₃COOH, with the preformed acid acting catalytically. O₂ (mol_4) was not used.
-
-## What was checked vs. what remains unchecked
-- **Checked by the engine:** bond orders, electron/unpaired count, formal-charge sum, element balance, the cleavage of the C6–O5 bond, the retained chain OH, and the increase in free acetic acid.
-- **Not established by the engine:** actual barriers. Both TSS are strained concerted rings — the 4-centre [H26–O5–C6–O8] elimination is a tight four-centre transfer. In water (H1/H2-type precedents) a water-relay or stepwise ionic route would likely be competitive, so the gas-phase preference for this concerted path is an assumption, not a computed result. If a calculation were to be run, the decisive comparison would be this 4-centre elimination against a water-assisted relay in the stated medium; local DFT on the six- and four-centre TSS would test it. No such job was run here.
+The engine verified bond orders, connectivity, electron bookkeeping, neutrality and the recorded structural target. It did not verify barrier heights, conformational accessibility of the two six-centre rings in an amorphous or crystalline film, or kinetics. No DFT was run. Alternative stepwise ionic or four-centre routes were not excluded by the tool; the gas-phase record and the exchangeability of the tracked hydrogens mean the specific proton labels are bookkeeping rather than an observable isotope pathway.
