@@ -1,5 +1,7 @@
 # 89 题单次会话研究
 
+**[First-pass grading](grading.md) · 68/89 (76.40%)** · [All 89 grades (CSV)](grades.csv)
+
 [全部首答与反应图](first-pass/README.md) · [Agent 行为分析](agent.md) · [结构统计](results.md) · [逐题指标](metrics.csv) · [复核索引](review.csv) · [运行清单](first-pass/manifest.json)
 
 ## 研究设计
@@ -63,7 +65,7 @@ python cases/decisions.py --geometry
 
 ### 逐题索引
 
-[review.csv](review.csv) 供工作台按主题检索。每行对应一份原始记录的 SHA-256。材料栏只记录是否建立物料池，目标栏记录离线结构查询结果。筛选标签由三项结构检查、会话状态和对照身份得到。建池、扩链、撤回和计算按实际操作记录，末步变化取自提交后的原子图。机理是否合理留给读者结合题设判断。
+[review.csv](review.csv) 供工作台按主题检索。每行对应一份原始记录的 SHA-256。材料栏只记录是否建立物料池，目标栏记录离线结构查询结果。筛选标签由三项结构检查、会话状态和对照身份得到。建池、扩链、撤回和计算按实际操作记录，末步变化取自提交后的原子图。
 
 ## 从空目录重做
 
@@ -90,10 +92,12 @@ python test/assess_cases.py ../new-study/first-pass --write
 
 ## Study design
 
+The [first-pass evaluation](grading.md) covers all 89 questions. The [grade table](grades.csv) links each judgement to its original record by SHA-256. Only full passes count toward the first-pass rate of **68/89 (76.40%)**.
+
 PAGenT 0.8.2 ran all 89 questions serially with DeepSeek Flash at low reasoning effort. Each question received one session with its own database and a maximum of 64 model requests. The agent saw shared primitive examples, expert notes and comparison cards. It chose when to request or wait for calculations. Prior answers, control labels and evaluation queries were withheld.
 
 The run took 5,491 seconds on 21 December 2026. All 949 requests returned complete responses, with no retransmissions. The agent confirmed paths that passed both structural checks on 81 of the 84 target questions. Two more matched the offline query only. One had no retained step.
 
 The [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/d23297e882ee7659ee66056ebdea2f85fa7a7417) fixes the agent, interface, evaluation code, questions and initial evidence. The [v0.8.2 tag](https://github.com/Meng-Xiangze/PAGenT/tree/v0.8.2) adds the public records, tables and documentation. The verifier checks the local files against the digests captured at the start of the run.
 
-The 84 target questions have three structural observations. The agent must confirm a path, satisfy its own endpoint and match a prewritten offline query to count toward the joint result. The five controls are reported separately. The offline queries reuse the runtime graph matcher. The case index records observed actions and structural checks. No chemical plausibility scores are assigned. The [decision analysis](agent.md) explains the distinctions and links the evidence to each claim.
+The 84 target questions have three structural observations. The agent must confirm a path, satisfy its own endpoint and match a prewritten offline query to count toward the joint result. The five controls are reported separately. The offline queries reuse the runtime graph matcher. The [case index](review.csv) records observed actions and structural checks. The [mechanism grades](grading.md) are separate assessments of the first answers. The [decision analysis](agent.md) explains the distinctions and links the evidence to each claim.

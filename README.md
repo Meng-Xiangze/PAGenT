@@ -14,6 +14,8 @@
 
 ## 89 题首次会话
 
+**[First-pass rate](cases/grading.md) · 68/89 (76.40%)** · 11 partial · 10 failed · [Grades and reasons (CSV)](cases/grades.csv)
+
 [PAGenT 0.8.2](https://github.com/Meng-Xiangze/PAGenT/tree/v0.8.2) 使用 DeepSeek Flash low 从 01 到 89 串行运行。每题只发送原题，使用独立会话和独立计算库，保留第一次会话的全部尝试。模型可见共享的基元示例、专家笔记和计算对照。离线查询仅在事后使用。
 
 | 观测 | 本批结果 |
@@ -65,6 +67,8 @@ python cases/decisions.py --trace 01
 
 PAGenT is a single-agent system for proposing polymer ageing and degradation mechanisms. The agent builds the starting material, proposes atom-level edits and can backtrack after checking their consequences. Ten graph primitives constrain bond and electron changes.
 
-Version 0.8.2 records 89 consecutive first sessions with DeepSeek Flash at low reasoning effort. Of the 84 target prompts, 81 had a confirmed path that satisfied both the declared endpoint and the offline query. Two additional paths matched only the offline query. The five controls are reported separately. The agent requested no new DFT calculations.
+Version 0.8.2 records 89 consecutive first sessions with DeepSeek Flash at low reasoning effort. The [first-pass rate](cases/grading.md) was **68/89 (76.40%)**, with 11 partial grades and 10 failures.
+
+**Structural checks.** Of the 84 target prompts, 81 had a confirmed path that satisfied both the declared endpoint and the offline query. Two additional paths matched only the offline query. The five controls are reported separately. The agent requested no new DFT calculations.
 
 [All 89 sessions](cases/first-pass/README.md) include the original questions, first answers, retained pathways and machine-readable actions. The [decision analysis](cases/agent.md) connects proposals, feedback and subsequent choices. See the [protocol](cases/README.md#study-design), [structural results](cases/results.md) and [execution manifest](cases/first-pass/manifest.json). The local workbench supports English in the sidebar.
