@@ -38,6 +38,16 @@ class NetworkExpansionTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_ring_membership_may_require_a_larger_neighbourhood_than_the_bond(self):
+        name, args = GRID
+        initial = name, dict(args, endpoint={'cleaved':['[C;R:1]@[C;R:2]']})
+        _, state, _ = simulate(self.root/'boundary', [initial, reveal('s1'), reveal('s3')])
+        setup = state['journal']['boundary1']['result']
+        self.assertEqual(setup['unresolved_cleavages'], [1])
+        self.assertEqual(setup['pool']['max_assigned_atom_number'], 1)
+        self.assertEqual(endpoints.recheck_inputs(state), {'missing':[], 'unresolved':[]})
+        self.assertEqual(state['material_pool']['max_assigned_atom_number'], 3)
+
     def call(self, state, op):
         name, args = op
         cid = 'more' + str(len(state['journal']))

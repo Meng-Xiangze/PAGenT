@@ -89,10 +89,10 @@ STUDIES = common.ROOT / 'cases' / 'first-pass'
 
 def _questions(batch):
     """Editorial notes stay outside the measured records and research prompts."""
-    from polymer_mechanism_agent import __version__
     from polymer_mechanism_agent.store import digest
-    if batch['snapshot'].get('version') != __version__:
-        raise HTTPException(409, 'Study and workbench versions do not match')
+    # A reader consumes the archive format. Exact source equality belongs to replay.
+    if batch.get('schema') != 'pagent-first-answer/1' or not batch['snapshot'].get('version'):
+        raise HTTPException(409, 'Unsupported study format')
     questions = (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8')
     texts = {row['id']: row['question'] for row in map(json.loads, questions.splitlines())}
     if digest(texts) != batch['snapshot']['questions']:
@@ -141,8 +141,8 @@ def published(number: str):
     from polymer_mechanism_agent.store import digest
     article = _questions(batch)[number]
     case = load('record.json')
-    if digest(article['question']) != case['question_hash']:
-        raise HTTPException(409, 'Changed question')
+    if case.get('schema') != batch['schema'] or case.get('id') != number or digest(article['question']) != case['question_hash']:
+        raise HTTPException(409, 'Inconsistent study record')
     results = []
     for attempt in case['dft']:
         item = load(attempt['file'])

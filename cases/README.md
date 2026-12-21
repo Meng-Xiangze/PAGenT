@@ -53,7 +53,7 @@
 
 ## 离线复核
 
-按[启动说明](../README.md#启动)准备 Python 依赖即可。以下命令不构建前端，不调用模型或量子化学求解器。
+按[启动说明](../README.md#启动)准备 Python 依赖并进入[包含本批源码与记录的 0.8.1 工作目录](https://github.com/Meng-Xiangze/PAGenT/tree/ea269d6efdb1a9567e01c5783a5ccda31db361fc)。以下命令不构建前端，不调用模型或量子化学求解器。
 
 ```sh
 python test/assess_cases.py

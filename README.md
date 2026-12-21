@@ -1,6 +1,6 @@
 # PAGenT
 
-**Polymer Ageing Genome / Generation Toolkits** · 0.8.1 · [引用](CITATION.cff) · [Apache 2.0](LICENSE) · [English](#english)
+**Polymer Ageing Genome / Generation Toolkits** · 0.8.2 · [引用](CITATION.cff) · [Apache 2.0](LICENSE) · [English](#english)
 
 给出材料、环境和待解释的现象，PAGenT 让一个 AI Agent 从起始结构开始，逐步提出聚合物老化与降解机理。模型选择反应位点、扩链、补料和撤回。引擎用十条拓扑基元检查每次成断键、电子与物料变化。研究者可以从产物追溯到具体原子，也可以查看模型中途放弃的步骤。
 
@@ -40,9 +40,11 @@ python PAGenT.py
 
 打开 **任务历史 → 公开盲测记录** 即可离线阅读。新建研究时在设置中填写模型连接。量子化学计算另需[配置 PySCF](dft/README.md#保存与执行)。
 
-仅复核研究数据时，只需 Python 依赖。下列命令分别重放整批会话、查看一次具体决策，不产生 API 费用。
+0.8.2 在建池时检查必断键，并完整读取点分隔的物料。公开研究保留了 0.8.1 的全部首答。复核时在独立目录使用[同批源码与数据](https://github.com/Meng-Xiangze/PAGenT/tree/ea269d6efdb1a9567e01c5783a5ccda31db361fc)，只需 Python 依赖，无 API 费用。
 
 ```sh
+git worktree add --detach ../PAGenT-0.8.1 ea269d6efdb1a9567e01c5783a5ccda31db361fc
+cd ../PAGenT-0.8.1
 python test/assess_cases.py
 python cases/decisions.py --trace 32
 ```

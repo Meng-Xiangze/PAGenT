@@ -551,13 +551,12 @@ def execute(root,s,name,a,call_id,*,batch=None):
  if name=='inspect_structure':
   from .drawing import inspect_structure
   if a.get('source')=='research':
-   from rdkit import Chem
+   from .structure_definition import _parse_written_smiles
    if a.get('focus')=='changes':
     return {'status':'unavailable','reason':'canvas_changes_only','facts':{'source':'research','available':False}}
    draft=s.get('material_draft') or {}
    smiles=draft.get('written_smiles') or draft.get('mapped_smiles') or draft.get('repeat_smiles')
-   parser=Chem.SmilesParserParams();parser.removeHs=False
-   mol=Chem.MolFromSmiles(smiles,parser) if smiles else None
+   mol=_parse_written_smiles(smiles) if smiles else None
    if mol is None:
     return {'status':'unavailable','facts':{'source':'research','available':False},
             'reason':'no_recorded_research_input'}
@@ -583,9 +582,8 @@ def execute(root,s,name,a,call_id,*,batch=None):
  if name=='define_structure':
   load_kernel()
   from .structure_definition import define_structure
-  from pagent_engine.material_pool import pool_on
-  previous=pool_on(s).copy()
-  from .endpoints import validate
+  from pagent_engine.material_pool import pool_on,pool_to_store
+  from .endpoints import same_requirements,validate
   previous_target=s.get('endpoint')
   continuing=not s.get('exploration_handed_back')
   target=a['endpoint']
@@ -595,23 +593,29 @@ def execute(root,s,name,a,call_id,*,batch=None):
    return {'status':'rejected','reason_code':'endpoint_changed','endpoint':previous_target}
   if continuing and _input_committed(s):
    return {'status':'rejected','reason_code':'initial_pool_locked','n':_current_n(s)}
+  notes=s.get('journal',{}).get(call_id,{}).get('model_notes',{})
+  quotes=notes.get('endpoint_quotes',{})
+  draft=s.get('cleavage_draft')
+  if draft and not same_requirements(draft,target,quotes):
+   return {'status':'rejected','reason_code':'endpoint_changed','endpoint':draft['target'],
+           'message':'Only the unmatched input patterns may change. Other clauses and quotes remain fixed.'}
   if target:validate(target)
-  previous_conditions=dict(s.get('model_conditions') or {})
   previous_log=list(s.get('exploration_log') or [])
   previous_pending=dict(s.get('pending_step') or {})
   built,problems=define_structure(s,a)
-  from pagent_engine.material_pool import pool_to_store
   if problems:
-   s['material_pool']=pool_to_store(previous)
-   s['model_conditions']=previous_conditions
+   if not draft and built.get('missing_cleavages') and (not continuing or previous_target is None):
+    s['cleavage_draft']=dict(target=target,quotes=quotes,missing=built['missing_cleavages'])
+   previous=pool_on(s)
+   s.setdefault('material_pool',pool_to_store(previous))
    pool=previous.complete()
    return {'status':'rejected','validated':False,'reason_code':problems[0]['code'],'message':problems[0]['message'],
            'problems':problems,'pool_established':pool['established'],'n':_current_n(s),'pool':pool,'not_a_chemical_step':True}
+  s.pop('cleavage_draft',None)
   if not continuing or 'endpoint_source' not in s:
    s['endpoint_source']=s.get('last_user_text','')
   if not continuing or previous_target is None:
-   notes=s.get('journal',{}).get(call_id,{}).get('model_notes',{})
-   s['endpoint_quotes']=notes.get('endpoint_quotes',{})
+   s['endpoint_quotes']=quotes
    s['open_question']=notes.get('open_question')
    s.pop('endpoint_refinement',None)
    s.pop('input_committed',None)
@@ -836,7 +840,11 @@ def provider_messages(s):
  if drawing_turn:drawing_turn='\n\n'+drawing_turn
  title_policy=('\n\n'+conversation_title.prompt(s['title_context'],language)) if s.get('title_context') is not None else ''
  view=model_state(s)
- if material:view['initial_input']={k:material[k] for k in ('name','written_smiles','assumptions') if k in material}
+ if material:
+  view['initial_input']={k:material[k] for k in ('name','written_smiles','assumptions') if k in material}
+  if material.get('unresolved_cleavages'):
+   from .endpoints import recheck_inputs
+   view['initial_input']['cleaved']=recheck_inputs(s)
  if s.get('title_context') is not None:view['conversation_title']=s['title_context'].get('current_title')
  notes=(s.get('expert_notes') or {}).get('text',{}).get(language) if isinstance(s.get('expert_notes'),dict) else None
  notes='\n\n'+notes if notes else ''
@@ -926,6 +934,7 @@ def ask(text,session_directory,*,language=None,stop_requested=None,custom_rules=
    s['title_context']=dict(title_context)
   elif text or origin is not None:s.pop('title_context',None)
   if text:
+   s.pop('cleavage_draft',None)
    s.pop('pending_jobs',None)
    s['turn_started']=time.time()
    if s.get('question'):

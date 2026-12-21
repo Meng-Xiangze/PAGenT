@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from rdkit import Chem
-from test_session import START, DECIDE, CONFIRM, simulate
+from test_session import START, DECIDE, CONFIRM, simulate, snapshot
 from polymer_mechanism_agent import continuations, endpoints, pathway, pool_step, session
 from polymer_mechanism_agent.rule_cards import rule_card
 from pagent_engine.rule_object import find_rule
@@ -31,6 +31,90 @@ class InputContract(unittest.TestCase):
                                          POLYMER_MECHANISM_CONNECTION=str(self.root / 'offline.json')))
         env.start()
         self.addCleanup(env.stop)
+
+    def test_entire_input_is_parsed_or_nothing_is_replaced(self):
+        formula = ' [H]Cl \t. N \n. [*:1]CO[*:2] '
+        repeat = [dict(component=3, junction='C-O')]
+        _, state, _ = simulate(self.root/'dots', [
+            setup(formula, repeat), setup('C missing separator'), setup('C\nO'), setup('C . O invalid'),
+            setup('*CO*', [dict(component=1, junction='C-O', smiles='*CO* . O')]),
+            ('supplement_pool', dict(kind='another_allowed_molecule', mapped_smiles='N . O'))])
+        initial, *bad = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(initial['written_smiles'], '[H]Cl.N.[*:1]CO[*:2]')
+        self.assertEqual(initial['pool']['molecule_count'], 3)
+        self.assertEqual(initial['pool']['molecules'][0]['atoms'][0]['element'], 'H')
+        for result in bad:
+            self.assertEqual(result['status'], 'rejected')
+            self.assertEqual(result['pool'], initial['pool'])
+        for goal in (dict(free=['C . O']), dict(cleaved=['[C:1]-[C:2] name'])):
+            with self.assertRaises(ValueError):
+                endpoints.validate(goal)
+
+    def test_only_the_missing_input_clause_is_open_for_repair(self):
+        cut, wrong, fix = '[C:1]-[O:2]', '[C:1]-[S:2]', '[C:1]-[N:2]'
+        def ask(*cuts, product='C=C'):
+            return setup('OCCN', cleaved=list(cuts), formed=[product])
+        _, s, _ = simulate(self.root/'repair', [
+            ask(cut, wrong), ask(cut), ask(fix, fix), ask(cut, fix, product='CN'),
+            ask(cut, fix), ask(cut, wrong)])
+        reject, *attempts, accepted, locked = [e['result'] for e in s['journal'].values()]
+        self.assertEqual(reject['reason_code'], 'input_bond_missing')
+        self.assertFalse(reject['pool_established'])
+        self.assertEqual(reject['problems'][0]['field'], 'endpoint/cleaved/1/pattern')
+        self.assertEqual(reject['problems'][0]['actual'], wrong)
+        for result in [*attempts, locked]:
+            self.assertEqual(result['reason_code'], 'endpoint_changed')
+        self.assertEqual(accepted['status'], 'accepted')
+        self.assertEqual(s['endpoint']['cleaved'], [cut, fix])
+        self.assertNotIn('cleavage_draft', s)
+
+    def test_initial_bond_can_be_in_an_unmodified_neighbour_or_a_later_copy(self):
+        repeat = [dict(component=1, smiles='*C*', junction='C-C')]
+        initial = setup('*C(F)*', repeat, cleaved=['[CH2:1]-[CH2:2]']*2 + ['[C:1]-[H:2]'])
+        _, state, _ = simulate(self.root/'local', [initial])
+        result = state['journal']['local1']['result']
+        self.assertEqual(result['status'], 'accepted')
+        self.assertNotIn('unresolved_cleavages', result)
+        self.assertEqual(result['pool']['max_assigned_atom_number'], 2)
+        self.assertEqual(state['exploration_log'], [])
+        # No wildcard can treat a continuation marker as an actual atom.
+        _, state, _ = simulate(self.root/'stub', [setup('C*', [], cleaved=['[C:1]-[*:2]'])])
+        self.assertEqual(state['journal']['stub1']['result']['unresolved_cleavages'], [1])
+
+    def test_repair_can_correct_the_material_but_not_requote_a_different_request(self):
+        def draw(smiles, clause):
+            return setup(smiles, cleaved=[dict(pattern='[C:1]-[N:2]', quote=clause)])
+        _, s, _ = simulate(self.root/'quote', [draw('CC', 'first'), draw('CN', 'second'), draw('CN', 'first')],
+                           question='first and second', raw_targets=True)
+        self.assertEqual(s['journal']['quote2']['result']['reason_code'], 'endpoint_changed')
+        self.assertEqual(s['journal']['quote3']['result']['status'], 'accepted')
+        self.assertEqual(s['endpoint_quotes']['cleaved'], ['first'])
+
+    def test_moved_h_can_change_explicit_degree_without_changing_the_source(self):
+        initial = setup('[OH].C', cleaved=['[C;D1:1]-[H:2]'])
+        move = 'check_steps', dict(rule_id='primitive.radical_3center_relay',
+                                   atom_roles=dict(a=1, b='H@2', c=2))
+        _, state, _ = simulate(self.root/'degree', [initial, move, DECIDE, CONFIRM])
+        self.assertEqual(state['journal']['degree1']['result']['unresolved_cleavages'], [1])
+        self.assertEqual(endpoints.recheck_inputs(state), dict(missing=[], unresolved=[]))
+        self.assertTrue(pathway.confirmed(state))
+
+    def test_unresolved_inputs_follow_expansion_supplies_and_undo_only(self):
+        initial = setup('C*.[Cl].[Cl]', [], cleaved=['[C:1]-[O:2]', '[N:1]-[H:2]', '[Cl:1]-[Cl:2]'])
+        _, state, calls = simulate(self.root/'extend', [
+            initial, pair(2, 3), DECIDE, ('expand_chain', dict(at='s1', segment_smiles='[*:1]O*', insert='s1')),
+            ('supplement_pool', dict(kind='another_allowed_molecule', mapped_smiles='N')),
+            ('withdraw_steps', dict(k=1))])
+        current = [snapshot(m)['initial_input']['cleaved']['unresolved'] for m in calls[1:]]
+        self.assertEqual(state['journal']['extend4']['result']['status'], 'accepted')
+        self.assertEqual(current, [[1, 2, 3]]*3 + [[2, 3], [3], [1, 2, 3]])
+        self.assertEqual(state['exploration_log'], [])
+
+    def test_a_context_limit_is_not_evidence_of_absence(self):
+        with patch.object(continuations, 'MAX_CONTEXT_ATOMS', 1):
+            _, s, _ = simulate(self.root/'bounded', [setup('*CN*', [dict(component=1, junction='N-C')],
+                                                          cleaved=['C[N:1][C:2]'])])
+        self.assertEqual(s['journal']['bounded1']['result']['unresolved_cleavages'], [1])
 
     def test_two_legal_directions_require_a_choice_and_commit_exactly_that_choice(self):
         check, args = pair(1, 2)

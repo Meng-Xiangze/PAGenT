@@ -483,11 +483,20 @@ def explicit_context_from_smiles(name, smiles, reserved_maps=()):
     return context, provider, maps, written
 
 
-def _parse_written_smiles(smiles):
-    """Parse the written structure. A written [H] stays an atom. Implicit H is not added as atoms."""
+def _compact_smiles(smiles):
+    """Whitespace may surround component separators, never join two tokens."""
+    return '.'.join(part.strip() for part in smiles.split('.'))
+
+
+def _parse_written_smiles(smiles, *, keep_hs=True):
+    """Read the entire formula. An RDKit molecule name could hide later components."""
     from rdkit import Chem
+    smiles = _compact_smiles(smiles)
+    if not smiles or any(c.isspace() or c == '\0' for c in smiles):
+        return None
     params = Chem.SmilesParserParams()
-    params.removeHs = False
+    params.parseName = params.allowCXSMILES = False
+    params.removeHs = not keep_hs
     return Chem.MolFromSmiles(smiles, params)
 
 
@@ -809,14 +818,9 @@ def define_structure(s, a):
     if problems:
         return {'pool': previous_pool.complete(), 'n': 1,
                 'pool_established': previous_pool.established, 'not_a_chemical_step': True}, problems
-    previous_conditions = dict(s.get('model_conditions') or {})
-    if replacing:
-        s['model_conditions'] = {}
-    apply_task_conditions(s, patch)
     pool = MaterialPool()
     found, view = pool.establish(species)
     if found:
-        s['model_conditions'] = previous_conditions
         translated = [_problem(item['code'], item['field'], item.get('value'), item.get('expected'), item['message'])
                       for item in found]
         return {'pool': view, 'n': 1, 'pool_established': False, 'not_a_chemical_step': True}, translated
@@ -825,14 +829,30 @@ def define_structure(s, a):
         try:
             register(pool, a['repeat_units'])
         except ValueError as exc:
-            s['model_conditions'] = previous_conditions
             return {}, [_problem('repeat_invalid', 'repeat_units', a['repeat_units'],
                                  'consistent repeat and continuation ports', str(exc))]
         view = pool.complete()
     if recipe:
         sampling.register(pool, sample)
-        s['material_sample'] = sample
         view = pool.complete()
+    patterns = (a.get('endpoint') or {}).get('cleaved', [])
+    unresolved = []
+    if patterns:
+        from .endpoints import input_cleavages
+        missing, unresolved = input_cleavages(view, patterns, sample if recipe else None)
+        if missing:
+            return {'missing_cleavages': missing}, [
+                _problem('input_bond_missing', f'endpoint/cleaved/{i-1}/pattern', patterns[i-1],
+                         'a marked bond in the starting materials',
+                         'No match in the starting structures and their declared continuations.')
+                for i in missing]
+
+    # Publish the pool, conditions and sample together, only after checking all inputs.
+    if replacing:
+        s['model_conditions'] = {}
+    apply_task_conditions(s, patch)
+    if recipe:
+        s['material_sample'] = sample
     elif replacing:
         s.pop('material_sample', None)
     dropped_steps = sorted(row.get('step') for row in s.get('exploration_log') or [] if row.get('kind') == 'step')
@@ -842,7 +862,7 @@ def define_structure(s, a):
     s['exploration_log'] = []
     s['structure_pending'] = False
     s.pop('exploration_handed_back', None)
-    written = smiles.strip()
+    written = _compact_smiles(smiles)
     result = {
         'name': name.strip(),
         'written_smiles': written,
@@ -852,6 +872,8 @@ def define_structure(s, a):
         'pool': view,
         'not_a_chemical_step': True,
     }
+    if unresolved:
+        result['unresolved_cleavages'] = unresolved
     if re_establishing:
         result['re_established'] = True
         result['dropped_steps'] = dropped_steps

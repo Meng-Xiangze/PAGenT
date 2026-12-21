@@ -107,6 +107,20 @@ class SamplingTests(unittest.TestCase):
             for p, mate in node['links'].items():
                 self.assertEqual(state['material_sample']['nodes'][i]['links'][p], mate)
 
+    def test_distant_cleavage_does_not_resample_or_reveal_residues(self):
+        spec = {k: v for k, v in NET.items() if k != 'seed'}
+        name, args = setup(spec)
+        initial = name, dict(args, endpoint=dict(cleaved=['[O:1]-[C:2]CCCCCCCCCCCCO']))
+        with patch.object(sample_graph, 'randbits', return_value=21) as seed:
+            _, state, _ = simulate(self.root/'defer', [initial, reveal('s1'),
+                                                        ('withdraw_steps', dict(k=0)), initial, reveal('s1')])
+        self.assertEqual(seed.call_count, 1)
+        first, a, _, reset, b = [e['result'] for e in state['journal'].values()]
+        self.assertEqual(first['unresolved_cleavages'], [1])
+        self.assertEqual(len(first['pool']['sample']['nodes']), 1)
+        self.assertEqual(first['pool'], reset['pool'])
+        self.assertEqual(a['added'], b['added'])
+
     def test_root_undo_cannot_refresh_sample_or_drop_constraints(self):
         spec = {k: v for k, v in LINE.items() if k != 'seed'}
         regular = ('define_structure', dict(name='Free', mapped_smiles='*CC*', repeat_units=[],

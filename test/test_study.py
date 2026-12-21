@@ -181,12 +181,16 @@ class Study(TestCase):
         batch = self.work/'public'
         name = 'record.json'
         checks = {self.n: {name: sha(batch/self.n/name)}}
-        write(batch/'manifest.json', dict(live=True, commit='exec', files=checks,
-                                         snapshot=dict(version=self.config['snapshot']['version'],
-                                                       questions=digest({self.n:self.q}))))
+        manifest = dict(schema=record['schema'], live=True, commit='exec', files=checks,
+                        snapshot=dict(version='earlier', questions=digest({self.n:self.q})))
         inputs = self.work/'questions.jsonl'
         inputs.write_text(json.dumps(dict(id=self.n, question=self.q))+'\n', encoding='utf8')
         with patch.object(ui, 'STUDIES', batch):
+            write(batch/'manifest.json', dict(manifest, schema='unsupported'))
+            with self.assertRaises(ui.HTTPException):
+                ui.study_index()
+            write(batch/'manifest.json', manifest)
+            self.assertEqual(ui.study_index()['version'], 'earlier')
             self.assertIsNone(ui.published(self.n)['review'])
             review = self.work/'review.csv'
             review.write_text('number,topic,material,goal,assessment,note,record_sha256\n'

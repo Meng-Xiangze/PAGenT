@@ -6,10 +6,16 @@ from copy import deepcopy
 from rdkit import Chem
 
 
+def _parse_smarts(pattern):
+    # RDKit also accepts a molecule name after SMARTS. Never validate just a prefix.
+    text = pattern.strip()
+    return None if any(c.isspace() or c == '\0' for c in text) else Chem.MolFromSmarts(text)
+
+
 def _query(pattern, *, merge_hs=True):
     if isinstance(pattern, dict):
         return _ring(pattern['path'], pattern['ring_size'])
-    query = Chem.MolFromSmarts(pattern)
+    query = _parse_smarts(pattern)
     if query is None or not query.GetNumAtoms() or len(Chem.GetMolFrags(query)) != 1:
         raise ValueError(f'Invalid endpoint SMARTS {pattern}')
     # Stored graphs collapse ordinary bound hydrogens. Merge only unlabelled
@@ -56,7 +62,7 @@ def inspect_pattern(pattern):
 
 def _ring(path, size):
     """Close a required path with unconstrained edges. All atoms must share this cycle."""
-    q = Chem.MolFromSmarts(path)
+    q = _parse_smarts(path)
     if not q or not 1 <= q.GetNumAtoms() <= size or not 3 <= size <= 128:
         raise ValueError('Expected a nonempty path fitting the requested ring size (3–128)')
     n = q.GetNumAtoms()
@@ -107,6 +113,7 @@ def _check_atom_counts(query):
 
 
 def validate(target):
+    from .structure_definition import _parse_written_smiles
     for key in ('chain', 'formed', 'cleaved'):
         for pattern in target.get(key, []):
             query = _query(pattern)
@@ -117,7 +124,7 @@ def validate(target):
             if key == 'cleaved':
                 _mapped_edges(query)
     for text in [*target.get('free', []), *target.get('present', [])]:
-        mol = Chem.MolFromSmiles(text)
+        mol = _parse_written_smiles(text, keep_hs=False)
         if mol is None or not mol.GetNumAtoms() or len(Chem.GetMolFrags(mol)) != 1 or any(
                 a.GetAtomicNum() == 0 for a in mol.GetAtoms()):
             raise ValueError(f'Expected one complete molecule, got {text}')
@@ -199,6 +206,80 @@ def _matches(mol, query, *, unique=True):
         # A chain continuation marker cannot satisfy a wildcard in a goal.
         if all(a.GetAtomicNum() for a in atoms):
             yield tuple(a.GetIntProp('number') for a in atoms)
+
+
+def input_cleavages(pool, patterns, sample=None):
+    """Locate one original motif per clause. Only the final check counts distinct lost bonds."""
+    from .continuations import ContextLimit, contextual
+    # Stop at the first embedding with no port stubs, including for wildcard queries.
+    params = Chem.SubstructMatchParameters()
+    params.useChirality = True
+    params.setExtraFinalCheck(lambda mol, ids: all(mol.GetAtomWithIdx(j).GetAtomicNum() for j in ids))
+
+    def found(view, query, with_h):
+        # A carbon H may receive its pool number only when it moves. Never assign one here.
+        return any(mol.HasSubstructMatch(query, params)
+                   or (with_h and Chem.AddHs(mol).HasSubstructMatch(query, params))
+                   for mol, _ in view)
+
+    units = pool.get('repeat_units', [])
+    nodes = pool.get('sample', {}).get('nodes', [])
+    sites = [p for m in pool['molecules'] for p in m.get('open_sites', [])]
+    # Unspecified segments and distant residues of a heterogeneous sample are unknown.
+    incomplete = any('boundary' not in p for p in sites)
+    bases, views = {}, {}
+    missing, unresolved = [], []
+    for i, pattern in enumerate(patterns, 1):
+        query = _query(pattern)
+        with_h = any(a.GetAtomicNum() == 1 for a in query.GetAtoms())
+        size = query.GetNumAtoms()
+        if with_h not in bases:
+            bases[with_h] = [(graph(m, keep_hs=with_h), bool(m.get('open_sites'))) for m in pool['molecules']]
+        base = bases[with_h]
+        if found(base, query, with_h):
+            continue
+        if units or sample:
+            if (size, with_h) not in views:
+                try:
+                    views[size, with_h] = contextual(base, units, size, sample, nodes, cover_repeat=True)
+                except ContextLimit:
+                    unresolved.append(i)
+                    continue
+            if found(views[size, with_h], query, with_h):
+                continue
+        # A ring in a network or a recursive constraint can extend beyond the
+        # motif. Explicit degree can depend on how many H atoms acquire IDs.
+        tests = ''.join(x.DescribeQuery() for x in (*query.GetAtoms(), *query.GetBonds()))
+        if (incomplete or (sites and 'RecursiveStructure' in tests)
+                or ('Ring' in tests and any('connections' in u for u in units))
+                or (with_h and 'AtomExplicitDegree' in tests)):
+            unresolved.append(i)
+        else:
+            missing.append(i)
+    return missing, unresolved
+
+
+def same_requirements(draft, target, quotes):
+    """A rejected input opens only its unmatched patterns, never their count or source."""
+    if not target or quotes != draft['quotes']:
+        return False
+    candidate = deepcopy(target)
+    for i in draft['missing']:
+        if i > len(candidate.get('cleaved', [])):
+            return False
+        candidate['cleaved'][i-1] = draft['target']['cleaved'][i-1]
+    return candidate == draft['target']
+
+
+def recheck_inputs(state):
+    """Include later supplies and revealed neighbours, excluding every reaction edit."""
+    pool = state['material_pool']
+    if any(op['kind'] == 'step' for op in state['exploration_log']):
+        original = _inputs(state)
+        _number_moved_h(original, pool['molecules'])
+        pool = dict(pool, molecules=original)
+    missing, pending = input_cleavages(pool, state['endpoint']['cleaved'], state.get('material_sample'))
+    return dict(missing=missing, unresolved=pending)
 
 
 def hits(pool, pattern, chain):

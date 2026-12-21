@@ -320,6 +320,7 @@ def _links(cell, connections):
 def register(pool, declarations):
     """A component is periodic only when declared. Boundary IDs survive splitting and merging."""
     from .endpoints import graph
+    from .structure_definition import _parse_written_smiles
     for spec in declarations:
         index = int(spec['component']) - 1
         if not 0 <= index < len(pool.molecules):
@@ -332,9 +333,9 @@ def register(pool, declarations):
         ports = _ports(cell)
         key = str(len(pool.repeat_units) + 1)
         unit = dict(id=key, smiles=spec.get('smiles') or Chem.MolToSmiles(cell, canonical='connections' not in spec))
-        parent = Chem.MolFromSmiles(spec['smiles']) if 'smiles' in spec else cell
-        if parent is None:
-            raise ValueError('Cannot parse parent repeat SMILES')
+        parent = _parse_written_smiles(spec['smiles'], keep_hs=False) if 'smiles' in spec else cell
+        if parent is None or len(Chem.GetMolFrags(parent)) != 1:
+            raise ValueError('Expected one connected parent repeat SMILES')
         # Open ports do not contribute atoms or receive implicit caps.
         actual = Counter(a.GetSymbol() for a in Chem.AddHs(parent).GetAtoms() if a.GetAtomicNum())
         for element, count in spec.get('expected_counts', {}).items():
@@ -408,7 +409,7 @@ def attach_unit(pool, mol_id, piece, mates, outward):
 
 def expand_periodic(pool, mol_id, source, unit, segment=None, insert=None):
     """Reveal the same next unit used by the read-only endpoint view."""
-    from .structure_definition import smiles_to_one_species
+    from .structure_definition import _parse_written_smiles, smiles_to_one_species
     label = source['boundary'].split(':')[1]
     if 'connections' not in unit:
         if insert is not None:
@@ -428,7 +429,7 @@ def expand_periodic(pool, mol_id, source, unit, segment=None, insert=None):
     if dest in occupied:
         raise ValueError('This network cell has already been revealed')
     if segment is not None:
-        supplied = Chem.MolFromSmiles(segment)
+        supplied = _parse_written_smiles(segment, keep_hs=False)
         if not supplied or Chem.MolToSmiles(supplied) != Chem.MolToSmiles(cell):
             raise ValueError('The segment differs from the declared network cell and its labelled ports')
     if insert is not None and insert != entry:
@@ -549,7 +550,7 @@ def _sample(sample, displayed, size):
     return _nearby({(n['id'],) for n in displayed}, size, cell_at, links_at)
 
 
-def contextual(pool, units, size, sample=None, displayed=()):
+def contextual(pool, units, size, sample=None, displayed=(), *, cover_repeat=False):
     """Read-only neighbours with stable negative IDs. No virtual atom enters the chemical pool."""
     if not units and not sample:
         return pool
@@ -566,7 +567,8 @@ def contextual(pool, units, size, sample=None, displayed=()):
                     ports[key, pos, label] = base + p.GetIdx()
     joins = set()
     serial = 0
-    groups = [(u['id'], _network(u, size) if 'connections' in u else _linear(u, size)) for u in units]
+    groups = [(u['id'], _network(u, size) if 'connections' in u else _linear(u, size, cover_repeat))
+              for u in units]
     if sample:
         groups.append(('sample', _sample(sample, displayed, size)))
     for key, copies in groups:
@@ -590,12 +592,15 @@ def contextual(pool, units, size, sample=None, displayed=()):
     return other + [(m, True) for m in Chem.GetMolFrags(combined, asMols=True)]
 
 
-def _linear(unit, size):
+def _linear(unit, size, cover_repeat=False):
     for i, (label, tail) in enumerate(sorted(unit['tails'].items()), 1):
         mol = Chem.MolFromSmiles(tail)
         a, b = _ports(mol)
         span = len(Chem.GetShortestPath(mol, a.GetIdx(), b.GetIdx())) - 2
         count = max(1, (size - 1 + span - 1) // span)
+        # A modified starting window may lack a motif spanning two pristine repeats.
+        if cover_repeat:
+            count += 1
         if count * (mol.GetNumAtoms() - 2) > MAX_CONTEXT_ATOMS:
             raise ContextLimit
         chain = _tile(tail, count)

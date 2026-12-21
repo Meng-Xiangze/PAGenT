@@ -65,7 +65,7 @@ The agent had access to the compute action in all 958 exchanges with a complete 
 
 ## Replay
 
-Run these commands from the repository root. The first counts actions. The next two reconstruct original tool responses and the reasons recorded when committing steps. The last reports the automatic distance feedback after replaying the archive.
+Run these commands at the root of the [frozen study checkout](https://github.com/Meng-Xiangze/PAGenT/tree/ea269d6efdb1a9567e01c5783a5ccda31db361fc) with the [Python dependencies](../README.md#启动). The first counts actions. The next two reconstruct original tool responses and the reasons recorded when committing steps. The last reports the automatic distance feedback after replaying the archive.
 
 ```sh
 python cases/decisions.py
