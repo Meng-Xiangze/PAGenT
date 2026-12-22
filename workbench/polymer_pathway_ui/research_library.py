@@ -86,7 +86,7 @@ def archived_steps(state):
     return result
 
 
-STUDIES = common.ROOT / 'cases' / 'first-pass'
+STUDIES = common.ROOT / 'cases' / 'deepseek-flash-low' / 'first-pass'
 
 
 def _questions(batch):
@@ -95,7 +95,7 @@ def _questions(batch):
     # A reader consumes the archive format. Exact source equality belongs to replay.
     if batch.get('schema') != 'pagent-first-answer/1' or not batch['snapshot'].get('version'):
         raise HTTPException(409, 'Unsupported study format')
-    questions = (STUDIES.parent / 'questions.jsonl').read_text(encoding='utf8')
+    questions = (STUDIES.parent.parent / 'questions.jsonl').read_text(encoding='utf8')
     texts = {row['id']: row['question'] for row in map(json.loads, questions.splitlines())}
     if digest(texts) != batch['snapshot']['questions']:
         raise HTTPException(409, 'Changed question set')

@@ -1,6 +1,6 @@
-# PAGenT 0.9.1 · first-session results
+# PAGenT 0.9.1 · DeepSeek Flash low · First-session results
 
-[Protocol](README.md) · [All first answers](first-pass/README.md) · [Per-case measurements](metrics.csv) · [Offline queries](criteria.json)
+[Protocol](../README.md) · [All first answers](first-pass/README.md) · [Per-case measurements](metrics.csv) · [Offline queries](../criteria.json)
 
 Each prompt contributes one session, including unsuccessful attempts. The endpoint test uses the target declared in that session. The offline query uses a separately specified graph pattern. Neither checks the full chemical mechanism.
 
@@ -52,4 +52,4 @@ Exposure counts measure what was provided. A returned record may or may not have
 
 283 retained events (264 chemical steps, 18 absorptions, 0 intersystem crossings and 1 relaxations), 8 withdrawals and 14 rejected step checks. The provider recorded 28,095,696 input tokens (24,070,784 cached) and 1,204,288 output tokens.
 
-Recompute these tables from the repository root with `python cases/assess.py`.
+Recompute these tables from the repository root with `python cases/assess.py cases/deepseek-flash-low/first-pass`.

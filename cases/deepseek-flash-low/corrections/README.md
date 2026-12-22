@@ -1,8 +1,8 @@
-# PAGenT 0.9.1 · Multi-round assessment
+# PAGenT 0.9.1 · DeepSeek Flash low · Corrections
 
 **15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the full study, the cumulative pass rate rose from **72/89 (80.90%)** on the first answer to **87/89 (97.75%)** after up to three corrections.
 
-[Case reviews](#case-reviews) · [All 25 corrections (CSV)](rounds.csv) · [First-pass assessment](../grading.md) · [Study protocol](../README.md)
+[Case reviews](#case-reviews) · [All 25 corrections (CSV)](rounds.csv) · [First-pass assessment](../README.md#first-pass-assessment) · [Study protocol](../../README.md)
 
 | Stage | Cases receiving feedback | New passes | Cumulative passes among the 17 | Cumulative passes among all 89 |
 | --- | ---: | ---: | ---: | ---: |
@@ -41,26 +41,11 @@ Select a case to see the original question, feedback, revised pathways, answers 
 
 PAGenT used DeepSeek Flash at low reasoning effort throughout. The 72 cases that passed on the first answer kept their original grades. The other 17 continued in ascending case order, each from a separate copy of its original conversation, material pool and evidence database. The [first-session archive](../first-pass/README.md) remains unchanged.
 
-Codex simulated a researcher's feedback and assessed each revised answer and retained pathway using the [first-pass criteria](../grading.md#grading-criteria). The project author reviewed and accepted the resulting grades. The first feedback for each case was fixed before the run. Subsequent feedback addressed the latest submission. Feedback identified a concern without supplying a reference answer, replacement pathway or required bond edits.
+Codex simulated a researcher's feedback and assessed each revised answer and retained pathway using the [first-pass criteria](../../README.md#grading-criteria). The project author reviewed and accepted the resulting grades. The first feedback for each case was fixed before the run. Subsequent feedback addressed the latest submission. Feedback identified a concern without supplying a reference answer, replacement pathway or required bond edits.
 
 One correction runs from a single feedback message to the revised answer, including all tool calls and withdrawals. Each correction allowed up to 64 model requests. A case stopped at the first full pass or after three corrections. The 25 corrections used 279 model requests and triggered no new DFT calculations.
 
-<details>
-<summary>Exact message template</summary>
-
-```text
-Please revisit your previous answer to the original question below. Keep the question, conditions and requested outcome unchanged.
-
-{question}
-
-{feedback}
-
-Please address this feedback and submit your complete revised answer with the corresponding pathway.
-```
-
-The placeholders correspond to the `question` and `feedback` fields of each round's JSON record.
-
-</details>
+[Feedback message template](../../README.md#feedback-message-template)
 
 ## Decisions that affect interpretation
 

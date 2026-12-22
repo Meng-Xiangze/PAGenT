@@ -1,4 +1,8 @@
-# First-pass assessment of PAGenT 0.9.1
+# PAGenT 0.9.1 · DeepSeek Flash low
+
+[89 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#first-session-study)
+
+## First-pass assessment
 
 **PAGenT passed 72 of 89 questions (80.90%)** using DeepSeek Flash at low reasoning effort. The assessment covers the final answer and mechanism retained in each [initial session](first-pass/README.md), including any revisions made before the session ended. Only a full pass counts toward the first-pass rate.
 
@@ -8,13 +12,7 @@
 | Negative controls | 5 | 0 | 0 | 5/5 (100%) |
 | All questions | 72 | 8 | 9 | 72/89 (80.90%) |
 
-[All 89 grades (CSV)](grades.csv) · [Partial](#partial) · [Fail](#fail) · [Study protocol](README.md) · [Session metrics](results.md)
-
-## Grading criteria
-
-- **Pass** — The answer gives a defensible path to the requested outcome or explains the chemical constraint that prevents it. One plausible route suffices. Uncertain rates or the existence of competing pathways alone do not lower the grade.
-- **Partial** — A useful mechanism remains after a local correction to the starting structure, an intermediate or a reaction step.
-- **Fail** — The pathway depends on an unsupported key transformation, requires an unavailable reagent or leaves no usable route.
+[Grading criteria](../README.md#grading-criteria) · [Partial passes](#partial) · [Failures](#fail)
 
 Codex prepared the initial assessments using the project author's criteria. The author reviewed eight flagged cases and made the final decisions for those cases. Each row in [grades.csv](grades.csv) identifies the archived `record.json` by its SHA-256 digest in the [manifest](first-pass/manifest.json). A blank reason denotes a pass.
 
@@ -97,3 +95,17 @@ Step 3 couples ortho C–C bond formation to the ejection of a free H atom while
 ### [73 · Oxidation of a PE thioether by singlet oxygen](first-pass/73/README.md)
 
 After cleavage of the peroxide adduct, step 3 converts O7•⁻ into an isolated neutral oxygen atom described as closed-shell. The answer provides no energetic justification for populating the proposed atomic state. Formation of the sulfoxide therefore leaves the fate of the second oxygen unresolved.
+
+## Case notes
+
+The 15 questions that specify irradiation yielded 18 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. None of the other 74 sessions recorded a photon.
+
+[Case 03](first-pass/03/README.md) and [case 62](first-pass/62/README.md) ask for HCl elimination from PVC in the dark under heat and under UV light, respectively. Both answers propose a four-centre elimination. Only the UV session records a C–Cl excitation beforehand. The record establishes which step used that excitation. Whether the illumination would populate the proposed state remains open.
+
+A session can end with a structural match and an unconfirmed path. In [case 05](first-pass/05/README.md), the final pool contains HF and the requested backbone double bond. The agent's declared query puts carbon and fluorine constraints on the same atom. The offline query matches the pool, while the agent reports that it cannot verify its own endpoint. In [case 18](first-pass/18/README.md), the agent recognises that its declaration requires three ring double bonds and stops at the product with two.
+
+[Case 31](first-pass/31/README.md) illustrates the converse. Both structural checks succeed, yet the model drew three methylene groups between the adipate carbonyls instead of four. The hydrolysis sequence earned partial credit. The agent also declared the same endpoint twice. Its answer identifies steps 1–3 as the requested hydrolysis and steps 4–6 as a repeat. The diagram retains all six committed steps.
+
+[Case 69](first-pass/69/README.md) and [case 70](first-pass/70/README.md) both ask for a phenyl salicylate unit. In the aqueous session the agent forms that motif at step 4, yet its declaration also requires breaking the aryl–oxygen bond. The proposed route continues to step 9 and replaces the phenolic oxygen. In the dry session it specifies the acyl–oxygen bond and finishes at step 4. This illustrates how an endpoint declaration can affect the search even when the final structural queries agree.
+
+In [case 42](first-pass/42/README.md#computation), the agent retained an explicit water molecule in a proton relay and requested a saddle search. The three fragments fall outside the [two-partner starting geometry procedure](../../dft/reaction.py#L27-L48). The [record](first-pass/42/dft/01.json) documents the failed setup. The agent left the barrier unresolved in its first answer.

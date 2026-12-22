@@ -92,8 +92,13 @@ def summary(results, config):
         return sum(all(r[k] == v for k,v in filters.items()) for r in group)
     def total(key):
         return sum(r[key] for r in results)
-    blocks = [f"# PAGenT {config['snapshot']['version']} · first-session results", '',
-              '[Protocol](README.md) · [All first answers](first-pass/README.md) · [Per-case measurements](metrics.csv) · [Offline queries](criteria.json)', '',
+    snapshot = config['snapshot']
+    name, directory = {
+        'deepseek-flash': ('DeepSeek Flash low', 'deepseek-flash-low'),
+        'gpt-6.3-astra': ('GPT-6.3-Astra low', 'GPT6.3-Astra-Low'),
+    }[snapshot['model']]
+    blocks = [f"# PAGenT {snapshot['version']} · {name} · First-session results", '',
+              '[Protocol](../README.md) · [All first answers](first-pass/README.md) · [Per-case measurements](metrics.csv) · [Offline queries](../criteria.json)', '',
               'Each prompt contributes one session, including unsuccessful attempts. The endpoint test uses the target declared in that session. The offline query uses a separately specified graph pattern. Neither checks the full chemical mechanism.', '',
               '| Outcome | Target prompts | Negative controls |',
               '| --- | ---: | ---: |']
@@ -124,13 +129,13 @@ def summary(results, config):
     blocks += [f"| Sessions receiving a new computed record before a subsequent model request | {sum(bool(r['returned_new']) for r in results)} |",'',
                'Exposure counts measure what was provided. A returned record may or may not have influenced the answer. Independent solver checks are excluded.', '',
                '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings and {total('relaxations')} relaxations), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
-               'Recompute these tables from the repository root with `python cases/assess.py`.']
+               f'Recompute these tables from the repository root with `python cases/assess.py cases/{directory}/first-pass`.']
     return '\n'.join(blocks)+'\n'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('folder', nargs='?', type=Path, default=ROOT/'cases/first-pass')
+    parser.add_argument('folder', nargs='?', type=Path, default=ROOT/'cases/deepseek-flash-low/first-pass')
     parser.add_argument('--details', action='store_true')
     parser.add_argument('--write', action='store_true', help='Regenerate derived tables next to the raw study.')
     args = parser.parse_args()

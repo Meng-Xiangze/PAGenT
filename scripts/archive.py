@@ -22,9 +22,12 @@ PRIVATE = re.compile(r'(?i)(?:[A-Z]:[\\/]+(?:Users|Program Files)|/home/|/Users/
                      r'|bearer\s+[a-z0-9._-]{16,}|"(?:api_key|reasoning_content|provider_output|access_token)"\s*:)')
 
 
-# Bind the complete original snapshot and the post-session renderer separately.
-# No agent, chemistry, evidence, benchmark or evaluation module is substitutable.
+# The original snapshot remains bound to the execution commit. The reader,
+# reporting commands and renderer also carry publication-time fingerprints.
+# The agent, engine, study inputs and offline criteria stay frozen.
 PUBLICATION_FILES = (
+    'cases/assess.py',
+    'cases/decisions.py',
     'scripts/archive.py',
     'scripts/case_report.py',
     'scripts/verify_archive.py',

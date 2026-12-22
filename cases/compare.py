@@ -80,8 +80,8 @@ def review(folder, config):
 
 
 def main():
-    folders = [HERE, HERE / 'astra']
-    use_recorded_seed(HERE / 'first-pass')
+    folders = [HERE / 'deepseek-flash-low', HERE / 'GPT6.3-Astra-Low']
+    use_recorded_seed(folders[0] / 'first-pass')
     flash, astra = [read(f / 'first-pass/manifest.json') for f in folders]
     for key in ('commit', 'runtime', 'language', 'max_calls', 'live'):
         require(flash[key] == astra[key], f'Study mismatch in {key}')

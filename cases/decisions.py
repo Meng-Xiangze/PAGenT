@@ -5,7 +5,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent / "first-pass"
+HERE = Path(__file__).resolve().parent
 
 
 def decisions(record):
@@ -69,12 +69,12 @@ def decisions(record):
         yield "New numerical attempt"
 
 
-def trace(case, manifest):
+def trace(root, case, manifest):
     """Reconstruct the tool feedback for a single session using the offline replayer."""
     from study import questions, read
     from verify_archive import replay
 
-    folder = ROOT / case
+    folder = root / case
     record = read(folder / "record.json")
     question = questions()[case]
     state = replay(folder, record, question, manifest)
@@ -104,7 +104,7 @@ def trace(case, manifest):
     print(record["answer"] or record.get("unconfirmed_text") or "")
 
 
-def geometry():
+def geometry(root):
     """Count feedback once per valid proposal, using the English receipts in this cohort."""
     from verify_archive import verify
 
@@ -138,28 +138,32 @@ def geometry():
             outcomes[group][choice] += 1
             ids[group].add(case)
 
-    verify(ROOT, on_record=collect)
+    verify(root, on_record=collect)
     for group, counts in outcomes.items():
         print(f"{group}: {counts.total()} proposals in {len(ids[group])} sessions, {dict(counts)}")
 
 
 def main():
-    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", nargs="?", type=Path, default=HERE / "deepseek-flash-low" / "first-pass")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--geometry", action="store_true", help="replay and group automatic distance feedback")
-    mode.add_argument("--trace", choices=manifest["files"], metavar="NN",
+    mode.add_argument("--trace", metavar="NN",
                       help="reconstruct the step facts and decisions for one case")
     args = parser.parse_args()
+    root = args.folder.resolve()
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    if args.trace is not None and args.trace not in manifest["files"]:
+        parser.error("Unknown case number")
     if args.trace or args.geometry:
-        sys.path.insert(0, str(ROOT.parents[1] / "scripts"))
+        sys.path.insert(0, str(HERE.parent / "scripts"))
         from verify_archive import use_recorded_seed
-        use_recorded_seed(ROOT)
-        return trace(args.trace, manifest) if args.trace else geometry()
+        use_recorded_seed(root)
+        return trace(root, args.trace, manifest) if args.trace else geometry(root)
 
     counts, sessions = Counter(), defaultdict(list)
     for case in sorted(manifest["files"]):
-        record = json.loads((ROOT / case / "record.json").read_text(encoding="utf-8"))
+        record = json.loads((root / case / "record.json").read_text(encoding="utf-8"))
         events = Counter(decisions(record))
         counts.update(events)
         for event in events:

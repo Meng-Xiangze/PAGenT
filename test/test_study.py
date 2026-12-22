@@ -64,8 +64,8 @@ class Study(TestCase):
         with patch('benchmark.rehearsal',side_effect=response):
             case(self.work,self.n,self.q,self.config,self.budget)
 
-    def publish(self):
-        dest=self.work/'public'/self.n
+    def publish(self, batch=None):
+        dest=(batch or self.work/'public')/self.n
         record=export_case(self.folder,dest,self.q,rows(self.budget.log))
         text=(dest/'record.json').read_text(encoding='utf8')
         self.assertNotIn('Private placeholder',text)
@@ -249,8 +249,8 @@ class Study(TestCase):
         from study import digest
 
         self.run_case([START, CHECK, DECIDE, CONFIRM])
-        record = self.publish()
-        batch = self.work/'public'
+        batch = self.work/'deepseek-flash-low'/'first-pass'
+        record = self.publish(batch)
         name = 'record.json'
         checks = {self.n: {name: sha(batch/self.n/name)}}
         manifest = dict(schema=record['schema'], live=True, commit='exec', files=checks,
@@ -264,7 +264,7 @@ class Study(TestCase):
             write(batch/'manifest.json', manifest)
             self.assertEqual(ui.study_index()['version'], 'earlier')
             self.assertIsNone(ui.published(self.n)['metrics'])
-            metrics = self.work/'metrics.csv'
+            metrics = batch.parent/'metrics.csv'
             metrics.write_text('id,title,record_sha256\n'
                               f"01,Afterwards,{checks[self.n][name]}\n", encoding='utf8')
             self.assertEqual(ui.study_index()['items'][0]['metrics']['title'], 'Afterwards')

@@ -21,7 +21,7 @@ Only case 79 received a second correction.
 
 > The revised starting structure still does not match the named polymer. Please independently check the stereochemistry of the entire sugar residue as encoded, taking account of the atom order in your SMILES.
 
-The [shared message template](../../corrections/README.md#how-the-corrections-worked) included the original question and requested a complete revised answer and pathway. Feedback omitted the affected sites, their number and the reference structure. Site-specific assessments were kept outside the conversation.
+The [shared message template](../../README.md#feedback-message-template) included the original question and requested a complete revised answer and pathway. Feedback omitted the affected sites, their number and the reference structure. Site-specific assessments were kept outside the conversation.
 
 ## Records
 
