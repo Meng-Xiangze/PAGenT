@@ -216,14 +216,15 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
    <ol>{steps.map(step=>{
     const shown=step.verified;
     const event=step.photo?.event;
-    const terms=step.scheme?[
+    const scheme=zh?step.scheme?.replace('>Forming<','>形成中<').replace('>Breaking<','>断裂中<'):step.scheme;
+    const terms=scheme?[
      ...(shown?.reactantTerms??[]).filter(Boolean).map(t=>(zh?'反应物 ':'Reactant ')+o2TermLabel(t)),
      ...(shown?.productTerms??[]).filter(Boolean).map(t=>(zh?'产物 ':'Product ')+o2TermLabel(t))
     ]:[];
     const symbol=event&&({'photo.absorb':'hν','photo.isc':'ISC','photo.relax':zh?'退激':'relax'} as Record<string,string>)[event];
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}{terms.length>0&&<em>{terms.join(' · ')}</em>}</h3>
-     {step.scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(step.scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(step.scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
+     {scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">
       <Side items={shown.reactants} terms={shown.reactantTerms} unpaired={step.unpaired?.before} label={zh?'反应前':'Before'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>
       <span className="mechanism-event">{symbol&&<span>{symbol}</span>}<ArrowRight size={20} aria-hidden="true" className="mechanism-panel-arrow"/></span>
       <Side items={shown.products} terms={shown.productTerms} unpaired={step.unpaired?.after} label={zh?'反应后':'After'} onOpen={openStructure} openLabel={zh?'在查看器中打开':'Open in the viewer'}/>

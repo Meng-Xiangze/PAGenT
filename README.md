@@ -149,13 +149,19 @@ Language, unsent drafts and research history stay in your local workspace. Use `
 | What evidence would help? | The agent can inspect a conformation, compare reference data, preview a small model or request an independent PySCF calculation. |
 | What accounts for the product? | The engine checks the declared endpoint against the final pool and traces contributing events through the path. |
 
+## Reading the diagrams
+
+In a ‡ diagram, **long blue dashes** mark bonds being formed and **short orange dashes** mark bonds being broken. A change in bond order affects only the line gained or lost. Solid black lines are retained. The drawing shows connectivity changes and does not establish a three-dimensional saddle point.
+
 ## Offline replay
 
-Browse the questions, diagrams and feedback directly in [cases](cases). To reproduce the recorded checks, use a separate checkout of the exact source captured by the study. The verifier checks the original GUI files as well as the engine.
+Browse the questions, diagrams and feedback directly in [cases](cases). To reproduce the checks from a Git clone, start with the original publication sources in a separate worktree. Restore the two current drawing files and the corresponding first-pass folders there. The verifier checks the execution snapshot and the presentation fingerprints separately.
 
 ```sh
-git fetch origin 965161170d6e85e9bcf905d12b395792cfe4c2fa
+git fetch origin tag v0.9.1
+git fetch origin 965161170d6e85e9bcf905d12b395792cfe4c2fa 65c9dd636e65e0f81821837da57716bc4a0ad331
 git worktree add --detach ../PAGenT-replay 965161170d6e85e9bcf905d12b395792cfe4c2fa
+git -C ../PAGenT-replay restore --source=v0.9.1 --worktree -- workbench/polymer_pathway_ui/transition_state.py workbench/frontend/src/MechanismPanel.tsx cases/deepseek-flash-low/first-pass cases/GPT6.3-Astra-Low/first-pass
 cd ../PAGenT-replay
 python cases/compare.py
 ```

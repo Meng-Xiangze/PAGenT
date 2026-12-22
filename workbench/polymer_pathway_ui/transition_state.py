@@ -17,9 +17,9 @@ TS_RULES = {'cyclic_4center', 'cyclic_5center_dipolar', 'cyclic_6center',
 L = 44.0                 # bond length (px)
 FS = 22.0                # atom label font size
 BOND_W = 2.4
-DASH_COL = '#b91c1c'
 INK = '#111111'
-DASH = '6 4.5'
+FORMING = '#0068b8'
+BREAKING = '#c34119'
 FONT = "'Noto Sans','DejaVu Sans','Liberation Sans',Arial,sans-serif"
 
 
@@ -122,9 +122,118 @@ def _bond_type(r, p):
     return {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}[min(max(min(r, p), 1), 3)]
 
 
+def _ring_maps(mol):
+    """Place a bridged ring core in the plane, leaving substituents to RDKit.
+
+    For each possible outside face of a planar embedding, put its vertices
+    on a circle. Solve for interior vertices at the mean of their neighbours
+    (barycentric embedding). These are seeds only, never molecular coordinates.
+    """
+    import networkx as nx
+    import numpy as np
+    from rdkit.Geometry import Point2D
+    graph = nx.Graph((b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds())
+    for nodes in nx.biconnected_components(graph):
+        if len(nodes) < 4:
+            continue
+        core = graph.subgraph(nodes)
+        if core.number_of_edges() <= len(nodes):
+            continue
+        planar, embedding = nx.check_planarity(core)
+        if not planar:
+            continue
+        seen = set()
+        for u, v in embedding.edges():
+            if (u, v) in seen:
+                continue
+            rim = embedding.traverse_face(u, v, seen)
+            interior = sorted(nodes.difference(rim))
+            n = len(rim)
+            angle = 2 * np.pi * np.arange(n) / n
+            xy = np.column_stack((np.cos(angle), np.sin(angle))) * (.75 / np.sin(np.pi / n))
+            if interior:
+                order = rim + interior
+                lap = np.diag([core.degree(i) for i in order]) - nx.to_numpy_array(core, order)
+                inner = np.linalg.solve(lap[n:, n:], -lap[n:, :n] @ xy)
+                xy = np.vstack((xy, inner))
+            yield {i: Point2D(x, y) for i, (x, y) in zip(rim + interior, xy)}
+
+
+def _spread(mol, seed):
+    """Relax a crowded drawing in units of the standard 2-D bond length."""
+    import numpy as np
+    from itertools import combinations
+
+    pts = np.asarray(seed) / L
+    atoms = np.arange(len(pts))
+    a, b = np.triu_indices(len(pts), 1)
+    bonds = np.zeros((len(pts), len(pts)), dtype=int)
+    for edge in mol.GetBonds():
+        i, j = edge.GetBeginAtomIdx(), edge.GetEndAtomIdx()
+        bonds[i, j] = bonds[j, i] = int(edge.GetBondTypeAsDouble())
+    bonded = bonds[a, b] > 0
+    angles = ((bonds @ bonds)[a, b] > 0) & ~bonded
+    linear = [(i, j, k) for j, row in enumerate(bonds) if 3 in row
+              for i, k in combinations(np.flatnonzero(row), 2)]
+    u, v = a[bonded], b[bonded]
+    edge, other = np.nonzero((u[:, None] != atoms) & (v[:, None] != atoms))
+    lo, hi = u[edge], v[edge]
+
+    for _ in range(80):
+        # Restore ordinary bond lengths and favour 120-degree skeletal angles.
+        d = pts[b] - pts[a]
+        r = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+        delta = np.minimum(r - 1.12, 0) * .38
+        delta[bonded] = r[bonded] - 1
+        delta[angles] += (r[angles] - math.sqrt(3)) * .16
+        force = d * (delta / r)[:, None]
+        move = np.zeros_like(pts)
+        np.add.at(move, a, force)
+        np.add.at(move, b, -force)
+
+        # Push a vertex away from the closest point on a nonincident bond.
+        # Distribute the counterforce between the two endpoints.
+        side = pts[hi] - pts[lo]
+        offset = pts[other] - pts[lo]
+        length2 = np.maximum(np.sum(side * side, axis=1), 1e-8)
+        t = np.clip(np.sum(side * offset, axis=1) / length2, 0, 1)[:, None]
+        normal = offset - t * side
+        size = np.maximum(np.linalg.norm(normal, axis=1), 1e-6)
+        push = normal * (1.6 * np.maximum(.61 / size - 1, 0))[:, None]
+        np.add.at(move, other, push)
+        np.add.at(move, lo, -push * (1 - t))
+        np.add.at(move, hi, -push * t)
+        for i, j, k in linear:
+            shift = (pts[i] + pts[k]) / 2 - pts[j]
+            move[j] += shift
+            move[i] -= shift / 2
+            move[k] -= shift / 2
+        pts += move * .115
+    for i, j, k in linear:
+        pts[j] = (pts[i] + pts[k]) / 2
+    return (pts * L).tolist()
+
+
+def _crowding(pts, edges):
+    """Count unrelated bond crossings, atom/bond clashes and colliding vertices."""
+    from itertools import combinations
+
+    def side(a, b, c):
+        x, y = pts[a]
+        return (pts[b][0] - x) * (pts[c][1] - y) - (pts[b][1] - y) * (pts[c][0] - x)
+
+    n = len(pts)
+    crossings = sum(side(a, b, c) * side(a, b, d) < 0 and
+                    side(c, d, a) * side(c, d, b) < 0
+                    for (a, b), (c, d) in combinations(edges, 2))
+    hits = sum(seg_dist(pts[i], pts[a], pts[b]) < .4 * L
+               for a, b in edges for i in range(n) if i not in (a, b))
+    close = sum(math.dist(a, b) < .7 * L for a, b in combinations(pts, 2))
+    return crossings, hits, close
+
+
 def _quality(mol, pts):
-    """Geometry penalty of a 2-D drawing (lower is better): overlapping atoms, uneven bond lengths,
-    ring angles and sides off the regular polygon, bent triple bonds, bonds running through other atoms."""
+    """Prefer legible connectivity before scoring angles and bond lengths."""
     def ang(a, b, c):
         v1 = (a[0] - b[0], a[1] - b[1]); v2 = (c[0] - b[0], c[1] - b[1])
         d = (math.hypot(*v1) * math.hypot(*v2)) or 1.0
@@ -132,26 +241,23 @@ def _quality(mol, pts):
     bonds = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx(), b.GetBondTypeAsDouble()) for b in mol.GetBonds()]
     lens = sorted(math.dist(pts[i], pts[j]) for i, j, _ in bonds)
     pen = 0.0
+    if lens and lens[0] < 1e-6:
+        return (math.inf, math.inf, math.inf), math.inf
     if lens:
         pen += 10 * (lens[-1] - lens[0]) / lens[len(lens) // 2]
     ends = {i: [] for i in range(len(pts))}
     for i, j, o in bonds:
         ends[i].append((j, o)); ends[j].append((i, o))
     for i in range(len(pts)):
-        for j in range(i + 1, len(pts)):
-            pen += 20 * max(0.0, 0.7 - math.dist(pts[i], pts[j]) / L)
         for u, o in ends[i]:
             if o == 3:
                 pen += sum(max(0.0, 180 - ang(pts[u], pts[i], pts[w])) / 10 for w, _ in ends[i] if w != u)
-        for a, b, _ in bonds:
-            if i not in (a, b):
-                pen += 20 * max(0.0, 0.4 - seg_dist(pts[i], pts[a], pts[b]) / L)
     for ring in mol.GetRingInfo().AtomRings():
         n = len(ring)
         angs = [ang(pts[ring[k - 1]], pts[ring[k]], pts[ring[(k + 1) % n]]) for k in range(n)]
         sides = [math.dist(pts[ring[k]], pts[ring[(k + 1) % n]]) for k in range(n)]
         pen += max(abs(x - (180 - 360 / n)) for x in angs) / 6 + 10 * (max(sides) / min(sides) - 1)
-    return pen
+    return _crowding(pts, [(a, b) for a, b, _ in bonds]), pen
 
 
 def coordgen(g, keys):
@@ -177,26 +283,52 @@ def coordgen(g, keys):
         Chem.GetSymmSSSR(mol)
         return mol, idx
     full, idx = build(None)
-    changing = any(min(rp) == 0 for rp in g.bonds.values() if max(rp) > 0)
-    best = None
+    changing = any(r != p and edge <= idx.keys() for edge, (r, p) in g.bonds.items())
+
+    def depict(skel, **kw):
+        m = Chem.Mol(skel)
+        rdDepictor.Compute2DCoords(m, canonOrient=False, **kw)
+        c = m.GetConformer()
+        pts = [(c.GetAtomPosition(i).x, c.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
+        bl = sorted(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in full.GetBonds())
+        if any(not math.isfinite(length) or length < 1e-8 for length in bl):
+            return None
+        s = L / (bl[len(bl) // 2] if bl else 1.0)
+        return [(x * s, -y * s) for x, y in pts]
+
+    choices = []
+
+    def consider(pts):
+        if pts is not None:
+            choices.append((_quality(full, pts), pts))
+
     for side in ((None, 0, 1) if changing else (None,)):
         skel = full if side is None else build(side)[0]
-        for kw in (dict(), dict(forceRDKit=True, useRingTemplates=True)):
-            m = Chem.Mol(skel)
-            rdDepictor.Compute2DCoords(m, canonOrient=False, **kw)
-            c = m.GetConformer()
-            pts = [(c.GetAtomPosition(i).x, c.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
-            bl = sorted(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in full.GetBonds())
-            if any(not math.isfinite(length) or length < 1e-8 for length in bl):
-                continue
-            s = L / (bl[len(bl) // 2] if bl else 1.0)
-            pts = [(x * s, -y * s) for x, y in pts]
-            score = _quality(full, pts)
-            if best is None or score < best[0] - 1e-9:
-                best = (score, pts)
-    if best is None:
+        consider(depict(skel))
+        consider(depict(skel, forceRDKit=True, useRingTemplates=True))
+    if not choices:
         raise ValueError('No finite 2D layout')
-    return {k: best[1][i] for k, i in idx.items()}
+    best = min(choices, key=lambda x: x[0])
+    # Most steps need no further work. Compare candidates on the union
+    # graph, including every bond drawn with a changing order.
+    if any(best[0][0]):
+        for _, pts in choices.copy():
+            consider(_spread(full, pts))
+        for ring in _ring_maps(full):
+            pts = depict(full, forceRDKit=True, coordMap=ring)
+            if pts is not None:
+                consider(_spread(full, pts))
+        best = min(choices, key=lambda x: x[0])
+    # Leave enough room to read the dashes even between two atom labels.
+    pts = best[1]
+    zoom = 1.0
+    for edge, (r, p) in g.bonds.items():
+        if r != p and edge <= idx.keys():
+            a, b = sorted(edge)
+            distance = math.dist(pts[idx[a]], pts[idx[b]])
+            if distance:
+                zoom = max(zoom, .93 * L / distance)
+    return {k: (pts[i][0] * zoom, pts[i][1] * zoom) for k, i in idx.items()}
 
 
 def components(g, keys, minbond=0):
@@ -308,7 +440,10 @@ def layout_ts_bridge(g):
                 if best is None or score > best[0]: best = (score, pa, pb, cl)
         if best[3] >= 0.8 * L: break
     pos = {M: (0.0, 0.0)}; pos.update(best[1]); pos.update(best[2])
-    return pos
+    index = {k: i for i, k in enumerate(pos)}
+    edges = [(index[a], index[b]) for a, b in g.bonds]
+    # Fragment clearance alone misses a collision with the transfer atom.
+    return None if any(_crowding(list(pos.values()), edges)) else pos
 
 
 def layout_ts(g):
@@ -403,6 +538,28 @@ def place_mark(obst, key, c, box, shape, pref):
     return best[1], best[2]
 
 
+def _change_line(x1, y1, x2, y2, forming):
+    """Fit complete dashes to the visible span, including short H transfers."""
+    length = math.hypot(x2 - x1, y2 - y1)
+    colour, kind = (FORMING, 'forming') if forming else (BREAKING, 'breaking')
+    count = max(2, round(length / 11)) if forming else max(3, round(length / 6))
+    gap = min(4.0, length / (count * (2.8 if forming else 1.8)))
+    dash = (length - gap * (count - 1)) / count
+    return (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(x2)}" y2="{f(y2)}" '
+            f'data-change="{kind}" stroke="{colour}" stroke-width="3" '
+            f'stroke-dasharray="{f(dash)} {f(gap)}" stroke-linecap="butt"/>')
+
+
+def _change_legend(cx, y):
+    items = []
+    for offset, forming, label in [(-136, True, 'Forming'), (10, False, 'Breaking')]:
+        x = cx + offset
+        items.append(_change_line(x, y, x + 39, y, forming))
+        items.append(f'<text x="{f(x + 47)}" y="{f(y + 7)}" font-size="19" '
+                     f'font-family="{FONT}" fill="{INK}">{label}</text>')
+    return '<g data-legend="bond-changes">' + ''.join(items) + '</g>'
+
+
 def draw_graph(g, pos, show_ts=False, ts_style=False):
     """returns (svg_fragment, bbox)"""
     short_c = set()
@@ -419,7 +576,7 @@ def draw_graph(g, pos, show_ts=False, ts_style=False):
         lb = labels[k]
         if lb is None: radius_clip[k] = 0.16 * L + 2
         elif lb == '': radius_clip[k] = 0
-        else: radius_clip[k] = FS * 0.52 + FS * 0.30 * (len(lb) - 1) + 3
+        else: radius_clip[k] = FS * 0.47 + FS * 0.30 * (len(lb) - 1) + 2
     parts = []; pts = []
     obst = Obstacles()
     def P(k): return pos[k]
@@ -444,19 +601,21 @@ def draw_graph(g, pos, show_ts=False, ts_style=False):
             dd = 0.17 * L
             if hi == 2:
                 offs = [0.0, dd * (1 if side > 0 else -1)] if side != 0 else [-dd / 2, dd / 2]
-                if side != 0 and lo == 1: pass
             else:
                 offs = [-dd, 0.0, dd]
         a0 = radius_clip[x]; a1 = radius_clip[y]
         for i, off in enumerate(offs):
             solid = i < lo
             inset = 0 if i == 0 or off == 0 else 0.12 * L
+            # Keep enough ink between two atom labels for distinct dash patterns.
+            if not solid:
+                inset = min(inset, max(0, (d - a0 - a1 - 15) / 2))
             sx, sy = x1 + ux * a0 + nx * off + ux * inset, y1 + uy * a0 + ny * off + uy * inset
             ex, ey = x2 - ux * a1 + nx * off - ux * inset, y2 - uy * a1 + ny * off - uy * inset
             if solid:
                 parts.append(f'<line x1="{f(sx)}" y1="{f(sy)}" x2="{f(ex)}" y2="{f(ey)}" stroke="{INK}" stroke-width="{BOND_W}" stroke-linecap="round"/>')
             else:
-                parts.append(f'<line x1="{f(sx)}" y1="{f(sy)}" x2="{f(ex)}" y2="{f(ey)}" stroke="{DASH_COL}" stroke-width="{BOND_W}" stroke-dasharray="{DASH}" stroke-linecap="butt"/>')
+                parts.append(_change_line(sx, sy, ex, ey, p > r))
             pts += [(sx, sy), (ex, ey)]
             obst.segs.append(((sx, sy), (ex, ey)))
     # atoms
@@ -607,11 +766,12 @@ def scheme_svg(rule_id, atom_roles, before, after):
         r = render_step(dict(rule=rule, roles=atom_roles, before=before, after=after))
     except Exception:
         return None
+    r['body'] += _change_legend(r['width'] / 2, r['height'] / 2 + 13)
     w = r['width'] + 2 * MARGIN + 8   # room for the double dagger right of the bracket
-    h = r['height'] + 2 * MARGIN
+    h = r['height'] + 2 * MARGIN + 30
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" '
-            f'viewBox="{-MARGIN:.2f} {-h / 2:.2f} {w:.2f} {h:.2f}" role="img">'
-            f'<rect x="{-MARGIN:.2f}" y="{-h / 2:.2f}" width="{w:.2f}" height="{h:.2f}" fill="#ffffff"/>'
+            f'viewBox="{-MARGIN:.2f} {15 - h / 2:.2f} {w:.2f} {h:.2f}" role="img">'
+            f'<rect x="{-MARGIN:.2f}" y="{15 - h / 2:.2f}" width="{w:.2f}" height="{h:.2f}" fill="#ffffff"/>'
             f'{r["body"]}</svg>')
 
 
