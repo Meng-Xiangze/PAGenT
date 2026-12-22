@@ -2,7 +2,7 @@
 
 **Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
-[Browse 89 first answers](cases/first-pass/README.md) · [Results](cases/results.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
+[Browse 89 first answers](cases/first-pass/README.md) · [First-pass assessment](cases/grading.md) · [Session metrics](cases/results.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
 
 PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
 
@@ -12,7 +12,17 @@ PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a d
 
 ## First-session study
 
-DeepSeek Flash ran once per question at low reasoning effort. Each session had its own material pool and computational database. The [archive](cases/first-pass/README.md) preserves all 89 sessions, including the attempts that did not reach a confirmed answer.
+**PAGenT passed 72 of 89 questions on the first attempt (80.90%).** DeepSeek Flash ran at low reasoning effort in one session per question, with a separate material pool and computational database for each session. The [assessment](cases/grading.md) covers the answer and pathway retained at the end of each session. Only a full pass counts toward the first-pass rate.
+
+| Question set | Pass | Partial | Fail | First-pass rate |
+| --- | ---: | ---: | ---: | ---: |
+| Target reactions | 67 | 8 | 9 | 67/84 (79.76%) |
+| Negative controls | 5 | 0 | 0 | 5/5 (100%) |
+| **All questions** | **72** | **8** | **9** | **72/89 (80.90%)** |
+
+[All 89 grades (CSV)](cases/grades.csv) · [Comments on partial passes](cases/grading.md#partial) · [Comments on failures](cases/grading.md#fail)
+
+### Structural checks and agent activity
 
 | Observation | Result |
 | --- | ---: |
@@ -23,7 +33,7 @@ DeepSeek Flash ran once per question at low reasoning effort. Each session had i
 | Absorptions · intersystem crossings · relaxations | 18 · 0 · 1 |
 | Local DFT jobs submitted · completed | 1 · 0 |
 
-The two graph checks measure structural agreement. Chemical assessment also requires examining the starting structure, conditions and elementary steps. See [how to interpret the results](cases/README.md#interpretation).
+The graph checks measure structural agreement. For example, [case 31](cases/first-pass/31/README.md) matched both endpoint queries but received a partial grade because its starting polymer was missing a methylene group. On the five controls, the agent declined three requests and identified specific limitations in the two pathways it proposed. See [how the answers were graded](cases/grading.md#grading-criteria).
 
 [Per-case data](cases/metrics.csv) · [Offline replication](cases/README.md#offline-replication) · [Reproducibility manifest](cases/first-pass/manifest.json)
 

@@ -1,6 +1,6 @@
 # PAGenT · First-session study
 
-[89 cases](first-pass/README.md) · [Results](results.md) · [Data table](metrics.csv) · [Manifest](first-pass/manifest.json)
+[89 cases](first-pass/README.md) · [First-pass assessment](grading.md) · [Grades (CSV)](grades.csv) · [Session metrics](results.md) · [Measurements (CSV)](metrics.csv) · [Manifest](first-pass/manifest.json)
 
 ## Study design
 
@@ -25,13 +25,15 @@ Times are in seconds. The batch offset locates the session relative to the start
 
 ## Interpretation
 
+**PAGenT 0.9.1 passed 72 of 89 questions (80.90%)**, including 67 of 84 target reactions and all five negative controls. Eight answers received a partial grade and nine failed. The [assessment](grading.md) explains each deduction. The [grade table](grades.csv) and [session metrics](metrics.csv) share the same `record_sha256` for each archived answer.
+
 The 15 questions that specify irradiation yielded 18 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. None of the other 74 sessions recorded a photon.
 
 [Case 03](first-pass/03/README.md) and [case 62](first-pass/62/README.md) ask for HCl elimination from PVC in the dark under heat and under UV light, respectively. Both answers propose a four-centre elimination. Only the UV session records a C–Cl excitation beforehand. The record establishes which step used that excitation. Whether the illumination would populate the proposed state remains open.
 
 A session can end with a structural match and an unconfirmed path. In [case 05](first-pass/05/README.md), the final pool contains HF and the requested backbone double bond. The agent's declared query puts carbon and fluorine constraints on the same atom. The offline query matches the pool, while the agent reports that it cannot verify its own endpoint. In [case 18](first-pass/18/README.md), the agent recognises that its declaration requires three ring double bonds and stops at the product with two.
 
-[Case 31](first-pass/31/README.md) illustrates the converse. Both structural checks succeed, but the agent declared the same endpoint twice against two excerpts. Its first answer identifies steps 1–3 as the requested hydrolysis and steps 4–6 as a repeat. The diagram retains all six committed steps.
+[Case 31](first-pass/31/README.md) illustrates the converse. Both structural checks succeed, yet the model drew three methylene groups between the adipate carbonyls instead of four. The hydrolysis sequence earned partial credit. The agent also declared the same endpoint twice. Its answer identifies steps 1–3 as the requested hydrolysis and steps 4–6 as a repeat. The diagram retains all six committed steps.
 
 [Case 69](first-pass/69/README.md) and [case 70](first-pass/70/README.md) both ask for a phenyl salicylate unit. In the aqueous session the agent forms that motif at step 4, yet its declaration also requires breaking the aryl–oxygen bond. The proposed route continues to step 9 and replaces the phenolic oxygen. In the dry session it specifies the acyl–oxygen bond and finishes at step 4. This illustrates how an endpoint declaration can affect the search even when the final structural queries agree.
 
@@ -56,7 +58,7 @@ python cases/decisions.py --trace 01
 python cases/decisions.py --geometry
 ```
 
-The first command checks the source fingerprints, question order, serial timing, visible inputs, tool receipts, figures, attachments and derived tables. The remaining commands show action counts, one decision sequence and the distance feedback available before commitment. Private provider reasoning, credentials and runtime databases are excluded.
+The first command checks the source fingerprints, question order, serial timing, visible inputs, tool receipts, figures, attachments and derived measurements. The chemical grades are separate review judgements. The remaining commands show action counts, one decision sequence and the distance feedback available before commitment. Private provider reasoning, credentials and runtime databases are excluded.
 
 In a full Git clone, the following command also checks every original file against the execution commit. It uses local Git objects.
 
