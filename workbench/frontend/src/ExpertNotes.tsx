@@ -80,7 +80,7 @@ async function api(path:string,method='GET',body?:any){
  if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:String(r.status));
  return j}
 
-export default function ExpertNotes({language,setLanguage}:{language:Language,setLanguage:(l:Language)=>void}){
+export default function ExpertNotes({language}:{language:Language}){
  const lang=language;const t=T[lang];const zh=lang==='zh';
  const M=useRef(new Model()).current;
 type Doc={secs:Sec[],state:State,sentences:Record<string,Sentence>};
@@ -286,7 +286,7 @@ function docDiff(saved:Doc,draft:Doc):DiffGroup[]{
  const overWho=ov.zh&&ov.en?(zh?'中文版和英文版':'both language versions'):langName(ov.zh?'zh':'en');
 
  return <main className="rules-page expert-notes-page">
-  <div className="page-heading"><h1>{t.title}</h1><div className="segmented notes-lang" role="group"><button className={lang==='zh'?'active':''} aria-pressed={lang==='zh'} onClick={()=>{setPop(null);setLanguage('zh')}}>中文</button><button className={lang==='en'?'active':''} aria-pressed={lang==='en'} onClick={()=>{setPop(null);setLanguage('en')}}>English</button></div></div>
+  <div className="page-heading"><h1>{t.title}</h1></div>
   {error&&<div className="error-banner"><span>{error}</span><button onClick={()=>setError('')}><X size={14}/></button></div>}
   <p className="rd-caption">{zh?'新研究会读取启用的笔记。点选句子可查依据或修改，已开始的研究保留原版。':'New studies use the enabled notes. Select a sentence for sources or edits. Earlier studies keep their original copy.'}</p>
   <div className="notes-meta">

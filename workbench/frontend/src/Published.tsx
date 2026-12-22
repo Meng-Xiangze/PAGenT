@@ -57,17 +57,15 @@ function Index({items,zh,version}:{items:Entry[],zh:boolean,version:string}){
  </main></div>
 }
 
-export default function Published({api,number}:{api:Service,number:string}){
+export default function Published({api,number,lang}:{api:Service,number:string,lang:'zh'|'en'}){
  usePaneWidths()
  const [data,set]=useState<any>()
  const [error,fail]=useState('')
- const lang=localStorage.getItem('polymer-language')==='en'?'en':'zh'
  const zh=lang==='zh'
  const index=number==='all'
  useEffect(()=>{
-  document.documentElement.lang=lang
   api(index?'/studies':'/studies/'+encodeURIComponent(number)).then(set).catch(e=>fail(e.message))
- },[number,lang,api,index])
+ },[number,api,index])
  const home=<a href="?view=history" aria-label={zh?'任务历史':'History'} className="rd-link"><ArrowLeft size={16}/>{zh?'任务历史':'History'}</a>
  if(!data)return <main className="rd-case">{home}<p role="status">{error||(zh?'读取记录…':'Loading…')}</p></main>
  if(index)return <Index items={data.items} zh={zh} version={data.version}/>

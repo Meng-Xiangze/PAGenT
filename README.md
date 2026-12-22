@@ -57,7 +57,19 @@ Codex simulated a researcher's feedback for each partial pass or failure. The fe
 | Local DFT attempts · completed | 1 · 0 | 0 · 0 |
 | Per-case measurements | [Flash CSV](cases/deepseek-flash-low/metrics.csv) | [Astra CSV](cases/GPT6.3-Astra-Low/metrics.csv) |
 
-The identical offline product counts conceal differences in starting structures and elementary steps. Chemical review also considered the stated conditions and the limitations acknowledged in each answer. These results describe one run per model under the [shared protocol](cases/README.md). [Replay both studies offline](cases/README.md#offline-replication).
+The identical offline product counts conceal differences in starting structures and elementary steps. Chemical review also considered the stated conditions and the limitations acknowledged in each answer. These results describe one run per model under the [shared protocol](cases/README.md).
+
+### Replay both studies offline
+
+The archive verifies the original workbench source as well as the study inputs. From a full clone with the Python dependencies installed, use the [publication commit](https://github.com/Meng-Xiangze/PAGenT/commit/965161170d6e85e9bcf905d12b395792cfe4c2fa) in a separate worktree. This keeps the current GUI in place.
+
+```sh
+git worktree add --detach ../PAGenT-replay 965161170d6e85e9bcf905d12b395792cfe4c2fa
+cd ../PAGenT-replay
+python cases/compare.py
+```
+
+Run the [individual verification commands](cases/README.md#offline-replication) in that same worktree.
 
 ## How the agent works
 
@@ -79,7 +91,9 @@ npm --prefix workbench/frontend run build
 python PAGenT.py
 ```
 
-Use **Settings** to configure a model connection for new research. The calculation worker uses a [separate Python environment](dft/README.md). The workbench also reads archived studies offline.
+In **Settings**, choose **ChatGPT** to sign in through your browser or **API key** for DeepSeek and compatible services. The workbench loads available models and reasoning levels from the provider. Choose **Save and use** to activate the connection. One language setting controls the interface, new assistant replies and exports.
+
+The calculation worker uses a [separate Python environment](dft/README.md). The workbench also reads archived studies offline.
 
 ## Source map
 

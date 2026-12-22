@@ -29,7 +29,7 @@
 .desk .sidebar .recent-tasks .chat-preview{display:none}
 .desk .sidebar .sidebar-bottom{position:sticky;bottom:0;background:#f7f7f7;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 1px 0;flex:none}
 .desk .sidebar .sidebar-bottom button{font-size:13px;width:auto;min-width:0;gap:7px;padding:8px}
-.desk .sidebar-bottom .rd-lang{order:2}
+
 .desk .topbar{display:flex;justify-content:space-between;align-items:center;padding:0 32px;border-bottom:1px solid #e8e8e8;flex:none}
 .desk .topbar strong{color:var(--text);font-weight:550}
 .rd-model,.rd-compose-tools button,.rd-page button,.rd-modal button,.rd-panel-source button{background:transparent;border:0;color:var(--dim);box-shadow:none;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4;cursor:pointer}

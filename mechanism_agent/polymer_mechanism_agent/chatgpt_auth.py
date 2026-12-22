@@ -74,7 +74,7 @@ def _store(tokens,client_id,claims):
          'token_type':tokens.get('token_type','Bearer'),'expires_in':tokens.get('expires_in',3600),'scopes':scopes,'saved_at':time.time()}
  _write(credential_path(),record);return record
 
-def login(open_browser=True,timeout=600):
+def login(open_browser=True,timeout=600,*,cancel=None):
  import http.server,webbrowser
  saved=json.loads(credential_path().read_text(encoding='utf-8')) if credential_path().exists() else {}
  client_id=saved.get('client_id') or 'dynamic_agent_client'
@@ -95,11 +95,15 @@ def login(open_browser=True,timeout=600):
  if client_id=='dynamic_agent_client':params['agent_name_hint']=APP_NAME
  elif saved.get('email'):params['login_hint']=saved['email']
  url=AUTHORIZE+'?'+urllib.parse.urlencode(params)
- print('Open this page to sign in with ChatGPT (it opens automatically):\n'+url,flush=True)
- if open_browser:webbrowser.open(url)
- server.timeout=1;deadline=time.time()+timeout
- while not result and time.time()<deadline:server.handle_request()
- server.server_close()
+ try:
+  if cancel is None:print('Open this page to sign in with ChatGPT (it opens automatically):\n'+url,flush=True)
+  if open_browser and not webbrowser.open(url) and cancel is not None:raise RuntimeError('Browser unavailable')
+  server.timeout=.5;deadline=time.time()+timeout
+  while not result and time.time()<deadline:
+   if cancel is not None and cancel.is_set():return
+   server.handle_request()
+ finally:server.server_close()
+ if cancel is not None and cancel.is_set():return
  if not result:raise RuntimeError('No sign-in callback within '+str(timeout)+' s')
  if result.get('state')!=state:raise RuntimeError('Sign-in state mismatch')
  if result.get('error'):raise RuntimeError('Sign-in not completed: '+result['error'])
@@ -110,9 +114,10 @@ def login(open_browser=True,timeout=600):
  tokens=_post(TOKEN,{'grant_type':'authorization_code','client_id':client_id,'code':result['code'],'code_verifier':verifier,'redirect_uri':redirect,'resource':RESOURCE})
  claims=validate_id_token(tokens['id_token'],client_id,nonce)
  if saved.get('subject') and saved.get('client_id')==client_id and saved['subject']!=claims['sub']:raise RuntimeError('Signed in as a different account than the saved registration')
- record=_store(tokens,client_id,claims)
- if PLAN_SCOPE not in record['scopes']:raise RuntimeError('Signed in, but ChatGPT plan usage was not granted')
- return record
+ if PLAN_SCOPE not in (tokens.get('scope') or '').split():raise RuntimeError('Signed in, but ChatGPT plan usage was not granted')
+ with _lock:
+  if cancel is not None and cancel.is_set():return
+  return _store(tokens,client_id,claims)
 
 def access_token():
  """A valid access token, refreshed with the rotating refresh token near expiry. Refreshes are serialized."""
@@ -129,10 +134,13 @@ def access_token():
   if tokens.get('id_token'):c['id_token']=tokens['id_token']
   _write(p,c);return c['access_token']
 
-def models():
+def model_catalog():
  req=urllib.request.Request(RESOURCE+'/models',headers={'Authorization':'Bearer '+access_token()})
  with urllib.request.urlopen(req,timeout=30) as r:data=json.loads(r.read())
- return [(m.get('slug') or m.get('id'),m.get('display_name','')) for m in data.get('models',data.get('data',[])) if m.get('visibility','list')=='list']
+ return [m for m in data.get('models',data.get('data',[])) if m.get('visibility','list')=='list' and m.get('supported_in_api',True)]
+
+def models():
+ return [(m.get('slug') or m.get('id'),m.get('display_name','')) for m in model_catalog()]
 
 if __name__=='__main__':
  import sys

@@ -11,7 +11,7 @@ from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
-from . import research_library
+from . import research_library,model_login
 
 @asynccontextmanager
 async def lifespan(app):
@@ -23,6 +23,7 @@ async def lifespan(app):
 
 app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None,lifespan=lifespan)
 app.include_router(research_library.router)
+app.include_router(model_login.router)
 STATIC=Path(__file__).parent/'static'
 _operation_lock=threading.RLock()
 
@@ -30,6 +31,7 @@ _operation_lock=threading.RLock()
 async def stop_workers_on_shutdown():
  """A normal server exit asks active tasks to save before returning."""
  app.state.stopping=True
+ model_login.cancel()
  research_library.stop()
  with _operation_lock:
   pending=[p.parent for p in (DATA/'tasks').glob('*/task.json') if alive(p.parent)]
@@ -476,8 +478,13 @@ def save_structure_drawing(task_id:str,body:dict):
 
 def model_connection_issue():
  # Only resolve validated local configuration. Do not call the provider.
- from polymer_mechanism_agent.connection import api_settings
- try:api_settings()
+ from polymer_mechanism_agent.connection import api_settings,public_settings,validate
+ try:
+  c=public_settings()
+  if c['api_format']=='chatgpt':
+   validate(c)
+   return None if model_login.signed_in() else 'pagent_plan_signin'
+  api_settings()
  except RuntimeError as exc:
   if str(exc).startswith('Missing DeepSeek API key.'):return 'pagent_model_key_missing'
   return 'pagent_model_config_unreadable'
@@ -692,39 +699,31 @@ def editable_model_settings():
 
 @app.get('/api/settings')
 def settings():
- from polymer_mechanism_agent.connection import settings_path
+ from polymer_mechanism_agent.connection import profiles,key_source
  c=editable_model_settings();issue=model_connection_issue()
- return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY')),
+ try:
+  choices=profiles()
+  source=key_source(choices['api']['base_url'])
+ except (ValueError,OSError,KeyError,TypeError):choices={};source=None
+ return {**c,'key_saved':bool(source),'key_source':source,'profiles':choices,'plan':model_login.status(),
          'model_ready':issue is None,'model_issue':issue}
 
 @app.put('/api/settings')
+@serialized
 def set_settings(body:dict):
- from polymer_mechanism_agent.connection import save
- try:save({**editable_model_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
- except Exception as exc:raise HTTPException(422,str(exc))
+ from polymer_mechanism_agent.connection import save,DEFAULTS
+ config={**editable_model_settings(),**{k:v for k,v in body.items() if k in DEFAULTS}}
+ if config['api_format']=='chatgpt' and not model_login.signed_in():raise HTTPException(428,'pagent_plan_signin')
+ try:save(config,body.get('api_key','').strip())
+ except (ValueError,TypeError,AttributeError,RuntimeError,OSError) as exc:
+  raise HTTPException(422,str(exc) if isinstance(exc,ValueError) else 'pagent_model_config_unreadable') from None
  return settings()
 
 @app.post('/api/settings/test')
 def test_model_connection():
- # Explicit, read-only model-list request. This does not test inference, quota,
- # or balance. Never return provider errors that might echo credential data.
- from polymer_mechanism_agent.connection import api_settings
- from openai import OpenAI,APIConnectionError,APITimeoutError,APIStatusError
- try:c,key=api_settings()
- except RuntimeError as exc:
-  issue='pagent_model_key_missing' if str(exc).startswith('Missing DeepSeek API key.') else 'pagent_model_config_unreadable'
-  raise HTTPException(428,issue) from None
- except (OSError,ValueError,TypeError,KeyError):
-  raise HTTPException(428,'pagent_model_config_unreadable') from None
- try:
-  with OpenAI(api_key=key,base_url=c['base_url'],timeout=8.0,max_retries=0) as client:
-   result=client.models.list()
-  return {'model_list_reachable':True,'configured_model_listed':any(m.id==c['model'] for m in result.data)}
- except APITimeoutError:raise HTTPException(504,'pagent_provider_timeout') from None
- except APIConnectionError:raise HTTPException(502,'pagent_provider_network') from None
- except APIStatusError as exc:
-  code={401:'pagent_provider_authentication',402:'pagent_provider_balance',429:'pagent_provider_rate_limit'}.get(exc.status_code)
-  raise HTTPException(exc.status_code if code else 502,code or 'pagent_provider_unavailable') from None
+ config=editable_model_settings()
+ models=model_login.models(config)
+ return {'model_list_reachable':True,'configured_model_listed':any(m['id']==config['model'] for m in models)}
 
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):

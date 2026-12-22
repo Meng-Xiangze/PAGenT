@@ -169,17 +169,20 @@ def published(number: str):
 @router.get('/research-library')
 def library():
     from pagent_engine.rule_object import load_library
-    from polymer_mechanism_agent.connection import public_settings
+    from polymer_mechanism_agent.connection import public_settings, key_source
+    from .model_login import signed_in
     try:
         model = public_settings()
+        configured = signed_in() if model["api_format"]=="chatgpt" else bool(key_source(model["base_url"]))
     except (ValueError, OSError, TypeError):
         model = {}
+        configured = False
     current = evidence.snapshot()
     shipped = common.read(Path(evidence.__file__).with_name('evidence_cards.json'))
     cards = current['rows'] if current else shipped
     notes = expert_notes.snapshot(common.DATA)
     return dict(cards=cards, enabled=bool(current), notes=bool(notes),
-                model=model.get('model'), effort=model.get('reasoning_effort'),
+                configured=configured, model=model.get('model'), effort=model.get('reasoning_effort'),
                 rule_count=len(load_library()['entries']),
                 catalog=(DB / 'catalog.json').is_file(), studies=(STUDIES / 'manifest.json').is_file())
 

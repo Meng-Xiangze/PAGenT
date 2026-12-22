@@ -161,7 +161,7 @@ try{
   const draft='Investigate a saved research draft';
   await page.getByLabel('研究需求').fill(draft);
   await page.getByLabel('研究需求').press('Enter');
-  await page.getByText('还没有配置 DeepSeek API 密钥。', {exact:false}).waitFor();
+  await page.getByText('研究草稿已保留。', {exact:false}).waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('pagen-new-draft')),draft);
   assert.equal(requests.filter(r=>r.path==='/api/tasks'&&r.method==='POST').length,0);
   await page.locator('nav').getByRole('button').first().click();
@@ -169,13 +169,63 @@ try{
   await context.close();
   console.log('PASS missing-key new-study preflight and draft preservation');
  }
+ // Provider lists and effort controls without live accounts or inference.
+ {
+  reset()
+  const {context,page}=await newPage()
+  const settings={api_format:'chat',base_url:'https://api.deepseek.com',model:'deepseek-flash',key_saved:true,
+   reasoning_effort:'low',extra_body:'',model_ready:true,plan:{signed_in:false,pending:false}}
+  const respond=(route,data)=>route.fulfill({json:data})
+  let saved
+  await page.route('**/api/settings',route=>{
+   if(route.request().method()==='PUT')saved=route.request().postDataJSON()
+   return respond(route,{...settings,...saved})
+  })
+  await page.route('**/api/settings/chatgpt/login',route=>respond(route,{pending:true,signed_in:false}))
+  await page.route('**/api/settings/chatgpt',route=>respond(route,{pending:false,signed_in:true}))
+  await page.route('**/api/settings/models',route=>{
+   const body=route.request().postDataJSON()
+   if(body.api_format==='chatgpt'){
+    assert.deepEqual(body,{api_format:'chatgpt'})
+    return respond(route,[{id:'gpt-6.3-astra',levels:['low','medium','ultra'],default:'medium'}])
+   }
+   return respond(route,[{id:'deepseek-flash',levels:['low','high'],default:'high'},{id:'custom',levels:[]}])
+  })
+  await page.goto(origin+'/?view=settings')
+  await page.locator('#mc-effort option[value=high]').waitFor({state:'attached'})
+  await page.locator('select[aria-label="模型"]').selectOption('custom')
+  await page.locator('input#mc-effort').waitFor()
+  await page.locator('#mc-key').fill('fake-key')
+  await page.locator('.mc-choice').last().click()
+  await page.getByRole('button',{name:'登录 ChatGPT',exact:true}).click()
+  await page.locator('#mc-effort option[value=ultra]').waitFor({state:'attached'})
+  await page.locator('#mc-effort').selectOption('ultra')
+  await page.getByRole('button',{name:'保存并使用'}).click()
+  await page.getByRole('status').first().waitFor()
+  assert.equal(saved.api_format,'chatgpt')
+  assert.equal(saved.reasoning_effort,'ultra')
+  assert.equal(saved.api_key,undefined)
+  assert.equal(saved.extra_body,'')
+  await context.close()
+  console.log('PASS provider discovery, login and model-specific effort')
+ }
  // Persisted language affects the document and generic errors after reload.
  {
-  reset();const {context,page}=await newPage();await page.goto(origin);await page.evaluate(()=>localStorage.setItem('polymer-language','en'));await page.reload();
+  reset();const {context,page}=await newPage();await page.goto(origin);await page.getByRole('button',{name:'设置',exact:true}).click()
+  await page.getByLabel('全局语言').selectOption('en')
+  assert.equal(await page.locator('.rd-lang,.notes-lang').count(),0)
+  const other=await context.newPage()
+  await other.route('**/api/**',routeApi)
+  await other.goto(origin+'/?view=settings')
+  await other.getByLabel('Language',{exact:true}).selectOption('zh')
+  await page.getByLabel('全局语言').waitFor()
+  await other.close()
+  await page.getByLabel('全局语言').selectOption('en')
+  await page.reload();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await page.locator('button.language').count(),0);
   await page.getByRole('button',{name:'Settings'}).click();
-  assert.equal(await page.getByLabel('Interface language').inputValue(),'en');
+  assert.equal(await page.getByLabel('Language',{exact:true}).inputValue(),'en');
   await page.getByRole('button',{name:'Research',exact:true}).click();
   await page.getByRole('button',{name:'Draw structure',exact:true}).click();await page.getByRole('dialog',{name:'Draw a molecular structure'}).waitFor();
   await page.route('**/api/structures/assist',route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({detail:'internal secret path'})}));
