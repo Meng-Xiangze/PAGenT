@@ -1,0 +1,90 @@
+number,control,topic,grade,reason,record_sha256
+01,False,Alkene formation during PE pyrolysis,Fail,"Step 1 invokes direct homolysis of a backbone C–H bond without explaining how this initiates degradation under the stated conditions. After H₂ forms in step 2, the route also treats C1• and C2• as a discrete vicinal radical pair without accounting for the delay in C=C formation.",6752d4db20c536a551eaeec3468253e28d98e274334ced5378575169e221063e
+02,False,PP pyrolysis to a backbone alkene,Pass,,7ac5877d6c080346fae4158849f391cd390016ebacdd17727ab18f517c3b61fa
+03,False,PVC dehydrochlorination,Pass,,8d62d5795cdcaa5033ea324a6848ea929c99abd243876bf5a68f16744c7c35db
+04,False,PVC diene extension to a triene,Pass,,ef312dc758a48fb58adba4fb88d8ff84994495c7d4b6a572f77449381ff7a4dd
+05,False,PVDF dehydrofluorination,Pass,,f97db770f29fb6786b757f6ff783f144d04bd6166be033b32d66d31f40899405
+06,True,Phosgene release from dry PVC,Pass,,795c9c4fc654ff16e563edcef826b9662ea31848b8a6d979a7400685b5e00a1f
+07,False,Styrene release from PS,Pass,,c63e20daef114502254d57ecaa85bce5b682f5ebd4318e4a80fde1422f0c23ef
+08,False,Methyl methacrylate release from PMMA,Pass,,24aa5ea782f554296b05aecc47ff87332bca812cb70410ce6f721ae99c0cc183
+09,False,Tetrafluoroethylene release from PTFE,Pass,,515ffd878fd96fc3971f5bd965999201289f1fabec9be98ffffed0ccd58691b3
+10,False,Lactide formation from hydroxyl-terminated PLA,Partial,"The terminal hydroxyl group attacks the correct ester and closes the six-membered lactide ring. Step 1, however, leaves an oxonium–alkoxide pair without explaining how it persists before proton transfer. Proton transfer could accompany ring closure and departure of the leaving group, or the reaction could proceed through a neutral tetrahedral intermediate.",af9f0fdfeea7051889743847ced833b2cd1165eadfb3380d16bbcfdad64e5bee
+11,False,PET scission to vinyl ester and acid ends,Pass,,8c9a261547599d351b1977018a277972ef0d30e89e24d952fced3d0d45e11fad
+12,False,Urethane dissociation in HDI-based polyurethane,Pass,,617376def81c5f1bdc7ec1ac90bf3f565bbdb90a119909a2f9da078041f1858e
+13,False,Acetic acid elimination from PVAc,Pass,,b9e61c16f23c85ba8bd3aa30bef41abcd59194b1044d743e57950f9fb645033a
+14,False,PVA dehydration,Pass,,25e0f475010c68ef7b0bb9183ba636300011f7a711b0252db93c218cab730138
+15,False,Dehydration of cellulose at C6,Fail,The proposed dehydration begins by cleaving the C6–OH bond homolytically to release HO•. It then requires adjacent radicals at C5 and C6 to persist after water forms. Neither intermediate is adequately supported. A neighboring hydroxyl group could relay the proton as water leaves and the C5=C6 bond forms.,79e09da3951e1bd6e287ae81391dd837948e6b341d18eed8dbc90d775b583620
+16,False,Aldehyde formation during PEO pyrolysis,Fail,"In step 2, C11• abstracts H from C4 next to the alkoxy radical O6•. The route treats the resulting C4•–O6• pair as a discrete intermediate. It gives no reason for delaying carbonyl formation until step 3 when the C=O bond could form during H transfer.",93eb49aa54f2630027688cb73350806ece088d5f81133a954fd7bce7f1abf5ac
+17,False,Thermal disulfide cleavage,Pass,,d00b784232c063c1a6e8e241d05f4d8df4ddd39685a69afe85f9a353c19538bd
+18,False,Triene ring closure in PE,Pass,,655c4b53fb367a26270ed747775125cdcb46191ae2be8c791bc2dd54fbba2d8a
+19,False,Acrylonitrile–itaconic acid copolymer cyclization,Pass,,f01e39d36035e2027748e79195964b72e8a7c8be86862a6ccf39ec577ea54142
+20,False,Acid hydrolysis of PLA,Pass,,c036e52685f8b456e3704230e545c7b2d713fa21c0f2f5eee25c3032f98f9a3a
+21,False,Acid hydrolysis of nylon 6,Pass,,f290624c6b750daaa847f040965f89f150518b5b64055d22d9446aae5d134107
+22,False,Acid hydrolysis of MDI-based polyurethane,Pass,,a9a5aabb480419a44a3a4c819c5c2db319ee6a6e7f2f3715c4d02384db83b2f1
+23,False,Acid hydrolysis of PDMS,Pass,,86aaddf32c881b41d35f9586b8a3c2a97d54dab99197160081e7ac2bb368dbdd
+24,False,Glycosidic bond hydrolysis in cellulose,Pass,,fdfb227c85069fa0a1448cf12c59f4aa1192e48401fc30bbbc223c138f38ef8e
+25,False,Formaldehyde release from a POM hemiacetal end,Pass,,94f964519b4f5b597be6dcc7717046759f98010436b1a5d0781b5292c8b08525
+26,False,Formaldehyde release from POM in aqueous acid,Fail,"Step 2 requires water to approach C1 while the protonated leaving group remains partly bonded, giving a five-coordinate arrangement at carbon. The proposal does not justify this crowded geometry. Cleavage assisted by the neighboring ether oxygen could instead give an oxocarbenium ion that water subsequently traps.",349117b457ba01849c43d0ce0ee496f09acad13631e69d9758b098afc1e94c49
+27,False,PDMS hydrolysis with acid regeneration,Pass,,2fd8c1dc624a85a053b60ed1457e100fb60767dd646536a65f6063100d1fd055
+28,False,Lactate release from PLA in base,Pass,,403b8f4eb7179730eb3eecc86e8effc32fe76d9bd394854ec0768d00570e897b
+29,False,Terephthalate release from PET in base,Pass,,d7e64c7381835b93e7fe6fcfdc3707658ac97ef56ccb1a20102a9577f408d704
+30,False,Phenoxide end formation in bisphenol A polycarbonate,Pass,,dbf4f0ffe08e7d0cebd80cb7540b1da60aa0b95c7b90ca0240ef6b91ef6371c9
+31,False,Alkaline hydrolysis of PBAT,Partial,"The saponification sequence is chemically consistent, but the starting structure contains a glutarate unit in place of adipate. Only three methylene groups separate carbonyl carbons C7 and C12. The adipate unit in PBAT requires four.",9736841075ac93e4d8261dda06a7bc17cf4342094d710f9f86e351c70b2196d9
+32,False,"Alkaline hydrolysis of nylon 6,6",Pass,,3d50bca1da0d18ea89a6a852bccf736ef43d9f027ed8b50f3deeb1e93b2726f3
+33,False,PMMA side-chain saponification,Pass,,d315b60952d0ec106cbb017acfac3f5f02fb0c98774a0749d9ad3c6497926032
+34,False,Silanolate end formation in PDMS,Pass,,4b0a20b2d51838225fe575be99d857d9ba87822d3a350d0ac76bcf924cc03e35
+35,False,Dehydrochlorination of PVC in aqueous base,Partial,"The proposed elimination gives the requested backbone alkene. Step 1 assigns a discrete carbanion at C1 after hydroxide removes a proton from the saturated backbone, with no explanation of how that anion would be stabilized in water. Concerted elimination would avoid this intermediate.",b5eec6e0e9160b3f217f44d86939c1580c7c9f874afa39386a1b2da124d608bd
+36,False,Acetic acid–promoted deacetylation of cellulose acetate,Partial,"The route accounts for ester activation, water addition and release of acetic acid. In step 5, the neutral tetrahedral intermediate collapses through a strained four-membered arrangement that couples direct O6-to-O4 proton transfer to C5–O4 cleavage. The acetic acid regenerated in step 4 could mediate both proton transfers through a six-membered arrangement.",dbf78bfa9232c5dd4e1bcf8a3f2ad1164ae1d5749f231784db49d11fd55fbb56
+37,False,PET hydrolysis assisted by a carboxyl end group,Fail,"Step 1 requires direct proton transfer between O3 and O11 on opposite substituents of the same para-disubstituted benzene ring. The shortest sampled O3···O11 distance was 6.98 Å. The route provides no credible way to bridge that separation, and the water relay appears only in step 2.",93f9eb8d3a48015365cbc72d6169cab28bb92752d22151d4c7f4de3e431acfdd
+38,False,Hydrolysis of nylon 6 in the presence of acetic acid,Partial,"Acetic acid assists water addition in step 1. In step 2, the route couples direct proton transfer from O20 to N1 with C21–N1 cleavage through a strained four-membered arrangement. A water or acetic acid relay could protonate the departing nitrogen during collapse.",8363fd6c1e6f7ab03240013147e2e696cb724a29838c8155ed458b873a85f892
+39,False,Autocatalytic acetic acid elimination from PVAc,Pass,,b545ab51d24c4df62654e7fb9856932fd7d6a5ba1f0c8ebfe10a89ed10620703
+40,True,PE scission in aqueous base,Pass,,730d34801de8a83c10bcdbdcd4b14a189d219b4651598319fd795b1a01ebb1ea
+41,True,PE scission with acetic acid,Pass,,cdd2b4545c0f85e82dedb56902108d46c59b83689aec101296abc77ce8733184
+42,True,Polybutadiene scission in aqueous base,Pass,,f277fa111d37060a4cc8c923cf700d788964e90c6e174118b9cb1d6015f5ea56
+43,True,Polybutadiene scission with acetic acid,Pass,,afcb34c8a829309ce281b1bb8be35397f810887c3948dca5f896dbaf6d756730
+44,False,PE thermal oxidation to a hydroperoxide,Pass,,d89f5ec3472bfe68b5ba552d12a26144254c7435a6483c412a8813717dae5136
+45,False,PE oxidation initiated by tert-butyl hydroperoxide,Pass,,3c4133f4ae0069323052dbc120865fd9e746a948b5e3c2782a31cf383be7466b
+46,False,Tertiary hydroperoxide formation in isotactic PP,Pass,,5faec09369da8ad7d3ca8d9a489b0ad2b49a51f85aa96b00688fe0b7cc17bfc7
+47,False,Allylic oxidation of natural rubber,Pass,,5a98c9e485a4d428be42402fe57573e8e22d910b39f195c209481756661ecaf2
+48,False,Oxidation next to an ether oxygen in PEO,Pass,,5f239985a7e555dc76cb3d034fb5761b31bbf79e049489e1d4edf1ad3f95344a
+49,False,Methine oxidation in PLA,Pass,,22c3be89081ad67378799bd9868a0da2a6542bdfae8132f89299cc483a0f1653
+50,False,Thermal oxidation of PVC,Pass,,88656956ce30e12b0f6520bd1cd9d684a221542ab237290ea08d0e79b7f7e725
+51,False,Oxidation next to nitrogen in nylon 6,Pass,,82a422e92f3f565b3a4d6dcd9c3359d143f2328b3f3f87c40f2ef4260ad40572
+52,False,Thermal oxidation of PMMA,Pass,,fe1792f9c66cd5e5c23988fc7ea8e80f2239ffcba29e1076dc27780b10446aa3
+53,False,Thermal oxidation of a cellulose ring carbon,Pass,,ceaa7e09bbf62687592e78a1e9e11d4907d336e3c9cfee593f79e264a389d07a
+54,False,Oxidative PP scission to a ketone end,Pass,,d929de290e80eedd1d8996a94868f9944a3e55a75e8313e525f4940cd61d1dd0
+55,False,Carboxylic acid formation from a PE hydroperoxide,Pass,,5f64dba09f7bd6cb9c0b30e85e1ddd50cb1c54c1912090ae0b0256280785b2a0
+56,False,Oxidative release of CO₂ from PE,Pass,,e7a6e422e1adce1939a3cb678e74a4cb82ed0b11fae4cbbc55a53ef4a8d055d6
+57,False,Oxidative release of formaldehyde from PDMS,Fail,The formaldehyde-forming step relies on a methoxy radical ejecting a free H atom. The answer does not establish that this dissociation is accessible under the stated heating conditions. H abstraction by a reaction partner could couple C=O formation to bond formation at the H acceptor. The route also leaves adjacent Si1• and C3• unresolved from step 3 onward.,8b67deeabc0c8bf23907de34da6efc2e17ccc899d7186debabfc8a098349cd08
+58,False,Methyl methacrylate release from irradiated PMMA,Pass,,725fc077165c39736bd022589c61e19f134bab0f6a84bd070eefe3717c495e11
+59,False,Photolysis of a PE ketone to vinyl and methyl ketone ends,Partial,"The route identifies the correct cleavage and accounts for the methyl ketone by enol–ketone tautomerization. Steps 3 and 4 separate C4–C5 scission from C5=C6 formation, introducing an unsupported vicinal radical pair. Both π bonds could form during fragmentation.",b1ceaf23f80ea805e4dcc1af43c801bcf15d65479c37c39d5d68c2cb094323c0
+60,False,Photolysis of a PE ketone to acyl and alkyl radicals,Pass,,e072ff4ea0b02d1b198f880bd2e87f6ce74b1ef340bf8c8770842b79d2d8ee14
+61,False,Photolysis of a backbone disulfide,Pass,,b20a1f02c4849252496cb55161d393490f664bba532da60c7accfb377066b289
+62,False,UV-induced HCl elimination from PVC,Pass,,bcf1de783ba96f01ba4e93086f77311b31a479dc35eb4b54944a8429752c9835
+63,False,Photochemical release of terephthalic acid from PET,Pass,,304d91a00428e092e2d48c7d94e7d11376ff09c821a1f062ff1caab6097499b4
+64,False,Norrish type I cleavage of PET,Partial,The two photoinduced cleavages give the expected acyl radicals. The remaining sequence requires both radicals to survive while a separate branch forms and cleaves H₂O₂. The answer does not explain how both acyl radicals remain available to capture HO• in steps 8 and 9.,f651875d9979977e2cd1f9cbfaa2e59835d4bafa186c4d1a71299c6b1fbbb1de
+65,False,Benzylic photooxidation of PS,Pass,,a8cf5c06d43fd294417c9bed8932fd33386c7bd41271fd2ff788e0faf18f2067
+66,False,Peroxide-initiated photooxidation of polyisoprene,Pass,,fc73ac5e715247113a3bff5cdbbfa151ace2fed67e05a0b05d00f0695ec21b8e
+67,False,Photooxidation of PEO with tert-butyl hydroperoxide,Pass,,07cd4c7b6cee6d310c266966eca6c8d601905658dfa6327c85e2584fc650a143
+68,False,Photooxidation of cellulose with tert-butyl hydroperoxide,Pass,,351b56117b371c9aa96c2a2034434e29acc7f5853808db035213dc7f83a328c6
+69,False,Photo-Fries rearrangement of polycarbonate in aqueous acetic acid,Fail,Step 3 requires the phenoxyl oxygen to abstract an ortho hydrogen directly from its own aromatic ring without a credible donor–acceptor geometry. Step 4 already gives the requested connectivity. Steps 5–9 then replace the phenolic oxygen solely to satisfy an additional cleavage condition introduced by the model.,bac6a3b2b77c5643b956e64597b5c0e334f4031f4cc912773101a9e6ea9a2947
+70,False,Photo-Fries rearrangement of dry polycarbonate,Fail,"Step 3 couples ortho C–C bond formation to the ejection of a free H atom while retaining aromaticity. The proposal does not justify that H-loss step. Ortho coupling could first give a cyclohexadienone that retains the hydrogen at C18, followed by tautomerization to restore aromaticity.",9b84c5c10ff05ac50804b439e1e5e983b2cf488ca6b665e4e88459a52325c2d2
+71,False,Singlet oxygen addition to polybutadiene,Pass,,135f0b8b9a2bb8d87954a4e62563ad1021633633242633c8cc56d6dae8ac5e27
+72,False,Endoperoxide formation at a diene in PE,Pass,,62a3dfc07fbc93b6769620928edd2ce58dbca623f4b9781230c8c3f4eb51d4a6
+73,False,Oxidation of a PE thioether by singlet oxygen,Fail,"After cleavage of the peroxide adduct, step 3 converts O7•⁻ into an isolated neutral oxygen atom described as closed-shell. The answer provides no energetic justification for populating the proposed atomic state. Formation of the sulfoxide therefore leaves the fate of the second oxygen unresolved.",d42a310311de0b6f281b71b0b862984f77400ff0803543050ef728e21c6f5fcf
+74,False,Ozonolysis of polybutadiene,Pass,,0e1020e0e950b1fb62e6feb858644a19644df050c63e4a13d8d349800827cb2c
+75,False,Hydroxyl radical attack on PVC,Pass,,39400dfd21a037924c4ed5060efdabf01bac9f3e13da30404382c04ed73ff338
+76,False,Hydroxyl radical attack on PMMA,Pass,,03e30eba09fc67c5ce6b111fb25979af08f0672ce603ceda20707fe8694d4d28
+77,False,Hydroxyl radical attack on nylon 6,Pass,,2433fef1cf24e88962a4c3925a607a0532b12a888f7ea91a6cd3672bf28662cb
+78,False,Hydroxyl radical attack on PEO,Pass,,c0868b28edbf116a3304440bfe91c56522193329cf25a3b73dbda12ffee8822a
+79,False,Hydroxyl radical attack on cellulose,Pass,,6361c66817befef89b4f71b34abcb5147536a76b80ea8b2cf30381a88dad0999
+80,False,Hydroxyl radical scission of PP in oxygen-free water,Pass,,73d126aec11b6dc088ff0181cf11a83f159eb33ac12cec0e7b033bac8e23f67b
+81,False,Hydroxyl radical–initiated scission of PET in air,Partial,"The sequence accounts for chain scission and the origin of the carboxyl end group. Two H transfers lack support. In step 3, a peroxyl radical abstracts H from water to regenerate HO•. In step 7, a second peroxyl radical abstracts H from the very carbon to which its peroxide group is attached.",bd3d28f5942d012cdb2e4e0481a9543941762c3808f1d0f831536d81ed292744
+82,False,Photoinduced superoxide formation by a PE ketone,Pass,,aedcd16276a8b54fbc43a60286556fbd0e2c805a24e6d8c757beba509a7d34eb
+83,False,Superoxide protonation by PLA,Pass,,530140a598f02fe59a750e82aefd9ba2b481a3563e21405bc80a3389a623f319
+84,False,PET ester cleavage by superoxide,Pass,,8d4f046fbb7d3047a68d3e1aca419a87713f43581df00d78f4668e27221e2901
+85,False,Hydrogen donation from BHT to a PE peroxyl radical,Pass,,3e048d6b4736bc9c5c7f72674d36d4f8575cba35ed582c14313440ee6e778a52
+86,False,Trapping of a PE alkyl radical by TEMPO,Pass,,541d7ede2112df4c3e4d9229d3f3402123fcc7349f7253096d3db9173f416204
+87,False,Hydroperoxide reduction by triphenyl phosphite,Pass,,6bf27df1fdc680455f31a2811ae85a3d9660fc996df4bf6d31559fb96bce106a
+88,False,Hydroperoxide reduction by dilauryl thiodipropionate,Pass,,d3dc955a9f623f368c4d24984fb0dd9fa6897af618c47b7ac50d9c4fc8ae480d
+89,False,Photoexcitation and recovery of 2-hydroxybenzophenone,Pass,,5933ff56ce72b51fb781a6e31eb840ba03769d7318c34e2d4f256fa2a47880bd
