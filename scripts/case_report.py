@@ -179,7 +179,9 @@ def report(r, q, live, state=None):
 
 
 def index(config, records):
-    label = 'Flash low · First answers' if config['live'] else 'Offline rehearsal'
+    snapshot = config['snapshot']
+    model = {'deepseek-flash': 'Flash', 'gpt-6.3-astra': 'GPT-6.3-Astra'}[snapshot['model']]
+    label = f"{model} {snapshot['effort']} · First answers" if config['live'] else 'Offline rehearsal'
     parts=[f"# PAGenT {config['snapshot']['version']} · {label}", '',
            f"Execution commit `{config['commit']}` · [Reproducibility manifest](manifest.json)",'',
            'One session per question, run in order with separate databases. The model saw shared illustrations of the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. Chemical plausibility requires separate assessment.','',

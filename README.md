@@ -2,54 +2,62 @@
 
 **Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
-[Browse 89 first answers](cases/first-pass/README.md) · [First-pass assessment](cases/grading.md) · [Multi-round assessment](cases/corrections/README.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
+[Model comparison](#first-session-study) · [Feedback rounds](#revisions-after-feedback) · [Case archives](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
 
 PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
 
 [![An excited backbone carbonyl followed by alpha cleavage to acyl and alkyl radical chain ends](cases/first-pass/60/path.svg)](cases/first-pass/60/README.md)
 
-**[Case 60 · Photolysis of a PE ketone to acyl and alkyl radicals](cases/first-pass/60/README.md)** · The agent first proposes an n→π* excitation. It then cleaves the adjacent C–C bond. The ‡ diagram shows the proposed bond changes. [Case 59](cases/first-pass/59/README.md) starts from the same ketone and asks for different chain ends. There the agent proposes hydrogen transfer after absorption.
+**[Flash case 60 · Photolysis of a PE ketone to acyl and alkyl radicals](cases/first-pass/60/README.md)** · The agent first proposes an n→π* excitation. It then cleaves the adjacent C–C bond. The ‡ diagram shows the proposed bond changes. [Case 59](cases/first-pass/59/README.md) starts from the same ketone and asks for different chain ends. There the agent proposes hydrogen transfer after absorption.
 
 ## First-session study
 
-**PAGenT passed 72 of 89 questions on the first attempt (80.90%).** DeepSeek Flash ran at low reasoning effort in one session per question, with a separate material pool and computational database for each session. The [assessment](cases/grading.md) covers the answer and pathway retained at the end of each session. Only a full pass counts toward the first-pass rate.
+With the same PAGenT 0.9.1 agent, **GPT-6.3-Astra passed 87 of 89 questions (97.75%)** on the first answer and **DeepSeek Flash passed 72 (80.90%)**. Both ran at low reasoning effort. Each model received the [same 89 questions](cases/questions.jsonl) in order, with a fresh material pool and evidence database for each question. The agent could test and withdraw steps before submitting its answer. Only a [full pass](cases/grading.md#grading-criteria) counts toward the pass rate.
 
-| Question set | Pass | Partial | Fail | First-pass rate |
-| --- | ---: | ---: | ---: | ---: |
-| Target reactions | 67 | 8 | 9 | 67/84 (79.76%) |
-| Negative controls | 5 | 0 | 0 | 5/5 (100%) |
-| **All questions** | **72** | **8** | **9** | **72/89 (80.90%)** |
+| First answer | DeepSeek Flash low | GPT-6.3-Astra low |
+| --- | ---: | ---: |
+| Target reactions passed | 67/84 (79.76%) | 82/84 (97.62%) |
+| Negative controls passed | 5/5 | 5/5 |
+| Partial passes | 8 | 2 |
+| Failures | 9 | 0 |
+| **Overall pass rate** | **72/89 (80.90%)** | **87/89 (97.75%)** |
+| Case records | [Flash first answers](cases/first-pass/README.md) | [Astra first answers](cases/astra/first-pass/README.md) |
+| Assessments | [Flash grades](cases/grading.md) | [Astra grades](cases/astra/README.md#first-pass-assessment) |
 
-[All 89 grades (CSV)](cases/grades.csv) · [Comments on partial passes](cases/grading.md#partial) · [Comments on failures](cases/grading.md#fail)
+With the agent, chemistry engine and initial inputs held constant, model choice appears to be the main driver of the 16.85 percentage point gap. Both models passed 71 questions. Astra alone passed 16, and Flash alone passed one.
 
-### Structural checks and agent activity
-
-| Observation | Result |
-| --- | ---: |
-| Target prompts matching the offline graph query | 84 / 84 |
-| Target prompts matching both the declared endpoint and the offline query | 82 / 84 |
-| Negative controls for which the agent declined the requested pathway | 3 / 5 |
-| Chemical events retained across all sessions | 264 |
-| Absorptions · intersystem crossings · relaxations | 18 · 0 · 1 |
-| Local DFT jobs submitted · completed | 1 · 0 |
-
-The graph checks measure structural agreement. For example, [case 31](cases/first-pass/31/README.md) matched both endpoint queries but received a partial grade because its starting polymer was missing a methylene group. On the five controls, the agent declined three requests and identified specific limitations in the two pathways it proposed. See [how the answers were graded](cases/grading.md#grading-criteria).
-
-[Session metrics](cases/results.md) · [Per-case data](cases/metrics.csv) · [Offline replication](cases/README.md#offline-replication) · [Reproducibility manifest](cases/first-pass/manifest.json)
+Both earned partial credit on **case 36** for different reasons. [Flash](cases/first-pass/36/README.md) proposed a strained proton transfer during ester cleavage. [Astra](cases/astra/first-pass/36/README.md) used acetic acid to relay the proton but inverted all five stereocenters of the starting sugar.
 
 ## Revisions after feedback
 
-**15 of the 17 remaining cases passed after up to three corrections (88.24%).** Codex simulated a researcher's feedback by identifying issues without supplying a replacement mechanism. DeepSeek Flash continued those 17 sessions at low reasoning effort. The 72 cases that passed on the first attempt received no feedback.
+Codex simulated a researcher's feedback for each partial pass or failure. The feedback identified a concern without giving a replacement structure or pathway. Each case continued from its own first session until it passed or received three corrections. The denominator stays at 89 throughout.
 
-| Feedback rounds completed | Newly passed | Cumulative pass rate |
+| Cumulative passes | DeepSeek Flash low | GPT-6.3-Astra low |
 | --- | ---: | ---: |
-| 1 | 12 | 84/89 (94.38%) |
-| 2 | 2 | 86/89 (96.63%) |
-| 3 | 1 | **87/89 (97.75%)** |
+| First answer | 72/89 (80.90%) | 87/89 (97.75%) |
+| After one correction | 84/89 (94.38%) | 88/89 (98.88%) |
+| After two corrections | 86/89 (96.63%) | **89/89 (100%)** |
+| After up to three corrections | **87/89 (97.75%)** | 89/89 (no further corrections) |
+| Cases that passed after feedback | [15/17 (88.24%)](cases/corrections/README.md) | [2/2 (100%)](cases/astra/corrections/README.md) |
+| Individual rounds | [25 corrections](cases/corrections/rounds.csv) | [3 corrections](cases/astra/corrections/rounds.csv) |
 
-In [case 16](cases/corrections/16/README.md), the first two revisions changed the explanation. Only the third changed the pathway. [Cases 64 and 73](cases/corrections/README.md#decisions-that-affect-interpretation) remained partial passes.
+[Flash cases 64 and 73](cases/corrections/README.md#decisions-that-affect-interpretation) remained partial after three corrections. Astra corrected [case 36](cases/astra/corrections/36/README.md) after one round. In [case 79](cases/astra/corrections/79/README.md) its first revision inverted a previously correct center. The second revision corrected both cellulose chains.
 
-[Review all 17 cases](cases/corrections/README.md#case-reviews) · [Feedback and assessments for all 25 corrections (CSV)](cases/corrections/rounds.csv)
+### Structural checks and agent activity
+
+| First-session observation | DeepSeek Flash low | GPT-6.3-Astra low |
+| --- | ---: | ---: |
+| Target products matching the offline query | 84/84 | 84/84 |
+| Targets matching both the declared endpoint and the offline query | 82/84 | 84/84 |
+| Controls explicitly deemed infeasible | 3/5 | 5/5 |
+| Model responses | 1,014 | 829 |
+| Retained chemical steps | 264 | 208 |
+| Absorptions · intersystem crossings · relaxations | 18 · 0 · 1 | 18 · 1 · 1 |
+| Rejected step checks | 14 | 2 |
+| Local DFT attempts · completed | 1 · 0 | 0 · 0 |
+| Per-case measurements | [Flash CSV](cases/metrics.csv) | [Astra CSV](cases/astra/metrics.csv) |
+
+The identical offline product counts conceal differences in starting structures and elementary steps. Chemical review also considered the stated conditions and the limitations acknowledged in each answer. These results describe one run per model under the [shared protocol](cases/README.md). [Replay both studies offline](cases/README.md#offline-replication).
 
 ## How the agent works
 

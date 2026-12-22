@@ -1,6 +1,14 @@
-# PAGenT · First-session study
+# PAGenT 0.9.1 · Paired model study
 
-[89 cases](first-pass/README.md) · [First-pass assessment](grading.md) · [Multi-round assessment](corrections/README.md) · [Grades (CSV)](grades.csv) · [Session metrics](results.md) · [Measurements (CSV)](metrics.csv) · [Manifest](first-pass/manifest.json)
+[Results side by side](../README.md#first-session-study) · [Questions](questions.jsonl) · [Offline criteria](criteria.json) · [Offline replication](#offline-replication)
+
+| Archive | DeepSeek Flash low | GPT-6.3-Astra low |
+| --- | --- | --- |
+| First answers | [89 cases](first-pass/README.md) | [89 cases](astra/first-pass/README.md) |
+| Chemical review | [Assessment](grading.md) · [Grades](grades.csv) | [Assessment](astra/README.md#first-pass-assessment) · [Grades](astra/grades.csv) |
+| Agent activity | [Summary](results.md) · [Metrics](metrics.csv) | [Summary](astra/README.md#agent-activity) · [Metrics](astra/metrics.csv) |
+| Corrections | [17 cases](corrections/README.md) · [25 rounds](corrections/rounds.csv) | [2 cases](astra/corrections/README.md) · [3 rounds](astra/corrections/rounds.csv) |
+| Execution and file hashes | [Flash manifest](first-pass/manifest.json) | [Astra manifest](astra/first-pass/manifest.json) |
 
 ## Study design
 
@@ -8,8 +16,8 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 | Component | Protocol |
 | --- | --- |
-| Inputs | [89 original English questions](questions.jsonl), run once in order. The [offline criteria](criteria.json) describe 84 target prompts and 5 controls. |
-| Policy | DeepSeek Flash with thinking enabled and low reasoning effort. Up to 64 requests per session. No human correction, second reviewer or selection among runs. |
+| Inputs | [89 original English questions](questions.jsonl), run once per model in order. The [offline criteria](criteria.json) describe 84 target prompts and 5 controls. |
+| Policy | DeepSeek Flash and GPT-6.3-Astra each ran at low reasoning effort. Up to 64 requests per session. No human correction, second reviewer or selection among runs. |
 | Tools | The agent defines the initial pool and its own endpoint, expands chains, uses available supplies, checks and commits events, retracts proposals and decides when to stop. |
 | Context | Ten shared topology primitives with role examples, [mechanistic notes](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json) and [calculation data](../evidence/README.md). The visible tools and instructions follow the state of the session. |
 | Isolation | Each question starts with a fresh session and its own copy of the same evidence database. The agent receives no case titles, control labels, evaluation queries, earlier answers or calculations from other sessions. Web search, rule creation and requests for human intervention are disabled. |
@@ -17,21 +25,21 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 ## Follow-up study
 
-The [multi-round assessment](corrections/README.md) continued the 17 sessions graded Partial or Fail. Each correction consisted of simulated researcher feedback followed by one revised answer. Each case stopped at the first full pass or after three corrections. The [25 round records](corrections/rounds.csv) link to the original sessions by SHA-256. They are separate from the first-session measurements and manifest.
+Codex assessed the retained pathways and answers against the same [grading criteria](grading.md#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. The [Astra assessments](astra/README.md) are Codex reviews. Each case graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
 
-Fifteen cases reached a full pass, bringing the cumulative result to **87/89 (97.75%)**. The [case reviews](corrections/README.md#case-reviews) include the feedback, English assessments, retained pathway diagrams and revised answers.
+The [Flash](corrections/README.md) and [Astra](astra/corrections/README.md) reviews reproduce the feedback, retained mechanisms and assessments. Each row of the corresponding rounds table links a correction to its first answer by SHA-256. All first answers retain their original grades.
 
 ## Provenance
 
-One [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331) fixes the agent, engine, DFT worker, evidence, questions and evaluation criteria for all 89 sessions. The [manifest](first-pass/manifest.json) records the execution interval, environment, 151 original file hashes and the hashes of all case artifacts. The run contains 1,014 model responses.
+Both studies used the same [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331), Python environment, hash seed and 151 execution file hashes. The two manifests record separate execution intervals and responses. Flash used the Chat Completions interface. Astra used the ChatGPT Responses interface. The initial visible messages and tool definitions had matching hashes in all 89 pairs before provider-specific serialization. Subsequent messages depend on the actions taken in each session.
 
-The manifest keeps the execution snapshot intact. The `publication` entry separately identifies the [exporter](../scripts/archive.py), [case pages](../scripts/case_report.py), [transition structure renderer](../workbench/polymer_pathway_ui/transition_state.py) and [verifier](../scripts/verify_archive.py). The publication hashes also cover the interfaces that display structures in the workbench. The static figures and interactive views use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. A structure string alone can imply a different radical count. The model’s text is preserved in `record.json`, with formula delimiters adapted for the reading page.
+Each manifest keeps the execution snapshot intact. The `publication` entry separately identifies the [exporter](../scripts/archive.py), [case pages](../scripts/case_report.py), [transition structure renderer](../workbench/polymer_pathway_ui/transition_state.py) and [verifier](../scripts/verify_archive.py). The publication hashes also cover the interfaces that display structures in the workbench. The static figures and interactive views use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. A structure string alone can imply a different radical count. The model’s text is preserved in `record.json`, with formula delimiters adapted for the reading page.
 
 Times are in seconds. The batch offset locates the session relative to the start of the run. Elapsed time includes calculations the agent chose to await. The request count refers to responses received. Each `input_hash` covers the visible conversation and available tools.
 
-## Interpretation
+## Flash case notes
 
-**PAGenT 0.9.1 passed 72 of 89 questions (80.90%)**, including 67 of 84 target reactions and all five negative controls. Eight answers received a partial grade and nine failed. The [assessment](grading.md) explains each deduction. The [grade table](grades.csv) and [session metrics](metrics.csv) share the same `record_sha256` for each archived answer.
+**PAGenT 0.9.1 with Flash passed 72 of 89 questions (80.90%)**, including 67 of 84 target reactions and all five negative controls. Eight answers received a partial grade and nine failed. The [assessment](grading.md) explains each deduction. The [grade table](grades.csv) and [session metrics](metrics.csv) share the same `record_sha256` for each archived answer.
 
 The 15 questions that specify irradiation yielded 18 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. None of the other 74 sessions recorded a photon.
 
@@ -55,7 +63,15 @@ Each case contains a readable page and a `record.json` with the original tool ar
 
 ## Offline replication
 
-Run these commands from the repository root with the [Python dependencies](../requirements.txt). Replay uses the stored tool choices. It makes no provider or quantum chemistry calls.
+Run the following command from the root of a full Git clone with the [Python dependencies](../requirements.txt). It uses local Git objects and the recorded actions. No model or quantum chemistry calls are made.
+
+```sh
+python cases/compare.py
+```
+
+The [comparison](compare.py) verifies the common execution commit, replays both first-session archives, regenerates per-case measurements in memory and checks them against each CSV. It checks the initial input hashes, grade references, follow-up records and stopping rule, then reports cumulative passes. Chemical grades remain review judgments. Correction records are checked by digest and metadata rather than replayed.
+
+To inspect the original Flash study separately, use the following commands.
 
 ```sh
 python cases/assess.py
@@ -66,13 +82,14 @@ python cases/decisions.py --geometry
 
 The first command checks the source fingerprints, question order, serial timing, visible inputs, tool receipts, figures, attachments and derived measurements. The chemical grades are separate review judgements. The remaining commands show action counts, one decision sequence and the distance feedback available before commitment. Private provider reasoning, credentials and runtime databases are excluded.
 
-In a full Git clone, the following command also checks every original file against the execution commit. It uses local Git objects.
+In a full Git clone, each command below also checks every original file against the execution commit. It uses local Git objects.
 
 ```sh
 python scripts/verify_archive.py cases/first-pass --check-commit
+python scripts/verify_archive.py cases/astra/first-pass --check-commit
 ```
 
-## Run a new study
+## Run a new Flash study
 
 The following rehearsal exercises the publication workflow with synthetic replies in separate directories. It produces no study outcomes.
 

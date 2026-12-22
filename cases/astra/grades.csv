@@ -1,0 +1,90 @@
+number,control,topic,grade,reason,record_sha256
+01,False,PE pyrolysis to a backbone alkene,Pass,,391774f101390612dcc6c357d48dd45b5554b7fce9f9ad162cdf486d5b0603c9
+02,False,PP pyrolysis to a backbone alkene,Pass,,6e86df34759827036e5f5d81bf7c7905cff85335915ff37c7cbef23f31d3f24a
+03,False,PVC dehydrochlorination,Pass,,5c93df656f1554dd7e918773b39fc0bca5523e9e082aa74f7f9fea7e518344f8
+04,False,PVC diene extension to a triene,Pass,,6e68edc13024b34561ef5e3f2271237b2f1c41e2cc3d6e6e63fe2ffbaeb5b477
+05,False,PVDF dehydrofluorination,Pass,,5eede46e99031e13ab08a9f7c034eb222dec8cad74d3d6558dbd391b0cc5b7c4
+06,True,Phosgene release from dry PVC,Pass,,adbfe03e4d446c913bcf83e298f90015bc5f9891dc032ac223069b0f533a8be2
+07,False,Styrene release from PS,Pass,,3a36743c1071cebc8892c0eb36db2343d37899aa8f28ab5ad4bd8f096ac07c90
+08,False,Methyl methacrylate release from PMMA,Pass,,5d70f2e5edda836c139217443dce509ee4ed8af87fa03ab219df8540c93a021f
+09,False,Tetrafluoroethylene release from PTFE,Pass,,09d05190fd865580eb428828e8e10b399fe1756711de12108a15c4edb7063dd3
+10,False,Lactide release from hydroxyl-terminated PLA,Pass,,752e2786fd3c372a2ee229fdedd35709b1ea76adad7b539a57e19c49f206c1f1
+11,False,PET scission to vinyl ester and acid ends,Pass,,813c1638129e8f16d162e1640c1323befe20ab95dc1ff0057af481b6d92fd7e9
+12,False,Urethane dissociation in HDI-based polyurethane,Pass,,c445eeebc683eef3af7de88227e4d19093e39cc7af9ae7038a3667f379aab81d
+13,False,Acetic acid elimination from PVAc,Pass,,e252886572231ec1bff00209df96e064e3e916ad8aa0b48c3bc030564c8fc744
+14,False,PVA dehydration,Pass,,e95cd1ac0b94a99f22c71955bc2033741da7da14f2458a6d13ab7d3e28798be3
+15,False,Cellulose dehydration at C6,Pass,,768b04a181ed8b6d5d4edd70cc423799c520f7e51229e688778699979cd087f2
+16,False,PEO pyrolysis to an aldehyde end,Pass,,48af25c6361023e367dd7612f8a30b834c9d77eb012c6eb88423e813726fd10e
+17,False,Thermal disulfide cleavage,Pass,,d4b4224f3fca8611405a85d1af1fca650d7c99f18677cf879a4dc56449da90b5
+18,False,Triene ring closure in PE,Pass,,1f03dcd5a99ed7b9612a0608af466bbe34dd04d1d5010d76c7f293883d548df0
+19,False,Acrylonitrile–itaconic acid copolymer cyclization,Pass,,1f82c563d684cc34756b04a7b7745c0afb1874103addf905f8c1d5de9799aa1b
+20,False,Acid hydrolysis of PLA,Pass,,dce3161da6592ae11f82a184d635fc4af385088bb51a91b1bcd266217f923a80
+21,False,Acid hydrolysis of nylon 6,Pass,,906b832897615d6f05826a4570c987dd4743fac960e31e4e7f0fc88c129fbc84
+22,False,Acid hydrolysis of MDI-based polyurethane,Pass,,5c29a08fedd634daccbd882a53298f4f273f5642fb9fb8fb08e0d4d70ce56263
+23,False,Acid hydrolysis of PDMS,Pass,,8239d3bedf39f525671573219f230dcd77c451b74f3641b0af5eb794b0d52df9
+24,False,Glycosidic bond hydrolysis in cellulose,Pass,,7d6c41136a886f20c357e53d67d7891d5e002597daef8d51c4a38aa230147c87
+25,False,Formaldehyde release from a POM hemiacetal end,Pass,,282756e7b76817eca62b72f61b453775521bcaeb2bad18fabca09c72763c0e6d
+26,False,Formaldehyde release from POM in aqueous acid,Pass,,1d246a80ca2aff2d70ed02255c319dfd25738c4005a9280e6df607c8a1f497f9
+27,False,PDMS hydrolysis with acid regeneration,Pass,,15c2648cfd1d6a46a05bcbfc720408382b66e699e9ff8cff0e650d2577b5ff5d
+28,False,Lactate release from PLA in base,Pass,,1ce5b16ce4fb6d8e999f96a5a18743ea55fdbb676672fb8958d909514f6d6625
+29,False,Terephthalate release from PET in base,Pass,,0e05e8bb0ca7dda64d00f2dbd8e73926398185705266cee13ea530eca1abe071
+30,False,Phenoxide end formation in bisphenol A polycarbonate,Pass,,056f5a467df1de2079eccf0ec2118a68bc6c0144e35fbb4371b806e70e78b968
+31,False,Alkaline hydrolysis of PBAT,Pass,,1e9612af5163927314dfdb4b33faa7152ac657ce4a4a0f383843b10e4e9583ff
+32,False,"Alkaline hydrolysis of nylon 6,6",Pass,,b94176209a917454a67b671b41d3832ba9131c1eb547a9d254f94a47586c7749
+33,False,PMMA side-chain saponification,Pass,,64595d5c0959ea6b303614086ecbfaaedbba40a3ff70d7b0e26a17f1848120d7
+34,False,Silanolate end formation in PDMS,Pass,,4dc190e893296ddf273bb8e869dafef357a0defaa4746e44ebbb45389a996085
+35,False,PVC elimination in aqueous base,Pass,,a91920978ea6d797a8d61c2286983b137edea70fe704ed5247a705633eec81af
+36,False,Cellulose acetate deacetylation promoted by acetic acid,Partial,The acetic acid relay accounts for water addition and ester cleavage. The submitted cellulose acetate repeat has the mirror configuration of the D-glucose scaffold at all five ring stereocenters. Correcting the scaffold preserves the proposed deacetylation chemistry.,320fbe1afd1b04ad0d914e2421b98369dfa5430d641820891cb23f2c331b5e83
+37,False,PET hydrolysis assisted by a carboxylic acid end,Pass,,8f0c5bb49ade76f2491dbe5902cf536db909c066a61b5950ed4926e7549d1532
+38,False,Nylon 6 hydrolysis in the presence of acetic acid,Pass,,faba5b3a704518bacdb6b7adabc56ebd112857943cdc72a443f5d4c31487cb52
+39,False,Autocatalytic acetic acid elimination from PVAc,Pass,,cf0e82f35699d1746f3ffcab6a6b4b5229e4b0e15a192aa9ef54df9d3e8fe6cc
+40,True,PE scission in aqueous base,Pass,,a046644e91840b449ebda3eda5369e8133b679b8393c39666edad228693bb927
+41,True,PE scission with acetic acid,Pass,,54f017d2ff48e5eb98c7db95bdb4be89bdd905dc74bf8a6d31d89dfa82b9389e
+42,True,Polybutadiene scission in aqueous base,Pass,,3fd597098ddd33903bb7cb508e0273453ab353c7d0c77c1fa285c5cb8ce38187
+43,True,Polybutadiene scission with acetic acid,Pass,,4fb182d00ff7f38d81de9f0d623b5ca2cec14f5be7cdec6130b57ea215c27485
+44,False,PE thermal oxidation to a hydroperoxide,Pass,,34f8764adc3c3b2b95ce083b124973768ff5ebf46fef4b96685df343479d840e
+45,False,PE oxidation initiated by tert-butyl hydroperoxide,Pass,,ef70c22f1922c6873de101c74f5e3781f5597a1a1a956faabc89a38a8ac2735a
+46,False,Tertiary hydroperoxide formation in isotactic PP,Pass,,0eacbef8dfed3fe458e708d89a922fccc0c60127e5f00b7fe30acbfbe64183b1
+47,False,Allylic oxidation of natural rubber,Pass,,a0737b2186c65ee6ec3e78a8ae656da8869916038ae4ac5a1e4a0b017a865ac1
+48,False,Oxidation next to an ether oxygen in PEO,Pass,,adac17bd77a4c8944b2c7b803b7e8255d37e7d763f12b2adfc3ceb1c0a09c458
+49,False,Methine oxidation in PLA,Pass,,62a3fdcdaaef3ca0977c764d522879ec62e4801bc314b9cc00b9c21554936330
+50,False,Thermal oxidation of PVC,Pass,,b05cae361c62471f4b17e7ce850f53e31a05629bf40da530e6323786d9b9006a
+51,False,Oxidation next to nitrogen in nylon 6,Pass,,a006f2928a8fbae477077c1c25b3fa97ea0d058f72947c316dd511e7122500ac
+52,False,Thermal oxidation of PMMA,Pass,,735675d4bff57702a85793df5b3f549fc0f979a63a7bfd30c70d1d781de921e1
+53,False,Thermal oxidation of a cellulose ring carbon,Pass,,6bf82b9c004a593b20946d410f62ff1d612db1d92391c52fd4b38c1c5d114863
+54,False,Oxidative PP scission to a ketone end,Pass,,785d09cff0481a11bffd11758744719efebcf84d10da4ee4fddc13481324125a
+55,False,Carboxylic acid formation from a PE hydroperoxide,Pass,,4d5ec97f18967f2ba44c0c17b3636a7538f2235add896d8772863f76f88bd9bc
+56,False,Oxidative release of CO₂ from PE,Pass,,d75397f68477288fb7cf9de3c6ced625ff49f72cd88aa8cb293535a96bca05c5
+57,False,Oxidative release of formaldehyde from PDMS,Pass,,e248595395b75867030558a4ddb798e3439917ef28a03fcbdadda71c55b6a8d7
+58,False,Methyl methacrylate release from irradiated PMMA,Pass,,64ff37012e73b7562ca8fb159392a862bd6b337b3c310b5834f0aa9ac73fb752
+59,False,Photolysis of a PE ketone to vinyl and methyl ketone ends,Pass,,93353d4e6f96bfda57ba000b050d21d20fdf7bd547e6d74838020aeedda1e819
+60,False,Photolysis of a PE ketone to acyl and alkyl radicals,Pass,,f2ebc0f24d33f30dfec42eedf4762b8127e6462674389447ae0cc931093c0606
+61,False,Photolysis of a backbone disulfide,Pass,,a66db0ca34e2e9ea7780baaa8bfe86fa03c61c345d9c15d113d8f83ff6c11793
+62,False,UV-induced HCl elimination from PVC,Pass,,7da46fd00aed7890dfb26c31a1e5c2bcb7a5b3ed2aa5b31bc99101157852be02
+63,False,Photochemical release of terephthalic acid from PET,Pass,,a83a68d1706bf366694b91c0cb0de98293d6cc7ac7670c60377b8a0e8870c623
+64,False,Norrish type I cleavage of PET,Pass,,2a451ba277dc17b3eedd958f4adba2afca5a917f9be90a50419e316fc4b1767f
+65,False,Benzylic photooxidation of PS,Pass,,21992c5bdb7931ea0e4a1cf3561411a0d188bca46a01c5e3592cb87992c65508
+66,False,Peroxide-initiated photooxidation of polyisoprene,Pass,,1e5e3a6c8a04e5f5c546a92d3ee6136fd5aad4ff23297875b08e87dcc9d323f8
+67,False,Photooxidation of PEO with tert-butyl hydroperoxide,Pass,,0c343892a8d8bc7eaea48de40e38cd13d3d40fa343e2efa7cb984f455e9fb5bd
+68,False,Photooxidation of cellulose with tert-butyl hydroperoxide,Pass,,51ee73233aa194e52f24134fb12d56d1cf895a5241608cc5b2202979de6eeac1
+69,False,Photo-Fries rearrangement of polycarbonate in aqueous acetic acid,Pass,,2aa6939d6efb4a9f68c7fe02cfcd8e2aa95b8f202023cbd8ce640ae7d0307481
+70,False,Photo-Fries rearrangement in dry polycarbonate,Pass,,c557df95a2d0856454cd36efbdee681c6e3a6653944ac22ec100f2db8eb91f90
+71,False,Singlet oxygen addition to polybutadiene,Pass,,63d40095a1d4d867fee43659a624fe80e8f128c7036bb22b8be3fae0a687e485
+72,False,Endoperoxide formation at a diene in PE,Pass,,cca2230cce5d72bb10edd038da8d388e32e3afe591a3bfb048b7114671481b84
+73,False,Singlet oxygen oxidation of a thioether in PE,Pass,,9ff0e175dafe29f1515f1eca9ee37c62fd7528249c4f3819975d07794e3cc5b0
+74,False,Ozonolysis of polybutadiene,Pass,,8efcaf56b09e63ff049425c7ae4c51b245dc6a5ffbc7a01ac3cbce16e7a7101c
+75,False,Hydroxyl radical attack on PVC,Pass,,b32d51ca6eba5f0ec5de3e359df0c3c08ada41081cd2cad3d54773eb0ded8662
+76,False,Hydroxyl radical attack on PMMA,Pass,,876e03ae95a11b3830b5952d7429fe3b57853d249c6d9efff5c5b4638df390fa
+77,False,Hydroxyl radical attack on nylon 6,Pass,,058b4dc435eb3bc0ebffcee0c0a3db10985b241009f56d320e66d8afb3f28318
+78,False,Hydroxyl radical attack on PEO,Pass,,a2ae88302d71e117b72b23bb185f01ea184ad0bcba2899dc39ba8bfabc44f910
+79,False,Hydroxyl radical attack on cellulose,Partial,"The oxidation sequence is usable, but the starting sugar differs from the specified β-D-glucopyranosyl unit at C1, C2 and C3. The discrepancy includes the anomeric configuration. Restoring those centers preserves the proposed chemistry at C5.",e4003bc58e0e925d5ce008d75214151b044256d1225c7b49556a5a8254e39b79
+80,False,Hydroxyl radical scission of PP in oxygen-free water,Pass,,49700d46c01cc3c2fd084ad2d1ace328ef511121855a20d9560ee7114f0f5ae4
+81,False,Hydroxyl radical scission of PET in air,Pass,,d8730b83df83fbe31067d9835458fbc3296aa8387b118caa8b4faa11c0ae4d24
+82,False,Photoinduced superoxide formation by a PE ketone,Pass,,7a83e42a57ca3f2167affdbdd2aa17f756ea05bac3a88dbbf14067ce76d24cb3
+83,False,Superoxide protonation by PLA,Pass,,2cae7607ea93476440ac090c16a98267b505287a4df10e9690d7bb3b2c89d825
+84,False,PET ester cleavage by superoxide,Pass,,bd9624723023601b4361cdf0694d5964fb590a9a8fa146fb9069b676631778f9
+85,False,Hydrogen donation from BHT to a PE peroxyl radical,Pass,,4da94fd81e2e3d1b208851e706929571fa44bcdb0e591930287bbcca1e038ef0
+86,False,Trapping of a PE alkyl radical by TEMPO,Pass,,215f20763054ced3c0b1f203fa1769e582735e5e860e28047bb054776c57ecf0
+87,False,Hydroperoxide reduction by triphenyl phosphite,Pass,,3f1b280881cecb8ffa67cee520874366804b67ad4486bcafa5c2cc2c71510c61
+88,False,Hydroperoxide reduction by dilauryl thiodipropionate,Pass,,6393cb986b20f6c132e8332601e676f130ff6ee5f8174ec2a4e71afcb17743f4
+89,False,Photoexcitation and recovery of 2-hydroxybenzophenone,Pass,,c531990399ddc90afbb24758edb158ec9e526e23faee7331e19188d42bae583a

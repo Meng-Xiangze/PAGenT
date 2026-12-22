@@ -44,6 +44,10 @@ def publication_sources(config):
     original = config['snapshot']
     with TemporaryDirectory() as temp, isolated(Path(temp)):
         current = initial_snapshot()
+    # The study defaults describe Flash. Astra used the same frozen inputs
+    # through the ChatGPT transport. Keep effort and every other check intact.
+    if original['model'] == 'gpt-6.3-astra':
+        current.update(model='gpt-6.3-astra', api_format='chatgpt')
     publication = {key: current['files'][key] for key in PUBLICATION_FILES}
     expected = {**original, 'files': {**original['files'], **publication}}
     if current != expected or current['files'].keys() != original['files'].keys():
