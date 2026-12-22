@@ -1,6 +1,6 @@
 # PAGenT · First-session study
 
-[89 cases](first-pass/README.md) · [First-pass assessment](grading.md) · [Grades (CSV)](grades.csv) · [Session metrics](results.md) · [Measurements (CSV)](metrics.csv) · [Manifest](first-pass/manifest.json)
+[89 cases](first-pass/README.md) · [First-pass assessment](grading.md) · [Multi-round assessment](corrections/README.md) · [Grades (CSV)](grades.csv) · [Session metrics](results.md) · [Measurements (CSV)](metrics.csv) · [Manifest](first-pass/manifest.json)
 
 ## Study design
 
@@ -14,6 +14,12 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 | Context | Ten shared topology primitives with role examples, [mechanistic notes](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json) and [calculation data](../evidence/README.md). The visible tools and instructions follow the state of the session. |
 | Isolation | Each question starts with a fresh session and its own copy of the same evidence database. The agent receives no case titles, control labels, evaluation queries, earlier answers or calculations from other sessions. Web search, rule creation and requests for human intervention are disabled. |
 | Computation | The agent decides whether to request local [DFT](../dft/README.md) and whether to wait. Submitted jobs stay with their case. A result that arrives after the answer cannot change it. |
+
+## Follow-up study
+
+The [multi-round assessment](corrections/README.md) continued the 17 sessions graded Partial or Fail. Each correction consisted of simulated researcher feedback followed by one revised answer. Each case stopped at the first full pass or after three corrections. The [25 round records](corrections/rounds.csv) link to the original sessions by SHA-256. They are separate from the first-session measurements and manifest.
+
+Fifteen cases reached a full pass, bringing the cumulative result to **87/89 (97.75%)**. The [case reviews](corrections/README.md#case-reviews) include the feedback, English assessments, retained pathway diagrams and revised answers.
 
 ## Provenance
 

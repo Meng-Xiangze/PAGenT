@@ -2,7 +2,7 @@
 
 **Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
-[Browse 89 first answers](cases/first-pass/README.md) · [First-pass assessment](cases/grading.md) · [Session metrics](cases/results.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
+[Browse 89 first answers](cases/first-pass/README.md) · [First-pass assessment](cases/grading.md) · [Multi-round assessment](cases/corrections/README.md) · [Study protocol](cases/README.md) · [Architecture](docs/architecture.md) · [Run locally](#run-the-workbench)
 
 PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
 
@@ -35,7 +35,21 @@ PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a d
 
 The graph checks measure structural agreement. For example, [case 31](cases/first-pass/31/README.md) matched both endpoint queries but received a partial grade because its starting polymer was missing a methylene group. On the five controls, the agent declined three requests and identified specific limitations in the two pathways it proposed. See [how the answers were graded](cases/grading.md#grading-criteria).
 
-[Per-case data](cases/metrics.csv) · [Offline replication](cases/README.md#offline-replication) · [Reproducibility manifest](cases/first-pass/manifest.json)
+[Session metrics](cases/results.md) · [Per-case data](cases/metrics.csv) · [Offline replication](cases/README.md#offline-replication) · [Reproducibility manifest](cases/first-pass/manifest.json)
+
+## Revisions after feedback
+
+**15 of the 17 remaining cases passed after up to three corrections (88.24%).** Codex simulated a researcher's feedback by identifying issues without supplying a replacement mechanism. DeepSeek Flash continued those 17 sessions at low reasoning effort. The 72 cases that passed on the first attempt received no feedback.
+
+| Feedback rounds completed | Newly passed | Cumulative pass rate |
+| --- | ---: | ---: |
+| 1 | 12 | 84/89 (94.38%) |
+| 2 | 2 | 86/89 (96.63%) |
+| 3 | 1 | **87/89 (97.75%)** |
+
+In [case 16](cases/corrections/16/README.md), the first two revisions changed the explanation. Only the third changed the pathway. [Cases 64 and 73](cases/corrections/README.md#decisions-that-affect-interpretation) remained partial passes.
+
+[Review all 17 cases](cases/corrections/README.md#case-reviews) · [Feedback and assessments for all 25 corrections (CSV)](cases/corrections/rounds.csv)
 
 ## How the agent works
 
